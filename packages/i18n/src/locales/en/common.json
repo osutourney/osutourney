@@ -1,0 +1,20 @@
+{
+  "brand": "OsuTourney",
+  "loading": "Loading…",
+  "save": "Save",
+  "saving": "Saving…",
+  "default": "Default",
+  "fieldInfo": "More about this field",
+  "demo": {
+    "title": "Design system demo",
+    "subtitle": "Shared tokens, UI primitives, and kit blocks — sample screens without tournament data.",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System",
+    "openDialog": "Open dialog",
+    "dialogTitle": "Hello from @osutourney/ui",
+    "dialogBody": "This dialog uses the shared UI kit and BEM styles from @osutourney/ui.",
+    "nameLabel": "Name",
+    "namePlaceholder": "Type something…"
+  }
+}

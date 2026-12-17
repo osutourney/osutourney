@@ -1,0 +1,213 @@
+import type { ExecutionContext } from '@nestjs/common';
+import type { Reflector } from '@nestjs/core';
+import {
+  EditionResolverService,
+  StaffCapability,
+  StaffPermissionService,
+  StaffScopeError,
+} from '@osutourney/roster';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  STAFF_CAPABILITY_KEY,
+  STAFF_LOBBY_ROLE_KEY,
+} from './staff-capability.constants.js';
+import {
+  StaffAuthorizationException,
+  StaffCapabilityGuard,
+} from './staff-capability.guard.js';
+
+type Request = {
+  userId?: string;
+  params?: Record<string, unknown>;
+  body?: Record<string, unknown>;
+  query?: Record<string, unknown>;
+  route?: { path?: string };
+};
+
+function contextFor(request: Request, capability?: StaffCapability, lobbyRole = false): ExecutionContext {
+  return {
+    getHandler: () => undefined,
+    getClass: () => undefined,
+    switchToHttp: () => ({ getRequest: () => request }),
+  } as unknown as ExecutionContext;
+}
+
+describe('StaffCapabilityGuard', () => {
+  const hasCapability = vi.fn(async () => true);
+  const resolveResource = vi.fn(async () => 7);
+  const resolveScopeTarget = vi.fn(async () => ({}));
+  const isGuildAdmin = vi.fn(async () => false);
+
+  const permissions = { hasCapability } as unknown as StaffPermissionService;
+  const editions = { resolveResource, resolveScopeTarget } as unknown as EditionResolverService;
+  const guildAdmin = { isGuildAdmin } as { isGuildAdmin: typeof isGuildAdmin };
+
+  const guardFor = (capability?: StaffCapability, lobbyRole = false) => {
+    const reflector = {
+      getAllAndOverride: (key: string) => {
+        if (key === STAFF_CAPABILITY_KEY) return capability;
+        if (key === STAFF_LOBBY_ROLE_KEY) return lobbyRole ? true : undefined;
+        return undefined;
+      },
+    } as unknown as Reflector;
+    return new StaffCapabilityGuard(
+      reflector,
+      permissions,
+      editions,
+      guildAdmin as never,
+    );
+  };
+
+  beforeEach(() => {
+    hasCapability.mockReset().mockResolvedValue(true);
+    resolveResource.mockReset().mockResolvedValue(7);
+    resolveScopeTarget.mockReset().mockResolvedValue({});
+    isGuildAdmin.mockReset().mockResolvedValue(false);
+  });
+
+  it('resolves the edition from the owned resource and passes with the right capability', async () => {
+    const request: Request = {
+      userId: '9',
+      params: { id: '42' },
+      route: { path: '/dashboard/players/:id' },
+    };
+    await expect(guardFor(StaffCapability.ReadDashboard).canActivate(contextFor(request, StaffCapability.ReadDashboard)))
+      .resolves.toBe(true);
+    expect(resolveResource).toHaveBeenCalledWith('player', 42);
+    expect(hasCapability).toHaveBeenCalledWith(7, 9, StaffCapability.ReadDashboard, {});
+  });
+
+  it('rejects an explicit edition_id that does not own the resource', async () => {
+    resolveResource.mockResolvedValueOnce(8);
+    const request: Request = {
+      userId: '9',
+      params: { id: '42' },
+      body: { edition_id: '7' },
+      route: { path: '/dashboard/players/:id' },
+    };
+    await expect(guardFor(StaffCapability.ReadDashboard).canActivate(contextFor(request, StaffCapability.ReadDashboard)))
+      .rejects.toMatchObject({ code: 'INSUFFICIENT_CAPABILITY' });
+  });
+
+  it('rejects when no edition reference can be resolved', async () => {
+    const request: Request = { userId: '9', params: {}, route: { path: '/dashboard/players' } };
+    await expect(guardFor(StaffCapability.ReadDashboard).canActivate(contextFor(request, StaffCapability.ReadDashboard)))
+      .rejects.toMatchObject({ code: 'EDITION_NOT_RESOLVED' });
+  });
+
+  it('allows Discord guild admins to create a tournament before any edition exists', async () => {
+    resolveResource.mockResolvedValueOnce(null);
+    resolveScopeTarget.mockResolvedValueOnce({ hostGuildId: 'guild-1' });
+    isGuildAdmin.mockResolvedValueOnce(true);
+    const request: Request = {
+      userId: '9',
+      body: { guild_id: 'guild-1', name: 'Cup', shortName: 'cup' },
+      route: { path: '/dashboard/tournaments' },
+    };
+    await expect(guardFor(StaffCapability.ManageAll).canActivate(contextFor(request, StaffCapability.ManageAll)))
+      .resolves.toBe(true);
+    expect(isGuildAdmin).toHaveBeenCalledWith('9', 'guild-1');
+    expect(hasCapability).not.toHaveBeenCalled();
+  });
+
+  it('allows Discord guild admins when staff capability is missing on an existing edition', async () => {
+    hasCapability.mockResolvedValueOnce(false);
+    isGuildAdmin.mockResolvedValueOnce(true);
+    const request: Request = {
+      userId: '9',
+      body: { edition_id: 7, guild_id: 'guild-1' },
+      route: { path: '/dashboard/players' },
+    };
+    await expect(guardFor(StaffCapability.ManageAll).canActivate(contextFor(request, StaffCapability.ManageAll)))
+      .resolves.toBe(true);
+    expect(isGuildAdmin).toHaveBeenCalledWith('9', 'guild-1');
+  });
+
+  it('accepts a numeric edition id in the request body', async () => {
+    const request: Request = { userId: '9', body: { edition_id: 12 }, route: { path: '/dashboard/players' } };
+    await expect(guardFor(StaffCapability.ManageAll).canActivate(contextFor(request, StaffCapability.ManageAll)))
+      .resolves.toBe(true);
+    expect(resolveResource).not.toHaveBeenCalled();
+    expect(hasCapability).toHaveBeenCalledWith(12, 9, StaffCapability.ManageAll, {});
+  });
+
+  it('rejects conflicting edition ids from body and query', async () => {
+    const request: Request = {
+      userId: '9',
+      body: { edition_id: 7 },
+      query: { edition_id: '8' },
+      route: { path: '/dashboard/players' },
+    };
+    await expect(guardFor(StaffCapability.ReadDashboard).canActivate(contextFor(request, StaffCapability.ReadDashboard)))
+      .rejects.toMatchObject({ code: 'INVALID_ID' });
+  });
+
+  it('never treats a generic query id as an edition id', async () => {
+    const request: Request = {
+      userId: '9',
+      params: { id: '42' },
+      query: { id: '7' },
+      route: { path: '/dashboard/players/:id' },
+    };
+    await expect(guardFor(StaffCapability.ReadDashboard).canActivate(contextFor(request, StaffCapability.ReadDashboard)))
+      .resolves.toBe(true);
+    expect(resolveResource).toHaveBeenCalledWith('player', 42);
+    expect(hasCapability).toHaveBeenCalledWith(7, 9, StaffCapability.ReadDashboard, {});
+  });
+
+  it('rejects unauthenticated requests', async () => {
+    const request: Request = { body: { edition_id: 7 }, route: { path: '/dashboard/players' } };
+    await expect(guardFor(StaffCapability.ReadDashboard).canActivate(contextFor(request, StaffCapability.ReadDashboard)))
+      .rejects.toMatchObject({ code: 'AUTH_REQUIRED' });
+  });
+
+  it('rejects invalid resource ids', async () => {
+    const request: Request = {
+      userId: '9',
+      params: { id: 'not-a-number' },
+      route: { path: '/dashboard/players/:id' },
+    };
+    await expect(guardFor(StaffCapability.ReadDashboard).canActivate(contextFor(request, StaffCapability.ReadDashboard)))
+      .rejects.toMatchObject({ code: 'INVALID_ID' });
+  });
+
+  it('rejects insufficient capability', async () => {
+    hasCapability.mockResolvedValueOnce(false);
+    const request: Request = { userId: '9', body: { edition_id: 7 }, route: { path: '/dashboard/players' } };
+    await expect(guardFor(StaffCapability.ManageAll).canActivate(contextFor(request, StaffCapability.ManageAll)))
+      .rejects.toMatchObject({ code: 'INSUFFICIENT_CAPABILITY' });
+  });
+
+  it('translates a scoped denial into insufficient capability', async () => {
+    hasCapability.mockRejectedValueOnce(new StaffScopeError());
+    const request: Request = {
+      userId: '9',
+      params: { id: '42' },
+      route: { path: '/dashboard/players/:id' },
+    };
+    await expect(guardFor(StaffCapability.ManageScopedRoster).canActivate(contextFor(request, StaffCapability.ManageScopedRoster)))
+      .rejects.toMatchObject({ code: 'INSUFFICIENT_CAPABILITY' });
+  });
+
+  it('derives the lobby-role capability from :role', async () => {
+    const request: Request = {
+      userId: '9',
+      params: { id: '42', role: 'streamer' },
+      route: { path: '/dashboard/competition/lobbies/:id/roles/:role/join' },
+    };
+    await expect(guardFor(undefined, true).canActivate(contextFor(request, undefined, true)))
+      .resolves.toBe(true);
+    expect(hasCapability).toHaveBeenCalledWith(7, 9, StaffCapability.JoinLobbyAsStreamer, {});
+  });
+
+  it('rejects unsupported lobby roles', async () => {
+    const request: Request = {
+      userId: '9',
+      params: { id: '42', role: 'admin' },
+      route: { path: '/dashboard/competition/lobbies/:id/roles/:role/join' },
+    };
+    await expect(guardFor(undefined, true).canActivate(contextFor(request, undefined, true)))
+      .rejects.toBeInstanceOf(StaffAuthorizationException);
+    expect(hasCapability).not.toHaveBeenCalled();
+  });
+});

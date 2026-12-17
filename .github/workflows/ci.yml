@@ -1,0 +1,29 @@
+name: CI
+
+# Quality gate on PRs only. Server release is push-to-main (see release.yml).
+on:
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: pnpm install
+      - name: Check autoreferee helpers sync
+        run: pnpm autoreferee:check-helpers
+      - name: Production dependency audit
+        run: pnpm audit --prod --audit-level=high
+      - name: Unused dependency scan
+        run: pnpm knip || true
+      - name: Locale keys
+        run: pnpm i18n:check
+      - run: pnpm exec turbo run build lint test typecheck

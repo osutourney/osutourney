@@ -1,0 +1,52 @@
+name: Build image
+
+# Reusable: build + push one server app image to GHCR.
+# Called from release.yml (one matrix leg per bumped app).
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: App directory under apps/ (api, ws, worker, bancho, web)
+        required: true
+        type: string
+      version:
+        description: Image tag from apps/<app>/package.json
+        required: true
+        type: string
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - name: Tags
+        id: tags
+        run: |
+          IMAGE="${{ env.REGISTRY }}/${{ github.repository_owner }}/osutourney-${{ inputs.app }}"
+          IMAGE="${IMAGE,,}"
+          echo "tags=${IMAGE}:sha-${GITHUB_SHA::7},${IMAGE}:${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/${{ inputs.app }}/Dockerfile
+          push: true
+          provenance: false
+          tags: ${{ steps.tags.outputs.tags }}
+          cache-from: type=gha,scope=osutourney-${{ inputs.app }}
+          cache-to: type=gha,mode=max,scope=osutourney-${{ inputs.app }}
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_WS_URL=${{ vars.NEXT_PUBLIC_WS_URL }}
+            NEXT_PUBLIC_APP_URL=${{ vars.NEXT_PUBLIC_APP_URL }}

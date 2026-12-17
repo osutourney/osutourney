@@ -1,0 +1,93 @@
+"use client"
+
+import { isApiError, type AuthUser } from "@osutourney/api-client"
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react"
+import { auth } from "@/lib/api"
+
+type AuthContextValue = {
+  user: AuthUser | null
+  loading: boolean
+  refresh: () => Promise<void>
+  login: (returnTo?: string) => void
+  logout: () => Promise<void>
+  devLogin: (discordId: string) => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null)
+
+/** `/auth/me` returns bigint PKs as JSON numbers; UI/map keys expect string ids. */
+function normalizeAuthUser(me: AuthUser): AuthUser {
+  return { ...me, id: String(me.id) }
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  const refresh = useCallback(async () => {
+    try {
+      const me = await auth.me()
+      setUser(normalizeAuthUser(me))
+    } catch (error) {
+      if (isApiError(error) && (error.status === 401 || error.status === 403)) {
+        setUser(null)
+        return
+      }
+      setUser(null)
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        await refresh()
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [refresh])
+
+  const login = useCallback((returnTo?: string) => {
+    window.location.href = auth.discordLoginUrl(
+      returnTo ?? `${window.location.origin}${window.location.pathname}`,
+    )
+  }, [])
+
+  const logout = useCallback(async () => {
+    await auth.logout()
+    setUser(null)
+  }, [])
+
+  const devLogin = useCallback(
+    async (discordId: string) => {
+      const me = await auth.devLogin(discordId)
+      setUser(normalizeAuthUser(me))
+    },
+    [],
+  )
+
+  const value = useMemo(
+    () => ({ user, loading, refresh, login, logout, devLogin }),
+    [user, loading, refresh, login, logout, devLogin],
+  )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider")
+  return ctx
+}

@@ -1,0 +1,38 @@
+# Realtime domain events
+
+Mutations write their audit or domain-event record before publishing a JSON envelope to Redis channel `ot:realtime`:
+
+```json
+{ "room": "edition:<id>", "event": "team.update", "data": {} }
+```
+
+`apps/ws` is the only Socket.io process. Each instance subscribes to `ot:realtime`, validates the envelope, and emits the event to the named Socket.io room. The Socket.io Redis adapter continues to fan broadcasts across WS replicas.
+
+Rooms are derived from `metadata.room`, `metadata.edition_id`, payload `edition_id` / `lobby_id`, or supported aggregate IDs. Producers should include `edition_id` metadata whenever the affected entity belongs to an edition.
+
+When the primary room is not `edition:{id}` but `edition_id` is present in metadata/payload, publishers also fan out a copy to `edition:{id}` so public portal live collections (invalidate+refetch) stay fresh.
+
+Public site viewers may join **edition rooms only** as anonymous/read-only guests (no presence). Lobby/match/staff rooms still require a signed JWT.
+
+Redis publication is a post-persistence notification. A temporary Redis failure is logged and does not roll back the successful database mutation; durable consumers must use the `domain_events` table rather than this channel.
+# Realtime (Socket.io)
+
+Process: `apps/ws` (separate from API).
+
+## Rooms
+
+- `edition:{edition_id}`
+- `lobby:{lobby_id}`
+- `team:{team_id}`
+- `user:{user_id}`
+
+## Events (examples)
+
+- `edition.status_changed`
+- `lobby.updated` / `lobby.scores_locked` / `lobby.scores_imported`
+- `bracket.node_advanced`
+- `team_sheet.updated`
+- `invite.created` / `invite.accepted`
+- `reveal.published`
+
+Multi-instance: Redis adapter. Sticky sessions at LB when required.

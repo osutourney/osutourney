@@ -1,0 +1,66 @@
+/* Monochrome — CanvasText opacity only; no --primary / --muted fills. */
+
+.app-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: min(50vh, 22rem);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  animation: app-loading-in 0.22s ease-out;
+}
+
+.app-loading--compact {
+  min-height: min(40vh, 16rem);
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+}
+
+.app-loading__brand {
+  margin: 0;
+  font-family: var(--font-heading, "Nunito Sans", system-ui, sans-serif);
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: color-mix(in oklch, CanvasText 72%, transparent);
+  animation: app-loading-breathe 2.4s ease-in-out infinite;
+}
+
+.app-loading__spinner {
+  color: color-mix(in oklch, CanvasText 50%, transparent);
+}
+
+.app-loading__label {
+  margin: 0;
+  max-width: 22rem;
+  font-size: var(--text-sm);
+  color: color-mix(in oklch, CanvasText 48%, transparent);
+}
+
+@keyframes app-loading-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes app-loading-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-loading,
+  .app-loading__brand {
+    animation: none;
+  }
+}

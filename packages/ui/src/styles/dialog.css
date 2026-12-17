@@ -1,0 +1,58 @@
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  background: color-mix(in oklch, var(--foreground) 40%, transparent);
+}
+
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(100% - 2rem, 28rem);
+  max-height: min(90dvh, 40rem);
+  overflow: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-md);
+  transform: translate(-50%, -50%);
+}
+
+.dialog--sm {
+  width: min(100% - 2rem, 22rem);
+}
+
+.dialog--lg {
+  width: min(100% - 2rem, 36rem);
+}
+
+.dialog--xl {
+  width: min(96vw, 72rem);
+  max-height: min(92dvh, 56rem);
+}
+
+.dialog__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.dialog__description {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.dialog__close {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+}

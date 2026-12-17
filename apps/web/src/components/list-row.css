@@ -1,0 +1,123 @@
+/* Compact single-row cards for dashboard lists (teams, players, rounds, staff) */
+
+.list-row {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--surface-glass-border);
+  border-radius: var(--radius-xl);
+  background: var(--surface-glass);
+}
+
+.list-row--staff {
+  border-style: dashed;
+  background: color-mix(in oklab, var(--surface-glass) 70%, transparent);
+}
+
+.list-row__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.list-row__lead {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.list-row__identity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  min-width: 0;
+}
+
+.list-row__title {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-row__caption {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.list-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.list-row__meta-item {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-row__meta-item strong {
+  color: var(--foreground);
+  font-weight: 500;
+}
+
+.list-row__aside {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.list-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.list-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.list-group__title {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  text-transform: capitalize;
+}
+
+.row-menu__labeled {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.row-menu--inline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* Data-export action: cool accent, distinct from primary CTAs */
+.row-menu__export {
+  border-color: color-mix(in oklab, var(--accent-foreground) 35%, var(--border));
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.row-menu__export:hover {
+  background: color-mix(in oklab, var(--accent) 85%, var(--accent-foreground));
+}

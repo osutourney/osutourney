@@ -1,0 +1,937 @@
+{
+  "localeName": "English",
+  "nav": {
+    "home": "Home",
+    "tournaments": "Tournaments",
+    "pricing": "Pricing",
+    "donations": "Donations",
+    "referee": "Referee",
+    "commands": "Commands",
+    "docs": "Docs",
+    "contributors": "Contributors",
+    "dashboard": "Dashboard",
+    "ops": "Ops",
+    "availability": "Availability",
+    "billing": "Billing",
+    "settings": "Settings",
+    "myTourneys": "My tourneys",
+    "myTeams": "My teams",
+    "tickets": "Support",
+    "primary": "Primary",
+    "legal": "Legal",
+    "language": "Language",
+    "menu": "Menu"
+  },
+  "auth": {
+    "login": "Log in",
+    "loginDiscord": "Log in with Discord",
+    "logout": "Log out",
+    "errorDiscordDenied": "Discord sign-in was cancelled.",
+    "errorDiscordRejected": "Discord could not complete sign-in. Ask a server admin to check the bot and app setup.",
+    "errorDiscordInvalid": "Discord did not return a complete sign-in. Try again.",
+    "errorDiscordState": "Your sign-in session expired. Try again.",
+    "errorDiscordMisconfigured": "Discord sign-in is not set up on this site yet. Contact support if it persists."
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "footer": {
+    "note": "Donations support the project · we use secure session cookies while you are signed in",
+    "blurb": "osu! tournament platform for Discord servers — editions, brackets, and public portals.",
+    "product": "Product",
+    "social": "Follow us",
+    "legal": "Legal",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "cookies": "Cookies",
+    "refunds": "Refunds",
+    "license": "License"
+  },
+  "cookie": {
+    "body": "We use cookies to keep you signed in and to remember choices like your theme. See our cookie policy for details.",
+    "accept": "Got it",
+    "link": "Cookies"
+  },
+  "landing": {
+    "tagline": "Your osu! tournament, in one place.",
+    "title": "Your osu! tournament, in one place.",
+    "subtitle": "Stop juggling five different spreadsheets. Keep sign-ups, screening, Mappools, Referees, and Brackets on one site, with the Portal and scores up to date while Matches are played.",
+    "browse": "Browse tournaments",
+    "openDashboard": "Open dashboard",
+    "pricing": "Pricing",
+    "ctaStart": "Create my tournament",
+    "ctaCreate": "Create a tournament on OsuTourney",
+    "ctaTourneys": "See tournaments",
+    "ctaServers": "Manage servers",
+    "ctaDownload": "Download Referee",
+    "ctaLearnMore": "Referee overview",
+    "badgeDiscord": "Sign in with Discord",
+    "badgeOsu": "Link your osu! account",
+    "cycleEyebrow": "How it works",
+    "cycleTitle": "From the idea to the Bracket in minutes",
+    "cycleSubtitle": "Set the rules once. OsuTourney carries the flow so you can stay with the competition.",
+    "cycle": {
+      "setup": {
+        "title": "Quick setup",
+        "body": "Set the format (1v1 or teams), rules, Rank limits, and key dates."
+      },
+      "signups": {
+        "title": "Open sign-ups",
+        "body": "Share the tournament link and take player or team registrations on the same site."
+      },
+      "screening": {
+        "title": "Faster screening",
+        "body": "Filter sign-ups against your requirements and approve accounts in one place."
+      },
+      "divisions": {
+        "title": "Seeds and groups",
+        "body": "Place players and teams by level or by Qualifier results."
+      },
+      "bracket": {
+        "title": "A Bracket that moves",
+        "body": "When a Match result is recorded, the Bracket advances to the next pairing. You confirm the winner."
+      },
+      "stats": {
+        "title": "Live stats",
+        "body": "Player, team, and map stats update on the Portal as Matches are played."
+      }
+    },
+    "audienceEyebrow": "Who it is for",
+    "audienceTitle": "Built for the whole tournament community",
+    "audienceSubtitle": "Assign roles in one click. Each person sees and manages what they need.",
+    "audience": {
+      "hosts": {
+        "title": "For Hosts and Admins",
+        "body": "Connect Discord, set the rules, and run Staff from one panel. Mappools and the site stay under your control.",
+        "link": "Open dashboard"
+      },
+      "referees": {
+        "title": "For Referees",
+        "body": "Pick the Match, record Bans, Picks, and scores, or let Autoreferee run the Lobby.",
+        "link": "Referee overview"
+      },
+      "players": {
+        "title": "For players and teams",
+        "body": "After you register, your team gets a Team sheet to coordinate times, review Matches, and check stats.",
+        "link": "See tournaments"
+      }
+    },
+    "portalEyebrow": "Public Portal",
+    "portalTitle": "A public Portal that matches your tournament",
+    "portalBody": "Every tournament gets its own public page. Share it as-is, or restyle it for your identity. Players and spectators can check the Bracket, Match times, revealed Mappools, and standings from any device.",
+    "portalPoints": {
+      "share": "One link for Brackets, schedules, and the Mappool.",
+      "live": "Scores show up while the Match is being played.",
+      "brand": "Restyle colors and artwork so the Portal feels like yours."
+    },
+    "portalLink": "See tournaments",
+    "matchdayEyebrow": "Match day",
+    "matchdayTitle": "Match day, from start to finish",
+    "matchdaySubtitle": "Set the Bracket, publish the Mappool, play the Draft, and open the Lobby when the Match is ready.",
+    "matchday": {
+      "brackets": {
+        "title": "Brackets",
+        "body": "Build the tournament Bracket. Extra sign-ups can play in. Qualifiers and groups help decide who faces whom."
+      },
+      "mappool": {
+        "title": "Mappools",
+        "body": "Publish the maps for the round so players and Referees see the same pool."
+      },
+      "draft": {
+        "title": "Protect, Ban, Pick, and Rundown",
+        "body": "Captains and Referees follow the same Draft. When it ends, everyone can see which maps were played and who won each one."
+      },
+      "lobbies": {
+        "title": "Scheduling and Lobbies",
+        "body": "Captains suggest a time, Staff confirm it, and the Lobby opens when the Match is ready."
+      },
+      "autoreferee": {
+        "title": "Autoreferee",
+        "body": "Autoreferee opens the osu! room and runs the Match so the Referee can stay on chat."
+      }
+    },
+    "communityEyebrow": "Staff and community",
+    "communityTitle": "Everything around the Match stays on the same site",
+    "communitySubtitle": "Roles, reviews, Team sheets, and stats live with the Edition.",
+    "community": {
+      "staff": {
+        "title": "Staff roles",
+        "body": "Each Staff member sees what their role needs: host, Referee, or review sign-ups."
+      },
+      "sheets": {
+        "title": "Team sheets",
+        "body": "Captains keep Roster, availability, and schedule requests in My teams."
+      },
+      "screening": {
+        "title": "Screening and appeals",
+        "body": "Review sign-ups, approve them or ask for changes. Players can appeal on the tournament site."
+      },
+      "stats": {
+        "title": "Public stats",
+        "body": "Accuracy, picks, head-to-heads, and ranking appear on the Portal when you want to show them."
+      }
+    },
+    "discordEyebrow": "Discord",
+    "discordTitle": "Start from the server you already run",
+    "discordBody": "Sign in with Discord, pick your server, and open an Edition. Your community can follow Matches, Lobbies, and updates from there.",
+    "plansEyebrow": "Support the project",
+    "plansTitle": "Help OsuTourney keep growing",
+    "plansSubtitle": "If the project helps your community, you can support the work from the donations page.",
+    "plans": {
+      "free": {
+        "name": "Start organizing",
+        "body": "Open your Dashboard, create the tournament, and start the Edition.",
+        "cta": "Open dashboard"
+      },
+      "donation": {
+        "name": "Support",
+        "body": "If you want to help the project, the donations page has the details.",
+        "cta": "See donations"
+      }
+    },
+    "plansCompare": "See donations",
+    "perMonth": "/ 30 days",
+    "refereeEyebrow": "OsuTourney Referee",
+    "refereeTitle": "An app for the person running the Match",
+    "refereeBody": "Fewer commands to remember during the Match. Set up the Lobby, follow the Draft, and close the scores in one flow.",
+    "ctaTitle": "Ready to run your next tournament without spreadsheet stress?",
+    "ctaSubtitle": "Leave the endless spreadsheets behind and keep the tournament on one site.",
+    "ctaTourneysBody": "Open a tournament, check Brackets, Mappools, and stats, and share the Portal.",
+    "ctaServersBody": "Connect Discord, create the tournament, and open the Edition.",
+    "imageHero": "An Edition Portal on OsuTourney"
+  },
+  "tournaments": {
+    "title": "Tournaments",
+    "description": "Public tournament directory — open one to see its editions.",
+    "searchPlaceholder": "Search by name…",
+    "empty": "No tournaments found",
+    "emptyHint": "Try another search or clear filters.",
+    "loading": "Loading tournaments",
+    "editionsEmpty": "No public editions",
+    "editionsTitle": "Editions",
+    "editionsLead": "Each edition is a playable tournament cycle. Open one for the public Portal.",
+    "hubNav": "Tournament",
+    "overview": "Overview",
+    "openLatestEdition": "Open latest edition",
+    "openEdition": "Open {{name}}",
+    "teamSizeOption": "{{n}}v{{n}}",
+    "editionCount": "{count} editions",
+    "editionCountOne": "1 edition"
+  },
+  "edition": {
+    "poweredBy": "Powered by",
+    "portal": "Portal",
+    "brackets": "Brackets",
+    "stats": "Stats",
+    "standings": "Standings",
+    "standingsDescription": "Division standings and promotion rules",
+    "freeAgents": "Free agents",
+    "lobbies": "Lobbies",
+    "matches": "Matches",
+    "loadingPortal": "Loading portal…",
+    "loadingSchedule": "Loading schedule…",
+    "failedEdition": "Could not load this edition",
+    "tryLater": "Try again later.",
+    "noPortalPages": "No published Portal pages yet",
+    "noPortalPagesPreview": "No Portal pages in this draft yet",
+    "draftPreviewBanner": "Draft preview — unpublished pages are visible only to Staff while previewing.",
+    "previewMode": "Preview",
+    "notFound": "Edition not found",
+    "moduleDisabledTitle": "Section turned off",
+    "moduleDisabled": "Staff disabled this section for this edition.",
+    "bracketsDescription": "Public Brackets for this edition",
+    "noDivisions": "No competition divisions yet",
+    "noDivisionsHint": "When Staff assign rounds to a division, public Brackets appear here.",
+    "noBrackets": "No Brackets published for this edition",
+    "bracketTree": "Bracket tree · Red / Blue",
+    "noNodes": "No nodes in this Bracket yet.",
+    "statsDescription": "Edition stats for the public",
+    "allRounds": "All rounds",
+    "freeAgentsDescription": "Players looking for a team",
+    "freeAgentsEmpty": "No free agents listed",
+    "lobbiesDescription": "Public Lobbies for this edition",
+    "lobbiesEmpty": "No public Lobbies yet",
+    "matchesDescription": "Public Matches for this edition",
+    "matchesEmpty": "No public Matches yet",
+    "pageNotFound": "Page not found",
+    "overview": "Overview",
+    "teams": "Teams",
+    "teamsEmpty": "No teams registered for this edition yet.",
+    "players": "Players",
+    "playersEmpty": "No players registered for this edition yet.",
+    "staffEmpty": "No Staff listed for this edition.",
+    "mappoolsEmpty": "No published Mappools yet.",
+    "mappoolPublished": "Published Mappool",
+    "groups": "Groups",
+    "groupsEmpty": "No group stage Bracket is available yet.",
+    "scheduleEmpty": "No scheduled Matches yet.",
+    "picks": "Mappool picks",
+    "h2h": "H2H",
+    "pickTwoTeams": "Pick two teams",
+    "pickTwoTeamsHint": "Compare head-to-head results.",
+    "failedStats": "Could not load stats.",
+    "mapSlot": "Map / slot",
+    "picksCol": "Picks",
+    "bansCol": "Bans",
+    "score": "Score",
+    "seedRank": "Seed / rank",
+    "accuracy": "Accuracy",
+    "pickRate": "Pick rate",
+    "teamA": "Team A…",
+    "teamB": "Team B…",
+    "maps": "Maps",
+    "groupsDescription": "Group stage tables and standings for this edition",
+    "groupsEmptyHint": "When Staff publish a groups Bracket, it appears here.",
+    "groupType": "Type",
+    "portalCustomPages": "Site pages",
+    "myTeam": "My team",
+    "myTeamOverview": "Overview",
+    "myTeamDescription": "Your Roster and team for this edition",
+    "myTeamAvailabilityDescription": "Weekly availability for matches in this edition",
+    "myTeamSchedulingDescription": "Schedule requests for this edition",
+    "openTeamSheet": "Open team sheet",
+    "myTeamEditor": "Sheet editor",
+    "myTeamYourPlayer": "Your player",
+    "myTeamSheetMissing": "No team sheet is available yet.",
+    "myTeamLivePaceHint": "Availability and scheduling are not used for live (same-day) editions.",
+    "myTeamSignIn": "Sign in to view your team",
+    "myTeamSignInHint": "Log in with Discord to see which team you are on.",
+    "myTeamEmpty": "You are not on a team in this edition",
+    "myTeamEmptyHint": "Register as a player or accept a team invite to show up here.",
+    "myTeamFailed": "Could not load your team.",
+    "matchDetailDescription": "Public Match Rundown and scores",
+    "matchLoadFailed": "Could not load this Match.",
+    "matchRundown": "Rundown",
+    "matchRundownEmpty": "No Rundown published yet.",
+    "matchScores": "Scores",
+    "matchDetails": "Details",
+    "matchBestOf": "Best of {n}",
+    "matchWatch": "Watch",
+    "matchStream": "Stream",
+    "matchVod": "VOD",
+    "sideRed": "Red",
+    "sideBlue": "Blue",
+    "scheduleLive": "Live now",
+    "scheduleUpcoming": "Upcoming",
+    "schedulePlayed": "Played",
+    "scheduleTbd": "TBD",
+    "scheduleTimeTbd": "Time to be announced",
+    "staffRoleOther": "Staff",
+    "staffRoles": {
+      "host": "Hosts",
+      "co_host": "Co-hosts",
+      "sponsor": "Sponsors",
+      "streamer": "Streamers",
+      "caster": "Casters",
+      "referee": "Referees",
+      "screener": "Screeners",
+      "playtester": "Playtesters",
+      "replayer": "Replayers",
+      "mappooler": "Mappoolers",
+      "mapper": "Mappers",
+      "designer": "Designers"
+    },
+    "teamSeed": "Seed",
+    "teamAverageRank": "Avg. rank",
+    "teamCountry": "Country",
+    "teamPlayers": "{n} players",
+    "teamCaptain": "Captain",
+    "teamReserve": "Reserve",
+    "teamRoster": "Roster",
+    "rosterColPlayer": "Player",
+    "rosterColRole": "Role",
+    "rosterColRank": "Rank",
+    "rosterColStatus": "Status",
+    "statsLeaderboard": "Leaderboard",
+    "lobbyOpenRoom": "Open room",
+    "teamRosterEmpty": "No players on this Roster yet.",
+    "teamMatches": "Matches",
+    "groupsBoard": "Group standings",
+    "groupsBoardEmpty": "No finished group Matches yet.",
+    "groupsBoardHint": "Group standings appear here when the selected Bracket is a group stage.",
+    "standingsTeam": "Team",
+    "standingsPlayed": "P",
+    "standingsWins": "W",
+    "standingsLosses": "L",
+    "openMatch": "Open match",
+    "nodeNoMatch": "No Match is linked to this node yet.",
+    "myScreening": "My screening",
+    "myScreeningDescription": "Your screening result and appeal for this edition",
+    "thisEdition": "This edition",
+    "rounds": "Rounds",
+    "roundsDescription": "Rounds, dates, format and Mappool for this edition",
+    "roundsEmpty": "No rounds published yet.",
+    "roundMappool": "Mappool",
+    "roundNoMappool": "No Mappool linked yet.",
+    "dateTbd": "TBA",
+    "registrationOpens": "Registration opens",
+    "registrationCloses": "Registration closes",
+    "startsAt": "Starts",
+    "endsAt": "Ends",
+    "format": "Format",
+    "teamFormation": "Teams",
+    "teamFormationPlayers": "Players form teams",
+    "teamFormationStaff": "Staff assigns teams",
+    "registerCta": "Register",
+    "registrationClosed": "Registration is closed",
+    "registrationClosedHint": "Player registration is not open right now. You can still apply as Staff.",
+    "liveNow": "Live now",
+    "privateChip": "Private",
+    "statsEmptyTitle": "No stats published yet",
+    "statsEmptyHint": "Stats appear here once the hosts make a round public.",
+    "statsRoundUnavailable": "This round is not available",
+    "statsRoundUnavailableHint": "Its stats are private or the round does not exist.",
+    "mvp": "MVPs",
+    "mvpTitle": "MVP · {round}",
+    "mvpViewAll": "All MVPs",
+    "mvpFormula": "MVP ranking per round: average score, then accuracy, then maps played.",
+    "mvpEmpty": "No MVPs yet.",
+    "mvpAvgScore": "Avg. score",
+    "mvpMaps": "Maps",
+    "register": "Registration",
+    "registerDescription": "Sign up for this edition as a player, team, free agent or Staff",
+    "registerSignIn": "Sign in to register",
+    "registerSignInHint": "Log in with Discord to register for this edition.",
+    "registerPlayer": "Register as player",
+    "registerPlayerHint": "Sign up with your osu! account. Teams and invites are handled afterwards.",
+    "registerPlayerDone": "You are registered as a player.",
+    "registerTeam": "Create team",
+    "registerTeamName": "Team name",
+    "registerTeamHint": "You become the captain and can invite players afterwards.",
+    "registerTeamDone": "Team created.",
+    "registerFreeAgent": "Join as free agent",
+    "registerFreeAgentHint": "Register without a team so captains can find and invite you.",
+    "registerFreeAgentDone": "You joined as a free agent.",
+    "registerStaff": "Apply as Staff",
+    "registerStaffHint": "Pick every role you would like to help with; hosts review applications.",
+    "registerStaffDone": "Staff application sent.",
+    "registerAlreadyPlayer": "You are registered in this edition.",
+    "registerAlreadyTeam": "You are registered and on a team."
+  },
+  "ladderBoard": {
+    "title": "Standings board",
+    "empty": "No divisions yet",
+    "emptyDivision": "No teams here",
+    "level": "Division {level}"
+  },
+  "myTeams": {
+    "title": "My teams",
+    "description": "Your tournament teams and independent Team sheets",
+    "searchPlaceholder": "Search team, Team sheet, tournament or edition…",
+    "filterTournament": "Tournament",
+    "filterEdition": "Edition",
+    "empty": "You are not on any team yet",
+    "emptyHint": "Join a tournament and your teams will show up here.",
+    "failed": "Could not load your teams",
+    "filterKind": "Type",
+    "kindTeam": "Tournament team"
+  },
+  "myTourneys": {
+    "description": "Tournaments where you are Staff or a registered player",
+    "descriptionMeta": "Your OsuTourney tournaments",
+    "searchPlaceholder": "Search name, edition, or server…",
+    "signInTitle": "Sign in to see your tournaments",
+    "signInHint": "We list tournaments where you are Staff or on a Roster.",
+    "empty": "No tournaments yet",
+    "emptyHint": "Join a team, get added as Staff, or open the dashboard to host one.",
+    "failed": "Could not load tournaments.",
+    "filterAllRoles": "All roles",
+    "filterStaff": "Staff",
+    "filterPlayer": "Player",
+    "filterBoth": "Staff + player",
+    "filterAllStatuses": "All statuses",
+    "chipStaff": "Staff",
+    "chipPlayer": "Playing"
+  },
+  "userProfile": {
+    "title": "Player",
+    "description": "Public player profile on OsuTourney",
+    "openOsu": "Open osu! profile",
+    "player": "Player",
+    "notFound": "No linked account found",
+    "notFoundHint": "This osu! id may not be linked on OsuTourney yet."
+  },
+  "verified": {
+    "badge": "Verified"
+  },
+  "ops": {
+    "card": {
+      "players": "Players",
+      "teams": "Teams",
+      "matches": "Matches"
+    }
+  },
+  "referee": {
+    "eyebrow": "Desktop app",
+    "title": "OsuTourney Referee",
+    "subtitle": "An osu! chat tool for tournament Referees — less memorizing, more control in the Lobby.",
+    "pageDescription": "Download OsuTourney Referee for Windows, macOS, and Linux.",
+    "ctaDownload": "Download",
+    "ctaServers": "Manage servers",
+    "whatTitle": "Built for Referees",
+    "whatBody": "Load players, teams, and Mappools, run multiplayer chat with less friction, and stay in sync with OsuTourney when you want.",
+    "points": {
+      "chat": {
+        "title": "osu! chat focused",
+        "body": "A Referee workflow centered on multiplayer chat — not a full tournament dashboard."
+      },
+      "commands": {
+        "title": "Fewer commands to memorize",
+        "body": "Common Referee actions are easier to reach so you spend less time recalling !mp syntax."
+      },
+      "lobbies": {
+        "title": "Your assigned Lobbies",
+        "body": "Open Lobbies where you are listed as Referee, or run local sessions when you are off-site."
+      },
+      "sync": {
+        "title": "Optional sync",
+        "body": "Sign in to sync with OsuTourney, or work offline when that is enough."
+      }
+    },
+    "downloadTitle": "Download",
+    "downloadBody": "Installers ship on GitHub Releases. Pick your OS, follow the steps, and grab the file from the latest `referee-v*` release.",
+    "ctaReleases": "Open GitHub Releases",
+    "openReleases": "Go to Releases",
+    "releasesHint": "On Releases, pick your OS installer (Windows setup.exe, macOS .dmg, Linux .deb / .rpm / AppImage).",
+    "pickOs": "Select an operating system to see how to install.",
+    "installTitle": "Install on {{os}}",
+    "os": {
+      "windows": "Windows",
+      "macos": "macOS",
+      "linux": "Linux"
+    },
+    "osPackage": {
+      "windows": "NSIS installer (.exe)",
+      "macos": ".dmg disk image",
+      "linux": ".deb / .rpm / AppImage"
+    },
+    "install": {
+      "windows": {
+        "step1": "From Releases, download the NSIS `.exe` setup for your architecture (x64 or x86).",
+        "step2": "Run the installer. You can create a desktop shortcut. Windows may show SmartScreen the first time.",
+        "step3": "Open OsuTourney Referee, sign in with Discord, and connect IRC before you ref."
+      },
+      "macos": {
+        "step1": "From Releases, download the .dmg and open it.",
+        "step2": "Drag the app into Applications. If Gatekeeper blocks it, use Open from the context menu.",
+        "step3": "Sign in with Discord and configure IRC from the app menu."
+      },
+      "linux": {
+        "step1": "From Releases, pick .deb (Debian/Ubuntu), .rpm (Fedora/openSUSE), or AppImage.",
+        "step2": "Install with your package manager, or make the AppImage executable and run it.",
+        "step3": "Sign in with Discord and connect IRC before the match."
+      }
+    }
+  },
+  "commands": {
+    "title": "Commands",
+    "description": "What you can do with the OsuTourney Discord bot. Change language anytime from the menu or with /account language.",
+    "searchPlaceholder": "Search commands…",
+    "rolesLabel": "Role",
+    "categoryLabel": "Category",
+    "usage": "How to use",
+    "copy": "Copy",
+    "copied": "Copied",
+    "activeEditionRequired": "Needs an active tournament",
+    "empty": "No commands match",
+    "emptyHint": "Try another search or role filter.",
+    "loadError": "Could not load commands",
+    "loadErrorHint": "Please try again in a moment.",
+    "roles": {
+      "admin": "Admin",
+      "staff": "Staff",
+      "anyone": "Anyone"
+    },
+    "discordTitle": "Discord slash commands",
+    "discordLead": "Staff permissions apply per command. The list below is what the bot exposes on your server.",
+    "discordNote": "Server admins can refresh the command list from the dashboard so new slash commands appear in Discord.",
+    "banchoTitle": "Bancho / !mp helpers",
+    "banchoLead": "OsuTourney Referee and Staff Lobbies use standard osu! multiplayer chat commands.",
+    "banchoNote": "Referee app shortcuts send these for you during Sync and Async Lobbies.",
+    "groups": {
+      "help": {
+        "name": "Help"
+      },
+      "bot": {
+        "name": "Bot"
+      },
+      "verify": {
+        "name": "Verify"
+      },
+      "account": {
+        "name": "Account"
+      },
+      "tournament": {
+        "name": "Tournament"
+      },
+      "edition": {
+        "name": "Edition"
+      },
+      "team": {
+        "name": "Team"
+      },
+      "player": {
+        "name": "Player"
+      },
+      "staff": {
+        "name": "Staff"
+      },
+      "round": {
+        "name": "Round"
+      },
+      "mappool": {
+        "name": "Mappool"
+      },
+      "bracket": {
+        "name": "Bracket"
+      },
+      "bracketNode": {
+        "name": "Bracket node"
+      },
+      "lobby": {
+        "name": "Lobby"
+      },
+      "match": {
+        "name": "Match"
+      },
+      "schedule": {
+        "name": "Schedule"
+      }
+    }
+  },
+  "docs": {
+    "title": "Documentation",
+    "description": "Guides for Hosts, Referees, players, and server owners.",
+    "articlesTitle": "Articles",
+    "repoHint": "More in-depth guides live in the OsuTourney docs — ask in Discord if you need a hand.",
+    "backToIndex": "All docs",
+    "stubBody": "This article is still being written for the public site. Check the docs index or Discord for the full guide.",
+    "unknownTitle": "Doc not found",
+    "articles": {
+      "getting-started": {
+        "title": "Getting started",
+        "summary": "Connect Discord, create a tournament, and open your first edition."
+      },
+      "discord-bot": {
+        "title": "Discord bot",
+        "summary": "Invite the bot, use slash commands, and set up your server."
+      },
+      "portal": {
+        "title": "Public Portal",
+        "summary": "Theme your Portal, arrange content blocks, and preview before you publish."
+      },
+      "billing": {
+        "title": "Donation info",
+        "summary": "Voluntary $5 USD support, status, and the community license."
+      }
+    }
+  },
+  "checkout": {
+    "title": "Donate",
+    "description": "Choose a Discord server and complete a $5 donation for 30 days of automation unlocks.",
+    "pickGuild": "Select a server",
+    "pickGuildHint": "The donation unlocks Autoreferee capacity, map packs, auto-schedule, and Discord apply on this server for 30 days.",
+    "noGuilds": "No Discord servers available. Open the dashboard after linking Discord.",
+    "donateCta": "Donate with Paddle",
+    "donating": "Starting checkout…",
+    "backToPricing": "Back to Donations",
+    "error": "Could not start checkout",
+    "loginRequired": "Sign in to donate for a server."
+  },
+  "pricing": {
+    "title": "Donations",
+    "subtitle": "Run complete tournaments for free. Donate $5 USD to unlock automation on a Discord server for 30 days.",
+    "description": "Free forever for core hosting. Donations unlock Autoreferee capacity and heavy automation.",
+    "descriptionMeta": "Donate $5 to unlock Autoreferee concurrency, map packs, auto-schedule, and Discord apply for 30 days.",
+    "donationTitle": "Support a server",
+    "donationBody": "Your $5 donation activates automation unlocks on the Discord server you choose for 30 days.",
+    "duration": "30 days on the selected server",
+    "donationNoteTitle": "What your donation unlocks",
+    "donationNote": "Core tournament tools stay free. Donations fund IRC capacity and ops-heavy automation.",
+    "licenseNote": "Source-available under the OsuTourney Community License. Read the",
+    "freeTitle": "Always free",
+    "freeBody": "Registration, screening, assignment, brackets, lobbies, matches, manual scores, mappool CRUD, and a public portal — plus Autoreferee with 1 simultaneous lobby.",
+    "donorTitle": "With your donation (30 days)",
+    "donorBody": "Higher Autoreferee concurrency, generate map pack, auto-schedule / qualifier grids, and Discord setup apply.",
+    "freeBullet1": "Full edition lifecycle & staff tools",
+    "freeBullet2": "Brackets, lobbies, matches, manual draft",
+    "freeBullet3": "Mappools (create & publish)",
+    "freeBullet4": "Public portal & customize",
+    "freeBullet5": "Autoreferee — max 1 lobby at a time",
+    "donorBullet1": "Autoreferee — up to 4 simultaneous lobbies",
+    "donorBullet2": "Generate map pack (zip)",
+    "donorBullet3": "Auto-schedule & qualifier lobby grids",
+    "donorBullet4": "Discord setup apply (roles/channels)",
+    "openDashboard": "Open dashboard",
+    "donateCta": "Donate $5",
+    "billing": {
+      "perMonth": "for 30 days"
+    }
+  },
+  "billing": {
+    "title": "Donation status",
+    "description": "See whether this Discord server has an active donation and when it expires.",
+    "pricing": "Donations",
+    "license": "License",
+    "guildId": "Server ID",
+    "guildPlaceholder": "Discord server ID",
+    "guildHint": "Same ID you open in the dashboard.",
+    "enterGuild": "Enter a server ID",
+    "enterGuildHint": "Or open this page from your server dashboard.",
+    "loading": "Loading server status…",
+    "loadError": "Could not load server status",
+    "entitlement": "Donation status",
+    "plan": "Plan",
+    "status": "Status",
+    "expires": "Expires",
+    "provider": "Provider",
+    "banchoCap": "Autoreferee lobbies",
+    "readOnlyNote": "Active donations unlock automation on this server for 30 days.",
+    "donationNote": "$5 USD → 30 days of donor unlocks on this server. Renew anytime with another donation.",
+    "renewCta": "Donate / renew",
+    "donorActive": "Donation active",
+    "donorInactive": "Free tier",
+    "history": {
+      "title": "Donation history",
+      "empty": "No donations yet",
+      "emptyHint": "Donations made for this server will show up here.",
+      "colDate": "Date",
+      "colMonths": "Months",
+      "colAmount": "Amount",
+      "colStatus": "Status",
+      "months": "{months} mo",
+      "status": {
+        "pending": "Pending",
+        "completed": "Completed",
+        "failed": "Failed",
+        "canceled": "Canceled"
+      }
+    },
+    "loadingPage": "Loading info…"
+  },
+  "contributors": {
+    "title": "Contributors",
+    "description": "People who build and maintain OsuTourney.",
+    "empty": "No contributors listed yet.",
+    "loadError": "Could not load contributors",
+    "loadErrorHint": "Please try again in a moment.",
+    "roles": "Roles",
+    "country": "Country",
+    "osu": "osu!",
+    "links": "Links",
+    "titleLabel": "Title",
+    "bio": "Bio"
+  },
+  "reveals": {
+    "presentTitle": "Reveal present",
+    "presentDescription": "Live present mode for a Mappool or Bracket Reveal",
+    "loading": "Loading present mode…",
+    "invalid": "Invalid or expired present link",
+    "invalidHint": "Ask Staff for a fresh present link."
+  },
+  "legal": {
+    "lastUpdated": "Last updated",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy",
+    "cookies": "Cookie Policy",
+    "refunds": "Refunds & Donation Policy",
+    "license": "OsuTourney Community License 1.0"
+  },
+  "status": {
+    "notFoundTitle": "This page missed the lobby",
+    "notFoundBody": "The link may be outdated, or the page was never published. Head home or browse public tournaments.",
+    "errorTitle": "Something broke mid-match",
+    "errorBody": "We hit an unexpected error loading this page. Try again, or go back to a safer route.",
+    "goHome": "Go home",
+    "browseTournaments": "Browse tournaments",
+    "tryAgain": "Try again",
+    "ref": "Ref {ref}"
+  },
+  "common": {
+    "loading": "Loading…",
+    "error": "Something went wrong",
+    "empty": "Nothing here",
+    "search": "Search",
+    "reset": "Reset",
+    "save": "Save",
+    "cancel": "Cancel",
+    "clear": "Clear",
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "rename": "Rename",
+    "back": "Back",
+    "name": "Name",
+    "status": "Status",
+    "actions": "Actions",
+    "when": "When",
+    "round": "Round",
+    "lobby": "Lobby",
+    "match": "Match",
+    "today": "Today",
+    "time": "Time",
+    "hour": "Hour",
+    "minute": "Minute",
+    "month": "Month",
+    "year": "Year",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "pickDate": "Pick a date",
+    "pickDateTime": "Pick date and time"
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Account and preferences",
+    "signInRequired": "Sign in required",
+    "signInHint": "Log in with Discord to manage your account.",
+    "account": "Account",
+    "preferences": "Preferences",
+    "keys": "API keys",
+    "refresh": "Refresh",
+    "discordAccount": "Discord",
+    "osuAccount": "osu!",
+    "discordId": "Discord ID",
+    "osuUsername": "osu! username",
+    "osuCountry": "Country",
+    "osuCountryUnknown": "Unknown — re-link osu! to refresh",
+    "osuId": "osu! ID",
+    "displayName": "Display name",
+    "linkOsuHint": "Link your osu! account to register for editions and show your profile.",
+    "keyName": "Key name",
+    "createKey": "Create key",
+    "createKeyTitle": "Create API key",
+    "createKeyDesc": "Guild-scoped integration keys for scripts and bots. Copy the secret when it is shown — it is only displayed once.",
+    "keyGuild": "Discord server",
+    "keyGuildHint": "Only servers where you are a Discord admin (or owner).",
+    "keyGuildPlaceholder": "Select a server",
+    "keyTournaments": "Tournaments",
+    "keyTournamentsHint": "Limit the key to specific tournaments hosted in that server, or allow all.",
+    "keyTournamentsAll": "All tournaments in this server",
+    "keyTournamentsSelected": "Selected tournaments",
+    "keyAccessMode": "Access",
+    "keyAccessRead": "Read only",
+    "keyAccessWrite": "Read and write",
+    "keyAccessHint": "Write can mutate edition content (roster, matches, mappools). Ops, billing, and Discord admin stay blocked.",
+    "keyGuildCol": "Server",
+    "keyModeCol": "Access",
+    "keyScopeCol": "Tournaments",
+    "keyScopeAll": "All",
+    "noAdminGuilds": "No Discord servers where you are an admin",
+    "noAdminGuildsHint": "API keys can only be created for servers you administer.",
+    "copyOnce": "Copy now — shown once",
+    "noKeys": "No API keys",
+    "revoke": "Revoke",
+    "devLogin": "Dev login",
+    "linkOsu": "Link osu!",
+    "themeLabel": "Theme",
+    "themeHint": "Appearance of the site for your account.",
+    "themeHelp": {
+      "light": "Always use the light theme.",
+      "dark": "Always use the dark theme.",
+      "system": "Follow the operating system setting."
+    },
+    "seasonLabel": "Seasonal skin",
+    "seasonHintActive": "Active now: {season}. Tints platform chrome; tournament branding still wins on branded pages.",
+    "seasonHintOff": "Seasonal tint is off. Platform chrome uses the default arena look.",
+    "season": {
+      "auto": "Auto",
+      "spring": "Spring",
+      "summer": "Summer",
+      "autumn": "Autumn",
+      "winter": "Winter",
+      "off": "Off"
+    },
+    "seasonHelp": {
+      "auto": "Pick the season from today’s date (meteorological months).",
+      "spring": "Fresh green spring atmosphere.",
+      "summer": "Bright summer glow.",
+      "autumn": "Warm autumn tint.",
+      "winter": "Cool winter teal.",
+      "off": "No seasonal tint."
+    },
+    "seasonHemisphereLabel": "Hemisphere",
+    "seasonHemisphereHint": "Used when Seasonal skin is Auto (northern or southern meteorological seasons).",
+    "seasonHemisphere": {
+      "north": "Northern",
+      "south": "Southern"
+    },
+    "seasonHemisphereHelp": {
+      "north": "Spring Mar–May, summer Jun–Aug, autumn Sep–Nov, winter Dec–Feb.",
+      "south": "Inverted: summer Dec–Feb, autumn Mar–May, winter Jun–Aug, spring Sep–Nov."
+    },
+    "languageLabel": "Language",
+    "languageHint": "Interface language for the dashboard and site chrome.",
+    "languageHelp": {
+      "en": "English UI copy.",
+      "es": "Spanish UI copy (default for many surfaces)."
+    },
+    "timezoneLabel": "Timezone",
+    "timezoneHint": "Used for availability and scheduling displays. Search the full IANA list.",
+    "keyNameHint": "Label this key so you remember which script or bot uses it.",
+    "keyCreateNeedsGuild": "Pick a Discord server first.",
+    "keyCreateNeedsTournaments": "Select at least one tournament, or choose all.",
+    "saved": "Saved",
+    "cookiesLabel": "Cookies",
+    "cookiesHint": "How we use sign-in cookies and saved preferences like your theme.",
+    "cookiesOpen": "Cookie policy",
+    "keyActive": "active",
+    "keyRevoked": "revoked",
+    "regenerate": "Regenerate",
+    "regenerateTitle": "Regenerate this key?",
+    "regenerateBody": "The current secret stops working immediately. Scripts using it must be updated with the new one.",
+    "revokeTitle": "Revoke this key?",
+    "revokeBody": "Anything using this key loses access. This cannot be undone.",
+    "newKeyTitle": "Your new key",
+    "copy": "Copy",
+    "copied": "Copied to clipboard",
+    "lastUsed": "Last used",
+    "neverUsed": "Never",
+    "createdAt": "Created",
+    "dismiss": "I have copied it"
+  },
+  "screening": {
+    "signIn": "Sign in to see your screening",
+    "signInHint": "Log in with Discord to review your result and file an appeal.",
+    "loadFailed": "Could not load your screening",
+    "none": "You have no screening in this edition",
+    "noneHint": "If staff screen your registration, the result and your appeal will appear here.",
+    "result": "Screening result",
+    "appealStatus": "Appeal",
+    "appealStatuses": {
+      "pending": "Under review",
+      "accepted": "Accepted",
+      "denied": "Denied"
+    },
+    "thread": "Conversation with staff",
+    "noMessages": "No messages yet.",
+    "attachments": "Attachments",
+    "role": {
+      "player": "You",
+      "staff": "Staff"
+    },
+    "via": {
+      "web": "Website",
+      "dashboard": "Dashboard"
+    },
+    "appealTitle": "File an appeal",
+    "appealHint": "Explain why the decision should change. You can attach up to {max} files of {size} MB each: screenshots, clips, PDFs, text logs or osu! replays (.osr).",
+    "messageLabel": "Your message",
+    "messagePlaceholder": "Tell staff what happened and what evidence you are sending…",
+    "attach": "Attach files",
+    "removeFile": "Remove",
+    "send": "Send appeal",
+    "sent": "Appeal sent",
+    "tooManyFiles": "You can attach at most {max} files.",
+    "file": {
+      "empty": "{name} is empty.",
+      "too_large": "{name} is larger than {size} MB.",
+      "unsupported_type": "{name} has an unsupported file type."
+    },
+    "notAppealable": "This result cannot be appealed.",
+    "closed": "This appeal has been resolved. Contact staff if you need anything else.",
+    "accepted": "Your appeal was accepted. Your screening is now approved and you can play.",
+    "appealsClosed": "Appeals are closed because the tournament has started."
+  }
+}

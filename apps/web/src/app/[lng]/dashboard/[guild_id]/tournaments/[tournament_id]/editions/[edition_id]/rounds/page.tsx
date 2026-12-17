@@ -1,0 +1,547 @@
+"use client"
+
+import { DIVISION_ROUND_CODE_OPTIONS, formatBestOfForRound } from "@osutourney/contracts"
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  EmptyState,
+  LoadingState,
+  Stack,
+  Toolbar,
+} from "@osutourney/ui"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import Link from "next/link"
+import { useParams } from "next/navigation"
+import { useMemo, useState } from "react"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
+import { EntitySelect } from "@/components/entity-select"
+import { useFeedback } from "@/components/feedback/confirm-dialog"
+import { FormField } from "@/components/form-field"
+import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
+import { ListPagination } from "@/components/list-pagination"
+import { asPagedList, withPageParams } from "@/lib/paged-list"
+import { useListPage } from "@/lib/use-list-page"
+import { RowMenu, type RowAction } from "@/components/list-row"
+import { useNotify } from "@/components/notify/toast"
+import { labelOf } from "@/components/resource-list"
+import { StatusChip } from "@/components/status-chip"
+import { createRound, deleteRound, listRounds } from "@/features/competition/api"
+import {
+  isLosersRoundCode,
+  ROUND_CODE_OPTIONS,
+  roundCodeLabel,
+  roundFormatForCode,
+  roundTypeForCode,
+  type RoundCode,
+} from "@/features/competition/round-options"
+import { getEdition, getStarSummaries, type StarSummary } from "@/features/dashboard/api"
+import { hasRoundRuleOverrides } from "@/lib/round-rules"
+import { useEditionCan } from "@/features/dashboard/use-edition-access"
+import { useEditionModules } from "@/features/dashboard/use-edition-modules"
+import { listEditionDivisions } from "@/features/divisions/api"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+import { listMappools } from "@/features/mappool/api"
+import { poolCoverUrl } from "@/features/mappool/beatmap-card"
+import { SlotTallyChips } from "@/features/mappool/slot-counts"
+import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
+import { humanizeOptionLabel } from "@/features/ops/ops-rows"
+import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
+import { formatStarRange } from "@/lib/star-summary"
+import { UNASSIGNED, optionValues } from "@/lib/list-filters"
+import { toEntityId } from "@/lib/public-id"
+import { useUrlFilters } from "@/lib/use-url-filters"
+
+type Row = Record<string, unknown>
+
+const FILTER_KEYS = ["q", "division", "status"] as const
+
+const STAGE_ORDER = new Map<string, number>(
+  DIVISION_ROUND_CODE_OPTIONS.map((code, index) => [code, index]),
+)
+
+function divisionIdOf(row: Row): string | null {
+  const id = row.division_id ?? row.divisionId
+  return id == null ? null : String(id)
+}
+
+function settingsOf(row: Row): Record<string, unknown> {
+  return (row.settings ?? {}) as Record<string, unknown>
+}
+
+function statusOf(row: Row): string {
+  return String(row.status ?? settingsOf(row).status ?? "pending")
+}
+
+function poolForRound(
+  row: Row,
+  poolsById: Map<string, Row>,
+  poolsByRoundId: Map<string, Row>,
+): Row | null {
+  const settings = settingsOf(row)
+  const boundId = settings.mappool_id ?? settings.mappoolId
+  if (boundId != null && boundId !== "") {
+    const bound = poolsById.get(String(boundId))
+    if (bound) return bound
+  }
+  return poolsByRoundId.get(String(row.id)) ?? null
+}
+
+function stageSortKey(row: Row): number {
+  const settings = settingsOf(row)
+  const code = typeof settings.code === "string" ? settings.code : ""
+  const known = STAGE_ORDER.get(code)
+  if (known != null) return known
+  // Losers rounds come after the main winner-side stages, ordered by lrN index.
+  const side = String(settings.side ?? "")
+  if (side === "losers" || side === "loser" || isLosersRoundCode(code)) {
+    const match = /^lr(\d+)$/i.exec(code)
+    const index = match ? Number(match[1]) : 0
+    return STAGE_ORDER.size + 1 + (Number.isFinite(index) ? index : 0)
+  }
+  return STAGE_ORDER.size
+}
+
+export default function RoundsPage() {
+  const { t } = useSiteI18n()
+  const { lng, guild_id, tournament_id, edition_id } = useParams<{
+    lng: string
+    guild_id: string
+    tournament_id: string
+    edition_id: string
+  }>()
+  const notify = useNotify()
+  const feedback = useFeedback()
+  const qc = useQueryClient()
+  useEditionRealtime(edition_id, ["rounds", "divisions", "mappools"], ["round", "division", "structure", "mappool"])
+  const filters = useUrlFilters(FILTER_KEYS, { searchKey: "q" })
+  const paging = useListPage()
+  const canManage = useEditionCan(edition_id, ["manageAll"])
+  const { modules } = useEditionModules(edition_id, tournament_id)
+  const multiDivision = modules.multiDivision !== false
+  const [createOpen, setCreateOpen] = useState(false)
+
+  const rounds = useQuery({
+    queryKey: ["rounds", edition_id, paging.page, paging.limit, filters.values],
+    queryFn: () =>
+      listRounds(
+        toEntityId(edition_id),
+        withPageParams(
+          {
+            q: filters.values.q,
+            division: filters.values.division,
+            status: filters.values.status,
+          },
+          paging.page,
+          paging.limit,
+        ),
+      ),
+  })
+  const divisions = useQuery({
+    queryKey: ["division-assignment", "divisions", edition_id],
+    queryFn: () => listEditionDivisions(edition_id),
+  })
+  const mappools = useQuery({
+    queryKey: ["mappools", edition_id],
+    queryFn: () => listMappools(edition_id),
+  })
+  const edition = useQuery({
+    queryKey: ["dash-edition", edition_id],
+    queryFn: () => getEdition(edition_id),
+  })
+  const summaries = useQuery({
+    queryKey: ["star-summaries", edition_id],
+    queryFn: () => getStarSummaries(edition_id),
+  })
+
+  const page = useMemo(() => asPagedList<Row>(rounds.data, paging.limit), [rounds.data, paging.limit])
+  const slotColors = useMemo(
+    () => resolveSlotColors(readEditionSettings(edition.data?.settings)),
+    [edition.data?.settings],
+  )
+  const all = page.items
+  const divisionRows = useMemo(() => (divisions.data ?? []) as Row[], [divisions.data])
+  const divisionOrder = useMemo(
+    () => new Map(divisionRows.map((row, index) => [String(row.id), index])),
+    [divisionRows],
+  )
+  const divisionName = useMemo(
+    () => new Map(divisionRows.map((row) => [String(row.id), labelOf(row)])),
+    [divisionRows],
+  )
+  const poolRows = useMemo(() => (mappools.data ?? []) as Row[], [mappools.data])
+  const poolsById = useMemo(
+    () => new Map(poolRows.map((pool) => [String(pool.id), pool])),
+    [poolRows],
+  )
+  const poolsByRoundId = useMemo(() => {
+    const map = new Map<string, Row>()
+    for (const pool of poolRows) {
+      const roundId = pool.round_id ?? pool.roundId
+      if (roundId != null && !map.has(String(roundId))) {
+        map.set(String(roundId), pool)
+      }
+    }
+    return map
+  }, [poolRows])
+
+  const summaryByRound = useMemo(
+    () => new Map((summaries.data?.rounds ?? []).map((item) => [String(item.round_id), item])),
+    [summaries.data],
+  )
+  const summaryByPool = useMemo(
+    () => new Map((summaries.data?.mappools ?? []).map((item) => [String(item.mappool_id), item])),
+    [summaries.data],
+  )
+
+  const showDivision = multiDivision && divisionRows.length > 1
+  const rows = useMemo(() => {
+    return [...all].sort((a, b) => {
+      if (showDivision) {
+        const divA = divisionIdOf(a)
+        const divB = divisionIdOf(b)
+        const ordA = divA ? (divisionOrder.get(divA) ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER
+        const ordB = divB ? (divisionOrder.get(divB) ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER
+        if (ordA !== ordB) return ordA - ordB
+      }
+      const stageDiff = stageSortKey(a) - stageSortKey(b)
+      if (stageDiff !== 0) return stageDiff
+      const idxDiff = Number(a.index ?? 0) - Number(b.index ?? 0)
+      if (idxDiff !== 0) return idxDiff
+      return Number(a.id ?? 0) - Number(b.id ?? 0)
+    })
+  }, [all, filters.values, showDivision, divisionOrder, poolsById, poolsByRoundId])
+
+  const roundHref = (row: Row) =>
+    `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}/rounds/${row.id}`
+
+  async function remove(row: Row) {
+    const ok = await feedback.confirm({
+      title: t("dashboard:rowMenu.deleteTitle", { name: labelOf(row) }),
+      description: t("dashboard:rowMenu.deleteBody"),
+      destructive: true,
+    })
+    if (!ok) return
+    const done = notify.pending(t("dashboard:common.deleting"))
+    try {
+      await deleteRound(String(row.id))
+      done()
+      notify.success(t("dashboard:competition.roundDeleted"))
+      void qc.invalidateQueries({ queryKey: ["rounds", edition_id] })
+    } catch (e) {
+      done()
+      notify.error(e)
+    }
+  }
+
+  function menuFor(row: Row): RowAction[] {
+    return [
+      {
+        key: "delete",
+        label: t("dashboard:rowMenu.delete"),
+        destructive: true,
+        onSelect: () => void remove(row),
+      },
+    ]
+  }
+
+  const divisionOptions = [
+    { value: UNASSIGNED, label: t("dashboard:rows.unassigned") },
+    ...[...divisionName.entries()].map(([value, label]) => ({ value, label })),
+  ]
+  const statusOptions = optionValues(all, statusOf).map((value) => ({
+    value,
+    label: humanizeOptionLabel(value),
+  }))
+
+  return (
+    <EditionPageChrome
+      title={t("dashboard:rounds.title")}
+      description={t("dashboard:rounds.description")}
+      actions={
+        canManage ? (
+          <Button onClick={() => setCreateOpen(true)}>{t("dashboard:structure.createRound")}</Button>
+        ) : undefined
+      }
+    >
+      <Stack spacing="loose">
+        <ListFilters
+          search={filters.values.q}
+          onSearchChange={(q) => filters.set({ q })}
+          searchPlaceholder={t("dashboard:rounds.filterPlaceholder")}
+          activeCount={filters.activeCount}
+          onClear={filters.clear}
+        >
+          {showDivision ? (
+            <FilterSelect
+              label={t("dashboard:rows.division")}
+              value={filters.values.division}
+              onChange={(division) => filters.set({ division })}
+              options={divisionOptions}
+            />
+          ) : null}
+          <FilterSelect
+            label={t("dashboard:common.colStatus")}
+            value={filters.values.status}
+            onChange={(status) => filters.set({ status })}
+            options={statusOptions}
+          />
+        </ListFilters>
+
+        {rounds.isLoading ? <LoadingState /> : null}
+        {rounds.isError ? (
+          <EmptyState title={t("dashboard:list.loadFailed")}>
+            <Button variant="outline" onClick={() => rounds.refetch()}>
+              {t("dashboard:list.retry")}
+            </Button>
+          </EmptyState>
+        ) : null}
+        {!rounds.isLoading && !rounds.isError && all.length === 0 ? (
+          <EmptyState title={t("dashboard:structure.emptyRounds")} description={t("dashboard:rounds.emptyHint")}>
+            {canManage ? (
+              <Button onClick={() => setCreateOpen(true)}>{t("dashboard:structure.createRound")}</Button>
+            ) : null}
+          </EmptyState>
+        ) : null}
+        {page.meta.total > 0 ? <ListCount shown={rows.length} total={page.meta.total} /> : null}
+        {all.length > 0 && rows.length === 0 ? (
+          <EmptyState title={t("dashboard:list.emptyFiltered")}>
+            <Button variant="outline" onClick={filters.clear}>
+              {t("dashboard:list.clearFilters")}
+            </Button>
+          </EmptyState>
+        ) : null}
+
+        {rows.length > 0 ? (
+          <div className="mappool-card-grid">
+            {rows.map((row) => {
+              const division = divisionIdOf(row)
+              const pool = poolForRound(row, poolsById, poolsByRoundId)
+              const cover = pool ? poolCoverUrl(pool) : null
+              const summary: StarSummary | undefined =
+                summaryByRound.get(String(row.id))
+                ?? (pool ? summaryByPool.get(String(pool.id)) : undefined)
+              const mapCount = summary?.count ?? (pool?.beatmapCount != null ? Number(pool.beatmapCount) : 0)
+              const subParts = [
+                showDivision
+                  ? (division ? (divisionName.get(division) ?? division) : t("dashboard:rows.unassigned"))
+                  : null,
+                pool ? labelOf(pool) : roundCodeCaption(settingsOf(row).code),
+              ].filter((part): part is string => Boolean(part))
+              const starts = formatRoundDate(row.startsAt ?? row.starts_at)
+              const ends = formatRoundDate(row.endsAt ?? row.ends_at)
+              const boLabel = formatBestOfForRound(settingsOf(row), edition.data?.settings)
+              const customRules = hasRoundRuleOverrides(settingsOf(row))
+
+              return (
+                <article
+                  key={String(row.id)}
+                  className="mappool-card mappool-card--interactive round-card"
+                >
+                  <span
+                    className="mappool-card__banner"
+                    style={cover ? { backgroundImage: `url(${cover})` } : undefined}
+                  />
+                  <div className="mappool-card__body">
+                    <Stack row between full spacing="tight" className="mappool-card__head">
+                      <span className="mappool-card__title">
+                        <Link href={roundHref(row)} className="mappool-card__name round-card__link">
+                          {labelOf(row)}
+                        </Link>
+                        {subParts.length > 0 ? (
+                          <span className="mappool-card__sub">{subParts.join(" · ")}</span>
+                        ) : null}
+                      </span>
+                      <span className="round-card__actions">
+                        <StatusChip kind="round" status={statusOf(row)} />
+                        <Button size="sm" render={<Link href={roundHref(row)} />}>
+                          {t("dashboard:common.open")}
+                        </Button>
+                        {canManage ? <RowMenu actions={menuFor(row)} /> : null}
+                      </span>
+                    </Stack>
+
+                    <span className="mappool-card__meta">
+                      {boLabel !== "—" ? (
+                        <span>
+                          {t("dashboard:matches.bestOf")}: {boLabel}
+                          {customRules
+                            ? ` · ${t("dashboard:rounds.rulesCustomize")}`
+                            : ""}
+                        </span>
+                      ) : null}
+                      <span>
+                        {t("dashboard:rounds.beatmaps")}: {mapCount}
+                      </span>
+                      <span>
+                        {t("dashboard:rows.average")}: {summary?.average?.toFixed(2) ?? "—"}
+                      </span>
+                      <span>
+                        {t("dashboard:rows.range")}: {formatStarRange(summary)}
+                      </span>
+                    </span>
+
+                    <span className="mappool-card__meta">
+                      <span>
+                        {t("dashboard:structure.startsAt")}: {starts}
+                      </span>
+                      <span>
+                        {t("dashboard:structure.endsAt")}: {ends}
+                      </span>
+                    </span>
+
+                    {pool && Array.isArray(pool.slotTallies) && pool.slotTallies.length > 0 ? (
+                      <span className="mappool-card__slots">
+                        <SlotTallyChips
+                          tallies={pool.slotTallies as Array<{ prefix: string; count: number }>}
+                          slotColors={slotColors}
+                        />
+                      </span>
+                    ) : null}
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        ) : null}
+        <ListPagination
+          page={page.meta.page}
+          limit={page.meta.limit}
+          total={page.meta.total}
+          pages={page.meta.pages}
+          shown={rows.length}
+          disabled={rounds.isFetching}
+          onPageChange={paging.setPage}
+          onLimitChange={paging.setLimit}
+        />
+      </Stack>
+
+      <CreateRoundDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        editionId={edition_id}
+        divisions={divisionRows}
+        defaultDivisionId={filters.values.division}
+        nextIndex={all.length}
+        showDivision={showDivision}
+      />
+    </EditionPageChrome>
+  )
+}
+
+function formatRoundDate(value: unknown): string {
+  if (typeof value !== "string" || !value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString()
+}
+
+function roundCodeCaption(code: unknown): string | undefined {
+  if (typeof code !== "string" || !code) return undefined
+  if (isLosersRoundCode(code)) return code.toUpperCase()
+  try {
+    return roundCodeLabel(code as RoundCode)
+  } catch {
+    return code
+  }
+}
+
+function CreateRoundDialog({
+  open,
+  onOpenChange,
+  editionId,
+  divisions,
+  defaultDivisionId,
+  nextIndex,
+  showDivision,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  editionId: string
+  divisions: Row[]
+  defaultDivisionId: string
+  nextIndex: number
+  showDivision: boolean
+}) {
+  const { t } = useSiteI18n()
+  const notify = useNotify()
+  const qc = useQueryClient()
+  const [divisionId, setDivisionId] = useState("")
+  const [code, setCode] = useState("")
+
+  const defaultDivision =
+    divisions.find((row) => row.isDefault || row.is_default) ?? divisions[0]
+  const firstDivision = defaultDivision ? String(defaultDivision.id) : ""
+  const knownDefault = divisions.some((row) => String(row.id) === defaultDivisionId)
+  const effectiveDivision =
+    divisionId ||
+    (showDivision && knownDefault ? defaultDivisionId : firstDivision)
+
+  const create = useMutation({
+    mutationFn: () => {
+      const roundCode = code as RoundCode
+      return createRound({
+        division_id: effectiveDivision,
+        index: nextIndex,
+        name: roundCodeLabel(roundCode),
+        settings: { code: roundCode, type: roundTypeForCode(roundCode), format: roundFormatForCode(roundCode) },
+      })
+    },
+    onSuccess: () => {
+      notify.success(t("dashboard:structure.roundCreated"))
+      setCode("")
+      onOpenChange(false)
+      void qc.invalidateQueries({ queryKey: ["rounds", editionId] })
+    },
+    onError: (e) => notify.error(e),
+  })
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("dashboard:structure.createRound")}</DialogTitle>
+        </DialogHeader>
+        <Stack spacing="tight">
+          {showDivision ? (
+            <FormField
+              label={t("dashboard:common.colDivision")}
+              description={t("dashboard:structure.divisionSelectHint")}
+            >
+              <EntitySelect
+                value={effectiveDivision || null}
+                onValueChange={(next) => setDivisionId(next ?? "")}
+                placeholder={t("dashboard:divisions.chooseDivision")}
+                options={divisions.map((row) => ({ value: String(row.id), label: labelOf(row) }))}
+              />
+            </FormField>
+          ) : null}
+          <FormField
+            label={t("dashboard:structure.roundCode")}
+            description={t("dashboard:structure.roundCodeHint")}
+          >
+            <EntitySelect
+              value={code || null}
+              onValueChange={(next) => setCode(next ?? "")}
+              placeholder={t("dashboard:structure.roundCode")}
+              options={ROUND_CODE_OPTIONS.map((value) => ({ value, label: roundCodeLabel(value) }))}
+            />
+          </FormField>
+          <Toolbar>
+            <Button
+              disabled={!effectiveDivision || !code}
+              loading={create.isPending}
+              onClick={() => create.mutate()}
+            >
+              {t("dashboard:structure.createRound")}
+            </Button>
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              {t("dashboard:common.cancel")}
+            </Button>
+          </Toolbar>
+        </Stack>
+      </DialogContent>
+    </Dialog>
+  )
+}

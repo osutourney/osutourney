@@ -1,0 +1,22 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/**/*.{ts,js,mjs}", ".github/workflows/*.{yml,yaml}"],
+      "project": ["scripts/**/*.{ts,js,mjs}"]
+    },
+    "apps/*": {
+      "entry": ["src/main.ts", "src/**/*.module.ts"],
+      "project": ["src/**/*.{ts,tsx}"]
+    },
+    "packages/*": {
+      "entry": ["src/index.ts", "src/**/index.ts"],
+      "project": ["src/**/*.{ts,tsx}"]
+    },
+    "packages/features/*": {
+      "entry": ["src/index.ts", "src/**/index.ts"],
+      "project": ["src/**/*.{ts,tsx}"]
+    }
+  },
+  "ignoreDependencies": ["turbo", "typescript", "vitest", "@types/node"]
+}

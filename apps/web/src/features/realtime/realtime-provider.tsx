@@ -1,0 +1,181 @@
+"use client"
+
+import {
+  createRealtimeClient,
+  subscribeRoom,
+  unsubscribeRoom,
+  type RoomSubscription,
+} from "@osutourney/api-client"
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
+import type { Socket } from "socket.io-client"
+import { env } from "@/lib/env"
+
+export type RealtimeHandler = (event: string, data: unknown) => void
+
+type RealtimeContextValue = {
+  status: "off" | "connecting" | "connected" | "error"
+  subscribe: (subscription: RoomSubscription, handler: RealtimeHandler) => () => void
+}
+
+const RealtimeContext = createContext<RealtimeContextValue | null>(null)
+
+/** Keep the socket briefly when room refs hit 0 during client navigations. */
+const DISCONNECT_DEBOUNCE_MS = 3000
+
+function subscriptionKey(subscription: RoomSubscription) {
+  return [
+    subscription.edition_id ?? "",
+    subscription.lobby_id ?? "",
+    subscription.room ?? "",
+  ].join("|")
+}
+
+type RoomEntry = {
+  subscription: RoomSubscription
+  refs: number
+  handlers: Set<RealtimeHandler>
+}
+
+/**
+ * One Socket.IO connection for the app. Pages subscribe/unsubscribe rooms
+ * via `useRealtimeRoom`; handlers are fan-out filtered client-side.
+ *
+ * Auth uses cookies (`withCredentials`). Cross-subdomain needs cookie Domain
+ * on the API (e.g. `.osutourney.com`) or an explicit JWT later.
+ */
+export function RealtimeProvider({ children }: { children: ReactNode }) {
+  const socketRef = useRef<Socket | null>(null)
+  const roomsRef = useRef(new Map<string, RoomEntry>())
+  const disconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [status, setStatus] = useState<RealtimeContextValue["status"]>("off")
+
+  const clearDisconnectTimer = useCallback(() => {
+    if (!disconnectTimerRef.current) return
+    clearTimeout(disconnectTimerRef.current)
+    disconnectTimerRef.current = null
+  }, [])
+
+  const tearDownSocket = useCallback(() => {
+    clearDisconnectTimer()
+    const sock = socketRef.current
+    if (!sock) return
+    sock.removeAllListeners()
+    sock.disconnect()
+    socketRef.current = null
+    setStatus("off")
+  }, [clearDisconnectTimer])
+
+  const scheduleDisconnectIfIdle = useCallback(() => {
+    if (roomsRef.current.size > 0) return
+    clearDisconnectTimer()
+    disconnectTimerRef.current = setTimeout(() => {
+      disconnectTimerRef.current = null
+      if (roomsRef.current.size > 0) return
+      tearDownSocket()
+    }, DISCONNECT_DEBOUNCE_MS)
+  }, [clearDisconnectTimer, tearDownSocket])
+
+  const resubscribeAll = useCallback((socket: Socket) => {
+    for (const entry of roomsRef.current.values()) {
+      void subscribeRoom(socket, entry.subscription).then((ack) => {
+        if (!ack.ok) {
+          console.warn("realtime resubscribe failed", subscriptionKey(entry.subscription), ack.error)
+        }
+      })
+    }
+  }, [])
+
+  const ensureSocket = useCallback(() => {
+    clearDisconnectTimer()
+    if (socketRef.current) return socketRef.current
+    if (!env.NEXT_PUBLIC_WS_URL) {
+      console.warn("realtime: NEXT_PUBLIC_WS_URL missing")
+      setStatus("error")
+      return null
+    }
+
+    const socket = createRealtimeClient({
+      wsUrl: env.NEXT_PUBLIC_WS_URL,
+      withCredentials: true,
+    })
+    socketRef.current = socket
+    setStatus("connecting")
+
+    socket.on("connect", () => {
+      setStatus("connected")
+      resubscribeAll(socket)
+    })
+    socket.on("disconnect", () => {
+      setStatus(roomsRef.current.size > 0 ? "connecting" : "off")
+    })
+    socket.on("connect_error", () => setStatus("error"))
+    socket.onAny((event: string, data: unknown) => {
+      for (const entry of roomsRef.current.values()) {
+        for (const handler of entry.handlers) handler(event, data)
+      }
+    })
+
+    socket.connect()
+    return socket
+  }, [clearDisconnectTimer, resubscribeAll])
+
+  const subscribe = useCallback(
+    (subscription: RoomSubscription, handler: RealtimeHandler) => {
+      const key = subscriptionKey(subscription)
+      const socket = ensureSocket()
+      let entry = roomsRef.current.get(key)
+      if (!entry) {
+        entry = { subscription, refs: 0, handlers: new Set() }
+        roomsRef.current.set(key, entry)
+        if (socket?.connected) {
+          void subscribeRoom(socket, subscription).then((ack) => {
+            if (!ack.ok) console.warn("realtime subscribe failed", key, ack.error)
+          })
+        }
+      }
+      entry.refs += 1
+      entry.handlers.add(handler)
+
+      return () => {
+        const current = roomsRef.current.get(key)
+        if (!current) return
+        current.handlers.delete(handler)
+        current.refs -= 1
+        if (current.refs > 0) return
+        roomsRef.current.delete(key)
+        const sock = socketRef.current
+        if (sock?.connected) {
+          void unsubscribeRoom(sock, current.subscription).catch(() => undefined)
+        }
+        scheduleDisconnectIfIdle()
+      }
+    },
+    [ensureSocket, scheduleDisconnectIfIdle],
+  )
+
+  useEffect(() => {
+    return () => {
+      roomsRef.current.clear()
+      tearDownSocket()
+    }
+  }, [tearDownSocket])
+
+  const value = useMemo(() => ({ status, subscribe }), [status, subscribe])
+
+  return <RealtimeContext.Provider value={value}>{children}</RealtimeContext.Provider>
+}
+
+export function useRealtime() {
+  const ctx = useContext(RealtimeContext)
+  if (!ctx) throw new Error("useRealtime must be used within RealtimeProvider")
+  return ctx
+}

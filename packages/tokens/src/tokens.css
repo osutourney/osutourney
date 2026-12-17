@@ -1,0 +1,144 @@
+/* Design tokens — light / dark. Semantic names only; no Tailwind.
+   Blue only. Accent, hovers and glows stay in the same hue.
+   Default atmosphere leans denser / glassier (arena-like) without a custom theme. */
+
+:root {
+  --font-sans: "Nunito Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  /* Atmosphere: 0 = flat, 1 = soft (default), ~1.55 = vivid (theme knob). */
+  --atmosphere-intensity: 1;
+  --glass-mix: 78%;
+  --glow-cool: oklch(0.7 0.11 218);
+  --glow-warm: oklch(0.78 0.09 210);
+  --surface-glass: color-mix(in oklch, var(--card) var(--glass-mix), transparent);
+  --surface-glass-border: color-mix(in oklch, var(--foreground) 10%, transparent);
+
+  --background: oklch(0.97 0.01 218);
+  --foreground: oklch(0.2 0.025 218);
+  --card: oklch(0.985 0.008 218);
+  --card-foreground: oklch(0.2 0.025 218);
+  --popover: oklch(0.985 0.008 218);
+  --popover-foreground: oklch(0.2 0.025 218);
+  --primary: oklch(0.48 0.13 218);
+  --primary-foreground: oklch(0.98 0.015 218);
+  --secondary: oklch(0.94 0.025 218);
+  --secondary-foreground: oklch(0.3 0.045 218);
+  --muted: oklch(0.945 0.014 218);
+  --muted-foreground: oklch(0.44 0.035 218);
+  --accent: oklch(0.92 0.045 218);
+  --accent-foreground: oklch(0.3 0.07 218);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.88 0.018 218);
+  --input: oklch(0.88 0.018 218);
+  --ring: oklch(0.56 0.11 218);
+  --chart-1: oklch(0.62 0.12 218);
+  --chart-2: oklch(0.74 0.1 210);
+  --chart-3: oklch(0.52 0.1 222);
+  --chart-4: oklch(0.68 0.08 205);
+  --chart-5: oklch(0.45 0.08 218);
+  /* Slightly rounder by default — friendlier to pill chips / dense cards. */
+  --radius: 1rem;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.35);
+  --radius-2xl: calc(var(--radius) * 1.75);
+  --sidebar: color-mix(in oklch, oklch(0.965 0.014 218) 86%, transparent);
+  --sidebar-foreground: oklch(0.2 0.025 218);
+  --sidebar-primary: oklch(0.48 0.13 218);
+  --sidebar-primary-foreground: oklch(0.98 0.015 218);
+  --sidebar-accent: oklch(0.92 0.045 218);
+  --sidebar-accent-foreground: oklch(0.3 0.07 218);
+  --sidebar-border: oklch(0.88 0.018 218);
+  --sidebar-ring: oklch(0.56 0.11 218);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+
+  /* One height scale for buttons, inputs, selects and tabs; chips use --chip-h. */
+  --control-h-xs: 1.25rem;
+  --control-h-sm: 2rem;
+  --control-h-md: 2.25rem;
+  --control-h-lg: 2.5rem;
+  --chip-h: 1.5rem;
+  --chip-radius: 999px;
+  --chip-surface: color-mix(in oklch, var(--surface-glass) 88%, var(--accent) 12%);
+  --chip-border: color-mix(in oklch, var(--border) 70%, transparent);
+
+  --shadow-sm: 0 1px 2px oklch(0.25 0.02 218 / 6%);
+  --shadow-md: 0 12px 34px oklch(0.25 0.02 218 / 9%);
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --duration-fast: 120ms;
+  --duration: 180ms;
+
+  /* Platform list / card density defaults (custom themes can override via sizes). */
+  --site-density-factor: 0.94;
+  --card-surface: var(--surface-glass);
+  --card-border-color: var(--surface-glass-border);
+  --card-shadow: none;
+}
+
+.dark {
+  --atmosphere-intensity: 1.12;
+  --glass-mix: 66%;
+  --glow-cool: oklch(0.72 0.14 218);
+  --glow-warm: oklch(0.8 0.1 210);
+  --surface-glass: color-mix(in oklch, var(--card) var(--glass-mix), transparent);
+  --surface-glass-border: color-mix(in oklch, white 12%, transparent);
+
+  /* Deeper arena base — blue, not green. */
+  --background: oklch(0.145 0.022 222);
+  --foreground: oklch(0.97 0.012 218);
+  --card: oklch(0.2 0.028 222);
+  --card-foreground: oklch(0.97 0.012 218);
+  --popover: oklch(0.2 0.028 222);
+  --popover-foreground: oklch(0.97 0.012 218);
+  --primary: oklch(0.8 0.14 218);
+  --primary-foreground: oklch(0.14 0.03 218);
+  --secondary: oklch(0.26 0.032 218);
+  --secondary-foreground: oklch(0.93 0.03 218);
+  --muted: oklch(0.23 0.024 222);
+  --muted-foreground: oklch(0.76 0.032 218);
+  --accent: oklch(0.3 0.055 218);
+  --accent-foreground: oklch(0.94 0.04 218);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 13%);
+  --ring: oklch(0.74 0.11 218);
+  --chart-1: oklch(0.8 0.14 218);
+  --chart-2: oklch(0.72 0.11 210);
+  --chart-3: oklch(0.64 0.1 222);
+  --chart-4: oklch(0.7 0.09 205);
+  --chart-5: oklch(0.56 0.09 218);
+  --sidebar: color-mix(in oklch, oklch(0.17 0.026 222) 78%, transparent);
+  --sidebar-foreground: oklch(0.97 0.012 218);
+  --sidebar-primary: oklch(0.8 0.14 218);
+  --sidebar-primary-foreground: oklch(0.14 0.03 218);
+  --sidebar-accent: oklch(0.3 0.055 218);
+  --sidebar-accent-foreground: oklch(0.94 0.04 218);
+  --sidebar-border: oklch(1 0 0 / 11%);
+  --sidebar-ring: oklch(0.74 0.11 218);
+
+  --chip-surface: color-mix(in oklch, var(--surface-glass) 75%, var(--accent) 25%);
+  --chip-border: color-mix(in oklch, white 14%, transparent);
+
+  --shadow-sm: 0 1px 2px oklch(0 0 0 / 30%);
+  --shadow-md: 0 14px 40px oklch(0 0 0 / 36%);
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "lint": {
+      "dependsOn": ["^build"]
+    },
+    "typecheck": {
+      // Next.js typed routes live under `.next/types`; wait for this package's
+      // own build so typecheck does not race a mid-write `.next` tree.
+      "dependsOn": ["build", "^build"]
+    },
+    "test": {
+      "dependsOn": ["^build"]
+    }
+  }
+}

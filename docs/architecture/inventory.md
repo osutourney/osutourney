@@ -1,0 +1,122 @@
+# Domain inventory (OsuTourney v1)
+
+Status legend: `Done` (implemented and hardened) | `Partial` (usable slice, thinner than intended) |
+`Pending` (not implemented).
+
+| Area | Package / app | Status |
+|------|---------------|--------|
+| health | apps/api | Done |
+| auth + user + osu + api-key | features/identity | Done — HTTP `GET/POST/DELETE /auth/api-keys` (+ `POST /auth/api-keys/:id/regenerate`) for user keys; `PATCH /auth/me/preferences` for theme and time zone |
+| tournament | features/tournament | Done — CRUD + guild list; cover/banner/icon upload+clear and theme settings patch; public `/site/tournament-cards`, `/site/tournaments/search`, divisions/free-agents |
+| site view bundles | api + contracts | Done — `GET /site/editions/:id/portal-bundle`, `…/competition/editions/:id/brackets-bundle`, `…/stats/editions/:id/stats-bundle`; mappools `?includeBeatmaps=1` |
+| division | features/tournament | Done — normalize, ensure-default, reorder, ownership assert; Nest extras (code/capacity/parent/eligibility/rules) folded into settings + Nest-shaped present |
+| edition (+ portal, structure, theme, content, discord setup, visibility, lifecycle, media) | features/edition + media | Done — portal pages/blocks (CSS-like style + typed props), theme patch, structure recompute, Discord setup apply (persists created role/channel ids), draft visibility, lifecycle refresh; edition listings carry `brand` and `hosts` (host / co-host staff) for the cards; typed portal blocks only; roster hooks assign Discord roles on staff approve, player register, and team create |
+| team membership → absorbed into assignments | features/roster | Done |
+| eligibility-policy | features/edition/eligibility | Done — CRUD + evaluateRules + evaluate-by-player; fit recommendations only, host override requires reason + audit |
+| published-composition-template | features/edition/composition | Removed from HTTP — DB table kept; portal uses typed blocks instead |
+| player | features/roster | Done — register/get/patch with country/timezone/rank/badge/isReserve; assign with reserve flag; withoutTeam list filter; Go SoT field set (Nest denorm edition/tournament labels stay joined at read edges); repair/transfer helpers |
+| team | features/roster | Done — create/get/update with source/seed/averageRank/countries/editorPlayerIds + icon→logoUrl alias; Nest denorm edition/tournament labels stay joined at read edges; `balance-free-agents` |
+| staff-member (+ permissions) | features/roster | Done — role matrix, accepted-staff lookup, and country/region/division/guild scopes ported; entity-id-only mutations require callers to supply `edition_id` for the API guard |
+| team-invite | features/roster | Done |
+| screening (full) | features/roster | Done — announce-template + announce-results (Discord channel) |
+| round | features/competition | Done — auto-schedule + qualifier lobby grid (no plan gates) |
+| bracket + bracket-node | features/competition | Done — advance + forfeit-by-side + close-and-advance with dual-lobby / Nest async home-away gates |
+| lobby (+ referee/streamer/caster, forfeit, import, draft) | features/competition + bancho-bot | Done — staff join/leave/clear + Nest path aliases, schedule, lock/unlock, forfeit-by-side, client-mapped import-scores (`events`/`osuMatchId` + live fetch via client_credentials when `OSU_CLIENT_*` set; otherwise link-only), match draft/rundown API, bancho-invite → `bancho.commands` queue (osu id); automatic draft available to all guilds; availability auto-schedule |
+| match + match-score + team-score + player-score | features/competition | Done — list/get/update/schedule + score upserts; `GET …/matches/:id/corrections` window |
+| referee | features/competition | Done — create/update/publish + Nest `/referee(s)` `/streamer(s)` `/caster(s)` join/leave aliases; public `GET /referee/releases` catalog + `GET /referee/desktop-policy` (minSupported); marketing `/referee` → GitHub Releases |
+| mappool + beatmap + generate-pack | features/mappool | Done — each beatmap credits its pooler (`beatmaps.pooler_id`, mappooler staff); the pool lists the distinct poolers |
+| reveal + slides/vistas | features/reveal | Done — Title/SeedCard/TeamRoster/SeedBreakdown/MapPool/Schedule; Nest-shaped SeedBreakdown snapshots (pool/cells/teamMaps/avgTeamSeed) + present-token vista |
+| team-sheet | features/product | Done — field parity + meta rounds/beatmaps + lineup generate + mappool-linked ensure/sync |
+| team-workspace | features/product | Done — join-link CRUD, invite by user_id/discord_id with optional Discord DM notify, open-token accept, round/beatmap/sheet surfaces, realtime events |
+| user-availability | features/product | Done — weekly + overrides + user/team calendar resolve; JwtAuthGuard `/users/me` routes bind user_id from auth |
+| schedule-request | features/product | Done |
+| donations | features/billing | Done — Donaciones ($5 USD / 30d) via Paddle unlock automation on a selected guild; free core + Autoreferee cap 1 |
+| notification | features/notify | Done — enqueue → job → mark sent/failed; Nest-aligned channel/DM templates; `dm:` / `channel:` / webhook targets with DM open+send delivery |
+| stats | features/stats | Done — CSV/JSON edition export (players/teams/stats) for every guild |
+| catalogs + search | features/catalogs | Done — by-ids/search + divisions/users/reveals/schedule-requests; players search/by-ids join users (username/osuId) |
+| realtime | apps/ws | Done |
+| discord (+ slash, bot-commands, guild) | features/discord-bot | Done — catalog slash handlers + option-bearing Discord registration payloads (`GET /bot-commands/registration`); lobby mutate parity; guild UX (`POST /discord/guilds/search`, categories, members search, `GET /discord/bot/invite`+callback); Bancho IRC via `apps/bancho` |
+| bancho IRC / auto-ref | apps/bancho + features/bancho-bot | Done — gateway+workers, dispatch, stable worker id, releaseLobby, slot→beatmap, ready gate, player_scores, CI image `osutourney-bancho` |
+| staging-access | features/staging-access | Done — status/me, allow/deny/list, exempt-path gate; discord_id→user_id resolve on allow/deny |
+| contributor | features/contributor | Done |
+| audit / domain_event / job_run | features/audit + jobs | Done |
+| operations admin | features/operations | Done — overview, directory search, tournaments list, server/guild directory, deferred donation records (no payments API) |
+| media assets | features/media | Done — sharp WebP optimize; per-role tournament font upload (woff2/woff/ttf/otf, 2 MB); stack `cdn` nginx + host bind; single-server Cloudflare cache; theme-pack HTTP removed |
+
+Won’t port: Mongo one-shot `migrate-mongo` only.
+
+## Gap close log
+
+- Auth: Discord sign-in, authenticated osu! account linking, signed OAuth state,
+  access/refresh JWT cookies, refresh/logout, and bearer-token support.
+- Staff authorization: capability matrix plus country, region, division, and guild
+  scopes on protected roster and competition actions.
+- Realtime: domain-event publication through Redis to the separate Socket.io process.
+- Media and mappools: asset uploads and queued mappool pack generation.
+- Scheduling: supported request kinds now apply their lobby/match scheduling effects on approval.
+- Screening: create/revert/finalize plus player appeals with evidence files (tournament
+  site only) and a staff review thread; accepting an appeal approves the player; see
+  [screening appeals](screening-appeals.md).
+- Stats and operations: match-win leaderboards, registration and visibility-aware
+  mappool counts, recent H2H match ids, JWT-backed ops membership, and `/ops/me`.
+- Billing: Donaciones ($5 USD / 30d) via Paddle checkout; webhooks activate/stack
+  donor entitlements. Core hosting stays free; automation is donation-gated.
+- Competition: lobby schedule/unlock, staff join-leave with `*_ids` arrays, forfeit by
+  side (lobby + bracket node), close-and-advance with dual-lobby + Nest async home/away
+  gates, client-mapped `import-scores`, match draft/rundown (manual + auto),
+  bancho-invite → queue (osu id), Nest referee/streamer/caster join/leave aliases,
+  match get/list/update/schedule, team/match score lists, and referee-release publish.
+- Bancho: `BANCHO_ROLE=gateway|worker|all`; `@osutourney/autoreferee` (no BanchoJS); Redis affinity + soft capacity.
+- Discord: catalog slash handlers + `GET /bot-commands/registration` Discord API payloads
+  with typed options; lobby mutate parity (schedule/lock/referee/set-osu-lobby/import);
+  notify delivery helpers hardened; ops `/ops/payments` lists donation/billing actions
+  (no separate payments API).
+- Ops/notify/roster R4: `/ops/directory`, `/ops/tournaments`, `/ops/servers`+`/ops/guilds`;
+  Nest-aligned notify templates with `dm:`/`channel:`/webhook delivery; player
+  country/timezone/isReserve + team source/countries/averageRank/editors + icon→logoUrl.
+- Tournament/division/edition/staging: division normalize + ensure-default;
+  Nest division extras (code/capacity/parent/eligibility/rules) + present shape;
+  edition draft visibility + lifecycle refresh planner (worker + on-demand);
+  staging allow/deny/list + APP_GUARD with Nest-style exempt paths.
+- Product: team-sheet field parity (votes/marks/comments/comforts/lineups + meta
+  rounds/beatmaps), workspace join-link/sheet/round-beatmap deepenings, Discord-id
+  invite + DM notify, open-token accept, and JwtAuthGuard `/users/me` availability.
+- Edition/eligibility: portal pages/blocks + theme patch, apply-to-player
+  recommendations/flags; no demotion, typed portal blocks only.
+- Reveal/catalogs/media R2/R5: Nest SeedBreakdown snapshots (pool/cells/teamMaps),
+  players catalog join search, BlobStore local + S3/R2/MinIO drivers.
+- Manager parity gaps: auto-schedule + qualifier lobby grid; CSV/JSON
+  edition exports; match corrections window; screening Discord announce;
+  roster repair/transfer + balance-free-agents; public tournament cards/search/
+  free-agents/divisions; Discord guild search/categories/members/bot invite;
+  `GET /referee/releases` env catalog; `/auth/api-keys` CRUD.
+
+## Remaining roadmap (estimated rounds)
+
+| Ronda | Focus | Areas still Partial after it | Est. |
+| --- | --- | --- | --- |
+| **R1** | product sheets/workspace/availability + tournament/edition/staging | — | **done** |
+| **R2** | reveal Nest SeedBreakdown snapshots + media CDN/S3 + catalogs player join search | — | **done** |
+| **R3** | competition Nest leftovers (client import-scores, dual-lobby gates, bancho) + Discord slash option registration | — | **done** (osu fetch + Bancho process + draft) |
+| **R4** | ops directory/guilds + notify DM/templates + roster player/team field parity | **done** | — |
+| **R5** | Nest division extras + workspace Discord invite DM + media remote storage | — | **done** |
+
+**Verdict:** R1-R5 cerradas. Nada en `Partial` / `Pending`. osu! fetch-on-import, deferred donations, match draft/rundown, y `apps/bancho` auto-ref van cableados (env-dependent; `BANCHO_FAKE` for local).
+
+## Manager UI parity (post R5)
+
+Aligned against archived `osutourney-manager` / `osutourney-api` with edition-owned Divisions and typed portal blocks only.
+
+| Area | Status | Notes |
+| --- | --- | --- |
+| Edition identity + schedule Settings tabs | **done** | gamemode / winCondition / team size / roster / formation / `settings.teamIconPolicy`; registration windows + tournament start (no edition end date) |
+| Structure pace + planner | **done** | Typed `editionStructureSettingsSchema` (`pace`, hasQualifiers/Groups, bracketType, `leftoverMode`, groupBypass); Schedule UI edits pace + seed bypass (seed range → target round); coded rounds; play-in nodes handle extra teams without new phases |
+| Round settings depth | **done** | code/type, requireFullRoster, scoringMode, poolAttempts, advancement on match_rules; dates gated when `pace=live` |
+| Create edition dialog | **done** | Beyond name-only (shortName, mode, win cond, sizes) |
+| Mappools dashboard detail | **done** | Shared `MappoolBeatmapsPanel` + `BeatmapCard` (list card grid kept) |
+| Public mappools list + detail | **done** | Collapsible sections + card grid; `/mappools/[id]` route |
+| Public schedule / staff / teams / brackets | **done** | Match cards, role-grouped staff, team cards/detail, groups board hint |
+| Tournament shortName/description + division UI | **done** | Edition-owned division fields |
+| Staff detail / team detail / stats / corrections | **done** | Hub links, Panel chrome, counts, lobby corrections panel |
+
+**Contracts added/extended:** `editionPaceSchema`, `editionStructureSettingsSchema`, `editionSettingsExtrasSchema`, gamemode/winCondition/formation enums, `roundCodeSchema` / `roundTypeSchema` / `scoringMode` / `poolAttempts` on `roundMatchSettingsSchema`, typed `patchEditionStructureSchema`.

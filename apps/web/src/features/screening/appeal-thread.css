@@ -1,0 +1,60 @@
+.appeal-thread__message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.appeal-thread__message--player {
+  border-color: var(--primary);
+}
+
+.appeal-thread__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--muted-foreground, var(--muted));
+}
+
+.appeal-thread__meta strong {
+  color: var(--foreground);
+}
+
+.appeal-thread__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.appeal-thread__files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.appeal-thread__file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.appeal-thread__thumb {
+  width: 4rem;
+  height: 4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.appeal-thread__size {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground, var(--muted));
+}

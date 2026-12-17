@@ -1,0 +1,272 @@
+"use client"
+
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  LoadingState,
+  StepButton,
+  Steps,
+  Text,
+} from "@osutourney/ui"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useMemo, useState } from "react"
+import { useNotify } from "@/components/notify/toast"
+import { listRounds } from "@/features/competition/api"
+import { patchEdition } from "@/features/dashboard/api"
+import { listEditionDivisions } from "@/features/divisions/api"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+import { listMappools } from "@/features/mappool/api"
+import { asRecord } from "@/lib/format-record"
+import { toEntityId } from "@/lib/public-id"
+import {
+  evaluateEditionSetup,
+  SETUP_STEP_IDS,
+  shouldAutoOpenSetupWizard,
+} from "./setup-readiness"
+import { FormatStep, RulesStep, ScheduleStep } from "./wizard-config-steps"
+import {
+  BindPoolsReviewStep,
+  DivisionsRoundsStep,
+  MappoolsBeatmapsStep,
+} from "./wizard-structure-steps"
+import "./edition-setup-wizard.css"
+
+type Row = Record<string, unknown>
+
+/**
+ * Per-edition Setup Wizard controller: auto-opens once per session on unfinished
+ * `draft` editions for hosts, and can always be reopened manually via `reopen()`.
+ */
+export function useEditionSetupWizard({
+  editionId,
+  edition,
+  canManage,
+}: {
+  editionId?: string
+  edition?: Row | null
+  canManage: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const [dismissedEditionId, setDismissedEditionId] = useState<string | null>(null)
+
+  const shouldAuto = shouldAutoOpenSetupWizard({ edition, canManage })
+
+  useEffect(() => {
+    if (!editionId) {
+      setOpen(false)
+      return
+    }
+    if (shouldAuto && dismissedEditionId !== editionId) {
+      setOpen(true)
+    }
+  }, [editionId, shouldAuto, dismissedEditionId])
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next)
+    if (!next && editionId) setDismissedEditionId(editionId)
+  }
+
+  return {
+    open,
+    setOpen: handleOpenChange,
+    reopen: () => setOpen(true),
+    pending: shouldAuto,
+  }
+}
+
+export function EditionSetupWizard({
+  open,
+  onOpenChange,
+  editionId,
+  tournamentId,
+  edition,
+  tournament,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  editionId: string
+  tournamentId: string
+  edition: Row | null | undefined
+  tournament: Row | null | undefined
+}) {
+  const { t } = useSiteI18n()
+  const notify = useNotify()
+  const qc = useQueryClient()
+  const [stepIndex, setStepIndex] = useState(0)
+
+  const divisionsQuery = useQuery({
+    queryKey: ["division-assignment", "divisions", editionId],
+    queryFn: () => listEditionDivisions(editionId),
+    enabled: open && Boolean(editionId),
+  })
+  const roundsQuery = useQuery({
+    queryKey: ["rounds", editionId],
+    queryFn: () => listRounds(toEntityId(editionId)),
+    enabled: open && Boolean(editionId),
+  })
+  const mappoolsQuery = useQuery({
+    queryKey: ["mappools", editionId],
+    queryFn: () => listMappools(editionId),
+    enabled: open && Boolean(editionId),
+  })
+
+  const divisions = useMemo(() => (divisionsQuery.data ?? []) as Row[], [divisionsQuery.data])
+  const rounds = useMemo(() => (roundsQuery.data ?? []) as Row[], [roundsQuery.data])
+  const mappools = useMemo(() => (mappoolsQuery.data ?? []) as Row[], [mappoolsQuery.data])
+
+  const readiness = useMemo(
+    () =>
+      evaluateEditionSetup({
+        edition,
+        tournament,
+        divisions,
+        rounds,
+        mappools,
+      }),
+    [edition, tournament, divisions, rounds, mappools],
+  )
+
+  useEffect(() => {
+    if (!open) return
+    const firstIncomplete = readiness.steps.findIndex((step) => !step.complete)
+    setStepIndex(firstIncomplete >= 0 ? firstIncomplete : SETUP_STEP_IDS.length - 1)
+    // Only jump to the first incomplete step when the dialog opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  const finish = useMutation({
+    mutationFn: async () => {
+      if (!readiness.allComplete) {
+        throw new Error(t("dashboard:setupWizard.incompleteError"))
+      }
+      const settings: Row = {
+        ...(asRecord(edition?.settings) ?? {}),
+        setupCompletedAt: new Date().toISOString(),
+      }
+      await patchEdition(editionId, { settings })
+    },
+    onSuccess: () => {
+      notify.success(t("dashboard:setupWizard.completedToast"))
+      void qc.invalidateQueries({ queryKey: ["dash-edition", editionId] })
+      onOpenChange(false)
+    },
+    onError: (error) => notify.error(error),
+  })
+
+  const currentStep = SETUP_STEP_IDS[stepIndex] ?? "format"
+  const isLast = stepIndex >= SETUP_STEP_IDS.length - 1
+  const loading = divisionsQuery.isLoading || roundsQuery.isLoading || mappoolsQuery.isLoading || !edition
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent size="xl" className="setup-wizard">
+        <DialogHeader>
+          <DialogTitle>{t("dashboard:setupWizard.title")}</DialogTitle>
+          <DialogDescription>
+            {t("dashboard:setupWizard.description", {
+              done: readiness.completedCount,
+              total: readiness.totalCount,
+            })}
+          </DialogDescription>
+        </DialogHeader>
+
+        <Steps aria-label={t("dashboard:setupWizard.title")}>
+          {readiness.steps.map((step, index) => (
+            <StepButton
+              key={step.id}
+              index={index}
+              active={index === stepIndex}
+              done={step.complete}
+              label={t(`dashboard:setupWizard.steps.${step.id}`)}
+              onClick={() => setStepIndex(index)}
+            />
+          ))}
+        </Steps>
+
+        <div className="setup-wizard__body">
+          {loading ? (
+            <LoadingState />
+          ) : currentStep === "format" ? (
+            <FormatStep
+              edition={edition}
+              tournament={tournament ?? {}}
+              editionId={editionId}
+              tournamentId={tournamentId}
+              onSaved={() => setStepIndex(1)}
+            />
+          ) : currentStep === "rules" ? (
+            <RulesStep
+              edition={edition}
+              editionId={editionId}
+              divisions={divisions}
+              onSaved={() => setStepIndex(2)}
+            />
+          ) : currentStep === "schedule" ? (
+            <ScheduleStep
+              edition={edition}
+              tournament={tournament ?? {}}
+              editionId={editionId}
+              onSaved={() => setStepIndex(3)}
+            />
+          ) : currentStep === "divisions" ? (
+            <DivisionsRoundsStep
+              editionId={editionId}
+              divisions={divisions}
+              rounds={rounds}
+            />
+          ) : currentStep === "mappools" ? (
+            <MappoolsBeatmapsStep
+              editionId={editionId}
+              mappools={mappools}
+            />
+          ) : (
+            <BindPoolsReviewStep
+              editionId={editionId}
+              divisions={divisions}
+              rounds={rounds}
+              mappools={mappools}
+              readiness={readiness}
+              onJumpStep={setStepIndex}
+            />
+          )}
+        </div>
+
+        <footer className="setup-wizard__footer">
+          <Text muted>
+            {readiness.allComplete
+              ? t("dashboard:setupWizard.allReadyHint")
+              : t("dashboard:setupWizard.remainingHint", {
+                  remaining: readiness.totalCount - readiness.completedCount,
+                })}
+          </Text>
+          <div className="setup-wizard__footer-actions">
+            <Button variant="ghost" onClick={() => onOpenChange(false)}>
+              {t("dashboard:setupWizard.continueLater")}
+            </Button>
+            {stepIndex > 0 ? (
+              <Button variant="outline" onClick={() => setStepIndex((i) => Math.max(0, i - 1))}>
+                {t("dashboard:setupWizard.back")}
+              </Button>
+            ) : null}
+            {!isLast ? (
+              <Button variant="outline" onClick={() => setStepIndex((i) => Math.min(SETUP_STEP_IDS.length - 1, i + 1))}>
+                {t("dashboard:setupWizard.next")}
+              </Button>
+            ) : null}
+            <Button
+              disabled={!readiness.allComplete}
+              loading={finish.isPending}
+              onClick={() => finish.mutate()}
+            >
+              {t("dashboard:setupWizard.finish")}
+            </Button>
+          </div>
+        </footer>
+      </DialogContent>
+    </Dialog>
+  )
+}

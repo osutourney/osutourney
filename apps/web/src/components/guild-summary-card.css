@@ -1,0 +1,119 @@
+/* Discord-style guild card — same rhythm as tournament-summary-card. */
+.guild-summary-card {
+  --guild-thumb: 4.5rem;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 1.8);
+  background: var(--card);
+}
+
+.guild-summary-card__art {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 21 / 9;
+  border-radius: calc(var(--radius) * 1.8) calc(var(--radius) * 1.8) 0 0;
+  background: var(--muted);
+}
+
+.guild-summary-card__art-image,
+.guild-summary-card__art-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.guild-summary-card__art-image {
+  transform: scale(1.2);
+  filter: blur(2px);
+}
+
+.guild-summary-card__art-fallback {
+  background-image: linear-gradient(
+    to bottom right in oklab,
+    var(--muted) 0%,
+    var(--background) 100%
+  );
+}
+
+.guild-summary-card__art-shade {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    to top in oklab,
+    color-mix(in oklab, var(--card) 55%, transparent) 0%,
+    transparent 55%
+  );
+}
+
+.guild-summary-card__identity {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 100%;
+  margin-bottom: var(--space-1);
+  padding-inline: var(--space-4);
+}
+
+.guild-summary-card__icon {
+  width: var(--guild-thumb);
+  height: var(--guild-thumb);
+  flex-shrink: 0;
+  margin-top: calc(var(--guild-thumb) / -2);
+  overflow: hidden;
+  border-radius: 9999px;
+  border: 4px solid var(--card);
+  background: var(--card);
+  object-fit: cover;
+}
+
+.guild-summary-card__icon--fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.guild-summary-card__name {
+  margin: 0;
+  padding-block: var(--space-1);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.guild-summary-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+
+.guild-summary-card__actions {
+  display: flex;
+  margin-top: auto;
+}
+
+.guild-summary-card__actions .btn {
+  width: 100%;
+}
+
+.guild-summary-card__footer {
+  border-top: 1px solid var(--border);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}

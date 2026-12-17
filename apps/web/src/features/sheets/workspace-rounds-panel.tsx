@@ -1,0 +1,766 @@
+"use client"
+
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  EmptyState,
+  Input,
+  Panel,
+  SlotChip,
+  Stack,
+  Switch,
+  Text,
+  Toolbar,
+} from "@osutourney/ui"
+import { IconPlus, IconSettings, IconTrash } from "@tabler/icons-react"
+import { useQuery } from "@tanstack/react-query"
+import { useEffect, useMemo, useState } from "react"
+import { EntitySelect } from "@/components/entity-select"
+import { EntityThumb } from "@/components/entity"
+import { FormField } from "@/components/form-field"
+import { useNotify } from "@/components/notify/toast"
+import { listRounds } from "@/features/competition/api"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+import { getMappool, listMappools } from "@/features/mappool/api"
+import {
+  bulkAddWorkspaceRoundBeatmaps,
+  deleteWorkspaceRound,
+  deleteWorkspaceRoundBeatmap,
+  updateWorkspaceRoundBeatmap,
+  upsertWorkspaceRound,
+} from "@/features/sheets/api"
+import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
+import { asRecord, asRecordArray } from "@/lib/format-record"
+import { asPagedList } from "@/lib/paged-list"
+import {
+  matchWorkspaceRoundByEditionId,
+  pickActiveOrRecentRound,
+} from "@/lib/pick-active-round"
+import type { WinCondition } from "@/lib/score-visuals"
+import "./workspace-rounds-panel.css"
+
+type WorkspaceRound = {
+  round_id: string
+  name: string
+  notes: string
+}
+
+type MapDraft = {
+  id: string
+  title: string
+  slot: string
+  cover: string
+  artist: string
+  difficulty: string
+  notes: string
+  rankingMetric: WinCondition
+  enableFreeMod: boolean
+}
+
+function roundId(value: unknown): string {
+  if (value == null || value === "") return ""
+  return String(value)
+}
+
+function slotGroup(slot: string): string {
+  return slot.trim().replace(/\d+$/, "").toUpperCase()
+}
+
+function readRounds(workspace: Record<string, unknown> | undefined): WorkspaceRound[] {
+  const settings = asRecord(workspace?.settings) ?? {}
+  return asRecordArray(settings.rounds)
+    .map((row) => ({
+      round_id: roundId(row.round_id ?? row.roundId ?? row.id),
+      name: String(row.name ?? ""),
+      notes: String(row.notes ?? ""),
+    }))
+    .filter((row) => row.round_id)
+}
+
+export function beatmapIdsForRound(
+  workspace: Record<string, unknown> | undefined,
+  id: string,
+): string[] {
+  if (!id) return []
+  const settings = asRecord(workspace?.settings) ?? {}
+  const map = asRecord(settings.roundBeatmaps) ?? {}
+  const ids = map[id] ?? map[Number(id)]
+  return Array.isArray(ids) ? ids.map(roundId).filter(Boolean) : []
+}
+
+/** Lightweight beatmap rows from workspace round details (for scores grid stubs). */
+export function roundBeatmapSummaries(
+  workspace: Record<string, unknown> | undefined,
+  round_id: string,
+): Array<{
+  id: string
+  title: string
+  artist: string
+  difficulty: string
+  slot: string
+  cover: string
+}> {
+  return beatmapIdsForRound(workspace, round_id).map((id) => {
+    const details = beatmapDetails(workspace, round_id, id)
+    const prep = asRecord(details.prep) ?? {}
+    return {
+      id,
+      title: String(details.title ?? prep.title ?? id),
+      artist: String(details.artist ?? prep.artist ?? ""),
+      difficulty: String(details.difficulty ?? prep.difficulty ?? ""),
+      slot: String(details.slot ?? prep.slot ?? ""),
+      cover: String(details.cover ?? prep.cover ?? ""),
+    }
+  })
+}
+
+function beatmapDetails(
+  workspace: Record<string, unknown> | undefined,
+  round_id: string,
+  beatmap_id: string,
+) {
+  const settings = asRecord(workspace?.settings) ?? {}
+  const byRound = asRecord(settings.roundBeatmapDetails) ?? {}
+  const byBeatmap = asRecord(byRound[round_id] ?? byRound[Number(round_id)]) ?? {}
+  return asRecord(byBeatmap[beatmap_id] ?? byBeatmap[Number(beatmap_id)]) ?? {}
+}
+
+function readMappoolBeatmaps(pool: Record<string, unknown>) {
+  const rows = asRecordArray(pool.beatmaps)
+  return rows.map((row) => {
+    const meta = asRecord(row.metadata) ?? {}
+    return {
+      id: roundId(row.id ?? row.beatmap_id ?? row.osuBeatmapId),
+      slot: String(row.slot ?? ""),
+      title: String(row.title ?? ""),
+      artist: String(row.artist ?? ""),
+      difficulty: String(row.difficulty ?? row.version ?? ""),
+      cover: String(row.coverUrl ?? row.cover_url ?? ""),
+      rankingMetric: String(meta.rankingMetric ?? meta.ranking_metric ?? ""),
+      enableFreeMod: Boolean(meta.enableFreeMod ?? meta.enable_free_mod),
+    }
+  })
+}
+
+function readMetric(value: unknown): WinCondition {
+  const raw = String(value ?? "").toLowerCase()
+  if (raw === "score" || raw === "score_v2" || raw === "accuracy" || raw === "combo") return raw
+  return "score_v2"
+}
+
+export function WorkspaceRoundsPanel({
+  workspace,
+  editionId,
+  canManage = true,
+  activeRoundId,
+  onActiveRoundChange,
+  onWorkspaceChange,
+}: {
+  workspace: Record<string, unknown> | undefined
+  editionId?: string
+  canManage?: boolean
+  /** Controlled active workspace round id (`settings.rounds[].round_id`). */
+  activeRoundId?: string
+  onActiveRoundChange?: (roundId: string) => void
+  onWorkspaceChange: (next: Record<string, unknown>) => void
+}) {
+  const { t } = useSiteI18n()
+  const notify = useNotify()
+  const rounds = useMemo(() => readRounds(workspace), [workspace])
+  const [internalActiveRound, setInternalActiveRound] = useState("")
+  const activeRound = activeRoundId ?? internalActiveRound
+  const setActiveRound = (next: string) => {
+    setInternalActiveRound(next)
+    onActiveRoundChange?.(next)
+  }
+  const [createOpen, setCreateOpen] = useState(false)
+  const [newRoundId, setNewRoundId] = useState("")
+  const [newRoundName, setNewRoundName] = useState("")
+  const [deleteRoundOpen, setDeleteRoundOpen] = useState(false)
+  const [addMapsOpen, setAddMapsOpen] = useState(false)
+  const [manageOpen, setManageOpen] = useState(false)
+  const [selectedMappool, setSelectedMappool] = useState("")
+  const [selectedBeatmaps, setSelectedBeatmaps] = useState<string[]>([])
+  const [deleteBeatmapId, setDeleteBeatmapId] = useState("")
+  const [modTab, setModTab] = useState("")
+  const [mapDrafts, setMapDrafts] = useState<MapDraft[]>([])
+  const [savingMaps, setSavingMaps] = useState(false)
+
+  const currentRound = rounds.find((row) => row.round_id === activeRound) ?? rounds[0] ?? null
+  const workspaceId = roundId(workspace?.id)
+  const slotColors = resolveSlotColors(readEditionSettings(workspace?.settings))
+
+  const editionRounds = useQuery({
+    queryKey: ["competition-rounds", editionId],
+    queryFn: () => listRounds(Number(editionId)),
+    enabled: Boolean(editionId),
+  })
+
+  useEffect(() => {
+    if (!rounds.length) {
+      if (activeRound) {
+        setInternalActiveRound("")
+        onActiveRoundChange?.("")
+      }
+      return
+    }
+    if (activeRound && rounds.some((row) => row.round_id === activeRound)) return
+    const catalog = asPagedList(editionRounds.data ?? []).items.map((row) => {
+      const data = asRecord(row) ?? {}
+      return {
+        id: roundId(data.id),
+        index: data.index as string | number | undefined,
+        status: String(data.status ?? ""),
+        enabled: data.enabled !== false,
+      }
+    })
+    const picked = pickActiveOrRecentRound(catalog)
+    const matched = matchWorkspaceRoundByEditionId(rounds, picked?.id) ?? rounds[0]!
+    setInternalActiveRound(matched.round_id)
+    onActiveRoundChange?.(matched.round_id)
+    // Only re-pick when the workspace round list or catalog changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: avoid re-picking on parent callback identity
+  }, [rounds, editionRounds.data, activeRound])
+
+  const mappools = useQuery({
+    queryKey: ["mappools", editionId],
+    queryFn: () => listMappools(editionId!),
+    enabled: Boolean(editionId),
+  })
+
+  const mappool = useQuery({
+    queryKey: ["mappool", selectedMappool],
+    queryFn: () => getMappool(selectedMappool),
+    enabled: Boolean(selectedMappool),
+  })
+
+  const availableBeatmaps = useMemo(
+    () => (mappool.data ? readMappoolBeatmaps(mappool.data) : []),
+    [mappool.data],
+  )
+
+  const currentBeatmaps = currentRound ? beatmapIdsForRound(workspace, currentRound.round_id) : []
+
+  const modGroups = useMemo(() => {
+    const groups = new Set<string>()
+    for (const draft of mapDrafts) {
+      const group = slotGroup(draft.slot)
+      if (group) groups.add(group)
+    }
+    return [...groups]
+  }, [mapDrafts])
+
+  const filteredDrafts = useMemo(() => {
+    if (!modTab) return mapDrafts
+    return mapDrafts.filter((row) => slotGroup(row.slot) === modTab)
+  }, [mapDrafts, modTab])
+
+  function acceptWorkspace(next: unknown) {
+    if (next && typeof next === "object") onWorkspaceChange(next as Record<string, unknown>)
+  }
+
+  function reportError(error: unknown) {
+    notify.error(error)
+  }
+
+  function buildDraftsFromWorkspace(round: WorkspaceRound): MapDraft[] {
+    return beatmapIdsForRound(workspace, round.round_id).map((id) => {
+      const details = beatmapDetails(workspace, round.round_id, id)
+      const prep = asRecord(details.prep) ?? {}
+      const slot = String(details.slot ?? prep.slot ?? "")
+      return {
+        id,
+        title: String(details.title ?? prep.title ?? id),
+        slot,
+        cover: String(details.cover ?? prep.cover ?? ""),
+        artist: String(details.artist ?? prep.artist ?? ""),
+        difficulty: String(details.difficulty ?? prep.difficulty ?? ""),
+        notes: String(details.notes ?? ""),
+        rankingMetric: readMetric(details.rankingMetric ?? prep.rankingMetric),
+        enableFreeMod:
+          details.enableFreeMod === true ||
+          prep.enableFreeMod === true ||
+          slotGroup(slot) === "FM",
+      }
+    })
+  }
+
+  function openManageMaps() {
+    if (!currentRound) return
+    const drafts = buildDraftsFromWorkspace(currentRound)
+    setMapDrafts(drafts)
+    setModTab("")
+    setManageOpen(true)
+  }
+
+  async function createRound() {
+    if (!workspaceId || !newRoundId) return
+    try {
+      const next = await upsertWorkspaceRound(workspaceId, {
+        round_id: Number(newRoundId),
+        name: newRoundName.trim() || undefined,
+        notes: undefined,
+      })
+      acceptWorkspace(next)
+      setActiveRound(newRoundId)
+      setCreateOpen(false)
+      setNewRoundId("")
+      setNewRoundName("")
+      notify.success(t("dashboard:sheets.roundCreated"))
+    } catch (error) {
+      reportError(error)
+    }
+  }
+
+  async function removeRound() {
+    if (!workspaceId || !currentRound) return
+    try {
+      const next = await deleteWorkspaceRound(workspaceId, currentRound.round_id)
+      acceptWorkspace(next)
+      setActiveRound("")
+      setDeleteRoundOpen(false)
+      notify.success(t("dashboard:common.saved"))
+    } catch (error) {
+      reportError(error)
+    }
+  }
+
+  async function addBeatmaps() {
+    if (!workspaceId || !currentRound || selectedBeatmaps.length === 0) return
+    try {
+      let next = await bulkAddWorkspaceRoundBeatmaps(
+        workspaceId,
+        currentRound.round_id,
+        selectedBeatmaps,
+      )
+      for (const id of selectedBeatmaps) {
+        const map = availableBeatmaps.find((row) => row.id === id)
+        if (!map) continue
+        next = await updateWorkspaceRoundBeatmap(workspaceId, currentRound.round_id, id, {
+          title: map.title || id,
+          slot: map.slot,
+          cover: map.cover || undefined,
+          artist: map.artist || undefined,
+          difficulty: map.difficulty || undefined,
+          rankingMetric: readMetric(map.rankingMetric),
+          enableFreeMod: map.enableFreeMod || slotGroup(map.slot) === "FM",
+        })
+      }
+      acceptWorkspace(next)
+      setAddMapsOpen(false)
+      setSelectedBeatmaps([])
+      if (manageOpen) {
+        setMapDrafts(buildDraftsFromWorkspace({ ...currentRound }))
+      }
+      notify.success(t("dashboard:sheets.roundMapsAdded"))
+    } catch (error) {
+      reportError(error)
+    }
+  }
+
+  async function removeBeatmap() {
+    if (!workspaceId || !currentRound || !deleteBeatmapId) return
+    try {
+      const next = await deleteWorkspaceRoundBeatmap(
+        workspaceId,
+        currentRound.round_id,
+        deleteBeatmapId,
+      )
+      acceptWorkspace(next)
+      setMapDrafts((rows) => rows.filter((row) => row.id !== deleteBeatmapId))
+      setDeleteBeatmapId("")
+      notify.success(t("dashboard:common.saved"))
+    } catch (error) {
+      reportError(error)
+    }
+  }
+
+  async function saveMapSettings() {
+    if (!workspaceId || !currentRound) return
+    setSavingMaps(true)
+    try {
+      let next: unknown = workspace
+      for (const draft of mapDrafts) {
+        next = await updateWorkspaceRoundBeatmap(workspaceId, currentRound.round_id, draft.id, {
+          notes: draft.notes,
+          title: draft.title,
+          slot: draft.slot,
+          cover: draft.cover || undefined,
+          artist: draft.artist || undefined,
+          difficulty: draft.difficulty || undefined,
+          rankingMetric: draft.rankingMetric,
+          enableFreeMod: draft.enableFreeMod,
+          prep: {
+            rankingMetric: draft.rankingMetric,
+            enableFreeMod: draft.enableFreeMod,
+          },
+        })
+      }
+      acceptWorkspace(next)
+      setManageOpen(false)
+      notify.success(t("dashboard:sheets.mapSettingsSaved"))
+    } catch (error) {
+      reportError(error)
+    } finally {
+      setSavingMaps(false)
+    }
+  }
+
+  const editionOptions = asPagedList(editionRounds.data ?? []).items.map((row) => {
+    const data = asRecord(row) ?? {}
+    return {
+      value: roundId(data.id),
+      label:
+        String(data.name ?? t("dashboard:sheets.roundColumn")) + ` #${String(data.index ?? "")}`,
+    }
+  })
+  const mappoolOptions = asPagedList(mappools.data ?? []).items.map((row) => {
+    const data = asRecord(row) ?? {}
+    return { value: roundId(data.id), label: String(data.name ?? data.id) }
+  })
+
+  const winOptions: Array<{ value: WinCondition; label: string }> = [
+    { value: "score", label: "Score" },
+    { value: "score_v2", label: "ScoreV2" },
+    { value: "accuracy", label: "Accuracy" },
+    { value: "combo", label: "Combo" },
+  ]
+
+  return (
+    <Stack spacing="loose">
+      <Panel variant="glass">
+        <Panel.Body>
+          <div className="sheets-workspace-rounds__toolbar">
+            <EntitySelect
+              className="sheets-workspace-rounds__round-select"
+              options={rounds.map((round) => ({
+                value: round.round_id,
+                label: round.name || `${t("dashboard:sheets.roundColumn")} ${round.round_id}`,
+              }))}
+              value={currentRound?.round_id ?? null}
+              onValueChange={(value) => setActiveRound(value ?? "")}
+              placeholder={t("dashboard:sheets.noRounds")}
+              disabled={!rounds.length}
+            />
+            {canManage ? (
+              <div className="sheets-workspace-rounds__toolbar-actions">
+                <Button size="sm" onClick={() => setCreateOpen(true)}>
+                  <IconPlus className="icon icon--sm" />
+                  {t("dashboard:sheets.roundCreate")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!currentRound}
+                  onClick={() => {
+                    setSelectedMappool(mappoolOptions[0]?.value ?? "")
+                    setSelectedBeatmaps([])
+                    setAddMapsOpen(true)
+                  }}
+                >
+                  {t("dashboard:sheets.roundAddMaps")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!currentRound}
+                  onClick={() => openManageMaps()}
+                >
+                  <IconSettings className="icon icon--sm" />
+                  {t("dashboard:sheets.mapSettings")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={!currentRound}
+                  onClick={() => setDeleteRoundOpen(true)}
+                >
+                  <IconTrash className="icon icon--sm" />
+                  {t("dashboard:sheets.roundDelete")}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+
+          {!currentRound ? (
+            <EmptyState title={t("dashboard:sheets.noRounds")} />
+          ) : (
+            <Stack spacing="tight" style={{ marginTop: "var(--space-3)" }}>
+              <Text muted>{currentRound.notes || t("dashboard:sheets.notesHint")}</Text>
+              {currentBeatmaps.length === 0 ? (
+                <Text muted>{t("dashboard:sheets.roundNoMaps")}</Text>
+              ) : (
+                <Text muted>
+                  {t("dashboard:sheets.roundMapCount", { n: String(currentBeatmaps.length) })}
+                </Text>
+              )}
+            </Stack>
+          )}
+        </Panel.Body>
+      </Panel>
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("dashboard:sheets.roundCreate")}</DialogTitle>
+          </DialogHeader>
+          <Stack spacing="tight">
+            <FormField
+              label={t("dashboard:sheets.roundColumn")}
+              description={t("dashboard:sheets.roundEditionHint")}
+            >
+              <EntitySelect
+                options={editionOptions}
+                value={newRoundId || null}
+                onValueChange={(value) => setNewRoundId(value ?? "")}
+                placeholder={t("dashboard:common.select")}
+              />
+            </FormField>
+            <FormField
+              label={t("dashboard:sheets.roundName")}
+              description={t("dashboard:sheets.roundNameHint")}
+            >
+              <Input
+                value={newRoundName}
+                onChange={(event) => setNewRoundName(event.target.value)}
+              />
+            </FormField>
+            <Toolbar>
+              <Button onClick={() => createRound()} disabled={!newRoundId}>
+                {t("dashboard:common.save")}
+              </Button>
+              <Button variant="outline" onClick={() => setCreateOpen(false)}>
+                {t("dashboard:common.cancel")}
+              </Button>
+            </Toolbar>
+          </Stack>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={deleteRoundOpen} onOpenChange={setDeleteRoundOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("dashboard:sheets.roundDelete")}</DialogTitle>
+          </DialogHeader>
+          <Text muted>{t("dashboard:sheets.roundConfirmDelete")}</Text>
+          <Toolbar>
+            <Button variant="destructive" onClick={() => void removeRound()}>
+              {t("dashboard:common.confirm")}
+            </Button>
+            <Button variant="outline" onClick={() => setDeleteRoundOpen(false)}>
+              {t("dashboard:common.cancel")}
+            </Button>
+          </Toolbar>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={addMapsOpen} onOpenChange={setAddMapsOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("dashboard:sheets.roundAddMaps")}</DialogTitle>
+          </DialogHeader>
+          <Stack spacing="tight">
+            <FormField
+              label={t("dashboard:sheets.roundSelectMappool")}
+              description={t("dashboard:sheets.roundMappoolHint")}
+            >
+              <EntitySelect
+                options={mappoolOptions}
+                value={selectedMappool || null}
+                onValueChange={(value) => {
+                  setSelectedMappool(value ?? "")
+                  setSelectedBeatmaps([])
+                }}
+                placeholder={t("dashboard:sheets.roundSelectMappool")}
+              />
+            </FormField>
+            <FormField label={t("dashboard:sheets.roundSelectBeatmaps")}>
+              {availableBeatmaps.length === 0 ? (
+                <Text muted>{t("dashboard:sheets.roundNoMaps")}</Text>
+              ) : (
+                <Stack spacing="tight" className="sheets-workspace-rounds__map-list">
+                  {availableBeatmaps.map((map) => {
+                    const checked = selectedBeatmaps.includes(map.id)
+                    return (
+                      <Toolbar key={map.id}>
+                        <Checkbox
+                          checked={checked}
+                          disabled={!map.id}
+                          onCheckedChange={() =>
+                            setSelectedBeatmaps((rows) =>
+                              checked ? rows.filter((id) => id !== map.id) : [...rows, map.id],
+                            )
+                          }
+                        />
+                        <SlotChip slot={map.slot} colors={slotColors} />
+                        <EntityThumb
+                          kind="icon"
+                          name={map.title || map.id}
+                          src={map.cover || null}
+                        />
+                        <Text>
+                          {map.title || map.id}
+                          {map.difficulty ? ` [${map.difficulty}]` : ""}
+                        </Text>
+                        <Text muted>{map.artist}</Text>
+                      </Toolbar>
+                    )
+                  })}
+                </Stack>
+              )}
+            </FormField>
+            <Toolbar>
+              <Button disabled={!selectedBeatmaps.length} onClick={() => void addBeatmaps()}>
+                {t("dashboard:sheets.roundAddSelected")}
+              </Button>
+              <Button variant="outline" onClick={() => setAddMapsOpen(false)}>
+                {t("dashboard:common.cancel")}
+              </Button>
+            </Toolbar>
+          </Stack>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(deleteBeatmapId)} onOpenChange={(open) => !open && setDeleteBeatmapId("")}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("dashboard:sheets.roundDeleteMap")}</DialogTitle>
+          </DialogHeader>
+          <Toolbar>
+            <Button variant="destructive" onClick={() => void removeBeatmap()}>
+              {t("dashboard:common.confirm")}
+            </Button>
+            <Button variant="outline" onClick={() => setDeleteBeatmapId("")}>
+              {t("dashboard:common.cancel")}
+            </Button>
+          </Toolbar>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={manageOpen} onOpenChange={setManageOpen}>
+        <DialogContent className="sheets-workspace-rounds__manage-dialog" style={{ maxWidth: "48rem" }}>
+          <DialogHeader>
+            <DialogTitle>{t("dashboard:sheets.mapSettings")}</DialogTitle>
+          </DialogHeader>
+          <div className="sheets-workspace-rounds__map-settings">
+            <div className="sheets-workspace-rounds__mod-rail">
+              <Button
+                size="sm"
+                variant={modTab === "" ? "default" : "ghost"}
+                onClick={() => setModTab("")}
+              >
+                {t("dashboard:sheets.filterModsAll")}
+              </Button>
+              {modGroups.map((group) => (
+                <Button
+                  key={group}
+                  size="sm"
+                  variant={modTab === group ? "default" : "ghost"}
+                  onClick={() => setModTab(group)}
+                >
+                  {group}
+                </Button>
+              ))}
+            </div>
+            <div>
+              {filteredDrafts.length === 0 ? (
+                <EmptyState title={t("dashboard:sheets.roundNoMaps")} />
+              ) : (
+                <div className="sheets-workspace-rounds__settings-list">
+                  {filteredDrafts.map((draft) => (
+                    <div key={draft.id} className="sheets-workspace-rounds__settings-row">
+                      <SlotChip slot={draft.slot} colors={slotColors} />
+                      <div className="sheets-workspace-rounds__settings-main">
+                        <span className="sheets-workspace-rounds__settings-title">
+                          {draft.title || draft.id}
+                          {draft.difficulty ? ` [${draft.difficulty}]` : ""}
+                        </span>
+                        <span className="sheets-workspace-rounds__settings-meta">
+                          {[draft.artist, draft.id].filter(Boolean).join(" · ")}
+                        </span>
+                        <Input
+                          value={draft.notes}
+                          placeholder={t("dashboard:sheets.notes")}
+                          onChange={(e) =>
+                            setMapDrafts((rows) =>
+                              rows.map((row) =>
+                                row.id === draft.id ? { ...row, notes: e.target.value } : row,
+                              ),
+                            )
+                          }
+                        />
+                      </div>
+                      <EntitySelect
+                        value={draft.rankingMetric}
+                        options={winOptions}
+                        onValueChange={(value) =>
+                          setMapDrafts((rows) =>
+                            rows.map((row) =>
+                              row.id === draft.id
+                                ? { ...row, rankingMetric: readMetric(value) }
+                                : row,
+                            ),
+                          )
+                        }
+                      />
+                      <label className="field" style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+                        <Switch
+                          checked={draft.enableFreeMod}
+                          onCheckedChange={(checked) =>
+                            setMapDrafts((rows) =>
+                              rows.map((row) =>
+                                row.id === draft.id
+                                  ? { ...row, enableFreeMod: Boolean(checked) }
+                                  : row,
+                              ),
+                            )
+                          }
+                          aria-label="FM"
+                        />
+                        <Badge variant="outline">FM</Badge>
+                      </label>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => setDeleteBeatmapId(draft.id)}
+                      >
+                        <IconTrash className="icon icon--sm" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="sheets-workspace-rounds__settings-footer">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setSelectedMappool(mappoolOptions[0]?.value ?? "")
+                    setSelectedBeatmaps([])
+                    setAddMapsOpen(true)
+                  }}
+                >
+                  <IconPlus className="icon icon--sm" />
+                  {t("dashboard:sheets.roundAddMaps")}
+                </Button>
+                <Toolbar>
+                  <Button variant="outline" onClick={() => setManageOpen(false)}>
+                    {t("dashboard:common.cancel")}
+                  </Button>
+                  <Button loading={savingMaps} onClick={() => void saveMapSettings()}>
+                    {t("dashboard:common.save")}
+                  </Button>
+                </Toolbar>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </Stack>
+  )
+}

@@ -1,0 +1,392 @@
+version: "3.8"
+
+# Single-node Swarm stack `osutourney`. Replica counts are fixed on purpose:
+# edit them here and run `./scripts/deploy.sh` (no app change needed).
+#
+# Image tags come from *_IMAGE_TAG (scripts/deploy.sh pins each app to the tag
+# it is currently running, so editing this file never rolls an app by accident).
+# Apps are rolled with `docker service update` by scripts/deploy.sh.
+
+networks:
+  osutourney_net:
+    external: true
+
+services:
+  traefik:
+    # v2.11: stable Swarm Mode provider (v3 swarm provider hits Docker API client mismatches)
+    # TLS: host directory — deploy copies deploy/traefik-tls.yml next to sibling certs
+    # (e.g. cdn.lehenna.com), which stay host-only and are never touched by deploys.
+    image: traefik:v2.11
+    command:
+      - --providers.docker=true
+      - --providers.docker.swarmMode=true
+      - --providers.docker.exposedByDefault=false
+      - --providers.docker.network=osutourney_net
+      - --providers.file.directory=/etc/traefik/dynamic
+      - --providers.file.watch=true
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.web.http.redirections.entrypoint.permanent=true
+      - --entrypoints.websecure.address=:443
+    ports:
+      - target: 80
+        published: 80
+        mode: host
+      - target: 443
+        published: 443
+        mode: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /opt/osutourney/certs:/certs:ro
+      - /opt/osutourney/traefik-dynamic:/etc/traefik/dynamic:ro
+    networks:
+      - osutourney_net
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-osutourney}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+      POSTGRES_DB: ${POSTGRES_DB:-osutourney}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - osutourney_net
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+
+  redis:
+    image: redis:7-alpine
+    networks:
+      - osutourney_net
+    deploy:
+      replicas: 1
+
+  # Static media (legacy + new uploads). Cloudflare caches CDN_HOST.
+  cdn:
+    image: nginx:1.27-alpine
+    volumes:
+      - type: bind
+        source: ${MEDIA_HOST_PATH:-/var/lib/osutourney/prod}
+        target: /usr/share/nginx/html
+        read_only: true
+    networks:
+      - osutourney_net
+    deploy:
+      replicas: 1
+      labels:
+        - traefik.enable=true
+        - traefik.http.middlewares.secure-headers.headers.stsSeconds=31536000
+        - traefik.http.middlewares.secure-headers.headers.stsIncludeSubdomains=true
+        - traefik.http.middlewares.secure-headers.headers.stsPreload=true
+        - traefik.http.middlewares.secure-headers.headers.forceSTSHeader=true
+        - traefik.http.routers.cdn.rule=Host(`${CDN_HOST:-cdn.osutourney.com}`)
+        - traefik.http.routers.cdn.entrypoints=websecure
+        - traefik.http.routers.cdn.tls=true
+        - traefik.http.routers.cdn.middlewares=secure-headers
+        # Temporary bridge until web image serves public/ correctly (middleware matcher +
+        # apps/web/public path). Keep marketing/brand copies under MEDIA_HOST_PATH.
+        - traefik.http.routers.cdn-static.rule=(Host(`${WEB_HOST:-osutourney.com}`) || Host(`${WEB_WWW_HOST:-www.osutourney.com}`)) && (PathPrefix(`/marketing`) || PathPrefix(`/brand`))
+        - traefik.http.routers.cdn-static.entrypoints=websecure
+        - traefik.http.routers.cdn-static.tls=true
+        - traefik.http.routers.cdn-static.middlewares=secure-headers
+        - traefik.http.routers.cdn-static.priority=100
+        - traefik.http.routers.cdn-static.service=cdn
+        - traefik.http.services.cdn.loadbalancer.server.port=80
+      update_config:
+        order: start-first
+        parallelism: 1
+        failure_action: rollback
+        monitor: 15s
+
+  # Next.js frontend (standalone). NEXT_PUBLIC_* are baked at image build time.
+  web:
+    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-web:${WEB_IMAGE_TAG:-latest}
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    networks:
+      - osutourney_net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then((r)=>process.exit(r.ok||r.status===307||r.status===308?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      replicas: 2
+      update_config:
+        order: start-first
+        parallelism: 2
+        failure_action: rollback
+        monitor: 15s
+      labels:
+        - traefik.enable=true
+        - traefik.http.middlewares.web-secure-headers.headers.stsSeconds=31536000
+        - traefik.http.middlewares.web-secure-headers.headers.stsIncludeSubdomains=true
+        - traefik.http.middlewares.web-secure-headers.headers.stsPreload=true
+        - traefik.http.middlewares.web-secure-headers.headers.forceSTSHeader=true
+        - traefik.http.routers.web.rule=Host(`${WEB_HOST:-osutourney.com}`) || Host(`${WEB_WWW_HOST:-www.osutourney.com}`)
+        - traefik.http.routers.web.entrypoints=websecure
+        - traefik.http.routers.web.tls=true
+        - traefik.http.routers.web.middlewares=web-secure-headers
+        - traefik.http.services.web.loadbalancer.server.port=3000
+
+  api:
+    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-api:${API_IMAGE_TAG:-latest}
+    environment:
+      REGION: ${REGION:-usa}
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
+      DATABASE_READ_URL: ${DATABASE_WRITE_URL}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      API_PORT: 3000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      FRONTEND_URL: ${FRONTEND_URL:-https://osutourney.com}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      JWT_SECRET: ${JWT_SECRET}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      DISCORD_REDIRECT_URI: ${DISCORD_REDIRECT_URI:-https://api.osutourney.com/auth/discord/callback}
+      DISCORD_PUBLIC_KEY: ${DISCORD_PUBLIC_KEY:-}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_SYNC_COMMANDS_ON_START: ${DISCORD_SYNC_COMMANDS_ON_START:-1}
+      DISCORD_COMMANDS_GUILD_IDS: ${DISCORD_COMMANDS_GUILD_IDS:-}
+      OSU_CLIENT_ID: ${OSU_CLIENT_ID:-}
+      OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET:-}
+      OSU_REDIRECT_URI: ${OSU_REDIRECT_URI:-https://api.osutourney.com/auth/osu/callback}
+      PADDLE_API_KEY: ${PADDLE_API_KEY:-}
+      PADDLE_WEBHOOK_SECRET: ${PADDLE_WEBHOOK_SECRET:-}
+      PADDLE_API_URL: ${PADDLE_API_URL:-https://api.paddle.com}
+      BILLING_PRICE_DONATION: ${BILLING_PRICE_DONATION:-}
+      BILLING_PRICE_GUILD_PRO: ${BILLING_PRICE_GUILD_PRO:-}
+      STORAGE_ROOT: ${STORAGE_ROOT:-/var/lib/osutourney/prod}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      STORAGE_PUBLIC_BASE_URL: ${STORAGE_PUBLIC_BASE_URL:-https://cdn.osutourney.com}
+      STORAGE_S3_BUCKET: ${STORAGE_S3_BUCKET:-}
+      STORAGE_S3_REGION: ${STORAGE_S3_REGION:-auto}
+      STORAGE_S3_ACCESS_KEY_ID: ${STORAGE_S3_ACCESS_KEY_ID:-}
+      STORAGE_S3_SECRET_ACCESS_KEY: ${STORAGE_S3_SECRET_ACCESS_KEY:-}
+      STORAGE_S3_ENDPOINT: ${STORAGE_S3_ENDPOINT:-}
+      STORAGE_S3_FORCE_PATH_STYLE: ${STORAGE_S3_FORCE_PATH_STYLE:-false}
+      STORAGE_S3_PUBLIC_BASE_URL: ${STORAGE_S3_PUBLIC_BASE_URL:-}
+    volumes:
+      - type: bind
+        source: ${MEDIA_HOST_PATH:-/var/lib/osutourney/prod}
+        target: /var/lib/osutourney/prod
+    networks:
+      - osutourney_net
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://127.0.0.1:3000/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    deploy:
+      replicas: 2
+      labels:
+        - traefik.enable=true
+        - traefik.http.middlewares.secure-headers.headers.stsSeconds=31536000
+        - traefik.http.middlewares.secure-headers.headers.stsIncludeSubdomains=true
+        - traefik.http.middlewares.secure-headers.headers.stsPreload=true
+        - traefik.http.middlewares.secure-headers.headers.forceSTSHeader=true
+        - traefik.http.routers.api.rule=Host(`${API_HOST:-api.osutourney.com}`)
+        - traefik.http.routers.api.entrypoints=websecure
+        - traefik.http.routers.api.tls=true
+        - traefik.http.routers.api.middlewares=secure-headers
+        - traefik.http.services.api.loadbalancer.server.port=3000
+      update_config:
+        order: start-first
+        parallelism: 2
+        failure_action: rollback
+        monitor: 15s
+
+  ws:
+    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-ws:${WS_IMAGE_TAG:-latest}
+    environment:
+      REGION: ${REGION:-usa}
+      NODE_ENV: ${NODE_ENV:-production}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      WS_PORT: 3001
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      FRONTEND_URL: ${FRONTEND_URL:-https://osutourney.com}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      JWT_SECRET: ${JWT_SECRET}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+      DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
+      DATABASE_READ_URL: ${DATABASE_WRITE_URL}
+    networks:
+      - osutourney_net
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://127.0.0.1:3001/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    deploy:
+      replicas: 2
+      labels:
+        - traefik.enable=true
+        - traefik.http.routers.ws.rule=Host(`${WS_HOST:-ws.osutourney.com}`)
+        - traefik.http.routers.ws.entrypoints=websecure
+        - traefik.http.routers.ws.tls=true
+        - traefik.http.routers.ws.middlewares=secure-headers
+        - traefik.http.services.ws.loadbalancer.server.port=3001
+        - traefik.http.services.ws.loadbalancer.sticky.cookie=true
+      update_config:
+        order: start-first
+        parallelism: 2
+        failure_action: rollback
+        monitor: 15s
+
+  worker:
+    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-worker:${WORKER_IMAGE_TAG:-latest}
+    environment:
+      REGION: ${REGION:-usa}
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
+      DATABASE_READ_URL: ${DATABASE_WRITE_URL}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      JWT_SECRET: ${JWT_SECRET}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      STORAGE_ROOT: ${STORAGE_ROOT:-/var/lib/osutourney/prod}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      STORAGE_PUBLIC_BASE_URL: ${STORAGE_PUBLIC_BASE_URL:-https://cdn.osutourney.com}
+    volumes:
+      - type: bind
+        source: ${MEDIA_HOST_PATH:-/var/lib/osutourney/prod}
+        target: /var/lib/osutourney/prod
+    networks:
+      - osutourney_net
+    stop_grace_period: 120s
+    deploy:
+      replicas: 2
+      update_config:
+        order: start-first
+        parallelism: 2
+        failure_action: rollback
+        monitor: 15s
+
+  bancho-gateway:
+    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-bancho:${BANCHO_IMAGE_TAG:-latest}
+    environment:
+      REGION: ${REGION:-usa}
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
+      DATABASE_READ_URL: ${DATABASE_WRITE_URL}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      JWT_SECRET: ${JWT_SECRET}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+      BANCHO_ROLE: gateway
+      BANCHO_USERNAME: ${BANCHO_USERNAME:-}
+      BANCHO_PASSWORD: ${BANCHO_PASSWORD:-}
+      BANCHO_FAKE: ${BANCHO_FAKE:-0}
+      BANCHO_ACCOUNT_ID: ${BANCHO_ACCOUNT_ID:-default}
+      BANCHO_MAX_CONCURRENT_LOBBIES: ${BANCHO_MAX_CONCURRENT_LOBBIES:-4}
+      BANCHO_HEALTH_PORT: ${BANCHO_HEALTH_PORT:-3010}
+      OSU_CLIENT_ID: ${OSU_CLIENT_ID:-}
+      OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    networks:
+      - osutourney_net
+    stop_grace_period: 60s
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://127.0.0.1:3010/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      replicas: 1
+      update_config:
+        order: start-first
+        parallelism: 1
+        failure_action: rollback
+        monitor: 15s
+
+  bancho-worker:
+    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-bancho:${BANCHO_IMAGE_TAG:-latest}
+    # Swarm expands Task.Slot here; resolveBanchoWorkerId uses HOSTNAME (do not set BANCHO_WORKER_ID with {{}}).
+    hostname: bancho-worker-{{.Task.Slot}}
+    environment:
+      REGION: ${REGION:-usa}
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
+      DATABASE_READ_URL: ${DATABASE_WRITE_URL}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      JWT_SECRET: ${JWT_SECRET}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+      BANCHO_ROLE: worker
+      BANCHO_USERNAME: ${BANCHO_USERNAME:-}
+      BANCHO_PASSWORD: ${BANCHO_PASSWORD:-}
+      BANCHO_FAKE: ${BANCHO_FAKE:-0}
+      BANCHO_ACCOUNT_ID: ${BANCHO_ACCOUNT_ID:-default}
+      BANCHO_MAX_CONCURRENT_LOBBIES: ${BANCHO_MAX_CONCURRENT_LOBBIES:-4}
+      BANCHO_HEALTH_PORT: ${BANCHO_HEALTH_PORT:-3010}
+      OSU_CLIENT_ID: ${OSU_CLIENT_ID:-}
+      OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    networks:
+      - osutourney_net
+    stop_grace_period: 180s
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://127.0.0.1:3010/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      replicas: 2
+      update_config:
+        order: start-first
+        parallelism: 2
+        failure_action: rollback
+        monitor: 15s
+
+volumes:
+  pgdata:

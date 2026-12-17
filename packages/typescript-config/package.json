@@ -1,0 +1,12 @@
+{
+  "name": "@osutourney/typescript-config",
+  "version": "0.0.1",
+  "license": "LicenseRef-Osutourney-Community-1.0",
+  "private": true,
+  "files": ["base.json", "react-library.json", "nextjs.json"],
+  "exports": {
+    "./base.json": "./base.json",
+    "./react-library.json": "./react-library.json",
+    "./nextjs.json": "./nextjs.json"
+  }
+}

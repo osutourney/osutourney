@@ -1,0 +1,10 @@
+# Mounted into Traefik as a file provider. Place Cloudflare Origin CA files at:
+#   /opt/osutourney/certs/origin.pem
+#   /opt/osutourney/certs/origin.key
+tls:
+  certificates:
+    - certFile: /certs/origin.pem
+      keyFile: /certs/origin.key
+  options:
+    default:
+      minVersion: VersionTLS12

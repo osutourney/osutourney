@@ -1,0 +1,234 @@
+/* Team sheet scores grid — sticky cols, cover cells, glass-aligned marks */
+
+.sheets-workspace-scores-grid {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.sheets-workspace-scores-grid__scroll {
+  overflow: auto;
+  max-width: 100%;
+  border: 1px solid var(--surface-glass-border, var(--border));
+  border-radius: var(--radius-xl, var(--radius-lg));
+  background: var(--surface-glass, var(--card));
+}
+
+.sheets-workspace-scores-grid__table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-sm);
+}
+
+.sheets-workspace-scores-grid__th,
+.sheets-workspace-scores-grid__td {
+  border-bottom: 1px solid var(--surface-glass-border, var(--border));
+  border-right: 1px solid var(--surface-glass-border, var(--border));
+  padding: var(--space-2) var(--space-3);
+  vertical-align: top;
+  background: var(--surface-glass, var(--card));
+}
+
+.sheets-workspace-scores-grid__th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  font-weight: 600;
+  text-align: left;
+  background: color-mix(in oklab, var(--muted) 55%, var(--surface-glass, var(--card)));
+  white-space: nowrap;
+}
+
+.sheets-workspace-scores-grid__th--sticky,
+.sheets-workspace-scores-grid__td--sticky {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  min-width: 16rem;
+  max-width: 20rem;
+}
+
+.sheets-workspace-scores-grid__th--sticky {
+  z-index: 4;
+}
+
+.sheets-workspace-scores-grid__th--sticky-main,
+.sheets-workspace-scores-grid__td--sticky-main {
+  position: sticky;
+  left: 16rem;
+  z-index: 2;
+  min-width: 7rem;
+  max-width: 9rem;
+}
+
+.sheets-workspace-scores-grid__th--sticky-main {
+  z-index: 4;
+}
+
+.sheets-workspace-scores-grid__th--sticky-sub,
+.sheets-workspace-scores-grid__td--sticky-sub {
+  position: sticky;
+  left: 23rem;
+  z-index: 2;
+  min-width: 7rem;
+  max-width: 9rem;
+  box-shadow: 4px 0 8px color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+
+.sheets-workspace-scores-grid__th--sticky-sub {
+  z-index: 4;
+}
+
+.sheets-workspace-scores-grid__mod-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.sheets-workspace-scores-grid__beatmap-cell {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in oklab, var(--border) 55%, transparent);
+  min-width: 14rem;
+  min-height: 4.5rem;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--background) 88%, transparent) 35%,
+      color-mix(in oklab, var(--background) 55%, transparent) 100%
+    ),
+    var(--sheets-beatmap-cover, transparent) center / cover no-repeat;
+}
+
+.sheets-workspace-scores-grid__beatmap-body {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  position: relative;
+  z-index: 1;
+}
+
+.sheets-workspace-scores-grid__beatmap-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sheets-workspace-scores-grid__beatmap-title {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.sheets-workspace-scores-grid__beatmap-name {
+  font-weight: 600;
+  font-size: var(--text-sm);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheets-workspace-scores-grid__beatmap-meta {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheets-workspace-scores-grid__beatmap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.sheets-workspace-scores-grid__player {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.sheets-workspace-scores-grid__lineup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+  min-width: 5.5rem;
+}
+
+.sheets-workspace-scores-grid__lineup-empty {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.sheets-workspace-scores-grid__score-stats {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheets-workspace-scores-grid__score-best {
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+
+.sheets-workspace-scores-grid__mark-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.sheets-workspace-scores-grid__mark-button {
+  padding-inline: var(--space-2);
+  height: var(--control-h-xs, 1.75rem);
+  font-size: var(--text-xs);
+}
+
+.sheets-workspace-scores-grid__mark-button--ban.sheets-workspace-scores-grid__mark-button--active {
+  background-color: color-mix(in oklab, var(--destructive, #e11d48) 85%, transparent);
+  border-color: var(--destructive, #e11d48);
+  color: var(--destructive-foreground, #fff);
+}
+
+.sheets-workspace-scores-grid__mark-button--protect.sheets-workspace-scores-grid__mark-button--active {
+  background-color: color-mix(in oklab, var(--success, #059669) 85%, transparent);
+  border-color: var(--success, #059669);
+  color: var(--success-foreground, #fff);
+}
+
+.sheets-workspace-scores-grid__mark-button--pick.sheets-workspace-scores-grid__mark-button--active {
+  background-color: color-mix(in oklab, var(--primary) 85%, transparent);
+  border-color: var(--primary);
+  color: var(--primary-foreground, #fff);
+}
+
+.sheets-workspace-scores-grid__comfort-input {
+  width: 3.5rem;
+  font-size: var(--text-xs);
+}
+
+.sheets-workspace-scores-grid__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+@media (max-width: 48rem) {
+  .sheets-workspace-scores-grid__th--sticky-main,
+  .sheets-workspace-scores-grid__td--sticky-main,
+  .sheets-workspace-scores-grid__th--sticky-sub,
+  .sheets-workspace-scores-grid__td--sticky-sub {
+    position: static;
+    left: auto;
+    box-shadow: none;
+  }
+}

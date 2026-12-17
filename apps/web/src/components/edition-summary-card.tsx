@@ -1,0 +1,114 @@
+"use client"
+
+import { cn } from "@osutourney/ui"
+import { StatusChip } from "@/components/status-chip"
+import { TournamentSummaryCard } from "@/components/tournament-summary-card"
+
+type EditionBrand = {
+  icon?: string | null
+  cover?: string | null
+  banner?: string | null
+}
+
+export type EditionCardHost = {
+  name: string
+  avatar?: string
+  role?: string
+}
+
+function asUrl(value: unknown) {
+  return typeof value === "string" && value.trim() ? value.trim() : null
+}
+
+/**
+ * Card art for an edition. `edition.brand` is resolved by the API
+ * (`resolveEditionBrandMedia`): tournament assets for live editions, the frozen
+ * `settings.branding` snapshot once completed. Portal edition uploads are not used.
+ */
+export function editionCardArt(edition: Record<string, unknown> | null | undefined) {
+  const brand = (edition?.brand ?? {}) as EditionBrand
+  return asUrl(brand.cover) ?? asUrl(brand.banner) ?? asUrl(brand.icon)
+}
+
+/** Icon of an edition (same brand resolution as the art). */
+export function editionCardIcon(edition: Record<string, unknown> | null | undefined) {
+  return asUrl(((edition?.brand ?? {}) as EditionBrand).icon)
+}
+
+/**
+ * Edition card with the full wireframe info: large tournament icon, tournament name,
+ * edition label, status, facts (mode, team size, rank range), dates and hosts.
+ * It is built from the same parts as the tournament card so both stay visually aligned.
+ */
+export function EditionSummaryCard({
+  href,
+  name,
+  status,
+  statusValue,
+  edition,
+  coverUrl,
+  iconUrl,
+  tournamentName,
+  tournamentIcon,
+  meta,
+  chips,
+  dates,
+  hosts,
+  className,
+  onOpen,
+}: {
+  href: string
+  /** Runs instead of following `href` (e.g. resolve a workspace first). */
+  onOpen?: () => void
+  /** Edition label. */
+  name: string
+  /** Translated status label. */
+  status?: string | null
+  /** Raw status key used to pick the chip tone. */
+  statusValue?: string | null
+  /** Edition row from the API (carries `brand`). */
+  edition?: Record<string, unknown> | null
+  /** Explicit art override; wins over `edition.brand`. */
+  coverUrl?: string | null
+  /** Explicit icon override; wins over the tournament icon and `edition.brand`. */
+  iconUrl?: string | null
+  /** When set, it becomes the card title and `name` the edition label under it. */
+  tournamentName?: string | null
+  tournamentIcon?: string | null
+  /** Extra line under the title (e.g. year). */
+  meta?: string | null
+  /** Short facts next to the status, e.g. game mode, team format, rank range. */
+  chips?: string[]
+  /** Date range line under the chips. */
+  dates?: string | null
+  hosts?: EditionCardHost[]
+  className?: string
+}) {
+  const art = coverUrl ?? editionCardArt(edition)
+  const icon = iconUrl ?? tournamentIcon ?? editionCardIcon(edition) ?? art
+  return (
+    <TournamentSummaryCard.Root href={href} className={cn("edition-summary-card", className)}>
+      <TournamentSummaryCard.Link onOpen={onOpen}>
+        <TournamentSummaryCard.Art src={art} />
+        <TournamentSummaryCard.Identity
+          icon={icon}
+          name={tournamentName ?? name}
+          title={tournamentName ?? name}
+          edition={tournamentName ? name : null}
+        >
+          {meta ? <p className="tournament-summary-card__meta">{meta}</p> : null}
+        </TournamentSummaryCard.Identity>
+        <TournamentSummaryCard.Body>
+          <TournamentSummaryCard.Chips>
+            {status ? <StatusChip kind="edition" status={statusValue ?? status} label={status} /> : null}
+            {chips?.map((chip) => (
+              <TournamentSummaryCard.Label key={chip}>{chip}</TournamentSummaryCard.Label>
+            ))}
+          </TournamentSummaryCard.Chips>
+          {dates ? <p className="tournament-summary-card__meta">{dates}</p> : null}
+          {hosts?.length ? <TournamentSummaryCard.Hosts hosts={hosts} /> : null}
+        </TournamentSummaryCard.Body>
+      </TournamentSummaryCard.Link>
+    </TournamentSummaryCard.Root>
+  )
+}

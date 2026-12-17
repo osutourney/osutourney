@@ -1,0 +1,12 @@
+.presence-avatars {
+  display: flex;
+  align-items: center;
+}
+
+.presence-avatars__trigger {
+  display: inline-flex;
+}
+
+.presence-avatars__count {
+  font-size: var(--font-size-xs, 0.75rem);
+}

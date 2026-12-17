@@ -1,0 +1,1724 @@
+import { randomBytes } from 'node:crypto';
+import { emitDomainEvent, type AuditRecorder } from '@osutourney/audit';
+import type {
+  CreateScheduleRequestDto,
+  CreateStandaloneWorkspaceDto,
+  UpsertAvailabilityDto,
+  UpsertDayOverrideDto,
+  UpsertTeamSheetCommentDto,
+  UpsertTeamSheetComfortDto,
+  UpsertTeamSheetDto,
+  UpsertTeamSheetLineupEntryDto,
+  UpsertTeamSheetMarkDto,
+  UpsertTeamSheetVoteDto,
+  UpsertWeeklyAvailabilityDto,
+  UpsertWorkspaceSheetDto,
+  UpdateWorkspaceRoundBeatmapDto,
+} from '@osutourney/contracts';
+import {
+  beatmaps,
+  bracketNodes,
+  editions,
+  lobbies,
+  mappools,
+  scheduleRequests,
+  teams,
+  teamInvites,
+  teamSheets,
+  teamWorkspaces,
+  players,
+  rounds,
+  tournaments,
+  userAvailabilities,
+  users,
+  type DbPair,
+} from '@osutourney/database';
+import { osuMatchPayloadSchema } from '@osutourney/contracts';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import {
+  aggregateTeamCalendarCells,
+  buildUserCalendarCells,
+  dateOverridesMap,
+  mergeSlots,
+  mergeWeeklySlots,
+  resolveIntlTimeZone,
+  weeklyFromRecurrence,
+  type TimedSlot,
+  type WeeklyAvailabilitySlot,
+} from './availability-resolve.js';
+import {
+  appendMetaListItem,
+  asArray,
+  asObject,
+  patchSheetContent,
+  sheetFieldList,
+  upsertComfortEntry,
+  upsertCommentEntry,
+  upsertLineupEntry,
+  upsertMarkEntry,
+  upsertVoteEntry,
+  type JsonObject,
+  type TeamSheetListField,
+} from './team-sheet-fields.js';
+import {
+  generateLineupForBeatmap,
+  type LineupCandidateInput,
+} from './team-sheet-lineup.js';
+import {
+  needsWorkspaceRoundsNormalization,
+  normalizeWorkspaceRounds,
+} from './workspace-rounds-normalize.js';
+import {
+  joinQualifierLobbyMembership,
+  resolveEditionTeamForUser,
+  switchQualifierLobbyMembership,
+  updateLobbyTeams,
+} from './qualifier-lobby-membership.js';
+
+export {
+  aggregateTeamCalendarCells,
+  buildUserCalendarCells,
+  mergeWeeklySlots,
+  teamCellColor,
+} from './availability-resolve.js';
+export type {
+  AvailabilityCell,
+  AvailabilityStatus,
+  TeamCellColor,
+  TimedSlot,
+  WeeklyAvailabilitySlot,
+} from './availability-resolve.js';
+export {
+  patchSheetContent,
+  upsertComfortEntry,
+  upsertVoteEntry,
+} from './team-sheet-fields.js';
+export {
+  generateLineupForBeatmap,
+  rankLineupCandidates,
+} from './team-sheet-lineup.js';
+export {
+  needsWorkspaceRoundsNormalization,
+  normalizeWorkspaceRounds,
+} from './workspace-rounds-normalize.js';
+export {
+  findQualifierLobbyContainingTeam,
+  isQualifierRound,
+  joinQualifierLobbyMembership,
+  resolveEditionTeamForUser,
+  switchQualifierLobbyMembership,
+} from './qualifier-lobby-membership.js';
+
+export function lobbySchedulePatch(type: string, payload: unknown): { lobby_id: number; scheduledAt: Date } | undefined {
+  const value = asObject(payload);
+  if (type !== 'qualifier_propose_lobby' || typeof value.schedule_at !== 'string') return;
+  const lobbyRaw = value.lobby_id;
+  const lobby_id = typeof lobbyRaw === 'number' ? lobbyRaw
+    : (typeof lobbyRaw === 'string' && /^\d+$/.test(lobbyRaw) ? Number(lobbyRaw) : NaN);
+  if (!Number.isFinite(lobby_id) || lobby_id <= 0) return;
+  const scheduledAt = new Date(value.schedule_at);
+  if (Number.isNaN(scheduledAt.getTime())) throw new Error('Invalid schedule_at');
+  return { lobby_id, scheduledAt };
+}
+
+export type WorkspaceInviteNotifier = (input: {
+  user_id: number;
+  discord_id: string | null;
+  edition_id: number | null;
+  teamName: string;
+  inviteUrl?: string;
+}) => Promise<void>;
+
+function slugifyWorkspaceName(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  return slug || 'sheet';
+}
+
+function shortNameFromWorkspace(name: string): string {
+  const compact = name.replace(/[^A-Za-z0-9]/g, '').slice(0, 16);
+  return compact || 'SHEET';
+}
+
+export class ProductService {
+  constructor(
+    private readonly db: DbPair,
+    private readonly audit: AuditRecorder,
+    private readonly inviteNotifier?: WorkspaceInviteNotifier,
+  ) {}
+
+  async ensureTeamSheet(team_id: number, name = 'default') {
+    const [existing] = await this.db.dbRead.select().from(teamSheets)
+      .where(and(eq(teamSheets.team_id, team_id), eq(teamSheets.name, name))).limit(1);
+    if (existing) return existing;
+    const [created] = await this.db.dbWrite.insert(teamSheets).values({ team_id, name }).returning();
+    if (!created) throw new Error('Team sheet could not be created');
+    await this.audit({ action: 'team_sheet.ensure', entityType: 'team_sheet', entityId: String(created.id), after: created });
+    return created;
+  }
+
+  async ensureTeamSheetFromRound(team_id: number, round_id: number) {
+    const team = await this.team(team_id);
+    const mappool = await this.resolveRoundMappool(round_id);
+    if (!mappool) throw new Error('Round has no mappool');
+    if (mappool.edition_id !== team.edition_id) throw new Error('Mappool does not belong to team edition');
+
+    const sheet = await this.ensureTeamSheet(team_id, String(mappool.id));
+    const content = asObject(sheet.content);
+    const meta = asObject(content.meta);
+    const linked = new Set<number>([
+      ...(Array.isArray(meta.linkedRoundIds)
+        ? meta.linkedRoundIds.filter((value): value is number => typeof value === 'number')
+        : []),
+      ...(typeof meta.round_id === 'number' ? [meta.round_id] : []),
+      round_id,
+    ]);
+    const [updated] = await this.db.dbWrite.update(teamSheets).set({
+      content: {
+        ...content,
+        meta: {
+          ...meta,
+          mappool_id: mappool.id,
+          mappoolName: mappool.name,
+          mappoolIsVisible: mappool.published,
+          round_id,
+          linkedRoundIds: [...linked],
+          status: mappool.published ? 'open' : 'closed',
+        },
+      },
+      version: sheet.version + 1,
+      updatedAt: new Date(),
+    }).where(eq(teamSheets.id, sheet.id)).returning();
+    await this.audit({
+      action: 'team_sheet.ensure_from_round',
+      entityType: 'team_sheet',
+      entityId: String(sheet.id),
+      before: sheet,
+      after: updated,
+    });
+    return updated ?? sheet;
+  }
+
+  async syncTeamSheetsForTeam(team_id: number) {
+    const team = await this.team(team_id);
+    if (team.edition_id == null) return [];
+    const pools = await this.db.dbRead.select().from(mappools).where(eq(mappools.edition_id, team.edition_id));
+    const ensured = [];
+    for (const pool of pools) {
+      if (pool.round_id) {
+        ensured.push(await this.ensureTeamSheetFromRound(team_id, pool.round_id));
+        continue;
+      }
+      const sheet = await this.ensureTeamSheet(team_id, String(pool.id));
+      const content = asObject(sheet.content);
+      const meta = asObject(content.meta);
+      const [updated] = await this.db.dbWrite.update(teamSheets).set({
+        content: {
+          ...content,
+          meta: {
+            ...meta,
+            mappool_id: pool.id,
+            mappoolName: pool.name,
+            mappoolIsVisible: pool.published,
+            status: pool.published ? 'open' : 'closed',
+          },
+        },
+        version: sheet.version + 1,
+        updatedAt: new Date(),
+      }).where(eq(teamSheets.id, sheet.id)).returning();
+      ensured.push(updated ?? sheet);
+    }
+    await this.audit({
+      action: 'team_sheet.sync_for_team',
+      entityType: 'team',
+      entityId: String(team_id),
+      after: { count: ensured.length },
+    });
+    return ensured;
+  }
+
+  async generateLineups(sheetId: number, input: { beatmap_id?: number; rosterCap?: number } = {}) {
+    const sheet = await this.getTeamSheet(sheetId);
+    const content = asObject(sheet.content);
+    const meta = asObject(content.meta);
+    const mappoolId = typeof meta.mappool_id === 'number'
+      ? meta.mappool_id
+      : (/^\d+$/.test(sheet.name) ? Number(sheet.name) : NaN);
+    const maps = await this.db.dbRead.select().from(beatmaps)
+      .where(eq(beatmaps.mappool_id, mappoolId))
+      .orderBy(asc(beatmaps.index));
+    const selected = input.beatmap_id
+      ? maps.filter((map) => map.id === input.beatmap_id)
+      : maps;
+    if (!selected.length) return [];
+
+    const roster = await this.db.dbRead.select().from(players).where(eq(players.team_id, sheet.team_id));
+    const [edition] = await this.db.dbRead.select({ teamRoster: editions.teamRoster, teamSize: editions.teamSize })
+      .from(editions)
+      .innerJoin(teams, eq(teams.edition_id, editions.id))
+      .where(eq(teams.id, sheet.team_id))
+      .limit(1);
+    const rosterCap = input.rosterCap ?? edition?.teamSize ?? edition?.teamRoster ?? 4;
+    const comforts = sheetFieldList(content, 'comforts');
+    // Legacy sheets kept scores under `meta.scores`; new sheets use top-level `scores`.
+    const scores = sheetFieldList(content, 'scores').length
+      ? sheetFieldList(content, 'scores')
+      : asArray(asObject(content.meta).scores);
+
+    let nextContent = content;
+    const generated = [];
+    for (const map of selected) {
+      const candidates: LineupCandidateInput[] = roster.map((player) => {
+        const plays = scores
+          .map((entry) => asObject(entry))
+          .filter((entry) => entry.player_id === player.id && entry.beatmap_id === map.id);
+        const comfortEntry = comforts
+          .map((entry) => asObject(entry))
+          .find((entry) => entry.player_id === player.id && entry.beatmap_id === map.id);
+        const playScores = plays
+          .map((entry) => Number(entry.score ?? 0))
+          .filter((value) => Number.isFinite(value));
+        const accuracies = plays
+          .map((entry) => Number(entry.accuracy ?? 0))
+          .filter((value) => Number.isFinite(value));
+        return {
+          playerId: player.id,
+          playerName: typeof asObject(player.profile).osuName === 'string'
+            ? String(asObject(player.profile).osuName)
+            : String(player.id),
+          comfort: typeof comfortEntry?.comfort === 'number' ? comfortEntry.comfort : null,
+          bestScore: playScores.length ? Math.max(...playScores) : null,
+          avgScore: playScores.length
+            ? playScores.reduce((sum, value) => sum + value, 0) / playScores.length
+            : null,
+          avgAccuracy: accuracies.length
+            ? accuracies.reduce((sum, value) => sum + value, 0) / accuracies.length
+            : null,
+          playCount: plays.length,
+        };
+      });
+      const lineup = generateLineupForBeatmap(map.id, candidates, rosterCap);
+      const entry = {
+        beatmap_id: map.id,
+        beatmapSlot: map.slot,
+        beatmapTitle: map.title ?? map.slot,
+        beatmapArtistName: map.artist ?? undefined,
+        beatmapIndex: String(map.index),
+        starter_player_ids: lineup.starterPlayerIds,
+        starter_player_names: lineup.starterPlayerNames,
+        substitute_player_ids: lineup.substitutePlayerIds,
+        substitute_player_names: lineup.substitutePlayerNames,
+      };
+      nextContent = upsertLineupEntry(nextContent, entry);
+      generated.push(entry);
+    }
+
+    const [updated] = await this.db.dbWrite.update(teamSheets).set({
+      content: nextContent,
+      version: sheet.version + 1,
+      updatedAt: new Date(),
+    }).where(eq(teamSheets.id, sheet.id)).returning();
+    await this.audit({
+      action: 'team_sheet.generate_lineups',
+      entityType: 'team_sheet',
+      entityId: String(sheet.id),
+      before: sheet,
+      after: updated,
+    });
+    await this.emitSheetEvent(sheet.id, sheet.team_id, 'team-sheet.updated', updated, updated?.version ?? sheet.version + 1);
+    return generated;
+  }
+
+  private async resolveRoundMappool(round_id: number) {
+    const [round] = await this.db.dbRead.select().from(rounds).where(eq(rounds.id, round_id)).limit(1);
+    if (!round) throw new Error('Round not found');
+    const settings = asObject(round.settings);
+    const rawPoolId = settings.mappool_id ?? settings.mappoolId;
+    const mappoolId = typeof rawPoolId === 'number' ? rawPoolId : Number(rawPoolId);
+    if (Number.isFinite(mappoolId) && mappoolId > 0) {
+      const [byId] = await this.db.dbRead.select().from(mappools).where(eq(mappools.id, mappoolId)).limit(1);
+      if (byId) return byId;
+    }
+    const [byRound] = await this.db.dbRead.select().from(mappools)
+      .where(eq(mappools.round_id, round_id)).limit(1);
+    return byRound;
+  }
+
+  async upsertTeamSheet(team_id: number, name: string, input: UpsertTeamSheetDto) {
+    const sheet = await this.ensureTeamSheet(team_id, name);
+    const content = asObject(sheet.content);
+    const [updated] = await this.db.dbWrite.update(teamSheets).set({
+      content: {
+        ...content,
+        ...(input.lineup ? { lineup: input.lineup } : {}),
+        ...(input.comforts !== undefined ? { comforts: input.comforts } : {}),
+        ...(input.votes ? { votes: input.votes } : {}),
+        ...(input.marks ? { marks: input.marks } : {}),
+        ...(input.comments ? { comments: input.comments } : {}),
+        ...(input.scores ? { scores: input.scores } : {}),
+        meta: { ...asObject(content.meta), ...input.meta },
+      },
+      ...(input.published === undefined ? {} : { published: input.published }),
+      version: sheet.version + 1,
+      updatedAt: new Date(),
+    }).where(eq(teamSheets.id, sheet.id)).returning();
+    await this.audit({ action: 'team_sheet.upsert', entityType: 'team_sheet', entityId: String(sheet.id), before: sheet, after: updated });
+    await this.emitSheetEvent(sheet.id, team_id, 'team-sheet.updated', updated, updated?.version ?? sheet.version + 1);
+    return updated;
+  }
+
+  async getTeamSheet(id: number) {
+    const [sheet] = await this.db.dbRead.select().from(teamSheets).where(eq(teamSheets.id, id)).limit(1);
+    if (!sheet) throw new Error('Team sheet not found');
+    const [team] = await this.db.dbRead.select().from(teams).where(eq(teams.id, sheet.team_id)).limit(1);
+    const workspace = team
+      ? await this.db.dbRead.select().from(teamWorkspaces).where(eq(teamWorkspaces.team_id, team.id)).limit(1)
+        .then((rows) => rows[0] ?? null)
+      : null;
+    if (workspace) await this.normalizeWorkspaceIfNeeded(workspace.id);
+    const [fresh] = await this.db.dbRead.select().from(teamSheets).where(eq(teamSheets.id, id)).limit(1);
+    return {
+      ...(fresh ?? sheet),
+      edition_id: team?.edition_id ?? null,
+      team_name: team?.name ?? null,
+      workspace_id: workspace?.id ?? null,
+      standalone: team?.edition_id == null
+        && (team?.source === 'workspace' || team?.source === 'legacy-workspace'),
+    };
+  }
+
+  listTeamSheets(team_id: number) {
+    return this.db.dbRead.select().from(teamSheets).where(eq(teamSheets.team_id, team_id));
+  }
+
+  listEditionSheets(edition_id: number) {
+    return this.db.dbRead.select({ sheet: teamSheets, team: teams }).from(teamSheets)
+      .innerJoin(teams, eq(teamSheets.team_id, teams.id)).where(eq(teams.edition_id, edition_id));
+  }
+
+  async getSheetField(id: number, field: TeamSheetListField) {
+    const sheet = await this.getTeamSheet(id);
+    return sheetFieldList(asObject(sheet.content), field);
+  }
+
+  async patchSheetField(id: number, field: string, value: unknown) {
+    return this.writeSheetContent(id, (content) => patchSheetContent(content, field, value), `team_sheet.patch_${field}`);
+  }
+
+  upsertSheetVote(id: number, input: UpsertTeamSheetVoteDto) {
+    return this.writeSheetContent(id, (content) => upsertVoteEntry(content, input), 'team_sheet.upsert_vote');
+  }
+
+  upsertSheetMark(id: number, input: UpsertTeamSheetMarkDto) {
+    return this.writeSheetContent(id, (content) => upsertMarkEntry(content, input), 'team_sheet.upsert_mark');
+  }
+
+  upsertSheetComment(id: number, input: UpsertTeamSheetCommentDto) {
+    return this.writeSheetContent(id, (content) => upsertCommentEntry(content, input), 'team_sheet.upsert_comment');
+  }
+
+  upsertSheetComfort(id: number, input: UpsertTeamSheetComfortDto) {
+    return this.writeSheetContent(id, (content) => upsertComfortEntry(content, input), 'team_sheet.upsert_comfort');
+  }
+
+  upsertSheetLineupEntry(id: number, input: UpsertTeamSheetLineupEntryDto) {
+    return this.writeSheetContent(id, (content) => upsertLineupEntry(content, input), 'team_sheet.upsert_lineup');
+  }
+
+  async listSheetRounds(id: number) {
+    const sheet = await this.getTeamSheet(id);
+    const meta = asObject(asObject(sheet.content).meta);
+    return Array.isArray(meta.rounds) ? meta.rounds : [];
+  }
+
+  async createSheetRound(id: number, item: JsonObject) {
+    const result = await this.writeSheetContent(id, (content) => appendMetaListItem(content, 'rounds', item).content, 'team_sheet.create_round');
+    const rounds = asObject(asObject(result?.content).meta).rounds;
+    return Array.isArray(rounds) ? rounds[rounds.length - 1] : item;
+  }
+
+  async listSheetBeatmaps(id: number) {
+    const sheet = await this.getTeamSheet(id);
+    const meta = asObject(asObject(sheet.content).meta);
+    return Array.isArray(meta.beatmaps) ? meta.beatmaps : [];
+  }
+
+  async createSheetBeatmap(id: number, item: JsonObject) {
+    const result = await this.writeSheetContent(id, (content) => appendMetaListItem(content, 'beatmaps', item).content, 'team_sheet.create_beatmap');
+    const maps = asObject(asObject(result?.content).meta).beatmaps;
+    return Array.isArray(maps) ? maps[maps.length - 1] : item;
+  }
+
+  /**
+   * Import a normalized osu! match into a team sheet. Players are matched by
+   * `users.osu_id`; beatmaps by `beatmaps.osu_beatmap_id` or sheet metadata.
+   * Rows live in top-level `content.scores` so `generateLineups` can use them.
+   */
+  async importTeamSheetScores(
+    id: number,
+    input: {
+      payload: unknown;
+      replace?: boolean;
+      beatmapIds?: number[];
+      osuMatchUrl?: string | null;
+    },
+  ) {
+    const sheet = await this.getTeamSheet(id);
+    const parsed = osuMatchPayloadSchema.parse(input.payload);
+    const content = asObject(sheet.content);
+    const meta = asObject(content.meta);
+
+    const osuBeatmapIds = parsed.games
+      .map((game) => (game.beatmap_id == null ? NaN : Number(game.beatmap_id)))
+      .filter((value) => Number.isFinite(value));
+    const dbBeatmaps = osuBeatmapIds.length
+      ? await this.db.dbRead.select({ id: beatmaps.id, osuBeatmapId: beatmaps.osuBeatmapId })
+        .from(beatmaps).where(inArray(beatmaps.osuBeatmapId, osuBeatmapIds))
+      : [];
+    const beatmapByOsu = new Map<string, number>();
+    for (const map of dbBeatmaps) beatmapByOsu.set(String(map.osuBeatmapId), map.id);
+    for (const item of asArray(meta.beatmaps).map((entry) => asObject(entry))) {
+      const osuId = item.osuBeatmapId ?? item.osu_beatmap_id ?? item.osuId ?? item.osu_id;
+      const localId = item.beatmap_id ?? item.id;
+      if (osuId != null && typeof localId === 'number') beatmapByOsu.set(String(osuId), localId);
+    }
+    const fallbackBeatmapId = input.beatmapIds?.length === 1 ? input.beatmapIds[0] : undefined;
+
+    const teamPlayers = await this.db.dbRead.select({
+      player_id: players.id,
+      user_id: users.id,
+      osuId: users.osuId,
+    })
+      .from(players)
+      .innerJoin(users, eq(players.user_id, users.id))
+      .where(eq(players.team_id, sheet.team_id));
+    const playerByOsu = new Map<string, { player_id: number; user_id: number }>();
+    for (const entry of teamPlayers) {
+      if (entry.osuId) playerByOsu.set(String(entry.osuId), { player_id: entry.player_id, user_id: entry.user_id });
+    }
+
+    const imported: JsonObject[] = [];
+    let skipped = 0;
+    for (const game of parsed.games) {
+      const gameOsuBeatmapId = game.beatmap_id == null ? null : String(game.beatmap_id);
+      const beatmap_id = (gameOsuBeatmapId ? beatmapByOsu.get(gameOsuBeatmapId) : undefined) ?? fallbackBeatmapId;
+      for (const score of game.scores) {
+        const member = playerByOsu.get(score.user_id);
+        if (!member || imported.length >= 2000) {
+          skipped += 1;
+          continue;
+        }
+        imported.push({
+          player_id: member.player_id,
+          user_id: member.user_id,
+          ...(typeof beatmap_id === 'number' ? { beatmap_id } : {}),
+          ...(gameOsuBeatmapId ? { osu_beatmap_id: gameOsuBeatmapId } : {}),
+          score: score.score,
+          accuracy: score.accuracy ?? null,
+          max_combo: score.max_combo ?? null,
+          mods: score.mods ?? [],
+          statistics: score.statistics ?? {},
+          osu_user_id: score.user_id,
+          game_id: String(game.id),
+          importedAt: new Date().toISOString(),
+        });
+      }
+    }
+
+    const existing = input.replace ? [] : sheetFieldList(content, 'scores');
+    const updated = await this.writeSheetContent(id, (current) => ({
+      ...current,
+      scores: [...existing, ...imported],
+      meta: {
+        ...asObject(current.meta),
+        osuMatchId: String(parsed.match.id),
+        ...(input.osuMatchUrl ? { osuMatchUrl: input.osuMatchUrl } : {}),
+      },
+    }), 'team_sheet.import_osu_scores');
+
+    return {
+      sheet: updated,
+      games: parsed.games.length,
+      imported: imported.length,
+      skipped,
+      osuMatchId: String(parsed.match.id),
+      osuMatchUrl: input.osuMatchUrl ?? null,
+    };
+  }
+
+  async setReaders(id: number, readers: number[]) {
+    return this.patchSheetMeta(id, { readers }, 'team_sheet.set_readers');
+  }
+
+  async createJoinLink(id: number) {
+    const token = randomBytes(24).toString('base64url');
+    const sheet = await this.patchSheetMeta(id, { joinToken: token }, 'team_sheet.create_join_link');
+    return { sheet, token };
+  }
+
+  private async patchSheetMeta(id: number, meta: JsonObject, action: string) {
+    return this.writeSheetContent(id, (content) => ({
+      ...content,
+      meta: { ...asObject(content.meta), ...meta },
+    }), action);
+  }
+
+  private async writeSheetContent(
+    id: number,
+    patch: (content: JsonObject) => JsonObject,
+    action: string,
+  ) {
+    const [before] = await this.db.dbRead.select().from(teamSheets).where(eq(teamSheets.id, id)).limit(1);
+    if (!before) throw new Error('Team sheet not found');
+    const [updated] = await this.db.dbWrite.update(teamSheets).set({
+      content: patch(asObject(before.content)),
+      version: before.version + 1,
+      updatedAt: new Date(),
+    }).where(eq(teamSheets.id, id)).returning();
+    await this.audit({ action, entityType: 'team_sheet', entityId: String(id), before, after: updated });
+    await this.emitSheetEvent(id, before.team_id, 'team-sheet.updated', updated, updated?.version ?? before.version + 1);
+    return updated;
+  }
+
+  private emitSheetEvent(id: number, team_id: number, type: string, payload: unknown, version: number) {
+    return emitDomainEvent(this.db.dbWrite, {
+      aggregateType: 'team-sheet', aggregateId: String(id), type, version,
+      payload, metadata: { room: `team-sheet:${id}`, team_id },
+    });
+  }
+
+  async ensureWorkspace(team_id: number, slug: string) {
+    const [existing] = await this.db.dbRead.select().from(teamWorkspaces)
+      .where(eq(teamWorkspaces.team_id, team_id)).limit(1);
+    if (existing) return existing;
+    const [created] = await this.db.dbWrite.insert(teamWorkspaces).values({ team_id, slug }).returning();
+    if (!created) throw new Error('Workspace could not be created');
+    await this.audit({ action: 'team_workspace.ensure', entityType: 'team_workspace', entityId: String(created.id), after: created });
+    return created;
+  }
+
+  async createStandaloneWorkspace(ownerUserId: number, input: CreateStandaloneWorkspaceDto) {
+    const name = input.name.trim();
+    const slugBase = slugifyWorkspaceName(name);
+    const slug = `${slugBase}-${randomBytes(3).toString('hex')}`;
+    const settings: JsonObject = {
+      owner_user_id: ownerUserId,
+      captain_user_id: ownerUserId,
+      member_user_ids: [ownerUserId],
+      members: [ownerUserId],
+      team_size: input.team_size,
+      team_roster: input.team_roster,
+      win_condition: input.win_condition,
+      default_map_slots: input.default_map_slots ?? ['NM', 'HD', 'HR', 'DT', 'FM'],
+      qualifier_map_slots: input.qualifier_map_slots ?? ['NM', 'HD', 'HR', 'DT', 'FM'],
+      appearance: input.appearance ?? {},
+      rounds: [],
+      roundBeatmaps: {},
+      prep: {},
+    };
+    const [team] = await this.db.dbWrite.insert(teams).values({
+      edition_id: null,
+      captain_id: ownerUserId,
+      name,
+      shortName: shortNameFromWorkspace(name),
+      status: 'forming',
+      source: 'workspace',
+      editorPlayerIds: [],
+      countries: [],
+      settings: {
+        team_size: input.team_size,
+        team_roster: input.team_roster,
+        win_condition: input.win_condition,
+      },
+    }).returning();
+    if (!team) throw new Error('Standalone team could not be created');
+    const [workspace] = await this.db.dbWrite.insert(teamWorkspaces).values({
+      team_id: team.id,
+      slug: slug.slice(0, 64),
+      settings,
+    }).returning();
+    if (!workspace) throw new Error('Standalone workspace could not be created');
+    const sheet = await this.ensureTeamSheet(team.id, 'default');
+    await this.audit({
+      action: 'team_workspace.create_standalone',
+      entityType: 'team_workspace',
+      entityId: String(workspace.id),
+      after: { workspace, team, sheet },
+    });
+    if (input.invite_user_id && input.invite_user_id !== ownerUserId) {
+      await this.createInvite(workspace.id, {
+        user_id: input.invite_user_id,
+        invited_by: ownerUserId,
+      });
+    }
+    return this.enrichWorkspace(workspace);
+  }
+
+  async listMyWorkspaces(userId: number) {
+    const rows = await this.db.dbRead.select({
+      workspace: teamWorkspaces,
+      team: teams,
+    })
+      .from(teamWorkspaces)
+      .innerJoin(teams, eq(teamWorkspaces.team_id, teams.id))
+      .orderBy(asc(teamWorkspaces.updatedAt));
+
+    const mine = rows.filter(({ workspace, team }) => {
+      if (team.captain_id === userId) return true;
+      const settings = asObject(workspace.settings);
+      const members = asArray(settings.members ?? settings.member_user_ids);
+      return members.some((value) => Number(value) === userId)
+        || Number(settings.owner_user_id) === userId
+        || Number(settings.captain_user_id) === userId;
+    });
+
+    const enriched = [];
+    for (const row of mine) {
+      enriched.push(await this.enrichWorkspace(row.workspace, row.team));
+    }
+    return enriched;
+  }
+
+  /**
+   * Ensure a linked workspace for the caller's team in an edition, sync mappool
+   * sheets, and return the workspace + default practice sheet id.
+   */
+  async ensureEditionTeamWorkspace(editionId: number, userId: number) {
+    const [player] = await this.db.dbRead.select().from(players)
+      .where(and(eq(players.edition_id, editionId), eq(players.user_id, userId)))
+      .limit(1);
+    if (!player?.team_id) throw new Error('You are not on a team in this edition');
+    const team = await this.team(player.team_id);
+    if (team.edition_id !== editionId) throw new Error('Team is not part of this edition');
+
+    const workspace = await this.ensureWorkspace(team.id, `edition-${editionId}-team-${team.id}`);
+    await this.patchWorkspace(workspace.id, (settings) => ({
+      ...settings,
+      edition_id: editionId,
+      team_id: team.id,
+      owner_user_id: settings.owner_user_id ?? team.captain_id ?? userId,
+      captain_user_id: settings.captain_user_id ?? team.captain_id ?? userId,
+      members: [...new Set([
+        ...asArray(settings.members).map(Number).filter((n) => Number.isFinite(n)),
+        userId,
+      ])],
+    }), 'team_workspace.ensure_edition_team');
+
+    await this.syncTeamSheetsForTeam(team.id);
+    const sheet = await this.ensureTeamSheet(team.id, 'default');
+    const fresh = await this.workspace(workspace.id);
+    return {
+      workspace: await this.enrichWorkspace(fresh, team),
+      sheet,
+      team,
+      player,
+    };
+  }
+
+  async normalizeWorkspaceIfNeeded(id: number) {
+    const workspace = await this.workspace(id);
+    if (!needsWorkspaceRoundsNormalization(workspace.settings)) {
+      return { workspace, sheet: null as Awaited<ReturnType<ProductService['ensureTeamSheet']>> | null, changed: false };
+    }
+    const normalized = normalizeWorkspaceRounds(workspace.settings);
+    const updated = await this.patchWorkspace(
+      id,
+      () => normalized.settings,
+      'team_workspace.normalize_rounds',
+    );
+    const sheet = await this.ensureTeamSheet(workspace.team_id, 'default');
+    const mergedContent = {
+      ...asObject(sheet.content),
+      ...normalized.sheetContent,
+      meta: {
+        ...asObject(asObject(sheet.content).meta),
+        ...asObject(normalized.sheetContent.meta),
+      },
+    };
+    const [savedSheet] = await this.db.dbWrite.update(teamSheets).set({
+      content: mergedContent,
+      version: sheet.version + 1,
+      updatedAt: new Date(),
+    }).where(eq(teamSheets.id, sheet.id)).returning();
+    return { workspace: updated, sheet: savedSheet ?? sheet, changed: true };
+  }
+
+  async getWorkspace(id: number) {
+    await this.normalizeWorkspaceIfNeeded(id);
+    return this.enrichWorkspace(await this.workspace(id));
+  }
+
+  async getWorkspaceByTeam(team_id: number) {
+    const [workspace] = await this.db.dbRead.select().from(teamWorkspaces)
+      .where(eq(teamWorkspaces.team_id, team_id)).limit(1);
+    if (!workspace) return null;
+    await this.normalizeWorkspaceIfNeeded(workspace.id);
+    return this.enrichWorkspace(await this.workspace(workspace.id));
+  }
+
+  private async enrichWorkspace(
+    workspace: typeof teamWorkspaces.$inferSelect,
+    teamRow?: typeof teams.$inferSelect | null,
+  ) {
+    const team = teamRow ?? await this.team(workspace.team_id);
+    const settings = asObject(workspace.settings);
+    let tournament_name: string | null = null;
+    let editionName: string | null = null;
+    const editionId = team.edition_id
+      ?? (typeof settings.edition_id === 'number' ? settings.edition_id : null);
+    if (editionId != null) {
+      const [edition] = await this.db.dbRead.select({
+        id: editions.id,
+        name: editions.name,
+        tournamentName: tournaments.name,
+      })
+        .from(editions)
+        .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
+        .where(eq(editions.id, editionId))
+        .limit(1);
+      editionName = edition?.name ?? null;
+      tournament_name = edition?.tournamentName ?? null;
+    }
+    const sheets = await this.listTeamSheets(team.id);
+    return {
+      ...workspace,
+      name: team.name,
+      team_id: team.id,
+      edition_id: editionId,
+      tournament_name: tournament_name
+        ?? (typeof settings.external_tournament_name === 'string' ? settings.external_tournament_name : null)
+        ?? (typeof settings.externalTournamentName === 'string' ? settings.externalTournamentName : null),
+      editionName,
+      standalone: editionId == null,
+      icon: team.logoUrl ?? (typeof settings.iconUrl === 'string' ? settings.iconUrl : null),
+      sheets,
+      default_sheet_id: sheets.find((s) => s.name === 'default')?.id ?? sheets[0]?.id ?? null,
+    };
+  }
+
+  async bulkAddRoundBeatmaps(id: number, round_id: number, beatmap_ids: number[]) {
+    const valid = await this.db.dbRead.select({ id: beatmaps.id }).from(beatmaps)
+      .where(inArray(beatmaps.id, beatmap_ids));
+    const validIds = new Set(valid.map((map) => map.id));
+    if (beatmap_ids.some((beatmapId) => !validIds.has(beatmapId))) throw new Error('Beatmap not found');
+    return this.patchWorkspace(id, (settings) => {
+      const links = asObject(settings.roundBeatmaps);
+      const current = Array.isArray(links[round_id]) ? links[round_id] as unknown[] : [];
+      return {
+        ...settings,
+        roundBeatmaps: { ...links, [round_id]: [...new Set([...current, ...beatmap_ids])] },
+      };
+    }, 'team_workspace.bulk_add_round_beatmaps');
+  }
+
+  patchWorkspacePrep(id: number, prep: JsonObject) {
+    return this.patchWorkspace(id, (settings) => ({
+      ...settings,
+      prep: { ...asObject(settings.prep), ...prep },
+    }), 'team_workspace.patch_prep');
+  }
+
+  deleteRound(id: number, round_id: number) {
+    return this.patchWorkspace(id, (settings) => {
+      const rounds = Array.isArray(settings.rounds)
+        ? settings.rounds.filter((entry) => asObject(entry).round_id !== round_id)
+        : [];
+      const links = asObject(settings.roundBeatmaps);
+      const { [round_id]: _removed, ...roundBeatmaps } = links;
+      const prep = asObject(settings.prep);
+      const { [round_id]: _prepRemoved, ...nextPrep } = prep;
+      return { ...settings, rounds, roundBeatmaps, prep: nextPrep };
+    }, 'team_workspace.delete_round');
+  }
+
+  removeBeatmapFromRound(id: number, round_id: number, beatmap_id: number) {
+    return this.patchWorkspace(id, (settings) => {
+      const links = asObject(settings.roundBeatmaps);
+      const current = Array.isArray(links[round_id]) ? links[round_id] as unknown[] : [];
+      return {
+        ...settings,
+        roundBeatmaps: {
+          ...links,
+          [round_id]: current.filter((value) => value !== beatmap_id),
+        },
+      };
+    }, 'team_workspace.remove_beatmap');
+  }
+
+  updateRoundBeatmap(
+    id: number,
+    round_id: number,
+    beatmap_id: number,
+    input: UpdateWorkspaceRoundBeatmapDto,
+  ) {
+    return this.patchWorkspace(id, (settings) => {
+      const details = asObject(settings.roundBeatmapDetails);
+      const roundDetails = asObject(details[round_id]);
+      return {
+        ...settings,
+        roundBeatmapDetails: {
+          ...details,
+          [round_id]: {
+            ...roundDetails,
+            [beatmap_id]: {
+              ...asObject(roundDetails[beatmap_id]),
+              ...(input.notes === undefined ? {} : { notes: input.notes }),
+              ...(input.prep ? { prep: input.prep } : {}),
+              ...(input.title === undefined ? {} : { title: input.title }),
+              ...(input.slot === undefined ? {} : { slot: input.slot }),
+              ...(input.cover === undefined ? {} : { cover: input.cover }),
+              ...(input.artist === undefined ? {} : { artist: input.artist }),
+              ...(input.difficulty === undefined ? {} : { difficulty: input.difficulty }),
+              ...(input.rankingMetric === undefined
+                ? {}
+                : { rankingMetric: input.rankingMetric }),
+              ...(input.enableFreeMod === undefined
+                ? {}
+                : { enableFreeMod: input.enableFreeMod }),
+            },
+          },
+        },
+      };
+    }, 'team_workspace.update_round_beatmap');
+  }
+
+  async createWorkspaceJoinLink(id: number) {
+    const token = randomBytes(24).toString('base64url');
+    const workspace = await this.patchWorkspace(id, (settings) => ({
+      ...settings,
+      joinLink: { token, createdAt: new Date().toISOString() },
+    }), 'team_workspace.create_join_link');
+    return { workspace, token };
+  }
+
+  async getWorkspaceJoinLink(id: number) {
+    const workspace = await this.workspace(id);
+    const joinLink = asObject(asObject(workspace.settings).joinLink);
+    if (typeof joinLink.token !== 'string') return null;
+    return { workspace, token: joinLink.token };
+  }
+
+  revokeWorkspaceJoinLink(id: number) {
+    return this.patchWorkspace(id, (settings) => {
+      const { joinLink: _removed, ...rest } = settings;
+      return rest;
+    }, 'team_workspace.revoke_join_link');
+  }
+
+  async acceptWorkspaceOpenToken(token: string, user_id: number) {
+    const [workspace] = await this.db.dbRead.select().from(teamWorkspaces)
+      .where(sql`${teamWorkspaces.settings}->'joinLink'->>'token' = ${token}`)
+      .limit(1);
+    if (!workspace) throw new Error('Open token not found');
+    const joinLink = asObject(asObject(workspace.settings).joinLink);
+    if (joinLink.token !== token) throw new Error('Open token not found');
+    const expiresAt = typeof joinLink.expiresAt === 'string' ? new Date(joinLink.expiresAt) : null;
+    if (expiresAt && !Number.isNaN(expiresAt.getTime()) && expiresAt.getTime() <= Date.now()) {
+      throw new Error('Open token expired');
+    }
+
+    const team = await this.team(workspace.team_id);
+    if (team.edition_id != null) {
+      const [player] = await this.db.dbRead.select().from(players)
+        .where(and(eq(players.edition_id, team.edition_id), eq(players.user_id, user_id))).limit(1);
+      if (!player) throw new Error('Registered player not found');
+      await this.db.dbWrite.update(players)
+        .set({ team_id: workspace.team_id, updatedAt: new Date() })
+        .where(eq(players.id, player.id));
+    }
+
+    const members = Array.isArray(asObject(workspace.settings).members)
+      ? asObject(workspace.settings).members as unknown[]
+      : asArray(asObject(workspace.settings).member_user_ids);
+    const updated = await this.patchWorkspace(workspace.id, (settings) => ({
+      ...settings,
+      members: [...new Set([...members.map(Number).filter((n) => Number.isFinite(n)), user_id])],
+      member_user_ids: [...new Set([
+        ...asArray(settings.member_user_ids).map(Number).filter((n) => Number.isFinite(n)),
+        user_id,
+      ])],
+    }), 'team_workspace.accept_open_token');
+    await this.audit({
+      action: 'team_workspace.accept_open_token',
+      entityType: 'team_workspace',
+      entityId: String(workspace.id),
+      after: { user_id, token: true },
+    });
+    return updated;
+  }
+
+  async getWorkspaceSheet(id: number) {
+    const workspace = await this.workspace(id);
+    const sheet = asObject(asObject(workspace.settings).sheet);
+    return {
+      workspace_id: id,
+      title: typeof sheet.title === 'string' ? sheet.title : 'Practice',
+      beatmap_ids: Array.isArray(sheet.beatmap_ids)
+        ? sheet.beatmap_ids.filter((value): value is number => typeof value === 'number')
+        : [],
+    };
+  }
+
+  upsertWorkspaceSheet(id: number, input: UpsertWorkspaceSheetDto) {
+    return this.patchWorkspace(id, (settings) => {
+      const sheet = asObject(settings.sheet);
+      return {
+        ...settings,
+        sheet: {
+          ...sheet,
+          title: input.title ?? (typeof sheet.title === 'string' ? sheet.title : 'Practice'),
+          beatmap_ids: input.beatmap_ids ?? (
+            Array.isArray(sheet.beatmap_ids) ? sheet.beatmap_ids : []
+          ),
+        },
+      };
+    }, 'team_workspace.upsert_sheet');
+  }
+
+  listInvites(workspaceId: number) {
+    return this.workspace(workspaceId).then((workspace) =>
+      this.db.dbRead.select().from(teamInvites).where(eq(teamInvites.team_id, workspace.team_id)));
+  }
+
+  async declineInvite(workspaceId: number, user_id: number) {
+    const workspace = await this.workspace(workspaceId);
+    const [invite] = await this.db.dbRead.select().from(teamInvites)
+      .where(and(eq(teamInvites.team_id, workspace.team_id), eq(teamInvites.user_id, user_id))).limit(1);
+    if (!invite || invite.status !== 'pending') throw new Error('Pending invite not found');
+    const [updated] = await this.db.dbWrite.update(teamInvites)
+      .set({ status: 'declined', respondedAt: new Date(), updatedAt: new Date() })
+      .where(eq(teamInvites.id, invite.id)).returning();
+    await this.audit({
+      action: 'team_workspace.decline_invite',
+      entityType: 'team_workspace',
+      entityId: String(workspaceId),
+      before: invite,
+      after: updated,
+    });
+    return updated;
+  }
+
+  async leaveTeam(team_id: number, user_id: number) {
+    const [player] = await this.db.dbRead.select().from(players)
+      .where(and(eq(players.team_id, team_id), eq(players.user_id, user_id))).limit(1);
+    if (!player) throw new Error('Team member not found');
+    const [updated] = await this.db.dbWrite.update(players).set({ team_id: null, updatedAt: new Date() })
+      .where(eq(players.id, player.id)).returning();
+    await this.audit({ action: 'team.leave', entityType: 'team', entityId: String(team_id), before: player, after: updated });
+    return updated;
+  }
+
+  kickMember(team_id: number, user_id: number) {
+    return this.leaveTeam(team_id, user_id);
+  }
+
+  async transferCaptain(team_id: number, user_id: number) {
+    const [member] = await this.db.dbRead.select().from(players)
+      .where(and(eq(players.team_id, team_id), eq(players.user_id, user_id))).limit(1);
+    if (!member) throw new Error('New captain must be a team member');
+    const [updated] = await this.db.dbWrite.update(teams).set({ captain_id: user_id, updatedAt: new Date() })
+      .where(eq(teams.id, team_id)).returning();
+    await this.audit({ action: 'team.transfer_captain', entityType: 'team', entityId: String(team_id), after: updated });
+    return updated;
+  }
+
+  async updateTeamIcon(team_id: number, iconUrl: string | null) {
+    const [updated] = await this.db.dbWrite.update(teams).set({ logoUrl: iconUrl, updatedAt: new Date() })
+      .where(eq(teams.id, team_id)).returning();
+    if (!updated) throw new Error('Team not found');
+    await this.audit({ action: 'team.update_icon', entityType: 'team', entityId: String(team_id), after: updated });
+    return updated;
+  }
+
+  async resolveUserId(input: { user_id?: number; discord_id?: string }): Promise<number> {
+    if (typeof input.user_id === 'number' && input.user_id > 0) return input.user_id;
+    const discordId = typeof input.discord_id === 'string' ? input.discord_id.trim() : '';
+    if (!discordId) throw new Error('user_id or discord_id is required');
+    const [user] = await this.db.dbRead.select({ id: users.id }).from(users)
+      .where(eq(users.discordId, discordId)).limit(1);
+    if (!user) throw new Error('User not found for discord_id');
+    return user.id;
+  }
+
+  async createInvite(
+    workspaceId: number,
+    input: { user_id?: number; discord_id?: string; invited_by?: number | null; expiresAt?: Date | null },
+  ) {
+    const workspace = await this.workspace(workspaceId);
+    const user_id = await this.resolveUserId(input);
+    const [invite] = await this.db.dbWrite.insert(teamInvites)
+      .values({
+        team_id: workspace.team_id,
+        user_id,
+        invited_by: input.invited_by ?? null,
+        expiresAt: input.expiresAt,
+      }).returning();
+    if (!invite) throw new Error('Invite could not be created');
+
+    const team = await this.team(workspace.team_id);
+    const [user] = await this.db.dbRead.select({
+      id: users.id,
+      discordId: users.discordId,
+      username: users.username,
+    }).from(users).where(eq(users.id, user_id)).limit(1);
+    const discord_id = (typeof input.discord_id === 'string' ? input.discord_id.trim() : '') || user?.discordId || null;
+    const inviteUrl = `${(process.env.FRONTEND_URL ?? '').replace(/\/$/, '')}/workspace-invite/${invite.id}`;
+    let dmQueued = false;
+    if (this.inviteNotifier && discord_id) {
+      await this.inviteNotifier({
+        user_id,
+        discord_id,
+        edition_id: team.edition_id,
+        teamName: team.name,
+        inviteUrl,
+      });
+      dmQueued = true;
+    }
+
+    await this.audit({
+      action: 'team_workspace.invite',
+      entityType: 'team_workspace',
+      entityId: String(workspaceId),
+      after: { ...invite, discord_id, dmQueued, inviteUrl },
+    });
+    return { invite, inviteUrl, dmQueued, discord_id };
+  }
+
+  async acceptInvite(workspaceId: number, user_id: number) {
+    const workspace = await this.workspace(workspaceId);
+    const [invite] = await this.db.dbRead.select().from(teamInvites)
+      .where(and(eq(teamInvites.team_id, workspace.team_id), eq(teamInvites.user_id, user_id))).limit(1);
+    if (!invite || invite.status !== 'pending') throw new Error('Pending invite not found');
+    const team = await this.team(workspace.team_id);
+    await this.db.dbWrite.transaction(async (tx) => {
+      if (team.edition_id != null) {
+        const [player] = await tx.select().from(players)
+          .where(and(eq(players.edition_id, team.edition_id), eq(players.user_id, user_id))).limit(1);
+        if (!player) throw new Error('Registered player not found');
+        await tx.update(players).set({ team_id: workspace.team_id, updatedAt: new Date() }).where(eq(players.id, player.id));
+      }
+      await tx.update(teamInvites).set({ status: 'accepted', respondedAt: new Date(), updatedAt: new Date() }).where(eq(teamInvites.id, invite.id));
+    });
+    await this.patchWorkspace(workspaceId, (settings) => ({
+      ...settings,
+      members: [...new Set([
+        ...asArray(settings.members).map(Number).filter((n) => Number.isFinite(n)),
+        user_id,
+      ])],
+      member_user_ids: [...new Set([
+        ...asArray(settings.member_user_ids).map(Number).filter((n) => Number.isFinite(n)),
+        user_id,
+      ])],
+    }), 'team_workspace.accept_invite_members');
+    const updated = await this.workspace(workspaceId);
+    await this.audit({ action: 'team_workspace.accept_invite', entityType: 'team_workspace', entityId: String(workspaceId), after: { user_id } });
+    return updated;
+  }
+
+  async listRounds(id: number) {
+    const workspace = await this.workspace(id);
+    const rounds = asObject(workspace.settings).rounds;
+    return Array.isArray(rounds) ? rounds : [];
+  }
+
+  upsertRound(id: number, round: JsonObject & { round_id: number }) {
+    return this.patchWorkspace(id, (settings) => {
+      const rounds = Array.isArray(settings.rounds) ? settings.rounds.filter((entry) => asObject(entry).round_id !== round.round_id) : [];
+      return { ...settings, rounds: [...rounds, round] };
+    }, 'team_workspace.upsert_round');
+  }
+
+  async addBeatmapToRound(id: number, round_id: number, beatmap_id: number) {
+    const [map] = await this.db.dbRead.select().from(beatmaps).where(eq(beatmaps.id, beatmap_id)).limit(1);
+    if (!map) throw new Error('Beatmap not found');
+    return this.patchWorkspace(id, (settings) => {
+      const links = asObject(settings.roundBeatmaps);
+      const current = Array.isArray(links[round_id]) ? links[round_id] as unknown[] : [];
+      return { ...settings, roundBeatmaps: { ...links, [round_id]: [...new Set([...current, beatmap_id])] } };
+    }, 'team_workspace.add_beatmap');
+  }
+
+  removeMember(id: number, user_id: number) {
+    return this.patchWorkspace(id, (settings) => ({
+      ...settings,
+      members: Array.isArray(settings.members)
+        ? settings.members.filter((value) => value !== user_id)
+        : [],
+    }), 'team_workspace.remove_member');
+  }
+
+  async linkEdition(id: number, edition_id: number) {
+    const workspace = await this.workspace(id);
+    const [edition] = await this.db.dbRead.select({ id: editions.id }).from(editions)
+      .where(eq(editions.id, edition_id)).limit(1);
+    if (!edition) throw new Error('Edition not found');
+    await this.db.dbWrite.update(teams).set({
+      edition_id,
+      source: 'manual',
+      updatedAt: new Date(),
+    }).where(eq(teams.id, workspace.team_id));
+    return this.patchWorkspace(id, (settings) => ({
+      ...settings,
+      edition_id,
+      appearance: {},
+    }), 'team_workspace.link_edition');
+  }
+
+  /**
+   * General workspace edit. Settings are deep-merged so partial edits cannot
+   * erase rounds, prep, members or join links.
+   */
+  async patchWorkspaceGeneral(id: number, input: {
+    slug?: string;
+    name?: string;
+    iconUrl?: string | null;
+    settings?: JsonObject;
+  }) {
+    const workspace = await this.workspace(id);
+    if (input.name !== undefined) {
+      const team = await this.team(workspace.team_id);
+      const [updatedTeam] = await this.db.dbWrite.update(teams)
+        .set({ name: input.name, updatedAt: new Date() })
+        .where(eq(teams.id, team.id)).returning();
+      await this.audit({
+        action: 'team.update_name', entityType: 'team', entityId: String(team.id),
+        before: { name: team.name }, after: { name: updatedTeam?.name },
+      });
+    }
+    const updated = await this.patchWorkspace(
+      id,
+      (settings) => mergeSettings(settings, {
+        ...(input.settings ?? {}),
+        ...(input.iconUrl !== undefined ? { iconUrl: input.iconUrl } : {}),
+      }),
+      'team_workspace.patch',
+      { slug: input.slug },
+    );
+    return updated;
+  }
+
+  updateWorkspaceIcon(id: number, iconUrl: string | null) {
+    return this.patchWorkspace(id, (settings) => ({ ...settings, iconUrl }), 'team_workspace.update_icon');
+  }
+
+  private async patchWorkspace(
+    id: number,
+    patch: (settings: JsonObject) => JsonObject,
+    action: string,
+    extra?: { slug?: string },
+  ) {
+    const [before] = await this.db.dbRead.select().from(teamWorkspaces).where(eq(teamWorkspaces.id, id)).limit(1);
+    if (!before) throw new Error('Workspace not found');
+    const [updated] = await this.db.dbWrite.update(teamWorkspaces)
+      .set({
+        ...(extra?.slug !== undefined ? { slug: extra.slug } : {}),
+        settings: patch(asObject(before.settings)),
+        updatedAt: new Date(),
+      })
+      .where(eq(teamWorkspaces.id, id)).returning();
+    await this.audit({ action, entityType: 'team_workspace', entityId: String(id), before, after: updated });
+    await emitDomainEvent(this.db.dbWrite, {
+      aggregateType: 'team-workspace',
+      aggregateId: String(id),
+      type: 'team-workspace.updated',
+      version: Date.now(),
+      payload: updated,
+      metadata: { room: `team-workspace:${id}`, team_id: before.team_id },
+    });
+    return updated;
+  }
+
+  private async workspace(id: number) {
+    const [workspace] = await this.db.dbRead.select().from(teamWorkspaces).where(eq(teamWorkspaces.id, id)).limit(1);
+    if (!workspace) throw new Error('Workspace not found');
+    return workspace;
+  }
+
+  private async team(id: number) {
+    const [team] = await this.db.dbRead.select().from(teams).where(eq(teams.id, id)).limit(1);
+    if (!team) throw new Error('Team not found');
+    return team;
+  }
+
+  async upsertAvailability(input: UpsertAvailabilityDto) {
+    const edition_id = input.edition_id ?? null;
+    const existingRows = await this.getMine(input.user_id, edition_id);
+    const existing = existingRows.find((row) =>
+      row.startsAt.getTime() === input.startsAt.getTime()
+    ) ?? existingRows[0];
+    const payload = { ...input, edition_id };
+    const [saved] = existing
+      ? await this.db.dbWrite.update(userAvailabilities)
+        .set({ ...payload, updatedAt: new Date() }).where(eq(userAvailabilities.id, existing.id)).returning()
+      : await this.db.dbWrite.insert(userAvailabilities).values(payload).returning();
+    if (!saved) throw new Error('Availability could not be saved');
+    await this.audit({ action: 'availability.upsert', entityType: 'user_availability', entityId: String(saved.id), before: existing, after: saved });
+    return saved;
+  }
+
+  async upsertWeekly(input: UpsertWeeklyAvailabilityDto) {
+    const weekly = mergeWeeklySlots(input.weekly as WeeklyAvailabilitySlot[]);
+    const edition_id = input.edition_id ?? null;
+    const rows = await this.getMine(input.user_id, edition_id);
+    const existing = rows[0];
+    if (existing) {
+      const [updated] = await this.db.dbWrite.update(userAvailabilities).set({
+        timezone: input.timezone ?? existing.timezone,
+        recurrence: { ...asObject(existing.recurrence), weekly },
+        edition_id,
+        updatedAt: new Date(),
+      }).where(eq(userAvailabilities.id, existing.id)).returning();
+      await this.audit({
+        action: 'availability.upsert_weekly',
+        entityType: 'user_availability',
+        entityId: String(existing.id),
+        before: existing,
+        after: updated,
+      });
+      return updated;
+    }
+    const startsAt = new Date('1970-01-01T00:00:00.000Z');
+    const endsAt = new Date('9999-12-31T23:59:59.000Z');
+    const [created] = await this.db.dbWrite.insert(userAvailabilities).values({
+      edition_id,
+      user_id: input.user_id,
+      startsAt,
+      endsAt,
+      timezone: input.timezone ?? 'UTC',
+      recurrence: { weekly },
+    }).returning();
+    if (!created) throw new Error('Availability could not be saved');
+    await this.audit({
+      action: 'availability.upsert_weekly',
+      entityType: 'user_availability',
+      entityId: String(created.id),
+      after: created,
+    });
+    return created;
+  }
+
+  /** Global availability by default (`edition_id` null). */
+  getMine(user_id: number, edition_id?: number | null) {
+    if (edition_id == null) {
+      return this.db.dbRead.select().from(userAvailabilities).where(and(
+        eq(userAvailabilities.user_id, user_id),
+        isNull(userAvailabilities.edition_id),
+      )).orderBy(asc(userAvailabilities.startsAt));
+    }
+    return this.db.dbRead.select().from(userAvailabilities).where(and(
+      eq(userAvailabilities.edition_id, edition_id),
+      eq(userAvailabilities.user_id, user_id),
+    )).orderBy(asc(userAvailabilities.startsAt));
+  }
+
+  async getGlobalOrLegacyMine(user_id: number) {
+    const global = await this.getMine(user_id, null);
+    if (global.length) return global;
+    // Fallback: ETL attached legacy rows to the first edition before this fix.
+    return this.db.dbRead.select().from(userAvailabilities)
+      .where(eq(userAvailabilities.user_id, user_id))
+      .orderBy(asc(userAvailabilities.startsAt));
+  }
+
+  async setDateOverrides(id: number, overrides: JsonObject) {
+    const [before] = await this.db.dbRead.select().from(userAvailabilities)
+      .where(eq(userAvailabilities.id, id)).limit(1);
+    if (!before) throw new Error('Availability not found');
+    const [updated] = await this.db.dbWrite.update(userAvailabilities).set({
+      recurrence: { ...asObject(before.recurrence), dateOverrides: overrides },
+      updatedAt: new Date(),
+    }).where(eq(userAvailabilities.id, id)).returning();
+    await this.audit({
+      action: 'availability.set_date_overrides',
+      entityType: 'user_availability',
+      entityId: String(id),
+      before,
+      after: updated,
+    });
+    return updated;
+  }
+
+  async upsertDayOverride(id: number, input: UpsertDayOverrideDto) {
+    const [before] = await this.db.dbRead.select().from(userAvailabilities)
+      .where(eq(userAvailabilities.id, id)).limit(1);
+    if (!before) throw new Error('Availability not found');
+    const recurrence = asObject(before.recurrence);
+    const dateOverrides = { ...asObject(recurrence.dateOverrides) };
+    dateOverrides[input.date] = mergeSlots(input.slots as TimedSlot[]);
+    const [updated] = await this.db.dbWrite.update(userAvailabilities).set({
+      recurrence: { ...recurrence, dateOverrides },
+      updatedAt: new Date(),
+    }).where(eq(userAvailabilities.id, id)).returning();
+    await this.audit({
+      action: 'availability.upsert_day_override',
+      entityType: 'user_availability',
+      entityId: String(id),
+      before,
+      after: updated,
+    });
+    return updated;
+  }
+
+  async deleteDayOverride(id: number, date: string) {
+    const [before] = await this.db.dbRead.select().from(userAvailabilities)
+      .where(eq(userAvailabilities.id, id)).limit(1);
+    if (!before) throw new Error('Availability not found');
+    const recurrence = asObject(before.recurrence);
+    const dateOverrides = { ...asObject(recurrence.dateOverrides) };
+    delete dateOverrides[date];
+    const [updated] = await this.db.dbWrite.update(userAvailabilities).set({
+      recurrence: { ...recurrence, dateOverrides },
+      updatedAt: new Date(),
+    }).where(eq(userAvailabilities.id, id)).returning();
+    await this.audit({
+      action: 'availability.delete_day_override',
+      entityType: 'user_availability',
+      entityId: String(id),
+      before,
+      after: updated,
+    });
+    return updated;
+  }
+
+  async myCalendar(input: {
+    user_id: number;
+    from: string;
+    to: string;
+    viewTimezone?: string;
+    edition_id?: number | null;
+  }) {
+    const rows = input.edition_id != null
+      ? await this.getMine(input.user_id, input.edition_id)
+      : await this.getGlobalOrLegacyMine(input.user_id);
+    const primary = rows[0];
+    const recurrence = asObject(primary?.recurrence);
+    const timezone = primary?.timezone ?? 'UTC';
+    const viewTimezone = resolveIntlTimeZone(input.viewTimezone ?? timezone);
+    const cells = buildUserCalendarCells({
+      from: input.from,
+      to: input.to,
+      viewTimezone,
+      userTimezone: resolveIntlTimeZone(timezone),
+      weekly: weeklyFromRecurrence(recurrence),
+      overridesByDate: dateOverridesMap(recurrence.dateOverrides),
+    });
+    return {
+      timezone,
+      viewTimezone,
+      from: input.from,
+      to: input.to,
+      cells,
+    };
+  }
+
+  async teamCalendar(input: {
+    team_id: number;
+    from: string;
+    to: string;
+    viewTimezone?: string;
+    teamSize?: number;
+  }) {
+    const team = await this.team(input.team_id);
+    const playersOnTeam = await this.db.dbRead.select().from(players)
+      .where(eq(players.team_id, input.team_id));
+    const workspace = await this.db.dbRead.select().from(teamWorkspaces)
+      .where(eq(teamWorkspaces.team_id, input.team_id)).limit(1).then((rows) => rows[0] ?? null);
+    const settings = asObject(workspace?.settings);
+    const memberUserIds = new Set<number>();
+    for (const player of playersOnTeam) {
+      if (player.user_id) memberUserIds.add(player.user_id);
+    }
+    for (const value of asArray(settings.members ?? settings.member_user_ids)) {
+      const id = Number(value);
+      if (Number.isFinite(id)) memberUserIds.add(id);
+    }
+    if (team.captain_id) memberUserIds.add(team.captain_id);
+
+    const viewTimezone = resolveIntlTimeZone(input.viewTimezone ?? 'UTC');
+    const teamSize = input.teamSize
+      ?? (typeof settings.team_size === 'number' ? settings.team_size : 1);
+    const memberCells = [];
+    for (const userId of memberUserIds) {
+      const rows = await this.getGlobalOrLegacyMine(userId);
+      const primary = rows[0];
+      const recurrence = asObject(primary?.recurrence);
+      const cells = buildUserCalendarCells({
+        from: input.from,
+        to: input.to,
+        viewTimezone,
+        userTimezone: resolveIntlTimeZone(primary?.timezone ?? 'UTC'),
+        weekly: weeklyFromRecurrence(recurrence),
+        overridesByDate: dateOverridesMap(recurrence.dateOverrides),
+      });
+      const player = playersOnTeam.find((row) => row.user_id === userId);
+      memberCells.push({
+        user_id: userId,
+        player_id: player?.id,
+        name: String(userId),
+        cells,
+      });
+    }
+    const cells = aggregateTeamCalendarCells({ memberCells, teamSize });
+    return {
+      team_id: input.team_id,
+      edition_id: team.edition_id,
+      teamSize,
+      rosterCount: memberCells.length,
+      viewTimezone,
+      from: input.from,
+      to: input.to,
+      mode: memberCells.length > teamSize ? 'option1' : 'option2',
+      cells,
+    };
+  }
+
+  async createScheduleRequest(input: CreateScheduleRequestDto) {
+    const { kind, ...values } = input;
+    const [created] = await this.db.dbWrite.insert(scheduleRequests).values({
+      ...values,
+      type: kind,
+      // Match-time proposals wait for the opposing captain before staff.
+      status: kind === 'bracket_propose_time' ? 'pending' : 'pending',
+    }).returning();
+    if (!created) throw new Error('Schedule request could not be created');
+    await this.audit({ action: 'schedule_request.create', entityType: 'schedule_request', entityId: String(created.id), after: created });
+    return created;
+  }
+
+  /** Free self-serve join to an open qualifier lobby (no staff approval). */
+  async joinQualifierLobbyDirect(input: {
+    edition_id: number;
+    lobby_id: number;
+    user_id: number;
+    team_id?: number | null;
+  }) {
+    const team_id = await resolveEditionTeamForUser(
+      this.db.dbRead,
+      input.edition_id,
+      input.user_id,
+      input.team_id,
+    );
+    const lobby = await joinQualifierLobbyMembership(this.db, {
+      edition_id: input.edition_id,
+      lobby_id: input.lobby_id,
+      team_id,
+    });
+    await this.audit({
+      action: 'qualifier_lobby.join',
+      entityType: 'lobby',
+      entityId: String(lobby.id),
+      after: { edition_id: input.edition_id, team_id, lobby_id: lobby.id },
+    });
+    return lobby;
+  }
+
+  /** Free self-serve move between qualifier lobbies (no staff approval). */
+  async switchQualifierLobbyDirect(input: {
+    edition_id: number;
+    lobby_id: number;
+    user_id: number;
+    team_id?: number | null;
+    from_lobby_id?: number | null;
+  }) {
+    const team_id = await resolveEditionTeamForUser(
+      this.db.dbRead,
+      input.edition_id,
+      input.user_id,
+      input.team_id,
+    );
+    const lobby = await switchQualifierLobbyMembership(this.db, {
+      edition_id: input.edition_id,
+      lobby_id: input.lobby_id,
+      team_id,
+      from_lobby_id: input.from_lobby_id,
+    });
+    await this.audit({
+      action: 'qualifier_lobby.switch',
+      entityType: 'lobby',
+      entityId: String(lobby.id),
+      after: {
+        edition_id: input.edition_id,
+        team_id,
+        lobby_id: lobby.id,
+        from_lobby_id: input.from_lobby_id ?? null,
+      },
+    });
+    return lobby;
+  }
+
+  listScheduleRequests(edition_id: number) {
+    return this.db.dbRead.select().from(scheduleRequests)
+      .where(eq(scheduleRequests.edition_id, edition_id)).orderBy(asc(scheduleRequests.createdAt));
+  }
+
+  /**
+   * Opposing captain accepts a pending match-time proposal.
+   * Qualifier kinds do not require peer accept — staff can approve from `pending`.
+   */
+  async peerAcceptScheduleRequest(id: number, acceptedBy: number, note?: string) {
+    const [before] = await this.db.dbRead.select().from(scheduleRequests).where(eq(scheduleRequests.id, id)).limit(1);
+    if (!before) throw new Error('Schedule request not found');
+    if (before.status !== 'pending') throw new Error('Schedule request is not awaiting peer acceptance');
+    if (before.type !== 'bracket_propose_time') {
+      throw new Error('Only match-time proposals require captain agreement');
+    }
+    if (Number(before.requested_by) === Number(acceptedBy)) {
+      throw new Error('Requester cannot peer-accept their own proposal');
+    }
+    const resolution = {
+      ...asObject(before.resolution),
+      peer_accepted_by: acceptedBy,
+      ...(note ? { peer_note: note } : {}),
+      peer_accepted_at: new Date().toISOString(),
+    };
+    const [updated] = await this.db.dbWrite.update(scheduleRequests)
+      .set({ status: 'peer_accepted', resolution, updatedAt: new Date() })
+      .where(eq(scheduleRequests.id, id)).returning();
+    await this.audit({
+      action: 'schedule_request.peer_accept',
+      entityType: 'schedule_request',
+      entityId: String(id),
+      before,
+      after: updated,
+    });
+    return updated;
+  }
+
+  async approveScheduleRequest(id: number, resolution: JsonObject) {
+    const [before] = await this.db.dbRead.select().from(scheduleRequests).where(eq(scheduleRequests.id, id)).limit(1);
+    if (!before) throw new Error('Schedule request not found');
+    if (before.type === 'bracket_propose_time' && before.status !== 'peer_accepted') {
+      throw new Error('Match-time proposals need captain agreement before staff approval');
+    }
+    if (before.status !== 'pending' && before.status !== 'peer_accepted') {
+      throw new Error('Schedule request cannot be approved in its current status');
+    }
+    const payload = { ...asObject(before.payload), ...resolution };
+    const [updated] = await this.db.dbWrite.transaction(async (tx) => {
+      await applyScheduleRequest(tx, before.type, before, payload);
+      return tx.update(scheduleRequests).set({
+        status: 'approved', resolution: { ...asObject(before.resolution), ...resolution }, updatedAt: new Date(),
+      }).where(eq(scheduleRequests.id, id)).returning();
+    });
+    await this.audit({
+      action: 'schedule_request.approve',
+      entityType: 'schedule_request',
+      entityId: String(id),
+      before,
+      after: updated,
+    });
+    return updated;
+  }
+
+  async rejectScheduleRequest(id: number, resolution: JsonObject) {
+    const [before] = await this.db.dbRead.select().from(scheduleRequests).where(eq(scheduleRequests.id, id)).limit(1);
+    if (!before) throw new Error('Schedule request not found');
+    if (before.status === 'approved' || before.status === 'rejected') {
+      throw new Error('Schedule request is already resolved');
+    }
+    const [updated] = await this.db.dbWrite.update(scheduleRequests)
+      .set({
+        status: 'rejected',
+        resolution: { ...asObject(before.resolution), ...resolution },
+        updatedAt: new Date(),
+      })
+      .where(eq(scheduleRequests.id, id)).returning();
+    await this.audit({
+      action: 'schedule_request.reject',
+      entityType: 'schedule_request',
+      entityId: String(id),
+      before,
+      after: updated,
+    });
+    return updated;
+  }
+}
+
+type Transaction = Parameters<Parameters<DbPair['dbWrite']['transaction']>[0]>[0];
+
+async function applyScheduleRequest(
+  tx: Transaction,
+  kind: string,
+  request: typeof scheduleRequests.$inferSelect,
+  payload: JsonObject,
+) {
+  if (kind === 'qualifier_propose_lobby') {
+    const round_id = requiredId(payload, 'round_id');
+    const scheduledAt = optionalDate(payload.schedule_at ?? payload.proposedScheduleAt);
+    const [created] = await tx.insert(lobbies).values({
+      edition_id: request.edition_id,
+      round_id,
+      name: typeof payload.name === 'string' ? payload.name : 'Qualifier lobby',
+      scheduledAt,
+      settings: request.team_id ? { team_ids: [request.team_id] } : {},
+    }).returning();
+    if (!created) throw new Error('Qualifier lobby could not be created');
+    return;
+  }
+
+  if (kind === 'qualifier_join') {
+    if (!request.team_id) throw new Error('Schedule request has no team');
+    await updateLobbyTeams(tx, requiredId(payload, 'lobby_id'), request.team_id, 'add');
+    return;
+  }
+
+  if (kind === 'qualifier_switch_lobby') {
+    if (!request.team_id) throw new Error('Schedule request has no team');
+    await updateLobbyTeams(tx, requiredId(payload, 'from_lobby_id'), request.team_id, 'remove');
+    await updateLobbyTeams(tx, requiredId(payload, 'lobby_id'), request.team_id, 'add');
+    return;
+  }
+
+  if (kind === 'bracket_propose_time') {
+    const nodeId = requiredId(payload, 'bracket_node_id');
+    const schedule_at = optionalDate(payload.schedule_at ?? payload.proposedScheduleAt);
+    if (!schedule_at) throw new Error('schedule_at is required');
+    const [node] = await tx.select().from(bracketNodes).where(eq(bracketNodes.id, nodeId)).limit(1);
+    if (!node) throw new Error('Bracket node not found');
+    await tx.update(bracketNodes).set({
+      state: { ...asObject(node.state), schedule_at: schedule_at.toISOString() },
+      updatedAt: new Date(),
+    }).where(eq(bracketNodes.id, nodeId));
+    return;
+  }
+
+  throw new Error(`Unsupported schedule request kind: ${kind}`);
+}
+
+function isPlainObject(value: unknown): value is JsonObject {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function mergeSettings(base: JsonObject, incoming: JsonObject): JsonObject {
+  const next: JsonObject = { ...base };
+  for (const [key, value] of Object.entries(incoming)) {
+    next[key] = isPlainObject(value) && isPlainObject(next[key])
+      ? mergeSettings(next[key] as JsonObject, value)
+      : value;
+  }
+  return next;
+}
+
+function requiredString(value: JsonObject, key: string): string {
+  const field = value[key];
+  if (typeof field !== 'string' || field.length === 0) throw new Error(`${key} is required`);
+  return field;
+}
+
+function requiredId(value: JsonObject, key: string): number {
+  const field = value[key];
+  if (typeof field === 'number' && field > 0) return field;
+  if (typeof field === 'string' && /^\d+$/.test(field)) return Number(field);
+  throw new Error(`${key} is required`);
+}
+
+function optionalDate(value: unknown): Date | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string' && !(value instanceof Date)) throw new Error('Invalid schedule_at');
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) throw new Error('Invalid schedule_at');
+  return date;
+}

@@ -1,0 +1,326 @@
+/* Sheet, popover, dropdown, tooltip, select popup */
+
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: oklch(0 0 0 / 80%);
+}
+
+.sheet {
+  position: fixed;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-md);
+  outline: none;
+  transition: transform var(--duration);
+}
+
+.sheet--right {
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(24rem, 100%);
+  border-left: 1px solid var(--border);
+}
+
+.sheet--left {
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: min(24rem, 100%);
+  border-right: 1px solid var(--border);
+}
+
+.sheet--top {
+  top: 0;
+  left: 0;
+  right: 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.sheet--bottom {
+  bottom: 0;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--border);
+}
+
+.sheet__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+}
+
+.sheet__footer {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  margin-top: auto;
+}
+
+.sheet__title {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  margin: 0;
+}
+
+.sheet__description {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  margin: 0;
+}
+
+.popover {
+  z-index: var(--z-modal);
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 2rem));
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent),
+    var(--shadow-md);
+  outline: none;
+  transform-origin: var(--transform-origin);
+}
+
+.popover--sm {
+  padding: var(--space-2);
+}
+
+.popover--flush {
+  padding: 0;
+}
+
+.menu {
+  z-index: var(--z-modal);
+  min-width: 8rem;
+  max-width: min(20rem, calc(100vw - 2rem));
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent),
+    var(--shadow-md);
+  outline: none;
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  cursor: default;
+  outline: none;
+  user-select: none;
+}
+
+.menu__item:hover,
+.menu__item[data-highlighted],
+.menu__item[data-open] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.menu__item[data-disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.menu__item--destructive {
+  color: var(--destructive);
+}
+
+.menu__separator {
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--border);
+}
+
+.menu__label {
+  padding: 0.375rem 0.5rem;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+
+.tooltip {
+  z-index: var(--z-toast);
+  max-width: 16rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background: var(--foreground);
+  color: var(--background);
+  font-size: var(--text-xs);
+  line-height: 1.25;
+}
+
+.select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  height: var(--control-h-md);
+  padding: 0.25rem 0.75rem;
+  border: var(--border-width, 1px) solid var(--input);
+  border-radius: var(--radius-inputs, var(--radius-md));
+  background: color-mix(in oklch, var(--input) 20%, transparent);
+  font-size: var(--text-sm);
+  outline: none;
+}
+
+.select-trigger:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--ring) 30%, transparent);
+}
+
+.select-trigger--sm {
+  height: var(--control-h-sm);
+  font-size: var(--text-xs);
+}
+
+.select-popup {
+  z-index: var(--z-modal);
+  min-width: var(--anchor-width, 8rem);
+  max-height: min(20rem, 50vh);
+  overflow: auto;
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent),
+    var(--shadow-md);
+}
+
+.select-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  cursor: default;
+  outline: none;
+}
+
+.select-item[data-highlighted] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.select-item[data-selected] {
+  font-weight: 500;
+}
+
+.select-footer {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--border);
+}
+
+.select-footer__action {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.375rem 0.5rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.select-footer__action:hover,
+.select-footer__action:focus-visible {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  outline: none;
+}
+
+/* Combobox (searchable input + suggestion list). Reuses select-popup / select-item. */
+.combobox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.combobox__input {
+  flex: 1;
+  min-width: 0;
+  padding-inline-end: 2rem;
+}
+
+.combobox__chevron {
+  position: absolute;
+  inset-inline-end: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.combobox__chevron:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.combobox__chevron-icon {
+  width: 1rem;
+  height: 1rem;
+  pointer-events: none;
+}
+
+.combobox__popup {
+  min-width: var(--anchor-width, 8rem);
+  max-height: min(18rem, var(--available-height, 50vh));
+}
+
+.combobox__popup:has(.combobox__empty:empty) .combobox__empty {
+  display: none;
+}
+
+.combobox__empty {
+  padding: 0.5rem;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.combobox__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.combobox__item-leading {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.combobox__item-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

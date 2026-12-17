@@ -1,0 +1,352 @@
+import { parseUserId } from '@osutourney/contracts';
+import { and, desc, eq, or, sql } from 'drizzle-orm';
+import {
+  auditLogs,
+  domainEvents,
+  editions,
+  jobRuns,
+  tournaments,
+  users,
+  type Database,
+} from '@osutourney/database';
+import { Redis } from 'ioredis';
+
+export const REALTIME_CHANNEL = 'ot:realtime';
+export type RealtimeEnvelope = { room: string; event: string; data: unknown };
+let publisher: Redis | undefined;
+
+export type AuditInput = {
+  actor_id?: string | number | null;
+  action: string;
+  entityType: string;
+  entityId?: string | null;
+  before?: unknown;
+  after?: unknown;
+  metadata?: Record<string, unknown>;
+};
+
+export type AuditWriter = (input: AuditInput) => Promise<void>;
+export type AuditRecorder = AuditWriter;
+
+export async function recordAudit(dbWrite: Database, input: AuditInput): Promise<void> {
+  const actorId = input.actor_id == null
+    ? null
+    : typeof input.actor_id === 'number'
+      ? input.actor_id
+      : parseUserId(input.actor_id);
+  await dbWrite.insert(auditLogs).values({
+    actor_id: actorId,
+    action: input.action,
+    entityType: input.entityType,
+    entityId: input.entityId,
+    before: input.before,
+    after: input.after,
+    metadata: input.metadata ?? {},
+  });
+  const data = input.after ?? input.before ?? {};
+  await publishRealtimeFanout({
+    room: realtimeRoom(input.metadata, data, input.entityType, input.entityId),
+    event: input.action,
+    data,
+    metadata: input.metadata,
+  });
+}
+
+export type DomainEventInput = {
+  aggregateType: string;
+  aggregateId: string;
+  type: string;
+  version: number;
+  payload: unknown;
+  metadata?: Record<string, unknown>;
+};
+
+export async function emitDomainEvent(dbWrite: Database, input: DomainEventInput): Promise<void> {
+  await dbWrite.insert(domainEvents).values({ ...input, metadata: input.metadata ?? {} });
+  await publishRealtimeFanout({
+    room: realtimeRoom(input.metadata, input.payload, input.aggregateType, input.aggregateId),
+    event: input.type,
+    data: input.payload,
+    metadata: input.metadata,
+  });
+}
+
+export async function publishRealtime(envelope: RealtimeEnvelope): Promise<void> {
+  if (!publisher) {
+    publisher = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
+      lazyConnect: true,
+      maxRetriesPerRequest: 1,
+    });
+    publisher.on('error', () => undefined);
+  }
+  const redis = publisher;
+  try {
+    if (redis.status === 'wait') await redis.connect();
+    await redis.publish(REALTIME_CHANNEL, JSON.stringify(envelope));
+  } catch (error) {
+    console.warn('Realtime publish failed', error);
+  }
+}
+
+/** Publish to the primary room and also to `edition:{id}` when available. */
+async function publishRealtimeFanout(input: {
+  room: string | undefined;
+  event: string;
+  data: unknown;
+  metadata?: Record<string, unknown>;
+}): Promise<void> {
+  const rooms = new Set<string>();
+  if (input.room) rooms.add(input.room);
+  const payload = input.data !== null && typeof input.data === 'object'
+    ? input.data as Record<string, unknown>
+    : {};
+  const editionId = input.metadata?.edition_id ?? payload.edition_id;
+  if (typeof editionId === 'number' && Number.isInteger(editionId)) {
+    rooms.add(`edition:${editionId}`);
+  } else if (typeof editionId === 'string' && /^\d+$/.test(editionId)) {
+    rooms.add(`edition:${editionId}`);
+  }
+  for (const room of rooms) {
+    await publishRealtime({ room, event: input.event, data: input.data ?? {} });
+  }
+}
+
+function realtimeRoom(
+  metadata: Record<string, unknown> | undefined,
+  data: unknown,
+  entityType: string,
+  entityId: string | null | undefined,
+): string | undefined {
+  const payload = data !== null && typeof data === 'object' ? data as Record<string, unknown> : {};
+  if (typeof metadata?.room === 'string') return metadata.room;
+  const editionId = metadata?.edition_id ?? payload.edition_id;
+  if (typeof editionId === 'number' && Number.isInteger(editionId)) return `edition:${editionId}`;
+  if (typeof editionId === 'string' && editionId.length > 0) return `edition:${editionId}`;
+  const lobbyId = payload.lobby_id ?? (entityType === 'lobby' ? entityId : undefined);
+  if (typeof lobbyId === 'number' && Number.isInteger(lobbyId)) return `lobby:${lobbyId}`;
+  if (typeof lobbyId === 'string' && lobbyId.length > 0) return `lobby:${lobbyId}`;
+  const roomTypes: Record<string, string> = {
+    team: 'team',
+    match: 'match',
+    round: 'round',
+    reveal: 'reveal',
+    mappool: 'mappool',
+    team_sheet: 'team-sheet',
+    team_workspace: 'team-workspace',
+    bracket_node: 'bracket-node',
+  };
+  if (entityId && roomTypes[entityType]) {
+    return `${roomTypes[entityType]}:${entityId}`;
+  }
+  return undefined;
+}
+
+export function createAuditWriter(dbWrite: Database): AuditWriter {
+  return (input) => recordAudit(dbWrite, input);
+}
+
+function asObject(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function presentAuditRow(
+  row: typeof auditLogs.$inferSelect,
+  actor?: { username: string; avatarUrl: string | null } | null,
+) {
+  const meta = asObject(row.metadata);
+  return {
+    id: row.id,
+    action: row.action,
+    resource_type: row.entityType,
+    resource_id: row.entityId,
+    occurred_at: row.createdAt,
+    actor_id: row.actor_id,
+    actor_name: actor?.username ?? (typeof meta.actor_name === 'string' ? meta.actor_name : null),
+    actor_avatar: actor?.avatarUrl ?? (typeof meta.actor_avatar === 'string' ? meta.actor_avatar : null),
+    actor_kind: typeof meta.actor_kind === 'string' ? meta.actor_kind : (actor ? 'user' : 'system'),
+    before: asObject(row.before),
+    after: asObject(row.after),
+    request_id: typeof meta.request_id === 'string' ? meta.request_id : null,
+    ip: typeof meta.ip === 'string' ? meta.ip : null,
+    user_agent: typeof meta.user_agent === 'string' ? meta.user_agent : null,
+    edition_id: typeof meta.edition_id === 'number'
+      ? meta.edition_id
+      : typeof meta.edition_id === 'number'
+        ? meta.edition_id
+        : null,
+    subject: null as null | {
+      title?: string;
+      subtitle?: string;
+      image?: string;
+      status?: string;
+      missing?: boolean;
+      facts?: Array<{ key: string; value: string }>;
+    },
+  };
+}
+
+export async function listAuditByEdition(
+  dbRead: Database,
+  editionId: number,
+  query: Record<string, string> = {},
+) {
+  const where = sql`${auditLogs.metadata}->>'edition_id' = ${String(editionId)}`;
+  const paged = query.page != null && String(query.page).trim() !== '';
+  const limit = paged ? Math.min(Math.max(Number(query.limit) || 20, 1), 100) : 200;
+  const page = paged ? Math.max(Number(query.page) || 1, 1) : 1;
+  const needle = (query.q ?? '').trim();
+  const filters = [where];
+  if (needle) {
+    filters.push(sql`(
+      ${auditLogs.action} ilike ${`%${needle}%`}
+      or ${auditLogs.entityType} ilike ${`%${needle}%`}
+      or coalesce(${users.username}, '') ilike ${`%${needle}%`}
+    )`);
+  }
+  if (query.action) filters.push(eq(auditLogs.action, query.action));
+  if (query.resource) filters.push(eq(auditLogs.entityType, query.resource));
+  if (query.from) filters.push(sql`${auditLogs.createdAt} >= ${query.from}::date`);
+  if (query.to) filters.push(sql`${auditLogs.createdAt} < (${query.to}::date + interval '1 day')`);
+  const scoped = filters.length === 1 ? filters[0]! : and(...filters);
+  const [totalRow] = paged
+    ? await dbRead.select({ count: sql<number>`count(*)` }).from(auditLogs).leftJoin(users, eq(auditLogs.actor_id, users.id)).where(scoped)
+    : [{ count: 0 }];
+  const rows = await dbRead
+    .select({
+      log: auditLogs,
+      username: users.username,
+      avatarUrl: users.avatarUrl,
+    })
+    .from(auditLogs)
+    .leftJoin(users, eq(auditLogs.actor_id, users.id))
+    .where(scoped)
+    .orderBy(desc(auditLogs.createdAt))
+    .limit(limit)
+    .offset(paged ? (page - 1) * limit : 0);
+  const items = rows.map((row) =>
+    presentAuditRow(
+      row.log,
+      row.username ? { username: row.username, avatarUrl: row.avatarUrl } : null,
+    ),
+  );
+  if (!paged) return items;
+  const total = Number(totalRow?.count ?? 0);
+  const facetRows = await dbRead
+    .selectDistinct({ action: auditLogs.action, resource: auditLogs.entityType })
+    .from(auditLogs)
+    .where(where);
+  return {
+    items,
+    meta: {
+      page,
+      limit,
+      total,
+      pages: Math.max(1, Math.ceil(total / limit) || 1),
+      facets: {
+        actions: [...new Set(facetRows.map((row) => row.action).filter(Boolean))].sort(),
+        resources: [...new Set(facetRows.map((row) => row.resource).filter(Boolean))].sort(),
+      },
+    },
+  };
+}
+
+export async function getAuditByEdition(
+  dbRead: Database,
+  editionId: number,
+  logId: number,
+) {
+  const [row] = await dbRead
+    .select({
+      log: auditLogs,
+      username: users.username,
+      avatarUrl: users.avatarUrl,
+    })
+    .from(auditLogs)
+    .leftJoin(users, eq(auditLogs.actor_id, users.id))
+    .where(and(
+      eq(auditLogs.id, logId),
+      sql`${auditLogs.metadata}->>'edition_id' = ${String(editionId)}`,
+    ))
+    .limit(1);
+  if (!row) return null;
+  return presentAuditRow(
+    row.log,
+    row.username ? { username: row.username, avatarUrl: row.avatarUrl } : null,
+  );
+}
+
+export async function listAuditByGuild(dbRead: Database, guildId: string) {
+  const rows = await dbRead
+    .select({
+      log: auditLogs,
+      username: users.username,
+      avatarUrl: users.avatarUrl,
+      editionId: editions.id,
+      editionName: editions.name,
+      tournamentId: tournaments.id,
+      tournamentName: tournaments.name,
+    })
+    .from(auditLogs)
+    .innerJoin(editions, sql`${auditLogs.metadata}->>'edition_id' = ${editions.id}::text`)
+    .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
+    .leftJoin(users, eq(auditLogs.actor_id, users.id))
+    .where(eq(tournaments.guild_id, guildId))
+    .orderBy(desc(auditLogs.createdAt))
+    .limit(200);
+  return rows.map((row) => ({
+    ...presentAuditRow(
+      row.log,
+      row.username ? { username: row.username, avatarUrl: row.avatarUrl } : null,
+    ),
+    edition_id: row.editionId,
+    edition_name: row.editionName,
+    tournament_id: row.tournamentId,
+    tournament_name: row.tournamentName,
+  }));
+}
+
+export async function listEventsByEdition(dbRead: Database, editionId: number) {
+  return dbRead.select().from(domainEvents)
+    .where(sql`${domainEvents.metadata}->>'edition_id' = ${String(editionId)}`)
+    .orderBy(desc(domainEvents.occurredAt));
+}
+
+export async function listJobRuns(
+  dbRead: Database,
+  opts?: { jobName?: string; status?: string; limit?: number; page?: number; q?: string },
+) {
+  const jobName = typeof opts === 'string' ? opts : opts?.jobName;
+  const status = typeof opts === 'object' ? opts?.status : undefined;
+  const limit = typeof opts === 'object' && opts?.limit ? opts.limit : 100;
+  const page = typeof opts === 'object' ? opts?.page : undefined;
+  const needle = typeof opts === 'object' ? opts?.q?.trim() : '';
+
+  const filters = [];
+  if (jobName) filters.push(eq(jobRuns.jobName, jobName));
+  if (status) filters.push(eq(jobRuns.status, status));
+  if (needle) {
+    const pattern = `%${needle}%`;
+    filters.push(or(
+      sql`${jobRuns.jobName} ilike ${pattern}`,
+      sql`${jobRuns.jobId} ilike ${pattern}`,
+      sql`${jobRuns.error} ilike ${pattern}`,
+    ));
+  }
+
+  const where = filters.length === 0 ? undefined : filters.length === 1 ? filters[0] : and(...filters);
+  const offset = page ? (Math.max(page, 1) - 1) * limit : 0;
+  const list = dbRead.select().from(jobRuns);
+  const items = where
+    ? await list.where(where).orderBy(desc(jobRuns.createdAt)).limit(limit).offset(offset)
+    : await list.orderBy(desc(jobRuns.createdAt)).limit(limit).offset(offset);
+  if (!page) return items;
+  const countQuery = dbRead.select({ value: sql<number>`count(*)` }).from(jobRuns);
+  const [totalRow] = where ? await countQuery.where(where) : await countQuery;
+  const total = Number(totalRow?.value ?? 0);
+  return {
+    items,
+    meta: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit) || 1) },
+  };
+}

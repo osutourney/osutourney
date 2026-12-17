@@ -1,0 +1,71 @@
+.table-wrap {
+  width: 100%;
+  overflow: auto;
+  border: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+  border-radius: var(--radius-lg);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  caption-side: bottom;
+  font-size: var(--text-sm);
+}
+
+.table th,
+.table td {
+  padding: 0.625rem 0.875rem;
+  text-align: start;
+  vertical-align: middle;
+}
+
+.table thead th {
+  color: var(--muted-foreground);
+  font-weight: 500;
+  font-size: var(--text-xs);
+  border-bottom: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+
+.table tbody tr {
+  border-bottom: 1px solid color-mix(in oklch, var(--foreground) 6%, transparent);
+}
+
+.table tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.table tbody tr:hover {
+  background: color-mix(in oklch, var(--muted) 55%, transparent);
+}
+
+.table__caption {
+  margin-top: var(--space-4);
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.table__head-cell,
+.table__cell--nowrap {
+  white-space: nowrap;
+}
+
+.table__cell--actions {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.table__cell--actions > .kit-stack,
+.table__cell--actions > .toolbar,
+.table__cell--actions > .dash-page__toolbar {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  flex-wrap: wrap;
+  gap: var(--space-2, 0.5rem);
+}
+
+.table__footer {
+  border-top: 1px solid var(--border);
+  background: color-mix(in oklch, var(--muted) 50%, transparent);
+  font-weight: 500;
+}

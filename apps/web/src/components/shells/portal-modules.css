@@ -1,0 +1,218 @@
+/* Public edition portal modules — glass-aligned, theme tokens only */
+
+.portal-modules__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+  margin-bottom: var(--space-4);
+}
+
+.portal-modules__search {
+  max-width: 20rem;
+}
+
+.portal-modules__grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.portal-modules__mappools {
+  --flow-gap: var(--space-3);
+}
+
+@media (min-width: 40rem) {
+  .portal-modules__grid--cards {
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  }
+}
+
+/* Edition overview strip (public portal home) */
+.edition-overview__kpis {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.edition-overview__kpis > * {
+  padding: var(--space-4);
+  border: 1px solid var(--card-border-color, var(--border));
+  border-radius: var(--radius-xl, var(--radius-lg));
+  background: var(--card-surface, var(--card));
+}
+
+.edition-overview__grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+}
+
+.edition-overview__modules {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  flex: 1 1 100%;
+}
+
+.edition-overview__module {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--card-border-color, var(--border));
+  border-radius: var(--radius-xl, var(--radius-lg));
+  background: var(--card-surface, var(--card));
+  color: inherit;
+  text-decoration: none;
+}
+
+.edition-overview__module:hover {
+  border-color: color-mix(in oklch, var(--primary) 45%, var(--border));
+}
+
+.edition-overview__module-title {
+  font-weight: 700;
+}
+
+@media (max-width: 40rem) {
+  .edition-overview__kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+.edition-overview__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* MVP strip */
+.mvp-strip__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.mvp-strip__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mvp-strip__item {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md, 0.5rem);
+  border: 1px solid var(--surface-glass-border, transparent);
+  background: var(--surface-glass, transparent);
+}
+
+.mvp-strip__item--top {
+  background: color-mix(in oklab, var(--primary) 14%, var(--surface-glass, transparent));
+  font-weight: 600;
+}
+
+.mvp-strip__rank {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.mvp-strip__who {
+  display: grid;
+  min-width: 0;
+}
+
+.mvp-strip__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mvp-strip__team,
+.mvp-strip__acc {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+.mvp-strip__score {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rounds page */
+.portal-rounds__grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 48rem) {
+  .portal-rounds__grid {
+    grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+  }
+}
+
+.portal-rounds__meta {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.portal-rounds__slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* Registration page */
+.edition-register__grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 48rem) {
+  .edition-register__grid {
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  }
+}
+
+/* Stats */
+.site-stats-kv {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+}
+
+.site-stats-table {
+  border: 1px solid var(--surface-glass-border, var(--border));
+  border-radius: var(--radius-xl, var(--radius-lg));
+  background: var(--surface-glass, var(--card));
+  overflow: auto;
+}
+
+.site-stats-round-chip {
+  margin-inline-start: var(--space-2);
+}
+
+/* Match detail layout */
+.portal-match-detail__grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 56rem) {
+  .portal-match-detail__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    align-items: start;
+  }
+}
+
+.portal-match-detail__panel--wide {
+  min-width: 0;
+}

@@ -1,0 +1,302 @@
+import { randomUUID } from 'node:crypto';
+import type { AuditRecorder } from '@osutourney/audit';
+import {
+  QUEUE_NAMES,
+  type CreateBeatmapDto,
+  type CreateMappoolDto,
+  type MappoolPackJob,
+  type UpdateBeatmapDto,
+  type UpdateMappoolDto,
+} from '@osutourney/contracts';
+import { beatmaps, jobRuns, mappools, staffMembers, users, type DbPair } from '@osutourney/database';
+import { createQueue } from '@osutourney/queue';
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import {
+  modAcronymsFromUnknown,
+  type OsuBeatmapClient,
+  type OsuBeatmapLookup,
+} from './osu-beatmap-fetcher.js';
+import {
+  InvalidPoolerError,
+  attachPooler,
+  distinctPoolers,
+  isActivePooler,
+  type PoolerView,
+} from './poolers.js';
+
+export class MappoolService {
+  private readonly queue;
+
+  constructor(
+    private readonly db: DbPair,
+    redisUrl: string,
+    private readonly audit: AuditRecorder,
+    private readonly osuBeatmaps?: OsuBeatmapClient,
+  ) {
+    this.queue = createQueue(QUEUE_NAMES.mappoolGeneratePack, redisUrl);
+  }
+
+  /**
+   * `publishedOnly` serves the public site; each pool carries its distinct `poolers`.
+   * Pass `includeBeatmaps` to embed beatmap rows (view REST / portal-bundle) and avoid
+   * client N+1 against `GET /site/mappools/:id/beatmaps`.
+   */
+  async list(
+    edition_id: number,
+    options: { publishedOnly?: boolean; includeBeatmaps?: boolean } = {},
+  ) {
+    const pools = await this.db.dbRead.select().from(mappools)
+      .where(options.publishedOnly
+        ? and(eq(mappools.edition_id, edition_id), eq(mappools.published, true))
+        : eq(mappools.edition_id, edition_id))
+      .orderBy(asc(mappools.createdAt));
+    if (!pools.length) return [];
+    const maps = await this.db.dbRead.select().from(beatmaps)
+      .where(inArray(beatmaps.mappool_id, pools.map((pool) => pool.id)))
+      .orderBy(asc(beatmaps.index));
+    const poolersById = await this.loadPoolers(maps);
+    const byPool = new Map<number, typeof maps>();
+    for (const map of maps) {
+      const list = byPool.get(map.mappool_id) ?? [];
+      list.push(map);
+      byPool.set(map.mappool_id, list);
+    }
+    return pools.map((pool) => {
+      const poolMaps = byPool.get(pool.id) ?? [];
+      const coverUrl = readStoredCover(pool) ?? coverFromBeatmaps(poolMaps);
+      return {
+        ...pool,
+        coverUrl,
+        beatmapCount: poolMaps.length,
+        slotTallies: slotTalliesFromBeatmaps(poolMaps),
+        poolers: distinctPoolers(poolMaps, poolersById),
+        ...(options.includeBeatmaps
+          ? { beatmaps: poolMaps.map((map) => attachPooler(map, poolersById)) }
+          : {}),
+      };
+    });
+  }
+
+  async get(id: number) {
+    const [mappool] = await this.db.dbRead.select().from(mappools).where(eq(mappools.id, id)).limit(1);
+    if (!mappool) throw new Error('Mappool not found');
+    const maps = await this.listBeatmaps(id);
+    const coverUrl = readStoredCover(mappool) ?? coverFromBeatmaps(maps.beatmaps);
+    return { ...mappool, coverUrl, beatmaps: maps.beatmaps, poolers: maps.poolers };
+  }
+
+  /** Beatmaps in pool order, each with its `pooler`, plus the pool's distinct pooler list. */
+  async listBeatmaps(mappool_id: number) {
+    const maps = await this.db.dbRead.select().from(beatmaps)
+      .where(eq(beatmaps.mappool_id, mappool_id)).orderBy(asc(beatmaps.index));
+    const poolersById = await this.loadPoolers(maps);
+    return {
+      beatmaps: maps.map((map) => attachPooler(map, poolersById)),
+      poolers: distinctPoolers(maps, poolersById),
+    };
+  }
+
+  private async loadPoolers(maps: ReadonlyArray<{ pooler_id: number | null }>): Promise<Map<number, PoolerView>> {
+    const ids = [...new Set(maps.flatMap((map) => (map.pooler_id == null ? [] : [map.pooler_id])))];
+    if (!ids.length) return new Map();
+    const rows = await this.db.dbRead.select({
+      id: users.id,
+      name: users.username,
+      avatarUrl: users.avatarUrl,
+      countryCode: users.countryCode,
+    }).from(users).where(inArray(users.id, ids));
+    return new Map(rows.map((row) => [row.id, row]));
+  }
+
+  /** The credited pooler must be an active mappooler of the pool's edition. */
+  private async assertPooler(mappool_id: number, pooler_id: number | null | undefined) {
+    if (pooler_id == null) return;
+    const [staff] = await this.db.dbRead.select({ active: staffMembers.active, roles: staffMembers.roles })
+      .from(staffMembers)
+      .innerJoin(mappools, eq(mappools.edition_id, staffMembers.edition_id))
+      .where(and(eq(mappools.id, mappool_id), eq(staffMembers.user_id, pooler_id)))
+      .limit(1);
+    if (!isActivePooler(staff)) throw new InvalidPoolerError();
+  }
+
+  async create(input: CreateMappoolDto) {
+    const [created] = await this.db.dbWrite.insert(mappools).values(input).returning();
+    if (!created) throw new Error('Mappool could not be created');
+    await this.audit({ action: 'mappool.create', entityType: 'mappool', entityId: String(created.id), after: created });
+    return created;
+  }
+
+  async update(id: number, input: UpdateMappoolDto) {
+    const [before] = await this.db.dbRead.select().from(mappools).where(eq(mappools.id, id)).limit(1);
+    if (!before) throw new Error('Mappool not found');
+    const [updated] = await this.db.dbWrite.update(mappools)
+      .set({ ...input, updatedAt: new Date() }).where(eq(mappools.id, id)).returning();
+    await this.audit({ action: 'mappool.update', entityType: 'mappool', entityId: String(id), before, after: updated });
+    return updated;
+  }
+
+  async remove(id: number) {
+    const [deleted] = await this.db.dbWrite.delete(mappools).where(eq(mappools.id, id)).returning();
+    if (!deleted) throw new Error('Mappool not found');
+    await this.audit({ action: 'mappool.delete', entityType: 'mappool', entityId: String(id), before: deleted });
+    return deleted;
+  }
+
+  async setVisibility(id: number, published: boolean) {
+    const [before] = await this.db.dbRead.select().from(mappools).where(eq(mappools.id, id)).limit(1);
+    if (!before) throw new Error('Mappool not found');
+    const [updated] = await this.db.dbWrite.update(mappools)
+      .set({ published, updatedAt: new Date() }).where(eq(mappools.id, id)).returning();
+    await this.audit({ action: 'mappool.set_visibility', entityType: 'mappool', entityId: String(id), before, after: updated });
+    return updated;
+  }
+
+  async lookupOsuBeatmap(osuBeatmapId: number): Promise<OsuBeatmapLookup> {
+    if (!this.osuBeatmaps) throw new Error('osu! lookup is not configured');
+    return this.osuBeatmaps.lookupBeatmap(osuBeatmapId);
+  }
+
+  private async enrichFromOsu(input: {
+    osuBeatmapId: number;
+    title?: string | null;
+    artist?: string | null;
+    difficulty?: string | null;
+    mapper?: string | null;
+    mods?: unknown[];
+  }) {
+    if (!this.osuBeatmaps) return {};
+    try {
+      const snap = await this.osuBeatmaps.resolveBeatmap(
+        input.osuBeatmapId,
+        modAcronymsFromUnknown(input.mods),
+      );
+      return {
+        title: input.title ?? snap.title ?? null,
+        artist: input.artist ?? snap.artist ?? null,
+        difficulty: input.difficulty ?? snap.difficulty ?? null,
+        mapper: input.mapper ?? snap.mapper ?? null,
+        starRating: snap.starRating ?? null,
+        starRatingMods: snap.starRatingMods ?? snap.starRating ?? null,
+      };
+    } catch (error) {
+      console.warn(JSON.stringify({
+        service: 'mappool',
+        level: 'warn',
+        message: 'osu beatmap enrich failed',
+        beatmapId: input.osuBeatmapId,
+        error: error instanceof Error ? error.message : String(error),
+      }));
+      return {};
+    }
+  }
+
+  async addBeatmap(input: CreateBeatmapDto) {
+    // Credit the actor when they are an active mappooler; otherwise leave uncredited.
+    let pooler_id = input.pooler_id ?? null;
+    try {
+      await this.assertPooler(input.mappool_id, pooler_id);
+    } catch (error) {
+      if (!(error instanceof InvalidPoolerError)) throw error;
+      pooler_id = null;
+    }
+    const osuFields = await this.enrichFromOsu(input);
+    const [created] = await this.db.dbWrite.insert(beatmaps).values({
+      ...input,
+      ...osuFields,
+      pooler_id,
+    }).returning();
+    if (!created) throw new Error('Beatmap could not be created');
+    await this.audit({ action: 'beatmap.create', entityType: 'beatmap', entityId: String(created.id), after: created });
+    return created;
+  }
+
+  async getBeatmap(id: number) {
+    const [row] = await this.db.dbRead.select().from(beatmaps).where(eq(beatmaps.id, id)).limit(1);
+    if (!row) throw new Error('Beatmap not found');
+    return row;
+  }
+
+  async updateBeatmap(id: number, input: UpdateBeatmapDto) {
+    const [before] = await this.db.dbRead.select().from(beatmaps).where(eq(beatmaps.id, id)).limit(1);
+    if (!before) throw new Error('Beatmap not found');
+    if (input.pooler_id != null && input.pooler_id !== before.pooler_id) {
+      await this.assertPooler(before.mappool_id, input.pooler_id);
+    }
+    const osuBeatmapId = input.osuBeatmapId ?? before.osuBeatmapId;
+    const mods = input.mods ?? (Array.isArray(before.mods) ? before.mods : []);
+    const osuFields = input.osuBeatmapId != null || input.mods != null
+      ? await this.enrichFromOsu({ ...before, osuBeatmapId, mods })
+      : {};
+    const [updated] = await this.db.dbWrite.update(beatmaps)
+      .set({ ...input, ...osuFields, updatedAt: new Date() }).where(eq(beatmaps.id, id)).returning();
+    await this.audit({ action: 'beatmap.update', entityType: 'beatmap', entityId: String(id), before, after: updated });
+    return updated;
+  }
+
+  async removeBeatmap(id: number) {
+    const [deleted] = await this.db.dbWrite.delete(beatmaps).where(eq(beatmaps.id, id)).returning();
+    if (!deleted) throw new Error('Beatmap not found');
+    await this.audit({ action: 'beatmap.delete', entityType: 'beatmap', entityId: String(id), before: deleted });
+    return deleted;
+  }
+
+  async enqueueGeneratePack(mappool_id: number) {
+    await this.get(mappool_id);
+    const event_id = randomUUID();
+    const [run] = await this.db.dbWrite.insert(jobRuns).values({
+      jobName: QUEUE_NAMES.mappoolGeneratePack,
+      status: 'queued',
+      input: { mappool_id, event_id },
+    }).returning();
+    if (!run) throw new Error('Job run could not be created');
+    const payload: MappoolPackJob = { event_id, mappool_id, job_run_id: run.id };
+    const job = await this.queue.add(QUEUE_NAMES.mappoolGeneratePack, payload, { jobId: event_id });
+    await this.db.dbWrite.update(jobRuns).set({ jobId: String(job.id) }).where(eq(jobRuns.id, run.id));
+    await this.audit({ action: 'mappool.generate_pack.enqueue', entityType: 'mappool', entityId: String(mappool_id), after: payload });
+    return { ...run, jobId: String(job.id) };
+  }
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+/** Compact slot prefix tallies for mappool list cards (NM:3, HD:2…). */
+function slotTalliesFromBeatmaps(maps: Array<{ slot?: string | null }>): Array<{ prefix: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const map of maps) {
+    const slot = String(map.slot ?? '').trim().toUpperCase();
+    if (!slot) continue;
+    const prefix = slot.replace(/\d+$/, '') || slot;
+    counts.set(prefix, (counts.get(prefix) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([prefix, count]) => ({ prefix, count }));
+}
+
+function beatmapCoverUrl(map: { metadata?: unknown; slot?: string | null }): string | null {
+  const meta = asRecord(map.metadata);
+  const cover = meta.coverUrl ?? meta.cover_url;
+  return typeof cover === 'string' && cover.trim() ? cover.trim() : null;
+}
+
+/** Prefer TB cover, else first map by index/slot order. */
+function coverFromBeatmaps(maps: Array<{ metadata?: unknown; slot?: string | null }>): string | null {
+  if (!maps.length) return null;
+  const tb = maps.find((map) => String(map.slot ?? '').toUpperCase().startsWith('TB'));
+  return beatmapCoverUrl(tb ?? maps[0]!) ?? null;
+}
+
+function readStoredCover(pool: { rules?: unknown }): string | null {
+  const rules = asRecord(pool.rules);
+  const cover = rules.coverUrl ?? rules.cover_url;
+  return typeof cover === 'string' && cover.trim() ? cover.trim() : null;
+}
+
+export { InvalidPoolerError, POOLER_ROLE } from './poolers.js';
+export type { PoolerView } from './poolers.js';
+export { createOsuBeatmapFetcher, modAcronymsFromUnknown } from './osu-beatmap-fetcher.js';
+export type { OsuBeatmapClient, OsuBeatmapLookup, OsuBeatmapSnapshot } from './osu-beatmap-fetcher.js';

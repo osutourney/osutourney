@@ -1,0 +1,49 @@
+{
+  "name": "osutourney",
+  "license": "LicenseRef-Osutourney-Community-1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "db:generate": "pnpm --filter @osutourney/database generate",
+    "db:migrate": "pnpm --filter @osutourney/database migrate",
+    "db:studio": "pnpm --filter @osutourney/database studio",
+    "bancho:smoke": "bun scripts/bancho-smoke.ts",
+    "portal:reseed-defaults": "bun scripts/reseed-portal-defaults.ts",
+    "autoreferee:codegen-helpers": "bun scripts/codegen-autoreferee-helpers.ts",
+    "autoreferee:check-helpers": "bun scripts/check-autoreferee-helpers.ts",
+    "knip": "knip",
+    "i18n:check": "node scripts/check-i18n-keys.cjs",
+    "i18n:fix": "node scripts/check-i18n-keys.cjs --fix",
+    "i18n:verify": "node packages/i18n/scripts/verify-locales.mjs",
+    "web:dev": "pnpm --filter @osutourney/web dev",
+    "grep:no-tailwind": "node scripts/grep-no-tailwind.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.21",
+    "knip": "^6.45.1",
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  },
+  "pnpm": {
+    "overrides": {
+      "engine.io": ">=6.6.13",
+      "sharp": ">=0.35.5",
+      "ws": ">=8.23.0",
+      "postcss": ">=8.5.18"
+    },
+    "auditConfig": {
+      "ignoreGhsas": [
+        "GHSA-mrhx-c7xc-m3w5"
+      ]
+    }
+  }
+}
+

@@ -1,0 +1,145 @@
+@import "@fontsource-variable/nunito-sans";
+@import "@osutourney/ui/styles.css";
+@import "@osutourney/portal/styles.css";
+@import "../components/shells/shell.css";
+
+/*
+ * Theme scope. A custom theme (tournament -> edition -> division) writes its raw
+ * values (`--primary`, `--card`, `--site-radius`, `--site-scale`, ...) inline on a scope
+ * element: the dashboard / portal shells and the branding preview.
+ *
+ * Tokens declared with `var()` in :root (radius steps, glass surfaces) are
+ * computed once at :root and inherited as plain values, so a descendant that
+ * changes `--card` or `--radius` does not change them. Everything derived is
+ * therefore re-declared here, on the scope element itself, so the whole subtree
+ * follows the theme. Add any new derived token in this block.
+ */
+.dash-shell,
+.theme-scope {
+  font-family: var(--font-body, var(--font-sans));
+  font-weight: var(--font-weight-body, inherit);
+  line-height: var(--line-height-base, inherit);
+  letter-spacing: var(--letter-spacing, normal);
+
+  --radius: var(--site-radius, 1rem);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.35);
+  --radius-2xl: calc(var(--radius) * 1.75);
+
+  --glass-mix: var(--site-glass-mix, 78%);
+  --surface-glass: color-mix(in oklch, var(--card) var(--glass-mix), transparent);
+  --surface-glass-border: color-mix(in oklch, var(--foreground) 10%, transparent);
+  --chip-radius: var(--site-chip-radius, 999px);
+  --chip-surface: color-mix(in oklch, var(--surface-glass) 88%, var(--accent) 12%);
+  --chip-border: color-mix(in oklch, var(--border) 70%, transparent);
+
+  --text-xs: calc(0.75rem * var(--site-scale, 1) * var(--font-scale, 1));
+  --text-sm: calc(0.875rem * var(--site-scale, 1) * var(--font-scale, 1));
+  --text-base: calc(1rem * var(--site-scale, 1) * var(--font-scale, 1));
+  --text-lg: calc(1.125rem * var(--site-scale, 1) * var(--font-scale, 1));
+  --text-xl: calc(1.25rem * var(--site-scale, 1) * var(--font-scale, 1));
+  --text-2xl: calc(1.5rem * var(--site-scale, 1) * var(--font-scale, 1));
+
+  --space-1: calc(0.25rem * var(--site-density-factor, 1));
+  --space-2: calc(0.5rem * var(--site-density-factor, 1));
+  --space-3: calc(0.75rem * var(--site-density-factor, 1));
+  --space-4: calc(1rem * var(--site-density-factor, 1));
+  --space-5: calc(1.25rem * var(--site-density-factor, 1));
+  --space-6: calc(1.5rem * var(--site-density-factor, 1));
+  --space-8: calc(2rem * var(--site-density-factor, 1));
+  --space-10: calc(2.5rem * var(--site-density-factor, 1));
+  --space-12: calc(3rem * var(--site-density-factor, 1));
+
+  /* Recompute against scoped --primary / --muted (inherited :root values stay platform blue). */
+  --scrollbar-track: color-mix(in oklch, var(--muted) 40%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--primary) 55%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--primary) 72%, transparent);
+  --scrollbar-thumb-active: color-mix(in oklch, var(--primary) 88%, var(--foreground) 6%);
+  accent-color: var(--primary);
+}
+
+.dark .dash-shell,
+.dark .theme-scope {
+  --glass-mix: var(--site-glass-mix, 66%);
+  --surface-glass: color-mix(in oklch, var(--card) var(--glass-mix), transparent);
+  --surface-glass-border: color-mix(in oklch, white 12%, transparent);
+  --chip-surface: color-mix(in oklch, var(--surface-glass) 75%, var(--accent) 25%);
+  --chip-border: color-mix(in oklch, white 14%, transparent);
+}
+
+.dash-shell :is(h1, h2, h3, h4, h5, h6),
+.theme-scope :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-heading, var(--font-sans));
+}
+
+/* Heading weight, only when the theme sets one (otherwise headings keep their own weight). */
+.dash-shell[style*="--font-weight-heading"] :is(h1, h2, h3, h4, h5, h6),
+.theme-scope[style*="--font-weight-heading"] :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: var(--font-weight-heading);
+}
+
+/* Heading size multiplier, only when the theme sets one. */
+.dash-shell[style*="--heading-scale"] :is(h1, h2, h3, h4, h5, h6),
+.theme-scope[style*="--heading-scale"] :is(h1, h2, h3, h4, h5, h6) {
+  font-size: calc(var(--text-base) * var(--heading-scale));
+}
+.dash-shell[style*="--heading-scale"] :is(h1),
+.theme-scope[style*="--heading-scale"] :is(h1) {
+  font-size: calc(var(--text-2xl) * var(--heading-scale));
+}
+.dash-shell[style*="--heading-scale"] :is(h2),
+.theme-scope[style*="--heading-scale"] :is(h2) {
+  font-size: calc(var(--text-xl) * var(--heading-scale));
+}
+.dash-shell[style*="--heading-scale"] :is(h3),
+.theme-scope[style*="--heading-scale"] :is(h3) {
+  font-size: calc(var(--text-lg) * var(--heading-scale));
+}
+
+/* Content width, only when the theme sets one. */
+.dash-shell[style*="--content-max"] .dash-shell__content > * {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+}
+
+/* Optional brand heading color (`colors.heading`); inherits when the theme sets none. */
+:is(h1, h2, h3, h4, h5, h6) {
+  color: var(--heading-color, inherit);
+}
+
+.dash-shell__inset {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Background image lives on a dedicated layer so blur/brightness do not soften UI chrome. */
+.dash-shell__inset::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--site-background-image, none);
+  background-size: cover;
+  background-position: center;
+  opacity: var(--site-background-opacity, 1);
+  transform: scale(var(--site-background-scale, 1));
+  filter:
+    blur(var(--site-background-blur, 0px))
+    brightness(var(--site-background-brightness, 1))
+    contrast(var(--site-background-contrast, 1))
+    saturate(var(--site-background-saturate, 1));
+}
+
+.dash-shell__inset::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--site-background-overlay, transparent);
+  opacity: var(--site-background-overlay-opacity, 0);
+}

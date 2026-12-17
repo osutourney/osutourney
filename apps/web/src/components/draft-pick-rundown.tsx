@@ -1,0 +1,91 @@
+"use client"
+
+import { Badge, Button, Stack, Text, Toolbar } from "@osutourney/ui"
+import type { DraftEntry, DraftSide, NodeDraft } from "@/features/competition/node-utils"
+import { activePlayPhase } from "@/features/competition/draft-ui-helpers"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+
+function playPhasesForPicks(draft: NodeDraft) {
+  return draft.phases.filter((p) => p.type === "play" || p.type === "tiebreaker")
+}
+
+export function DraftPickRundown({
+  draft,
+  redLabel,
+  blueLabel,
+  busy,
+  locked,
+  mapWinners,
+  onPlayWinner,
+}: {
+  draft: NodeDraft
+  redLabel: string
+  blueLabel: string
+  busy: boolean
+  locked?: boolean
+  /** beatmap_id → winning draft side (from scores or replay). */
+  mapWinners?: Map<number, DraftSide>
+  onPlayWinner: (winner: DraftSide) => void
+}) {
+  const { t } = useSiteI18n()
+  const plays = playPhasesForPicks(draft)
+  const activePlay = activePlayPhase(draft)
+  const sideName = (side: DraftSide) => (side === "red" ? redLabel : blueLabel)
+
+  if (draft.picks.length === 0) {
+    return null
+  }
+
+  return (
+    <Stack spacing="tight" className="draft-pick-rundown">
+      <Text style={{ fontWeight: 600 }}>{t("dashboard:referee.results.rundown")}</Text>
+      {draft.picks.map((pick: DraftEntry, index) => {
+        const slot = pick.slot ?? String(pick.beatmap_id ?? "?")
+        const play = plays[index]
+        const bmId = pick.beatmap_id
+        const isActive =
+          play &&
+          play.status === "active" &&
+          activePlay?.index === play.index &&
+          !locked
+        const winner =
+          bmId != null && mapWinners?.get(bmId)
+            ? mapWinners.get(bmId)
+            : play?.status === "done" && play.side
+              ? play.side
+              : undefined
+
+        return (
+          <div key={`${slot}-${index}`} className="draft-pick-rundown__row">
+            <Text>
+              <span className="draft-pick-rundown__slot">{slot}</span>
+              <Text muted> · {sideName(pick.side)}</Text>
+            </Text>
+            {isActive ? (
+              <Toolbar>
+                {(["red", "blue"] as const).map((side) => (
+                  <Button
+                    key={side}
+                    size="sm"
+                    loading={busy}
+                    onClick={() => onPlayWinner(side)}
+                  >
+                    {t("dashboard:competitionFlow.rundown.wins", {
+                      team: sideName(side),
+                    })}
+                  </Button>
+                ))}
+              </Toolbar>
+            ) : winner ? (
+              <Badge variant="outline">{sideName(winner)}</Badge>
+            ) : play?.status === "done" ? (
+              <Text muted>—</Text>
+            ) : (
+              <Text muted>{t("dashboard:referee.pickPending")}</Text>
+            )}
+          </div>
+        )
+      })}
+    </Stack>
+  )
+}

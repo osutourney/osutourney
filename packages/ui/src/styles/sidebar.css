@@ -1,0 +1,124 @@
+.sidebar {
+  --sidebar-width: 16rem;
+  --sidebar-width-icon: 3rem;
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-width);
+  height: 100dvh;
+  background: var(--sidebar);
+  color: var(--sidebar-foreground);
+  border-inline-end: 1px solid var(--sidebar-border);
+  transition: width var(--duration);
+}
+
+.sidebar--collapsed {
+  width: var(--sidebar-width-icon);
+}
+
+.sidebar--floating {
+  margin: var(--space-2);
+  height: calc(100dvh - var(--space-4));
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--sidebar-border);
+}
+
+.sidebar__header,
+.sidebar__footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+
+.sidebar__content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-2);
+}
+
+.sidebar__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.sidebar__group-label {
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  padding-inline: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.sidebar__menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sidebar__menu-item {
+  position: relative;
+}
+
+.sidebar__menu-button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  height: 2rem;
+  padding-inline: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--sidebar-foreground);
+  font-size: var(--text-sm);
+  text-align: start;
+  transition: background var(--duration-fast);
+}
+
+.sidebar__menu-button:hover {
+  background: color-mix(in oklch, var(--primary) 14%, transparent);
+  color: var(--primary);
+}
+
+.sidebar__menu-button.is-active,
+.sidebar__menu-button[data-active] {
+  background: color-mix(in oklch, var(--primary) 20%, transparent);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.sidebar__menu-button--sm {
+  height: 1.75rem;
+  font-size: var(--text-xs);
+}
+
+.sidebar__menu-button--lg {
+  height: 2.5rem;
+}
+
+.sidebar__rail {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -0.25rem;
+  width: 0.5rem;
+  cursor: ew-resize;
+}
+
+.sidebar-inset {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--background);
+}
+
+.sidebar-trigger {
+  display: inline-flex;
+}

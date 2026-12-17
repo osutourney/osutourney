@@ -1,0 +1,23 @@
+node_modules
+dist
+.turbo
+.env
+*.env.local
+deploy/env/*.env
+!deploy/env/*.env.example
+deploy/releases/*.current
+deploy/releases/*.prev
+coverage
+*.log
+.DS_Store
+.next
+apps/web/.next/
+
+# Tauri / Rust build artifacts
+**/src-tauri/target/
+**/src-tauri/gen/schemas/
+**/src-tauri/WixTools/
+**/src-tauri/.updater-key.priv
+**/src-tauri/*.priv
+
+

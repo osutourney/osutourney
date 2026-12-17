@@ -1,0 +1,114 @@
+/* Beatmap add/edit dialog (aside preview + tabbed form). */
+
+.beatmap-form {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.beatmap-form__grid {
+  display: grid;
+  grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.beatmap-form__aside {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.beatmap-form__preview {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-glass);
+}
+
+.beatmap-form__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+  object-fit: cover;
+  background: color-mix(in oklab, var(--muted) 55%, transparent);
+}
+
+.beatmap-form__cover--empty {
+  display: grid;
+  place-items: center;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.beatmap-form__lookup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.beatmap-form__preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.beatmap-form__preview-meta {
+  display: grid;
+  min-width: 0;
+}
+
+.beatmap-form__preview-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.beatmap-form__preview-sub {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.beatmap-form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.beatmap-form__row--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.beatmap-form__mods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.beatmap-form__actions,
+.mappool-form__actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.mappool-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (max-width: 48rem) {
+  .beatmap-form__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .beatmap-form__row,
+  .beatmap-form__row--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .beatmap-form__lookup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

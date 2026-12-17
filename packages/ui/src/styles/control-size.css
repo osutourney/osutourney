@@ -1,0 +1,16 @@
+/*
+ * Rows of controls share one height. When a toolbar-like row mixes default and
+ * small controls (a `size="sm"` select next to a default button), the small ones
+ * are raised to the default height by remapping the `sm` step of the scale for
+ * that row. Rows made only of small controls (table row actions, dense panels)
+ * stay compact.
+ */
+:is(.toolbar, .dash-page__toolbar, .list-filters__top, .list-filters__row, .filter-bar):has(
+    :is(
+      .btn:not(.btn--xs, .btn--sm, .btn--lg, .btn--link, .btn--icon-xs, .btn--icon-sm, .btn--icon-lg),
+      .select-trigger:not(.select-trigger--sm),
+      .input:not(.input--sm, .input--lg)
+    )
+  ) {
+  --control-h-sm: var(--control-h-md);
+}

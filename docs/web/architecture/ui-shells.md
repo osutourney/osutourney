@@ -1,0 +1,103 @@
+# Web UI shells & design system
+
+OsuTourney web UI: BEM + `@base-ui/react` + Tabler icons. Shared look lives in packages; app shells and domain widgets live in `apps/web`. Portal personalization uses **typed blocks** (not TipTap / free HTML CMS).
+
+**Chrome is ported from osutourney-manager** — same sidebar patterns (`AppSidebar` / `GuildSwitcher` / `NavUser`), marketing `SitePageShell`, and product shells for sheets and workspaces. Do not reinvent layout chrome; extend the shells under `apps/web/src/components/shells/`.
+
+## Packages
+
+| Package | Role |
+|---------|------|
+| `@osutourney/tokens` | CSS variables (`--sidebar-*`, z-index, color) |
+| `@osutourney/ui` | Primitives: Button, Select, Slider, Sidebar*, Sheet, DropdownMenu, Card, Avatar, … + kit |
+| `@osutourney/portal` | Typed portal block render only |
+| `apps/web` | Next App Router, shells, domain cards (`TournamentSummaryCard`, `EntitySelect`) |
+
+## Shells (`apps/web/src/components/shells/`)
+
+| Shell | File | Where | Behavior |
+|-------|------|--------|----------|
+| `SiteShell` | `site-shell.tsx` | `[lng]/layout` | Public navbar/footer (marketing **SitePageShell**). Brand mark is `/brand/logo-mark.svg` plus the OsuTourney wordmark. **Hidden** on `/dashboard/[guild_id]…`, `/ops`, `/sheets`, and `/tournaments/[id]…` — **not** on `/dashboard` index (guild picker keeps site chrome) |
+| `DashboardShell` | `dashboard-shell.tsx` | `dashboard/layout` when `guild_id` present | `SidebarProvider` + collapsible `Sidebar` + inset. **Three contexts**, each with its own nav built in `dashboard-nav.ts`: **community** (`GuildSwitcher`; Tournaments / Donations / Tickets), **tournament** (entity header; Branding / Editions), **edition** (entity header with tournament + edition; surfaces filtered by `visibleEditionSurfaces(access, modules)`). Topbar = global breadcrumb (Tournaments › Tournament › Edition) + `EditionStatusSelect` (edition context) + tutorial. **`NavUser`** in footer. On `/portal/editor` routes it renders chrome-less (`dash-shell--portal-editor`) so the block editor owns the viewport |
+| `TournamentHubShell` | `tournament-hub-shell.tsx` | public `tournaments/[tournament_id]/layout` | Manager tournament portal: **brand** → tournament context → editions nav; footer **Powered by** + session (`ShellSidebarAccount` / `NavUser` or Discord login). Solid canvas by default (no arena glass inset). On `/editions/…` routes it stays mounted as a chrome-less wrapper (`tournament-hub--embedded`, `display: contents`) so the portal's sidebar is the only one |
+| `PortalShell` | `portal-shell.tsx` | public `tournaments/.../editions/[edition_id]/layout` | Manager edition portal: **brand** → edition context → **one unified sidebar**: an **Editions** group (siblings of the tournament, fed by the layout's `GET /site/editions?tournamentId=` query via the `editions` prop) above the **This edition** modules (Overview, Schedule, Rounds, Standings, Brackets, Groups, Teams, Players, Staff, Mappools, Stats, Free agents, Lobbies, Matches, My team/screening); footer **Powered by** + session (same as hub). Solid canvas by default (no arena glass inset); branding can opt into glass. Rounds and Standings are always enabled (no module flag) |
+| `OpsShell` | `ops-shell.tsx` | `ops/layout` | Platform ops sidebar (`NavUser`, ops routes) |
+| `SectionShell` | `section-shell.tsx` | `sheets/*` | Lightweight bar for the team workspace views (the list lives in My teams) |
+| `WorkspaceAppShell` | `workspace-app-shell.tsx` | `sheets/[sheet_id]` | Sidebar for a team workspace: scores / availability / settings |
+| Shared chrome | `guild-switcher.tsx`, `nav-user.tsx`, `shell-powered-by.tsx`, `shell-sidebar-account.tsx` | dashboard / ops / workspace / hub / portal | Guild context, account menu, Powered-by line (manager port) |
+| Styles | `shell.css`, `site-marketing-landing.css` | shells + landing | BEM layout rules for shell chrome and full-bleed landing |
+
+## Public edition home
+
+Page navigation lives only in `PortalShell`'s sidebar (no duplicate pill toolbar / page
+header chrome on the home page). The seeded portal home is a fully editable block tree
+(banner hero, quick links, overview / live / MVP modules, schedule + lobby collections,
+standings/mappool embeds). Overview / live / MVP islands still use
+`EditionOverviewModule`, `LiveScoreStrip`, and `EditionMvpModule` when those blocks are
+present on the page.
+
+Stats visibility: rounds are `private` (default) or `public`
+(`settings.statsVisibility`; legacy `hidden` / `staff` normalize to `private`). The public
+stats page lists only rounds the API marks `visible`; hosts/co-hosts also see private
+rounds with a **Private** chip, and a private round selected without access answers 404
+(the page shows an "unavailable" empty state). MVP ranking per round: average score, then
+accuracy, then maps played, then player id.
+
+Registration (`…/editions/:edition_id/register`): Register as player, Create team
+(only when `teamFormationMode = players`), Join as free agent (same endpoint as the
+player, no team) and Apply as staff (multi-role). Calls `POST /user/editions/:id/register`,
+`POST /user/editions/:id/teams` and `POST /user/editions/:id/staff/apply`; needs a
+signed-in user.
+
+## Page chrome (outside `shells/`)
+
+| Component | File | Where |
+|-----------|------|--------|
+| `EditionPageChrome` | `components/edition-page-chrome.tsx` | dashboard edition feature pages (+ lobby detail; portal editor uses its own fullscreen chrome) |
+| `OpsPageChrome` | `components/ops-page-chrome.tsx` | `/ops/*` entity pages |
+
+Both use breadcrumb + `PageHeader` from `@osutourney/ui`. In the dashboard the **topbar breadcrumb is the global context**; `EditionPageChrome` only adds an **in-section** crumb (`Section › Detail`) on detail pages.
+
+## Dashboard access model (staff roles)
+
+- `GET /user/editions/:id/capabilities` returns the caller's `StaffAccess` (`@osutourney/contracts`); guild admins of the host guild get full host access.
+- `lib/edition-surfaces.ts` is the single table of edition surfaces (segment, capabilities that unlock it, optional edition module). The sidebar, the route gate and the tests all read it.
+- `dashboard/.../editions/[edition_id]/layout.tsx` is the gate: loading, "not staff" (403), retry, "no permission" for a surface the role does not use, and landing redirect to the first allowed surface (a role with none sees a welcome screen). The API guards stay the authority.
+- Views not in the table (legacy or secondary) are host-only until replaced.
+- Reveals and the portal block editor are hidden through `lib/hidden-surfaces.ts` (routes `notFound()`), not deleted.
+- Lists keep filters in the URL (`useUrlFilters`) and render them with `ListFilters` / `FilterSelect` / `ListCount`.
+- Long lists request a server page and render `ListPagination` (range, numbered pages, previous/next, go-to-page, page size 10/20/50). Page and page size stay in the query string (`page`, or `wpage` / `tpage` / `epage` / `upage` / `mpage` when a screen has more than one list); a filter change starts again on page 1. Pickers and working sheets can still omit `page` and receive the full array.
+
+## Domain cards
+
+- `TournamentSummaryCard` — public directory, dashboard tournament list, ops tournaments
+- `EditionSummaryCard` — dashboard tournament hub editions tab, public tournament hub, My teams
+
+## Product surfaces (v1)
+
+| Surface | Notes |
+|---------|--------|
+| Shells / cards / page chrome | Dashboard, ops, public site |
+| Dashboard lists | `dashboard-blocks.css` + `EntityThumb` / `OsuUserChip` on roster/mappool/competition tables |
+| Ops lists + filters | Dedicated pages (no generic list stub); denser `ops-page-dense` |
+| Landing / donation info / referee | Landing BEM (`site-marketing-landing`) speaks to organizers, Referees, and players: hero CTAs to create a tournament or open the public tournaments directory, Discord sign-in and osu! account badges, a six-step Edition flow, roles, Portal, match day, Staff, Discord, and Referee. The landing shows the organize and donation prices; unlock details stay on `/pricing`. Marketing frames in `public/marketing/` are illustrated product UI mockups composed for those frames; brand files in `public/brand/` use a ring with a center dot. Donation info and Referee stay on `site-billing-pricing` / `site-marketing-referee`. |
+| Portal modules | Public teams/players/staff/mappools/schedule/groups/my-team + match detail; `portal-modules.css`; site APIs under `/site/editions/:id/*` |
+| Sheets | `WorkspaceAppShell` + `WorkspaceScoresGrid` (comfort/vote/mark) |
+| Portal editor | Theme CSS vars + module-aware nav; `?preview=1` drafts; typed-block editor (pages, media picker, division embeds, Look & nav) |
+| Welcome tutorial | DashboardShell dialog (`osutourney.welcomeTutorial.v2`); `DomainHint` on complex hubs |
+| Site extras | `/my-tourneys`, `/users/:osuId`, `/commands`, `/docs` |
+| Guild home | Redirects to the tournaments list (no overview charts, no guild audit) |
+| Screenings | Sheet inspect + approve/reject/revert |
+| Ops request detail | `GET /ops/requests/:id` |
+
+Use `DomainHint` on edition / competition / guild hubs plus the welcome tutorial (reopen via topbar) for Tournament → Edition → Division → portal / Discord / roster / competition.
+
+## Package boundaries
+
+- Primitives/CSS → `packages/ui` (no `next/link`, no fetch)
+- Nav/API widgets → `apps/web`
+- Domain stays Edition / Division + portal blocks
+
+---
+
+AI conventions: [AGENTS.md](../../../AGENTS.md) · [docs/ai](../../../docs/ai/README.md).

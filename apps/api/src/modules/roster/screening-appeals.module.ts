@@ -1,0 +1,24 @@
+import { Module } from '@nestjs/common';
+import { recordAudit } from '@osutourney/audit';
+import type { Database } from '@osutourney/database';
+import { MediaService } from '@osutourney/media';
+import { ScreeningAppealService } from '@osutourney/roster';
+import { DB_READ, DB_WRITE } from '../data.module.js';
+
+@Module({
+  providers: [{
+    provide: ScreeningAppealService,
+    inject: [DB_READ, DB_WRITE],
+    useFactory: (dbRead: Database, dbWrite: Database) => {
+      const db = { dbRead, dbWrite };
+      const media = new MediaService(db);
+      return new ScreeningAppealService(
+        db,
+        (entry) => recordAudit(dbWrite, entry),
+        { save: (screeningId, file) => media.saveAppealAttachment(screeningId, file) },
+      );
+    },
+  }],
+  exports: [ScreeningAppealService],
+})
+export class ScreeningAppealsModule {}

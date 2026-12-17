@@ -1,0 +1,122 @@
+name: Release
+
+# Push to main → rebuild only apps whose package.json version bumped → GHCR → Swarm.
+# Each bumped app builds via reusable workflow _build-image.yml.
+# Manual: force_all rebuilds every app at its current package.json version.
+# Bootstrap (orphan commit / no parent): versioned-apps.sh forces all apps once.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force_all:
+        description: Rebuild and roll all apps at their current package.json versions
+        required: false
+        default: false
+        type: boolean
+      skip_deploy:
+        description: Build only (no SSH deploy)
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      apps_json: ${{ steps.out.outputs.apps_json }}
+      deploy_args: ${{ steps.out.outputs.deploy_args }}
+      has_apps: ${{ steps.out.outputs.has_apps }}
+      do_deploy: ${{ steps.out.outputs.do_deploy }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: out
+        shell: bash
+        run: |
+          set -euo pipefail
+          FORCE='false'
+          SKIP_DEPLOY='false'
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            FORCE='${{ inputs.force_all }}'
+            SKIP_DEPLOY='${{ inputs.skip_deploy }}'
+          fi
+
+          chmod +x scripts/versioned-apps.sh
+          if [[ "${FORCE}" == "true" ]]; then
+            APPS_JSON="$(MODE=json ./scripts/versioned-apps.sh --force | tr -d '\n')"
+            DEPLOY_ARGS="$(MODE=pairs ./scripts/versioned-apps.sh --force | xargs || true)"
+          else
+            APPS_JSON="$(MODE=json ./scripts/versioned-apps.sh | tr -d '\n')"
+            DEPLOY_ARGS="$(MODE=pairs ./scripts/versioned-apps.sh | xargs || true)"
+          fi
+          if [[ -z "${APPS_JSON}" || "${APPS_JSON}" == "[]" ]]; then
+            APPS_JSON='[]'
+            DEPLOY_ARGS=''
+            HAS_APPS=false
+          else
+            HAS_APPS=true
+          fi
+
+          echo "Apps to release: ${DEPLOY_ARGS:-none}"
+          {
+            echo "apps_json=${APPS_JSON}"
+            echo "deploy_args=${DEPLOY_ARGS}"
+            echo "has_apps=${HAS_APPS}"
+            echo "do_deploy=$([[ "${SKIP_DEPLOY}" == "true" ]] && echo false || echo true)"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: meta
+    if: needs.meta.outputs.has_apps == 'true'
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.meta.outputs.apps_json) }}
+    uses: ./.github/workflows/_build-image.yml
+    with:
+      app: ${{ matrix.app }}
+      version: ${{ matrix.version }}
+    secrets: inherit
+
+  deploy:
+    needs: [meta, build]
+    if: |
+      always() &&
+      needs.meta.result == 'success' &&
+      needs.meta.outputs.do_deploy == 'true' &&
+      (needs.build.result == 'success' || needs.build.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment: usa
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync deploy files
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.HOST }}
+          username: deploy
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "deploy/stack.yml,deploy/traefik-tls.yml,scripts/deploy.sh"
+          target: /opt/osutourney-api
+          overwrite: true
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.HOST }}
+          username: deploy
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          command_timeout: 40m
+          script: |
+            set -euo pipefail
+            cd /opt/osutourney-api
+            chmod +x scripts/deploy.sh
+            ./scripts/deploy.sh ${{ needs.meta.outputs.deploy_args }}

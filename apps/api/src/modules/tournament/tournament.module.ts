@@ -1,0 +1,432 @@
+import {
+  BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Query, Req,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { editions, type Database } from '@osutourney/database';
+import { desc, eq } from 'drizzle-orm';
+import { createAuditWriter } from '@osutourney/audit';
+import { StaffCapability } from '@osutourney/roster';
+import { ensureDivisionRounds, refreshEditionCompetition } from '@osutourney/competition';
+import { loadEnv } from '@osutourney/config';
+import { createLogger } from '@osutourney/observability';
+import {
+  createDivisionSchema, createTournamentSchema, ensureDefaultDivisionSchema, parseEntityId, reorderDivisionsSchema,
+  searchTournamentsBodySchema, tournamentCardsBodySchema, updateDivisionSchema, updateTournamentPortalSchema,
+  updateTournamentSchema,
+} from '@osutourney/contracts';
+import { normalizeTournamentPortal } from '@osutourney/edition';
+import {
+  assertOwnedDivision, buildTournamentCards, createDivision, createTournament, deleteDivision, deleteTournament,
+  DrizzleDivisionRepository, DrizzleTournamentRepository, ensureDefaultDivision, getDivision,
+  getTournament, listDivisions, listFreeAgentsPublic, listMyTeamCards, listMyTournamentCards, listTournamentDivisionsPublic,
+  listTournamentsByGuild, reorderDivisions, resolveEditionId,
+  resolveTournamentId, searchTournamentsPublic, updateDivision, updateTournament,
+} from '@osutourney/tournament';
+import { ZodError, type ZodTypeAny } from 'zod';
+import { DB_READ, DB_WRITE } from '../data.module.js';
+import { RequireStaffCapability } from '../roster/require-staff-capability.decorator.js';
+import { RosterModule } from '../roster/roster.module.js';
+import { requireEntityId } from '../../entity-id.js';
+import { respondList } from '../../list-page.js';
+import { wantsListPage } from '@osutourney/contracts';
+
+function parseBody<T extends ZodTypeAny>(schema: T, body: unknown): ReturnType<T['parse']> {
+  try {
+    return schema.parse(body ?? {});
+  } catch (error) {
+    // Duplicate zod copies break `instanceof` across workspace packages.
+    if (error instanceof ZodError || (error && typeof error === 'object' && (error as { name?: string }).name === 'ZodError')) {
+      const flattened = typeof (error as ZodError).flatten === 'function'
+        ? (error as ZodError).flatten()
+        : { formErrors: [String(error)], fieldErrors: {} };
+      throw new BadRequestException(flattened);
+    }
+    throw error;
+  }
+}
+
+type AuthRequest = Request & { userId?: string };
+
+const tournamentLog = createLogger('api:tournament', loadEnv().LOG_LEVEL);
+
+@Controller('dashboard')
+class TournamentController {
+  constructor(@Inject(DB_READ) private readonly dbRead: Database, @Inject(DB_WRITE) private readonly dbWrite: Database) {}
+  private tournaments() { return new DrizzleTournamentRepository(this.dbRead, this.dbWrite); }
+  private divisions() { return new DrizzleDivisionRepository(this.dbRead, this.dbWrite); }
+  private audit() { return createAuditWriter(this.dbWrite); }
+
+  /** A new division starts with its rounds and an up-to-date bracket; never fails the request. */
+  private async prepareDivision(editionId: number, divisionId: number | undefined) {
+    if (divisionId == null) return;
+    try {
+      await ensureDivisionRounds(this.dbRead, this.dbWrite, this.audit(), divisionId);
+      await refreshEditionCompetition(this.dbRead, this.dbWrite, this.audit(), editionId);
+    } catch (error) {
+      tournamentLog.warn('division.auto_rounds_failed', { editionId, divisionId, error: String(error) });
+    }
+  }
+
+  private async requireEditionId(ref: string | number) {
+    const id = await resolveEditionId(this.dbRead, ref);
+    if (!id) throw new NotFoundException('Edition not found');
+    return id;
+  }
+
+  /** Legacy tournament-scoped routes resolve to that tournament's latest edition. */
+  private async editionForTournament(ref: string | number) {
+    const tournamentId = await resolveTournamentId(this.dbRead, ref);
+    if (!tournamentId) throw new NotFoundException('Tournament not found');
+    const [row] = await this.dbRead.select({ id: editions.id })
+      .from(editions)
+      .where(eq(editions.tournament_id, tournamentId))
+      .orderBy(desc(editions.index))
+      .limit(1);
+    if (!row) throw new NotFoundException('Edition not found');
+    return row.id;
+  }
+
+  @Get('my-tournaments')
+  async myTournaments(@Req() request: AuthRequest, @Query() query: Record<string, string>) {
+    if (!request.userId) throw new UnauthorizedException('Authentication required');
+    const rows = await listMyTournamentCards(this.dbRead, request.userId);
+    return respondList(rows as Array<Record<string, unknown>>, query, {
+      keys: ['name', 'edition_name', 'status', 'tournament_name'],
+      filter: (row, record) => {
+        if (record.status && String(row.status ?? '') !== record.status) return false;
+        if (record.involvement && record.involvement !== 'all') {
+          const staff = row.is_staff === true || row.involvement === 'staff' || row.involvement === 'both';
+          const player = row.is_player === true || row.involvement === 'player' || row.involvement === 'both';
+          if (record.involvement === 'staff' && !staff) return false;
+          if (record.involvement === 'player' && !player) return false;
+          if (record.involvement === 'both' && !(staff && player)) return false;
+        }
+        return true;
+      },
+      facets: (all) => ({
+        statuses: [...new Set(all.map((row) => String(row.status ?? '')).filter(Boolean))].sort(),
+      }),
+    });
+  }
+
+  @Get('my-teams')
+  async myTeams(@Req() request: AuthRequest, @Query() query: Record<string, string>) {
+    if (!request.userId) throw new UnauthorizedException('Authentication required');
+    const rows = await listMyTeamCards(this.dbRead, request.userId);
+    return respondList(rows as Array<Record<string, unknown>>, query, {
+      keys: ['name', 'tournament_name', 'edition_name', 'gamemode'],
+      filter: (row, record) => {
+        if (record.tournament && String(row.tournament_id ?? '') !== record.tournament) return false;
+        if (record.edition && String(row.edition_id ?? '') !== record.edition) return false;
+        if (record.gamemode && String(row.gamemode ?? '') !== record.gamemode) return false;
+        return true;
+      },
+      facets: (all) => ({
+        tournaments: [...new Map(all.map((row) => [String(row.tournament_id ?? ''), String(row.tournament_name ?? row.tournament_id ?? '')])).entries()]
+          .filter(([id]) => id)
+          .map(([value, label]) => ({ value, label })),
+        editions: all.map((row) => ({
+          value: String(row.edition_id ?? ''),
+          label: String(row.edition_name ?? row.edition_id ?? ''),
+          tournament: String(row.tournament_id ?? ''),
+        })).filter((row) => row.value),
+        gamemodes: [...new Set(all.map((row) => String(row.gamemode ?? '')).filter(Boolean))].sort(),
+      }),
+    });
+  }
+
+  @RequireStaffCapability(StaffCapability.ManageAll)
+  @Post('tournaments')
+  createTournament(@Body() body: unknown) { return createTournament(this.tournaments(), this.audit(), createTournamentSchema.parse(body)); }
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  @Get('tournaments')
+  async listTournaments(
+    @Query('guildId') guildId?: string,
+    @Query('guild_id') guildIdSnake?: string,
+    @Query() query: Record<string, string> = {},
+  ) {
+    const id = (guildId || guildIdSnake || '').trim();
+    if (!id) return wantsListPage(query) ? respondList([], query) : [];
+    const rows = await listTournamentsByGuild(this.tournaments(), id) as Array<{ id: number; name?: string }>;
+    if (rows.length === 0) return wantsListPage(query) ? respondList([], query) : [];
+    const needle = (query.q ?? '').trim().toLowerCase();
+    const matched = needle
+      ? rows.filter((row) => `${row.name ?? ''} ${row.id}`.toLowerCase().includes(needle))
+      : rows;
+    const pageQuery = wantsListPage(query) ? respondList(matched, { ...query, q: '' }) : null;
+    const window = pageQuery && !Array.isArray(pageQuery) ? pageQuery.items : matched;
+    // Dashboard: include drafts + tournaments that still have no edition. Cards accept 80 ids.
+    const cards = [];
+    for (let index = 0; index < window.length; index += 80) {
+      const chunk = window.slice(index, index + 80);
+      cards.push(...await buildTournamentCards(
+        this.dbRead,
+        { tournament_ids: chunk.map((row) => row.id) },
+        { includeDrafts: true, allowWithoutEdition: true },
+      ));
+    }
+    if (!pageQuery || Array.isArray(pageQuery)) return cards;
+    return { items: cards, meta: pageQuery.meta };
+  }
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  @Get('tournaments/:id')
+  async getTournament(@Param('id') id: string) {
+    const resolved = await resolveTournamentId(this.dbRead, requireEntityId(id));
+    if (!resolved) throw new NotFoundException('Tournament not found');
+    return getTournament(this.tournaments(), resolved);
+  }
+  @RequireStaffCapability(StaffCapability.ManageAll)
+  @Patch('tournaments/:id')
+  async updateTournament(@Param('id') id: string, @Body() body: unknown) {
+    const resolved = await resolveTournamentId(this.dbRead, requireEntityId(id));
+    if (!resolved) throw new NotFoundException('Tournament not found');
+    return updateTournament(this.tournaments(), this.audit(), resolved, updateTournamentSchema.parse(body));
+  }
+
+  @RequireStaffCapability(StaffCapability.CustomizePortal)
+  @Get('tournaments/:id/portal')
+  async getTournamentPortal(@Param('id') id: string) {
+    const resolved = await resolveTournamentId(this.dbRead, requireEntityId(id));
+    if (!resolved) throw new NotFoundException('Tournament not found');
+    const tournament = await getTournament(this.tournaments(), resolved) as {
+      settings?: Record<string, unknown>;
+    } | null;
+    const settings = tournament?.settings && typeof tournament.settings === 'object'
+      ? tournament.settings
+      : {};
+    return normalizeTournamentPortal(settings.portal);
+  }
+
+  @RequireStaffCapability(StaffCapability.CustomizePortal)
+  @Patch('tournaments/:id/portal')
+  async patchTournamentPortal(@Param('id') id: string, @Body() body: unknown) {
+    const resolved = await resolveTournamentId(this.dbRead, requireEntityId(id));
+    if (!resolved) throw new NotFoundException('Tournament not found');
+    const portal = normalizeTournamentPortal(updateTournamentPortalSchema.parse(body).portal);
+    const tournament = await getTournament(this.tournaments(), resolved) as {
+      settings?: Record<string, unknown>;
+    } | null;
+    const settings = {
+      ...(tournament?.settings && typeof tournament.settings === 'object' ? tournament.settings : {}),
+      portal,
+    };
+    await updateTournament(this.tournaments(), this.audit(), resolved, { settings });
+    return portal;
+  }
+  @RequireStaffCapability(StaffCapability.ManageAll)
+  @Delete('tournaments/:id')
+  async deleteTournament(@Param('id') id: string) {
+    const resolved = await resolveTournamentId(this.dbRead, requireEntityId(id));
+    if (!resolved) throw new NotFoundException('Tournament not found');
+    return deleteTournament(this.tournaments(), this.audit(), resolved);
+  }
+
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  @Get('editions/:editionId/divisions')
+  async listEditionDivisions(@Param('editionId') editionId: string) {
+    return listDivisions(this.divisions(), await this.requireEditionId(editionId));
+  }
+  @RequireStaffCapability(StaffCapability.ManageAll)
+  @Post('editions/:editionId/divisions/ensure-default')
+  async ensureDefault(@Param('editionId') editionId: string) {
+    const parsed = ensureDefaultDivisionSchema.parse({ edition_id: editionId });
+    const resolved = await this.requireEditionId(parsed.edition_id);
+    const division = await ensureDefaultDivision(this.divisions(), this.audit(), resolved) as { id?: number } | undefined;
+    await this.prepareDivision(resolved, division?.id);
+    return division;
+  }
+
+  /** Legacy alias: resolves the tournament to its latest edition. */
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  @Get('tournaments/:id/divisions')
+  async listTournamentDivisions(@Param('id') tournamentId: string) {
+    return listDivisions(this.divisions(), await this.editionForTournament(tournamentId));
+  }
+  @RequireStaffCapability(StaffCapability.ManageAll)
+  @Post('tournaments/:id/divisions/ensure-default')
+  async ensureDefaultForTournament(@Param('id') tournamentId: string) {
+    const editionId = await this.editionForTournament(tournamentId);
+    const division = await ensureDefaultDivision(this.divisions(), this.audit(), editionId) as { id?: number } | undefined;
+    await this.prepareDivision(editionId, division?.id);
+    return division;
+  }
+
+  @RequireStaffCapability(StaffCapability.ManageAll)
+  @Post('divisions')
+  async createDivision(@Body() body: unknown) {
+    const raw = (body ?? {}) as Record<string, unknown>;
+    const parsed = createDivisionSchema.parse({
+      ...raw,
+      edition_id: raw.edition_id ?? raw.tournament_id,
+    });
+    const editionId = raw.edition_id == null && raw.tournament_id != null
+      ? await this.editionForTournament(raw.tournament_id as string | number)
+      : await this.requireEditionId(parsed.edition_id);
+    const created = await createDivision(this.divisions(), this.audit(), {
+      ...parsed,
+      edition_id: editionId,
+    }) as { id?: number } | undefined;
+    await this.prepareDivision(editionId, created?.id);
+    return created;
+  }
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  @Get('divisions')
+  async listDivisions(@Query('editionId') editionId?: string, @Query('tournamentId') tournamentId?: string) {
+    const resolved = editionId
+      ? await this.requireEditionId(editionId)
+      : await this.editionForTournament(tournamentId ?? '');
+    return listDivisions(this.divisions(), resolved);
+  }
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  @Get('divisions/by-edition/:id')
+  async listByEditionAlias(@Param('id') editionId: string) {
+    return listDivisions(this.divisions(), await this.requireEditionId(editionId));
+  }
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  @Get('divisions/by-tournament/:id')
+  async listByTournamentAlias(@Param('id') tournamentId: string) {
+    return listDivisions(this.divisions(), await this.editionForTournament(tournamentId));
+  }
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  @Get('divisions/:id')
+  getDivision(@Param('id') id: string) {
+    const resolved = parseEntityId(id);
+    if (!resolved) throw new NotFoundException('Division not found');
+    return getDivision(this.divisions(), resolved);
+  }
+  @RequireStaffCapability(StaffCapability.ManageAll)
+  @Patch('divisions/reorder')
+  async reorder(@Body() body: unknown) {
+    const input = reorderDivisionsSchema.parse(body);
+    return reorderDivisions(
+      this.divisions(), this.audit(), await this.requireEditionId(input.edition_id), input.divisionIds,
+    );
+  }
+  @RequireStaffCapability(StaffCapability.ManageAll)
+  @Post('divisions/reorder/:id')
+  async reorderAlias(@Param('id') editionId: string, @Body() body: unknown) {
+    const input = reorderDivisionsSchema.parse({ ...(body as object), edition_id: editionId });
+    return reorderDivisions(
+      this.divisions(), this.audit(), await this.requireEditionId(input.edition_id), input.divisionIds,
+    );
+  }
+  @RequireStaffCapability(StaffCapability.ManageAll)
+  @Patch('divisions/:id')
+  async updateDivision(@Param('id') id: string, @Body() body: unknown) {
+    const resolved = parseEntityId(id);
+    if (!resolved) throw new NotFoundException('Division not found');
+    const updated = await updateDivision(
+      this.divisions(), this.audit(), resolved, updateDivisionSchema.parse(body),
+    ) as { id?: number; edition_id?: number } | undefined;
+    const editionId = updated?.edition_id;
+    if (editionId != null) await this.prepareDivision(editionId, updated?.id ?? resolved);
+    return updated;
+  }
+  @RequireStaffCapability(StaffCapability.ManageAll)
+  @Delete('divisions/:id')
+  deleteDivision(@Param('id') id: string) {
+    const resolved = parseEntityId(id);
+    if (!resolved) throw new NotFoundException('Division not found');
+    return deleteDivision(this.divisions(), this.audit(), resolved);
+  }
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  @Get('editions/:editionId/divisions/:id/assert-owned')
+  async assertOwned(@Param('editionId') editionId: string, @Param('id') id: string) {
+    const eid = await this.requireEditionId(editionId);
+    const did = parseEntityId(id);
+    if (!did) throw new NotFoundException('Division not found');
+    return assertOwnedDivision(this.divisions(), did, eid);
+  }
+}
+
+@Controller('site')
+class SiteTournamentController {
+  constructor(@Inject(DB_READ) private readonly dbRead: Database) {}
+
+  private tournaments() {
+    return new DrizzleTournamentRepository(this.dbRead, this.dbRead);
+  }
+
+  private async requireTournamentId(ref: string | number) {
+    const id = await resolveTournamentId(this.dbRead, ref);
+    if (!id) throw new NotFoundException('Tournament not found');
+    return id;
+  }
+
+  private async requireEditionId(ref: string | number) {
+    const id = await resolveEditionId(this.dbRead, ref);
+    if (!id) throw new NotFoundException('Edition not found');
+    return id;
+  }
+
+  @Post('tournament-cards')
+  async cards(@Body() body: unknown) {
+    const parsed = parseBody(tournamentCardsBodySchema, body);
+    const tournament_ids: number[] = [];
+    for (const ref of parsed.tournament_ids ?? []) {
+      const id = await resolveTournamentId(this.dbRead, ref);
+      if (id) tournament_ids.push(id);
+    }
+    const edition_ids: number[] = [];
+    for (const ref of parsed.edition_ids ?? []) {
+      const id = await resolveEditionId(this.dbRead, ref);
+      if (id) edition_ids.push(id);
+    }
+    return buildTournamentCards(this.dbRead, { tournament_ids, edition_ids });
+  }
+
+  @Post('tournaments/search')
+  search(@Body() body: unknown) {
+    return searchTournamentsPublic(this.dbRead, parseBody(searchTournamentsBodySchema, body));
+  }
+
+  @Get('editions/:editionId/divisions')
+  async divisions(@Param('editionId') editionId: string) {
+    return listTournamentDivisionsPublic(this.dbRead, await this.requireEditionId(editionId));
+  }
+
+  @Get('tournaments/:id/divisions')
+  async divisionsByTournament(@Param('id') id: string) {
+    const tournamentId = await this.requireTournamentId(id);
+    const [edition] = await this.dbRead.select({ id: editions.id })
+      .from(editions)
+      .where(eq(editions.tournament_id, tournamentId))
+      .orderBy(desc(editions.index))
+      .limit(1);
+    if (!edition) return [];
+    return listTournamentDivisionsPublic(this.dbRead, edition.id);
+  }
+
+  /** V1 has no tryouts. Legacy clients get an empty read-only list. */
+  @Get('tournaments/:id/tryouts')
+  tryouts() { return []; }
+
+  @Get('tournaments/:id/portal')
+  async tournamentPortal(@Param('id') id: string) {
+    const tournamentId = await this.requireTournamentId(id);
+    const tournament = await getTournament(this.tournaments(), tournamentId) as {
+      settings?: Record<string, unknown>;
+    } | null;
+    const settings = tournament?.settings && typeof tournament.settings === 'object'
+      ? tournament.settings
+      : {};
+    const portal = normalizeTournamentPortal(settings.portal);
+    return {
+      ...portal,
+      pages: (portal.pages ?? []).filter((page: { published?: boolean }) => page.published),
+    };
+  }
+
+  @Get('editions/:editionId/free-agents')
+  async freeAgents(@Param('editionId') editionId: string, @Query() query: Record<string, string> = {}) {
+    const rows = await listFreeAgentsPublic(this.dbRead, await this.requireEditionId(editionId));
+    return respondList(rows as Array<Record<string, unknown>>, query, { keys: ['username', 'name'] });
+  }
+}
+
+@Module({
+  imports: [RosterModule],
+  controllers: [TournamentController, SiteTournamentController],
+})
+export class TournamentModule {}

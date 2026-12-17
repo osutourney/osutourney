@@ -1,0 +1,1 @@
+{"root":["./src/index.ts","./src/application/edition-irc.ts","./src/application/index.ts","./src/domain/index.ts","./src/infrastructure/drizzle-edition-repository.ts"],"version":"5.9.3"}

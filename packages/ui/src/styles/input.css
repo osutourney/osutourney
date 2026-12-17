@@ -1,0 +1,69 @@
+.input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: var(--control-h-md);
+  padding: 0.25rem 0.75rem;
+  border: var(--border-width, 1px) solid var(--input);
+  border-radius: var(--radius-inputs, var(--radius-md));
+  background: color-mix(in oklch, var(--input) 20%, transparent);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  line-height: 1.25;
+  transition:
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast),
+    background var(--duration-fast);
+}
+
+.dark .input {
+  background: color-mix(in oklch, var(--input) 30%, transparent);
+}
+
+.input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.input:focus-visible {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--ring) 30%, transparent);
+}
+
+.input:disabled {
+  pointer-events: none;
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--destructive);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--destructive) 20%, transparent);
+}
+
+.input--sm {
+  height: var(--control-h-sm);
+  padding-inline: 0.625rem;
+  font-size: var(--text-xs);
+}
+
+.input--lg {
+  height: var(--control-h-lg);
+  padding-inline: 0.875rem;
+}
+
+.input--flush {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.input--textarea {
+  height: auto;
+  min-height: calc(var(--control-h-md) * 2);
+  padding-block: 0.5rem;
+  line-height: 1.4;
+  resize: none;
+  overflow-y: hidden;
+  field-sizing: content;
+}

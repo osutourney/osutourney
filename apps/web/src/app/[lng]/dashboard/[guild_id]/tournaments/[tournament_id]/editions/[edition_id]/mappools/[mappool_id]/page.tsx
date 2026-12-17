@@ -1,0 +1,255 @@
+"use client"
+
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+import { Button, EmptyState, LoadingState, Stack, Toolbar } from "@osutourney/ui"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
+import { StatusChip } from "@/components/status-chip"
+import { labelOf } from "@/components/resource-list"
+import { RowMenu } from "@/components/list-row"
+import {
+  deleteMappool,
+  generatePack,
+  getMappool,
+  setMappoolVisibility,
+} from "@/features/mappool/api"
+import { MappoolFormDialog } from "@/features/mappool/mappool-form-dialog"
+import { isPoolPublished } from "@/features/mappool/beatmap-card"
+import { MappoolBeatmapsPanel } from "@/features/mappool/mappool-beatmaps-panel"
+import { EditionSlotColorsPanel } from "@/features/mappool/edition-slot-colors-panel"
+import { MappoolFmRulesPanel } from "@/features/mappool/mappool-fm-rules-panel"
+import { poolersFromApi } from "@/features/mappool/poolers"
+import { PoolersStrip } from "@/features/mappool/poolers-strip"
+import { resolveFmRules } from "@osutourney/contracts"
+import { getGuildBilling } from "@/features/billing/api"
+import {
+  DonorFeatureGateProvider,
+  PremiumBadge,
+  useRequireDonor,
+} from "@/features/billing/donor-feature-gate"
+import { getEdition } from "@/features/dashboard/api"
+import { useEditionCan } from "@/features/dashboard/use-edition-access"
+import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
+import { useFeedback } from "@/components/feedback/confirm-dialog"
+import { useNotify } from "@/components/notify/toast"
+import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import Link from "next/link"
+import { useParams, useRouter } from "next/navigation"
+import { useState } from "react"
+
+function MappoolDetailActions({
+  mappoolId,
+  editionId,
+  listHref,
+  published,
+  canModify,
+  onEdit,
+}: {
+  mappoolId: string
+  editionId: string
+  listHref: string
+  published: boolean
+  canModify: boolean
+  onEdit: () => void
+}) {
+  const { t } = useSiteI18n()
+  const notify = useNotify()
+  const feedback = useFeedback()
+  const router = useRouter()
+  const qc = useQueryClient()
+  const requireDonor = useRequireDonor()
+
+  return (
+    <Toolbar className="dash-page__toolbar">
+      <StatusChip
+        status={published ? "published" : "draft"}
+        label={published ? t("dashboard:common.published") : t("dashboard:mappools.draft")}
+      />
+      {canModify ? (
+        <>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              const next = !published
+              return setMappoolVisibility(mappoolId, next)
+                .then(() => {
+                  notify.success(
+                    next
+                      ? t("dashboard:competition.published")
+                      : t("dashboard:mappools.unpublished"),
+                  )
+                  void qc.invalidateQueries({ queryKey: ["mappool", mappoolId] })
+                  void qc.invalidateQueries({ queryKey: ["mappools", editionId] })
+                })
+                .catch((e) => notify.error(e))
+            }}
+          >
+            {published ? t("dashboard:mappools.unpublish") : t("dashboard:mappools.publish")}
+          </Button>
+          <Button size="sm" variant="outline" onClick={onEdit}>
+            {t("dashboard:common.edit")}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() =>
+              requireDonor(() => {
+                void generatePack(mappoolId)
+                  .then(() => notify.success(t("dashboard:mappools.packJobQueued")))
+                  .catch((e) => notify.error(e))
+              })
+            }
+          >
+            <Stack as="span" row spacing="tight" style={{ alignItems: "center" }}>
+              <span>{t("dashboard:mappools.generatePack")}</span>
+              <PremiumBadge />
+            </Stack>
+          </Button>
+          <RowMenu
+            label={t("dashboard:common.actions")}
+            actions={[
+              {
+                key: "delete",
+                label: t("dashboard:common.delete"),
+                destructive: true,
+                onSelect: () => {
+                  void (async () => {
+                    const ok = await feedback.confirm({
+                      title: t("dashboard:mappools.deleteMappool"),
+                      destructive: true,
+                    })
+                    if (!ok) return
+                    try {
+                      await deleteMappool(mappoolId)
+                      notify.success(t("dashboard:common.deleted"))
+                      router.push(listHref)
+                    } catch (e) {
+                      notify.error(e)
+                    }
+                  })()
+                },
+              },
+            ]}
+          />
+        </>
+      ) : null}
+    </Toolbar>
+  )
+}
+
+export default function MappoolDetailPage() {
+  const { t } = useSiteI18n()
+  const { lng, guild_id, tournament_id, edition_id, mappool_id } = useParams<{
+    lng: string
+    guild_id: string
+    tournament_id: string
+    edition_id: string
+    mappool_id: string
+  }>()
+  const base = `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}`
+  const qc = useQueryClient()
+  const [editOpen, setEditOpen] = useState(false)
+  useEditionRealtime(edition_id, ["mappool", mappool_id], ["mappool", "beatmap"])
+
+  const detail = useQuery({
+    queryKey: ["mappool", mappool_id],
+    queryFn: () => getMappool(mappool_id),
+  })
+
+  const edition = useQuery({
+    queryKey: ["dash-edition", edition_id],
+    queryFn: () => getEdition(edition_id),
+  })
+  const billing = useQuery({
+    queryKey: ["guild-billing", guild_id],
+    queryFn: () => getGuildBilling(guild_id),
+  })
+  const slotColors = resolveSlotColors(readEditionSettings(edition.data?.settings))
+  const canModify = useEditionCan(edition_id, ["modifyMappools"])
+  const canEditBeatmaps = useEditionCan(edition_id, ["modifyMappools", "modifyOwnMappedBeatmaps"])
+  const donorActive = Boolean(billing.data?.donorActive ?? billing.data?.pro)
+
+  if (detail.isLoading) return <LoadingState />
+
+  if (detail.isError || !detail.data) {
+    return (
+      <EditionPageChrome
+        title={t("dashboard:mappools.title")}
+        crumb={t("dashboard:mappools.detailCrumb")}
+        description={t("dashboard:mappools.description")}
+      >
+        <div className="dash-page">
+          <EmptyState title={t("dashboard:mappools.empty")} />
+          <Button variant="outline" render={<Link href={`${base}/mappools`} />}>
+            {t("dashboard:mappools.backToList")}
+          </Button>
+        </div>
+      </EditionPageChrome>
+    )
+  }
+
+  const beatmaps = (Array.isArray(detail.data.beatmaps)
+    ? detail.data.beatmaps
+    : []) as Record<string, unknown>[]
+
+  return (
+    <DonorFeatureGateProvider donorActive={donorActive} guildId={guild_id}>
+      <EditionPageChrome
+        title={String(detail.data.name ?? labelOf(detail.data))}
+        crumb={t("dashboard:mappools.detailCrumb")}
+        description={t("dashboard:mappools.description")}
+        actions={
+          <MappoolDetailActions
+            mappoolId={mappool_id}
+            editionId={edition_id}
+            listHref={`${base}/mappools`}
+            published={isPoolPublished(detail.data)}
+            canModify={canModify}
+            onEdit={() => setEditOpen(true)}
+          />
+        }
+      >
+        <div className="dash-page">
+          <PoolersStrip poolers={poolersFromApi(detail.data.poolers)} />
+          <EditionSlotColorsPanel
+            editionId={edition_id}
+            settings={edition.data?.settings}
+            disabled={!canModify}
+          />
+          {canModify ? (
+            <MappoolFmRulesPanel
+              mappoolId={mappool_id}
+              mappoolRules={detail.data.rules}
+              editionSettings={edition.data?.settings}
+            />
+          ) : null}
+          <MappoolBeatmapsPanel
+            canEdit={canEditBeatmaps}
+            mappoolId={mappool_id}
+            title={t("dashboard:mappools.beatmaps")}
+            beatmaps={beatmaps}
+            loading={detail.isFetching && beatmaps.length === 0}
+            slotColors={slotColors}
+            inheritedFmRules={resolveFmRules({
+              mappoolRules: detail.data.rules,
+              editionSettings: edition.data?.settings,
+            })}
+          />
+        </div>
+        <MappoolFormDialog
+          mode="edit"
+          open={editOpen}
+          onOpenChange={setEditOpen}
+          mappool={detail.data}
+          beatmaps={beatmaps}
+          donorActive={donorActive}
+          onSaved={() => {
+            void qc.invalidateQueries({ queryKey: ["mappool", mappool_id] })
+            void qc.invalidateQueries({ queryKey: ["mappools", edition_id] })
+          }}
+        />
+      </EditionPageChrome>
+    </DonorFeatureGateProvider>
+  )
+}

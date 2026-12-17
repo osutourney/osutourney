@@ -1,0 +1,32 @@
+{
+  "name": "@osutourney/bancho",
+  "version": "1.12.0",
+  "license": "LicenseRef-Osutourney-Community-1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --env-file=../../.env --watch src/main.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "bun dist/main.js",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@osutourney/audit": "workspace:*",
+    "@osutourney/autoreferee": "workspace:*",
+    "@osutourney/bancho-bot": "workspace:*",
+    "@osutourney/competition": "workspace:*",
+    "@osutourney/config": "workspace:*",
+    "@osutourney/contracts": "workspace:*",
+    "@osutourney/database": "workspace:*",
+    "@osutourney/edition": "workspace:*",
+    "@osutourney/observability": "workspace:*",
+    "@osutourney/queue": "workspace:*",
+    "drizzle-orm": "^0.45.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.21",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
+}

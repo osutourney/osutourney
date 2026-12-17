@@ -1,0 +1,16 @@
+@osutourney/autoreferee
+Copyright (c) 2026 Lehenna S.A.S. de C.V.
+
+SPDX-License-Identifier: LicenseRef-Osutourney-Community-1.0
+License: OsuTourney Community License 1.0 (see LICENSE and ../../docs/legal/license.md)
+
+Attribution is mandatory in all cases. When using this package in a product or
+documentation, retain this NOTICE, the copyright notice, and LICENSE, and
+credit Lehenna S.A.S. de C.V. as the author/maintainer.
+
+Non-commercial use is permitted under LICENSE. Commercial use — paid hosting,
+SaaS, paid services, revenue-generating tournaments or products — requires
+prior written monetary compensation or a written sponsorship agreement with
+Lehenna S.A.S. de C.V. Non-monetary contributions do not satisfy this condition.
+No relicensing under MIT, Apache, GPL, proprietary, or other licenses without
+prior written permission.

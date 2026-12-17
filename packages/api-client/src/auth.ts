@@ -1,0 +1,112 @@
+import { createCoalescer } from "@osutourney/coalesce"
+import type { ApiClient } from "./client"
+import { ApiError } from "./errors"
+
+export type AuthUser = {
+  /** Bigint PK; JSON may be number — AuthProvider normalizes to string. */
+  id: string
+  discordId: string | null
+  osuId: string | null
+  username: string
+  avatarUrl: string | null
+  /** Provider-specific display; from `/auth/me` projection. */
+  discordUsername?: string
+  discordAvatarUrl?: string | null
+  osuUsername?: string | null
+  osuAvatarUrl?: string | null
+  /** ISO country code from the linked osu! profile (populated on link/re-link). */
+  osuCountryCode?: string | null
+  countryCode?: string | null
+  timezone?: string | null
+  profile: unknown
+  disabled: boolean
+}
+
+export type UserPreferencesPatch = {
+  theme?: "light" | "dark" | "system"
+  timezone?: string
+  seasonSkin?: "auto" | "off" | "spring" | "summer" | "autumn" | "winter"
+  seasonHemisphere?: "north" | "south"
+}
+
+export type ApiKeyAccessMode = "read" | "write"
+
+export type ApiKeyRow = {
+  id: string
+  user_id: string | null
+  name: string
+  guild_id: string | null
+  access_mode: ApiKeyAccessMode
+  /** `null` / omitted means every tournament in the guild. */
+  tournament_ids: number[] | null
+  scopes: unknown
+  lastUsedAt: string | null
+  expiresAt: string | null
+  revoked: boolean
+  createdAt: string
+}
+
+export type CreateApiKeyInput = {
+  name: string
+  guild_id: string
+  access_mode?: ApiKeyAccessMode
+  tournament_ids?: "all" | number[]
+}
+
+const coalesceRefresh = createCoalescer<void>()
+
+export async function refreshSession(client: ApiClient): Promise<void> {
+  return coalesceRefresh("session-refresh", async () => {
+    await client.post<{ success: true }>("/auth/discord/refresh", {})
+  })
+}
+
+export function createAuthedRequest(client: ApiClient) {
+  return async function requestWithRefresh<T>(
+    path: string,
+    options?: Parameters<ApiClient["request"]>[1],
+  ): Promise<T> {
+    try {
+      return await client.request<T>(path, options)
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 401) throw error
+      if (path.includes("/auth/discord/refresh")) throw error
+      await refreshSession(client)
+      return client.request<T>(path, options)
+    }
+  }
+}
+
+function authUrl(client: ApiClient, path: string, returnTo?: string) {
+  const url = new URL(path, client.baseUrl)
+  if (returnTo) url.searchParams.set("returnTo", returnTo)
+  return url.toString()
+}
+
+export function authApi(client: ApiClient) {
+  const request = createAuthedRequest(client)
+  return {
+    me: () => request<AuthUser>("/auth/me"),
+    logout: () => request<{ success: true }>("/auth/discord/logout", { method: "POST", body: {} }),
+    refresh: () => refreshSession(client),
+    discordLoginUrl: (returnTo?: string) => authUrl(client, "/auth/discord", returnTo),
+    osuLinkUrl: (returnTo?: string) => authUrl(client, "/auth/osu", returnTo),
+    devLogin: (discordId: string) =>
+      request<AuthUser>("/auth/dev-login", { method: "POST", body: { discordId } }),
+    listApiKeys: () => request<ApiKeyRow[]>("/auth/api-keys"),
+    createApiKey: (input: CreateApiKeyInput) =>
+      request<{ id: string; key: string }>("/auth/api-keys", {
+        method: "POST",
+        body: input,
+      }),
+    regenerateApiKey: (id: number) =>
+      request<{ id: string; key: string }>(`/auth/api-keys/${id}/regenerate`, {
+        method: "POST",
+        body: {},
+      }),
+    updatePreferences: (patch: UserPreferencesPatch) =>
+      request<AuthUser>("/auth/me/preferences", { method: "PATCH", body: patch }),
+    revokeApiKey: (id: number) =>
+      request<ApiKeyRow>(`/auth/api-keys/${id}`, { method: "DELETE" }),
+  }
+}

@@ -1,0 +1,165 @@
+name: Referee package
+
+# Reusable: one OS/arch native Tauri package. Frontend arrives as artifact
+# osutourney-referee-ui (built once by referee-desktop-release.yml).
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Semver without v (synced into package.json + tauri.conf.json)
+        required: true
+        type: string
+      platform:
+        description: Artifact / collect key (windows, linux, macos)
+        required: true
+        type: string
+      runner:
+        description: GitHub Actions runner label
+        required: true
+        type: string
+      args:
+        description: Extra args for tauri build (e.g. --target …)
+        required: true
+        type: string
+      rust_target:
+        description: Primary Rust target triple (bundle path + rustup)
+        required: true
+        type: string
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: true
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: false
+
+jobs:
+  package:
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      # Tauri CLI + workspace links; frontend arrives as artifact.
+      - run: pnpm install --frozen-lockfile --filter @osutourney/referee...
+
+      - name: Sync Tauri app version
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          node -e "
+            const fs = require('fs');
+            const pkgPath = 'apps/referee/package.json';
+            const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+            pkg.version = process.env.VERSION;
+            fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
+            const confPath = 'apps/referee/src-tauri/tauri.conf.json';
+            const conf = JSON.parse(fs.readFileSync(confPath, 'utf8'));
+            conf.version = process.env.VERSION;
+            fs.writeFileSync(confPath, JSON.stringify(conf, null, 2) + '\n');
+          "
+
+      - name: Restore prebuilt frontend
+        uses: actions/download-artifact@v4
+        with:
+          name: osutourney-referee-ui
+          path: apps/referee/dist
+
+      - name: Verify frontend dist
+        shell: bash
+        run: test -f apps/referee/dist/index.html
+
+      - name: Install Linux WebKit deps
+        if: inputs.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ inputs.platform == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || inputs.rust_target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/referee/src-tauri -> target
+          key: referee-${{ inputs.rust_target }}
+
+      - name: Build Tauri (native only)
+        working-directory: apps/referee
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Reuse shared Vite artifact; do not re-run beforeBuildCommand on each OS.
+          pnpm exec tauri build ${{ inputs.args }} --config '{"build":{"beforeBuildCommand":null}}'
+
+      - name: Collect installers + updater signatures
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION='${{ inputs.version }}'
+          OUT="referee-dist/${{ inputs.platform }}"
+          mkdir -p "${OUT}"
+          shopt -s nullglob
+          BUNDLE="apps/referee/src-tauri/target"
+          CANDIDATES=(
+            "${BUNDLE}/${{ inputs.rust_target }}/release/bundle"
+            "${BUNDLE}/release/bundle"
+            "${BUNDLE}/universal-apple-darwin/release/bundle"
+          )
+          found=0
+          for dir in "${CANDIDATES[@]}"; do
+            [[ -d "${dir}" ]] || continue
+            found=1
+            case '${{ inputs.platform }}' in
+              windows)
+                for f in "${dir}"/nsis/*.exe; do
+                  cp "$f" "${OUT}/osutourney-referee-${VERSION}-windows-x64-setup.exe"
+                  [[ -f "${f}.sig" ]] && cp "${f}.sig" "${OUT}/osutourney-referee-${VERSION}-windows-x64-setup.exe.sig"
+                done
+                ;;
+              linux)
+                for f in "${dir}"/deb/*.deb; do
+                  cp "$f" "${OUT}/osutourney-referee-${VERSION}-linux-x64.deb"
+                done
+                for f in "${dir}"/rpm/*.rpm; do
+                  cp "$f" "${OUT}/osutourney-referee-${VERSION}-linux-x64.rpm"
+                done
+                for f in "${dir}"/appimage/*.AppImage; do
+                  cp "$f" "${OUT}/osutourney-referee-${VERSION}-linux-x64.AppImage"
+                  [[ -f "${f}.sig" ]] && cp "${f}.sig" "${OUT}/osutourney-referee-${VERSION}-linux-x64.AppImage.sig"
+                done
+                ;;
+              macos)
+                for f in "${dir}"/dmg/*.dmg; do
+                  cp "$f" "${OUT}/osutourney-referee-${VERSION}-macos-universal.dmg"
+                done
+                for f in "${dir}"/macos/*.app.tar.gz; do
+                  cp "$f" "${OUT}/osutourney-referee-${VERSION}-macos-universal.app.tar.gz"
+                  [[ -f "${f}.sig" ]] && cp "${f}.sig" "${OUT}/osutourney-referee-${VERSION}-macos-universal.app.tar.gz.sig"
+                done
+                ;;
+              *)
+                echo "Unknown platform: ${{ inputs.platform }}" >&2
+                exit 1
+                ;;
+            esac
+          done
+          if [[ "${found}" -eq 0 ]]; then
+            echo "No bundle directory found under ${BUNDLE}" >&2
+            find "${BUNDLE}" -maxdepth 4 -type d -name bundle -print || true
+            exit 1
+          fi
+          ls -la "${OUT}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: referee-${{ inputs.platform }}
+          path: referee-dist/${{ inputs.platform }}/*
+          if-no-files-found: error

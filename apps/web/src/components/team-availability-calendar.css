@@ -1,0 +1,10 @@
+.team-availability__recommendations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.team-availability {
+  display: grid;
+  gap: var(--space-3);
+}

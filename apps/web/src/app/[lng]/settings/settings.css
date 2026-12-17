@@ -1,0 +1,92 @@
+.user-settings__season-row {
+  flex-wrap: wrap;
+}
+
+.user-settings__account-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.user-settings__account-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.user-settings__account-avatar {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 9999px;
+}
+
+.user-settings__account-name {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--text-lg);
+}
+
+.user-settings__kv {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.user-settings__kv > div {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.user-settings__kv dt {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+.user-settings__country {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.user-settings__kv dd {
+  margin: 0;
+  font-weight: 500;
+  word-break: break-all;
+}
+
+.user-settings__locale-row {
+  flex-wrap: wrap;
+}
+
+.user-settings__tz-list {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 14rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+}
+
+.user-settings__tz-item {
+  justify-content: space-between;
+  width: 100%;
+}
+
+.user-settings__check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.user-settings__tournament-list {
+  max-height: 12rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+}

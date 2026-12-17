@@ -1,0 +1,77 @@
+import { SignJWT, jwtVerify, type JWTPayload } from 'jose';
+import type { RefreshDenylist } from './refresh-denylist.js';
+
+export type AuthTokenType = 'access' | 'refresh';
+
+export type VerifiedAuthJwt = {
+  userId: string;
+  type: AuthTokenType;
+  jti?: string;
+  payload: JWTPayload;
+};
+
+function requireJwtSecret(): Uint8Array {
+  const value = process.env.JWT_SECRET;
+  if (!value) throw new Error('JWT_SECRET is not configured');
+  if (
+    process.env.NODE_ENV === 'production'
+    && (value.length < 32
+      || value === 'dev-jwt-secret-change-me'
+      || value === 'dev-only-change-me')
+  ) {
+    throw new Error('JWT_SECRET is too weak for production');
+  }
+  return new TextEncoder().encode(value);
+}
+
+export const accessTtl = () => process.env.JWT_ACCESS_TTL || '15m';
+export const refreshTtl = () => process.env.JWT_REFRESH_TTL || '30d';
+
+async function sign(userId: string, type: AuthTokenType, ttl: string): Promise<string> {
+  return new SignJWT({ sub: userId, id: userId, typ: type })
+    .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+    .setAudience(type)
+    .setIssuedAt()
+    .setJti(crypto.randomUUID())
+    .setExpirationTime(ttl)
+    .sign(requireJwtSecret());
+}
+
+async function verify(
+  token: string,
+  type: AuthTokenType,
+  denylist?: RefreshDenylist,
+): Promise<VerifiedAuthJwt> {
+  const { payload } = await jwtVerify(token, requireJwtSecret(), { audience: type });
+  if (payload.typ !== type) throw new Error(`JWT is not a ${type} token`);
+  const jti = typeof payload.jti === 'string' ? payload.jti : undefined;
+  if (type === 'refresh' && denylist && jti && await denylist.isRevoked(jti)) {
+    throw new Error('Refresh token has been revoked');
+  }
+  const sub = payload.sub ?? payload.id;
+  const userId = typeof sub === 'string'
+    ? sub
+    : typeof sub === 'number' && Number.isInteger(sub) && sub > 0
+      ? String(sub)
+      : undefined;
+  if (!userId) throw new Error('JWT subject is missing');
+  return { userId, type, jti, payload };
+}
+
+export const signAccessJwt = (userId: string | number) => sign(String(userId), 'access', accessTtl());
+export const signRefreshJwt = (userId: string | number) => sign(String(userId), 'refresh', refreshTtl());
+export const verifyAccessJwt = (token: string) => verify(token, 'access');
+export const verifyRefreshJwt = (token: string, denylist?: RefreshDenylist) =>
+  verify(token, 'refresh', denylist);
+
+/** Compatibility aliases for callers that only issue access tokens. */
+export const signJwt = signAccessJwt;
+export const verifyJwt = verifyAccessJwt;
+
+export async function signAuthJwtPair(userId: string | number) {
+  const [accessToken, refreshToken] = await Promise.all([
+    signAccessJwt(userId),
+    signRefreshJwt(userId),
+  ]);
+  return { accessToken, refreshToken };
+}
