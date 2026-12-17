@@ -88,6 +88,10 @@ export type RemotePlayer = {
   osu_username?: string | null
   osuId?: string | number | null
   osu_id?: string | number | null
+  discordId?: string | null
+  discord_id?: string | null
+  discordUsername?: string | null
+  discord_username?: string | null
   country?: string | null
   rank?: number | null
   isReserve?: boolean
@@ -96,6 +100,8 @@ export type RemotePlayer = {
     username?: string
     osuId?: string | number | null
     osuUsername?: string | null
+    discordId?: string | null
+    discordUsername?: string | null
     avatarUrl?: string | null
   }
   [key: string]: unknown
@@ -165,6 +171,30 @@ export type DraftActionType =
   | "undo"
   | "skip"
 
+/** Shape of `GET /mappools/osu/beatmaps/:id` (staff JWT). */
+export type OsuBeatmapLookup = {
+  id: number
+  beatmapSetId?: number | null
+  title?: string
+  artist?: string
+  difficulty?: string
+  mapper?: string
+  starRating?: number
+  duration?: number
+  bpm?: number
+  circles?: number
+  sliders?: number
+  cs?: number
+  hp?: number
+  od?: number
+  ar?: number
+  maxCombo?: number
+  coverUrl?: string
+  songUrl?: string
+  downloadLink?: string
+  downloadDirectLink?: string
+}
+
 export type RefereeRemoteClient = {
   api: ApiClient
   auth: ReturnType<typeof authApi>
@@ -179,6 +209,8 @@ export type RefereeRemoteClient = {
   listLobbies: (editionId: string, params?: Record<string, string>) => Promise<unknown>
   getLobby: (lobbyId: string) => Promise<RemoteLobby>
   patchLobby: (lobbyId: string, body: Record<string, unknown>) => Promise<RemoteLobby>
+  addLobbyTeam: (lobbyId: string, teamId: string) => Promise<RemoteLobby>
+  removeLobbyTeam: (lobbyId: string, teamId: string) => Promise<RemoteLobby>
   listMatches: (editionId: string, params?: Record<string, string>) => Promise<unknown>
   getMatch: (matchId: string) => Promise<RemoteMatch>
   listMatchScores: (matchId: string) => Promise<unknown[]>
@@ -186,6 +218,7 @@ export type RefereeRemoteClient = {
   listPlayers: (editionId: string) => Promise<RemotePlayer[]>
   listMappools: (editionId: string) => Promise<RemoteMappool[]>
   getMappool: (mappoolId: string) => Promise<RemoteMappool>
+  lookupOsuBeatmap: (osuBeatmapId: string) => Promise<OsuBeatmapLookup>
   getLobbyDraft: (lobbyId: string) => Promise<unknown>
   draftAction: (
     lobbyId: string,
@@ -313,6 +346,16 @@ export function createRefereeRemoteClient(options: {
         method: "PATCH",
         body,
       }),
+    addLobbyTeam: (lobbyId, teamId) =>
+      request<RemoteLobby>(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/teams`, {
+        method: "POST",
+        body: { team_id: teamId },
+      }),
+    removeLobbyTeam: (lobbyId, teamId) =>
+      request<RemoteLobby>(
+        `${COMP}/lobbies/${encodeURIComponent(lobbyId)}/teams/${encodeURIComponent(teamId)}`,
+        { method: "DELETE" },
+      ),
     listMatches: (editionId, params = {}) => {
       const qs = new URLSearchParams({ editionId, ...params })
       return request<unknown>(`${COMP}/matches?${qs}`)
@@ -338,6 +381,10 @@ export function createRefereeRemoteClient(options: {
       request<RemoteMappool[]>(`/mappools?edition_id=${encodeURIComponent(editionId)}`),
     getMappool: (mappoolId) =>
       request<RemoteMappool>(`/mappools/${encodeURIComponent(mappoolId)}`),
+    lookupOsuBeatmap: (osuBeatmapId) =>
+      request<OsuBeatmapLookup>(
+        `/mappools/osu/beatmaps/${encodeURIComponent(osuBeatmapId)}`,
+      ),
     getLobbyDraft: (lobbyId) =>
       request<unknown>(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/draft`),
     draftAction: (lobbyId, action, body = {}) =>
@@ -432,6 +479,29 @@ export function playerDisplayName(player: RemotePlayer): string {
 export function playerOsuId(player: RemotePlayer): string | null {
   const raw = player.osuId ?? player.osu_id ?? player.user?.osuId
   return raw == null ? null : String(raw)
+}
+
+export function playerDiscordId(player: RemotePlayer): string | null {
+  const raw =
+    player.discordId ??
+    player.discord_id ??
+    player.user?.discordId ??
+    null
+  const value = raw == null ? "" : String(raw).trim()
+  return value || null
+}
+
+/** Discord snowflake mention (`<@id>`) for clipboard pastes. */
+export function playerDiscordMention(player: RemotePlayer): string | null {
+  const id = playerDiscordId(player)
+  return id ? `<@${id}>` : null
+}
+
+export function rosterDiscordMentions(players: RemotePlayer[]): string {
+  return players
+    .map((player) => playerDiscordMention(player))
+    .filter((mention): mention is string => Boolean(mention))
+    .join(" ")
 }
 
 export function beatmapOsuId(bm: RemoteBeatmap): string {

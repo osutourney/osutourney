@@ -59,6 +59,11 @@ Details: [docs/operations/referee-desktop.md](../../docs/operations/referee-desk
 
 - Auth: Discord OAuth → one-shot `desktopCode` → Bearer + refresh JWT
   (localStorage + OS keychain under Tauri).
+- **Local mode:** after sign-in, local UUID tournaments live in the same home
+  grid as staff editions (filter: All / Local / OsuTourney). Device-only
+  `localStorage` bundles; create teams / mappools / matches and run setup →
+  draft → IRC via an in-process draft client — **never** synced to the API or
+  web. Export / import JSON (upsert by UUID).
 - Edition chrome remaps CSS tokens to the edition brand palette.
 - Seasonal atmosphere (snow/wash) only on the staff **home** entry — not inside
   editions or open match tabs.

@@ -11,11 +11,10 @@ import {
   IconHourglass,
   IconHourglassOff,
   IconMap,
-  IconUserPlus,
 } from "@tabler/icons-react"
 import { useMemo } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"
-import { beatmapOsuId, playerOsuUsername, type RemoteBeatmap, type RemotePlayer } from "../../lib/remote-api"
+import { beatmapOsuId, type RemoteBeatmap } from "../../lib/remote-api"
 
 type DraftHelperBarProps = {
   t: (key: RefereeMessageKey) => string
@@ -23,24 +22,18 @@ type DraftHelperBarProps = {
   rules: Record<string, unknown>
   redTeamName: string
   blueTeamName: string
-  redRoster: RemotePlayer[]
-  blueRoster: RemotePlayer[]
-  streamerNames?: string[]
   beatmaps: RemoteBeatmap[]
   ircChannel: string | null
   onSendCommand: (channel: string, command: string) => Promise<void>
 }
 
-/** Contextual Bancho actions driven by the active draft step (timer / load map / invites). */
+/** Contextual Bancho actions driven by the active draft step (timer / load map). */
 export function DraftHelperBar({
   t,
   draft,
   rules,
   redTeamName,
   blueTeamName,
-  redRoster,
-  blueRoster,
-  streamerNames = [],
   beatmaps,
   ircChannel,
   onSendCommand,
@@ -72,15 +65,6 @@ export function DraftHelperBar({
   async function run(cmd: string) {
     if (!ircChannel) return
     await onSendCommand(ircChannel, cmd)
-  }
-
-  async function inviteList(players: RemotePlayer[]) {
-    if (!ircChannel) return
-    for (const player of players) {
-      const name = playerOsuUsername(player).trim()
-      if (!name) continue
-      await onSendCommand(ircChannel, mpCommands.invite(name))
-    }
   }
 
   async function loadNextMap() {
@@ -144,52 +128,6 @@ export function DraftHelperBar({
               <span>
                 {nextMap ? `${t("actionLoadMp")} ${String(nextMap.slot ?? "")}` : t("actionLoadMp")}
               </span>
-            </Button>
-          </Toolbar>
-
-          <Toolbar>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={disabled || redRoster.length === 0}
-              onClick={() => void inviteList(redRoster)}
-            >
-              <IconUserPlus size={14} />
-              <span>{t("helperInviteRed")}</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={disabled || blueRoster.length === 0}
-              onClick={() => void inviteList(blueRoster)}
-            >
-              <IconUserPlus size={14} />
-              <span>{t("helperInviteBlue")}</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={disabled || streamerNames.length === 0}
-              onClick={() => {
-                if (!ircChannel) return
-                void (async () => {
-                  for (const name of streamerNames) {
-                    await onSendCommand(ircChannel, mpCommands.addref(name))
-                  }
-                })()
-              }}
-            >
-              <IconUserPlus size={14} />
-              <span>{t("helperInviteStreamer")}</span>
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={disabled}
-              onClick={() => void inviteList([...redRoster, ...blueRoster])}
-            >
-              <IconUserPlus size={14} />
-              <span>{t("inviteAll")}</span>
             </Button>
           </Toolbar>
         </Stack>

@@ -656,6 +656,22 @@ html:has(.ref-shell--desktop) #root {
   gap: var(--space-4);
 }
 
+.ref-teams-grid--multi {
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+}
+
+.ref-teams-add {
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: var(--space-3);
+  width: 100%;
+}
+
+.ref-teams-add .select {
+  min-width: 12rem;
+  flex: 1 1 12rem;
+}
+
 @media (max-width: 820px) {
   .ref-teams-grid {
     grid-template-columns: 1fr;
@@ -707,23 +723,38 @@ html:has(.ref-shell--desktop) #root {
   border-color: var(--primary);
 }
 
-.ref-player-card__top {
+.ref-player-card__main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ref-player-card__left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1;
+}
+
+.ref-player-card__identity {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  position: relative;
+  min-width: 0;
 }
 
-.ref-player-card__top .avatar {
+.ref-player-card__identity .avatar {
   width: 2.75rem;
   height: 2.75rem;
+  flex-shrink: 0;
 }
 
 .ref-player-card__info {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  flex: 1;
 }
 
 .ref-player-card__name {
@@ -739,22 +770,28 @@ html:has(.ref-shell--desktop) #root {
   color: var(--muted-foreground);
 }
 
-.ref-ready-dot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-
 .ref-player-card__actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--space-2);
+}
+
+.ref-player-card__status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  max-width: 46%;
+}
+
+.ref-player-card__mods {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
 }
 
 /* Mappool Grid */
@@ -1411,4 +1448,230 @@ html:has(.ref-shell--desktop) #root {
 .ref-update-gate__error {
   color: var(--destructive);
   font-size: var(--text-sm);
+}
+
+.ref-local-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.ref-local-section__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ref-local-section__error {
+  color: var(--destructive);
+}
+
+.ref-local-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ref-local-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.ref-local-card__main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ref-local-card__title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.ref-local-card__sub {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.ref-local-field {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.ref-local-field--row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ref-local-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.ref-local-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.ref-local-row--compact {
+  padding-block: var(--space-1);
+}
+
+.ref-local-pool {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.ref-local-beatmaps {
+  margin: 0;
+  padding-left: var(--space-4);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ref-local-beatmap-preview {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ref-local-hub .tabs__content {
+  margin-top: var(--space-4);
+}
+
+.ref-local-team__roster {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ref-local-team__member {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.ref-local-team__member-main {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.ref-local-team__meta {
+  font-size: var(--text-sm);
+}
+
+.ref-local-team--orphan {
+  opacity: 0.92;
+}
+
+/* Shared with web mappool BeatmapCard (portal layout; no custom pool cover UI). */
+.beatmap-card {
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface-glass, var(--card));
+}
+
+.beatmap-card__media {
+  position: relative;
+  min-width: 0;
+}
+
+.beatmap-card__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: color-mix(in oklab, var(--muted) 55%, transparent);
+}
+
+.beatmap-card__cover--empty {
+  display: grid;
+  place-items: center;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.beatmap-card__slot {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  backdrop-filter: blur(6px);
+}
+
+.beatmap-card__body {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  align-content: start;
+}
+
+.beatmap-card__title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.beatmap-card__diff,
+.beatmap-card__sub {
+  color: var(--muted-foreground);
+  font-weight: 400;
+  font-size: var(--text-sm);
+}
+
+.beatmap-card__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.beatmap-card__stat {
+  font-variant-numeric: tabular-nums;
+}
+
+.beatmap-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.beatmap-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: var(--space-4);
 }

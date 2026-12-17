@@ -3,6 +3,12 @@
 Tauri 2 + Vite client for match-day refereeing (remote API/WS + local Bancho IRC).
 Product scope: [docs/ai/07-bancho-autoreferee.md](../ai/07-bancho-autoreferee.md).
 
+**Local mode** (signed-in only): UUID tournaments stored on-device
+(`localStorage`), listed in the same staff home grid with an All / Local /
+OsuTourney filter; draft/match flow without API; JSON export/import via native
+Save As / Open dialogs (`plugin-dialog` + `plugin-fs`). Nothing is sent to
+OsuTourney web/API.
+
 ## Dev
 
 ```bash

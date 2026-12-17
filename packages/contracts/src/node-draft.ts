@@ -36,7 +36,8 @@ export type DraftEntry = {
 
 export type NodeDraft = {
   mode?: string;
-  mappool_id?: number;
+  /** Numeric API id, or local mappool UUID string. */
+  mappool_id?: number | string;
   rules: {
     bansPerTeam?: number;
     protectsPerTeam?: number;
@@ -161,7 +162,10 @@ export function readNodeDraft(data: unknown): NodeDraft | null {
   const score = asObj(raw.score) ?? {};
   return {
     mode: typeof raw.mode === 'string' ? raw.mode : undefined,
-    mappool_id: typeof raw.mappool_id === 'number' ? raw.mappool_id : undefined,
+    mappool_id:
+      typeof raw.mappool_id === 'number' || typeof raw.mappool_id === 'string'
+        ? raw.mappool_id
+        : undefined,
     rules: rules as NodeDraft['rules'],
     phases: asObjArray(raw.phases) as unknown as DraftStep[],
     protects: asObjArray(raw.protects) as unknown as DraftEntry[],

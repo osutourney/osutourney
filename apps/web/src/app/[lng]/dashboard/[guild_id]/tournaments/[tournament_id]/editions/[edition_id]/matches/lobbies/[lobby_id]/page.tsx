@@ -10,13 +10,14 @@ import {
   Toolbar,
 } from "@osutourney/ui"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
+import { EntitySelect } from "@/components/entity-select"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
 import {
+  addLobbyTeam,
   assignLobbyRole,
-  banchoAddref,
   banchoInvite,
   clearLobbyRole,
   closeLobby,
@@ -26,9 +27,13 @@ import {
   getMatchCorrections,
   joinLobbyRole,
   leaveLobbyRole,
+  listRounds,
   patchLobby,
   patchLobbyAutoref,
 } from "@/features/competition/api"
+import { listTeams } from "@/features/dashboard/api"
+import { labelOf } from "@/components/resource-list"
+import { asRecord, asRecordArray } from "@/lib/format-record"
 import { useRealtimeRoom } from "@/features/realtime/use-realtime-room"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
@@ -63,6 +68,7 @@ export default function LobbyDetailPage() {
   const [playerLabel, setPlayerLabel] = useState("")
   const [roleUserId, setRoleUserId] = useState("")
   const [roleUserLabel, setRoleUserLabel] = useState("")
+  const [teamId, setTeamId] = useState("")
 
   const lobby = useQuery({
     queryKey: ["lobby", lobby_id],
@@ -72,12 +78,45 @@ export default function LobbyDetailPage() {
     queryKey: ["lobby-autoref", lobby_id],
     queryFn: () => getLobbyAutoref(lobby_id),
   })
+  const rounds = useQuery({
+    queryKey: ["rounds", edition_id],
+    queryFn: () => listRounds(toEntityId(edition_id)),
+  })
+  const teams = useQuery({
+    queryKey: ["teams", edition_id],
+    queryFn: () => listTeams({ edition_id }),
+  })
 
   const lobbyRow = (lobby.data ?? {}) as Record<string, unknown>
   const lobbySettings =
     lobby.data?.settings && typeof lobby.data.settings === "object"
       ? (lobby.data.settings as Record<string, unknown>)
       : {}
+  const roundId = String(lobbyRow.round_id ?? lobbyRow.roundId ?? "")
+  const round =
+    asRecordArray(rounds.data).find((row) => String(row.id) === roundId) ?? null
+  const roundSettings = asRecord(round?.settings) ?? {}
+  const assignedTeamIds = useMemo(() => {
+    const raw = lobbySettings.team_ids
+    if (!Array.isArray(raw)) return new Set<string>()
+    return new Set(raw.map((id) => String(id)).filter(Boolean))
+  }, [lobbySettings.team_ids])
+  const teamOptions = useMemo(
+    () =>
+      asRecordArray(teams.data)
+        .map((team) => ({
+          value: String(team.id),
+          label: labelOf(team),
+          disabled: assignedTeamIds.has(String(team.id)),
+        }))
+        .filter((opt) => opt.value),
+    [teams.data, assignedTeamIds],
+  )
+  const isQualifierLobby =
+    String(roundSettings.format ?? "") === "qualifier" ||
+    String(roundSettings.type ?? "").toLowerCase() === "qualifiers" ||
+    String(lobbySettings.source ?? "") === "qualifiers_manual" ||
+    Array.isArray(lobbySettings.team_ids)
   const autorefEnabled =
     autoref.data?.enabled === true || lobbySettings.autorefereeEnabled === true
 
@@ -374,18 +413,34 @@ export default function LobbyDetailPage() {
               >
                 {t("dashboard:lobby.invite")}
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  void banchoAddref(lobby_id)
-                    .then(() => notify.success(t("dashboard:lobby.addrefSent")))
-                    .catch((e) => notify.error(e))
-                }
-              >
-                {t("dashboard:lobby.addref")}
-              </Button>
             </Toolbar>
+            {isQualifierLobby ? (
+              <Toolbar className="lobby-ops__teams">
+                <EntitySelect
+                  size="sm"
+                  value={teamId || null}
+                  onValueChange={(next) => setTeamId(next ?? "")}
+                  options={teamOptions}
+                  placeholder={t("dashboard:lobby.addTeamPlaceholder")}
+                />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={!teamId}
+                  onClick={() =>
+                    void addLobbyTeam(lobby_id, teamId)
+                      .then(() => {
+                        notify.success(t("dashboard:lobby.teamAdded"))
+                        setTeamId("")
+                        void qc.invalidateQueries({ queryKey: ["lobby", lobby_id] })
+                      })
+                      .catch((e) => notify.error(e))
+                  }
+                >
+                  {t("dashboard:lobby.addTeam")}
+                </Button>
+              </Toolbar>
+            ) : null}
           </div>
         </section>
 

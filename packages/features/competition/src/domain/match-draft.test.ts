@@ -11,8 +11,8 @@ import {
   setTiebreakerBeatmap,
   skipActiveDraftStep,
   undoLastDraftAction,
-} from './match-draft.js';
-import { expandSideOrder } from './draft-order.js';
+} from '@osutourney/contracts';
+import { expandSideOrder } from '@osutourney/contracts';
 
 const sides = (draft: ReturnType<typeof createMatchDraft>, type: string) =>
   draft.phases.filter((step) => step.type === type).map((step) => step.side);

@@ -238,6 +238,14 @@ export async function importOsuScores(lobby_id: string, body: unknown) {
   return apiSend(`${base}/lobbies/${lobby_id}/import-osu-scores`, "POST", body)
 }
 
+export async function addLobbyTeam(lobby_id: string, team_id: string) {
+  return apiSend(`${base}/lobbies/${lobby_id}/teams`, "POST", { team_id })
+}
+
+export async function removeLobbyTeam(lobby_id: string, team_id: string) {
+  return apiSend(`${base}/lobbies/${lobby_id}/teams/${team_id}`, "DELETE")
+}
+
 export async function banchoInvite(
   lobby_id: string,
   body: { player_id?: string; playerId?: string },

@@ -69,6 +69,8 @@ export const createLobbySchema = z.object({
 });
 export const updateLobbySchema = createLobbySchema.omit({ edition_id: true }).partial();
 export const assignLobbyRoleSchema = z.object({ user_id: uuid });
+/** Staff add/remove a team on a qualifier lobby (`settings.team_ids`). */
+export const lobbyTeamMutationSchema = z.object({ team_id: uuid });
 export const lobbyRoleSchema = z.enum(['referee', 'streamer', 'caster']);
 export const forfeitSideSchema = z.enum(['home', 'away']);
 export const lobbyForfeitSchema = z.object({
@@ -610,6 +612,7 @@ export type UpsertPlayerScoreDto = z.infer<typeof upsertPlayerScoreSchema>;
 export type OsuMatchPayload = z.infer<typeof osuMatchPayloadSchema>;
 export type ImportScoresRequest = z.infer<typeof importScoresRequestSchema>;
 export type BanchoInviteDto = z.infer<typeof banchoInviteSchema>;
+export type LobbyTeamMutationDto = z.infer<typeof lobbyTeamMutationSchema>;
 export type CompetitionImportJob = z.infer<typeof competitionImportJobSchema>;
 export type StartDraftDto = z.infer<typeof startDraftSchema>;
 export type StartSeriesDraftDto = z.infer<typeof startSeriesDraftSchema>;

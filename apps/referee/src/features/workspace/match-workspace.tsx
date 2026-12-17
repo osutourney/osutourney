@@ -2,7 +2,6 @@ import {
   activeDraftStep,
   editionMatchIndex,
   formatBanchoLobbyName,
-  lobbyStaffIds,
   mpCommands,
   mpLinkFor,
   mpMapBlock,
@@ -23,13 +22,11 @@ import type { IrcStoreState } from "../../lib/irc-bridge"
 import {
   broadcastTournamentLabel,
   editionAbbreviation,
-  normalizeOsuName,
-  osuNameOf,
-  staffRowId,
 } from "../../lib/osu-staff"
 import {
   beatmapOsuId,
   playerOsuUsername,
+  rosterDiscordMentions,
   type RefereeRemoteClient,
   type RemoteBeatmap,
   type RemoteLobby,
@@ -112,11 +109,6 @@ export function MatchWorkspace({
   const roundsQuery = useQuery({
     queryKey: ["ref-rounds", editionId],
     queryFn: () => remote.listRounds(editionId),
-  })
-
-  const staffQuery = useQuery({
-    queryKey: ["ref-staff", editionId],
-    queryFn: () => remote.listStaff(editionId),
   })
 
   const matchId = lobbyQuery.data?.match_id ?? lobbyQuery.data?.matchId
@@ -275,28 +267,6 @@ export function MatchWorkspace({
     ? players.filter((p) => String(p.team_id) === String(blueTeam.id))
     : []
 
-  const staffById = useMemo(() => {
-    const map = new Map<string, string>()
-    for (const member of staffQuery.data ?? []) {
-      const uname = osuNameOf(member)
-      if (!uname) continue
-      const id = staffRowId(member)
-      if (id) map.set(id, uname)
-      const uid = String(member.user_id ?? member.userId ?? "")
-      if (uid) map.set(uid, uname)
-    }
-    return map
-  }, [staffQuery.data])
-
-  const lobbyRecord = lobby as Record<string, unknown>
-  const streamerNames = lobbyStaffIds(lobbyRecord, "streamer")
-    .map((id) => staffById.get(id) ?? "")
-    .filter(Boolean)
-    .filter((name, index, all) => {
-      const norm = normalizeOsuName(name)
-      return all.findIndex((n) => normalizeOsuName(n) === norm) === index
-    })
-
   const beatmaps: RemoteBeatmap[] = mappoolDetailQuery.data?.beatmaps ?? []
   const editionSettings = (edition.settings ?? {}) as Record<string, unknown>
   const lobbySettings = (lobby.settings ?? {}) as Record<string, unknown>
@@ -313,6 +283,46 @@ export function MatchWorkspace({
   )
   const lobbySize = Math.max(2, (facts.playersPerSide ?? 4) * 2)
   const skipDraft = skipDraftForFormat(facts.format)
+  const isQualifier = facts.format === "qualifier"
+  const qualifierTeamIds = useMemo(() => {
+    const raw = lobbySettings.team_ids
+    if (!Array.isArray(raw)) return [] as string[]
+    return raw.map((id) => String(id)).filter(Boolean)
+  }, [lobbySettings.team_ids])
+  const qualifierTeamColumns = useMemo(
+    () =>
+      qualifierTeamIds.map((id) => {
+        const team = teams.find((tm) => String(tm.id) === id)
+        return {
+          id,
+          name: team?.name ?? id,
+          side: null as "red" | "blue" | null,
+          roster: players.filter((p) => String(p.team_id) === id),
+          canRemove: true,
+        }
+      }),
+    [qualifierTeamIds, teams, players],
+  )
+  const h2hTeamColumns = useMemo(
+    () => [
+      {
+        id: homeTeamId != null ? String(homeTeamId) : "red",
+        name: redTeamName,
+        side: "red" as const,
+        roster: redRoster,
+        canRemove: false,
+      },
+      {
+        id: awayTeamId != null ? String(awayTeamId) : "blue",
+        name: blueTeamName,
+        side: "blue" as const,
+        roster: blueRoster,
+        canRemove: false,
+      },
+    ],
+    [homeTeamId, awayTeamId, redTeamName, blueTeamName, redRoster, blueRoster],
+  )
+  const [teamsBusy, setTeamsBusy] = useState(false)
   const lobbyStatus = String(lobby.status ?? "")
   const lobbyFinished =
     lobbyStatus === "finished" ||
@@ -343,6 +353,14 @@ export function MatchWorkspace({
   const stageLabel = String(round?.name ?? "")
   const scheduledAt = lobby.scheduledAt ?? lobby.scheduled_at
   const when = typeof scheduledAt === "string" ? scheduledAt : undefined
+  const inviteHint = useMemo(() => {
+    const mentions = rosterDiscordMentions(
+      isQualifier
+        ? qualifierTeamColumns.flatMap((col) => col.roster)
+        : [...redRoster, ...blueRoster],
+    )
+    return mentions || undefined
+  }, [isQualifier, qualifierTeamColumns, redRoster, blueRoster])
 
   const resultsLabels: ResultsLabels = {
     protects: t("rundownProtects"),
@@ -535,9 +553,6 @@ export function MatchWorkspace({
             rules={{ ...editionSettings, ...roundSettings, ...lobbySettings }}
             redTeamName={redTeamName}
             blueTeamName={blueTeamName}
-            redRoster={redRoster}
-            blueRoster={blueRoster}
-            streamerNames={streamerNames}
             beatmaps={beatmaps}
             ircChannel={ircChannel}
             onSendCommand={sendCommand}
@@ -545,13 +560,39 @@ export function MatchWorkspace({
 
           <MatchTeamsPanel
             t={t}
-            redTeamName={redTeamName}
-            blueTeamName={blueTeamName}
-            redRoster={redRoster}
-            blueRoster={blueRoster}
+            teams={isQualifier ? qualifierTeamColumns : h2hTeamColumns}
+            allEditionTeams={teams}
             slots={channelState?.slots ?? []}
             ircChannel={ircChannel}
+            qualifier={isQualifier}
+            busy={teamsBusy}
             onSendCommand={sendCommand}
+            onAddTeam={
+              isQualifier
+                ? async (teamId) => {
+                    setTeamsBusy(true)
+                    try {
+                      await remote.addLobbyTeam(lobbyId, teamId)
+                      void qc.invalidateQueries({ queryKey: ["ref-lobby", lobbyId] })
+                    } finally {
+                      setTeamsBusy(false)
+                    }
+                  }
+                : undefined
+            }
+            onRemoveTeam={
+              isQualifier
+                ? async (teamId) => {
+                    setTeamsBusy(true)
+                    try {
+                      await remote.removeLobbyTeam(lobbyId, teamId)
+                      void qc.invalidateQueries({ queryKey: ["ref-lobby", lobbyId] })
+                    } finally {
+                      setTeamsBusy(false)
+                    }
+                  }
+                : undefined
+            }
           />
 
           <MappoolPanel
@@ -640,6 +681,7 @@ export function MatchWorkspace({
             eventLabel: meta.eventLabel ?? undefined,
             streamUrl: meta.streamUrl ?? undefined,
             when,
+            inviteHint,
             templates: broadcastTemplates,
           }}
           results={{

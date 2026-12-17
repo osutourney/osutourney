@@ -95,9 +95,12 @@ Canonical detail lives under [docs/web/](../web/) — start with
   Bo / bans / protects / timers extras per round. Round shortcut chips and
   Discord schedule textarea are not on that page — filter via ListFilters.
   Lobby detail is a **single view** (no tabs): dense ops strip (staff claim /
-  assign + autoreferee + Bancho invite), then `RefereeMatchSheet` with a
-  **`Steps` flow** (Setup → Draft → Scores → Finish; Draft omitted for
-  qualifier / play_all). Draft uses **slot `Select`** plus `DraftPickRundown`
+  assign + autoreferee + Bancho invite; Qualifiers replace addref with **add
+  team**), then `RefereeMatchSheet` with a **`Steps` flow** (Setup → Draft →
+  Scores → Finish; Draft omitted for qualifier / play_all). Setup shows
+  **teams + members** (H2H Red/Blue, or Qualifier `settings.team_ids` with
+  add/remove). Web bento is full-width (no IRC column); match reminder lives
+  only in the broadcast strip. Draft uses **slot `Select`** plus `DraftPickRundown`
   (map winners from `match-scores`, inline `play` confirm) — not a clickable
   mappool grid. Scores step holds MP import / manual entry; Finish closes and
   advances. Async **series** nodes reuse the same `Steps` labels over

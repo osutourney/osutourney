@@ -20,6 +20,8 @@ type BroadcastInput = {
   eventLabel?: string
   streamUrl?: string
   when?: string
+  /** Discord `<@id>` pings for starting-soon paste. */
+  inviteHint?: string
   templates?: Record<string, string>
 }
 

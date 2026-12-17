@@ -77,6 +77,10 @@ and `packages/autoreferee/docs/`.
   Linux deb/rpm/AppImage. Signed auto-updater via `referee-latest/latest.json`;
   soft Later vs hard gate on `REFEREE_MIN_SUPPORTED_VERSION` —
   see [referee-desktop.md](../operations/referee-desktop.md).
+  **Local mode** (device-only, signed-in): UUID tournaments in `localStorage`,
+  mixed into the staff home grid with All / Local / OsuTourney filter;
+  in-process draft (shared MatchDraft domain in `@osutourney/contracts`), JSON
+  export/import — never synced to API/web.
 
 ## Match chat (timeout / wrong pick)
 

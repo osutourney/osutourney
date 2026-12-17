@@ -18,6 +18,7 @@ describe("parseSlotLine", () => {
       username: "PlayerOne",
       team: "red",
       ready: true,
+      status: "ready",
       host: true,
       mods: ["Hidden", "HardRock"],
     })
@@ -33,6 +34,23 @@ describe("parseSlotLine", () => {
       username: "PlayerTwo",
       team: "blue",
       ready: false,
+      status: "not_ready",
+      host: false,
+      mods: [],
+    })
+  })
+
+  it("parses a no-map slot", () => {
+    const slot = parseSlotLine(
+      "Slot 3  No Map    https://osu.ppy.sh/u/999 PlayerThree [Team Red]",
+    )
+    expect(slot).toEqual({
+      slot: 3,
+      osuId: "999",
+      username: "PlayerThree",
+      team: "red",
+      ready: false,
+      status: "no_map",
       host: false,
       mods: [],
     })
@@ -126,7 +144,16 @@ describe("mergeRosterWithSlots", () => {
         { id: 11, osuId: 2, osuUsername: "Bob" },
       ],
       [
-        { slot: 1, osuId: "1", username: "Alice", team: "red", ready: true, host: false, mods: ["Hidden"] },
+        {
+          slot: 1,
+          osuId: "1",
+          username: "Alice",
+          team: "red",
+          ready: true,
+          status: "ready",
+          host: false,
+          mods: ["Hidden"],
+        },
       ],
       "red",
     )

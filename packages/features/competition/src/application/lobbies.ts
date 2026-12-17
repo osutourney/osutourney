@@ -91,6 +91,86 @@ export const clearLobbyRoles = (repo: CompetitionRepository, audit: AuditWriter,
     referee_ids: [], streamer_ids: [], caster_ids: [],
   }), actor);
 
+function lobbyTeamIds(settings: Record<string, unknown>): number[] {
+  const raw = settings.team_ids;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((value) => {
+      if (typeof value === 'number' && Number.isFinite(value)) return value;
+      if (typeof value === 'string' && value.trim() !== '') {
+        const parsed = Number(value);
+        return Number.isFinite(parsed) ? parsed : null;
+      }
+      return null;
+    })
+    .filter((id): id is number => id != null && id > 0);
+}
+
+/** Staff: add a team to a qualifier lobby `settings.team_ids` (moves off other edition lobbies). */
+export async function addLobbyTeam(
+  repo: CompetitionRepository,
+  audit: AuditWriter,
+  lobbyId: number,
+  teamId: number,
+  actor?: string,
+) {
+  const lobby = await repo.getLobby(lobbyId);
+  if (!lobby) throw new Error('Lobby not found');
+  const settings = asLobbySettings(lobby.settings);
+  const current = lobbyTeamIds(settings);
+  if (current.includes(teamId)) return lobby;
+
+  const max = typeof settings.max_teams === 'number' ? settings.max_teams : null;
+  if (max != null && max > 0 && current.length >= max) {
+    throw new Error('Lobby is full');
+  }
+
+  const editionId = typeof lobby.edition_id === 'number' ? lobby.edition_id : null;
+  if (editionId != null) {
+    const siblings = await repo.listLobbies(editionId);
+    for (const sibling of siblings) {
+      const siblingId = typeof sibling.id === 'number' ? sibling.id : Number(sibling.id);
+      if (!Number.isFinite(siblingId) || siblingId === lobbyId) continue;
+      const siblingSettings = asLobbySettings(sibling.settings);
+      const ids = lobbyTeamIds(siblingSettings);
+      if (!ids.includes(teamId)) continue;
+      await repo.patchLobbySettings(siblingId, {
+        team_ids: ids.filter((id) => id !== teamId),
+      });
+    }
+  }
+
+  return mutate(
+    audit,
+    'lobby.add-team',
+    'lobby',
+    () => repo.patchLobbySettings(lobbyId, { team_ids: [...current, teamId] }),
+    actor,
+  );
+}
+
+/** Staff: remove a team from a qualifier lobby `settings.team_ids`. */
+export async function removeLobbyTeam(
+  repo: CompetitionRepository,
+  audit: AuditWriter,
+  lobbyId: number,
+  teamId: number,
+  actor?: string,
+) {
+  const lobby = await repo.getLobby(lobbyId);
+  if (!lobby) throw new Error('Lobby not found');
+  const settings = asLobbySettings(lobby.settings);
+  const current = lobbyTeamIds(settings);
+  if (!current.includes(teamId)) return lobby;
+  return mutate(
+    audit,
+    'lobby.remove-team',
+    'lobby',
+    () => repo.patchLobbySettings(lobbyId, { team_ids: current.filter((id) => id !== teamId) }),
+    actor,
+  );
+}
+
 async function resolveLobbyForfeitWinner(
   repo: CompetitionRepository,
   lobbyId: number,

@@ -14,6 +14,8 @@ export * from './referee-helpers.js';
 export * from './referee-releases.js';
 export * from './referee-rules-facts.js';
 export * from './node-draft.js';
+export * from './draft-phase-order.js';
+export * from './match-draft-domain.js';
 export * from './divisions.js';
 export * from './mod-score.js';
 export * from './fm-rules-inheritance.js';

@@ -25,7 +25,7 @@ import {
   createRoundSchema, draftMapActionSchema, draftPlaySchema, draftRollSchema, draftScoreSchema,
   confirmSeriesMapSchema, draftRollChoiceSchema, patchMatchMetaSchema, readMatchMeta, draftSidesSchema, seriesTiebreakerSchema, startSeriesDraftSchema, ensureMatchSchema, ensureNodeLobbiesBodySchema, generateBracketBodySchema,
   generateQualifierLobbiesBodySchema, importScoresRequestSchema, lobbyAdvancementTargetSchema,
-  lobbyAutorefereeSchema, lobbyForfeitSchema, lobbyRoleSchema,
+  lobbyAutorefereeSchema, lobbyForfeitSchema, lobbyRoleSchema, lobbyTeamMutationSchema,
   patchPlayerScoreOverrideSchema,
   QUEUE_NAMES, scheduleLobbySchema, startDraftSchema, updateBracketSchema, updateLobbySchema,
   updateMatchSchema, updateRefereeReleaseSchema, updateRoundSchema, upsertMatchScoreSchema,
@@ -34,9 +34,11 @@ import {
 import { createRedisConnection } from '@osutourney/queue';
 import { divisions, phases, players, rounds, users, type Database } from '@osutourney/database';
 import {
+  addLobbyTeam as addLobbyTeamUseCase,
   advanceBracketNode, applyQualifierAdvancement, assertBanchoAddref, assertBanchoFailover, assertBanchoInvite, assignLobbyRole,
   clearLobbyRole,
   clearLobbyRoles, closeLobby, closeLobbyAndAdvance, createBracket, createBracketNode, createLobby, patchBracketNode,
+  removeLobbyTeam as removeLobbyTeamUseCase,
   createOsuMatchFetcher, createRefereeRelease, createRound, deleteBracket, deleteLobby, deleteRound,
   ensureBracketNodeLobbies, ensureEditionRounds, generateEditionBracket, refreshEditionCompetition,
   applySeriesDraftAction, chooseLobbyDraft, chooseSeriesDraft, confirmSeriesMapWinner, finalizeSeries, getSeriesDraft,
@@ -698,6 +700,27 @@ class CompetitionDashboardController {
           linkOnly: parsed.linkOnly ?? (matchIdOnly && !osuMatchFetcher),
         };
     return importOsuScores(this.competition(), this.audit(), requireEntityId(id), input, undefined, osuMatchFetcher);
+  }
+  @Post('lobbies/:id/teams')
+  @RequireStaffCapability(StaffCapability.ModifyLobbies)
+  addLobbyTeam(@Param('id') id: string, @Body() body: unknown) {
+    const { team_id } = lobbyTeamMutationSchema.parse(body);
+    return addLobbyTeamUseCase(
+      this.competition(),
+      this.audit(),
+      requireEntityId(id),
+      requireEntityId(team_id),
+    );
+  }
+  @Delete('lobbies/:id/teams/:teamId')
+  @RequireStaffCapability(StaffCapability.ModifyLobbies)
+  removeLobbyTeam(@Param('id') id: string, @Param('teamId') teamId: string) {
+    return removeLobbyTeamUseCase(
+      this.competition(),
+      this.audit(),
+      requireEntityId(id),
+      requireEntityId(teamId),
+    );
   }
   @Post('lobbies/:id/bancho-invite')
   @RequireStaffCapability(StaffCapability.ModifyLobbies)

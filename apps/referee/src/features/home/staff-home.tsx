@@ -15,7 +15,7 @@ import {
   Stack,
   Text,
 } from "@osutourney/ui"
-import { IconBrandDiscord } from "@tabler/icons-react"
+import { IconBrandDiscord, IconDownload, IconTrash } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"
@@ -23,6 +23,14 @@ import {
   refereeListPaginationLabels,
   refereePageRange,
 } from "../../lib/list-pagination-labels"
+import { saveJsonFile } from "../../lib/local/file-dialog"
+import { bundleToStaffEdition, bundleToStaffTournament } from "../../lib/local/mappers"
+import {
+  exportLocalBundleJson,
+  listLocalBundles,
+  removeLocalBundle,
+  subscribeLocalStore,
+} from "../../lib/local/store"
 import { asPagedList, DEFAULT_LIST_LIMIT, slicePaged } from "../../lib/paged-list"
 import type {
   AuthUser,
@@ -30,6 +38,8 @@ import type {
   StaffEdition,
   StaffTournament,
 } from "../../lib/remote-api"
+import { ConfirmActionDialog } from "../workspace/confirm-action-dialog"
+import { LocalEditionActions } from "../local/local-edition-actions"
 
 type StaffHomeProps = {
   t: (key: RefereeMessageKey) => string
@@ -39,6 +49,8 @@ type StaffHomeProps = {
   onOpenDiscordLogin: () => void
   onSelectEdition: (edition: StaffEdition, tournament?: StaffTournament) => void
 }
+
+type SourceFilter = "" | "local" | "remote"
 
 function asText(value: unknown): string {
   return typeof value === "string" && value.trim() ? value.trim() : ""
@@ -65,6 +77,10 @@ function editionArtUrl(card: StaffEdition): string | null {
   return asText(card.cover) || asText(card.banner) || asText(card.icon) || null
 }
 
+function isLocalCard(card: StaffEdition): boolean {
+  return card.kind === "local"
+}
+
 export function StaffHome({
   t,
   locale,
@@ -76,8 +92,11 @@ export function StaffHome({
   const [search, setSearch] = useState("")
   const [tournamentFilter, setTournamentFilter] = useState("")
   const [roleFilter, setRoleFilter] = useState("")
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>("")
   const [page, setPage] = useState(1)
   const [limit, setLimit] = useState(DEFAULT_LIST_LIMIT)
+  const [localTick, setLocalTick] = useState(0)
+  const [deleteId, setDeleteId] = useState<string | null>(null)
 
   const editionsQuery = useQuery({
     queryKey: ["my-staff-editions", user?.id],
@@ -85,16 +104,38 @@ export function StaffHome({
     enabled: Boolean(user),
   })
 
-  const allEditions = useMemo(
+  useEffect(() => subscribeLocalStore(() => setLocalTick((n) => n + 1)), [])
+
+  const remoteEditions = useMemo(
     () => asPagedList<StaffEdition>(editionsQuery.data).items,
     [editionsQuery.data],
+  )
+
+  const localEditions = useMemo(() => {
+    void localTick
+    return listLocalBundles().map((bundle) => {
+      const edition = bundleToStaffEdition(bundle)
+      const tournament = bundleToStaffTournament(bundle)
+      return {
+        ...edition,
+        name: tournament.name,
+        edition_name: edition.name,
+        tournamentName: tournament.name,
+        tournament,
+      } satisfies StaffEdition
+    })
+  }, [localTick])
+
+  const allEditions = useMemo(
+    () => [...localEditions, ...remoteEditions],
+    [localEditions, remoteEditions],
   )
 
   const tournamentOptions = useMemo(() => {
     const map = new Map<string, string>()
     for (const card of allEditions) {
       const tid = card.tournament_id != null ? String(card.tournament_id) : ""
-      const tname = asText(card.name) || asText(card.tournamentName)
+      const tname = asText(card.tournamentName) || asText(card.name)
       if (tid && tname && !map.has(tid)) map.set(tid, tname)
     }
     return [...map.entries()]
@@ -114,9 +155,20 @@ export function StaffHome({
       .map((value) => ({ value, label: formatRoleLabel(value) }))
   }, [allEditions])
 
+  const sourceOptions = useMemo(
+    () => [
+      { value: "local", label: t("localFilterLocal") },
+      { value: "remote", label: t("localFilterRemote") },
+    ],
+    [t],
+  )
+
   const visibleEditions = useMemo(() => {
     const q = search.trim().toLowerCase()
     return allEditions.filter((card) => {
+      const local = isLocalCard(card)
+      if (sourceFilter === "local" && !local) return false
+      if (sourceFilter === "remote" && local) return false
       if (tournamentFilter && String(card.tournament_id ?? "") !== tournamentFilter) return false
       if (roleFilter && !(card.staff_roles ?? []).includes(roleFilter)) return false
       if (!q) return true
@@ -125,6 +177,7 @@ export function StaffHome({
         card.edition_name,
         card.tournamentName,
         card.status,
+        local ? "local" : "",
         ...(card.staff_roles ?? []),
       ]
         .filter(Boolean)
@@ -132,7 +185,7 @@ export function StaffHome({
         .toLowerCase()
       return haystack.includes(q)
     })
-  }, [allEditions, search, tournamentFilter, roleFilter])
+  }, [allEditions, search, tournamentFilter, roleFilter, sourceFilter])
 
   const paged = useMemo(
     () => slicePaged(visibleEditions, page, limit),
@@ -141,7 +194,7 @@ export function StaffHome({
 
   useEffect(() => {
     setPage(1)
-  }, [search, tournamentFilter, roleFilter, limit])
+  }, [search, tournamentFilter, roleFilter, sourceFilter, limit])
 
   useEffect(() => {
     if (page > paged.meta.pages) setPage(paged.meta.pages)
@@ -168,11 +221,13 @@ export function StaffHome({
     )
   }
 
-  const activeCount = (tournamentFilter ? 1 : 0) + (roleFilter ? 1 : 0)
+  const activeCount =
+    (tournamentFilter ? 1 : 0) + (roleFilter ? 1 : 0) + (sourceFilter ? 1 : 0)
   const clearFilters = () => {
     setSearch("")
     setTournamentFilter("")
     setRoleFilter("")
+    setSourceFilter("")
   }
 
   const range = refereePageRange(
@@ -182,11 +237,36 @@ export function StaffHome({
     paged.items.length,
   )
 
+  async function handleExport(editionId: string, name: string) {
+    const json = exportLocalBundleJson(editionId)
+    const safe = name.replace(/[^\w.-]+/g, "_").slice(0, 64) || "local-edition"
+    await saveJsonFile(`${safe}.json`, json)
+  }
+
+  function handleDelete() {
+    if (!deleteId) return
+    removeLocalBundle(deleteId)
+    setDeleteId(null)
+    setLocalTick((n) => n + 1)
+  }
+
+  const loading = editionsQuery.isLoading && localEditions.length === 0
+  const empty = !loading && allEditions.length === 0
+
   return (
     <Stack spacing="loose">
       <div>
-        <Text style={{ fontWeight: 700, fontSize: "1.25rem" }}>{t("homeTitle")}</Text>
-        <Text muted>{t("homeSubtitle")}</Text>
+        <div className="ref-local-section__head">
+          <div>
+            <Text style={{ fontWeight: 700, fontSize: "1.25rem" }}>{t("homeTitle")}</Text>
+            <Text muted>{t("homeSubtitle")}</Text>
+          </div>
+        </div>
+        <LocalEditionActions
+          t={t}
+          onOpened={onSelectEdition}
+          onStoreChanged={() => setLocalTick((n) => n + 1)}
+        />
       </div>
 
       <ListFilters
@@ -203,6 +283,13 @@ export function StaffHome({
         }}
       >
         <FilterSelect
+          label={t("localFilterSource")}
+          value={sourceFilter}
+          onChange={(value) => setSourceFilter((value as SourceFilter) || "")}
+          options={sourceOptions}
+          allLabel={t("localFilterAll")}
+        />
+        <FilterSelect
           label={i18nT(locale, "dashboard:nav.tournaments")}
           value={tournamentFilter}
           onChange={setTournamentFilter}
@@ -218,9 +305,9 @@ export function StaffHome({
         />
       </ListFilters>
 
-      {editionsQuery.isLoading ? (
+      {loading ? (
         <LoadingState />
-      ) : allEditions.length === 0 ? (
+      ) : empty ? (
         <EmptyState title={t("homeEmpty")} />
       ) : (
         <>
@@ -245,9 +332,12 @@ export function StaffHome({
           ) : (
             <div className="ref-edition-grid">
               {paged.items.map((card) => {
+                const local = isLocalCard(card)
                 const editionId = card.edition_id ?? card.id
                 const tournamentName =
-                  asText(card.name) || asText(card.tournamentName) || `Edition #${editionId}`
+                  asText(card.tournamentName) ||
+                  asText(card.name) ||
+                  `Edition #${editionId}`
                 const editionLabel = asText(card.edition_name) || asText(card.name)
                 const art = editionArtUrl(card)
                 const icon = asText(card.icon) || art
@@ -255,19 +345,20 @@ export function StaffHome({
                 const dates = formatDateRange(card.starts_at, card.ends_at, locale)
                 const roles = card.staff_roles ?? []
                 const tournament: StaffTournament | undefined =
-                  card.tournament_id != null
+                  card.tournament ??
+                  (card.tournament_id != null
                     ? { id: card.tournament_id, name: tournamentName, logo_url: icon }
-                    : undefined
+                    : undefined)
                 const normalizedEdition: StaffEdition = {
                   ...card,
                   id: editionId,
-                  name: editionLabel,
+                  name: local ? editionLabel : editionLabel,
                   tournamentName,
                 }
 
                 return (
                   <article
-                    key={String(editionId)}
+                    key={`${local ? "local" : "remote"}-${String(editionId)}`}
                     className="ref-edition-card"
                     role="button"
                     tabIndex={0}
@@ -301,6 +392,7 @@ export function StaffHome({
                     </div>
                     <div className="ref-edition-card__body">
                       <div className="ref-edition-card__chips">
+                        {local ? <Badge variant="secondary">{t("localBadge")}</Badge> : null}
                         {card.status ? <Badge variant="outline">{card.status}</Badge> : null}
                         {card.gamemode ? <Badge variant="secondary">{card.gamemode}</Badge> : null}
                         {teamSize ? (
@@ -315,6 +407,32 @@ export function StaffHome({
                         ))}
                       </div>
                       {dates ? <p className="ref-edition-card__meta">{dates}</p> : null}
+                      {local ? (
+                        <div
+                          className="ref-local-section__actions"
+                          onClick={(event) => event.stopPropagation()}
+                          onKeyDown={(event) => event.stopPropagation()}
+                        >
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => void handleExport(String(editionId), tournamentName)}
+                          >
+                            <IconDownload size={15} />
+                            <span>{t("localExport")}</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setDeleteId(String(editionId))}
+                          >
+                            <IconTrash size={15} />
+                            <span>{t("localDelete")}</span>
+                          </Button>
+                        </div>
+                      ) : null}
                     </div>
                   </article>
                 )
@@ -342,6 +460,18 @@ export function StaffHome({
           />
         </>
       )}
+
+      <ConfirmActionDialog
+        open={Boolean(deleteId)}
+        title={t("localDelete")}
+        body={t("localDeleteConfirm")}
+        cancelLabel={t("cancel")}
+        confirmLabel={t("localDelete")}
+        onOpenChange={(open) => {
+          if (!open) setDeleteId(null)
+        }}
+        onConfirm={handleDelete}
+      />
     </Stack>
   )
 }

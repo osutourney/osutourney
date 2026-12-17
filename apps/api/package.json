@@ -1,6 +1,6 @@
 {
   "name": "@osutourney/api",
-  "version": "1.12.0",
+  "version": "1.12.1",
   "license": "LicenseRef-Osutourney-Community-1.0",
   "private": true,
   "scripts": {

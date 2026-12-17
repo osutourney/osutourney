@@ -30,12 +30,18 @@ export type ChatMessage = {
   isBancho: boolean
 }
 
+/** Bancho `!mp settings` per-slot readiness (includes "No Map"). */
+export type LobbySlotReadyStatus = "ready" | "not_ready" | "no_map"
+
 export type LobbySlotState = {
   slot: number
   osuId?: string
   username: string
   team: "red" | "blue" | "none"
+  /** Derived from `status === "ready"` for existing call sites. */
   ready: boolean
+  /** Full Bancho slot status — use this when distinguishing No Map. */
+  status: LobbySlotReadyStatus
   host: boolean
   mods: string[]
 }
@@ -123,12 +129,16 @@ export function parseSlotLine(text: string): LobbySlotState | null {
         !/^none$/i.test(part),
     )
 
+  const readyStatus: LobbySlotReadyStatus =
+    status === "ready" ? "ready" : status === "no map" ? "no_map" : "not_ready"
+
   return {
     slot,
     osuId,
     username,
     team,
-    ready: status === "ready",
+    ready: readyStatus === "ready",
+    status: readyStatus,
     host: metaLower.includes("host"),
     mods,
   }
