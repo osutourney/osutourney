@@ -5,11 +5,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Text } f
 import {
   activeDraftStep,
   isMapLocked,
+  usedBeatmapIdsForDraftStep,
   type DraftEntry,
   type NodeDraft,
 } from "@/features/competition/node-utils"
 import type { PoolMap } from "@/features/competition/pool-maps"
-import { buildDraftUsage } from "@/features/competition/draft-ui-helpers"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 export function DraftSlotSelect({
@@ -31,15 +31,19 @@ export function DraftSlotSelect({
 }) {
   const { t } = useSiteI18n()
   const step = activeDraftStep(draft)
-  const mapStep =
-    step && step.type !== "play" && step.type !== "tiebreaker" ? step : undefined
-  const usage = buildDraftUsage(draft)
+  const actionType =
+    step?.type === "protect" || step?.type === "ban" || step?.type === "pick"
+      ? step.type
+      : undefined
+  const mapStep = step && actionType ? step : undefined
   const tiebreakerStep = draft.phases.find((phase) => phase.type === "tiebreaker")
   const tiebreakerId = tiebreakerStep?.beatmap_id
   const poolBySlot = new Map(maps.map((m) => [m.slot.toUpperCase(), m.osuBeatmapId]))
-  const usedBeatmapIds = [...draft.protects, ...draft.bans, ...draft.picks]
-    .map((e: DraftEntry) => e.beatmap_id)
-    .filter((id): id is number => id != null)
+  const usedBeatmapIds = actionType
+    ? usedBeatmapIdsForDraftStep(draft, actionType)
+    : [...draft.protects, ...draft.bans, ...draft.picks]
+        .map((e: DraftEntry) => e.beatmap_id)
+        .filter((id): id is number => id != null)
 
   const slots = availableMapSlots({
     poolSlots: maps.map((m) => m.slot),
@@ -48,7 +52,6 @@ export function DraftSlotSelect({
   }).filter((slot) => {
     const map = maps.find((m) => m.slot.toUpperCase() === slot.toUpperCase())
     if (!map) return false
-    if (usage.has(map.osuBeatmapId)) return false
     if (tiebreakerId === map.osuBeatmapId) return false
     if (isMapLocked(draft, map.osuBeatmapId, mapStep?.type)) return false
     return true

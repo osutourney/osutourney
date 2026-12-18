@@ -462,12 +462,22 @@ function TransferDialog({
 }) {
   const { t } = useSiteI18n()
   const notify = useNotify()
+  const feedback = useFeedback()
   const [teamId, setTeamId] = useState("")
   const [teamLabel, setTeamLabel] = useState("")
   const [asReserve, setAsReserve] = useState(false)
 
   async function transfer() {
-    if (!player) return
+    if (!player || !teamId) return
+    const from =
+      teamIdOf(player) == null
+        ? t("dashboard:rows.freeAgent")
+        : String(player.team_name ?? player.teamName ?? teamIdOf(player) ?? "")
+    const ok = await feedback.confirm({
+      title: t("dashboard:teams.changeTeamTitle", { name: rowUserDisplayName(player) }),
+      description: t("dashboard:teams.changeTeamBody", { from, to: teamLabel || teamId }),
+    })
+    if (!ok) return
     try {
       await transferPlayer({ player_id: String(player.id), to_team_id: teamId, as_reserve: asReserve })
       notify.success(t("dashboard:players.playerTransferred"))

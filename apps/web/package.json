@@ -1,6 +1,6 @@
 {
   "name": "@osutourney/web",
-  "version": "1.12.1",
+  "version": "1.12.2",
   "license": "LicenseRef-Osutourney-Community-1.0",
   "private": true,
   "type": "module",

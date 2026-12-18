@@ -10,12 +10,13 @@ import {
   Panel,
   Stack,
   Text,
+  Textarea,
   Toolbar,
 } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
 import { StaffRoleChecklist } from "@/components/staff-role-checklist"
@@ -28,14 +29,22 @@ import {
   getMeInEdition,
   getSiteEdition,
   registerAsPlayer,
+  uploadTeamBanner,
+  uploadTeamIcon,
 } from "@/features/site/api"
-import { editionTeamFormation, isRegistrationOpen } from "@/lib/edition-registration"
+import {
+  editionTeamFormation,
+  editionTeamRoster,
+  editionTeamSize,
+  isIndividualEdition,
+  isRegistrationOpen,
+} from "@/lib/edition-registration"
 import "@/components/shells/portal-modules.css"
 
 /**
- * Public registration hub for one edition: player, team (players form teams), free agent
- * (a player without a team) and staff application. Needs a signed-in user; the API enforces
- * registration windows and capabilities.
+ * Public registration hub: individual → one-click player (auto solo team);
+ * team editions → free agent or create team (name, icon, banner, members);
+ * staff apply stays secondary.
  */
 export function EditionRegisterClient({
   lng,
@@ -57,6 +66,9 @@ export function EditionRegisterClient({
   const pageUrl = `${base}/register`
 
   const [teamName, setTeamName] = useState("")
+  const [memberText, setMemberText] = useState("")
+  const [iconFile, setIconFile] = useState<File | null>(null)
+  const [bannerFile, setBannerFile] = useState<File | null>(null)
   const [roles, setRoles] = useState<string[]>([])
 
   const edition = useQuery({
@@ -72,33 +84,63 @@ export function EditionRegisterClient({
 
   const refreshMe = () => qc.invalidateQueries({ queryKey: ["edition-me", editionId] })
 
+  const data = edition.data ?? null
+  const individual = isIndividualEdition(data)
+  const playersForm = editionTeamFormation(data) === "players"
+  const teamSize = editionTeamSize(data) ?? 1
+  const teamRoster = Math.max(teamSize, editionTeamRoster(data) ?? teamSize)
+  const memberSlotsNeeded = Math.max(0, teamSize - 1)
+  const memberSlotsMax = Math.max(0, teamRoster - 1)
+
+  const memberNames = useMemo(
+    () =>
+      memberText
+        .split(/[\n,;]+/)
+        .map((part) => part.trim())
+        .filter(Boolean),
+    [memberText],
+  )
+
   const registerPlayer = useMutation({
     mutationFn: () => registerAsPlayer(editionId),
     onSuccess: () => {
-      notify.success(t("edition.registerPlayerDone"))
+      notify.success(
+        individual ? t("edition.registerPlayerDone") : t("edition.registerFreeAgentDone"),
+      )
       void refreshMe()
+      if (individual) {
+        void qc.invalidateQueries({ queryKey: ["free-agents", editionId] })
+        router.push(`${base}/my-team`)
+      } else {
+        void qc.invalidateQueries({ queryKey: ["free-agents", editionId] })
+      }
     },
     onError: (e) => notify.error(e),
   })
-  const joinFreeAgent = useMutation({
-    mutationFn: () => registerAsPlayer(editionId),
-    onSuccess: () => {
-      notify.success(t("edition.registerFreeAgentDone"))
-      void refreshMe()
-      void qc.invalidateQueries({ queryKey: ["free-agents", editionId] })
-    },
-    onError: (e) => notify.error(e),
-  })
+
   const createTeam = useMutation({
-    mutationFn: () => createEditionTeamAsPlayer(editionId, { name: teamName.trim() }),
+    mutationFn: async () => {
+      const team = await createEditionTeamAsPlayer(editionId, {
+        name: teamName.trim(),
+        memberNames,
+      })
+      const teamId = String(team.id ?? "")
+      if (teamId && iconFile) await uploadTeamIcon(teamId, iconFile)
+      if (teamId && bannerFile) await uploadTeamBanner(teamId, bannerFile)
+      return team
+    },
     onSuccess: () => {
       notify.success(t("edition.registerTeamDone"))
       setTeamName("")
+      setMemberText("")
+      setIconFile(null)
+      setBannerFile(null)
       void refreshMe()
       router.push(`${base}/my-team`)
     },
     onError: (e) => notify.error(e),
   })
+
   const applyStaff = useMutation({
     mutationFn: () => applyStaffMember(editionId, roles),
     onSuccess: () => {
@@ -112,7 +154,6 @@ export function EditionRegisterClient({
     return <LoadingState>{t("common.loading")}</LoadingState>
   }
 
-  const data = edition.data ?? null
   const editionName = typeof data?.name === "string" ? data.name : ""
   const header = (
     <PageHeader
@@ -143,11 +184,12 @@ export function EditionRegisterClient({
   }
 
   const open = isRegistrationOpen(data)
-  const playersForm = editionTeamFormation(data) === "players"
   const player = me.data?.player ?? null
   const team = me.data?.team ?? null
   const registered = Boolean(player)
   const hasTeam = Boolean(team)
+  const membersOk =
+    memberNames.length >= memberSlotsNeeded && memberNames.length <= memberSlotsMax
 
   return (
     <Stack spacing="loose">
@@ -176,25 +218,48 @@ export function EditionRegisterClient({
       ) : null}
 
       <div className="edition-register__grid">
-        <Panel variant="glass">
-          <Panel.Header>
-            <Heading level={3}>{t("edition.registerPlayer")}</Heading>
-          </Panel.Header>
-          <Panel.Body>
-            <Stack spacing="loose">
-              <Text muted>{t("edition.registerPlayerHint")}</Text>
-              <Button
-                disabled={!open || registered}
-                loading={registerPlayer.isPending}
-                onClick={() => registerPlayer.mutate()}
-              >
-                {t("edition.registerPlayer")}
-              </Button>
-            </Stack>
-          </Panel.Body>
-        </Panel>
+        {individual ? (
+          <Panel variant="glass">
+            <Panel.Header>
+              <Heading level={3}>{t("edition.registerPlayer")}</Heading>
+            </Panel.Header>
+            <Panel.Body>
+              <Stack spacing="loose">
+                <Text muted>{t("edition.registerPlayerIndividualHint")}</Text>
+                <Button
+                  disabled={!open || registered}
+                  loading={registerPlayer.isPending}
+                  onClick={() => registerPlayer.mutate()}
+                >
+                  {t("edition.registerPlayer")}
+                </Button>
+              </Stack>
+            </Panel.Body>
+          </Panel>
+        ) : null}
 
-        {playersForm ? (
+        {!individual ? (
+          <Panel variant="glass">
+            <Panel.Header>
+              <Heading level={3}>{t("edition.registerFreeAgent")}</Heading>
+            </Panel.Header>
+            <Panel.Body>
+              <Stack spacing="loose">
+                <Text muted>{t("edition.registerFreeAgentHint")}</Text>
+                <Button
+                  variant="outline"
+                  disabled={!open || registered}
+                  loading={registerPlayer.isPending}
+                  onClick={() => registerPlayer.mutate()}
+                >
+                  {t("edition.registerFreeAgent")}
+                </Button>
+              </Stack>
+            </Panel.Body>
+          </Panel>
+        ) : null}
+
+        {!individual && playersForm ? (
           <Panel variant="glass">
             <Panel.Header>
               <Heading level={3}>{t("edition.registerTeam")}</Heading>
@@ -212,33 +277,45 @@ export function EditionRegisterClient({
                     disabled={!open || hasTeam}
                   />
                 </FormField>
+                <FormField
+                  label={t("edition.registerTeamMembers")}
+                  description={t("edition.registerTeamMembersHint", {
+                    min: String(memberSlotsNeeded),
+                    max: String(memberSlotsMax),
+                    size: String(teamSize),
+                    roster: String(teamRoster),
+                  })}
+                >
+                  <Textarea
+                    rows={Math.min(6, Math.max(3, memberSlotsNeeded + 1))}
+                    value={memberText}
+                    onChange={(e) => setMemberText(e.target.value)}
+                    disabled={!open || hasTeam}
+                    placeholder={t("edition.registerTeamMembersPlaceholder")}
+                  />
+                </FormField>
+                <FormField label={t("edition.registerTeamIcon")}>
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    disabled={!open || hasTeam}
+                    onChange={(e) => setIconFile(e.target.files?.[0] ?? null)}
+                  />
+                </FormField>
+                <FormField label={t("edition.registerTeamBanner")}>
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    disabled={!open || hasTeam}
+                    onChange={(e) => setBannerFile(e.target.files?.[0] ?? null)}
+                  />
+                </FormField>
                 <Button
-                  disabled={!open || hasTeam || teamName.trim().length === 0}
+                  disabled={!open || hasTeam || teamName.trim().length === 0 || !membersOk}
                   loading={createTeam.isPending}
                   onClick={() => createTeam.mutate()}
                 >
                   {t("edition.registerTeam")}
-                </Button>
-              </Stack>
-            </Panel.Body>
-          </Panel>
-        ) : null}
-
-        {playersForm ? (
-          <Panel variant="glass">
-            <Panel.Header>
-              <Heading level={3}>{t("edition.registerFreeAgent")}</Heading>
-            </Panel.Header>
-            <Panel.Body>
-              <Stack spacing="loose">
-                <Text muted>{t("edition.registerFreeAgentHint")}</Text>
-                <Button
-                  variant="outline"
-                  disabled={!open || registered}
-                  loading={joinFreeAgent.isPending}
-                  onClick={() => joinFreeAgent.mutate()}
-                >
-                  {t("edition.registerFreeAgent")}
                 </Button>
               </Stack>
             </Panel.Body>

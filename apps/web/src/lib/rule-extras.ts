@@ -58,6 +58,10 @@ export type RuleExtras = {
   warmups: boolean
   protectOrder: string
   banOrder: string
+  /** Same map may be picked by both teams (sheet-style double pick). */
+  doublePick: boolean
+  /** Same map may be banned by both teams (sheet-style double ban). */
+  doubleBan: boolean
   /** What the roll winner gets after `!roll`. */
   rollOutcome: RollOutcome
   /** Max consecutive picks of the same mod family (empty = unlimited). */
@@ -72,7 +76,7 @@ export type RuleExtras = {
   mpExtraSlots: string
 }
 
-export const DEFAULT_RULE_ORDER = "abba"
+export const DEFAULT_RULE_ORDER = "abab"
 export const DEFAULT_TEAM_MODE = "TeamVs"
 export const DEFAULT_WIN_CONDITION = "Score"
 
@@ -80,6 +84,8 @@ export const EMPTY_RULE_EXTRAS: RuleExtras = {
   warmups: true,
   protectOrder: DEFAULT_RULE_ORDER,
   banOrder: DEFAULT_RULE_ORDER,
+  doublePick: false,
+  doubleBan: false,
   rollOutcome: DEFAULT_ROLL_OUTCOME,
   maxSameModPickStreak: "",
   maxSameModBanStreak: "",
@@ -118,10 +124,14 @@ export function readRuleExtras(primary: unknown, fallback?: unknown): RuleExtras
   const timers = (source: Rec) => rec(source.timers)
   const mp = (source: Rec) => rec(source.mp)
   const flag = (source: Rec) => (typeof source.warmups === "boolean" ? source.warmups : undefined)
+  const boolFlag = (source: Rec, key: string) =>
+    typeof draft(source)[key] === "boolean" ? (draft(source)[key] as boolean) : undefined
   return {
     warmups: flag(first) ?? flag(second) ?? true,
     protectOrder: pick((s) => text(draft(s).protectOrder), (v) => !v) || DEFAULT_RULE_ORDER,
     banOrder: pick((s) => text(draft(s).banOrder), (v) => !v) || DEFAULT_RULE_ORDER,
+    doublePick: pick((s) => boolFlag(s, "doublePick"), (v) => v === undefined) ?? false,
+    doubleBan: pick((s) => boolFlag(s, "doubleBan"), (v) => v === undefined) ?? false,
     rollOutcome:
       pick((s) => asRollOutcome(s.rollOutcome ?? draft(s).rollOutcome), (v) => !v)
       || DEFAULT_ROLL_OUTCOME,
@@ -173,10 +183,10 @@ export function applyRuleExtras(previous: unknown, extras: RuleExtras): RuleExtr
   const draft = { ...rec(base.draft) }
   const timers = { ...rec(base.timers) }
   const mp = { ...rec(base.mp) }
-  delete draft.doublePick
-  delete draft.doubleBan
   setOrDelete(draft, "protectOrder", extras.protectOrder)
   setOrDelete(draft, "banOrder", extras.banOrder)
+  setOrDelete(draft, "doublePick", extras.doublePick || undefined)
+  setOrDelete(draft, "doubleBan", extras.doubleBan || undefined)
   setOrDelete(draft, "maxSameModPickStreak", streakLimit(extras.maxSameModPickStreak))
   setOrDelete(draft, "maxSameModBanStreak", streakLimit(extras.maxSameModBanStreak))
   setOrDelete(timers, "lineupLockSec", seconds(extras.lineupLockMin))

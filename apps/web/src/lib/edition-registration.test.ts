@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { editionTeamFormation, editionTeamSize, isRegistrationOpen } from "./edition-registration"
+import {
+  editionTeamFormation,
+  editionTeamRoster,
+  editionTeamSize,
+  isIndividualEdition,
+  isRegistrationOpen,
+} from "./edition-registration"
 
 const NOW = Date.parse("2027-04-10T12:00:00Z")
 
@@ -39,5 +45,8 @@ describe("edition facts", () => {
     expect(editionTeamFormation({})).toBe("players")
     expect(editionTeamSize({ teamSize: 4 })).toBe(4)
     expect(editionTeamSize({ teamSize: "x" })).toBeNull()
+    expect(editionTeamRoster({ teamRoster: 6 })).toBe(6)
+    expect(isIndividualEdition({ teamSize: 1 })).toBe(true)
+    expect(isIndividualEdition({ teamSize: 2 })).toBe(false)
   })
 })

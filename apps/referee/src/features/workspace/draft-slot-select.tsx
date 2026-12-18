@@ -2,6 +2,7 @@ import {
   activeDraftStep,
   availableMapSlots,
   isMapLocked,
+  usedBeatmapIdsForDraftStep,
   type NodeDraft,
 } from "@osutourney/contracts"
 import {
@@ -37,17 +38,18 @@ export function DraftSlotSelect({
   onPick: (bm: RemoteBeatmap) => void
 }) {
   const step = activeDraftStep(draft)
-  const mapStep =
-    step && step.type !== "play" && step.type !== "tiebreaker" ? step : undefined
+  const actionType =
+    step?.type === "protect" || step?.type === "ban" || step?.type === "pick"
+      ? step.type
+      : undefined
+  const mapStep = step && actionType ? step : undefined
   const maps: PoolRow[] = beatmaps.map((bm) => ({
     slot: String(bm.slot ?? ""),
     osuBeatmapId: Number(beatmapOsuId(bm)),
     beatmap: bm,
   }))
   const usedIds = new Set(
-    [...draft.protects, ...draft.bans, ...draft.picks]
-      .map((e) => String(e.beatmap_id ?? ""))
-      .filter(Boolean),
+    actionType ? usedBeatmapIdsForDraftStep(draft, actionType).map(String) : [],
   )
   const tiebreakerStep = draft.phases.find((phase) => phase.type === "tiebreaker")
   const tiebreakerId = tiebreakerStep?.beatmap_id

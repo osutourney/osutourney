@@ -6,6 +6,7 @@ export type SetupStepId =
   | "format"
   | "rules"
   | "schedule"
+  | "eligibility"
   | "divisions"
   | "mappools"
   | "bindings"
@@ -14,6 +15,7 @@ export const SETUP_STEP_IDS: readonly SetupStepId[] = [
   "format",
   "rules",
   "schedule",
+  "eligibility",
   "divisions",
   "mappools",
   "bindings",
@@ -203,10 +205,14 @@ export function evaluateEditionSetup(input: EvaluateEditionSetupInput): EditionS
     if (emptyBoundPool) bindingsMissing.push("boundPoolEmpty")
   }
 
+  // Eligibility is always complete: open ranks (empty rules) are valid.
+  const eligibilityMissing: SetupMissingReason[] = []
+
   const steps: SetupStepStatus[] = [
     { id: "format", complete: formatMissing.length === 0, missing: formatMissing },
     { id: "rules", complete: rulesMissing.length === 0, missing: rulesMissing },
     { id: "schedule", complete: scheduleMissing.length === 0, missing: scheduleMissing },
+    { id: "eligibility", complete: true, missing: eligibilityMissing },
     { id: "divisions", complete: divisionsMissing.length === 0, missing: divisionsMissing },
     { id: "mappools", complete: mappoolsMissing.length === 0, missing: mappoolsMissing },
     { id: "bindings", complete: bindingsMissing.length === 0, missing: bindingsMissing },

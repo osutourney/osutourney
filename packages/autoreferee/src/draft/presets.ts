@@ -1,7 +1,7 @@
 import type { DraftScriptPhase } from './types.js';
 import type { MatchRules } from '../referee/types.js';
 
-/** Classic protect → ban (ABBA) → pick/play until firstTo. */
+/** Classic protect → ban (ABAB) → pick/play until firstTo. */
 export function classicDraftPreset(partial?: {
   protectsPerTeam?: number;
   bansPerTeam?: number;
@@ -19,7 +19,7 @@ export function classicDraftPreset(partial?: {
       id: 'protect',
       type: 'protect',
       countPerSide: protectsPerTeam,
-      order: 'abba',
+      order: 'abab',
     });
   }
   if (bansPerTeam > 0) {
@@ -27,7 +27,7 @@ export function classicDraftPreset(partial?: {
       id: 'ban',
       type: 'ban',
       countPerSide: bansPerTeam,
-      order: 'abba',
+      order: 'abab',
     });
   }
   script.push({

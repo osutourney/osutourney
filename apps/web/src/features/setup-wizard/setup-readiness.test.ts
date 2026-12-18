@@ -41,7 +41,7 @@ describe("evaluateEditionSetup", () => {
   it("marks all steps complete when a single pool with beatmaps is shared across every round", () => {
     const result = evaluateEditionSetup(readyInput())
     expect(result.allComplete).toBe(true)
-    expect(result.completedCount).toBe(6)
+    expect(result.completedCount).toBe(7)
     expect(result.unboundRoundIds).toEqual([])
   })
 

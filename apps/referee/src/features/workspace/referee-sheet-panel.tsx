@@ -1,11 +1,14 @@
 import {
   activeDraftStep,
+  canChooseAfterRoll,
   matchLiveStateText,
   mpLinkFor,
+  needsRollChoice,
   resultsCopypasta,
   type DraftEntry,
   type DraftSide,
   type NodeDraft,
+  type RollChoice,
 } from "@osutourney/contracts"
 import { Badge, Button, Input, Panel, Stack, Text, Toolbar } from "@osutourney/ui"
 import { IconCheck, IconCopy } from "@tabler/icons-react"
@@ -29,8 +32,11 @@ type RefereeSheetPanelProps = {
   mapWinners?: Map<number, DraftSide>
   /** From match rules — drives protect vs ban-only starter labels before draft exists. */
   protectsPerTeam?: number
-  /** Called after starter side is chosen: start (if needed) + roll. */
+  /** Edition/round rollOutcome — gates the manual choice prompt. */
+  rollOutcome?: string | null
+  /** Called after starter side is chosen: start (if needed) + roll (+ forced choice). */
   onStartWithSide: (side: DraftSide) => Promise<void>
+  onChoice: (choice: RollChoice) => Promise<void>
   onDraftStep: (
     action: "undo" | "skip",
     body?: Record<string, unknown>,
@@ -58,7 +64,9 @@ export function RefereeSheetPanel({
   draftBusy = false,
   mapWinners,
   protectsPerTeam: protectsPerTeamProp,
+  rollOutcome,
   onStartWithSide,
+  onChoice,
   onDraftStep,
   onDraftMap,
   onDraftPlay,
@@ -119,29 +127,33 @@ export function RefereeSheetPanel({
         ? t("flowScores")
         : t("flowFinish")
 
-  const phasesReady = (draft?.phases.length ?? 0) > 0
-  const needsStarter = !phasesReady
+  const hasRoll = Boolean(draft?.roll)
+  const needsStarter = !hasRoll
+  const waitingChoice = needsRollChoice(draft, rollOutcome)
+  const canRemapChoice = canChooseAfterRoll(draft) && Boolean(draft?.choice)
+  const mapsReady = hasRoll && !waitingChoice
   const protectsPerTeam = Number(
     draft?.rules?.protectsPerTeam ?? protectsPerTeamProp ?? 1,
   )
   const hasProtects = protectsPerTeam > 0
-  const starterLabelKey = hasProtects ? "firstProtectBan" : "firstBan"
-  const starterHint = hasProtects ? t("pickStarterHint") : t("pickStarterHintBanOnly")
+  const starterHint = t("pickRollWinnerHint")
+  const firstBanChoiceLabel = hasProtects ? t("choiceFirstProtectBan") : t("choiceFirstBan")
   const mapStep = draft ? activeDraftStep(draft) : undefined
   const canSkipTurn =
+    mapsReady &&
     mapStep != null &&
     (mapStep.type === "protect" || mapStep.type === "ban" || mapStep.type === "pick")
 
   useEffect(() => {
-    if (phasesReady) setStarterSide(null)
-  }, [phasesReady])
+    if (hasRoll) setStarterSide(null)
+  }, [hasRoll])
 
   return (
     <Panel>
       <Panel.Header>
         <Toolbar>
           <Text style={{ fontWeight: 700 }}>{sheetTitle}</Text>
-          {flowStep === "draft" && phasesReady ? (
+          {flowStep === "draft" && mapsReady ? (
             <>
               <Button
                 size="sm"
@@ -173,14 +185,14 @@ export function RefereeSheetPanel({
                     {starterHint}
                   </Text>
                   <Toolbar>
-                    <Text style={{ fontWeight: 600 }}>{t("whoStarts")}</Text>
+                    <Text style={{ fontWeight: 600 }}>{t("whoWonRoll")}</Text>
                     <Button
                       size="sm"
                       variant={starterSide === "red" ? "secondary" : "outline"}
                       disabled={draftBusy}
                       onClick={() => setStarterSide("red")}
                     >
-                      {t(starterLabelKey).replace("{team}", redTeamName)}
+                      {t("rollWinner").replace("{team}", redTeamName)}
                     </Button>
                     <Button
                       size="sm"
@@ -188,7 +200,7 @@ export function RefereeSheetPanel({
                       disabled={draftBusy}
                       onClick={() => setStarterSide("blue")}
                     >
-                      {t(starterLabelKey).replace("{team}", blueTeamName)}
+                      {t("rollWinner").replace("{team}", blueTeamName)}
                     </Button>
                     <Button
                       size="sm"
@@ -204,14 +216,50 @@ export function RefereeSheetPanel({
                 </Stack>
               ) : null}
 
+              {(waitingChoice || canRemapChoice) && draft?.roll?.winner ? (
+                <Stack spacing="tight" className="ref-draft-choice">
+                  <Text muted style={{ fontSize: "0.8125rem" }}>
+                    {t("choosePrompt").replace(
+                      "{team}",
+                      draft.roll.winner === "red" ? redTeamName : blueTeamName,
+                    )}
+                  </Text>
+                  <Toolbar>
+                    <Button
+                      size="sm"
+                      variant={draft.choice === "first_pick" ? "secondary" : "outline"}
+                      disabled={draftBusy}
+                      onClick={() => void onChoice("first_pick")}
+                    >
+                      {t("choiceFirstPick")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={draft.choice === "first_protect_ban" ? "secondary" : "outline"}
+                      disabled={draftBusy}
+                      onClick={() => void onChoice("first_protect_ban")}
+                    >
+                      {firstBanChoiceLabel}
+                    </Button>
+                  </Toolbar>
+                </Stack>
+              ) : null}
+
               <div className="ref-rundown-summary">
                 {draft?.roll?.winner ? (
                   <div className="ref-rundown-row">
                     <span>
-                      {t(starterLabelKey).replace(
+                      {t("rollWinner").replace(
                         "{team}",
                         draft.roll.winner === "red" ? redTeamName : blueTeamName,
                       )}
+                      {draft.choice
+                        ? ` · ${
+                            draft.choice === "first_pick"
+                              ? t("choiceFirstPick")
+                              : firstBanChoiceLabel
+                          }`
+                        : ""}
                     </span>
                   </div>
                 ) : null}
@@ -232,7 +280,7 @@ export function RefereeSheetPanel({
                   </div>
                 ) : null}
               </div>
-              {draft && phasesReady ? (
+              {draft && mapsReady ? (
                 <DraftMappoolBoard
                   t={t}
                   draft={draft}

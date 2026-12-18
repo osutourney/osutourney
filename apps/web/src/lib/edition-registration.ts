@@ -42,6 +42,17 @@ export function editionTeamSize(edition: Edition): number | null {
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
+export function editionTeamRoster(edition: Edition): number | null {
+  const raw = edition?.teamRoster ?? edition?.team_roster
+  const n = typeof raw === "number" ? raw : Number(raw)
+  return Number.isFinite(n) && n > 0 ? n : null
+}
+
+/** 1v1 / solo entries: registering a player creates their own team from osu! profile. */
+export function isIndividualEdition(edition: Edition): boolean {
+  return editionTeamSize(edition) === 1
+}
+
 /** `players` (players form teams) or `staff` (hosts assign teams). */
 export function editionTeamFormation(edition: Edition): "players" | "staff" {
   return normalizeTeamFormationMode(edition?.teamFormationMode ?? edition?.team_formation_mode)

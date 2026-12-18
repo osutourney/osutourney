@@ -7,6 +7,8 @@ export type EligibilityCheckResult = {
 export type EditionEligibilityRules = {
   minRank?: number | null
   maxRank?: number | null
+  maxPerformance?: number | null
+  maxPp?: number | null
   countries?: unknown
 }
 
@@ -14,11 +16,31 @@ export type PlayerEligibilitySubject = {
   rank?: number | null
   country?: string | null
   status?: string | null
+  pp?: number | null
+  performance?: number | null
+  profile?: unknown
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+}
+
+function playerPp(player: PlayerEligibilitySubject): number | null {
+  if (typeof player.pp === "number" && Number.isFinite(player.pp)) return player.pp
+  if (typeof player.performance === "number" && Number.isFinite(player.performance)) {
+    return player.performance
+  }
+  const profile = asRecord(player.profile)
+  const raw = profile.pp ?? profile.performance
+  const n = typeof raw === "number" ? raw : Number(raw)
+  return Number.isFinite(n) && n >= 0 ? n : null
 }
 
 /**
- * Lightweight eligibility check against edition rank bounds and country allow-list.
- * Used by the screening queue UI before approve / reject decisions.
+ * Lightweight eligibility check against edition rules.
+ * Empty/null fields are open (no limit). osu! rank: lower number = better.
  */
 export function checkPlayerAgainstEdition(
   edition: EditionEligibilityRules,
@@ -45,6 +67,18 @@ export function checkPlayerAgainstEdition(
     else if (!allowed.includes(country)) reasons.push("country_not_allowed")
   }
 
+  const maxPp =
+    typeof edition.maxPerformance === "number"
+      ? edition.maxPerformance
+      : typeof edition.maxPp === "number"
+        ? edition.maxPp
+        : null
+  if (maxPp != null) {
+    const pp = playerPp(player)
+    if (pp == null) reasons.push("pp_missing")
+    else if (pp > maxPp) reasons.push("pp_too_high")
+  }
+
   return {
     ok: reasons.length === 0,
     reasons,
@@ -59,6 +93,7 @@ export function reasonLabelKey(reason: string): string {
     "rank_too_high",
     "country_missing",
     "country_not_allowed",
+    "pp_missing",
     "pp_too_high",
   ])
   return known.has(reason) ? `dashboard:screenings.reason.${reason}` : "dashboard:screenings.reason.unknown"

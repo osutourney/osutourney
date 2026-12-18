@@ -210,6 +210,10 @@ export async function assignPlayerTeam(
   return apiSend(`/dashboard/players/${player_id}/assign-team`, "POST", body)
 }
 
+export async function refreshPlayerOsu(player_id: string) {
+  return apiSend(`/dashboard/players/${player_id}/refresh-osu`, "POST", {})
+}
+
 export async function releasePlayer(player_id: string) {
   return apiSend(`/dashboard/players/${player_id}/release`, "POST", {})
 }

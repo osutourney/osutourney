@@ -86,11 +86,13 @@ Package: `packages/features/competition` (`domain/match-draft`, `application/mat
 ## Roll choice, locks and same-mod streaks
 
 - After the roll the winner chooses (`POST …/draft/choice`): `first_pick`, `second_pick`, `first_protect_ban` or `second_protect_ban`; the loser takes the rest. Without a choice the winner leads every phase. Tied rolls only increment `rollTies`.
+- Manual referee UI (web + app): mark the roll winner, then when `rollOutcome` is `winner_chooses` show **first pick** vs **first ban/protect** (sheet-style). Forced outcomes auto-apply `choice` after roll. Map actions stay gated until a choice is set when the winner must choose. Skip turn / undo stay available.
 - `rules.rollOutcome` can skip that prompt: `winner_chooses` (default), `winner_first_pick`, `winner_first_ban`, or `winner_first_protect_ban` (when protects are enabled). Legacy free-text `rollRules` is ignored.
 - Autoreferee adapts when bans/protects are zero: no draft phases → auto first pick; bans only → first ban vs first pick; protects → first protect+ban vs first pick.
 - Settings UI (`RollOutcomeField`) sits next to bans/protects and **filters** outcomes the same way; labels for `winner_chooses` switch between bans-only and protects contexts. See `apps/web/src/lib/rule-extras.ts` (`rollOutcomesForDraft`).
-- `rules.protectOrder` / `rules.banOrder`: `abba`, `abab`, `winner_first`, `loser_first`, `fixed`. `expandSideOrder` mirrors the second half for `abba` (documented deviation from a plain alternation).
-- `rules.maxSameModPickStreak` / `rules.maxSameModBanStreak` cap consecutive picks/bans of the same mod (empty/0 = unlimited). Legacy `doublePick` / `doubleBan` are ignored.
+- `rules.protectOrder` / `rules.banOrder`: `abba`, `abab`, `winner_first`, `loser_first`, `fixed`. Defaults are **abab** (sheet-style). `expandSideOrder` mirrors the second half for `abba` (documented deviation from a plain alternation).
+- `rules.doublePick` / `rules.doubleBan`: when true, the same map may be picked/banned by both teams. Exposed in rule extras. `rules.maxSameModPickStreak` / `rules.maxSameModBanStreak` cap consecutive same-mod picks/bans (empty/0 = unlimited).
+- Selectable maps for UI use `usedBeatmapIdsForDraftStep` (protects stay pickable; doubles respected) — same rules as domain `assertMapAllowed`.
 - `draft.locks` = `{ unbannable, unprotectable, tiebreaker }`, loaded server-side from the pool (`beatmaps.unbannable` / `unprotectable`, migration `0016`; the tiebreaker slot is always locked). The web `DraftBoard` disables locked maps via the slot `Select`.
 
 **Dashboard referee UI (sync):** `RefereeMatchSheet` uses a stepped flow (Setup → Draft → Scores → Finish). Draft actions use a single **slot selector** plus one mappool list showing status (no duplicate pick grids). Pick winners are marked inline on the rundown (`POST …/draft/play`). Qualifier / `play_all` formats skip the Draft step.

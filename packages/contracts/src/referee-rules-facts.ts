@@ -269,7 +269,7 @@ export function refereeRulesFacts(input: {
     protectOrderRaw ??
     (hasDraftPhases && (protectsPerTeam ?? 0) > 0 ? 'abab' : undefined);
   const banOrder =
-    banOrderRaw ?? (hasDraftPhases && (bansPerTeam ?? 0) > 0 ? 'abba' : undefined);
+    banOrderRaw ?? (hasDraftPhases && (bansPerTeam ?? 0) > 0 ? 'abab' : undefined);
   const firstPick = firstPickRaw ?? (hasDraftPhases ? 'roll' : undefined);
 
   return {

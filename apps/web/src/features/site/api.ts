@@ -77,11 +77,39 @@ export async function registerAsPlayer(edition_id: string, body: { teamId?: stri
 }
 
 /** Create a team (player-formed editions); the caller becomes captain. */
-export async function createEditionTeamAsPlayer(edition_id: string, body: { name: string }) {
+export async function createEditionTeamAsPlayer(
+  edition_id: string,
+  body: {
+    name: string
+    logoUrl?: string | null
+    icon?: string | null
+    banner?: string | null
+    memberNames?: string[]
+    memberOsuIds?: string[]
+  },
+) {
   return apiSend<Record<string, unknown>>(
     `/user/editions/${encodeURIComponent(edition_id)}/teams`,
     "POST",
     body,
+  )
+}
+
+export async function uploadTeamIcon(team_id: string, file: File) {
+  const form = new FormData()
+  form.append("file", file)
+  return request<{ url: string; team: Record<string, unknown> }>(
+    `/dashboard/teams/${encodeURIComponent(team_id)}/icon`,
+    { method: "POST", body: form },
+  )
+}
+
+export async function uploadTeamBanner(team_id: string, file: File) {
+  const form = new FormData()
+  form.append("file", file)
+  return request<{ url: string; team: Record<string, unknown> }>(
+    `/dashboard/teams/${encodeURIComponent(team_id)}/banner`,
+    { method: "POST", body: form },
   )
 }
 

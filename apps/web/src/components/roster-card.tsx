@@ -34,6 +34,7 @@ export function RosterCard({
   actions,
   className,
   onClick,
+  compact = false,
 }: {
   coverUrl?: string | null
   avatarUrl?: string | null
@@ -47,11 +48,18 @@ export function RosterCard({
   actions?: ReactNode
   className?: string
   onClick?: () => void
+  /** Tighter art + denser layout for screening queues. */
+  compact?: boolean
 }) {
   const initials = title.slice(0, 2).toUpperCase() || "?"
   return (
     <article
-      className={cn("roster-card", onClick && "roster-card--clickable", className)}
+      className={cn(
+        "roster-card",
+        compact && "roster-card--compact",
+        onClick && "roster-card--clickable",
+        className,
+      )}
       onClick={onClick}
       onKeyDown={
         onClick
@@ -112,8 +120,16 @@ export function RosterCard({
   )
 }
 
-export function RosterCardGrid({ children }: { children: ReactNode }) {
-  return <div className="roster-card-grid">{children}</div>
+export function RosterCardGrid({
+  children,
+  compact = false,
+}: {
+  children: ReactNode
+  compact?: boolean
+}) {
+  return (
+    <div className={cn("roster-card-grid", compact && "roster-card-grid--compact")}>{children}</div>
+  )
 }
 
 export function RosterCardChip({ children }: { children: ReactNode }) {

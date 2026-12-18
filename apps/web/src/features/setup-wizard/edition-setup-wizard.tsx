@@ -27,7 +27,7 @@ import {
   SETUP_STEP_IDS,
   shouldAutoOpenSetupWizard,
 } from "./setup-readiness"
-import { FormatStep, RulesStep, ScheduleStep } from "./wizard-config-steps"
+import { EligibilityStep, FormatStep, RulesStep, ScheduleStep } from "./wizard-config-steps"
 import {
   BindPoolsReviewStep,
   DivisionsRoundsStep,
@@ -211,6 +211,12 @@ export function EditionSetupWizard({
               tournament={tournament ?? {}}
               editionId={editionId}
               onSaved={() => setStepIndex(3)}
+            />
+          ) : currentStep === "eligibility" ? (
+            <EligibilityStep
+              edition={edition}
+              editionId={editionId}
+              onSaved={() => setStepIndex(4)}
             />
           ) : currentStep === "divisions" ? (
             <DivisionsRoundsStep

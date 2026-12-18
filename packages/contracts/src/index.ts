@@ -139,6 +139,15 @@ export const selfCreateTeamSchema = z.object({
   name: z.string().min(1).max(96),
   logoUrl: z.string().url().nullish(),
   icon: z.string().url().nullish(),
+  /** Optional cover/banner URL stored in `teams.settings.banner`. */
+  banner: z.string().url().nullish(),
+  bannerUrl: z.string().url().nullish(),
+  /**
+   * Other members (excluding the captain). Resolved by osu! id or username among
+   * users already on the platform; they are registered + assigned when needed.
+   */
+  memberOsuIds: z.array(z.string().min(1).max(32)).max(16).optional(),
+  memberNames: z.array(z.string().min(1).max(64)).max(16).optional(),
 });
 /** Dedicated status patch for `PATCH …/players/:id/status`. */
 export const updatePlayerStatusSchema = z.object({ status: z.string().min(1).max(32) });

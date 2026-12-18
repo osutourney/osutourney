@@ -127,6 +127,19 @@ export class MediaController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Post('teams/:id/banner')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  saveTeamBanner(@Param('id') id: string, @Req() request: AuthRequest, @UploadedFile() file?: Upload) {
+    return withForbidden(() => this.media.saveTeamBanner(requireEntityId(id), requiredFile(file), requireUserId(request.userId ?? '')));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete('teams/:id/banner')
+  clearTeamBanner(@Param('id') id: string, @Req() request: AuthRequest) {
+    return withForbidden(() => this.media.clearTeamBanner(requireEntityId(id), requireUserId(request.userId ?? '')));
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Post('team-workspaces/:id/icon')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
   saveWorkspaceIcon(@Param('id') id: string, @Req() request: AuthRequest, @UploadedFile() file?: Upload) {

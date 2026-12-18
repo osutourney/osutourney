@@ -23,11 +23,13 @@ describe("rule-extras", () => {
     })
   })
 
-  it("applies extras and clears legacy double pick/ban", () => {
+  it("applies extras and persists double pick/ban when enabled", () => {
     const patch = applyRuleExtras(
       { draft: { preset: "classic", doubleBan: true, banOrder: "abab" }, timers: { joinSec: 600, lateBanSec: 60 } },
       {
         ...EMPTY_RULE_EXTRAS,
+        doublePick: true,
+        doubleBan: false,
         maxSameModBanStreak: "1",
         lineupLockMin: "15",
         mpExtraSlots: "3",
@@ -36,8 +38,9 @@ describe("rule-extras", () => {
     )
     expect(patch.draft).toEqual({
       preset: "classic",
-      protectOrder: "abba",
-      banOrder: "abba",
+      protectOrder: "abab",
+      banOrder: "abab",
+      doublePick: true,
       maxSameModBanStreak: 1,
     })
     expect(patch.draft.doubleBan).toBeUndefined()

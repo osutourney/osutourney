@@ -155,7 +155,7 @@ export function buildDraftPhases(
   for (const side of protectSides) push("protect", side)
 
   const banSides = expandSideOrder(
-    rules.banOrder ?? "abba",
+    rules.banOrder ?? "abab",
     rules.bansPerTeam,
     firsts.protectBan,
     firsts.winner,

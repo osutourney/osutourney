@@ -6,13 +6,19 @@ import { DraftPickRundown } from "@/components/draft-pick-rundown"
 import { DraftSlotSelect } from "@/components/draft-slot-select"
 import { EntitySelect } from "@/components/entity-select"
 import { labelOf } from "@/components/resource-list"
-import { type DraftSide, type NodeDraft } from "@/features/competition/node-utils"
+import {
+  canChooseAfterRoll,
+  needsRollChoice,
+  type DraftSide,
+  type NodeDraft,
+  type RollChoice,
+} from "@/features/competition/node-utils"
 import type { PoolMap } from "@/features/competition/pool-maps"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 /**
  * Protect / ban / pick board shared by the sync lobby rundown and the async series rundown.
- * Referee marks who starts the first protect/ban — that fixes the order (no auto-roll).
+ * Referee marks the roll winner, then (when needed) first pick vs first ban/protect.
  * Play steps differ per mode and come in as `children` or `onPlayWinner`.
  */
 export function DraftBoard({
@@ -26,7 +32,9 @@ export function DraftBoard({
   blueLabel,
   busy,
   locked = false,
+  rollOutcome,
   onStartSide,
+  onChoice,
   onUndo,
   onPick,
   onPlayWinner,
@@ -43,7 +51,10 @@ export function DraftBoard({
   blueLabel: string
   busy: boolean
   locked?: boolean
+  /** Edition/round `rollOutcome` — gates the manual choice prompt. */
+  rollOutcome?: string | null
   onStartSide: (side: DraftSide) => void
+  onChoice: (choice: RollChoice) => void
   onUndo: () => void
   onPick: (map: PoolMap) => void
   /** Sync lobbies: mark map winners inline on picks. */
@@ -54,19 +65,26 @@ export function DraftBoard({
   const { t } = useSiteI18n()
   const sideLabel = (side?: DraftSide) =>
     side === "red" ? redLabel : side === "blue" ? blueLabel : "—"
-  const phasesReady = draft.phases.length > 0
+  const hasRoll = Boolean(draft.roll)
+  const waitingChoice = needsRollChoice(draft, rollOutcome)
+  const canRemapChoice = canChooseAfterRoll(draft) && Boolean(draft.choice)
+  const mapsReady = hasRoll && !waitingChoice
+  const hasProtects = Number(draft.rules.protectsPerTeam ?? 0) > 0
+  const firstBanLabel = hasProtects
+    ? t("dashboard:competitionFlow.rundown.choice.first_protect_ban")
+    : t("dashboard:competitionFlow.rundown.choice.first_ban")
 
   return (
     <Stack spacing="loose">
       <Toolbar>
-        {!phasesReady && !locked ? (
+        {!hasRoll && !locked ? (
           <>
             <Text muted>{t("dashboard:competitionFlow.rundown.whoStarts")}</Text>
             <Button size="sm" loading={busy} onClick={() => onStartSide("red")}>
-              {t("dashboard:competitionFlow.rundown.firstProtectBan", { team: redLabel })}
+              {t("dashboard:competitionFlow.rundown.rollWinner", { team: redLabel })}
             </Button>
             <Button size="sm" loading={busy} onClick={() => onStartSide("blue")}>
-              {t("dashboard:competitionFlow.rundown.firstProtectBan", { team: blueLabel })}
+              {t("dashboard:competitionFlow.rundown.rollWinner", { team: blueLabel })}
             </Button>
           </>
         ) : null}
@@ -77,15 +95,45 @@ export function DraftBoard({
         ) : null}
       </Toolbar>
 
-      {phasesReady && draft.roll?.winner ? (
+      {draft.roll?.winner ? (
         <Text muted>
-          {t("dashboard:competitionFlow.rundown.startedBy", {
+          {t("dashboard:competitionFlow.rundown.rollResult", {
             team: sideLabel(draft.roll.winner),
+            red: draft.roll.red,
+            blue: draft.roll.blue,
           })}
         </Text>
       ) : null}
 
-      {phasesReady ? (
+      {(waitingChoice || canRemapChoice) && !locked && draft.roll?.winner ? (
+        <Stack spacing="tight">
+          <Text muted>
+            {t("dashboard:competitionFlow.rundown.choosePrompt", {
+              team: sideLabel(draft.roll.winner),
+            })}
+          </Text>
+          <Toolbar>
+            <Button
+              size="sm"
+              variant={draft.choice === "first_pick" ? "secondary" : "outline"}
+              loading={busy}
+              onClick={() => onChoice("first_pick")}
+            >
+              {t("dashboard:competitionFlow.rundown.choice.first_pick")}
+            </Button>
+            <Button
+              size="sm"
+              variant={draft.choice === "first_protect_ban" ? "secondary" : "outline"}
+              loading={busy}
+              onClick={() => onChoice("first_protect_ban")}
+            >
+              {firstBanLabel}
+            </Button>
+          </Toolbar>
+        </Stack>
+      ) : null}
+
+      {mapsReady ? (
         <div className="node-rundown__steps">
           {draft.phases.map((phase) => (
             <span
@@ -120,7 +168,7 @@ export function DraftBoard({
         </Stack>
       ) : maps.length === 0 ? (
         <Text muted>{poolLoading ? "…" : t("dashboard:competitionFlow.rundown.emptyPool")}</Text>
-      ) : (
+      ) : mapsReady ? (
         <DraftSlotSelect
           draft={draft}
           maps={maps}
@@ -130,9 +178,9 @@ export function DraftBoard({
           locked={locked}
           onPick={onPick}
         />
-      )}
+      ) : null}
 
-      {onPlayWinner ? (
+      {onPlayWinner && mapsReady ? (
         <DraftPickRundown
           draft={draft}
           redLabel={redLabel}

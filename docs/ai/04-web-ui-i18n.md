@@ -106,7 +106,8 @@ Canonical detail lives under [docs/web/](../web/) — start with
   advances. Async **series** nodes reuse the same `Steps` labels over
   schedules → shared draft → per-map results → finalize. `RefereeRulesStrip`
   shows match/lobby/timer facts; Freemod as colored SlotChips. Manual draft:
-  referee marks who starts protect/ban — no auto-roll UI.   Broadcast / Discord
+  referee marks the roll winner, then first pick vs first ban/protect when
+  needed — no auto-roll UI.   Broadcast / Discord
   copy buttons stay always visible (titles include `#seed`; templates editable
   edition → round → match). Streamers get `!mp addref`, not invite.
   Bancho lobby / chat copy follow Spodai (`{Abbr}: (A) vs (B)`;

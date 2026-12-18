@@ -43,11 +43,12 @@ rounds with a **Private** chip, and a private round selected without access answ
 (the page shows an "unavailable" empty state). MVP ranking per round: average score, then
 accuracy, then maps played, then player id.
 
-Registration (`…/editions/:edition_id/register`): Register as player, Create team
-(only when `teamFormationMode = players`), Join as free agent (same endpoint as the
-player, no team) and Apply as staff (multi-role). Calls `POST /user/editions/:id/register`,
-`POST /user/editions/:id/teams` and `POST /user/editions/:id/staff/apply`; needs a
-signed-in user.
+Registration (`…/editions/:edition_id/register`): Two player paths — **free agent**
+(or one-click player when `teamSize = 1`, which auto-creates a solo team from the
+osu! profile) and **register team** (name, icon, banner, members; only when
+`teamFormationMode = players` and `teamSize > 1`). Staff apply stays secondary.
+Calls `POST /user/editions/:id/register`, `POST /user/editions/:id/teams` and
+`POST /user/editions/:id/staff/apply`; needs a signed-in user.
 
 ## Page chrome (outside `shells/`)
 

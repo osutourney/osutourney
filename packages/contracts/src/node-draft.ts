@@ -200,6 +200,54 @@ export function canChooseAfterRoll(draft: NodeDraft | null): boolean {
   return Boolean(draft?.roll) && !draftHasProgress(draft);
 }
 
+/**
+ * Manual sheet flow: show first-pick vs first-ban choice when the roll winner
+ * must choose (`winner_chooses`) and no choice is stored yet.
+ */
+export function needsRollChoice(
+  draft: NodeDraft | null,
+  rollOutcome?: string | null,
+): boolean {
+  if (!canChooseAfterRoll(draft)) return false;
+  if (draft?.choice) return false;
+  const outcome = (rollOutcome ?? 'winner_chooses').trim();
+  return !outcome || outcome === 'winner_chooses';
+}
+
+/** Maps edition/round `rollOutcome` to a forced `RollChoice` (null = winner chooses). */
+export function forcedRollChoice(rollOutcome?: string | null): RollChoice | null {
+  const outcome = (rollOutcome ?? '').trim();
+  if (outcome === 'winner_first_pick') return 'first_pick';
+  if (outcome === 'winner_first_ban' || outcome === 'winner_first_protect_ban') {
+    return 'first_protect_ban';
+  }
+  return null;
+}
+
+/**
+ * Beatmap ids that must not appear as selectable for the active protect/ban/pick.
+ * Matches domain `assertMapAllowed`: protects stay pickable; doublePick/doubleBan
+ * keep prior bans/picks of the same map available.
+ */
+export function usedBeatmapIdsForDraftStep(
+  draft: Pick<NodeDraft, 'protects' | 'bans' | 'picks' | 'rules'>,
+  stepType: 'protect' | 'ban' | 'pick',
+): number[] {
+  const ids = (list: DraftEntry[]) =>
+    list.map((entry) => entry.beatmap_id).filter((id): id is number => id != null);
+  if (stepType === 'protect') {
+    return [...ids(draft.protects), ...ids(draft.bans), ...ids(draft.picks)];
+  }
+  if (stepType === 'ban') {
+    const used = [...ids(draft.protects), ...ids(draft.picks)];
+    if (!draft.rules.doubleBan) used.push(...ids(draft.bans));
+    return used;
+  }
+  const used = [...ids(draft.bans)];
+  if (!draft.rules.doublePick) used.push(...ids(draft.picks));
+  return used;
+}
+
 export function readSeriesDraft(data: unknown): SeriesDraftView {
   const root = asObj(data) ?? {};
   const series = asObj(root.series);

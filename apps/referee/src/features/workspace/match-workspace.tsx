@@ -1,6 +1,7 @@
 import {
   activeDraftStep,
   editionMatchIndex,
+  forcedRollChoice,
   formatBanchoLobbyName,
   mpCommands,
   mpLinkFor,
@@ -12,6 +13,7 @@ import {
   timerSecondsForDraftStep,
   type DraftSide,
   type ResultsLabels,
+  type RollChoice,
 } from "@osutourney/contracts"
 import { Badge, Button, Panel, Text, Toolbar } from "@osutourney/ui"
 import { IconFlag, IconPlayerPlay, IconPlus } from "@tabler/icons-react"
@@ -444,7 +446,15 @@ export function MatchWorkspace({
         red: side === "red" ? 100 : 0,
         blue: side === "blue" ? 100 : 0,
       })
+      const forced = forcedRollChoice(facts.rollOutcome)
+      if (forced) {
+        await remote.draftAction(lobbyId, "choice", { choice: forced })
+      }
     })
+  }
+
+  async function handleDraftChoice(choice: RollChoice) {
+    await runDraftAction(() => remote.draftAction(lobbyId, "choice", { choice }))
   }
 
   async function handleDraftMap(
@@ -646,7 +656,9 @@ export function MatchWorkspace({
           draftBusy={draftBusy}
           mapWinners={mapWinners}
           protectsPerTeam={facts.protectsPerTeam ?? 1}
+          rollOutcome={facts.rollOutcome}
           onStartWithSide={handleDraftStartWithSide}
+          onChoice={handleDraftChoice}
           onDraftStep={(action) => runDraftAction(() => remote.draftAction(lobbyId, action))}
           onDraftMap={handleDraftMap}
           onDraftPlay={(winner) =>

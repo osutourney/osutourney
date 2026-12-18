@@ -130,6 +130,18 @@ export class RosterController {
     return updated;
   }
 
+  @Post('players/:id/refresh-osu')
+  @RequireStaffCapability(StaffCapability.ManageScreenings)
+  async refreshPlayerOsu(@Param('id') id: string) {
+    try {
+      return await this.roster.refreshPlayerFromOsu(requireEntityId(id, 'Player'));
+    } catch (error) {
+      if (!(error instanceof RosterError)) throw error;
+      if (error.code === 'NOT_FOUND') throw new NotFoundException(error.message);
+      throw new BadRequestException(error.message);
+    }
+  }
+
   @Post('players/:id/release')
   @RequireStaffCapability(StaffCapability.ManageScopedRoster)
   releaseFromTeam(@Param('id') id: string) {

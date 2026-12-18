@@ -59,7 +59,7 @@ sidebar chrome).
 | `/tournaments/:tournament_id` | Tournament hub and editions |
 | `/tournaments/:tournament_id/editions/:edition_id/...` | Portal: schedule, matches, standings, stats, my team; mappool pages show each pool's poolers and each map's pooler and per-slot map counts |
 | `/tournaments/:tournament_id/editions/:edition_id/rounds` | Public rounds: dates, format, linked published Mappool and mod slot counts (`slotPrefixOf`) |
-| `/tournaments/:tournament_id/editions/:edition_id/register` | Registration hub: player, team, free agent, staff application (signed-in) |
+| `/tournaments/:tournament_id/editions/:edition_id/register` | Registration hub: free agent / individual player, team (icon+banner+members), staff application (signed-in) |
 | `/tournaments/:tournament_id/editions/:edition_id/stats` | Overview / Teams / Players / MVPs / Maps / Picks / H2H; round selector lists only `visible` rounds (`?round=`, `?tab=mvp`); private rounds show a Private chip for hosts |
 | `/tournaments/:tournament_id/editions/:edition_id/screening` | The signed-in player's screening result, appeal thread and appeal form with evidence files ([screening-appeals.md](../../architecture/screening-appeals.md)) |
 | `/commands` | Bot commands as an accordion, filters Role and Category |

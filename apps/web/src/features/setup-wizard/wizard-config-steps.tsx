@@ -546,3 +546,116 @@ export function ScheduleStep({
     </Stack>
   )
 }
+
+function numberOrNull(value: string): number | null {
+  if (!value.trim()) return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+/** Step 4: Optional eligibility (open ranks allowed — empty fields mean no limit). */
+export function EligibilityStep({
+  edition,
+  editionId,
+  onSaved,
+}: {
+  edition: Row
+  editionId: string
+  onSaved: () => void
+}) {
+  const { t } = useSiteI18n()
+  const notify = useNotify()
+  const qc = useQueryClient()
+  const settings = asRecord(edition.settings) ?? {}
+  const stored = asRecord(settings.eligibility) ?? {}
+
+  const [minRank, setMinRank] = useState("")
+  const [maxRank, setMaxRank] = useState("")
+  const [maxPerformance, setMaxPerformance] = useState("")
+
+  useEffect(() => {
+    const valueOf = (...keys: string[]) => {
+      for (const key of keys) {
+        const fromStored = stored[key]
+        if (fromStored != null && !Array.isArray(fromStored)) return String(fromStored)
+        const fromEdition = edition[key]
+        if (fromEdition != null && !Array.isArray(fromEdition)) return String(fromEdition)
+      }
+      return ""
+    }
+    setMinRank(valueOf("minRank", "min_rank"))
+    setMaxRank(valueOf("maxRank", "max_rank"))
+    setMaxPerformance(valueOf("maxPerformance", "maxPp"))
+  }, [edition, stored])
+
+  const save = useMutation({
+    mutationFn: () => {
+      const eligibility = {
+        minRank: numberOrNull(minRank),
+        maxRank: numberOrNull(maxRank),
+        maxPp: numberOrNull(maxPerformance),
+        maxPerformance: numberOrNull(maxPerformance),
+        countries: Array.isArray(edition.countries) ? edition.countries : [],
+      }
+      return patchEdition(editionId, {
+        minRank: eligibility.minRank,
+        maxRank: eligibility.maxRank,
+        countries: eligibility.countries as string[],
+        settings: { ...settings, eligibility },
+      })
+    },
+    onSuccess: () => {
+      notify.success(t("dashboard:common.saved"))
+      void qc.invalidateQueries({ queryKey: ["dash-edition", editionId] })
+      onSaved()
+    },
+    onError: (error) => notify.error(error),
+  })
+
+  return (
+    <Stack spacing="loose">
+      <Text muted>{t("dashboard:eligibility.optionalHint")}</Text>
+      <SettingsGrid columns={2}>
+        <FormField
+          label={t("dashboard:eligibility.minRank")}
+          description={t("dashboard:eligibility.minRankHint")}
+        >
+          <Input
+            value={minRank}
+            onChange={(e) => setMinRank(e.target.value)}
+            placeholder={t("dashboard:eligibility.openPlaceholder")}
+          />
+        </FormField>
+        <FormField
+          label={t("dashboard:eligibility.maxRank")}
+          description={t("dashboard:eligibility.maxRankHint")}
+        >
+          <Input
+            value={maxRank}
+            onChange={(e) => setMaxRank(e.target.value)}
+            placeholder={t("dashboard:eligibility.openPlaceholder")}
+          />
+        </FormField>
+        <FormField
+          label={t("dashboard:settings.maxPp")}
+          description={t("dashboard:eligibility.maxPpHint")}
+        >
+          <Input
+            value={maxPerformance}
+            onChange={(e) => setMaxPerformance(e.target.value)}
+            placeholder={t("dashboard:eligibility.openPlaceholder")}
+          />
+        </FormField>
+      </SettingsGrid>
+      <Text muted>{t("dashboard:setupWizard.eligibilityMoreHint")}</Text>
+      <Toolbar>
+        <Button loading={save.isPending} onClick={() => save.mutate()}>
+          {t("dashboard:setupWizard.saveAndContinue")}
+        </Button>
+        <Button variant="outline" onClick={onSaved}>
+          {t("dashboard:setupWizard.skipOpen")}
+        </Button>
+      </Toolbar>
+    </Stack>
+  )
+}

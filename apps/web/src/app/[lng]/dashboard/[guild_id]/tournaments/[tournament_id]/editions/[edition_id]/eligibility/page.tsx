@@ -58,17 +58,54 @@ function localEvaluate(rules: Record<string, unknown>, profile: Record<string, u
   const rank = profile.rank == null ? null : Number(profile.rank)
   const minRank = rules.minRank == null ? null : Number(rules.minRank)
   const maxRank = rules.maxRank == null ? null : Number(rules.maxRank)
+  // osu! rank: lower number = better. Empty bounds = open (no limit).
   if (minRank != null || maxRank != null) {
     if (rank == null || !Number.isFinite(rank)) {
       eligible = false
       reasons.push("rank is required")
-    } else if ((minRank != null && rank < minRank) || (maxRank != null && rank > maxRank)) {
+    } else if (
+      (minRank != null && Number.isFinite(minRank) && rank > minRank)
+      || (maxRank != null && Number.isFinite(maxRank) && rank < maxRank)
+    ) {
       eligible = false
       reasons.push(`rank ${rank} outside range`)
     } else {
       reasons.push(`rank ${rank} fits`)
     }
   }
+  const maxPp = rules.maxPerformance == null && rules.maxPp == null
+    ? null
+    : Number(rules.maxPerformance ?? rules.maxPp)
+  if (maxPp != null && Number.isFinite(maxPp)) {
+    const pp = profile.pp == null && profile.performance == null
+      ? null
+      : Number(profile.pp ?? profile.performance)
+    if (pp == null || !Number.isFinite(pp)) {
+      eligible = false
+      reasons.push("pp is required")
+    } else if (pp > maxPp) {
+      eligible = false
+      reasons.push(`pp ${pp} above max`)
+    } else {
+      reasons.push(`pp ${pp} fits`)
+    }
+  }
+  const countries = Array.isArray(rules.countries)
+    ? rules.countries.map(String).map((c) => c.toUpperCase()).filter(Boolean)
+    : []
+  if (countries.length > 0) {
+    const country = String(profile.country ?? profile.countryCode ?? "").toUpperCase()
+    if (!country) {
+      eligible = false
+      reasons.push("country is required")
+    } else if (!countries.includes(country)) {
+      eligible = false
+      reasons.push(`country ${country} not allowed`)
+    } else {
+      reasons.push(`country ${country} fits`)
+    }
+  }
+  if (reasons.length === 0) reasons.push("open eligibility (no limits set)")
   return { eligible, reasons, rules }
 }
 
@@ -127,11 +164,26 @@ export default function EligibilityPage() {
     [edition.data],
   )
 
-  // All = shared edition defaults; a division = that division's eligibility_rules.
+  // All = shared edition defaults (settings + columns); a division = eligibility_rules.
   const scopeRules = useMemo(() => {
-    if (activeDivision) return asRecord(activeDivision.eligibility_rules ?? activeDivision.eligibilityRules) ?? {}
-    return asRecord(storedEligibility.rules) ?? storedEligibility
-  }, [activeDivision, storedEligibility])
+    if (activeDivision) {
+      return asRecord(activeDivision.eligibility_rules ?? activeDivision.eligibilityRules) ?? {}
+    }
+    const fromSettings = asRecord(storedEligibility.rules) ?? storedEligibility
+    const editionRow = edition.data as Record<string, unknown> | undefined
+    return {
+      minRank: fromSettings.minRank ?? editionRow?.minRank ?? editionRow?.min_rank ?? null,
+      maxRank: fromSettings.maxRank ?? editionRow?.maxRank ?? editionRow?.max_rank ?? null,
+      maxPp: fromSettings.maxPp ?? fromSettings.maxPerformance ?? null,
+      maxPerformance: fromSettings.maxPerformance ?? fromSettings.maxPp ?? null,
+      minAccountAge: fromSettings.minAccountAge ?? null,
+      minPlayTime: fromSettings.minPlayTime ?? null,
+      countries:
+        Array.isArray(fromSettings.countries) && fromSettings.countries.length > 0
+          ? fromSettings.countries
+          : editionRow?.countries ?? [],
+    }
+  }, [activeDivision, storedEligibility, edition.data])
 
   useEffect(() => {
     const raw = scopeRules
@@ -162,15 +214,18 @@ export default function EligibilityPage() {
 
   const saveDefaults = useMutation({
     mutationFn: () => {
+      const payload = rulesPayload()
       if (activeDivision) {
-        const payload: Record<string, unknown> = { ...rulesPayload() }
         return patchEditionDivision(String(activeDivision.id), { rules: { ...scopeRules, ...payload } })
       }
+      // Persist columns used by screening + settings.eligibility for extras (PP, etc.).
       return patchEdition(edition_id, {
-        eligibility: rulesPayload(),
+        minRank: payload.minRank,
+        maxRank: payload.maxRank,
+        countries: payload.countries,
         settings: {
           ...asRecord(edition.data?.settings),
-          eligibility: rulesPayload(),
+          eligibility: payload,
         },
       })
     },
@@ -217,6 +272,7 @@ export default function EligibilityPage() {
               ? t("dashboard:eligibility.scopeDivisionHint")
               : t("dashboard:eligibility.scopeAllHint")}
           </Text>
+          <Text muted>{t("dashboard:eligibility.optionalHint")}</Text>
         </Stack>
         <div className="page-grid page-grid--cards">
           <FormField
@@ -226,7 +282,7 @@ export default function EligibilityPage() {
             <Input
               value={minRank}
               onChange={(e) => setMinRank(e.target.value)}
-              placeholder={t("dashboard:eligibility.minRankExample")}
+              placeholder={t("dashboard:eligibility.openPlaceholder")}
             />
           </FormField>
           <FormField
@@ -236,26 +292,38 @@ export default function EligibilityPage() {
             <Input
               value={maxRank}
               onChange={(e) => setMaxRank(e.target.value)}
-              placeholder={t("dashboard:eligibility.maxRankExample")}
+              placeholder={t("dashboard:eligibility.openPlaceholder")}
             />
           </FormField>
           <FormField
             label={t("dashboard:settings.maxPp")}
             description={t("dashboard:eligibility.maxPpHint")}
           >
-            <Input value={maxPerformance} onChange={(e) => setMaxPerformance(e.target.value)} />
+            <Input
+              value={maxPerformance}
+              onChange={(e) => setMaxPerformance(e.target.value)}
+              placeholder={t("dashboard:eligibility.openPlaceholder")}
+            />
           </FormField>
           <FormField
             label={t("dashboard:settings.minAccountAge")}
             description={t("dashboard:eligibility.minAccountAgeHint")}
           >
-            <Input value={minAccountAge} onChange={(e) => setMinAccountAge(e.target.value)} />
+            <Input
+              value={minAccountAge}
+              onChange={(e) => setMinAccountAge(e.target.value)}
+              placeholder={t("dashboard:eligibility.openPlaceholder")}
+            />
           </FormField>
           <FormField
             label={t("dashboard:settings.minPlayTime")}
             description={t("dashboard:eligibility.minPlayTimeHint")}
           >
-            <Input value={minPlayTime} onChange={(e) => setMinPlayTime(e.target.value)} />
+            <Input
+              value={minPlayTime}
+              onChange={(e) => setMinPlayTime(e.target.value)}
+              placeholder={t("dashboard:eligibility.openPlaceholder")}
+            />
           </FormField>
         </div>
         <FormField

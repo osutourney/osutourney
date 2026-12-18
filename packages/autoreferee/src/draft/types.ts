@@ -11,13 +11,13 @@ export const draftScriptPhaseSchema = z.discriminatedUnion('type', [
     id: z.string().min(1),
     type: z.literal('protect'),
     countPerSide: z.number().int().min(0).max(8).default(1),
-    order: draftPhaseOrderSchema.default('abba'),
+    order: draftPhaseOrderSchema.default('abab'),
   }),
   z.object({
     id: z.string().min(1),
     type: z.literal('ban'),
     countPerSide: z.number().int().min(0).max(8).default(1),
-    order: draftPhaseOrderSchema.default('abba'),
+    order: draftPhaseOrderSchema.default('abab'),
   }),
   z.object({
     id: z.string().min(1),

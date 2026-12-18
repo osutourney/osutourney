@@ -100,6 +100,28 @@ export function MatchRuleExtras({
                 options={orderOptions}
               />
             </FormField>
+            <SettingsSwitchRow
+              title={t("dashboard:ruleExtras.doublePick")}
+              description={t("dashboard:ruleExtras.doublePickHint")}
+              control={
+                <Switch
+                  checked={value.doublePick}
+                  onCheckedChange={(doublePick) => patch({ doublePick })}
+                  aria-label={t("dashboard:ruleExtras.doublePick")}
+                />
+              }
+            />
+            <SettingsSwitchRow
+              title={t("dashboard:ruleExtras.doubleBan")}
+              description={t("dashboard:ruleExtras.doubleBanHint")}
+              control={
+                <Switch
+                  checked={value.doubleBan}
+                  onCheckedChange={(doubleBan) => patch({ doubleBan })}
+                  aria-label={t("dashboard:ruleExtras.doubleBan")}
+                />
+              }
+            />
             {showSameModStreaks ? (
               <>
                 <FormField

@@ -1,7 +1,12 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
 import type { Database } from '@osutourney/database';
-import { EditionResolverService, RosterService, StaffPermissionService } from '@osutourney/roster';
+import {
+  createOsuUserFetcher,
+  EditionResolverService,
+  RosterService,
+  StaffPermissionService,
+} from '@osutourney/roster';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { DiscordBotModule } from '../discord-bot/discord-bot.module.js';
 import { GuildAdminModule } from '../discord-bot/guild-admin.module.js';
@@ -26,7 +31,11 @@ import { StaffCapabilityGuard } from './staff-capability.guard.js';
       provide: RosterService,
       inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
-        new RosterService({ dbRead, dbWrite }, (entry) => recordAudit(dbWrite, entry)),
+        new RosterService(
+          { dbRead, dbWrite },
+          (entry) => recordAudit(dbWrite, entry),
+          createOsuUserFetcher(),
+        ),
     },
     {
       provide: StaffPermissionService,

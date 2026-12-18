@@ -44,9 +44,11 @@ and `packages/autoreferee/docs/`.
 - **Web referee sheet** (`RefereeMatchSheet` on lobby Sheet + bracket Rundown):
   one surface — collapsible Bancho setup, center **Next Action** (step timer +
   draft actions + Copy state / Undo), always-visible broadcast/results copy,
-  colored mappool chips (cover as card background). Manual draft: referee picks
-  who starts protect/ban (no random roll UI). Streamers are `!mp addref`, never
-  `!mp invite`. Lobby names follow Spodai: `{Abbr}: ({Red}) vs ({Blue})`.
+  colored mappool chips (cover as card background). Manual draft: referee marks
+  the roll winner (no random roll UI), then first pick vs first ban/protect when
+  `rollOutcome` is `winner_chooses` (forced outcomes auto-apply). Streamers are
+  `!mp addref`, never `!mp invite`. Lobby names follow Spodai:
+  `{Abbr}: ({Red}) vs ({Blue})`.
   Draft chat lines (`draftChatPrompt` / `matchLiveStateText`) match Spodai
   Template wording for protect / ban / pick / TB / win. Generators live in
   `@osutourney/contracts` (`formatBanchoLobbyName`, `mpSetupBlock`,
@@ -68,9 +70,10 @@ and `packages/autoreferee/docs/`.
   (snow/wash) only on the staff home entry — cleared inside editions/matches.
   **End match** sends `!mp close` over IRC (when an MP channel is bound) then
   `POST …/lobbies/:id/close?advance=true`. Manual draft:
-  pick who opens protect/ban (or ban-only) **before** Start;
-  **Omitir turno** skips the active protect/ban/pick (`POST …/draft/skip`).
-  Draft tab has a quick-select mappool (available maps only) + winner mark.
+  mark roll winner **before** Start, then choice (first pick / first ban) when
+  needed; **Omitir turno** skips the active protect/ban/pick (`POST …/draft/skip`).
+  Draft tab has a quick-select mappool (available maps only; protects stay
+  pickable) + winner mark.
   Setup mappool keeps covers / copy map / mods. Bancho lobby create uses
   `formatBanchoLobbyName`. Not the FSM host. Downloads: GitHub Releases
   (global `v*` + `referee-latest`); Windows **NSIS** `-setup.exe` (shortcuts); macOS DMG;

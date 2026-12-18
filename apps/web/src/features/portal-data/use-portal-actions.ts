@@ -61,7 +61,18 @@ export function usePortalActions({
         case "register_team": {
           const name = String(payload.name ?? "").trim()
           if (!name) throw new Error(t("edition.registerTeamNameHint") || "Team name required")
-          return createEditionTeamAsPlayer(editionId, { name })
+          const rawMembers = String(payload.members ?? payload.memberNames ?? "")
+          const memberNames = rawMembers
+            .split(/[\n,;|]+/)
+            .map((part) => part.trim())
+            .filter(Boolean)
+          return createEditionTeamAsPlayer(editionId, {
+            name,
+            memberNames: memberNames.length ? memberNames : undefined,
+            banner: typeof payload.banner === "string" ? payload.banner : undefined,
+            icon: typeof payload.icon === "string" ? payload.icon : undefined,
+            logoUrl: typeof payload.logoUrl === "string" ? payload.logoUrl : undefined,
+          })
         }
         case "register_staff": {
           const raw = String(payload.roles ?? "")

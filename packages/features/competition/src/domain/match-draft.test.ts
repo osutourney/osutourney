@@ -68,7 +68,7 @@ describe('draft phases', () => {
     const rules = defaultDraftRules({ bestOf: 11, firstTo: 6, protectsPerTeam: 1, bansPerTeam: 2 });
     const phases = buildDraftPhases(rules, 'red');
     expect(phases.filter((step) => step.type === 'protect').map((step) => step.side)).toEqual(['red', 'blue']);
-    expect(phases.filter((step) => step.type === 'ban').map((step) => step.side)).toEqual(['red', 'blue', 'blue', 'red']);
+    expect(phases.filter((step) => step.type === 'ban').map((step) => step.side)).toEqual(['red', 'blue', 'red', 'blue']);
     const picks = phases.filter((step) => step.type === 'pick');
     expect(picks).toHaveLength(10);
     expect(picks.map((step) => step.side).slice(0, 4)).toEqual(['red', 'blue', 'red', 'blue']);

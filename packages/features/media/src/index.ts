@@ -148,6 +148,34 @@ export class MediaService {
     return updated;
   }
 
+  /** Upload a team banner/cover into `teams.settings.banner`. */
+  async saveTeamBanner(id: number, file: { buffer: Buffer; originalname: string }, actorId?: string | number) {
+    await this.assertTeamEditor(id, actorId);
+    const url = await this.saveAsset('team', 'banner', file);
+    const [before] = await this.db.dbRead.select().from(teams).where(eq(teams.id, id)).limit(1);
+    if (!before) throw new Error('Team not found');
+    const [updated] = await this.db.dbWrite.update(teams).set({
+      settings: { ...asObject(before.settings), banner: url },
+      updatedAt: new Date(),
+    }).where(eq(teams.id, id)).returning();
+    await this.audit?.({ actor_id: actorId, action: 'team.upload_banner', entityType: 'team', entityId: String(id), before, after: updated });
+    await this.emitUpdated('team', id, 'team.updated', updated, `team:${id}`);
+    return { url, team: updated };
+  }
+
+  async clearTeamBanner(id: number, actorId?: string | number) {
+    await this.assertTeamEditor(id, actorId);
+    const [before] = await this.db.dbRead.select().from(teams).where(eq(teams.id, id)).limit(1);
+    if (!before) throw new Error('Team not found');
+    const settings = { ...asObject(before.settings) };
+    delete settings.banner;
+    const [updated] = await this.db.dbWrite.update(teams).set({ settings, updatedAt: new Date() })
+      .where(eq(teams.id, id)).returning();
+    await this.audit?.({ actor_id: actorId, action: 'team.clear_banner', entityType: 'team', entityId: String(id), before, after: updated });
+    await this.emitUpdated('team', id, 'team.updated', updated, `team:${id}`);
+    return updated;
+  }
+
   /** Upload a workspace icon; stored in workspace settings so PATCH stays canonical. */
   async saveWorkspaceIcon(id: number, file: { buffer: Buffer; originalname: string }, actorId?: string | number) {
     const workspace = await this.workspaceWithTeam(id);

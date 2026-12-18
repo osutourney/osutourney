@@ -77,7 +77,7 @@ describe('refereeRulesFacts', () => {
       },
     });
     expect(facts.protectOrder).toBe('abab');
-    expect(facts.banOrder).toBe('abba');
+    expect(facts.banOrder).toBe('abab');
     expect(facts.firstPick).toBe('roll');
   });
 });

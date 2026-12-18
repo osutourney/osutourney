@@ -4,6 +4,11 @@ import {
   Badge,
   Button,
   Checkbox,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
   EmptyState,
   LoadingState,
   Stack,
@@ -41,6 +46,7 @@ import {
   finalizeScreening,
   getEdition,
   listScreeningQueue,
+  refreshPlayerOsu,
   reviewScreeningAppeal,
   revertScreening,
 } from "@/features/dashboard/api"
@@ -156,14 +162,24 @@ export default function ScreeningsPage() {
     },
   )
 
-  const editionRules = useMemo(
-    () => ({
-      minRank: typeof edition.data?.minRank === "number" ? edition.data.minRank : (edition.data?.min_rank as number | null | undefined),
-      maxRank: typeof edition.data?.maxRank === "number" ? edition.data.maxRank : (edition.data?.max_rank as number | null | undefined),
+  const editionRules = useMemo(() => {
+    const settings = asRecord(edition.data?.settings)
+    const eligibility = asRecord(settings?.eligibility) ?? {}
+    const maxPpRaw = eligibility.maxPerformance ?? eligibility.maxPp
+    const maxPp = typeof maxPpRaw === "number" ? maxPpRaw : Number(maxPpRaw)
+    return {
+      minRank:
+        typeof edition.data?.minRank === "number"
+          ? edition.data.minRank
+          : (edition.data?.min_rank as number | null | undefined),
+      maxRank:
+        typeof edition.data?.maxRank === "number"
+          ? edition.data.maxRank
+          : (edition.data?.max_rank as number | null | undefined),
       countries: edition.data?.countries,
-    }),
-    [edition.data],
-  )
+      maxPerformance: Number.isFinite(maxPp) && maxPp > 0 ? maxPp : null,
+    }
+  }, [edition.data])
 
   const page = useMemo(() => asPagedList<Row>(queue.data, paging.limit), [queue.data, paging.limit])
   const counts = {
@@ -181,11 +197,13 @@ export default function ScreeningsPage() {
       const check = checkPlayerAgainstEdition(editionRules, {
         rank: (() => {
           const raw = player.rank ?? rowUserRank(player)
-          const n = typeof raw === "number" ? raw : Number(raw)
+          const n = typeof raw === "number" ? raw : Number(String(raw).replace(/[#,\s]/g, ""))
           return Number.isFinite(n) ? n : null
         })(),
         country: rowUserCountry(player),
         status: String(player.status ?? ""),
+        pp: typeof player.pp === "number" ? player.pp : null,
+        profile: player.profile,
       })
       return { player, playerId, screening, status, check }
     })
@@ -194,13 +212,24 @@ export default function ScreeningsPage() {
   const [selectedItem, setSelectedItem] = useState<(typeof queueItems)[number] | null>(null)
   const selected = selectedItem && selectedItem.playerId === selectedPlayerId ? selectedItem : null
 
-  function openItem(playerId: string) {
+  async function openItem(playerId: string) {
     const item = queueItems.find((row) => row.playerId === playerId) ?? null
     setSelectedItem(item)
     setSelectedPlayerId(playerId)
     setAllowAppeal(item?.screening?.appealable !== false)
     setNotes(String(item?.screening?.notes ?? ""))
     setReply("")
+    const rankMissing =
+      item != null
+      && (item.player.rank == null || item.player.rank === "")
+      && item.check.reasons.includes("rank_missing")
+    if (!rankMissing) return
+    try {
+      await refreshPlayerOsu(playerId)
+      refresh()
+    } catch {
+      // Soft: screening still works with missing rank; staff can force-approve.
+    }
   }
 
   async function ensureScreening(playerId: string, existing: Row | null) {
@@ -229,6 +258,7 @@ export default function ScreeningsPage() {
         t(vars.status === "approved" ? "dashboard:screenings.approved" : "dashboard:screenings.rejected"),
       )
       setSelectedPlayerId(null)
+      setSelectedItem(null)
       refresh()
     },
     onError: (error) => notify.error(error),
@@ -239,6 +269,7 @@ export default function ScreeningsPage() {
     onSuccess: () => {
       notify.success(t("dashboard:screenings.reverted"))
       setSelectedPlayerId(null)
+      setSelectedItem(null)
       refresh()
     },
     onError: (error) => notify.error(error),
@@ -256,6 +287,7 @@ export default function ScreeningsPage() {
       notify.success(t(key))
       setReply("")
       setSelectedPlayerId(null)
+      setSelectedItem(null)
       refresh()
     },
     onError: (error) => notify.error(error),
@@ -381,301 +413,314 @@ export default function ScreeningsPage() {
           <ListCount shown={visible.length} total={page.meta.total} />
         ) : null}
 
-        <div className="screening-split">
-          <section className="screening-split__queue">
-            <Text style={{ fontWeight: 700 }}>{t("dashboard:screenings.title")}</Text>
-            <RosterCardGrid>
-              {visible.map((item) => {
-                const country = rowUserCountry(item.player)
-                return (
-                  <RosterCard
-                    key={item.playerId}
-                    avatarUrl={rowUserAvatar(item.player)}
-                    title={rowUserDisplayName(item.player)}
-                    subtitle={
-                      item.check.ok
-                        ? t("dashboard:screenings.verifyPass")
-                        : t("dashboard:screenings.verifyFail")
-                    }
-                    country={country}
-                    status={item.screening ? item.status : "pending"}
-                    statusKind="screening"
-                    stats={[
-                      { label: t("dashboard:rows.rank"), value: rowUserRank(item.player) ?? "—" },
-                      {
-                        label: t("dashboard:common.colStatus"),
-                        value: String(item.player.status ?? "—"),
-                      },
-                    ]}
-                    meta={
-                      <>
-                        {item.check.reasons.map((reason) => (
+        <RosterCardGrid compact>
+          {visible.map((item) => {
+            const country = rowUserCountry(item.player)
+            const cover =
+              (typeof item.player.coverUrl === "string" && item.player.coverUrl)
+              || (typeof item.player.banner === "string" && item.player.banner)
+              || null
+            return (
+              <RosterCard
+                key={item.playerId}
+                compact
+                coverUrl={cover}
+                avatarUrl={rowUserAvatar(item.player)}
+                title={rowUserDisplayName(item.player)}
+                subtitle={rowUserRank(item.player) ?? "—"}
+                country={country}
+                status={item.screening ? item.status : "pending"}
+                statusKind="screening"
+                meta={
+                  item.check.ok ? (
+                    <Badge variant="secondary">{t("dashboard:screenings.verifyPass")}</Badge>
+                  ) : (
+                    <Badge variant="destructive">{t("dashboard:screenings.verifyFail")}</Badge>
+                  )
+                }
+                onClick={() => void openItem(item.playerId)}
+                actions={
+                  <RosterCardActions>
+                    <RosterCardActionButton
+                      variant="default"
+                      onClick={() => void openItem(item.playerId)}
+                    >
+                      {t("dashboard:screenings.verify")}
+                    </RosterCardActionButton>
+                  </RosterCardActions>
+                }
+              />
+            )
+          })}
+        </RosterCardGrid>
+        <ListPagination
+          page={page.meta.page}
+          limit={page.meta.limit}
+          total={page.meta.total}
+          pages={page.meta.pages}
+          shown={visible.length}
+          disabled={queue.isFetching}
+          onPageChange={paging.setPage}
+          onLimitChange={paging.setLimit}
+        />
+
+        <Dialog
+          open={selected != null}
+          onOpenChange={(open) => {
+            if (!open) {
+              setSelectedPlayerId(null)
+              setSelectedItem(null)
+            }
+          }}
+        >
+          <DialogContent size="lg">
+            {selected ? (
+              <>
+                <DialogHeader>
+                  <DialogTitle>
+                    {t("dashboard:screenings.playerTitle", {
+                      name: rowUserDisplayName(selected.player),
+                    })}
+                  </DialogTitle>
+                  <DialogDescription>{t("dashboard:screenings.inspectDescription")}</DialogDescription>
+                </DialogHeader>
+                <Stack spacing="loose">
+                  <div className="screening-detail__hero">
+                    {(typeof selected.player.coverUrl === "string" && selected.player.coverUrl)
+                    || (typeof selected.player.banner === "string" && selected.player.banner) ? (
+                      <img
+                        src={String(selected.player.coverUrl ?? selected.player.banner)}
+                        alt=""
+                        className="screening-detail__cover"
+                      />
+                    ) : (
+                      <div className="screening-detail__cover screening-detail__cover--empty" />
+                    )}
+                    <Toolbar>
+                      <EntityThumb
+                        kind="avatar"
+                        src={rowUserAvatar(selected.player)}
+                        name={rowUserDisplayName(selected.player)}
+                      />
+                      <StatusChip kind="screening" status={selected.status} />
+                      <Text muted>
+                        {t("dashboard:rows.rank")}: {rowUserRank(selected.player) ?? "—"}
+                      </Text>
+                    </Toolbar>
+                  </div>
+
+                  <div>
+                    <Text style={{ fontWeight: 600 }}>{t("dashboard:screenings.verifyResult")}</Text>
+                    {selected.check.ok ? (
+                      <Text muted>{t("dashboard:screenings.verifyPass")}</Text>
+                    ) : (
+                      <Stack spacing="tight">
+                        <Text muted>{t("dashboard:screenings.verifyFail")}</Text>
+                        {selected.check.reasons.map((reason) => (
                           <Badge key={reason} variant="destructive">
                             {t(reasonLabelKey(reason))}
                           </Badge>
                         ))}
-                        {item.check.ok ? (
-                          <Badge variant="secondary">{t("dashboard:screenings.verifyPass")}</Badge>
-                        ) : null}
-                      </>
-                    }
-                    onClick={() => openItem(item.playerId)}
-                    actions={
-                      <RosterCardActions>
-                        <RosterCardActionButton
-                          variant="default"
-                          onClick={() => openItem(item.playerId)}
-                        >
-                          {t("dashboard:screenings.verify")}
-                        </RosterCardActionButton>
-                      </RosterCardActions>
-                    }
+                      </Stack>
+                    )}
+                  </div>
+
+                  <Textarea
+                    rows={3}
+                    value={notes}
+                    placeholder={t("dashboard:screenings.notes")}
+                    onChange={(event) => setNotes(event.target.value)}
                   />
-                )
-              })}
-            </RosterCardGrid>
-            <ListPagination
-              page={page.meta.page}
-              limit={page.meta.limit}
-              total={page.meta.total}
-              pages={page.meta.pages}
-              shown={visible.length}
-              disabled={queue.isFetching}
-              onPageChange={paging.setPage}
-              onLimitChange={paging.setLimit}
-            />
-          </section>
-          <section className="screening-split__detail">
-          {selected ? (
-            <>
-              <Stack spacing="tight">
-                <Text style={{ fontWeight: 700 }}>
-                  {t("dashboard:screenings.playerTitle", {
-                    name: rowUserDisplayName(selected.player),
-                  })}
-                </Text>
-                <Text muted>{t("dashboard:screenings.inspectDescription")}</Text>
-              </Stack>
 
-              <Stack spacing="loose">
-                <Toolbar>
-                  <EntityThumb
-                    kind="avatar"
-                    src={rowUserAvatar(selected.player)}
-                    name={rowUserDisplayName(selected.player)}
-                  />
-                  <StatusChip kind="screening" status={selected.status} />
-                </Toolbar>
-
-                <div>
-                  <Text style={{ fontWeight: 600 }}>{t("dashboard:screenings.verifyResult")}</Text>
-                  {selected.check.ok ? (
-                    <Text muted>{t("dashboard:screenings.verifyPass")}</Text>
-                  ) : (
-                    <Stack spacing="tight">
-                      <Text muted>{t("dashboard:screenings.verifyFail")}</Text>
-                      {selected.check.reasons.map((reason) => (
-                        <Badge key={reason} variant="destructive">
-                          {t(reasonLabelKey(reason))}
-                        </Badge>
-                      ))}
-                    </Stack>
-                  )}
-                </div>
-
-                <Textarea
-                  rows={3}
-                  value={notes}
-                  placeholder={t("dashboard:screenings.notes")}
-                  onChange={(event) => setNotes(event.target.value)}
-                />
-
-                <Toolbar>
-                  <Checkbox
-                    checked={allowAppeal}
-                    onCheckedChange={(checked) => setAllowAppeal(checked === true)}
-                  />
-                  <Text>{t("dashboard:screenings.allowAppeal")}</Text>
-                </Toolbar>
-                <Text muted>{t("dashboard:screenings.allowAppealHint")}</Text>
-
-                {selected.screening && String(selected.screening.appealStatus ?? selected.screening.appeal_status ?? "") ? (
-                  <Stack spacing="tight">
-                    <Text style={{ fontWeight: 600 }}>{t("dashboard:screenings.appealReview")}</Text>
-                    <AppealThread messages={appealMessagesOf(selected.screening)} />
-                    <Textarea
-                      rows={2}
-                      value={reply}
-                      placeholder={t("dashboard:screenings.replyPlaceholder")}
-                      onChange={(event) => setReply(event.target.value)}
+                  <Toolbar>
+                    <Checkbox
+                      checked={allowAppeal}
+                      onCheckedChange={(checked) => setAllowAppeal(checked === true)}
                     />
-                    <Toolbar>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={!appealsOpen || review.isPending}
-                        onClick={() => review.mutate({ message: reply.trim() || undefined })}
-                      >
-                        {t("dashboard:screenings.sendReply")}
-                      </Button>
-                      <Button
-                        size="sm"
-                        disabled={!appealsOpen || review.isPending}
-                        onClick={() =>
-                          void confirmThen(
-                            {
-                              title: t("dashboard:screenings.acceptConfirmTitle"),
-                              description: t("dashboard:screenings.acceptConfirmBody"),
-                              confirmLabel: t("dashboard:screenings.acceptAppeal"),
-                            },
-                            () =>
-                              review.mutate({
-                                decision: "accepted",
-                                message: reply.trim() || undefined,
-                              }),
-                          )
-                        }
-                      >
-                        {t("dashboard:screenings.acceptAppeal")}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        disabled={!appealsOpen || review.isPending}
-                        onClick={() =>
-                          void confirmThen(
-                            {
-                              title: t("dashboard:screenings.denyConfirmTitle"),
-                              description: t("dashboard:screenings.denyConfirmBody"),
-                              confirmLabel: t("dashboard:screenings.denyAppeal"),
-                              destructive: true,
-                            },
-                            () =>
-                              review.mutate({
-                                decision: "denied",
-                                message: reply.trim() || undefined,
-                              }),
-                          )
-                        }
-                      >
-                        {t("dashboard:screenings.denyAppeal")}
-                      </Button>
-                    </Toolbar>
-                  </Stack>
-                ) : null}
-              </Stack>
+                    <Text>{t("dashboard:screenings.allowAppeal")}</Text>
+                  </Toolbar>
+                  <Text muted>{t("dashboard:screenings.allowAppealHint")}</Text>
 
-              <div className="screening-split__detail-actions">
-                <Toolbar>
-                  <Button
-                    disabled={decide.isPending}
-                    loading={decide.isPending && decide.variables?.status === "approved"}
-                    onClick={() =>
-                      void confirmThen(
-                        {
-                          title: t("dashboard:screenings.approveConfirmTitle"),
-                          description: selected.check.ok
-                            ? t("dashboard:screenings.approveConfirmBody")
-                            : t("dashboard:screenings.forceApproveConfirmBody"),
-                          confirmLabel: selected.check.ok
-                            ? t("dashboard:ops.approve")
-                            : t("dashboard:screenings.forceApprove"),
-                        },
-                        () =>
-                          decide.mutate({
-                            playerId: selected.playerId,
-                            existing: selected.screening,
-                            status: "approved",
-                            result: { reasons: selected.check.reasons, forced: !selected.check.ok },
-                          }),
-                      )
-                    }
-                  >
-                    {selected.check.ok
-                      ? t("dashboard:ops.approve")
-                      : t("dashboard:screenings.forceApprove")}
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    disabled={decide.isPending}
-                    onClick={() =>
-                      void confirmThen(
-                        {
-                          title: t("dashboard:screenings.rejectConfirmTitle"),
-                          description: t("dashboard:screenings.rejectConfirmBody"),
-                          confirmLabel: t("dashboard:ops.reject"),
-                          destructive: true,
-                        },
-                        () =>
-                          decide.mutate({
-                            playerId: selected.playerId,
-                            existing: selected.screening,
-                            status: "rejected",
-                            appealable: true,
-                            result: { reasons: selected.check.reasons },
-                          }),
-                      )
-                    }
-                  >
-                    {t("dashboard:screenings.rejectAppealable")}
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    disabled={decide.isPending}
-                    onClick={() =>
-                      void confirmThen(
-                        {
-                          title: t("dashboard:screenings.rejectFinalConfirmTitle"),
-                          description: t("dashboard:screenings.rejectFinalConfirmBody"),
-                          confirmLabel: t("dashboard:screenings.rejectFinal"),
-                          destructive: true,
-                        },
-                        () =>
-                          decide.mutate({
-                            playerId: selected.playerId,
-                            existing: selected.screening,
-                            status: "rejected",
-                            appealable: false,
-                            result: { reasons: selected.check.reasons, final: true },
-                          }),
-                      )
-                    }
-                  >
-                    {t("dashboard:screenings.rejectFinal")}
-                  </Button>
-                  {selected.screening && (selected.status === "approved" || selected.status === "rejected") ? (
+                  {selected.screening
+                  && String(selected.screening.appealStatus ?? selected.screening.appeal_status ?? "") ? (
+                    <Stack spacing="tight">
+                      <Text style={{ fontWeight: 600 }}>{t("dashboard:screenings.appealReview")}</Text>
+                      <AppealThread messages={appealMessagesOf(selected.screening)} />
+                      <Textarea
+                        rows={2}
+                        value={reply}
+                        placeholder={t("dashboard:screenings.replyPlaceholder")}
+                        onChange={(event) => setReply(event.target.value)}
+                      />
+                      <Toolbar>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={!appealsOpen || review.isPending}
+                          onClick={() => review.mutate({ message: reply.trim() || undefined })}
+                        >
+                          {t("dashboard:screenings.sendReply")}
+                        </Button>
+                        <Button
+                          size="sm"
+                          disabled={!appealsOpen || review.isPending}
+                          onClick={() =>
+                            void confirmThen(
+                              {
+                                title: t("dashboard:screenings.acceptConfirmTitle"),
+                                description: t("dashboard:screenings.acceptConfirmBody"),
+                                confirmLabel: t("dashboard:screenings.acceptAppeal"),
+                              },
+                              () =>
+                                review.mutate({
+                                  decision: "accepted",
+                                  message: reply.trim() || undefined,
+                                }),
+                            )
+                          }
+                        >
+                          {t("dashboard:screenings.acceptAppeal")}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          disabled={!appealsOpen || review.isPending}
+                          onClick={() =>
+                            void confirmThen(
+                              {
+                                title: t("dashboard:screenings.denyConfirmTitle"),
+                                description: t("dashboard:screenings.denyConfirmBody"),
+                                confirmLabel: t("dashboard:screenings.denyAppeal"),
+                                destructive: true,
+                              },
+                              () =>
+                                review.mutate({
+                                  decision: "denied",
+                                  message: reply.trim() || undefined,
+                                }),
+                            )
+                          }
+                        >
+                          {t("dashboard:screenings.denyAppeal")}
+                        </Button>
+                      </Toolbar>
+                    </Stack>
+                  ) : null}
+
+                  <Toolbar>
                     <Button
-                      variant="ghost"
-                      loading={revert.isPending}
+                      disabled={decide.isPending}
+                      loading={decide.isPending && decide.variables?.status === "approved"}
                       onClick={() =>
                         void confirmThen(
                           {
-                            title: t("dashboard:screenings.revertConfirmTitle"),
-                            description: t("dashboard:screenings.revertConfirmBody"),
-                            confirmLabel: t("dashboard:screenings.revert"),
-                            destructive: true,
+                            title: t("dashboard:screenings.approveConfirmTitle"),
+                            description: selected.check.ok
+                              ? t("dashboard:screenings.approveConfirmBody")
+                              : t("dashboard:screenings.forceApproveConfirmBody"),
+                            confirmLabel: selected.check.ok
+                              ? t("dashboard:ops.approve")
+                              : t("dashboard:screenings.forceApprove"),
                           },
-                          () => revert.mutate(String(selected.screening?.id)),
+                          () =>
+                            decide.mutate({
+                              playerId: selected.playerId,
+                              existing: selected.screening,
+                              status: "approved",
+                              result: {
+                                reasons: selected.check.reasons,
+                                forced: !selected.check.ok,
+                              },
+                            }),
                         )
                       }
                     >
-                      {t("dashboard:screenings.revert")}
+                      {selected.check.ok
+                        ? t("dashboard:ops.approve")
+                        : t("dashboard:screenings.forceApprove")}
                     </Button>
+                    <Button
+                      variant="destructive"
+                      disabled={decide.isPending}
+                      onClick={() =>
+                        void confirmThen(
+                          {
+                            title: t("dashboard:screenings.rejectConfirmTitle"),
+                            description: t("dashboard:screenings.rejectConfirmBody"),
+                            confirmLabel: t("dashboard:ops.reject"),
+                            destructive: true,
+                          },
+                          () =>
+                            decide.mutate({
+                              playerId: selected.playerId,
+                              existing: selected.screening,
+                              status: "rejected",
+                              appealable: true,
+                              result: { reasons: selected.check.reasons },
+                            }),
+                        )
+                      }
+                    >
+                      {t("dashboard:screenings.rejectAppealable")}
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      disabled={decide.isPending}
+                      onClick={() =>
+                        void confirmThen(
+                          {
+                            title: t("dashboard:screenings.rejectFinalConfirmTitle"),
+                            description: t("dashboard:screenings.rejectFinalConfirmBody"),
+                            confirmLabel: t("dashboard:screenings.rejectFinal"),
+                            destructive: true,
+                          },
+                          () =>
+                            decide.mutate({
+                              playerId: selected.playerId,
+                              existing: selected.screening,
+                              status: "rejected",
+                              appealable: false,
+                              result: { reasons: selected.check.reasons, final: true },
+                            }),
+                        )
+                      }
+                    >
+                      {t("dashboard:screenings.rejectFinal")}
+                    </Button>
+                    {selected.screening
+                    && (selected.status === "approved" || selected.status === "rejected") ? (
+                      <Button
+                        variant="ghost"
+                        loading={revert.isPending}
+                        onClick={() =>
+                          void confirmThen(
+                            {
+                              title: t("dashboard:screenings.revertConfirmTitle"),
+                              description: t("dashboard:screenings.revertConfirmBody"),
+                              confirmLabel: t("dashboard:screenings.revert"),
+                              destructive: true,
+                            },
+                            () => revert.mutate(String(selected.screening?.id)),
+                          )
+                        }
+                      >
+                        {t("dashboard:screenings.revert")}
+                      </Button>
+                    ) : null}
+                  </Toolbar>
+                  {selected.screening?.reviewedAt || selected.screening?.reviewed_at ? (
+                    <Text muted>
+                      {t("dashboard:screenings.reviewedAt")}:{" "}
+                      {formatDateTime(
+                        String(selected.screening.reviewedAt ?? selected.screening.reviewed_at),
+                      )}
+                    </Text>
                   ) : null}
-                </Toolbar>
-                {selected.screening?.reviewedAt || selected.screening?.reviewed_at ? (
-                  <Text muted>
-                    {t("dashboard:screenings.reviewedAt")}:{" "}
-                    {formatDateTime(String(selected.screening.reviewedAt ?? selected.screening.reviewed_at))}
-                  </Text>
-                ) : null}
-              </div>
-            </>
-          ) : (
-            <Text muted>{t("dashboard:screenings.selectPlayer")}</Text>
-          )}
-          </section>
-        </div>
+                </Stack>
+              </>
+            ) : null}
+          </DialogContent>
+        </Dialog>
       </Stack>
     </EditionPageChrome>
   )

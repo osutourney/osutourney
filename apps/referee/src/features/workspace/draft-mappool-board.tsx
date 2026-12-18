@@ -2,6 +2,7 @@ import {
   activeDraftStep,
   availableMapSlots,
   isMapLocked,
+  usedBeatmapIdsForDraftStep,
   type DraftSide,
   type NodeDraft,
 } from "@osutourney/contracts"
@@ -35,17 +36,16 @@ export function DraftMappoolBoard({
   onPlayWinner,
 }: DraftMappoolBoardProps) {
   const step = activeDraftStep(draft)
-  const mapStep =
-    step && (step.type === "protect" || step.type === "ban" || step.type === "pick")
-      ? step
+  const actionType =
+    step?.type === "protect" || step?.type === "ban" || step?.type === "pick"
+      ? step.type
       : undefined
+  const mapStep = step && actionType ? step : undefined
   const playStep =
     step && (step.type === "play" || step.type === "tiebreaker") ? step : undefined
 
   const usedIds = new Set(
-    [...draft.protects, ...draft.bans, ...draft.picks]
-      .map((e) => String(e.beatmap_id ?? ""))
-      .filter(Boolean),
+    actionType ? usedBeatmapIdsForDraftStep(draft, actionType).map(String) : [],
   )
   const tiebreakerId = draft.phases.find((p) => p.type === "tiebreaker")?.beatmap_id
   const poolBySlot = new Map(
@@ -118,16 +118,12 @@ export function DraftMappoolBoard({
       {playStep ? (
         <Toolbar>
           <Text muted>{t("rundownPicks")}</Text>
-          {(["red", "blue"] as const).map((side) => (
-            <Button
-              key={side}
-              size="sm"
-              loading={busy}
-              onClick={() => onPlayWinner(side)}
-            >
-              {t("playWins").replace("{team}", side === "red" ? redLabel : blueLabel)}
-            </Button>
-          ))}
+          <Button size="sm" disabled={busy} onClick={() => onPlayWinner("red")}>
+            {redLabel}
+          </Button>
+          <Button size="sm" disabled={busy} onClick={() => onPlayWinner("blue")}>
+            {blueLabel}
+          </Button>
         </Toolbar>
       ) : null}
 

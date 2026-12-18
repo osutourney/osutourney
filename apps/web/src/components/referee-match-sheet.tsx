@@ -74,10 +74,12 @@ import {
 } from "@/features/competition/api"
 import {
   activeDraftStep,
+  forcedRollChoice,
   lobbyStaffIds,
   parseOsuMatchId,
   readNodeDraft,
   type DraftEntry,
+  type RollChoice,
   type DraftSide,
 } from "@/features/competition/node-utils"
 import { type PoolMap } from "@/features/competition/pool-maps"
@@ -634,12 +636,27 @@ export function RefereeMatchSheet({
     })
   }
 
-  /** Referee marks who opens protect/ban — no random roll. */
-  function startSide(side: DraftSide) {
-    run.mutate({
+  /** Referee marks the roll winner (no random roll), then applies forced rollOutcome if any. */
+  async function startSide(side: DraftSide) {
+    await run.mutateAsync({
       action: "roll",
       body: { red: side === "red" ? 100 : 0, blue: side === "blue" ? 100 : 0 },
       message: t("dashboard:competitionFlow.rundown.sideSet"),
+    })
+    const forced = forcedRollChoice(facts.rollOutcome)
+    if (!forced) return
+    await run.mutateAsync({
+      action: "choice",
+      body: { choice: forced },
+      message: t("dashboard:competitionFlow.rundown.choiceSaved"),
+    })
+  }
+
+  function chooseAfterRoll(choice: RollChoice) {
+    run.mutate({
+      action: "choice",
+      body: { choice },
+      message: t("dashboard:competitionFlow.rundown.choiceSaved"),
     })
   }
 
@@ -1088,7 +1105,9 @@ export function RefereeMatchSheet({
                     blueLabel={away}
                     busy={run.isPending}
                     locked={lobbyFinished}
-                    onStartSide={startSide}
+                    rollOutcome={facts.rollOutcome}
+                    onStartSide={(side) => void startSide(side)}
+                    onChoice={chooseAfterRoll}
                     onUndo={() =>
                       run.mutate({
                         action: "undo",

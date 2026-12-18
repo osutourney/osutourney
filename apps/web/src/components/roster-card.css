@@ -4,6 +4,11 @@
   grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
 }
 
+.roster-card-grid--compact {
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+}
+
 .roster-card {
   display: flex;
   flex-direction: column;
@@ -34,6 +39,36 @@
   width: 100%;
   overflow: hidden;
   background: var(--muted);
+}
+
+.roster-card--compact .roster-card__art {
+  aspect-ratio: 3 / 1;
+}
+
+.roster-card--compact .roster-card__avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.roster-card--compact .roster-card__identity {
+  margin-top: -1rem;
+  padding: 0 var(--space-3);
+  gap: var(--space-2);
+}
+
+.roster-card--compact .roster-card__stats,
+.roster-card--compact .roster-card__meta,
+.roster-card--compact .roster-card__actions {
+  padding-inline: var(--space-3);
+}
+
+.roster-card--compact .roster-card__stats {
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+
+.roster-card--compact .roster-card__title {
+  font-size: 0.9375rem;
 }
 
 .roster-card__cover {

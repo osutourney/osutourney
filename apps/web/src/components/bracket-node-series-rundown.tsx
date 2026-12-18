@@ -15,11 +15,15 @@ import { roundDraftRules, useRoundPool } from "@/components/bracket-node-rundown
 import { StatusChip } from "@/components/status-chip"
 import { getSeriesDraft, scheduleLobby, seriesDraftAction } from "@/features/competition/api"
 import {
+  forcedRollChoice,
   lobbyPlayingSide,
   readSeriesDraft,
   type DraftSide,
+  type RollChoice,
   type SeriesMapView,
 } from "@/features/competition/node-utils"
+import { readRuleExtras } from "@/lib/rule-extras"
+import { asRecord } from "@/lib/format-record"
 import type { PoolMap } from "@/features/competition/pool-maps"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { EditionDateTime } from "@/components/edition-datetime"
@@ -166,12 +170,34 @@ export function BracketNodeSeriesRundown({
     onError: (e) => notify.error(e),
   })
 
-  /** Referee marks who opens protect/ban — no random roll. */
-  function startSide(side: DraftSide) {
-    run.mutate({
+  const rollOutcome = readRuleExtras(
+    asRecord(round?.settings) ?? {},
+    asRecord(asRecord(edition.data?.settings)?.match_rules) ??
+      asRecord(edition.data?.settings) ??
+      {},
+  ).rollOutcome
+
+  /** Referee marks the roll winner (no random roll), then applies forced rollOutcome if any. */
+  async function startSide(side: DraftSide) {
+    await run.mutateAsync({
       action: "roll",
       body: { red: side === "red" ? 100 : 0, blue: side === "blue" ? 100 : 0 },
       message: t("dashboard:competitionFlow.rundown.sideSet"),
+    })
+    const forced = forcedRollChoice(rollOutcome)
+    if (!forced) return
+    await run.mutateAsync({
+      action: "choice",
+      body: { choice: forced },
+      message: t("dashboard:competitionFlow.rundown.choiceSaved"),
+    })
+  }
+
+  function chooseAfterRoll(choice: RollChoice) {
+    run.mutate({
+      action: "choice",
+      body: { choice },
+      message: t("dashboard:competitionFlow.rundown.choiceSaved"),
     })
   }
 
@@ -336,7 +362,9 @@ export function BracketNodeSeriesRundown({
             blueLabel={blueLabel}
             busy={run.isPending}
             locked={locked}
-            onStartSide={startSide}
+            rollOutcome={rollOutcome}
+            onStartSide={(side) => void startSide(side)}
+            onChoice={chooseAfterRoll}
             onUndo={() => run.mutate({ action: "undo", message: t("dashboard:competitionFlow.rundown.undone") })}
             onPick={pickMap}
           >

@@ -38,11 +38,31 @@ import {
   resolveAnnounceChannelId,
   type ScreeningAnnounceBuildInput,
 } from './screening-announce.js';
+import type { OsuUserFetcher, OsuUserSnapshot } from './osu-user-fetcher.js';
 
 function asJson(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? value as Record<string, unknown>
     : {};
+}
+
+function playerPp(profile: unknown): number | null {
+  const raw = asJson(profile);
+  const value = raw.pp ?? raw.performance;
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+function editionMaxPerformance(edition: {
+  settings?: unknown
+  maxPerformance?: number | null
+}): number | null {
+  if (typeof edition.maxPerformance === 'number') return edition.maxPerformance
+  const settings = asJson(edition.settings);
+  const eligibility = asJson(settings.eligibility);
+  const value = eligibility.maxPerformance ?? eligibility.maxPp;
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 /** Normalize create/update team DTO (icon → logoUrl) for Go/Nest field parity. */
@@ -92,10 +112,16 @@ export class RosterError extends Error {
   }
 }
 
-/** Edition rank/country eligibility used by auto-screen (osu! rank: lower = better). */
+/** Edition eligibility used by auto-screen (osu! rank: lower = better). Empty rules = open. */
 export function checkEditionEligibility(
-  edition: { minRank?: number | null; maxRank?: number | null; countries?: unknown },
-  player: { rank?: number | null; country?: string | null },
+  edition: {
+    minRank?: number | null
+    maxRank?: number | null
+    countries?: unknown
+    settings?: unknown
+    maxPerformance?: number | null
+  },
+  player: { rank?: number | null; country?: string | null; pp?: number | null; profile?: unknown },
 ): { ok: boolean; reasons: string[] } {
   const reasons: string[] = [];
   const rank = typeof player.rank === 'number' ? player.rank : null;
@@ -112,6 +138,12 @@ export function checkEditionEligibility(
     if (!country) reasons.push('country_missing');
     else if (!allowed.includes(country)) reasons.push('country_not_allowed');
   }
+  const maxPp = editionMaxPerformance(edition);
+  if (maxPp != null) {
+    const pp = typeof player.pp === 'number' ? player.pp : playerPp(player.profile);
+    if (pp == null) reasons.push('pp_missing');
+    else if (pp > maxPp) reasons.push('pp_too_high');
+  }
   return { ok: reasons.length === 0, reasons };
 }
 
@@ -119,7 +151,77 @@ export class RosterService {
   constructor(
     private readonly db: DbPair,
     private readonly audit: AuditRecorder,
+    private readonly osuUsers: OsuUserFetcher | null = null,
   ) {}
+
+  /** Staff/manual refresh of live osu! stats (rank, PP, cover, country). */
+  async refreshPlayerFromOsu(playerId: number) {
+    const [player] = await this.db.dbRead.select().from(players).where(eq(players.id, playerId)).limit(1);
+    if (!player) throw new RosterError('Player not found', 'NOT_FOUND');
+    const [user] = await this.db.dbRead.select().from(users).where(eq(users.id, player.user_id)).limit(1);
+    if (!user?.osuId) throw new RosterError('Player has no linked osu! account', 'INVALID');
+    const [edition] = await this.db.dbRead.select({ gamemode: editions.gamemode })
+      .from(editions).where(eq(editions.id, player.edition_id)).limit(1);
+    const updated = await this.enrichPlayerFromOsu(
+      player.id,
+      player.user_id,
+      user.osuId,
+      edition?.gamemode,
+    );
+    if (!updated) throw new RosterError('osu! profile could not be refreshed', 'UPSTREAM');
+    return updated;
+  }
+
+  /** Pull live osu! stats into the player row (+ user cover/avatar when possible). */
+  private async enrichPlayerFromOsu(
+    playerId: number,
+    userId: number,
+    osuId: string | null | undefined,
+    gamemode: string | null | undefined,
+  ) {
+    if (!this.osuUsers || !osuId) return null;
+    let snap: OsuUserSnapshot | null = null;
+    try {
+      snap = await this.osuUsers.lookupUser(osuId, gamemode ?? 'osu');
+    } catch {
+      return null;
+    }
+    if (!snap) return null;
+
+    const [player] = await this.db.dbRead.select().from(players).where(eq(players.id, playerId)).limit(1);
+    if (!player) return null;
+    const profile = {
+      ...asJson(player.profile),
+      pp: snap.pp,
+      performance: snap.pp,
+      coverUrl: snap.coverUrl,
+      osuUsername: snap.username,
+    };
+    const [updated] = await this.db.dbWrite.update(players).set({
+      rank: snap.globalRank ?? player.rank,
+      country: snap.countryCode ?? player.country,
+      profile,
+      updatedAt: new Date(),
+    }).where(eq(players.id, playerId)).returning();
+
+    const [user] = await this.db.dbRead.select().from(users).where(eq(users.id, userId)).limit(1);
+    if (user) {
+      const userProfile = asJson(user.profile);
+      const osuIdentity = {
+        ...asJson(userProfile.osuIdentity),
+        username: snap.username,
+        avatarUrl: snap.avatarUrl ?? asJson(userProfile.osuIdentity).avatarUrl ?? null,
+        coverUrl: snap.coverUrl,
+      };
+      await this.db.dbWrite.update(users).set({
+        avatarUrl: snap.avatarUrl ?? user.avatarUrl,
+        countryCode: snap.countryCode ?? user.countryCode,
+        profile: { ...userProfile, osuIdentity },
+        updatedAt: new Date(),
+      }).where(eq(users.id, userId));
+    }
+    return updated ?? null;
+  }
 
   private async assertEditionStage(editionId: number, stages: string[], code = 'INVALID_EDITION_STAGE') {
     const [edition] = await this.db.dbRead.select({ status: editions.status })
@@ -148,13 +250,22 @@ export class RosterService {
       status: 'registered',
     }).returning();
     if (!created) throw new RosterError('Player could not be created');
-    await this.audit({ action: 'player.register', entityType: 'player', entityId: String(created.id), after: created });
-    return created;
+
+    const enriched = await this.enrichPlayerFromOsu(
+      created.id,
+      user_id,
+      user?.osuId,
+      edition.gamemode,
+    );
+    const after = enriched ?? created;
+    await this.audit({ action: 'player.register', entityType: 'player', entityId: String(created.id), after });
+    return after;
   }
 
   /**
    * Public portal self-registration. Optionally joins an existing team when `teamId` is set
-   * (player-formed editions only).
+   * (player-formed editions only). For `teamSize === 1`, creates a solo team from the
+   * player's osu! profile (name / avatar / cover).
    */
   async selfRegisterPlayer(
     edition_id: number,
@@ -165,22 +276,77 @@ export class RosterService {
       country: extras.country,
       timezone: extras.timezone,
     });
-    if (extras.teamId == null) return player;
+    if (extras.teamId != null) {
+      const [edition] = await this.db.dbRead.select({
+        teamFormationMode: editions.teamFormationMode,
+      }).from(editions).where(eq(editions.id, edition_id)).limit(1);
+      if (normalizeTeamFormationMode(edition?.teamFormationMode) !== 'players') {
+        throw new RosterError('Teams are staff-managed in this edition', 'FORBIDDEN');
+      }
+      return this.assignToTeam(player.id, extras.teamId, false);
+    }
 
     const [edition] = await this.db.dbRead.select({
-      teamFormationMode: editions.teamFormationMode,
+      teamSize: editions.teamSize,
     }).from(editions).where(eq(editions.id, edition_id)).limit(1);
-    if (normalizeTeamFormationMode(edition?.teamFormationMode) !== 'players') {
-      throw new RosterError('Teams are staff-managed in this edition', 'FORBIDDEN');
+    if ((edition?.teamSize ?? 0) === 1) {
+      await this.ensureSoloTeamFromOsu(edition_id, user_id, player.id);
+      const [fresh] = await this.db.dbRead.select().from(players).where(eq(players.id, player.id)).limit(1);
+      return fresh ?? player;
     }
-    return this.assignToTeam(player.id, extras.teamId, false);
+    return player;
+  }
+
+  /** Individual editions: one player → one team named after their osu! profile. */
+  private async ensureSoloTeamFromOsu(edition_id: number, user_id: number, player_id: number) {
+    const [player] = await this.db.dbRead.select().from(players).where(eq(players.id, player_id)).limit(1);
+    if (!player || player.team_id != null) return player;
+
+    const [user] = await this.db.dbRead.select().from(users).where(eq(users.id, user_id)).limit(1);
+    const profile = asJson(player.profile);
+    const osuIdentity = asJson(asJson(user?.profile).osuIdentity);
+    const osuName =
+      (typeof profile.osuUsername === 'string' && profile.osuUsername.trim()) ||
+      (typeof osuIdentity.username === 'string' && osuIdentity.username.trim()) ||
+      user?.username ||
+      `Player ${user_id}`;
+    const logoUrl =
+      (typeof osuIdentity.avatarUrl === 'string' && osuIdentity.avatarUrl) ||
+      user?.avatarUrl ||
+      null;
+    const banner =
+      (typeof profile.coverUrl === 'string' && profile.coverUrl) ||
+      (typeof osuIdentity.coverUrl === 'string' && osuIdentity.coverUrl) ||
+      null;
+    const countries = player.country ? [player.country] : [];
+
+    const team = await this.createTeam({
+      edition_id,
+      name: osuName.slice(0, 96),
+      logoUrl,
+      captain_id: user_id,
+      source: 'player',
+      status: 'active',
+      averageRank: player.rank ?? undefined,
+      countries,
+      settings: banner ? { banner } : {},
+    });
+    return this.assignToTeam(player_id, team.id, false);
   }
 
   /** Public portal: create a team and become captain (player-formed editions). */
   async selfCreateTeam(
     edition_id: number,
     user_id: number,
-    input: { name: string; logoUrl?: string | null; icon?: string | null },
+    input: {
+      name: string
+      logoUrl?: string | null
+      icon?: string | null
+      banner?: string | null
+      bannerUrl?: string | null
+      memberOsuIds?: string[]
+      memberNames?: string[]
+    },
   ) {
     const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, edition_id)).limit(1);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
@@ -189,6 +355,30 @@ export class RosterService {
     }
     if (normalizeTeamFormationMode(edition.teamFormationMode) !== 'players') {
       throw new RosterError('Teams are staff-managed in this edition', 'FORBIDDEN');
+    }
+    if (edition.teamSize <= 1) {
+      throw new RosterError('Use player registration for individual editions', 'INVALID');
+    }
+
+    const memberKeys = [
+      ...new Set([
+        ...(input.memberOsuIds ?? []).map((value) => value.trim()).filter(Boolean),
+        ...(input.memberNames ?? []).map((value) => value.trim()).filter(Boolean),
+      ]),
+    ];
+    const rosterCap = Math.max(edition.teamSize, edition.teamRoster);
+    const totalSize = 1 + memberKeys.length;
+    if (totalSize < edition.teamSize) {
+      throw new RosterError(
+        `Team needs at least ${edition.teamSize} members (including captain)`,
+        'INVALID',
+      );
+    }
+    if (totalSize > rosterCap) {
+      throw new RosterError(
+        `Team can have at most ${rosterCap} members (including captain)`,
+        'INVALID',
+      );
     }
 
     let [player] = await this.db.dbRead.select().from(players)
@@ -200,6 +390,9 @@ export class RosterService {
       throw new RosterError('You already belong to a team', 'DUPLICATE');
     }
 
+    const memberUserIds = await this.resolveMemberUserIds(memberKeys, user_id);
+    const banner = input.banner ?? input.bannerUrl ?? null;
+
     const team = await this.createTeam({
       edition_id,
       name: input.name,
@@ -208,9 +401,56 @@ export class RosterService {
       captain_id: user_id,
       source: 'player',
       status: 'active',
+      settings: banner ? { banner } : {},
     });
     await this.assignToTeam(player.id, team.id, false);
+
+    for (const memberUserId of memberUserIds) {
+      let [member] = await this.db.dbRead.select().from(players)
+        .where(and(eq(players.edition_id, edition_id), eq(players.user_id, memberUserId))).limit(1);
+      if (!member) {
+        member = await this.registerPlayer(edition_id, memberUserId);
+      }
+      if (member.team_id != null && member.team_id !== team.id) {
+        throw new RosterError('A listed member already belongs to another team', 'DUPLICATE');
+      }
+      if (member.team_id == null) {
+        await this.assignToTeam(member.id, team.id, false);
+      }
+    }
     return team;
+  }
+
+  /** Resolve osu! ids / usernames to platform user ids (excluding the captain). */
+  private async resolveMemberUserIds(keys: string[], captainUserId: number): Promise<number[]> {
+    const ids: number[] = [];
+    for (const key of keys) {
+      let userId: number | undefined;
+      if (/^\d+$/.test(key)) {
+        const [byOsuId] = await this.db.dbRead.select({ id: users.id }).from(users)
+          .where(eq(users.osuId, key)).limit(1);
+        userId = byOsuId?.id;
+      } else {
+        const [byUsername] = await this.db.dbRead.select({ id: users.id }).from(users)
+          .where(sql`lower(${users.username}) = lower(${key})`).limit(1);
+        userId = byUsername?.id;
+        if (userId == null) {
+          const [byOsuName] = await this.db.dbRead.select({ id: users.id }).from(users)
+            .where(sql`lower(${users.profile}->'osuIdentity'->>'username') = lower(${key})`)
+            .limit(1);
+          userId = byOsuName?.id;
+        }
+      }
+      if (userId == null) {
+        throw new RosterError(
+          `Member "${key}" has no OsuTourney account yet — they must sign in first`,
+          'NOT_FOUND',
+        );
+      }
+      if (userId === captainUserId) continue;
+      if (!ids.includes(userId)) ids.push(userId);
+    }
+    return ids;
   }
 
   async updatePlayerStatus(id: number, status: string) {
@@ -330,6 +570,11 @@ export class RosterService {
         && !Array.isArray(userProfile.osuIdentity)
           ? (userProfile.osuIdentity as Record<string, unknown>)
           : {};
+      const playerProfile = asJson(row.profile);
+      const coverUrl =
+        (typeof playerProfile.coverUrl === 'string' && playerProfile.coverUrl) ||
+        (typeof osu.coverUrl === 'string' && osu.coverUrl) ||
+        null;
       const { userProfile: _userProfile, ...rest } = row;
       return {
         ...rest,
@@ -337,6 +582,9 @@ export class RosterService {
           typeof osu.username === 'string' && osu.username.trim()
             ? osu.username.trim()
             : null,
+        coverUrl,
+        banner: coverUrl,
+        pp: playerPp(playerProfile),
       };
     });
   }
@@ -880,6 +1128,7 @@ export class RosterService {
         const check = checkEditionEligibility(edition, {
           rank: player.rank,
           country: player.country,
+          profile: player.profile,
         });
         if (!check.ok) {
           progress.skipped += 1;

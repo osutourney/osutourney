@@ -8,18 +8,16 @@ import {
   DialogHeader,
   DialogTitle,
   EmptyState,
-  Input,
   LoadingState,
   Stack,
   Toolbar,
 } from "@osutourney/ui"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useMemo, useState } from "react"
-import { CatalogSearch } from "@/components/catalog-search"
-import { DataTable } from "@/components/data-table"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
+import { EntitySelect } from "@/components/entity-select"
 import { rowTeamIcon, rowUserDisplayName, rowUserRank } from "@/components/entity"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { FormField } from "@/components/form-field"
@@ -27,7 +25,6 @@ import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
 import { ListPagination } from "@/components/list-pagination"
 import { asPagedList, withPageParams } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
-import { RowMenu, type RowAction } from "@/components/list-row"
 import { useNotify } from "@/components/notify/toast"
 import { labelOf } from "@/components/resource-list"
 import {
@@ -38,18 +35,13 @@ import {
   RosterCardGrid,
 } from "@/components/roster-card"
 import {
-  balanceFreeAgents,
-  cancelTeamInvite,
-  createTeam,
-  createTeamInvite,
-  deleteTeam,
+  assignPlayerTeam,
   getTeamRecords,
-  listTeamInvites,
+  listPlayers,
   listTeams,
-  repairRoster,
+  transferPlayer,
 } from "@/features/dashboard/api"
 import { useEditionModules } from "@/features/dashboard/use-edition-modules"
-import { AssignDivisionDialog } from "@/features/divisions/assign-division-dialog"
 import { listEditionDivisions } from "@/features/divisions/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
@@ -66,6 +58,15 @@ function divisionIdOf(row: Row): string | null {
   return id == null ? null : String(id)
 }
 
+function teamIdOf(row: Row): string | null {
+  const id = row.team_id ?? row.teamId
+  return id == null ? null : String(id)
+}
+
+/**
+ * Dashboard teams: view roster cards and assign / move registered players onto a team.
+ * Creating, balancing, repairing, or deleting teams is intentionally out of scope here.
+ */
 export default function TeamsPage() {
   const { t } = useSiteI18n()
   const { lng, guild_id, tournament_id, edition_id } = useParams<{
@@ -76,17 +77,12 @@ export default function TeamsPage() {
   }>()
   const teamBase = `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}/teams`
   const router = useRouter()
-  const notify = useNotify()
-  const feedback = useFeedback()
   const qc = useQueryClient()
-  useEditionRealtime(edition_id, ["teams", "team-invites", "players"], ["team", "invite", "roster", "player"])
+  useEditionRealtime(edition_id, ["teams", "players"], ["team", "roster", "player"])
   const { modules } = useEditionModules(edition_id, tournament_id)
   const filters = useUrlFilters(FILTER_KEYS, { searchKey: "q" })
   const paging = useListPage()
 
-  const [createOpen, setCreateOpen] = useState(false)
-  const [name, setName] = useState("")
-  const [invitesFor, setInvitesFor] = useState<Row | null>(null)
   const [assignFor, setAssignFor] = useState<Row | null>(null)
 
   const query = useQuery({
@@ -115,21 +111,6 @@ export default function TeamsPage() {
     enabled: modules.multiDivision,
   })
 
-  const create = useMutation({
-    mutationFn: () =>
-      createTeam({
-        edition_id,
-        name: name.trim(),
-      }),
-    onSuccess: () => {
-      notify.success(t("dashboard:teams.teamCreated"))
-      setName("")
-      setCreateOpen(false)
-      void qc.invalidateQueries({ queryKey: ["teams", edition_id] })
-    },
-    onError: (e) => notify.error(e),
-  })
-
   const page = useMemo(() => asPagedList<Row>(query.data, paging.limit), [query.data, paging.limit])
   const all = page.items
   const recordByTeam = useMemo(
@@ -149,37 +130,6 @@ export default function TeamsPage() {
 
   const rows = all
 
-  async function remove(row: Row) {
-    const ok = await feedback.confirm({
-      title: t("dashboard:rowMenu.deleteTitle", { name: labelOf(row) }),
-      description: t("dashboard:rowMenu.deleteBody"),
-      destructive: true,
-    })
-    if (!ok) return
-    try {
-      await deleteTeam(String(row.id))
-      notify.success(t("dashboard:common.deleted"))
-      void qc.invalidateQueries({ queryKey: ["teams", edition_id] })
-    } catch (e) {
-      notify.error(e)
-    }
-  }
-
-  function menuFor(row: Row): RowAction[] {
-    return [
-      ...(modules.multiDivision
-        ? [{ key: "division", label: t("dashboard:rowMenu.assignDivision"), onSelect: () => setAssignFor(row) }]
-        : []),
-      {
-        key: "delete",
-        label: t("dashboard:rowMenu.delete"),
-        destructive: true,
-        separated: true,
-        onSelect: () => void remove(row),
-      },
-    ]
-  }
-
   const statusOptions = optionValues(all, (row) => String(row.status ?? "")).map((value) => ({
     value,
     label: value,
@@ -192,53 +142,7 @@ export default function TeamsPage() {
   return (
     <EditionPageChrome
       title={t("dashboard:teams.title")}
-      description={t("dashboard:teams.description")}
-      actions={
-        <Toolbar>
-          <Button onClick={() => setCreateOpen(true)}>{t("dashboard:teams.create")}</Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              void balanceFreeAgents({ edition_id })
-                .then((result) => {
-                  void qc.invalidateQueries({ queryKey: ["teams", edition_id] })
-                  void qc.invalidateQueries({ queryKey: ["players", edition_id] })
-                  const teamsCreated = Number(result?.teams_created ?? result?.teamsCreated ?? 0)
-                  const playersAssigned = Number(
-                    result?.players_assigned ?? result?.playersAssigned ?? 0,
-                  )
-                  const remaining = Number(result?.remaining ?? 0)
-                  if (teamsCreated === 0 && playersAssigned === 0) {
-                    notify.info(t("dashboard:teams.freeAgentsBalancedNone"))
-                    return
-                  }
-                  notify.success(
-                    t("dashboard:teams.freeAgentsBalancedDetail", {
-                      teams: teamsCreated,
-                      players: playersAssigned,
-                      remaining,
-                    }),
-                  )
-                })
-                .catch((e) => notify.error(e))
-            }
-          >
-            {t("dashboard:rowMenu.balanceFreeAgents")}
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() =>
-              void repairRoster({ edition_id })
-                .then(() => notify.success(t("dashboard:teams.rosterRepairQueued")))
-                .catch((e) => notify.error(e))
-            }
-          >
-            {t("dashboard:rowMenu.repairRoster")}
-          </Button>
-        </Toolbar>
-      }
+      description={t("dashboard:teams.descriptionAssignOnly")}
     >
       <Stack spacing="loose">
         <ListFilters
@@ -274,10 +178,8 @@ export default function TeamsPage() {
         {!query.isLoading && !query.isError && page.meta.total === 0 && !filters.values.q && filters.activeCount === 0 ? (
           <EmptyState
             title={t("dashboard:teams.empty")}
-            description={t("dashboard:teams.emptyHint")}
-          >
-            <Button onClick={() => setCreateOpen(true)}>{t("dashboard:teams.create")}</Button>
-          </EmptyState>
+            description={t("dashboard:teams.emptyHintAssignOnly")}
+          />
         ) : null}
         {page.meta.total > 0 ? <ListCount shown={rows.length} total={page.meta.total} /> : null}
         {!query.isLoading && page.meta.total === 0 && (filters.activeCount > 0 || filters.values.q) ? (
@@ -297,7 +199,12 @@ export default function TeamsPage() {
             const countries = Array.isArray(row.countries) ? row.countries : []
             const primaryCountry = typeof countries[0] === "string" ? countries[0] : null
             const created = row.createdAt ?? row.created_at
+            const settings =
+              row.settings && typeof row.settings === "object" && !Array.isArray(row.settings)
+                ? (row.settings as Record<string, unknown>)
+                : {}
             const cover =
+              (typeof settings.banner === "string" && settings.banner) ||
               (typeof row.banner === "string" && row.banner) ||
               (typeof row.coverUrl === "string" && row.coverUrl) ||
               (typeof row.logoUrl === "string" && row.logoUrl) ||
@@ -357,10 +264,9 @@ export default function TeamsPage() {
                     >
                       {t("dashboard:common.open")}
                     </RosterCardActionButton>
-                    <RosterCardActionButton onClick={() => setInvitesFor(row)}>
-                      {t("dashboard:rowMenu.invites")}
+                    <RosterCardActionButton onClick={() => setAssignFor(row)}>
+                      {t("dashboard:rowMenu.addPlayers")}
                     </RosterCardActionButton>
-                    <RowMenu actions={menuFor(row)} />
                   </RosterCardActions>
                 }
               />
@@ -379,134 +285,155 @@ export default function TeamsPage() {
         />
       </Stack>
 
-      <AssignDivisionDialog
+      <AssignOrMovePlayerDialog
         editionId={edition_id}
-        type="team"
-        entry={
-          assignFor
-            ? { id: String(assignFor.id), name: labelOf(assignFor), divisionId: divisionIdOf(assignFor) }
-            : null
-        }
-        open={assignFor !== null}
-        onOpenChange={(open) => !open && setAssignFor(null)}
-        onAssigned={() => void qc.invalidateQueries({ queryKey: ["teams", edition_id] })}
+        team={assignFor}
+        onClose={() => setAssignFor(null)}
+        onDone={() => {
+          void qc.invalidateQueries({ queryKey: ["teams", edition_id] })
+          void qc.invalidateQueries({ queryKey: ["players", edition_id] })
+        }}
       />
-
-      <TeamInvitesDialog team={invitesFor} onClose={() => setInvitesFor(null)} />
-
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("dashboard:teams.create")}</DialogTitle>
-            <DialogDescription>{t("dashboard:teams.createHint")}</DialogDescription>
-          </DialogHeader>
-          <Stack spacing="tight">
-            <FormField
-              label={t("dashboard:teams.teamNamePlaceholder")}
-              description={t("dashboard:teams.teamNameHint")}
-            >
-              <Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={t("dashboard:teams.teamNamePlaceholder")}
-              />
-            </FormField>
-            <Toolbar>
-              <Button disabled={!name.trim()} loading={create.isPending} onClick={() => create.mutate()}>
-                {t("dashboard:teams.create")}
-              </Button>
-              <Button variant="outline" onClick={() => setCreateOpen(false)}>
-                {t("dashboard:common.cancel")}
-              </Button>
-            </Toolbar>
-          </Stack>
-        </DialogContent>
-      </Dialog>
     </EditionPageChrome>
   )
 }
 
-function TeamInvitesDialog({ team, onClose }: { team: Row | null; onClose: () => void }) {
+/** Assign a free agent, or move a player from another team (with confirmation). */
+function AssignOrMovePlayerDialog({
+  editionId,
+  team,
+  onClose,
+  onDone,
+}: {
+  editionId: string
+  team: Row | null
+  onClose: () => void
+  onDone: () => void
+}) {
   const { t } = useSiteI18n()
   const notify = useNotify()
-  const qc = useQueryClient()
-  const [userId, setUserId] = useState("")
-  const [userLabel, setUserLabel] = useState("")
+  const feedback = useFeedback()
+  const [playerId, setPlayerId] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const teamId = team ? String(team.id) : ""
+  const teamLabel = team ? labelOf(team) : ""
 
-  const invites = useQuery({
-    queryKey: ["team-invites", teamId],
-    queryFn: () => listTeamInvites(teamId),
+  const freeAgents = useQuery({
+    queryKey: ["players", editionId, "without-team"],
+    queryFn: () => listPlayers({ edition_id: editionId, withoutTeam: "true" }),
+    enabled: Boolean(teamId),
+  })
+  const allPlayers = useQuery({
+    queryKey: ["players", editionId, "assign-dialog"],
+    queryFn: () => listPlayers({ edition_id: editionId, limit: "200" }),
     enabled: Boolean(teamId),
   })
 
-  async function invite() {
-    try {
-      await createTeamInvite({ team_id: teamId, user_id: userId })
-      notify.success(t("dashboard:teams.inviteCreated"))
-      setUserId("")
-      setUserLabel("")
-      void qc.invalidateQueries({ queryKey: ["team-invites", teamId] })
-    } catch (e) {
-      notify.error(e)
-    }
-  }
+  const freeRows = useMemo(() => asPagedList<Row>(freeAgents.data, 200).items, [freeAgents.data])
+  const otherTeamRows = useMemo(() => {
+    const page = asPagedList<Row>(allPlayers.data, 200)
+    return page.items.filter((row) => {
+      const current = teamIdOf(row)
+      return current != null && current !== teamId
+    })
+  }, [allPlayers.data, teamId])
 
-  async function cancel(inviteId: string) {
+  const selected =
+    [...freeRows, ...otherTeamRows].find((row) => String(row.id) === playerId) ?? null
+  const selectedTeamId = selected ? teamIdOf(selected) : null
+  const isMove = Boolean(selectedTeamId)
+
+  async function submit() {
+    if (!playerId || !teamId || !selected) return
+    if (isMove) {
+      const fromName = String(selected.team_name ?? selected.teamName ?? selectedTeamId ?? "")
+      const ok = await feedback.confirm({
+        title: t("dashboard:teams.changeTeamTitle", { name: rowUserDisplayName(selected) }),
+        description: t("dashboard:teams.changeTeamBody", {
+          from: fromName,
+          to: teamLabel,
+        }),
+      })
+      if (!ok) return
+    } else {
+      const ok = await feedback.confirm({
+        title: t("dashboard:teams.assignPlayerTitle", { name: rowUserDisplayName(selected) }),
+        description: t("dashboard:teams.assignPlayerBody", { team: teamLabel }),
+      })
+      if (!ok) return
+    }
+
+    setBusy(true)
     try {
-      await cancelTeamInvite(inviteId)
-      notify.success(t("dashboard:teams.inviteCancelled"))
-      void qc.invalidateQueries({ queryKey: ["team-invites", teamId] })
+      if (isMove) {
+        await transferPlayer({ player_id: playerId, to_team_id: teamId })
+        notify.success(t("dashboard:teams.playerMoved"))
+      } else {
+        await assignPlayerTeam(playerId, { team_id: teamId })
+        notify.success(t("dashboard:teams.playerAdded"))
+      }
+      setPlayerId(null)
+      void freeAgents.refetch()
+      void allPlayers.refetch()
+      onDone()
+      onClose()
     } catch (e) {
       notify.error(e)
+    } finally {
+      setBusy(false)
     }
   }
 
   return (
-    <Dialog open={team !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog
+      open={team !== null}
+      onOpenChange={(open) => {
+        if (!open) {
+          setPlayerId(null)
+          onClose()
+        }
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {t("dashboard:teams.invitesTitle", { name: team ? labelOf(team) : "" })}
+            {t("dashboard:teams.addPlayersTitle", { name: teamLabel })}
           </DialogTitle>
+          <DialogDescription>{t("dashboard:teams.addPlayersHintAssignOrMove")}</DialogDescription>
         </DialogHeader>
         <Stack spacing="loose">
-          <Toolbar>
-            <CatalogSearch
-              resource="users"
-              placeholder={t("dashboard:teams.userToInvite")}
-              valueLabel={userLabel}
-              onSelect={(item) => {
-                setUserId(item.id)
-                setUserLabel(String(item.label ?? item.name ?? item.id))
-              }}
+          <FormField label={t("dashboard:teams.playerToAdd")}>
+            <EntitySelect
+              value={playerId}
+              onValueChange={setPlayerId}
+              placeholder={t("dashboard:teams.playerToAdd")}
+              options={[
+                ...freeRows.map((row) => ({
+                  value: String(row.id),
+                  label: `${rowUserDisplayName(row)} · ${t("dashboard:rows.freeAgent")}`,
+                })),
+                ...otherTeamRows.map((row) => ({
+                  value: String(row.id),
+                  label: `${rowUserDisplayName(row)} · ${String(row.team_name ?? row.teamName ?? teamIdOf(row) ?? "")}`,
+                })),
+              ]}
             />
-            <Button disabled={!userId} onClick={() => invite()}>
-              {t("dashboard:teams.sendInvite")}
+          </FormField>
+          {freeAgents.isLoading || allPlayers.isLoading ? <LoadingState /> : null}
+          {!freeAgents.isLoading &&
+          !allPlayers.isLoading &&
+          freeRows.length === 0 &&
+          otherTeamRows.length === 0 ? (
+            <EmptyState title={t("dashboard:teams.emptyFreeAgents")} />
+          ) : null}
+          <Toolbar>
+            <Button variant="outline" onClick={onClose}>
+              {t("dashboard:common.cancel")}
+            </Button>
+            <Button disabled={!playerId} loading={busy} onClick={() => void submit()}>
+              {isMove ? t("dashboard:teams.changeTeam") : t("dashboard:teams.addPlayer")}
             </Button>
           </Toolbar>
-          <DataTable
-            loading={invites.isLoading}
-            rows={(invites.data ?? []) as Row[]}
-            emptyTitle={t("dashboard:teams.emptyInvites")}
-            columns={[
-              {
-                key: "user",
-                header: t("dashboard:common.colUser"),
-                cell: (row) => String(row.user_id ?? row.userId ?? "—"),
-              },
-              {
-                key: "status",
-                header: t("dashboard:common.colStatus"),
-                cell: (row) => String(row.status ?? "pending"),
-              },
-            ]}
-            actions={(row) => (
-              <Button size="sm" variant="destructive" onClick={() => cancel(String(row.id))}>
-                {t("dashboard:common.cancel")}
-              </Button>
-            )}
-          />
         </Stack>
       </DialogContent>
     </Dialog>
