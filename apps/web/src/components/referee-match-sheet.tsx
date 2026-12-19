@@ -706,9 +706,6 @@ export function RefereeMatchSheet({
     return names.map((n) => mpCommands.invite(n)).join("\n")
   }
 
-  const mapStep =
-    step && step.type !== "play" && step.type !== "tiebreaker" ? step : undefined
-
   const flowSteps: { id: MatchFlowStep; label: string }[] = [
     { id: "setup", label: t("dashboard:referee.flow.setup") },
     ...(!skipDraft ? [{ id: "draft" as const, label: t("dashboard:referee.flow.draft") }] : []),
