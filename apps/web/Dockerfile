@@ -20,6 +20,7 @@ COPY apps/web/package.json apps/web/
 COPY packages/api-client/package.json packages/api-client/
 COPY packages/autoreferee/package.json packages/autoreferee/
 COPY packages/autoreferee/examples/local-smoke/package.json packages/autoreferee/examples/local-smoke/
+COPY packages/bbcode/package.json packages/bbcode/
 COPY packages/coalesce/package.json packages/coalesce/
 COPY packages/config/package.json packages/config/
 COPY packages/contracts/package.json packages/contracts/
@@ -28,7 +29,6 @@ COPY packages/domain-kit/package.json packages/domain-kit/
 COPY packages/eslint-config/package.json packages/eslint-config/
 COPY packages/i18n/package.json packages/i18n/
 COPY packages/observability/package.json packages/observability/
-COPY packages/portal/package.json packages/portal/
 COPY packages/queue/package.json packages/queue/
 COPY packages/tokens/package.json packages/tokens/
 COPY packages/typescript-config/package.json packages/typescript-config/
