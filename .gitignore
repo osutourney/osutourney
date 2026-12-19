@@ -21,3 +21,6 @@ apps/web/.next/
 **/src-tauri/*.priv
 
 
+
+# Output of scripts/migrate-portal-to-site-pages.ts
+portal-backup-*.json

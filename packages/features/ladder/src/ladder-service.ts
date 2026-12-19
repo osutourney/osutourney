@@ -1,3 +1,4 @@
+import { DomainError } from '@osutourney/domain-kit';
 import type { AuditRecorder } from '@osutourney/audit';
 import type { UpsertPlacementDto } from '@osutourney/contracts';
 import {
@@ -55,9 +56,10 @@ export type LadderBoard = {
   movements: never[];
 };
 
-export class LadderError extends Error {
-  constructor(message: string, readonly code = 'LADDER_ERROR') {
-    super(message);
+export class LadderError extends DomainError {
+  constructor(message: string, code = 'LADDER_ERROR') {
+    super(message, code === 'NOT_FOUND' ? 'not_found' : 'invalid', code);
+    this.name = 'LadderError';
   }
 }
 

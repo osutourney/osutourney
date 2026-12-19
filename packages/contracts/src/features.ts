@@ -270,16 +270,6 @@ export const upsertWorkspaceSheetSchema = z.object({
 });
 export const linkWorkspaceEditionSchema = z.object({ edition_id: uuid });
 
-export const upsertAvailabilitySchema = z.object({
-  /** Optional; omit / null = global profile availability. */
-  edition_id: uuid.nullish(),
-  user_id: uuid,
-  startsAt: z.coerce.date(),
-  endsAt: z.coerce.date(),
-  timezone: z.string().max(64).nullish(),
-  recurrence: json.optional(),
-  notes: z.string().nullish(),
-});
 export const dateOverridesSchema = z.object({ overrides: json });
 export const weeklySlotSchema = z.object({
   dayOfWeek: z.number().int().min(0).max(6),
@@ -364,7 +354,6 @@ export type RevealTemplate = z.infer<typeof revealTemplateSchema>;
 export type UpdateRevealSlideDto = z.infer<typeof updateRevealSlideSchema>;
 export type SearchRevealsDto = z.infer<typeof searchRevealsSchema>;
 export type UpsertTeamSheetDto = z.infer<typeof upsertTeamSheetSchema>;
-export type UpsertAvailabilityDto = z.infer<typeof upsertAvailabilitySchema>;
 export type UpsertWeeklyAvailabilityDto = z.infer<typeof upsertWeeklyAvailabilitySchema>;
 export type UpsertDayOverrideDto = z.infer<typeof upsertDayOverrideSchema>;
 export type CalendarQueryDto = z.infer<typeof calendarQuerySchema>;

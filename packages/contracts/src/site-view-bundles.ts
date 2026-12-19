@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { idSchema } from './ids.js';
 
 /** Curated public site sources for the edition portal home / embeds. */
-export const portalBundleSourceSchema = z.enum([
+export const siteBundleSourceSchema = z.enum([
   'rounds',
   'matches',
   'teams',
@@ -11,12 +11,12 @@ export const portalBundleSourceSchema = z.enum([
   'mappools',
   'lobbies',
 ]);
-export type PortalBundleSource = z.infer<typeof portalBundleSourceSchema>;
+export type SiteBundleSource = z.infer<typeof siteBundleSourceSchema>;
 
-export const PORTAL_BUNDLE_SOURCES = portalBundleSourceSchema.options;
+export const SITE_BUNDLE_SOURCES = siteBundleSourceSchema.options;
 
 /** Default sources when the client omits `?sources=`. */
-export const DEFAULT_PORTAL_BUNDLE_SOURCES: PortalBundleSource[] = [
+export const DEFAULT_SITE_BUNDLE_SOURCES: SiteBundleSource[] = [
   'rounds',
   'matches',
   'teams',
@@ -26,33 +26,33 @@ export const DEFAULT_PORTAL_BUNDLE_SOURCES: PortalBundleSource[] = [
   'lobbies',
 ];
 
-export function parsePortalBundleSources(raw: string | undefined | null): PortalBundleSource[] {
-  if (raw == null || String(raw).trim() === '') return [...DEFAULT_PORTAL_BUNDLE_SOURCES];
+export function parseSiteBundleSources(raw: string | undefined | null): SiteBundleSource[] {
+  if (raw == null || String(raw).trim() === '') return [...DEFAULT_SITE_BUNDLE_SOURCES];
   const parts = String(raw)
     .split(',')
     .map((part) => part.trim())
     .filter(Boolean);
   const parsed = parts
-    .map((part) => portalBundleSourceSchema.safeParse(part))
+    .map((part) => siteBundleSourceSchema.safeParse(part))
     .filter((result) => result.success)
     .map((result) => result.data);
-  return parsed.length ? [...new Set(parsed)] : [...DEFAULT_PORTAL_BUNDLE_SOURCES];
+  return parsed.length ? [...new Set(parsed)] : [...DEFAULT_SITE_BUNDLE_SOURCES];
 }
 
-export const portalBundleQuerySchema = z.object({
+export const siteBundleQuerySchema = z.object({
   sources: z.string().optional(),
   divisionId: idSchema.optional(),
 });
-export type PortalBundleQuery = z.infer<typeof portalBundleQuerySchema>;
+export type SiteBundleQuery = z.infer<typeof siteBundleQuerySchema>;
 
 /**
  * View REST response for the public portal. Resource slices match the existing
  * per-resource site list shapes; `mappools` always embeds beatmap rows when present
  * so clients avoid N+1 `GET …/mappools/:id/beatmaps`.
  */
-export const portalBundleResponseSchema = z.object({
+export const siteBundleResponseSchema = z.object({
   edition_id: idSchema,
-  sources: z.array(portalBundleSourceSchema),
+  sources: z.array(siteBundleSourceSchema),
   rounds: z.array(z.unknown()).optional(),
   matches: z.array(z.unknown()).optional(),
   teams: z.array(z.unknown()).optional(),
@@ -61,7 +61,7 @@ export const portalBundleResponseSchema = z.object({
   mappools: z.array(z.unknown()).optional(),
   lobbies: z.array(z.unknown()).optional(),
 });
-export type PortalBundleResponse = z.infer<typeof portalBundleResponseSchema>;
+export type SiteBundleResponse = z.infer<typeof siteBundleResponseSchema>;
 
 export const bracketsBundleQuerySchema = z.object({
   bracketId: idSchema.optional(),

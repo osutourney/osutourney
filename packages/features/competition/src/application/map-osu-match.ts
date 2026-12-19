@@ -3,6 +3,7 @@ import {
   extractOsuGames,
   extractOsuMatchId,
 } from '../domain/osu-match-normalize.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 /**
  * Map Nest/osu! client match JSON (events-based) into the normalized import payload
@@ -13,7 +14,7 @@ export function mapOsuClientMatchToPayload(
   matchIdFallback?: string,
 ): OsuMatchPayload {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new Error('osu match payload must be an object');
+    throw DomainError.invalid('osu match payload must be an object');
   }
   const payload = raw as Record<string, unknown>;
 

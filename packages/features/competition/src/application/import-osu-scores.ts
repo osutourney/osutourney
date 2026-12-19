@@ -3,6 +3,7 @@ import { osuMatchPayloadSchema, type OsuMatchPayload } from '@osutourney/contrac
 import type { CompetitionRepository, OsuMatchFetcher } from '../domain/index.js';
 import { mapOsuClientMatchToPayload, mapOsuMatchToLobbyLink } from './map-osu-match.js';
 import { adjustImportedScore, resolveModMultipliers } from './persist-autoref-scores.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 export type ImportScoresInput = {
   /** Normalized games payload, or raw osu! client JSON (`events`). */
@@ -54,12 +55,12 @@ export async function resolveImportPayload(
           linked,
         };
       }
-      throw new Error('osu match fetcher is required when only osuMatchId is provided');
+      throw DomainError.invalid('osu match fetcher is required when only osuMatchId is provided');
     }
     raw = await fetcher.getMatch(matchId);
   }
 
-  if (raw == null) throw new Error('payload or osuMatchId is required');
+  if (raw == null) throw DomainError.invalid('payload or osuMatchId is required');
 
   if (body.linkOnly) {
     const linked = mapOsuMatchToLobbyLink(matchId ?? '0', raw);
@@ -83,8 +84,8 @@ export async function importOsuScores(
   const { payload, linked } = await resolveImportPayload(payloadInput, fetcher);
   const parsed = osuMatchPayloadSchema.parse(payload);
   const lobby = await repo.getLobby(lobbyId);
-  if (!lobby) throw new Error('Lobby not found');
-  if (typeof lobby.edition_id !== 'number') throw new Error('Lobby has no edition');
+  if (!lobby) throw DomainError.notFound('Lobby not found');
+  if (typeof lobby.edition_id !== 'number') throw DomainError.conflict('Lobby has no edition');
 
   if (linked?.osuLobbyId) {
     await repo.patchLobby(lobbyId, { externalId: linked.osuLobbyId });
@@ -118,7 +119,7 @@ export async function importOsuScores(
   }
 
   const match = await repo.ensureMatch(lobbyId);
-  if (typeof match.id !== 'number') throw new Error('Match has no id');
+  if (typeof match.id !== 'number') throw DomainError.conflict('Match has no id');
 
   const lobbySettings = lobby.settings && typeof lobby.settings === 'object'
     ? lobby.settings as Record<string, unknown>
@@ -178,7 +179,7 @@ export async function importOsuScores(
           multipliersApplied: !skipMultipliers,
         },
       });
-      if (typeof matchScore.id !== 'number') throw new Error('Match score has no id');
+      if (typeof matchScore.id !== 'number') throw DomainError.conflict('Match score has no id');
 
       for (const score of entry.scores) {
         const player = playersByOsuId.get(score.user_id);

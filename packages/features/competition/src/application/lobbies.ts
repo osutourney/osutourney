@@ -11,6 +11,7 @@ import {
   type BanchoInvitePort, type BracketRepository, type CompetitionRepository, type ScreeningGate,
 } from '../domain/index.js';
 import { advanceBracketNode } from './rounds-brackets.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 async function mutate(
   audit: AuditWriter, action: string, entityType: string, operation: () => Promise<unknown>, actor_id?: string,
@@ -52,7 +53,7 @@ async function patchStaff(
   actor?: string,
 ) {
   const lobby = await repo.getLobby(id);
-  if (!lobby) throw new Error('Lobby not found');
+  if (!lobby) throw DomainError.notFound('Lobby not found');
   const patch = lobbyStaffPatch(
     asLobbySettings(lobby.settings),
     role,
@@ -115,14 +116,14 @@ export async function addLobbyTeam(
   actor?: string,
 ) {
   const lobby = await repo.getLobby(lobbyId);
-  if (!lobby) throw new Error('Lobby not found');
+  if (!lobby) throw DomainError.notFound('Lobby not found');
   const settings = asLobbySettings(lobby.settings);
   const current = lobbyTeamIds(settings);
   if (current.includes(teamId)) return lobby;
 
   const max = typeof settings.max_teams === 'number' ? settings.max_teams : null;
   if (max != null && max > 0 && current.length >= max) {
-    throw new Error('Lobby is full');
+    throw DomainError.conflict('Lobby is full');
   }
 
   const editionId = typeof lobby.edition_id === 'number' ? lobby.edition_id : null;
@@ -158,7 +159,7 @@ export async function removeLobbyTeam(
   actor?: string,
 ) {
   const lobby = await repo.getLobby(lobbyId);
-  if (!lobby) throw new Error('Lobby not found');
+  if (!lobby) throw DomainError.notFound('Lobby not found');
   const settings = asLobbySettings(lobby.settings);
   const current = lobbyTeamIds(settings);
   if (!current.includes(teamId)) return lobby;
@@ -177,7 +178,7 @@ async function resolveLobbyForfeitWinner(
   input: LobbyForfeitDto,
 ): Promise<number> {
   if (input.winner_team_id) return input.winner_team_id;
-  if (!input.side) throw new Error('winner_team_id or side is required');
+  if (!input.side) throw DomainError.invalid('winner_team_id or side is required');
 
   const match = await repo.getMatchByLobby(lobbyId) ?? await repo.ensureMatch(lobbyId);
   const home = typeof match.home_team_id === 'number' ? match.home_team_id : undefined;
@@ -185,7 +186,7 @@ async function resolveLobbyForfeitWinner(
   if (home && away) return resolveForfeitWinner(home, away, input.side);
 
   const lobby = await repo.getLobby(lobbyId);
-  if (!lobby) throw new Error('Lobby not found');
+  if (!lobby) throw DomainError.notFound('Lobby not found');
   const settings = asLobbySettings(lobby.settings);
   return resolveForfeitWinner(
     typeof settings.home_team_id === 'number' ? settings.home_team_id : home,
@@ -206,7 +207,7 @@ export async function forfeitLobby(
     : input;
   const winnerTeamId = await resolveLobbyForfeitWinner(repo, lobbyId, dto);
   const match = await repo.ensureMatch(lobbyId);
-  if (!match.id) throw new Error('Match has no id');
+  if (!match.id) throw DomainError.conflict('Match has no id');
   await repo.patchLobby(lobbyId, { status: 'forfeit', endedAt: new Date() });
   return mutate(audit, 'lobby.forfeit', 'match', () => repo.patchMatch(match.id!, {
     status: 'completed',
@@ -224,8 +225,8 @@ export async function closeLobbyAndAdvance(
   actor?: string,
 ) {
   const lobby = await competition.getLobby(lobbyId);
-  if (!lobby) throw new Error('Lobby not found');
-  if (typeof lobby.edition_id !== 'number') throw new Error('Lobby has no edition');
+  if (!lobby) throw DomainError.notFound('Lobby not found');
+  if (typeof lobby.edition_id !== 'number') throw DomainError.conflict('Lobby has no edition');
   const closed = await competition.patchLobby(lobbyId, { status: 'closed', endedAt: new Date() });
   await competition.patchLobbySettings(lobbyId, { scoresLocked: true });
 
@@ -290,9 +291,9 @@ export async function assertBanchoInvite(
   bancho?: BanchoInvitePort,
 ) {
   const lobby = await competition.getLobby(lobbyId);
-  if (!lobby) throw new Error('Lobby not found');
+  if (!lobby) throw DomainError.notFound('Lobby not found');
   const player = await screening.getPlayer(playerId);
-  if (!player) throw new Error('Player not found');
+  if (!player) throw DomainError.notFound('Player not found');
   assertNotScreened(player);
 
   let invite: { invited: boolean; stub?: boolean; detail?: string; event_id?: string } = {
@@ -346,11 +347,11 @@ export async function assertBanchoAddref(
   enqueue?: (externalId: string) => Promise<{ event_id: string }>,
 ) {
   const lobby = await competition.getLobby(lobbyId);
-  if (!lobby) throw new Error('Lobby not found');
+  if (!lobby) throw DomainError.notFound('Lobby not found');
   const externalId = typeof lobby.externalId === 'string' ? lobby.externalId : undefined;
-  if (!externalId) throw new Error('Lobby has no Bancho MP id');
+  if (!externalId) throw DomainError.conflict('Lobby has no Bancho MP id');
   const target = input.osu_id ?? input.username;
-  if (!target) throw new Error('osu_id or username is required');
+  if (!target) throw DomainError.invalid('osu_id or username is required');
 
   let event_id: string | null = null;
   let detail: string | undefined;
@@ -393,7 +394,7 @@ export async function assertBanchoFailover(
   reclaim: (lobbyId: number) => Promise<{ event_id: string; previousOwner: string | null }>,
 ) {
   const lobby = await competition.getLobby(lobbyId);
-  if (!lobby) throw new Error('Lobby not found');
+  if (!lobby) throw DomainError.notFound('Lobby not found');
   const reclaimed = await reclaim(lobbyId);
   const result = {
     ok: true as const,
@@ -426,7 +427,7 @@ export async function patchMatchMeta(
   repo: CompetitionRepository, audit: AuditWriter, id: number, patch: PatchMatchMetaDto, actor?: string,
 ) {
   const match = await repo.getMatch(id);
-  if (!match) throw new Error('Match not found');
+  if (!match) throw DomainError.notFound('Match not found');
   return mutate(audit, 'match.meta.update', 'match', () => repo.patchMatch(id, {
     result: mergeMatchMeta(match.result, patch),
   }), actor);
@@ -495,7 +496,7 @@ export async function patchLobbyAdvancementTarget(
   actor?: string,
 ) {
   const lobby = await repo.getLobby(lobbyId);
-  if (!lobby) throw new Error('Lobby not found');
+  if (!lobby) throw DomainError.notFound('Lobby not found');
   const updated = await repo.patchLobbySettings(lobbyId, { advancement_target: target });
   await audit({
     actor_id: actor,
@@ -562,7 +563,7 @@ export async function setLobbyAutorefereeEnabled(
   actor?: string,
 ) {
   const lobby = await repo.getLobby(lobbyId);
-  if (!lobby) throw new Error('Lobby not found');
+  if (!lobby) throw DomainError.notFound('Lobby not found');
   const updated = await mutate(
     audit,
     enabled ? 'lobby.autoreferee-enable' : 'lobby.autoreferee-disable',

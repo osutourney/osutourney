@@ -26,7 +26,7 @@ import { useCanonicalPublicRoute } from "@/hooks/use-canonical-public-route"
 
 export default function DashboardTournamentBrandingPage() {
   const { t } = useSiteI18n()
-  const { tournament_id, guild_id } = useParams<{ tournament_id: string; guild_id: string }>()
+  const { tournament_id } = useParams<{ tournament_id: string }>()
   const notify = useNotify()
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
@@ -79,7 +79,6 @@ export default function DashboardTournamentBrandingPage() {
 
       <TournamentBrandingPanel
         tournamentId={tournament_id}
-        guildId={guild_id}
         tournament={tournament.data}
         t={t}
       />

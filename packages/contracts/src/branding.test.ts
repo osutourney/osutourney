@@ -38,22 +38,17 @@ describe('tournament branding', () => {
     expect(snapshot.colors).toEqual({ primary: '#ff0000', link: 'rgb(1,2,3)' });
   });
 
-  it('freezes fonts, sizes and the background with the snapshot', () => {
+  it('freezes the background with the snapshot', () => {
     const themed = {
       ...tournament,
       settings: {
         ...tournament.settings,
         background: 'https://cdn/t/bg.webp',
-        theme: { fonts: { googleBodyFont: 'Inter' }, sizes: { radius: 'lg' }, colors: { primary: '#000000' } },
+        theme: { colors: { primary: '#000000' } },
       },
     };
     const snapshot = buildEditionBrandingSnapshot(themed, new Date('2026-01-01T00:00:00Z'));
-    expect(snapshot.theme).toEqual({
-      fonts: { googleBodyFont: 'Inter' },
-      sizes: { radius: 'lg' },
-      background: 'https://cdn/t/bg.webp',
-      backgroundEffects: {},
-    });
+    expect(snapshot.theme).toEqual({ background: 'https://cdn/t/bg.webp' });
     const settings = withBrandingSnapshot({ keep: true }, snapshot);
     expect(settings.keep).toBe(true);
     expect(readEditionBrandingTheme(settings)).toEqual(snapshot.theme);

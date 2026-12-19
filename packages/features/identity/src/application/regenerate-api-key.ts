@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { AuditWriter } from '@osutourney/audit';
 import { parseEntityId, parseUserId } from '@osutourney/contracts';
 import type { ApiKeyRepository } from '../domain/index.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 /**
  * Replaces an active key with a new secret keeping guild scope and access mode.
@@ -12,10 +13,10 @@ export async function regenerateApiKey(
 ) {
   const uid = parseUserId(userId);
   const keyId = parseEntityId(id);
-  if (!uid || keyId == null) throw new Error('API key not found');
+  if (!uid || keyId == null) throw DomainError.notFound('API key not found');
   const current = (await repo.listByUser(uid)).find((row) => row.id === keyId && !row.revoked);
-  if (!current) throw new Error('API key not found');
-  if (!current.guild_id) throw new Error('API key not found');
+  if (!current) throw DomainError.notFound('API key not found');
+  if (!current.guild_id) throw DomainError.notFound('API key not found');
 
   const key = `ot_${randomBytes(24).toString('base64url')}`;
   const keyHash = createHash('sha256').update(key).digest('hex');

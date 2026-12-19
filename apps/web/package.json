@@ -15,10 +15,10 @@
   "dependencies": {
     "@fontsource-variable/nunito-sans": "^5.2.5",
     "@osutourney/api-client": "workspace:*",
+    "@osutourney/bbcode": "workspace:*",
     "@osutourney/config": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/i18n": "workspace:*",
-    "@osutourney/portal": "workspace:*",
     "@osutourney/tokens": "workspace:*",
     "@osutourney/ui": "workspace:*",
     "@tabler/icons-react": "^3.45.0",

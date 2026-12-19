@@ -2,14 +2,11 @@ import {
   BadGatewayException,
   BadRequestException,
   Body,
-  CanActivate,
   Controller,
   Delete,
-  ExecutionContext,
   ForbiddenException,
   Get,
   Inject,
-  Injectable,
   Logger,
   Module,
   Param,
@@ -23,12 +20,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { tournaments, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
 import { createAuditWriter } from '@osutourney/audit';
-import { DESKTOP_CORS_ORIGINS, loadEnv, trustedOriginList } from '@osutourney/config';
+import { loadEnv, trustedOriginList } from '@osutourney/config';
 import { createUserApiKeySchema, updateUserPreferencesSchema } from '@osutourney/contracts';
 import { createRedisConnection } from '@osutourney/queue';
-import { and, eq, inArray } from 'drizzle-orm';
 import {
   assertTrustedOrigin,
   clearAuthCookies,
@@ -39,35 +35,36 @@ import {
   DrizzleApiKeyRepository,
   DrizzleUserRepository,
   encodeOAuthState,
-  extractApiKeyFromRequest,
   extractRefreshTokenFromRequest,
-  extractTokenFromRequest,
   getMe,
-  isApiKeyDeniedPath,
-  isApiKeyToken,
   jwtRemainingTtlSeconds,
   listApiKeys,
   osuOAuth,
   regenerateApiKey,
   registerOrUpsertDiscordUser,
-  resolveApiKeyAuth,
   revokeApiKey,
   setAuthCookies,
   signAuthJwtPair,
   updateUserPreferences,
-  verifyAccessJwt,
   verifyRefreshJwt,
   type ApiKeyRow,
 } from '@osutourney/identity';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { GuildAdminModule } from '../discord-bot/guild-admin.module.js';
 import { GuildAdminAccessService } from '../discord-bot/guild-admin-access.service.js';
+import { assertNotApiKeyAuth, resolveApiKeyTournamentIds } from './api-key-access.js';
 import type { AuthRequest } from './auth-request.js';
+import { JwtAuthGuard, OptionalJwtAuthGuard, ProtectedRoutesGuard } from './identity.guards.js';
+import { createDesktopCodeStore } from './desktop-codes.js';
+import { isDesktopAuthRedirect, resolveFrontendRedirect } from './redirects.js';
 
 export type { AuthRequest } from './auth-request.js';
+export { JwtAuthGuard, OptionalJwtAuthGuard, ProtectedRoutesGuard } from './identity.guards.js';
 
 const env = loadEnv();
-const refreshDenylist = createRefreshDenylist(createRedisConnection(env.REDIS_URL));
+const redis = createRedisConnection(env.REDIS_URL);
+const refreshDenylist = createRefreshDenylist(redis);
+const desktopCodes = createDesktopCodeStore(redis);
 
 const identityLogger = new Logger('IdentityController');
 
@@ -108,78 +105,6 @@ function mapOAuthFailure(error: unknown, provider: string): never {
   throw new BadGatewayException(`${provider} authentication failed`);
 }
 
-@Injectable()
-export class JwtAuthGuard implements CanActivate {
-  constructor(
-    @Inject(DB_READ) private readonly dbRead: Database,
-    @Inject(DB_WRITE) private readonly dbWrite: Database,
-  ) {}
-
-  async canActivate(context: ExecutionContext) {
-    const request = context.switchToHttp().getRequest<AuthRequest>();
-    const path = request.path || request.url.split('?')[0] || '/';
-    const apiKeyToken = extractApiKeyFromRequest(request);
-    if (apiKeyToken) {
-      if (isApiKeyDeniedPath(path)) {
-        throw new ForbiddenException('API key cannot access this path');
-      }
-      const auth = await resolveApiKeyAuth(
-        new DrizzleApiKeyRepository(this.dbWrite, this.dbRead),
-        apiKeyToken,
-      );
-      if (!auth) throw new UnauthorizedException('Invalid API key');
-      request.auth = auth;
-      request.userId = auth.userId;
-      return true;
-    }
-
-    const token = extractTokenFromRequest(request);
-    if (!token) throw new UnauthorizedException('Authentication token required');
-    if (isApiKeyToken(token)) {
-      // Bearer ot_ without X-Api-Key already handled above; treat leftover as invalid JWT.
-      throw new UnauthorizedException('Invalid authentication token');
-    }
-    try {
-      const userId = (await verifyAccessJwt(token)).userId;
-      request.userId = userId;
-      request.auth = { kind: 'jwt', userId };
-      return true;
-    } catch {
-      throw new UnauthorizedException('Invalid authentication token');
-    }
-  }
-}
-
-@Injectable()
-export class OptionalJwtAuthGuard extends JwtAuthGuard {
-  override async canActivate(context: ExecutionContext) {
-    const request = context.switchToHttp().getRequest<AuthRequest>();
-    if (!extractApiKeyFromRequest(request) && !extractTokenFromRequest(request)) return true;
-    return super.canActivate(context);
-  }
-}
-
-@Injectable()
-export class ProtectedRoutesGuard extends JwtAuthGuard {
-  override async canActivate(context: ExecutionContext) {
-    const request = context.switchToHttp().getRequest<AuthRequest>();
-    const path = request.path || request.url.split('?')[0] || '/';
-    const requiresAuth = path === '/dashboard'
-      || path.startsWith('/dashboard/')
-      || path === '/ops'
-      || path.startsWith('/ops/')
-      || ((path === '/user' || path.startsWith('/user/')) && request.method !== 'GET');
-    if (!requiresAuth) {
-      // Still resolve API key when present so rate limits / scope guards can use it.
-      if (extractApiKeyFromRequest(request) || isApiKeyToken(extractTokenFromRequest(request))) {
-        return super.canActivate(context);
-      }
-      return true;
-    }
-    return super.canActivate(context);
-  }
-}
-
 function serializeApiKey(row: ApiKeyRow) {
   return {
     id: String(row.id),
@@ -194,39 +119,6 @@ function serializeApiKey(row: ApiKeyRow) {
     revoked: row.revoked,
     createdAt: row.createdAt,
   };
-}
-
-/** Tauri loopback listener: `http://127.0.0.1:<ephemeral>/auth/callback`. */
-const DESKTOP_LOOPBACK_RE = /^http:\/\/127\.0\.0\.1:\d{2,5}\/auth\/callback$/;
-const desktopCodes = new Map<string, { userId: number; expiresAt: number }>();
-
-function issueDesktopCode(userId: number): string {
-  const now = Date.now();
-  for (const [k, v] of desktopCodes) {
-    if (v.expiresAt <= now) desktopCodes.delete(k);
-  }
-  const code = `${crypto.randomUUID()}-${crypto.randomUUID()}`;
-  desktopCodes.set(code, { userId, expiresAt: now + 60_000 });
-  return code;
-}
-
-function consumeDesktopCode(code: string): number | null {
-  const entry = desktopCodes.get(code);
-  if (!entry) return null;
-  desktopCodes.delete(code);
-  if (entry.expiresAt <= Date.now()) return null;
-  return entry.userId;
-}
-
-/** Loopback callback or referee Vite / Tauri webview origins → one-shot desktopCode. */
-function isDesktopAuthRedirect(redirect: string): boolean {
-  if (DESKTOP_LOOPBACK_RE.test(redirect)) return true;
-  try {
-    const origin = new URL(redirect).origin;
-    return (DESKTOP_CORS_ORIGINS as readonly string[]).includes(origin);
-  } catch {
-    return false;
-  }
 }
 
 @Controller('auth')
@@ -297,7 +189,7 @@ class IdentityController {
       ).exchangeCode(code);
       if (state.redirect && isDesktopAuthRedirect(state.redirect)) {
         const target = new URL(state.redirect);
-        target.searchParams.set('desktopCode', issueDesktopCode(user.id));
+        target.searchParams.set('desktopCode', await desktopCodes.issue(user.id));
         return response.redirect(target.toString());
       }
       setAuthCookies(response, await signAuthJwtPair(user.id));
@@ -316,7 +208,7 @@ class IdentityController {
   async desktopExchange(@Body() body: { code?: string }) {
     const code = typeof body?.code === 'string' ? body.code.trim() : '';
     if (!code) throw new UnauthorizedException('Desktop code required');
-    const userId = consumeDesktopCode(code);
+    const userId = await desktopCodes.consume(code);
     if (!userId) throw new UnauthorizedException('Invalid or expired desktop code');
     const user = await getMe(new DrizzleUserRepository(this.dbRead, this.dbWrite), String(userId));
     if (user.disabled) throw new UnauthorizedException('User is disabled');
@@ -328,18 +220,9 @@ class IdentityController {
   async desktopRefresh(@Body() body: { refreshToken?: string }) {
     const refreshToken = typeof body?.refreshToken === 'string' ? body.refreshToken.trim() : '';
     if (!refreshToken) throw new UnauthorizedException('Refresh token required');
-    try {
-      const verified = await verifyRefreshJwt(refreshToken, refreshDenylist);
-      if (verified.jti) {
-        await refreshDenylist.revoke(verified.jti, jwtRemainingTtlSeconds(verified.payload));
-      }
-      const user = await getMe(new DrizzleUserRepository(this.dbRead, this.dbWrite), verified.userId);
-      if (user.disabled) throw new Error('User is disabled');
-      const pair = await signAuthJwtPair(verified.userId);
-      return { accessToken: pair.accessToken, refreshToken: pair.refreshToken };
-    } catch {
-      throw new UnauthorizedException('Invalid refresh token');
-    }
+    const userId = await this.rotateRefreshSession(refreshToken);
+    const pair = await signAuthJwtPair(userId);
+    return { accessToken: pair.accessToken, refreshToken: pair.refreshToken };
   }
 
   @Post('discord/refresh')
@@ -348,16 +231,29 @@ class IdentityController {
     const refreshToken = extractRefreshTokenFromRequest(request);
     if (!refreshToken) throw new UnauthorizedException('Refresh token required');
     try {
+      const userId = await this.rotateRefreshSession(refreshToken);
+      setAuthCookies(response, await signAuthJwtPair(userId));
+      return response.json({ success: true });
+    } catch (error) {
+      clearAuthCookies(response);
+      throw error;
+    }
+  }
+
+  /** Revokes the presented refresh token and returns its (enabled) owner; any failure is a 401. */
+  private async rotateRefreshSession(refreshToken: string): Promise<string> {
+    try {
       const verified = await verifyRefreshJwt(refreshToken, refreshDenylist);
       if (verified.jti) {
         await refreshDenylist.revoke(verified.jti, jwtRemainingTtlSeconds(verified.payload));
       }
       const user = await getMe(new DrizzleUserRepository(this.dbRead, this.dbWrite), verified.userId);
-      if (user.disabled) throw new Error('User is disabled');
-      setAuthCookies(response, await signAuthJwtPair(verified.userId));
-      return response.json({ success: true });
-    } catch {
-      clearAuthCookies(response);
+      if (user.disabled) throw new UnauthorizedException('User is disabled');
+      return verified.userId;
+    } catch (error) {
+      if (!(error instanceof UnauthorizedException)) {
+        identityLogger.warn(`Refresh rejected: ${error instanceof Error ? error.message : String(error)}`);
+      }
       throw new UnauthorizedException('Invalid refresh token');
     }
   }
@@ -440,9 +336,7 @@ class IdentityController {
   @Get('api-keys')
   @UseGuards(JwtAuthGuard)
   async listKeys(@Req() request: AuthRequest) {
-    if (request.auth?.kind === 'apiKey') {
-      throw new ForbiddenException('API key cannot manage API keys');
-    }
+    assertNotApiKeyAuth(request);
     const rows = await listApiKeys(
       new DrizzleApiKeyRepository(this.dbWrite, this.dbRead),
       request.userId!,
@@ -453,26 +347,13 @@ class IdentityController {
   @Post('api-keys')
   @UseGuards(JwtAuthGuard)
   async createKey(@Req() request: AuthRequest, @Body() body: unknown) {
-    if (request.auth?.kind === 'apiKey') {
-      throw new ForbiddenException('API key cannot manage API keys');
-    }
+    assertNotApiKeyAuth(request);
     const input = createUserApiKeySchema.parse(body ?? {});
     const allowed = await this.guildAdmin.isGuildAdmin(request.userId, input.guild_id);
     if (!allowed) {
       throw new ForbiddenException('Only Discord guild admins can create API keys for that server');
     }
-    let tournamentIds: number[] | null = null;
-    if (input.tournament_ids !== 'all') {
-      const ids = [...new Set(input.tournament_ids.map(Number))].filter((id) => Number.isInteger(id) && id > 0);
-      if (ids.length === 0) throw new BadRequestException('tournament_ids must be non-empty');
-      const rows = await this.dbRead.select({ id: tournaments.id })
-        .from(tournaments)
-        .where(and(eq(tournaments.guild_id, input.guild_id), inArray(tournaments.id, ids)));
-      if (rows.length !== ids.length) {
-        throw new BadRequestException('tournament_ids must belong to the selected guild');
-      }
-      tournamentIds = ids;
-    }
+    const tournamentIds = await resolveApiKeyTournamentIds(this.dbRead, input.guild_id, input.tournament_ids);
     const created = await createApiKey(
       new DrizzleApiKeyRepository(this.dbWrite, this.dbRead),
       createAuditWriter(this.dbWrite),
@@ -490,9 +371,7 @@ class IdentityController {
   @Post('api-keys/:id/regenerate')
   @UseGuards(JwtAuthGuard)
   async regenerateKey(@Req() request: AuthRequest, @Param('id') id: string) {
-    if (request.auth?.kind === 'apiKey') {
-      throw new ForbiddenException('API key cannot manage API keys');
-    }
+    assertNotApiKeyAuth(request);
     const created = await regenerateApiKey(
       new DrizzleApiKeyRepository(this.dbWrite, this.dbRead),
       createAuditWriter(this.dbWrite),
@@ -505,9 +384,7 @@ class IdentityController {
   @Delete('api-keys/:id')
   @UseGuards(JwtAuthGuard)
   async revokeKey(@Req() request: AuthRequest, @Param('id') id: string) {
-    if (request.auth?.kind === 'apiKey') {
-      throw new ForbiddenException('API key cannot manage API keys');
-    }
+    assertNotApiKeyAuth(request);
     const row = await revokeApiKey(
       new DrizzleApiKeyRepository(this.dbWrite, this.dbRead),
       createAuditWriter(this.dbWrite),
@@ -515,19 +392,6 @@ class IdentityController {
       id,
     );
     return serializeApiKey(row);
-  }
-}
-
-function resolveFrontendRedirect(value: unknown): string {
-  const frontend = process.env.FRONTEND_URL || 'http://localhost:5173';
-  if (typeof value !== 'string' || !value) return frontend;
-  try {
-    const target = new URL(value, frontend);
-    const allowedOrigin = new URL(frontend).origin;
-    const isDesktopLoopback = target.hostname === 'localhost' || target.hostname === '127.0.0.1';
-    return target.origin === allowedOrigin || isDesktopLoopback ? target.toString() : frontend;
-  } catch {
-    return frontend;
   }
 }
 

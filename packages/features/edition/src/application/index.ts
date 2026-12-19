@@ -2,7 +2,7 @@ import type { AuditWriter } from '@osutourney/audit';
 import { PendingAppealsError } from '@osutourney/domain-kit';
 import type {
   CreateCompositionTemplateDto, CreateEditionDto, CreateEligibilityPolicyDto, CreatePhaseDto,
-  EditionPortalDto, UpdateCompositionTemplateDto, UpdateEditionDto, UpdateEligibilityPolicyDto,
+  UpdateCompositionTemplateDto, UpdateEditionDto, UpdateEligibilityPolicyDto,
   UpdatePhaseDto,
 } from '@osutourney/contracts';
 import {
@@ -11,11 +11,12 @@ import {
 import {
   compositionGalleryVisible, compositionTemplateVisible, divisionLevelOf,
   evaluateEligibilityRules, filterEditionsByVisibility, hostsByEdition, isEditionVisibleToViewer, normalizePortal,
-  planEditionLifecycle, planEligibilityApply, portalPagesForViewer, recomputeStructureFromRows,
+  planEditionLifecycle, planEligibilityApply, recomputeStructureFromRows,
   resolveIncludeDrafts, resolveViewerColors, sanitizePortalTheme, validateEditionStatusTransition,
   type CompositionGalleryScope, type EditionPortal, type EditionRepository, type EditionStatus,
   type EligibilitySubject,
 } from '../domain/index.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 export * from './edition-irc.js';
 
@@ -82,31 +83,22 @@ export async function deleteEdition(repo: EditionRepository, audit: AuditWriter,
 }
 export async function updateEditionStatus(repo: EditionRepository, audit: AuditWriter, id: number, status: EditionStatus, actor_id?: string) {
   const current = await repo.get(id);
-  if (!current) throw new Error('Edition not found');
+  if (!current) throw DomainError.notFound('Edition not found');
   validateEditionStatusTransition(current.edition.status as EditionStatus, status);
   return updateEdition(repo, audit, id, { status }, actor_id);
 }
-export async function getEditionPortal(
-  repo: EditionRepository, id: number, options: { publishedOnly?: boolean } = {},
-): Promise<EditionPortal> {
+/** Legacy portal document of an edition: only the saved theme is left in it. */
+export async function getEditionPortal(repo: EditionRepository, id: number): Promise<EditionPortal> {
   const row = await repo.get(id);
-  if (!row) throw new Error('Edition not found');
-  const portal = normalizePortal(row.edition.portal);
-  if (!options.publishedOnly) return portal;
-  return { ...portal, pages: portalPagesForViewer(portal.pages, true) };
+  if (!row) throw DomainError.notFound('Edition not found');
+  return normalizePortal(row.edition.portal);
 }
-
-export const updateEditionPortal = (
-  repo: EditionRepository, audit: AuditWriter, id: number, portal: EditionPortalDto | Record<string, unknown>, actor_id?: string,
-) => updateEdition(repo, audit, id, {
-  portal: normalizePortal(portal) as Record<string, unknown>,
-}, actor_id);
 
 export async function patchEditionTheme(
   repo: EditionRepository, audit: AuditWriter, id: number, theme: Record<string, unknown>, actor_id?: string,
 ) {
   const row = await repo.get(id);
-  if (!row) throw new Error('Edition not found');
+  if (!row) throw DomainError.notFound('Edition not found');
   const portal = normalizePortal({
     ...asObject(row.edition.portal),
     theme: sanitizePortalTheme(theme),
@@ -149,17 +141,12 @@ export async function getEditionViewer(
   options: { includeDrafts?: boolean; canViewDrafts?: boolean } = {},
 ) {
   const result = await repo.get(id);
-  if (!result) throw new Error('Edition not found');
+  if (!result) throw DomainError.notFound('Edition not found');
   const includeDrafts = resolveIncludeDrafts(options.includeDrafts, Boolean(options.canViewDrafts));
   if (!isEditionVisibleToViewer(result.edition.status as string, includeDrafts)) {
-    throw new Error('Edition not found');
+    throw DomainError.notFound('Edition not found');
   }
-  const publishedOnly = !includeDrafts || !options.canViewDrafts;
   const portal = normalizePortal(result.edition.portal);
-  const viewerPortal: EditionPortal = {
-    ...portal,
-    pages: portalPagesForViewer(portal.pages, publishedOnly),
-  };
   return {
     ...result.edition,
     colors: resolveViewerColors(result.edition.colors as Record<string, unknown>, result.tournament.settings as Record<string, unknown>, result.edition),
@@ -168,7 +155,7 @@ export async function getEditionViewer(
       editionSettings: result.edition.settings,
       tournament: result.tournament,
     }),
-    portal: viewerPortal,
+    portal,
     tournament: result.tournament,
     phases: await repo.listPhases(id),
   };
@@ -205,7 +192,7 @@ export async function evaluateEligibilityPolicy(
   repo: EditionRepository, policyId: number, subject: EligibilitySubject,
 ) {
   const policy = await repo.getEligibilityPolicy(policyId) as { rules?: Record<string, unknown>; enabled?: boolean } | undefined;
-  if (!policy) throw new Error('Eligibility policy not found');
+  if (!policy) throw DomainError.notFound('Eligibility policy not found');
   if (policy.enabled === false) return { ok: true, reasons: [], onFail: 'mark_ineligible' };
   return evaluateEligibilityRules(asObject(policy.rules), subject);
 }
@@ -214,7 +201,7 @@ export async function evaluateEligibilityForPlayer(
   repo: EditionRepository, policyId: number, playerId: number,
 ) {
   const player = await repo.getPlayerForEligibility(playerId);
-  if (!player) throw new Error('Player not found');
+  if (!player) throw DomainError.notFound('Player not found');
   const profile = asObject(player.profile);
   return evaluateEligibilityPolicy(repo, policyId, {
     status: player.status,
@@ -230,11 +217,11 @@ export async function applyEligibilityToPlayer(
   const policy = await repo.getEligibilityPolicy(policyId) as {
     edition_id?: number; rules?: Record<string, unknown>; enabled?: boolean;
   } | undefined;
-  if (!policy) throw new Error('Eligibility policy not found');
+  if (!policy) throw DomainError.notFound('Eligibility policy not found');
   const player = await repo.getPlayerForEligibility(playerId);
-  if (!player) throw new Error('Player not found');
+  if (!player) throw DomainError.notFound('Player not found');
   if (policy.edition_id && policy.edition_id !== player.edition_id) {
-    throw new Error('Player does not belong to policy edition');
+    throw DomainError.invalid('Player does not belong to policy edition');
   }
 
   const check = policy.enabled === false
@@ -332,7 +319,7 @@ export async function updateCompositionTemplate(
   repo: EditionRepository, audit: AuditWriter, id: number, input: UpdateCompositionTemplateDto, actor_id?: string,
 ) {
   const current = await repo.getCompositionTemplate(id) as { composition?: Record<string, unknown> } | undefined;
-  if (!current) throw new Error('Composition template not found');
+  if (!current) throw DomainError.notFound('Composition template not found');
   const { visibility, owner_user_id, composition, ...rest } = input;
   const payload = {
     ...rest,
@@ -353,7 +340,7 @@ export async function deleteCompositionTemplate(repo: EditionRepository, audit: 
 
 export async function getStructure(repo: EditionRepository, id: number) {
   const row = await repo.get(id);
-  if (!row) throw new Error('Edition not found');
+  if (!row) throw DomainError.notFound('Edition not found');
   return isObject(row.edition.settings) && isObject(row.edition.settings.structure)
     ? row.edition.settings.structure
     : recomputeStructureFromRows(await repo.listPhases(id) as Record<string, unknown>[], await repo.listRoundsByEdition(id) as Record<string, unknown>[]);
@@ -363,7 +350,7 @@ export async function patchStructure(
   repo: EditionRepository, audit: AuditWriter, id: number, structure: Record<string, unknown>, actor_id?: string,
 ) {
   const row = await repo.get(id);
-  if (!row) throw new Error('Edition not found');
+  if (!row) throw DomainError.notFound('Edition not found');
   const current = asObject(row.edition.settings);
   const prevStructure = asObject(current.structure);
   const merged = { ...prevStructure, ...structure };
@@ -381,7 +368,7 @@ export async function patchEditionMatchRules(
   actor_id?: string,
 ) {
   const row = await repo.get(id);
-  if (!row) throw new Error('Edition not found');
+  if (!row) throw DomainError.notFound('Edition not found');
   const parsed = editionMatchRulesSchema.parse(match_rules);
   return updateEdition(repo, audit, id, {
     settings: { ...asObject(row.edition.settings), match_rules: parsed },
@@ -399,7 +386,7 @@ export async function recomputeStructure(repo: EditionRepository, audit: AuditWr
 
 export async function getDiscordSetup(repo: EditionRepository, id: number) {
   const row = await repo.get(id);
-  if (!row) throw new Error('Edition not found');
+  if (!row) throw DomainError.notFound('Edition not found');
   return asObject(asObject(row.edition.settings).discordSetup);
 }
 
@@ -407,13 +394,13 @@ export async function patchDiscordSetup(
   repo: EditionRepository, audit: AuditWriter, id: number, setup: Record<string, unknown>, actor_id?: string,
 ) {
   const row = await repo.get(id);
-  if (!row) throw new Error('Edition not found');
+  if (!row) throw DomainError.notFound('Edition not found');
   return updateEdition(repo, audit, id, { settings: { ...asObject(row.edition.settings), discordSetup: setup } }, actor_id);
 }
 
 export async function applyDiscordSetup(repo: EditionRepository, id: number, token = process.env.DISCORD_BOT_TOKEN ?? '') {
   const row = await repo.get(id);
-  if (!row) throw new Error('Edition not found');
+  if (!row) throw DomainError.notFound('Edition not found');
   const setup = { ...await getDiscordSetup(repo, id) };
   const guildId = row.tournament.guild_id as string | undefined;
   const errors: string[] = [];
@@ -655,3 +642,4 @@ function isObject(value: unknown): value is Record<string, unknown> {
 function asObject(value: unknown): Record<string, unknown> {
   return isObject(value) ? value : {};
 }
+export * from './site-pages.js';

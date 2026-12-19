@@ -23,6 +23,7 @@ import {
   type SeriesState,
 } from '../domain/series.js';
 import { advanceBracketNode } from './rounds-brackets.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 const SERIES_KEY = 'series_draft';
 
@@ -49,7 +50,7 @@ const numberOf = (value: unknown) => (typeof value === 'number' && Number.isFini
 
 async function loadNode(brackets: BracketRepository, nodeId: number) {
   const node = await brackets.getNode(nodeId);
-  if (!node) throw new Error('Bracket node not found');
+  if (!node) throw DomainError.notFound('Bracket node not found');
   return node;
 }
 
@@ -63,12 +64,12 @@ function readSeries(node: BracketNode): SeriesDraftRecord | undefined {
 
 function requireSeries(node: BracketNode) {
   const series = readSeries(node);
-  if (!series) throw new Error('The series draft has not been started');
+  if (!series) throw DomainError.conflict('The series draft has not been started');
   return series;
 }
 
 function assertEditable(series: SeriesDraftRecord) {
-  if (series.finalizedAt) throw new Error('The series is already finalized');
+  if (series.finalizedAt) throw DomainError.conflict('The series is already finalized');
 }
 
 function computeState(series: SeriesDraftRecord): SeriesState {
@@ -121,12 +122,12 @@ export async function startSeriesDraft(
   actor?: string,
 ) {
   const node = await loadNode(deps.brackets, nodeId);
-  if (node.state.mode !== 'async') throw new Error('A series draft is only used by async bracket nodes');
+  if (node.state.mode !== 'async') throw DomainError.conflict('A series draft is only used by async bracket nodes');
   if (!numberOf(node.state.home_team_id) || !numberOf(node.state.away_team_id)) {
-    throw new Error('Both teams must be assigned before drafting the series');
+    throw DomainError.conflict('Both teams must be assigned before drafting the series');
   }
   const current = readSeries(node);
-  if (current?.finalizedAt) throw new Error('The series is already finalized');
+  if (current?.finalizedAt) throw DomainError.conflict('The series is already finalized');
   const draft = createMatchDraft({
     mode: 'manual',
     mappool_id: input.mappool_id,
@@ -256,7 +257,7 @@ export const confirmSeriesMapWinner = (
     const known = seriesMapsFromDraft(series.draft).some(
       (map) => map.index === input.index && map.beatmap_id !== undefined,
     );
-    if (!known) throw new Error('That map is not part of the series yet');
+    if (!known) throw DomainError.invalid('That map is not part of the series yet');
     const previous = series.results.find((row) => row.index === input.index) ?? { index: input.index };
     const rest = series.results.filter((row) => row.index !== input.index);
     const { winner: _winner, source: _source, ...kept } = previous;
@@ -274,15 +275,15 @@ export async function finalizeSeries({ competition, brackets, audit }: ScoreDeps
   const node = await loadNode(brackets, nodeId);
   const series = requireSeries(node);
   assertEditable(series);
-  if (node.state.winner_team_id) throw new Error('Bracket node already has a winner');
+  if (node.state.winner_team_id) throw DomainError.conflict('Bracket node already has a winner');
   const state = computeState(series);
   if (state.status !== 'finished' || !state.winner) {
-    throw new Error('The series has no winner yet: confirm the result of every map first');
+    throw DomainError.conflict('The series has no winner yet: confirm the result of every map first');
   }
   const home = numberOf(node.state.home_team_id);
   const away = numberOf(node.state.away_team_id);
   const winnerTeamId = state.winner === 'red' ? home : away;
-  if (!home || !away || !winnerTeamId) throw new Error('Both teams must be assigned before finalizing');
+  if (!home || !away || !winnerTeamId) throw DomainError.conflict('Both teams must be assigned before finalizing');
   const sideOfTeam = (teamId: unknown): DraftSide | undefined =>
     teamId === home ? 'red' : teamId === away ? 'blue' : undefined;
   const outcomes = new Map(state.maps.map((map) => [map.index, map]));

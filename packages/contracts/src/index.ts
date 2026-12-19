@@ -1,7 +1,7 @@
 import { z } from 'zod';
 export * from './ids.js';
 export * from './json.js';
-export * from './portal.js';
+export * from './site-pages.js';
 export * from './dashboard.js';
 export * from './branding.js';
 export * from './site-theme.js';

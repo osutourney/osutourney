@@ -13,6 +13,10 @@ Canonical detail lives under [docs/web/](../web/) — start with
   BEM class names; icons are `@tabler/icons-react`; font is Nunito Sans Variable.
   Scrollbars are themed in `@osutourney/tokens/base.css` via `--scrollbar-*`
   (tied to `--primary` / `--muted` / `--border`, including edition remaps).
+- **Theme customization = 14 colors + images only** (see
+  `docs/web/architecture/theme-branding.md`); fonts, shape and density are fixed by the base
+  theme. Shared card parts live in `@osutourney/ui`: `IconStat`/`IconStatGroup` (icon + number
+  + "?" tooltip), `AvatarStack`, `FactChip(s)`, `CardActionBar` (texts come in as props).
 - Prefer kit components (`Stack`, `Panel`, `Heading`, `Text`, `Select`, `Dialog`,
   `Sidebar*`) before one-off CSS. If a primitive is missing, add it to `packages/ui`
   or a shared web wrapper.
@@ -40,9 +44,7 @@ Canonical detail lives under [docs/web/](../web/) — start with
 - Route map and per-role visibility: [route-map.md](../web/architecture/route-map.md).
   Edition surfaces come from `lib/edition-surfaces.ts` (each staff role only sees
   what it uses); gate individual actions with `useEditionCan`, never by hiding
-  alone.   Reveals stay hidden via `lib/hidden-surfaces.ts` (do not delete them).
-  The portal block editor is available (`portalEditor: false`); flip the flag
-  only to hide it again during review.
+  alone. Reveals stay hidden via `lib/hidden-surfaces.ts` (do not delete them).
 - Control heights come from `--control-h-xs/sm/md/lg` and `--chip-h` in
   `@osutourney/tokens`; buttons, selects, inputs, tabs and chips share them, and
   `control-size.css` aligns toolbar rows that mix sizes. Do not hand-set heights.
@@ -67,8 +69,7 @@ Canonical detail lives under [docs/web/](../web/) — start with
 - Search inputs live inside `ListFilters` (icon inside the field). Dates are never
   rendered raw: use `formatDate` / `formatDateTime` from `lib/format-date.ts`.
   Edition dashboard times use `EditionDateTime` (tournament/edition IANA zone;
-  `title` hover shows the viewer's local zone). Qualifier rounds never appear in
-  the Matches tab list — only under Qualifiers as lobbies.
+  `title` hover shows the viewer's local zone).
 - Status chips / readiness badges / settings header chips use theme tokens
   (`--primary`, `--destructive`, `--accent`, …), not fixed OKLCH/hex.
 - Cards: `TournamentSummaryCard.Compact` (name + edition count) for tournament lists,
@@ -88,38 +89,10 @@ Canonical detail lives under [docs/web/](../web/) — start with
 - Free Mod rules inherit edition > mappool > beatmap (`resolveFmRules` in
   `@osutourney/contracts`); a round's match rules are "Inherit" while the
   override keys are absent from the round settings.
-- **Match day UX:** edition Matches use dense `MatchStaffCard`s (**Open** CTA +
-  inline staff with clickable `OsuUserChip` avatars). Cards show effective
-  Best of via round→edition cascade (`MatchMetaChips`). Bracket nodes and
-  round cards also show Bo; rounds Customize under Rounds → [round] to override
-  Bo / bans / protects / timers extras per round. Round shortcut chips and
-  Discord schedule textarea are not on that page — filter via ListFilters.
-  Lobby detail is a **single view** (no tabs): dense ops strip (staff claim /
-  assign + autoreferee + Bancho invite; Qualifiers replace addref with **add
-  team**), then `RefereeMatchSheet` with a **`Steps` flow** (Setup → Draft →
-  Scores → Finish; Draft omitted for qualifier / play_all). Setup shows
-  **teams + members** (H2H Red/Blue, or Qualifier `settings.team_ids` with
-  add/remove). Web bento is full-width (no IRC column); match reminder lives
-  only in the broadcast strip. Draft uses **slot `Select`** plus `DraftPickRundown`
-  (map winners from `match-scores`, inline `play` confirm) — not a clickable
-  mappool grid. Scores step holds MP import / manual entry; Finish closes and
-  advances. Async **series** nodes reuse the same `Steps` labels over
-  schedules → shared draft → per-map results → finalize. `RefereeRulesStrip`
-  shows match/lobby/timer facts; Freemod as colored SlotChips. Manual draft:
-  referee marks the roll winner, then first pick vs first ban/protect when
-  needed — no auto-roll UI.   Broadcast / Discord
-  copy buttons stay always visible (titles include `#seed`; templates editable
-  edition → round → match). Streamers get `!mp addref`, not invite.
-  Bancho lobby / chat copy follow Spodai (`{Abbr}: (A) vs (B)`;
-  protect/ban/pick prompts). Public match detail uses `PublicMatchRundown` with
-  per-pick winners when site `match-scores` exist.   The desktop referee app
-  (`apps/referee`) uses the same `Steps` flow in `MatchWorkspace`. The web lobby
-  sheet mirrors that **span + bento** (broadcast → rules → Bancho **copy**
-  strip; left state; right Steps sheet) — **no IRC**; Bancho actions are
-  clipboard copies. Finishing advances the bracket. Bancho: [07 — Bancho](./07-bancho-autoreferee.md).
-- **Portal navigation:** edition public chrome builds nav from `portal.pages`
-  via `portalNavPages` / `editionPortalPageHref` (`lib/portal-nav.ts`) — one
-  ordered list (default + custom), deduped in the shell and sitemap.
+- **Match day / referee sheet / lobby detail:** see
+  [07 — Bancho & referee](./07-bancho-autoreferee.md#referee-surfaces-web-sheet-vs-desktop-app).
+- **Site navigation:** edition public chrome builds nav from the static sections plus the
+  published BBCode custom pages (`editionNavItems` in `lib/site-nav.ts`).
 - **Ops lists:** Staff / Players / Teams / Qualifiers / Scheduling follow the
   same density rule — identity + status + **one visible primary CTA** (+ 1–2
   frequent actions). `RowMenu` with ≤2 actions renders those as buttons (theme
@@ -160,7 +133,7 @@ Canonical detail lives under [docs/web/](../web/) — start with
   `editionPageMetadata` from `lib/site-seo.ts` (canonical + hreflang + OG image +
   favicon `icons`). Portal pages may set `seoTitle` / `seoDescription` /
   `seoKeywords` on the page document. Emit JSON-LD via `components/seo/json-ld.tsx`.
-  Edition portal home must SSR-fetch `portal-bundle` into the client island. Keep
+  Edition portal home must SSR-fetch `site-bundle` into the client island. Keep
   sitemap/robots in sync with indexable surfaces. Detail:
   [ux-ssr-feedback.md](../web/architecture/ux-ssr-feedback.md).
 - **SEO (private):** noindex `/dashboard`, `/ops`, `/billing`, `/settings`,
@@ -175,14 +148,11 @@ One `RealtimeProvider` in the root layout. Subscribe with `useRealtimeRoom` or
 
 ## Portal and actions
 
-- Portal SoT is `editions.portal` jsonb with typed blocks (`style` + `props`),
-  validated with contracts schemas and `normalizePortal`; render with
-  `@osutourney/portal`. PATCH replaces the whole document; theme-only uses
-  `PATCH .../theme`. No HTML CMS, TipTap, or theme-pack HTTP.
-- Data lists use curated **`collection` + `field`** blocks (sources like
-  matches/staff/rounds) via `PortalDataProvider` — not raw APIs/WS for staff.
-  Public live uses guest edition-room subscribe + invalidate/refetch (and
-  soft polling). See `docs/architecture/portal-blocks.md`.
+- Public site content = **static views** + **BBCode pages** (`site_pages`, rendered with
+  `@osutourney/bbcode`; a published sheet with a `view_key` overrides that static view via
+  `SiteView`). No block builder, HTML CMS or theme-pack HTTP. Theme customization is limited to
+  colors + images (`PATCH .../theme`). Public live uses guest edition-room subscribe +
+  invalidate/refetch (and soft polling). See `docs/architecture/site-pages-bbcode.md`.
 - Short create/edit/confirm actions use a `Dialog`; dedicated views are only
   for large surfaces (settings, portal editor, Discord setup, lobby detail,
   heavy team/staff detail).

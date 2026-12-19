@@ -1,14 +1,14 @@
 import {
-  Body, Controller, Delete, ForbiddenException, Inject, Param, Patch, Post, Req, UploadedFile, UseGuards, UseInterceptors,
+  Body, Controller, Delete, Inject, Param, Patch, Post, Req, UploadedFile, UseGuards, UseInterceptors, BadRequestException
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { BillingService } from '@osutourney/billing';
 import type { Database } from '@osutourney/database';
 import { mappools } from '@osutourney/database';
-import { type AssetKind, type FontRole, MediaService } from '@osutourney/media';
+import { type AssetKind, MediaService } from '@osutourney/media';
 import { StaffCapability } from '@osutourney/roster';
 import { eq } from 'drizzle-orm';
-import { assertEditionDonorAccess, assertTournamentDonorAccess } from '../../billing-gates.js';
+import { assertEditionDonorAccess } from '../../billing-gates.js';
 import { DB_READ } from '../data.module.js';
 import { RequireStaffCapability } from '../roster/require-staff-capability.decorator.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';
@@ -16,17 +16,6 @@ import { requireEntityId, requireUserId } from '../../entity-id.js';
 
 type Upload = { buffer: Buffer; originalname: string };
 type AuthRequest = { userId?: string };
-
-async function withForbidden<T>(operation: () => Promise<T>): Promise<T> {
-  try {
-    return await operation();
-  } catch (error) {
-    if (error instanceof Error && error.message.startsWith('Forbidden')) {
-      throw new ForbiddenException(error.message);
-    }
-    throw error;
-  }
-}
 
 @Controller('dashboard')
 export class MediaController {
@@ -76,25 +65,6 @@ export class MediaController {
     return this.media.clearTournamentAsset(requireEntityId(id), parseAsset(asset));
   }
 
-  @RequireStaffCapability(StaffCapability.CustomizePortal)
-  @Post('tournaments/:id/fonts/:role')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 2 * 1024 * 1024 } }))
-  async saveTournamentFont(
-    @Param('id') id: string, @Param('role') role: string, @Req() request: AuthRequest, @UploadedFile() file?: Upload,
-  ) {
-    const tournamentId = requireEntityId(id);
-    await assertTournamentDonorAccess(this.billing, this.dbRead, tournamentId);
-    return this.media.saveTournamentFont(tournamentId, parseFontRole(role), requiredFile(file), request.userId);
-  }
-
-  @RequireStaffCapability(StaffCapability.CustomizePortal)
-  @Delete('tournaments/:id/fonts/:role')
-  async clearTournamentFont(@Param('id') id: string, @Param('role') role: string, @Req() request: AuthRequest) {
-    const tournamentId = requireEntityId(id);
-    await assertTournamentDonorAccess(this.billing, this.dbRead, tournamentId);
-    return this.media.clearTournamentFont(tournamentId, parseFontRole(role), request.userId);
-  }
-
   @RequireStaffCapability(StaffCapability.ModifyMappools)
   @Post('mappools/:id/cover')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
@@ -117,39 +87,39 @@ export class MediaController {
   @Post('teams/:id/icon')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
   saveTeamIcon(@Param('id') id: string, @Req() request: AuthRequest, @UploadedFile() file?: Upload) {
-    return withForbidden(() => this.media.saveTeamIcon(requireEntityId(id), requiredFile(file), requireUserId(request.userId ?? '')));
+    return this.media.saveTeamIcon(requireEntityId(id), requiredFile(file), requireUserId(request.userId ?? ''));
   }
 
   @UseGuards(JwtAuthGuard)
   @Delete('teams/:id/icon')
   clearTeamIcon(@Param('id') id: string, @Req() request: AuthRequest) {
-    return withForbidden(() => this.media.clearTeamIcon(requireEntityId(id), requireUserId(request.userId ?? '')));
+    return this.media.clearTeamIcon(requireEntityId(id), requireUserId(request.userId ?? ''));
   }
 
   @UseGuards(JwtAuthGuard)
   @Post('teams/:id/banner')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
   saveTeamBanner(@Param('id') id: string, @Req() request: AuthRequest, @UploadedFile() file?: Upload) {
-    return withForbidden(() => this.media.saveTeamBanner(requireEntityId(id), requiredFile(file), requireUserId(request.userId ?? '')));
+    return this.media.saveTeamBanner(requireEntityId(id), requiredFile(file), requireUserId(request.userId ?? ''));
   }
 
   @UseGuards(JwtAuthGuard)
   @Delete('teams/:id/banner')
   clearTeamBanner(@Param('id') id: string, @Req() request: AuthRequest) {
-    return withForbidden(() => this.media.clearTeamBanner(requireEntityId(id), requireUserId(request.userId ?? '')));
+    return this.media.clearTeamBanner(requireEntityId(id), requireUserId(request.userId ?? ''));
   }
 
   @UseGuards(JwtAuthGuard)
   @Post('team-workspaces/:id/icon')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
   saveWorkspaceIcon(@Param('id') id: string, @Req() request: AuthRequest, @UploadedFile() file?: Upload) {
-    return withForbidden(() => this.media.saveWorkspaceIcon(requireEntityId(id), requiredFile(file), requireUserId(request.userId ?? '')));
+    return this.media.saveWorkspaceIcon(requireEntityId(id), requiredFile(file), requireUserId(request.userId ?? ''));
   }
 
   @UseGuards(JwtAuthGuard)
   @Delete('team-workspaces/:id/icon')
   clearWorkspaceIcon(@Param('id') id: string, @Req() request: AuthRequest) {
-    return withForbidden(() => this.media.clearWorkspaceIcon(requireEntityId(id), requireUserId(request.userId ?? '')));
+    return this.media.clearWorkspaceIcon(requireEntityId(id), requireUserId(request.userId ?? ''));
   }
 }
 
@@ -157,15 +127,10 @@ function parseAsset(value: string): AssetKind {
   if (value === 'icon' || value === 'cover' || value === 'banner' || value === 'favicon' || value === 'background') {
     return value;
   }
-  throw new Error('Unsupported asset kind');
-}
-
-function parseFontRole(value: string): FontRole {
-  if (value === 'body' || value === 'heading') return value;
-  throw new Error('Unsupported font role');
+  throw new BadRequestException('Unsupported asset kind');
 }
 
 function requiredFile(file?: Upload): Upload {
-  if (!file) throw new Error('Multipart file field is required');
+  if (!file) throw new BadRequestException('Multipart file field is required');
   return file;
 }

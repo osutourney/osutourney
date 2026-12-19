@@ -3,6 +3,7 @@ import type {
   EnsureMatchDto, ForfeitSide, LobbyRole, UpdateBracketDto, UpdateLobbyDto, UpdateMatchDto,
   UpdateRefereeReleaseDto, UpdateRoundDto, UpsertMatchScoreDto, UpsertPlayerScoreDto, UpsertTeamScoreDto,
 } from '@osutourney/contracts';
+import { DomainError } from '@osutourney/domain-kit';
 
 export type Entity = Record<string, unknown> & { id?: number };
 export type BracketNode = Entity & {
@@ -101,7 +102,7 @@ export function propagatedState(
   const away = source.away_team_id;
   const losingTeamId = home === winnerTeamId ? away : home;
   const teamId = loser ? losingTeamId : winnerTeamId;
-  if (typeof teamId !== 'number') throw new Error('Bracket node does not contain both teams');
+  if (typeof teamId !== 'number') throw DomainError.invalid('Bracket node does not contain both teams');
 
   const state = { ...target.state };
   const preferredSlot = loser ? source.loser_next_slot : source.next_slot;
@@ -111,7 +112,7 @@ export function propagatedState(
   }
   if (!state.home_team_id) state.home_team_id = teamId;
   else if (!state.away_team_id) state.away_team_id = teamId;
-  else throw new Error('Target bracket node has no open team slot');
+  else throw DomainError.conflict('Target bracket node has no open team slot');
   return state;
 }
 
@@ -122,7 +123,7 @@ export function resolveForfeitWinner(
   side: ForfeitSide,
 ): number {
   if (typeof homeTeamId !== 'number' || typeof awayTeamId !== 'number') {
-    throw new Error('Both teams are required to resolve a forfeit');
+    throw DomainError.invalid('Both teams are required to resolve a forfeit');
   }
   return side === 'home' ? awayTeamId : homeTeamId;
 }
@@ -208,7 +209,7 @@ export function isPlayerScreened(player: { status?: string } | null | undefined)
 }
 
 export function assertNotScreened(player: { status?: string } | null | undefined): void {
-  if (isPlayerScreened(player)) throw new Error('Player is screened');
+  if (isPlayerScreened(player)) throw DomainError.invalid('Player is screened');
 }
 
 export * from './osu-match-normalize.js';

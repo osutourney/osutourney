@@ -1,4 +1,5 @@
 import type { OsuMatchFetcher } from '../domain/index.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 export type OsuApiEnv = {
   OSU_CLIENT_ID?: string;
@@ -35,7 +36,7 @@ export class ClientCredentialsOsuMatchFetcher implements OsuMatchFetcher {
 
   async getMatch(matchId: string): Promise<unknown> {
     const id = matchId.trim();
-    if (!id) throw new Error('osu match id is required');
+    if (!id) throw DomainError.invalid('osu match id is required');
     const token = await this.getAccessToken();
     const response = await this.fetchImpl(`https://osu.ppy.sh/api/v2/matches/${encodeURIComponent(id)}`, {
       headers: {
@@ -45,7 +46,7 @@ export class ClientCredentialsOsuMatchFetcher implements OsuMatchFetcher {
     });
     if (!response.ok) {
       const body = await response.text().catch(() => '');
-      throw new Error(`osu match fetch failed (${response.status}): ${body.slice(0, 300)}`);
+      throw DomainError.upstream(`osu match fetch failed (${response.status}): ${body.slice(0, 300)}`);
     }
     return response.json();
   }
@@ -67,7 +68,7 @@ export class ClientCredentialsOsuMatchFetcher implements OsuMatchFetcher {
     });
     if (!response.ok) {
       const body = await response.text().catch(() => '');
-      throw new Error(`osu token request failed (${response.status}): ${body.slice(0, 300)}`);
+      throw DomainError.upstream(`osu token request failed (${response.status}): ${body.slice(0, 300)}`);
     }
     const json = await response.json() as { access_token?: string; expires_in?: number };
     if (!json.access_token) throw new Error('osu token response missing access_token');

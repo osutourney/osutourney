@@ -1,6 +1,6 @@
 import {
   Body, Controller, Delete, ForbiddenException, Get, Inject, Module, NotFoundException, Param, Patch, Post, Query,
-  ServiceUnavailableException,
+  ServiceUnavailableException, BadRequestException, Req,
 } from '@nestjs/common';
 import { createAuditWriter } from '@osutourney/audit';
 import { BillingService } from '@osutourney/billing';
@@ -63,7 +63,8 @@ import { eq, sql } from 'drizzle-orm';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { loadDraftLocks } from './draft-locks.js';
 import { buildSiteBracketsBundle } from './build-site-brackets-bundle.js';
-import { IdentityModule } from '../identity/identity.module.js';
+import { actingUserId } from '../../acting-user.js';
+import { IdentityModule, type AuthRequest } from '../identity/identity.module.js';
 import { PlatformModule } from '../platform/platform.module.js';
 import { RequireStaffCapability } from '../roster/require-staff-capability.decorator.js';
 import { RosterModule } from '../roster/roster.module.js';
@@ -146,7 +147,7 @@ class CompetitionDashboardController {
       .innerJoin(divisions, eq(rounds.division_id, divisions.id))
       .where(eq(rounds.id, roundId))
       .limit(1);
-    if (!row?.edition_id) throw new Error('Round not found');
+    if (!row?.edition_id) throw new NotFoundException('Round not found');
     return row.edition_id;
   }
   private screening() {
@@ -186,13 +187,11 @@ class CompetitionDashboardController {
     @Query() query: Record<string, string> = {},
   ) {
     const division = entityIdFromQuery(divisionId);
+    const edition = entityIdFromQuery(editionId);
+    if (!division && !edition) throw new BadRequestException('editionId or divisionId is required');
     const rows = division
       ? await listRoundsByDivision(this.rounds(), division)
-      : await (() => {
-          const edition = entityIdFromQuery(editionId);
-          if (edition) return listRoundsByEdition(this.rounds(), edition);
-          throw new Error('editionId or divisionId is required');
-        })();
+      : await listRoundsByEdition(this.rounds(), edition!);
     return respondList(rows as Array<Record<string, unknown>>, query, {
       keys: ['name', 'status'],
       filter: (row, record) => {
@@ -238,7 +237,7 @@ class CompetitionDashboardController {
   listBrackets(@Query('divisionId') divisionId?: string) {
     const division = entityIdFromQuery(divisionId);
     if (division) return listBracketsByDivision(this.brackets(), division);
-    throw new Error('divisionId is required');
+    throw new BadRequestException('divisionId is required');
   }
   @Patch('brackets/:id')
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
@@ -436,69 +435,20 @@ class CompetitionDashboardController {
       assignLobbyRoleSchema.parse(body).user_id,
     );
   }
-  /** Nest singular/plural path aliases — POST joins, DELETE leaves */
-  @Post(['lobbies/:id/referee', 'lobbies/:id/referees'])
-  @RequireStaffCapability(StaffCapability.JoinLobbyAsReferee)
-  joinReferee(@Param('id') id: string, @Body() body: unknown) {
-    return joinLobbyStaff(
-      this.competition(), this.audit(), requireEntityId(id), 'referee',
-      assignLobbyRoleSchema.parse(body).user_id,
-    );
-  }
-  @Delete(['lobbies/:id/referee', 'lobbies/:id/referees'])
-  @RequireStaffCapability(StaffCapability.JoinLobbyAsReferee)
-  leaveReferee(@Param('id') id: string, @Body() body: unknown) {
-    return leaveLobbyStaff(
-      this.competition(), this.audit(), requireEntityId(id), 'referee',
-      assignLobbyRoleSchema.parse(body).user_id,
-    );
-  }
-  @Post(['lobbies/:id/streamer', 'lobbies/:id/streamers'])
-  @RequireStaffCapability(StaffCapability.JoinLobbyAsStreamer)
-  joinStreamer(@Param('id') id: string, @Body() body: unknown) {
-    return joinLobbyStaff(
-      this.competition(), this.audit(), requireEntityId(id), 'streamer',
-      assignLobbyRoleSchema.parse(body).user_id,
-    );
-  }
-  @Delete(['lobbies/:id/streamer', 'lobbies/:id/streamers'])
-  @RequireStaffCapability(StaffCapability.JoinLobbyAsStreamer)
-  leaveStreamer(@Param('id') id: string, @Body() body: unknown) {
-    return leaveLobbyStaff(
-      this.competition(), this.audit(), requireEntityId(id), 'streamer',
-      assignLobbyRoleSchema.parse(body).user_id,
-    );
-  }
-  @Post(['lobbies/:id/caster', 'lobbies/:id/casters'])
-  @RequireStaffCapability(StaffCapability.JoinLobbyAsCaster)
-  joinCaster(@Param('id') id: string, @Body() body: unknown) {
-    return joinLobbyStaff(
-      this.competition(), this.audit(), requireEntityId(id), 'caster',
-      assignLobbyRoleSchema.parse(body).user_id,
-    );
-  }
-  @Delete(['lobbies/:id/caster', 'lobbies/:id/casters'])
-  @RequireStaffCapability(StaffCapability.JoinLobbyAsCaster)
-  leaveCaster(@Param('id') id: string, @Body() body: unknown) {
-    return leaveLobbyStaff(
-      this.competition(), this.audit(), requireEntityId(id), 'caster',
-      assignLobbyRoleSchema.parse(body).user_id,
-    );
-  }
   @Post('lobbies/:id/roles/:role/join')
   @RequireStaffCapability('lobbyRole')
-  joinRole(@Param('id') id: string, @Param('role') role: string, @Body() body: unknown) {
+  joinRole(@Param('id') id: string, @Param('role') role: string, @Req() request: AuthRequest, @Body() body: unknown) {
     return joinLobbyStaff(
       this.competition(), this.audit(), requireEntityId(id), lobbyRoleSchema.parse(role),
-      assignLobbyRoleSchema.parse(body).user_id,
+      actingUserId(request, assignLobbyRoleSchema.parse(body).user_id),
     );
   }
   @Post('lobbies/:id/roles/:role/leave')
   @RequireStaffCapability('lobbyRole')
-  leaveRole(@Param('id') id: string, @Param('role') role: string, @Body() body: unknown) {
+  leaveRole(@Param('id') id: string, @Param('role') role: string, @Req() request: AuthRequest, @Body() body: unknown) {
     return leaveLobbyStaff(
       this.competition(), this.audit(), requireEntityId(id), lobbyRoleSchema.parse(role),
-      assignLobbyRoleSchema.parse(body).user_id,
+      actingUserId(request, assignLobbyRoleSchema.parse(body).user_id),
     );
   }
   @Delete('lobbies/:id/roles/:role')
@@ -519,7 +469,7 @@ class CompetitionDashboardController {
   @Get('lobbies/:id/standings')
   async standings(@Param('id') id: string) {
     const lobby = await getLobby(this.competition(), requireEntityId(id));
-    if (!lobby) throw new Error('Lobby not found');
+    if (!lobby) throw new NotFoundException('Lobby not found');
     return getLobbyStandings(lobby);
   }
 
@@ -527,7 +477,7 @@ class CompetitionDashboardController {
   @Get('lobbies/:id/autoref')
   async autoref(@Param('id') id: string) {
     const lobby = await getLobby(this.competition(), requireEntityId(id));
-    if (!lobby) throw new Error('Lobby not found');
+    if (!lobby) throw new NotFoundException('Lobby not found');
     const match = await getMatchByLobby(this.competition(), requireEntityId(id));
     return getLobbyAutorefSnapshot(lobby, match);
   }
@@ -622,7 +572,7 @@ class CompetitionDashboardController {
   @Get('lobbies/:id/advancement')
   async getAdvancement(@Param('id') id: string) {
     const lobby = await getLobby(this.competition(), requireEntityId(id));
-    if (!lobby) throw new Error('Lobby not found');
+    if (!lobby) throw new NotFoundException('Lobby not found');
     return getLobbyStandings(lobby);
   }
 
@@ -645,7 +595,7 @@ class CompetitionDashboardController {
       ? (body as { action: Record<string, unknown> }).action
       : body) as Record<string, unknown>;
     if (!action || typeof action !== 'object' || !('type' in action)) {
-      throw new Error('referee_dispatch requires action with type');
+      throw new BadRequestException('referee_dispatch requires action with type');
     }
     try {
       await enqueueRefereeDispatch(
@@ -1136,7 +1086,7 @@ class CompetitionGapController {
       .innerJoin(divisions, eq(rounds.division_id, divisions.id))
       .where(eq(rounds.id, resolvedRoundId))
       .limit(1);
-    if (!row?.edition_id) throw new Error('Round not found');
+    if (!row?.edition_id) throw new NotFoundException('Round not found');
     await assertEditionDonorAccess(this.billing, this.dbRead, row.edition_id);
     return runAutoSchedule(
       this.dbWrite,
@@ -1155,7 +1105,7 @@ class CompetitionGapController {
       .innerJoin(divisions, eq(rounds.division_id, divisions.id))
       .where(eq(rounds.id, resolvedRoundId))
       .limit(1);
-    if (!row?.edition_id) throw new Error('Round not found');
+    if (!row?.edition_id) throw new NotFoundException('Round not found');
     // Free core path: qualifier grid is not donation-gated (unlike full auto-schedule).
     return runAutoSchedule(
       this.dbWrite,

@@ -145,20 +145,8 @@ export const createEditionSchema = z.object({
 export const updateEditionSchema = createEditionSchema.omit({ tournament_id: true }).partial();
 export const updateEditionStatusSchema = z.object({ status: editionStatusSchema });
 
-export {
-  editionPortalSchema,
-  patchEditionThemeSchema,
-  portalBlockSchema,
-  portalBlockStyleSchema,
-  portalBlockTypeSchema,
-  portalPageSchema,
-  updateEditionPortalSchema,
-  type EditionPortalDto,
-  type PortalBlockDto,
-  type PortalBlockStyleDto,
-  type PortalBlockTypeDto,
-  type PortalPageDto,
-} from './portal.js';
+/** Saved site theme patch for an edition (`PATCH /dashboard/editions/:id/theme`). */
+export const patchEditionThemeSchema = z.object({ theme: jsonRecord });
 export const patchEditionStructureSchema = z.object({
   structure: editionStructureSettingsSchema.partial(),
 });

@@ -566,14 +566,12 @@ export function EligibilityStep({
   const { t } = useSiteI18n()
   const notify = useNotify()
   const qc = useQueryClient()
-  const settings = asRecord(edition.settings) ?? {}
-  const stored = asRecord(settings.eligibility) ?? {}
-
   const [minRank, setMinRank] = useState("")
   const [maxRank, setMaxRank] = useState("")
   const [maxPerformance, setMaxPerformance] = useState("")
 
   useEffect(() => {
+    const stored = asRecord(asRecord(edition.settings)?.eligibility) ?? {}
     const valueOf = (...keys: string[]) => {
       for (const key of keys) {
         const fromStored = stored[key]
@@ -586,7 +584,7 @@ export function EligibilityStep({
     setMinRank(valueOf("minRank", "min_rank"))
     setMaxRank(valueOf("maxRank", "max_rank"))
     setMaxPerformance(valueOf("maxPerformance", "maxPp"))
-  }, [edition, stored])
+  }, [edition])
 
   const save = useMutation({
     mutationFn: () => {
@@ -601,7 +599,7 @@ export function EligibilityStep({
         minRank: eligibility.minRank,
         maxRank: eligibility.maxRank,
         countries: eligibility.countries as string[],
-        settings: { ...settings, eligibility },
+        settings: { ...(asRecord(edition.settings) ?? {}), eligibility },
       })
     },
     onSuccess: () => {

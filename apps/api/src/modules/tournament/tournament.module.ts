@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Query, Req,
+  BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
@@ -12,10 +12,13 @@ import { loadEnv } from '@osutourney/config';
 import { createLogger } from '@osutourney/observability';
 import {
   createDivisionSchema, createTournamentSchema, ensureDefaultDivisionSchema, parseEntityId, reorderDivisionsSchema,
-  searchTournamentsBodySchema, tournamentCardsBodySchema, updateDivisionSchema, updateTournamentPortalSchema,
+  reorderSitePagesSchema, searchTournamentsBodySchema, tournamentCardsBodySchema, upsertSitePageSchema, updateDivisionSchema,
   updateTournamentSchema,
 } from '@osutourney/contracts';
-import { normalizeTournamentPortal } from '@osutourney/edition';
+import {
+  deleteSitePage, DrizzleSitePageRepository, getSitePageBySlug, listSitePages,
+  reorderSitePages, upsertSitePage,
+} from '@osutourney/edition';
 import {
   assertOwnedDivision, buildTournamentCards, createDivision, createTournament, deleteDivision, deleteTournament,
   DrizzleDivisionRepository, DrizzleTournamentRepository, ensureDefaultDivision, getDivision,
@@ -184,36 +187,37 @@ class TournamentController {
     return updateTournament(this.tournaments(), this.audit(), resolved, updateTournamentSchema.parse(body));
   }
 
+  private sitePages() { return new DrizzleSitePageRepository(this.dbRead, this.dbWrite); }
+  private async sitePageScope(id: string) {
+    const tournamentId = await resolveTournamentId(this.dbRead, requireEntityId(id));
+    if (!tournamentId) throw new NotFoundException('Tournament not found');
+    return { tournamentId, editionId: null };
+  }
   @RequireStaffCapability(StaffCapability.CustomizePortal)
-  @Get('tournaments/:id/portal')
-  async getTournamentPortal(@Param('id') id: string) {
-    const resolved = await resolveTournamentId(this.dbRead, requireEntityId(id));
-    if (!resolved) throw new NotFoundException('Tournament not found');
-    const tournament = await getTournament(this.tournaments(), resolved) as {
-      settings?: Record<string, unknown>;
-    } | null;
-    const settings = tournament?.settings && typeof tournament.settings === 'object'
-      ? tournament.settings
-      : {};
-    return normalizeTournamentPortal(settings.portal);
+  @Get('tournaments/:id/pages')
+  async listPages(@Param('id') id: string) {
+    return listSitePages(this.sitePages(), await this.sitePageScope(id));
+  }
+  @RequireStaffCapability(StaffCapability.CustomizePortal)
+  @Put('tournaments/:id/pages')
+  async upsertPage(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
+    const { page } = parseBody(upsertSitePageSchema, body);
+    return upsertSitePage(this.sitePages(), this.audit(), await this.sitePageScope(id), page, request.userId);
+  }
+  @RequireStaffCapability(StaffCapability.CustomizePortal)
+  @Patch('tournaments/:id/pages/order')
+  async reorderPages(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
+    const { ids } = parseBody(reorderSitePagesSchema, body);
+    return reorderSitePages(this.sitePages(), this.audit(), await this.sitePageScope(id), ids, request.userId);
+  }
+  @RequireStaffCapability(StaffCapability.CustomizePortal)
+  @Delete('tournaments/:id/pages/:slug')
+  async deletePage(@Param('id') id: string, @Param('slug') slug: string, @Req() request: AuthRequest) {
+    const removed = await deleteSitePage(this.sitePages(), this.audit(), await this.sitePageScope(id), slug, request.userId);
+    if (!removed) throw new NotFoundException('Page not found');
+    return removed;
   }
 
-  @RequireStaffCapability(StaffCapability.CustomizePortal)
-  @Patch('tournaments/:id/portal')
-  async patchTournamentPortal(@Param('id') id: string, @Body() body: unknown) {
-    const resolved = await resolveTournamentId(this.dbRead, requireEntityId(id));
-    if (!resolved) throw new NotFoundException('Tournament not found');
-    const portal = normalizeTournamentPortal(updateTournamentPortalSchema.parse(body).portal);
-    const tournament = await getTournament(this.tournaments(), resolved) as {
-      settings?: Record<string, unknown>;
-    } | null;
-    const settings = {
-      ...(tournament?.settings && typeof tournament.settings === 'object' ? tournament.settings : {}),
-      portal,
-    };
-    await updateTournament(this.tournaments(), this.audit(), resolved, { settings });
-    return portal;
-  }
   @RequireStaffCapability(StaffCapability.ManageAll)
   @Delete('tournaments/:id')
   async deleteTournament(@Param('id') id: string) {
@@ -402,20 +406,19 @@ class SiteTournamentController {
   @Get('tournaments/:id/tryouts')
   tryouts() { return []; }
 
-  @Get('tournaments/:id/portal')
-  async tournamentPortal(@Param('id') id: string) {
-    const tournamentId = await this.requireTournamentId(id);
-    const tournament = await getTournament(this.tournaments(), tournamentId) as {
-      settings?: Record<string, unknown>;
-    } | null;
-    const settings = tournament?.settings && typeof tournament.settings === 'object'
-      ? tournament.settings
-      : {};
-    const portal = normalizeTournamentPortal(settings.portal);
-    return {
-      ...portal,
-      pages: (portal.pages ?? []).filter((page: { published?: boolean }) => page.published),
-    };
+  /** Published BBCode pages of the tournament hub. */
+  @Get('tournaments/:id/pages')
+  async pages(@Param('id') id: string) {
+    const scope = { tournamentId: await this.requireTournamentId(id), editionId: null };
+    return listSitePages(new DrizzleSitePageRepository(this.dbRead, this.dbRead), scope, { publishedOnly: true });
+  }
+
+  @Get('tournaments/:id/pages/:slug')
+  async page(@Param('id') id: string, @Param('slug') slug: string) {
+    const scope = { tournamentId: await this.requireTournamentId(id), editionId: null };
+    const page = await getSitePageBySlug(new DrizzleSitePageRepository(this.dbRead, this.dbRead), scope, slug, { publishedOnly: true });
+    if (!page) throw new NotFoundException('Page not found');
+    return page;
   }
 
   @Get('editions/:editionId/free-agents')

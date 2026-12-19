@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { t } from "@osutourney/i18n"
 import { EditionScreeningClient } from "./screening-client"
-import { PortalSystemPage } from "@/features/portal-editor/portal-module-registry"
+import { SiteView } from "@/features/site-pages/site-view"
 import { editionPageMetadata, fetchSiteEdition } from "@/lib/site-seo"
 
 type Params = { lng: string; tournament_id: string; edition_id: string }
@@ -37,16 +37,6 @@ export default async function EditionScreeningPage({
   )
 
   return (
-    <PortalSystemPage
-      portal={edition?.portal}
-      systemKey="screening"
-      moduleProps={{
-        lng,
-        tournamentId: tournament_id,
-        editionId: edition_id,
-        initialEdition: edition,
-      }}
-      fallback={fallback}
-    />
+    <SiteView scope={{ kind: "edition", id: edition_id }} viewKey="screening" fallback={fallback} />
   )
 }

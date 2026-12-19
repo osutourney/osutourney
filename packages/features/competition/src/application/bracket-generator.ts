@@ -14,6 +14,7 @@ import {
 } from '@osutourney/database';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { resolveBracketEditionId, roundEditionScope } from './edition-scope.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 export type BracketLobbyMode = 'sync' | 'async';
 
@@ -192,7 +193,7 @@ export function planEditionBracket(input: {
   capacityHint?: number | null;
 }): BracketPlan {
   const rounds = [...input.rounds].sort((a, b) => a.index - b.index);
-  if (rounds.length === 0) throw new Error('No bracket rounds configured');
+  if (rounds.length === 0) throw DomainError.invalid('No bracket rounds configured');
 
   const double = input.bracketType === 'double' || input.bracketType === 'double_elim';
   const seeds = input.seeds.slice();
@@ -258,7 +259,7 @@ export function planEditionBracket(input: {
   if (input.leftoverMode === 'bracket_nodes' && seeds.length > capacity) {
     const overflow = seeds.length - capacity;
     if (seeds.length > 2 * capacity) {
-      throw new Error('Too many teams for a single play-in round; use qualifiers instead');
+      throw DomainError.invalid('Too many teams for a single play-in round; use qualifiers instead');
     }
     const directCount = capacity - overflow;
     mainSeeds = seeds.slice(0, directCount);
@@ -530,11 +531,11 @@ export async function ensureBracketNodeLobbies(
   options: { mode?: BracketLobbyMode } = {},
 ): Promise<{ created: number; node_id: number }> {
   const node = (await dbRead.select().from(bracketNodes).where(eq(bracketNodes.id, nodeId)).limit(1))[0];
-  if (!node) throw new Error('Bracket node not found');
+  if (!node) throw DomainError.notFound('Bracket node not found');
   const bracket = (await dbRead.select().from(brackets).where(eq(brackets.id, node.bracket_id)).limit(1))[0];
-  if (!bracket) throw new Error('Bracket not found');
+  if (!bracket) throw DomainError.notFound('Bracket not found');
   const editionId = await resolveBracketEditionId(dbRead, bracket);
-  if (editionId == null) throw new Error('Bracket edition not found');
+  if (editionId == null) throw DomainError.notFound('Bracket edition not found');
 
   const ctx = await lobbyContext(dbRead, dbWrite, editionId, bracket.id);
   const mode = options.mode ?? (asObject(node.state).mode === 'async' ? 'async' : 'sync');
@@ -567,7 +568,7 @@ export async function generateEditionBracket(
   options: GenerateBracketOptions = {},
 ): Promise<GenerateBracketResult> {
   const edition = (await dbRead.select().from(editions).where(eq(editions.id, editionId)).limit(1))[0];
-  if (!edition) throw new Error('Edition not found');
+  if (!edition) throw DomainError.notFound('Edition not found');
 
   const structure = asObject(asObject(edition.settings).structure);
   const mode: BracketLobbyMode = options.mode
@@ -588,7 +589,7 @@ export async function generateEditionBracket(
     .filter((round) => asObject(round.settings).enabled !== false)
     .filter(isBracketRound);
 
-  if (bracketRounds.length === 0) throw new Error('No enabled bracket rounds in this edition');
+  if (bracketRounds.length === 0) throw DomainError.invalid('No enabled bracket rounds in this edition');
   const started = bracketRounds.some(isStartedRound);
   const createLobbies = options.createLobbies !== false && (!options.auto || started);
 
@@ -703,7 +704,7 @@ export async function generateEditionBracket(
     : firstRound.phase_id != null
       ? eq(brackets.phase_id, firstRound.phase_id)
       : undefined;
-  if (!bracketScope) throw new Error('Bracket round has no division or phase scope');
+  if (!bracketScope) throw DomainError.conflict('Bracket round has no division or phase scope');
 
   const existing = (await dbRead.select().from(brackets)
     .where(and(bracketScope, eq(brackets.name, 'Main bracket')))

@@ -163,8 +163,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   )
 
   useEffect(() => {
+    const rooms = roomsRef.current
     return () => {
-      roomsRef.current.clear()
+      rooms.clear()
       tearDownSocket()
     }
   }, [tearDownSocket])

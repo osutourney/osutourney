@@ -9,6 +9,7 @@ import {
   type DivisionRecommendation,
   type DivisionStatus,
 } from '@osutourney/contracts';
+import { DomainError } from '@osutourney/domain-kit';
 
 export type DivisionRecord = {
   id: number;
@@ -50,7 +51,7 @@ export function validateDivisionLifecycleTransition(from: unknown, to: DivisionS
   const current = normalizeDivisionStatus(from);
   if (current === to) return;
   if (!STATUS_TRANSITIONS[current].includes(to)) {
-    throw new Error(`Invalid division status transition: ${current} -> ${to}`);
+    throw DomainError.conflict(`Invalid division status transition: ${current} -> ${to}`);
   }
 }
 
@@ -195,14 +196,14 @@ export class DivisionResolver {
 export function requireAssignmentReason(mode: DivisionAssignmentMode, reason: string | null | undefined): string {
   if (mode === 'auto') return reason?.trim() || 'Automatic division recommendation';
   const trimmed = reason?.trim();
-  if (!trimmed) throw new Error('An explicit reason is required for manual and force assignments');
+  if (!trimmed) throw DomainError.invalid('An explicit reason is required for manual and force assignments');
   return trimmed;
 }
 
 function assertDivisionInEdition(divisionId: number | null, divisions: DivisionRecord[]): DivisionRecord | undefined {
   if (divisionId == null) return undefined;
   const division = divisions.find((candidate) => candidate.id === divisionId);
-  if (!division) throw new Error(`Division ${divisionId} not found in this edition`);
+  if (!division) throw DomainError.notFound(`Division ${divisionId} not found in this edition`);
   return division;
 }
 
@@ -266,11 +267,11 @@ export function buildManualAssignmentPlans(
   divisions: DivisionRecord[],
   mode: DivisionAssignmentMode,
 ): DivisionAssignmentPlan[] {
-  if (mode === 'auto') throw new Error('auto mode has no manual targets');
+  if (mode === 'auto') throw DomainError.invalid('auto mode has no manual targets');
   return targets.map((target) => {
     const division = assertDivisionInEdition(target.division_id, divisions);
     if (target.division_id != null && !division) {
-      throw new Error(`Division ${target.division_id} not found in this edition`);
+      throw DomainError.notFound(`Division ${target.division_id} not found in this edition`);
     }
     const reason = requireAssignmentReason(mode, target.reason);
     return {

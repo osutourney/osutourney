@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { t } from "@osutourney/i18n"
 import { PortalMappoolDetailClient } from "./mappool-detail-client"
-import { PortalSystemPage } from "@/features/portal-editor/portal-module-registry"
+import { SiteView } from "@/features/site-pages/site-view"
 import { editionPageMetadata, fetchSiteEdition } from "@/lib/site-seo"
 import { serverApiGet } from "@/lib/server-api"
 
@@ -56,19 +56,6 @@ export default async function EditionMappoolDetailPage({
   )
 
   return (
-    <PortalSystemPage
-      portal={initialEdition?.portal}
-      systemKey="mappool_detail"
-      moduleProps={{
-        lng,
-        tournamentId: tournament_id,
-        editionId: edition_id,
-        initialEdition,
-        entityId: mappool_id,
-        initialEntity: initialPool,
-        initialBeatmaps,
-      }}
-      fallback={fallback}
-    />
+    <SiteView scope={{ kind: "edition", id: edition_id }} viewKey="mappool_detail" fallback={fallback} />
   )
 }

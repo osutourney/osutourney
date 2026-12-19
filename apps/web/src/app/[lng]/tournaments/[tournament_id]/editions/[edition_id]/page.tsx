@@ -1,11 +1,11 @@
 import type { Metadata } from "next"
-import { EditionPortalClient } from "./edition-portal-client"
+import { EditionHome } from "@/features/site/edition-home"
+import { SiteView } from "@/features/site-pages/site-view"
 import { JsonLd } from "@/components/seo/json-ld"
 import {
   breadcrumbJsonLd,
   editionPageMetadata,
   fetchSiteEdition,
-  fetchSitePortalBundle,
   sportsEventJsonLd,
 } from "@/lib/site-seo"
 
@@ -26,10 +26,7 @@ export default async function EditionPortalHomePage({
   params: Promise<Params>
 }) {
   const { lng, tournament_id, edition_id } = await params
-  const [initialEdition, initialBundle] = await Promise.all([
-    fetchSiteEdition(edition_id),
-    fetchSitePortalBundle(edition_id),
-  ])
+  const initialEdition = await fetchSiteEdition(edition_id)
 
   const name = String(initialEdition?.name ?? "Edition")
   const description =
@@ -77,12 +74,17 @@ export default async function EditionPortalHomePage({
           { name, path },
         ])}
       />
-      <EditionPortalClient
-        lng={lng}
-        tournamentId={tournament_id}
-        editionId={edition_id}
-        initialEdition={initialEdition}
-        initialBundle={initialBundle}
+      <SiteView
+        scope={{ kind: "edition", id: edition_id }}
+        viewKey="home"
+        fallback={
+          <EditionHome
+            lng={lng}
+            tournamentId={tournament_id}
+            editionId={edition_id}
+            initialEdition={initialEdition}
+          />
+        }
       />
     </>
   )

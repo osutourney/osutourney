@@ -1,4 +1,4 @@
-# 07 — Bancho & autoreferee
+# 07 — Bancho, autoreferee & referee surfaces
 
 Canonical detail: [docs/operations/bancho.md](../operations/bancho.md),
 [docs/operations/autoreferee-release.md](../operations/autoreferee-release.md),
@@ -32,58 +32,74 @@ and `packages/autoreferee/docs/`.
 - Concurrent `!mp make` calls on a shared session are serialized FIFO in
   `LiveBanchoIrcClient`. Failover reattaches the existing MP from snapshot —
   never `!mp make` on reclaim.
-- Capacity is donation-aware: free guilds get **1** concurrent lobby; active
-  donations use `BANCHO_MAX_CONCURRENT_LOBBIES` (default **4**).
+- Capacity is donation-aware: free **1** concurrent lobby, donors
+  `BANCHO_MAX_CONCURRENT_LOBBIES` ([06 — Billing](./06-billing.md)).
 
-## Referee surfaces (web vs app)
+## Referee surfaces (web sheet vs desktop app)
 
-- **Matches overview** (`apps/web` edition Matches): dense **staff-day cards**
-  (`MatchStaffCard`) with primary **Referee sheet** CTA and inline
-  referee / streamer / commentator assignment. Round chips filter the day;
-  no Phase rail.
-- **Web referee sheet** (`RefereeMatchSheet` on lobby Sheet + bracket Rundown):
-  one surface — collapsible Bancho setup, center **Next Action** (step timer +
-  draft actions + Copy state / Undo), always-visible broadcast/results copy,
-  colored mappool chips (cover as card background). Manual draft: referee marks
-  the roll winner (no random roll UI), then first pick vs first ban/protect when
-  `rollOutcome` is `winner_chooses` (forced outcomes auto-apply). Streamers are
-  `!mp addref`, never `!mp invite`. Lobby names follow Spodai:
-  `{Abbr}: ({Red}) vs ({Blue})`.
-  Draft chat lines (`draftChatPrompt` / `matchLiveStateText`) match Spodai
-  Template wording for protect / ban / pick / TB / win. Generators live in
-  `@osutourney/contracts` (`formatBanchoLobbyName`, `mpSetupBlock`,
-  `mpMapBlock`, `matchLiveStateText`, `refereeRulesFacts`,
-  `timerSecondsForDraftStep`). Web is still **copy-first** for Bancho commands
-  (no IRC from the browser); draft actions hit the API.
-- **App Referee** (`apps/referee`): same mental model as the web sheet (Steps
-  flow, Next Action, rules with round cascade, broadcast copy, WBD, draft
-  start with sides/mappool/rules, realtime lobby invalidation), but primary
-  controls **send Bancho commands** over the local IRC session
-  (`DraftHelperBar` / `mappool-panel` / teams invite / streamer `!mp addref`).
-  Match workspace is a static span + bento (broadcast → rules → lobby,
-  then state/fixed-height IRC | sheet). Web lobby sheet mirrors that layout
-  with **copy buttons** instead of IRC. Desktop chrome: undecorated Tauri
-  window + brand mark titlebar controls; bundle icons from
-  `apps/web/public/brand/icon-512.png` via `pnpm tauri icon`.   Inside an
-  edition the shell remaps CSS tokens to the edition brand palette
-  (`tournament → edition`, soft dashboard-style remap).   Seasonal atmosphere
-  (snow/wash) only on the staff home entry — cleared inside editions/matches.
-  **End match** sends `!mp close` over IRC (when an MP channel is bound) then
-  `POST …/lobbies/:id/close?advance=true`. Manual draft:
-  mark roll winner **before** Start, then choice (first pick / first ban) when
-  needed; **Omitir turno** skips the active protect/ban/pick (`POST …/draft/skip`).
-  Draft tab has a quick-select mappool (available maps only; protects stay
-  pickable) + winner mark.
-  Setup mappool keeps covers / copy map / mods. Bancho lobby create uses
-  `formatBanchoLobbyName`. Not the FSM host. Downloads: GitHub Releases
-  (global `v*` + `referee-latest`); Windows **NSIS** `-setup.exe` (shortcuts); macOS DMG;
-  Linux deb/rpm/AppImage. Signed auto-updater via `referee-latest/latest.json`;
-  soft Later vs hard gate on `REFEREE_MIN_SUPPORTED_VERSION` —
-  see [referee-desktop.md](../operations/referee-desktop.md).
-  **Local mode** (device-only, signed-in): UUID tournaments in `localStorage`,
-  mixed into the staff home grid with All / Local / OsuTourney filter;
-  in-process draft (shared MatchDraft domain in `@osutourney/contracts`), JSON
-  export/import — never synced to API/web.
+Both share one mental model: a **`Steps` flow** Setup → Draft → Scores → Finish
+(Draft omitted for qualifier / `play_all`), a **Next Action** center (step
+timer + draft actions + Copy state / Undo), a rules strip with the round →
+edition cascade, and always-visible broadcast copy. Finishing closes the lobby
+and advances the bracket. The web **copies** Bancho commands; the desktop app
+**sends** them over its local IRC session. Neither hosts the FSM.
+
+**Shared rules**
+
+- Manual draft: the referee marks the roll winner (no random-roll UI), then
+  first pick vs first ban/protect when `rollOutcome` is `winner_chooses`
+  (forced outcomes auto-apply).
+- Streamers get `!mp addref`, never `!mp invite`.
+- Lobby names / chat lines follow Spodai wording (`{Abbr}: ({Red}) vs ({Blue})`,
+  protect/ban/pick/TB/win prompts). Generators live in `@osutourney/contracts`:
+  `formatBanchoLobbyName`, `mpSetupBlock`, `mpMapBlock`, `draftChatPrompt`,
+  `matchLiveStateText`, `refereeRulesFacts`, `timerSecondsForDraftStep`.
+- Broadcast / Discord copy titles include `#seed`; templates are editable
+  edition → round → match.
+- Free Mod shows as colored `SlotChip`s; mappool chips use the cover as background.
+
+**Web (`apps/web`)**
+
+- Edition **Matches**: dense `MatchStaffCard`s (**Open** CTA + inline
+  referee/streamer/commentator with clickable `OsuUserChip`s; effective Best of
+  via `MatchMetaChips`). Filter with `ListFilters` (no round chips, no Discord
+  schedule textarea, no Phase rail). Qualifier rounds appear only under
+  Qualifiers as lobbies. Bracket nodes and round cards also show Bo; per-round
+  overrides (Bo / bans / protects / timers) live in Rounds → [round] → Customize.
+- **Lobby detail** is a single view (no tabs): span + bento — broadcast → rules
+  (`RefereeRulesStrip`) → Bancho **copy** strip; state on the left,
+  `RefereeMatchSheet` on the right; no IRC column; match reminder only in the
+  broadcast strip. Ops strip: staff claim/assign + autoreferee + Bancho invite
+  (Qualifiers: **add team** instead of addref).
+- Setup lists teams + members (H2H Red/Blue, or qualifier `settings.team_ids`
+  with add/remove). Draft uses slot `Select` + `DraftPickRundown` (winners from
+  `match-scores`, inline `play` confirm) — not a clickable mappool grid. Scores
+  holds MP import / manual entry.
+- Async **series** nodes reuse the Steps labels over schedules → shared draft →
+  per-map results → finalize.
+- Public match detail: `PublicMatchRundown` with per-pick winners when
+  `match-scores` exist. Draft actions always go through the API.
+
+**Desktop (`apps/referee`)**
+
+- `MatchWorkspace` uses the same Steps flow and span + bento layout, with a
+  fixed-height IRC panel. Controls send IRC (`DraftHelperBar`, `mappool-panel`,
+  team invites, streamer `!mp addref`); lobby create uses `formatBanchoLobbyName`.
+- Roll winner is marked **before** Start; **Omitir turno** skips the active
+  protect/ban/pick (`POST …/draft/skip`). Draft tab has a quick-select mappool
+  (available maps only; protects stay pickable). Setup keeps covers / copy map / mods.
+- **End match** sends `!mp close` (when an MP channel is bound) then
+  `POST …/lobbies/:id/close?advance=true`. Realtime invalidates the lobby.
+- Chrome: undecorated Tauri window with brand titlebar; icons from
+  `apps/web/public/brand/icon-512.png` via `pnpm tauri icon`. Inside an edition
+  tokens remap to the edition palette; seasonal atmosphere only on the staff home.
+- **Local mode** (device-only, signed-in): UUID tournaments in `localStorage`,
+  mixed into the home grid (All / Local / OsuTourney filter), in-process draft
+  (shared MatchDraft domain in contracts), JSON export/import — never synced.
+- Distribution: GitHub Releases (global `v*` + `referee-latest`), Windows NSIS,
+  macOS DMG, Linux deb/rpm/AppImage; signed updater with soft "Later" vs hard
+  gate on `REFEREE_MIN_SUPPORTED_VERSION` —
+  [referee-desktop.md](../operations/referee-desktop.md).
 
 ## Match chat (timeout / wrong pick)
 

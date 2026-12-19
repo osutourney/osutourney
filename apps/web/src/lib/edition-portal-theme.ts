@@ -4,7 +4,6 @@ import {
   type EditionModuleKey,
 } from "@/features/settings/config"
 import {
-  dashboardThemeStyle,
   siteThemeStyle,
   type ThemeSources,
 } from "@/lib/site-theme"
@@ -50,19 +49,6 @@ export function editionModules(edition: Record<string, unknown> | null | undefin
     }
   }
   return merged
-}
-
-export function portalBlockModule(type: string): EditionModuleKey | null {
-  if (type === "embed_schedule") return "schedule"
-  if (type === "embed_standings") return "stats"
-  return null
-}
-
-export function hiddenPortalBlockTypes(modules: EditionModules): string[] {
-  return ["embed_schedule", "embed_standings", "embed_mappool"].filter((type) => {
-    const key = portalBlockModule(type)
-    return key ? !modules[key] : false
-  })
 }
 
 const PORTAL_ROUTE_MODULES: Record<string, EditionModuleKey> = {
@@ -134,16 +120,6 @@ export function editionThemeStyle(
 ): Record<string, string> {
   const sources = resolveThemeSources(editionOrSources)
   return withEditionBackdrop(sources, siteThemeStyle(sources) as Record<string, string>)
-}
-
-/**
- * Softer brand remap for dashboard ops chrome (custom theme, not platform mix).
- */
-export function dashboardEditionThemeStyle(
-  editionOrSources: Record<string, unknown> | null | undefined | ThemeSources,
-): Record<string, string> {
-  const sources = resolveThemeSources(editionOrSources)
-  return withEditionBackdrop(sources, dashboardThemeStyle(sources) as Record<string, string>)
 }
 
 function isThemeSources(value: unknown): value is ThemeSources {

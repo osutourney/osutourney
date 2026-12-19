@@ -1,11 +1,8 @@
 import type { Metadata } from "next"
-import type { EditionPortalDto, PortalPageDto } from "@osutourney/contracts"
-import { PortalSlugClient } from "./portal-slug-client"
-import {
-  editionPageMetadata,
-  fetchSiteEdition,
-  fetchSitePortalBundle,
-} from "@/lib/site-seo"
+import { notFound } from "next/navigation"
+import { Heading } from "@osutourney/ui"
+import { BBCodeView } from "@/features/site-pages/bbcode-view"
+import { editionPageMetadata, fetchSiteEditionPage } from "@/lib/site-seo"
 
 type Params = {
   lng: string
@@ -14,27 +11,17 @@ type Params = {
   slug: string
 }
 
-function findPublishedPage(
-  edition: Record<string, unknown> | null,
-  slug: string,
-): PortalPageDto | null {
-  if (!edition) return null
-  const portal = (edition.portal ?? { pages: [] }) as EditionPortalDto
-  return (portal.pages ?? []).find((p) => p.published && p.slug === slug) ?? null
-}
-
 export async function generateMetadata({
   params,
 }: {
   params: Promise<Params>
 }): Promise<Metadata> {
   const { lng, tournament_id, edition_id, slug } = await params
-  const edition = await fetchSiteEdition(edition_id)
-  const page = findPublishedPage(edition, slug)
+  const page = await fetchSiteEditionPage(edition_id, slug)
   const pageTitle = page?.seoTitle?.trim() || page?.title || slug
   const description =
     page?.seoDescription?.trim() ||
-    (page?.title ? `${page.title} — public portal page` : `Portal page ${slug}`)
+    (page?.title ? `${page.title} — public edition page` : `Edition page ${slug}`)
   return editionPageMetadata(tournament_id, edition_id, lng, {
     title: pageTitle,
     titleSuffix: pageTitle,
@@ -44,26 +31,19 @@ export async function generateMetadata({
   })
 }
 
-export default async function EditionPortalPage({
+/** Custom edition page: a published BBCode sheet served at `/pages/:slug`. */
+export default async function EditionCustomPage({
   params,
 }: {
   params: Promise<Params>
 }) {
-  const { lng, edition_id, slug } = await params
-  const [initialEdition, initialBundle] = await Promise.all([
-    fetchSiteEdition(edition_id),
-    fetchSitePortalBundle(edition_id),
-  ])
-  const initialPage = findPublishedPage(initialEdition, slug)
-
+  const { edition_id, slug } = await params
+  const page = await fetchSiteEditionPage(edition_id, slug)
+  if (!page?.bbcode) notFound()
   return (
-    <PortalSlugClient
-      lng={lng}
-      editionId={edition_id}
-      slug={slug}
-      initialEdition={initialEdition}
-      initialPage={initialPage}
-      initialBundle={initialBundle}
-    />
+    <article className="site-bbcode-page">
+      <Heading level={1}>{page.title}</Heading>
+      <BBCodeView source={page.bbcode} />
+    </article>
   )
 }

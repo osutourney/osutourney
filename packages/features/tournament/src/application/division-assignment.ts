@@ -24,6 +24,7 @@ import {
   type BracketWinnerRecord,
   type DivisionRecord,
 } from '../domain/division-assignment.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 export type DivisionEdition = { id: number; status: string; eligibilityDefaults?: unknown };
 
@@ -57,14 +58,14 @@ export interface DivisionAssignmentRepository {
 
 function assertEdition(repo: DivisionAssignmentRepository, editionId: number) {
   return repo.getEdition(editionId).then((edition) => {
-    if (!edition) throw new Error('Edition not found');
+    if (!edition) throw DomainError.notFound('Edition not found');
     return edition;
   });
 }
 
 function assertAssignmentStage(edition: DivisionEdition): void {
   if (edition.status !== 'assignment') {
-    throw new Error('Division assignment is only available during the assignment stage');
+    throw DomainError.conflict('Division assignment is only available during the assignment stage');
   }
 }
 
@@ -170,7 +171,7 @@ export async function finalizeAssignment(
   const unassigned = (await repo.listPool(input.edition_id, undefined, true))
     .filter((entry) => entry.accepted);
   if (input.requireComplete && unassigned.length > 0) {
-    throw new Error(`${unassigned.length} screened registrations still need a division`);
+    throw DomainError.conflict(`${unassigned.length} screened registrations still need a division`);
   }
   await repo.setEditionStatus(input.edition_id, 'active');
   await audit({
@@ -201,7 +202,7 @@ export async function beginCompetition(
 ) {
   const edition = await assertEdition(repo, input.edition_id);
   if (edition.status !== 'screening' && edition.status !== 'assignment') {
-    throw new Error('Start tournament is only available during screening or assignment');
+    throw DomainError.conflict('Start tournament is only available during screening or assignment');
   }
 
   const pendingAppeals = await repo.countPendingScreeningAppeals(input.edition_id);
@@ -209,14 +210,14 @@ export async function beginCompetition(
 
   const { divisions, resolver } = await resolverFor(repo, input.edition_id);
   if (divisions.length === 0) {
-    throw new Error('Create a division before starting the tournament');
+    throw DomainError.conflict('Create a division before starting the tournament');
   }
 
   const singleDivision = divisions.length === 1;
   const forceLeftovers = input.forceLeftovers ?? singleDivision;
   const fallback = defaultDivisionOf(divisions);
   if (forceLeftovers && !fallback) {
-    throw new Error('Mark a default division (or keep only one) before starting the tournament');
+    throw DomainError.conflict('Mark a default division (or keep only one) before starting the tournament');
   }
 
   const entries = (await repo.listPool(input.edition_id, undefined, true))
@@ -233,7 +234,7 @@ export async function beginCompetition(
   let forced = 0;
   if (remaining.length > 0) {
     if (!forceLeftovers || !fallback) {
-      throw new Error(`${remaining.length} registrations still need a division`);
+      throw DomainError.conflict(`${remaining.length} registrations still need a division`);
     }
     const forcePlans: DivisionAssignmentPlan[] = remaining.map((entry) => ({
       entry_type: entry.type,
@@ -290,10 +291,10 @@ export async function startDivision(
   actor_id?: string,
 ) {
   const edition = await assertEdition(repo, input.edition_id);
-  if (edition.status !== 'active') throw new Error('Edition must be active before a division can start');
+  if (edition.status !== 'active') throw DomainError.conflict('Edition must be active before a division can start');
   const [division] = (await repo.listDivisions(input.edition_id))
     .filter((candidate) => candidate.id === input.division_id);
-  if (!division) throw new Error('Division not found in this edition');
+  if (!division) throw DomainError.notFound('Division not found in this edition');
   validateDivisionLifecycleTransition(division.status, 'running');
   const at = new Date();
   await repo.setDivisionStatus(input.division_id, 'running', at);
@@ -314,10 +315,10 @@ export async function completeDivision(
   actor_id?: string,
 ) {
   const edition = await assertEdition(repo, input.edition_id);
-  if (edition.status !== 'active') throw new Error('Edition must be active');
+  if (edition.status !== 'active') throw DomainError.conflict('Edition must be active');
   const [division] = (await repo.listDivisions(input.edition_id))
     .filter((candidate) => candidate.id === input.division_id);
-  if (!division) throw new Error('Division not found in this edition');
+  if (!division) throw DomainError.notFound('Division not found in this edition');
   validateDivisionLifecycleTransition(division.status, 'completed');
   const bracketData = await repo.listBracketData(input.division_id);
   const autoWinner = detectBracketWinner(
@@ -327,7 +328,7 @@ export async function completeDivision(
     bracketData.matches,
   );
   const winner = input.winner_team_id ?? autoWinner?.winner_team_id;
-  if (!winner) throw new Error('No bracket winner found; supply winner_team_id to finish the division');
+  if (!winner) throw DomainError.invalid('No bracket winner found; supply winner_team_id to finish the division');
   await repo.setWinnerPrefill(input.division_id, winner, input.winner_team_id ? 'manual' : 'bracket');
   const at = new Date();
   await repo.setDivisionStatus(input.division_id, 'completed', at);
@@ -366,13 +367,13 @@ export async function confirmDivisionWinner(
 ) {
   const edition = await assertEdition(repo, input.edition_id);
   if (edition.status !== 'active' && edition.status !== 'completed') {
-    throw new Error('Winner can only be confirmed after the division completes');
+    throw DomainError.conflict('Winner can only be confirmed after the division completes');
   }
   const [division] = (await repo.listDivisions(input.edition_id))
     .filter((candidate) => candidate.id === input.division_id);
-  if (!division) throw new Error('Division not found in this edition');
+  if (!division) throw DomainError.notFound('Division not found in this edition');
   if (normalizeDivisionStatus(division.status) !== 'completed') {
-    throw new Error('Division must be completed before confirming a winner');
+    throw DomainError.conflict('Division must be completed before confirming a winner');
   }
   const at = new Date();
   await repo.confirmWinner(input.division_id, input.winner_team_id, actor_id, at);

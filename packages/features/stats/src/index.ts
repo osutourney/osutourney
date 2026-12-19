@@ -1,3 +1,4 @@
+import { DomainError } from '@osutourney/domain-kit';
 import {
   canViewRoundStatsOnSite,
   normalizeRoundStatsVisibility,
@@ -46,12 +47,10 @@ export type SiteRoundStatsMeta = {
   endsAt: Date | null;
 };
 
-export class SiteStatsVisibilityError extends Error {
-  constructor(
-    message: string,
-    readonly code: 'ROUND_NOT_FOUND' | 'ROUND_PRIVATE' = 'ROUND_PRIVATE',
-  ) {
-    super(message);
+/** Private and missing rounds are both reported as 404 so visibility never leaks. */
+export class SiteStatsVisibilityError extends DomainError {
+  constructor(message: string, code: 'ROUND_NOT_FOUND' | 'ROUND_PRIVATE' = 'ROUND_PRIVATE') {
+    super(message, 'not_found', code);
     this.name = 'SiteStatsVisibilityError';
   }
 }

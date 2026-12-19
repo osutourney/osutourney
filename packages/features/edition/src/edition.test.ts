@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { createEdition, listEditionsByTournament, updateEdition, updateEditionStatus } from './application/index.js';
 import { PendingAppealsError } from '@osutourney/domain-kit';
 import {
-  compositionGalleryVisible, defaultPortalPages, evaluateEligibilityRules, filterEditionsByVisibility, hostsByEdition,
+  compositionGalleryVisible, evaluateEligibilityRules, filterEditionsByVisibility, hostsByEdition,
   isEditionVisibleToViewer, normalizePortal, planEditionLifecycle, planEligibilityApply,
-  recomputeStructureFromRows, reseedEditionPortalSystemPages, reseedTournamentPortalSystemPages,
+  recomputeStructureFromRows,
   resolveIncludeDrafts, validateEditionStatusTransition,
 } from './domain/index.js';
 
@@ -53,7 +53,7 @@ describe('completed branding snapshot', () => {
     expect(payload.settings.branding).toEqual({
       icon: 'https://cdn/t/icon.png', cover: 'https://cdn/t/cover.png', banner: null, favicon: null,
     });
-    expect(payload.settings.brandingTheme).toEqual({ fonts: {}, sizes: {}, background: null, backgroundEffects: {} });
+    expect(payload.settings.brandingTheme).toEqual({ background: null });
     expect(typeof payload.settings.brandingSnapshotAt).toBe('string');
   });
 
@@ -173,185 +173,20 @@ describe('planEligibilityApply', () => {
   });
 });
 
-describe('defaultPortalPages', () => {
-  it('seeds a sheet-like home with hero CTAs, quick links, and modules', () => {
-    const home = defaultPortalPages().find((page) => page.systemKey === 'home');
-    expect(home?.blocks[0]).toMatchObject({
-      type: 'hero',
-      props: {
-        ctaUrl: 'register',
-        i18nCtaKey: 'dashboard:portal.defaults.homeCtaRegister',
-        variant: 'banner',
-        useBrandBanner: true,
-      },
-    });
-    expect(home?.blocks.some((block) => block.type === 'box' && block.id === 'home-quick-links')).toBe(true);
-    expect(home?.blocks.some((block) => block.type === 'module_live_matches')).toBe(true);
-    expect(home?.blocks.some((block) => block.type === 'module_overview')).toBe(true);
-    const pulse = home?.blocks.find((block) => block.id === 'home-pulse');
-    const nested = pulse?.children?.flatMap((col) => col.children ?? []) ?? [];
-    expect(nested.some((block) => block.id === 'home-schedule' && block.type === 'collection')).toBe(true);
-    expect(nested.some((block) => block.id === 'home-lobbies' && block.type === 'collection')).toBe(true);
-  });
-
-  it('seeds multi-section rules and chrome around module pages', () => {
-    const rules = defaultPortalPages().find((page) => page.systemKey === 'rules');
-    expect(rules?.blocks.filter((block) => block.type === 'heading').length).toBeGreaterThanOrEqual(4);
-    expect(rules?.blocks.some((block) => block.id === 'rules-general')).toBe(true);
-
-    const schedule = defaultPortalPages().find((page) => page.systemKey === 'schedule');
-    expect(schedule?.blocks.map((block) => block.type)).toEqual([
-      'heading', 'text', 'button', 'collection',
-    ]);
-  });
-});
-
-describe('reseedEditionPortalSystemPages', () => {
-  it('overwrites system blocks but keeps custom pages and theme', () => {
-    const next = reseedEditionPortalSystemPages({
-      theme: { sizes: { radius: 'lg' } },
-      pages: [
-        {
-          id: 'home', slug: 'home', title: 'Custom Home Title', published: false, order: 0,
-          kind: 'system', systemKey: 'home',
-          blocks: [{ id: 'old', type: 'text', style: {}, props: { text: 'old' } }],
-        },
-        {
-          id: 'custom-1', slug: 'news', title: 'News', published: true, order: 99,
-          kind: 'custom',
-          blocks: [{ id: 'news-1', type: 'heading', style: {}, props: { text: 'News', level: 1 } }],
-        },
-      ],
-    });
-    const home = next.pages.find((page) => page.systemKey === 'home');
-    expect(home?.title).toBe('Custom Home Title');
-    expect(home?.published).toBe(false);
-    expect(home?.blocks[0]?.type).toBe('hero');
-    expect(next.pages.some((page) => page.id === 'custom-1' && page.slug === 'news')).toBe(true);
-    expect(next.theme).toMatchObject({ sizes: { radius: 'lg' } });
-    expect(next.pages.some((page) => page.systemKey === 'schedule')).toBe(true);
-  });
-
-  it('reseeds tournament hub home blocks', () => {
-    const next = reseedTournamentPortalSystemPages({
-      pages: [{
-        id: 'home', slug: 'home', title: 'Hub', published: true, order: 0,
-        kind: 'system', systemKey: 'home',
-        blocks: [{ id: 'old', type: 'text', style: {}, props: { text: 'old' } }],
-      }],
-    });
-    const home = next.pages.find((page) => page.systemKey === 'home');
-    expect(home?.blocks.some((block) => block.type === 'hero')).toBe(true);
-    expect(home?.blocks.some((block) => block.type === 'module_edition_grid')).toBe(true);
-    expect(home?.blocks.some((block) => block.id === 'tournament-intro')).toBe(true);
-  });
-
-  it('keeps unique descendant ids so the portal editor schema can load pages', () => {
-    const next = reseedEditionPortalSystemPages({ pages: [] });
-    const ids: string[] = [];
-    const walk = (blocks: typeof next.pages[number]['blocks']) => {
-      for (const block of blocks) {
-        ids.push(`${block.id}`);
-        if (block.children) walk(block.children);
-      }
-    };
-    const home = next.pages.find((page) => page.systemKey === 'home');
-    walk(home?.blocks ?? []);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toContain('home-link-schedule');
-  });
-});
-
 describe('normalizePortal', () => {
-  it('defaults home/rules/about and strips html from text blocks', () => {
+  it('keeps only the sanitized theme of a legacy portal document', () => {
     const portal = normalizePortal({
-      contentPages: [{ id: 'legacy', bodyHtml: '<b>x</b>' }],
-      pages: [{
-        id: 'home', slug: 'Home', title: 'Home', published: true, order: 0,
-        blocks: [{
-          id: 't1', type: 'text',
-          style: { fontSize: 16, textAlign: 'center', margin: { top: 8 }, color: '#fff', backgroundImage: 'javascript:alert(1)' },
-          props: { text: '<script>bad</script>Hello' },
-        }, {
-          id: 'v1', type: 'video',
-          props: { src: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', autoplay: true },
-        }],
-      }],
-    }, { seedSystemPages: false });
-    expect(portal.pages).toHaveLength(1);
-    expect(portal.pages[0]).toMatchObject({ slug: 'home', published: true, kind: 'system', systemKey: 'home' });
-    expect(portal.pages[0].blocks[0]).toMatchObject({
-      type: 'text',
-      props: { text: 'Hello' },
-      style: { fontSize: 16, textAlign: 'center', margin: { top: 8 }, color: '#fff' },
+      pages: [{ slug: 'home', blocks: [{ type: 'text', props: { text: 'gone' } }] }],
+      components: [{ id: 'x' }],
+      theme: { colors: { primary: '#ff0066' }, fonts: { bodyFont: 'Inter' } },
     });
-    expect(portal.pages[0].blocks[0].style.backgroundImage).toBeUndefined();
-    expect(portal.pages[0].blocks[1]).toMatchObject({
-      type: 'video',
-      props: {
-        provider: 'youtube',
-        preload: 'metadata',
-        lazy: true,
-        muted: true,
-        autoplay: true,
-      },
-    });
-    expect(portal.contentPages).toBeUndefined();
-    expect(normalizePortal({}).pages.some((page) => page.systemKey === 'home')).toBe(true);
-    expect(normalizePortal({}).pages.some((page) => page.systemKey === 'schedule')).toBe(true);
+    expect(portal.pages).toBeUndefined();
+    expect(portal.components).toBeUndefined();
+    expect(portal.theme?.colors).toEqual({ primary: '#ff0066' });
   });
-
-  it('renames duplicate block ids so a page stays uniquely addressable', () => {
-    const portal = normalizePortal({
-      pages: [{
-        id: 'home', slug: 'home', title: 'Home', published: true, order: 0,
-        blocks: [{
-          id: 'row',
-          type: 'box',
-          props: { layout: 'row' },
-          children: [
-            { id: 'row', type: 'button', props: { label: 'A', url: 'schedule' } },
-            { id: 'row', type: 'button', props: { label: 'B', url: 'teams' } },
-          ],
-        }],
-      }],
-    }, { seedSystemPages: false });
-    const ids: string[] = [];
-    const walk = (blocks: typeof portal.pages[number]['blocks']) => {
-      for (const block of blocks) {
-        ids.push(block.id);
-        if (block.children) walk(block.children);
-      }
-    };
-    walk(portal.pages[0]?.blocks ?? []);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it('normalizes nested boxes and division_id on embeds', () => {
-    const portal = normalizePortal({
-      pages: [{
-        id: 'home', slug: 'home', title: 'Home', published: true, order: 0,
-        blocks: [{
-          id: 'box-1',
-          type: 'box',
-          props: { layout: 'row', gap: 8 },
-          children: [{
-            id: 'sched',
-            type: 'embed_schedule',
-            props: { limit: 5, division_id: '9' },
-          }],
-        }],
-      }],
-    }, { seedSystemPages: false });
-    const box = portal.pages[0]?.blocks[0];
-    expect(box).toMatchObject({
-      type: 'box',
-      props: { layout: 'row', gap: 8 },
-    });
-    expect(box?.children?.[0]).toMatchObject({
-      type: 'embed_schedule',
-      props: { limit: 5, division_id: 9 },
-    });
+  it('returns an empty document without a theme', () => {
+    expect(normalizePortal({ pages: [] })).toEqual({});
+    expect(normalizePortal(null)).toEqual({});
   });
 });
 

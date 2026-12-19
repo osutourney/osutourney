@@ -1,11 +1,21 @@
-import { BadRequestException, Body, Controller, Get, Inject, Module, Param, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Inject, Module, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { CatalogsService, isCatalogResource } from '@osutourney/catalogs';
 import type { Database } from '@osutourney/database';
 import { DB_READ } from '../data.module.js';
+import { GuildAdminModule } from '../discord-bot/guild-admin.module.js';
+import { OptionalJwtAuthGuard, IdentityModule } from '../identity/identity.module.js';
+import { PlatformModule } from '../platform/platform.module.js';
+import { RosterModule } from '../roster/roster.module.js';
+import { CatalogAccessService } from './catalog-access.service.js';
 
+/** Public entities are open; staff-only resources are scoped to the caller's editions. */
 @Controller('catalogs')
+@UseGuards(OptionalJwtAuthGuard)
 class CatalogsController {
-  constructor(private readonly catalogs: CatalogsService) {}
+  constructor(
+    private readonly catalogs: CatalogsService,
+    private readonly access: CatalogAccessService,
+  ) {}
 
   @Get()
   resources() {
@@ -13,21 +23,21 @@ class CatalogsController {
   }
 
   @Post(':resource')
-  byIds(@Param('resource') resource: string, @Body() body: unknown) {
+  async byIds(@Param('resource') resource: string, @Body() body: unknown, @Req() request: { userId?: string }) {
     if (!isCatalogResource(resource)) throw new BadRequestException('unknown catalog resource');
     const ids = asRecord(body).ids;
     if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'number')) {
       throw new BadRequestException('ids must be a string array');
     }
-    return this.catalogs.byIds(resource, ids);
+    return this.access.visibleRows(resource, await this.catalogs.byIds(resource, ids), request.userId);
   }
 
   @Post(':resource/search')
-  search(@Param('resource') resource: string, @Body() body: unknown) {
+  async search(@Param('resource') resource: string, @Body() body: unknown, @Req() request: { userId?: string }) {
     if (!isCatalogResource(resource)) throw new BadRequestException('unknown catalog resource');
     const q = asRecord(body).q;
     if (typeof q !== 'string') throw new BadRequestException('q must be a string');
-    return this.catalogs.search(resource, q);
+    return this.access.visibleRows(resource, await this.catalogs.search(resource, q), request.userId);
   }
 }
 
@@ -36,8 +46,9 @@ function asRecord(value: unknown): Record<string, unknown> {
 }
 
 @Module({
+  imports: [IdentityModule, RosterModule, GuildAdminModule, PlatformModule],
   controllers: [CatalogsController],
-  providers: [{
+  providers: [CatalogAccessService, {
     provide: CatalogsService,
     inject: [DB_READ],
     useFactory: (db: Database) => new CatalogsService(db),

@@ -67,21 +67,10 @@ Tournament (brand / guild)
   `beginCompetition` in one click (assign leftovers → active → start divisions).
 - **Teams have no short name.** Teams are identified by their name; the
   `teams.short_name` column is legacy, nullable and has no unique index.
-- **Core hosting is free.** Donaciones ($5 USD / 30 days on a selected guild)
-  unlock automation (Autoreferee concurrency, map packs, auto-schedule,
-  Discord apply); they do not replace free tournament tools;
-  see [06 — Donations](./06-billing.md).
-
-## Identity and persistence
-
-- All PKs/FKs are **bigint identity**; site and API URLs use the same numeric
-  `id`. No UUID and no parallel `sid`.
-- Relation/FK fields are snake_case (`tournament_id`, `edition_id`,
-  `division_id`); domain/API fields are camelCase.
-- One roster: a player's team link lives on the player assignment, not a second
-  membership table.
-- Mutating use cases write AuditLog and/or emit DomainEvent through observers;
-  heavy work goes to BullMQ workers with idempotency.
+- **Core hosting is free**; donations only unlock automation
+  ([06 — Billing](./06-billing.md)).
+- **One roster:** a player's team link lives on the player assignment, not a
+  second membership table.
 
 ## Boundaries
 
@@ -89,10 +78,9 @@ Tournament (brand / guild)
   and `packages/features/edition`.
 - Roster/assignment state lives in `packages/features/roster`; staff capability
   checks use `@RequireStaffCapability` with country/region/division scopes.
-- Entity-id routes need `edition_id`; `captain_id` is a **user** id.
-- Public site content is `editions.portal` typed blocks — see
+- Public site content is static views + BBCode pages (`site_pages`) — see
   [04 — Web](./04-web-ui-i18n.md) and
-  [portal-blocks.md](../architecture/portal-blocks.md).
+  [site-pages-bbcode.md](../architecture/site-pages-bbcode.md).
 
 Do not reintroduce Season, `Edition.kind`, Phase, tryout, or movement flows
 when porting behavior from older projects.

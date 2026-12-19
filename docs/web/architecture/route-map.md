@@ -46,10 +46,9 @@ redirects to the first allowed surface. Assignment, Structure and Ladder are no
 longer routes.
 
 Hidden on purpose (kept in code, see `lib/hidden-surfaces.ts`): `reveals`
-returns `notFound()` until reviewed. The portal block editor is enabled
-(`portalEditor: false`); `/portal` redirects to `/portal/editor`, the
-full-viewport Customize editor (edition and tournament scopes; no dashboard
-sidebar chrome).
+returns `notFound()` until reviewed. The block-based portal editor no longer
+exists: `…/pages` (edition and tournament scopes) is a minimal BBCode code + preview
+editor (see `docs/architecture/site-pages-bbcode.md`).
 
 ## Public site
 

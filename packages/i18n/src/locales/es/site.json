@@ -415,7 +415,8 @@
     "registerStaffHint": "Elige todos los roles en los que quieras ayudar; los hosts revisan las postulaciones.",
     "registerStaffDone": "Postulación de Staff enviada.",
     "registerAlreadyPlayer": "Ya estás registrado en esta edición.",
-    "registerAlreadyTeam": "Ya estás registrado y tienes equipo."
+    "registerAlreadyTeam": "Ya estás registrado y tienes equipo.",
+    "schedule": "Calendario"
   },
   "ladderBoard": {
     "title": "Tablero de clasificación",
@@ -467,7 +468,12 @@
     "card": {
       "players": "Jugadores",
       "teams": "Equipos",
-      "matches": "Matches"
+      "matches": "Matches",
+      "details": "Detalles",
+      "playersHint": "Jugadores inscritos",
+      "teamsHint": "Equipos formados",
+      "matchesHint": "Matches programados o jugados",
+      "phase": "Fase"
     }
   },
   "referee": {

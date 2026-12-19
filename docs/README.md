@@ -14,6 +14,7 @@ App / package how-to-run: each folder’s `README.md` (index under
 - [Billing / donations](architecture/billing.md) — free core + $5/30d donor unlocks
 - [Authentication](architecture/auth.md) — JWT cookies and OAuth flows
 - [Inventory](architecture/inventory.md) — feature surface checklist
+- [Match draft](architecture/match-draft.md) · [Site pages (BBCode)](architecture/site-pages-bbcode.md) · [IRC session pool](architecture/irc-session-pool.md)
 - [Audit & events](architecture/audit-events.md)
 - [Operations admin](architecture/operations-admin.md)
 - [Realtime](architecture/realtime.md)
@@ -24,10 +25,12 @@ App / package how-to-run: each folder’s `README.md` (index under
 
 - [i18n](web/architecture/i18n.md)
 - [UI shells & design system](web/architecture/ui-shells.md)
+- [Route map](web/architecture/route-map.md) · [Actions & modals](web/architecture/actions-modals.md)
 - [Theme & branding](web/architecture/theme-branding.md) — palette, fonts and cascade
 - [Realtime client](web/architecture/realtime.md)
 - [UX / SSR feedback](web/architecture/ux-ssr-feedback.md)
 - [Legal & donations UI](web/architecture/legal-billing.md)
+- [Web update / deploy](web/operations/update-deploy.md)
 
 ## Development
 
@@ -37,9 +40,8 @@ App / package how-to-run: each folder’s `README.md` (index under
 
 ## AI instructions
 
-Vendor-neutral conventions for agents and contributors live in
-[AGENTS.md](../AGENTS.md) and [docs/ai/](ai/README.md). Editor rule folders
-only point there; do not duplicate conventions in them.
+Start at [AGENTS.md](../AGENTS.md) (summary, project tree, non-negotiables);
+per-area detail in [docs/ai/](ai/README.md). No other agent rule files.
 
 ## Legal
 
@@ -53,7 +55,8 @@ only point there; do not duplicate conventions in them.
 - [Scale](operations/scale.md) · [Add server](operations/add-server.md) · [Media / CDN](operations/media-storage.md)
 - [GitHub Environments](operations/github-environments.md)
 - [Security baseline](operations/security.md)
-- [Database](operations/database.md)
+- [Database](operations/database.md) · [Backup / restore](operations/backup-restore.md)
+- [osu! API](operations/osu-api.md) · [Mappool pack storage](operations/mappool-pack-storage.md)
 - [OAuth and web sessions](operations/oauth.md)
 - [Bancho host](operations/bancho.md) · [Autoreferee package release](operations/autoreferee-release.md)
 - [Referee desktop builds / GitHub Release](operations/referee-desktop.md)

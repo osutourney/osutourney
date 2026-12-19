@@ -1,3 +1,4 @@
+import { DomainError } from '@osutourney/domain-kit';
 /**
  * osu! API v2 user lookup via application client_credentials (same pattern as
  * mappool beatmap / match fetchers). Used on player registration to fill rank,
@@ -67,7 +68,7 @@ export function createOsuUserFetcher(
     })
     if (!response.ok) {
       const body = await response.text().catch(() => '')
-      throw new Error(`osu token request failed (${response.status}): ${body.slice(0, 300)}`)
+      throw DomainError.upstream(`osu token request failed (${response.status}): ${body.slice(0, 300)}`)
     }
     const json = (await response.json()) as { access_token?: string; expires_in?: number }
     if (!json.access_token) throw new Error('osu token response missing access_token')
@@ -94,7 +95,7 @@ export function createOsuUserFetcher(
       if (response.status === 404) return null
       if (!response.ok) {
         const body = await response.text().catch(() => '')
-        throw new Error(`osu user lookup failed (${response.status}): ${body.slice(0, 300)}`)
+        throw DomainError.upstream(`osu user lookup failed (${response.status}): ${body.slice(0, 300)}`)
       }
       const json = (await response.json()) as {
         id?: number

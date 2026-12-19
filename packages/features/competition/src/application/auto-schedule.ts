@@ -14,6 +14,7 @@ import {
 } from '@osutourney/database';
 import { and, asc, eq, inArray, isNotNull, ne, notInArray } from 'drizzle-orm';
 import { roundEditionIdSql, roundEditionScope } from './edition-scope.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 const DEFAULT_WINDOW_HOURS = 48;
 const DEFAULT_STEP_MINUTES = 120;
@@ -165,7 +166,7 @@ async function loadRounds(db: Database, editionId: number, roundId?: number): Pr
       .leftJoin(divisions, eq(divisions.id, rounds.division_id))
       .where(and(eq(rounds.id, roundId), roundEditionScope(editionId)))
       .limit(1);
-    if (!row) throw new Error('Round not found');
+    if (!row) throw DomainError.notFound('Round not found');
     return [{ ...row.round, phaseEditionId: row.edition_id }];
   }
   const rows = await db.select({ round: rounds, edition_id: roundEditionIdSql })
@@ -626,14 +627,14 @@ export async function runAutoSchedule(
   opts?: { freeQualifier?: boolean; roundId?: number },
 ): Promise<AutoScheduleResult> {
   const [edition] = await db.select().from(editions).where(eq(editions.id, editionId)).limit(1);
-  if (!edition) throw new Error('Edition not found');
+  if (!edition) throw DomainError.notFound('Edition not found');
 
   const roundId = opts?.roundId ?? body?.round_id;
   if (opts?.freeQualifier) {
-    if (!roundId) throw new Error('round_id is required for qualifier lobby generation');
+    if (!roundId) throw DomainError.invalid('round_id is required for qualifier lobby generation');
     const roundsToRun = await loadRounds(db, editionId, roundId);
     const round = roundsToRun[0]!;
-    if (!isQualifiersRound(round)) throw new Error('errors.not_qualifiers_round');
+    if (!isQualifiersRound(round)) throw DomainError.invalid('errors.not_qualifiers_round');
     const options = resolveOptions(body, asObject(edition.settings), true);
     const rr = await runRound(db, editionId, round, options, 'qualifiers');
     return {

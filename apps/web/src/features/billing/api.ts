@@ -19,13 +19,6 @@ export type CancelBillingBody = {
   guild_id: string
 }
 
-export type ChangePlanBody = {
-  guild_id: string
-  planCode: "free" | "pro" | "donor"
-  months?: number
-  billingInterval?: "month" | "year"
-}
-
 export async function getBillingMe() {
   return apiGet<BillingSnapshot>("/user/billing/me")
 }
@@ -58,10 +51,6 @@ export type DonationHistoryRow = {
 
 export async function getGuildDonationHistory(guild_id: string) {
   return apiGet<DonationHistoryRow[]>(`/dashboard/billing/guilds/${guild_id}/history`)
-}
-
-export async function changeGuildPlan(body: ChangePlanBody) {
-  return apiSend("/dashboard/billing/change-plan", "POST", body)
 }
 
 export async function extendGuildBilling(body: { guild_id: string; months: number }) {

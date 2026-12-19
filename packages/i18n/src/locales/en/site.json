@@ -415,7 +415,8 @@
     "registerStaffHint": "Pick every role you would like to help with; hosts review applications.",
     "registerStaffDone": "Staff application sent.",
     "registerAlreadyPlayer": "You are registered in this edition.",
-    "registerAlreadyTeam": "You are registered and on a team."
+    "registerAlreadyTeam": "You are registered and on a team.",
+    "schedule": "Schedule"
   },
   "ladderBoard": {
     "title": "Standings board",
@@ -467,7 +468,12 @@
     "card": {
       "players": "Players",
       "teams": "Teams",
-      "matches": "Matches"
+      "matches": "Matches",
+      "details": "Details",
+      "playersHint": "Players registered",
+      "teamsHint": "Teams formed",
+      "matchesHint": "Matches scheduled or played",
+      "phase": "Phase"
     }
   },
   "referee": {

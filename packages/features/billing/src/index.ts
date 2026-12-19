@@ -42,6 +42,7 @@ import {
   type BillingInterval,
   type PriceEnv,
 } from './plans.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 export * from './plans.js';
 export * from './paddle-client.js';
@@ -58,7 +59,7 @@ export type BillingEnv = PriceEnv & {
 
 function requireUserId(ref: string | number | null | undefined): number {
   const id = parseUserId(ref);
-  if (id == null) throw new Error('user_id is required');
+  if (id == null) throw DomainError.invalid('user_id is required');
   return id;
 }
 
@@ -154,7 +155,7 @@ export class BillingService {
 
   async assertGuildDonor(guild_id: string): Promise<void> {
     if (!(await this.guildHasDonorAccess(guild_id))) {
-      throw new Error('donation_required');
+      throw DomainError.forbidden('donation_required');
     }
   }
 
@@ -191,7 +192,7 @@ export class BillingService {
     source?: string;
     user_id?: number | null;
   }) {
-    if (!input.guild_id) throw new Error('guild_id is required');
+    if (!input.guild_id) throw DomainError.invalid('guild_id is required');
     const plan = normalizeGuildPlan(input.plan);
     const status = input.status ?? StatusActive;
     const [saved] = await this.db.dbWrite
@@ -233,7 +234,7 @@ export class BillingService {
     const fromList = (input.guild_ids ?? []).map((id) => id.trim()).filter(Boolean);
     if (fromList.length) return [...new Set(fromList)];
     if (input.guild_id?.trim()) return [input.guild_id.trim()];
-    throw new Error('guild_id or guild_ids is required');
+    throw DomainError.invalid('guild_id or guild_ids is required');
   }
 
   private resolveMonths(input: SubscribeInput): number {
@@ -342,10 +343,10 @@ export class BillingService {
 
   /** Mark cancel intent; donor access continues until expiresAt then short grace. */
   async startCancel(user_id: string | number, guild_id: string) {
-    if (!guild_id) throw new Error('guild_id is required');
+    if (!guild_id) throw DomainError.invalid('guild_id is required');
     const actorId = requireUserId(user_id);
     const existing = await this.getGuildEntitlement(guild_id);
-    if (!existing) throw new Error('Guild entitlement not found');
+    if (!existing) throw DomainError.notFound('Guild entitlement not found');
     const endsAt = existing.expiresAt ?? new Date();
     const entitlement = await this.upsertEntitlement({
       guild_id,
@@ -398,23 +399,9 @@ export class BillingService {
     };
   }
 
-  /** Extend prepaid months (ops or change-plan alias). */
-  async changePlan(input: {
-    user_id: number;
-    guild_id: string;
-    planCode: string;
-    months?: number;
-    billingInterval?: BillingInterval;
-  }) {
-    if (!isPaidGuildPlan(input.planCode)) throw new Error('Paid plan required');
-    const months = normalizePurchaseMonths(
-      input.months ?? (input.billingInterval === IntervalYear ? 12 : 1),
-    );
-    return this.forceExtend(input.guild_id, months, input.user_id);
-  }
-
+  /** Extend prepaid months (platform operators only). */
   async forceExtend(guild_id: string, months: number, actor_id?: string | number) {
-    if (months < 1) throw new Error('months must be >= 1');
+    if (months < 1) throw DomainError.invalid('months must be >= 1');
     const now = new Date();
     const endsAt = await this.stackExpiresAt(guild_id, months, now);
     const entitlement = await this.upsertEntitlement({
@@ -491,7 +478,7 @@ export class BillingService {
   async handlePaddleWebhook(payload: unknown, signature?: string, rawBody?: string) {
     const body = rawBody ?? JSON.stringify(payload);
     if (this.env.PADDLE_WEBHOOK_SECRET && (!signature || !this.verifySignature(body, signature))) {
-      throw new Error('Invalid Paddle signature');
+      throw DomainError.unauthorized('Invalid Paddle signature');
     }
 
     const value = payload as {

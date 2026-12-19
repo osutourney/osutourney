@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import type { SitePageDto } from "@osutourney/contracts"
 import { locales } from "@osutourney/i18n"
 import { env } from "./env"
 import { toEntityId } from "./public-id"
@@ -126,12 +127,51 @@ export async function fetchSiteEdition(editionId: string | number) {
   }
 }
 
-export async function fetchSitePortalBundle(editionId: string | number) {
+/** Published BBCode page of an edition (`/pages/:slug`), or null when there is none. */
+export async function fetchSiteEditionPage(editionId: string | number, slug: string) {
+  try {
+    const id = toEntityId(editionId)
+    return await serverApiGet<SitePageDto>(
+      `/site/editions/${id}/pages/${encodeURIComponent(slug)}`,
+      { revalidate: 60, tags: [`edition:${id}`, `edition:${id}:pages`] },
+    )
+  } catch {
+    return null
+  }
+}
+
+/** Published BBCode pages of an edition (custom pages and view overrides). */
+export async function fetchSiteEditionPages(editionId: string | number) {
+  try {
+    const id = toEntityId(editionId)
+    return await serverApiGet<SitePageDto[]>(`/site/editions/${id}/pages`, {
+      revalidate: 60,
+      tags: [`edition:${id}`, `edition:${id}:pages`],
+    })
+  } catch {
+    return []
+  }
+}
+
+/** Published BBCode pages of a tournament hub. */
+export async function fetchSiteTournamentPages(tournamentId: string | number) {
+  try {
+    const id = toEntityId(tournamentId)
+    return await serverApiGet<SitePageDto[]>(`/site/tournaments/${id}/pages`, {
+      revalidate: 60,
+      tags: [`tournament:${id}`, `tournament:${id}:pages`],
+    })
+  } catch {
+    return []
+  }
+}
+
+export async function fetchSiteBundle(editionId: string | number) {
   try {
     const id = toEntityId(editionId)
     return await serverApiGet<Record<string, unknown>>(
-      `/site/editions/${id}/portal-bundle`,
-      { revalidate: 30, tags: [`edition:${id}`, `portal-bundle:${id}`] },
+      `/site/editions/${id}/site-bundle`,
+      { revalidate: 30, tags: [`edition:${id}`, `site-bundle:${id}`] },
     )
   } catch {
     return null

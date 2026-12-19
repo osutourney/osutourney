@@ -1,3 +1,4 @@
+import { DomainError } from '@osutourney/domain-kit';
 /** Staff role whose members pick maps for the pools (`StaffRole.Mappooler` in the roster feature). */
 export const POOLER_ROLE = 'mappooler';
 
@@ -9,9 +10,9 @@ export type PoolerView = {
 };
 
 /** A beatmap may only credit an active staff member that holds the mappooler role. */
-export class InvalidPoolerError extends Error {
+export class InvalidPoolerError extends DomainError {
   constructor() {
-    super('The pooler must be an active mappooler of this edition');
+    super('The pooler must be an active mappooler of this edition', 'invalid', 'INVALID_POOLER');
   }
 }
 

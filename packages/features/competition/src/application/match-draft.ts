@@ -17,15 +17,16 @@ import {
   type MatchDraft,
   type RollChoice,
 } from '../domain/match-draft.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 async function loadMatchDraft(repo: CompetitionRepository, lobbyId: number) {
   const lobby = await repo.getLobby(lobbyId);
-  if (!lobby) throw new Error('Lobby not found');
+  if (!lobby) throw DomainError.notFound('Lobby not found');
   let match = await repo.getMatchByLobby(lobbyId);
   if (!match?.id) {
     match = await repo.ensureMatch(lobbyId);
   }
-  if (!match?.id) throw new Error('Match not found for lobby');
+  if (!match?.id) throw DomainError.notFound('Match not found for lobby');
   return { lobby, match, draft: readDraftFromResult(match.result) };
 }
 
@@ -39,7 +40,7 @@ async function persistDraft(
   lobbyId?: number,
   editionId?: number,
 ) {
-  if (!match.id) throw new Error('Match id required');
+  if (!match.id) throw DomainError.invalid('Match id required');
   const matchId = match.id;
   const result = writeDraftToResult(match.result, draft);
   const updated = await repo.patchMatch(matchId, { result });
@@ -125,7 +126,7 @@ export async function patchLobbyDraftSides(
   actor_id?: string,
 ) {
   const lobby = await repo.getLobby(lobbyId);
-  if (!lobby) throw new Error('Lobby not found');
+  if (!lobby) throw DomainError.notFound('Lobby not found');
   const prev = lobby.settings && typeof lobby.settings === 'object'
     ? lobby.settings as Record<string, unknown>
     : {};
@@ -225,7 +226,7 @@ export async function rollLobbyDraft(
   actor_id?: string,
 ) {
   const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
-  if (!draft) throw new Error('Draft not started');
+  if (!draft) throw DomainError.conflict('Draft not started');
   const next = applyRoll(draft, rolls.red, rolls.blue);
   return persistDraft(
     repo,
@@ -247,7 +248,7 @@ export async function chooseLobbyDraft(
   actor_id?: string,
 ) {
   const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
-  if (!draft) throw new Error('Draft not started');
+  if (!draft) throw DomainError.conflict('Draft not started');
   const next = applyRollChoice(draft, choice);
   return persistDraft(
     repo,
@@ -269,7 +270,7 @@ export async function draftLobbyAction(
   actor_id?: string,
 ) {
   const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
-  if (!draft) throw new Error('Draft not started');
+  if (!draft) throw DomainError.conflict('Draft not started');
   const next = applyDraftAction(draft, action);
   return persistDraft(
     repo,
@@ -291,7 +292,7 @@ export async function draftPlayResult(
   actor_id?: string,
 ) {
   const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
-  if (!draft) throw new Error('Draft not started');
+  if (!draft) throw DomainError.conflict('Draft not started');
   const next = applyPlayResult(draft, winner);
   return persistDraft(
     repo,
@@ -312,7 +313,7 @@ export async function undoLobbyDraft(
   actor_id?: string,
 ) {
   const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
-  if (!draft) throw new Error('Draft not started');
+  if (!draft) throw DomainError.conflict('Draft not started');
   const next = undoLastDraftAction(draft);
   return persistDraft(
     repo,
@@ -334,7 +335,7 @@ export async function skipLobbyDraftStep(
   actor_id?: string,
 ) {
   const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
-  if (!draft) throw new Error('Draft not started');
+  if (!draft) throw DomainError.conflict('Draft not started');
   const next = skipActiveDraftStep(draft);
   return persistDraft(
     repo,
@@ -356,7 +357,7 @@ export async function patchLobbyDraftScore(
   actor_id?: string,
 ) {
   const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
-  if (!draft) throw new Error('Draft not started');
+  if (!draft) throw DomainError.conflict('Draft not started');
   const next = { ...draft, score };
   return persistDraft(
     repo,

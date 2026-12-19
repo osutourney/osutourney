@@ -1,3 +1,4 @@
+import { DomainError } from '@osutourney/domain-kit';
 import type { CreateTicketDto, TicketListQuery, TicketStatus } from '@osutourney/contracts';
 import { supportTicketMessages, supportTickets, type DbPair } from '@osutourney/database';
 import { and, asc, desc, eq, ilike, sql } from 'drizzle-orm';
@@ -11,9 +12,9 @@ export type TicketAuditPort = (input: {
   metadata?: Record<string, unknown>;
 }) => Promise<void>;
 
-export class TicketClosedError extends Error {
+export class TicketClosedError extends DomainError {
   constructor() {
-    super('Ticket is closed');
+    super('Ticket is closed', 'conflict', 'TICKET_CLOSED');
   }
 }
 

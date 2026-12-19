@@ -2,10 +2,10 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import { t } from "@osutourney/i18n"
 import { RouteLoading } from "@/components/feedback/route-loading"
-import { PortalSystemPage } from "@/features/portal-editor/portal-module-registry"
+import { SiteView } from "@/features/site-pages/site-view"
 import { EditionStatsClient } from "./stats-client"
 import type { SiteStatsRound } from "@/features/site/api"
-import { editionPageMetadata, fetchSiteEdition } from "@/lib/site-seo"
+import { editionPageMetadata } from "@/lib/site-seo"
 import { serverApiGet } from "@/lib/server-api"
 
 type Params = { lng: string; tournament_id: string; edition_id: string }
@@ -28,17 +28,14 @@ export default async function EditionStatsPage({
 }: {
   params: Promise<Params>
 }) {
-  const { lng, tournament_id, edition_id } = await params
-  const [initialEdition, initialBundle] = await Promise.all([
-    fetchSiteEdition(edition_id),
-    serverApiGet<{
+  const { edition_id } = await params
+  const initialBundle = await serverApiGet<{
       rounds: SiteStatsRound[]
       overview: Record<string, unknown>
       leaderboard: unknown
       picks: unknown
       mvp: import("@/features/site/api").SiteStatsMvp
-    }>(`/site/stats/editions/${edition_id}/stats-bundle`, { revalidate: 60 }).catch(() => null),
-  ])
+  }>(`/site/stats/editions/${edition_id}/stats-bundle`, { revalidate: 60 }).catch(() => null)
 
   const fallback = (
     <Suspense fallback={<RouteLoading />}>
@@ -54,21 +51,6 @@ export default async function EditionStatsPage({
   )
 
   return (
-    <PortalSystemPage
-      portal={initialEdition?.portal}
-      systemKey="stats"
-      moduleProps={{
-        lng,
-        tournamentId: tournament_id,
-        editionId: edition_id,
-        initialEdition,
-        initialRounds: initialBundle?.rounds ?? null,
-        initialOverview: initialBundle?.overview ?? null,
-        initialLeaderboard: initialBundle?.leaderboard,
-        initialPicks: initialBundle?.picks,
-        initialMvp: initialBundle?.mvp ?? null,
-      }}
-      fallback={fallback}
-    />
+    <SiteView scope={{ kind: "edition", id: edition_id }} viewKey="stats" fallback={fallback} />
   )
 }

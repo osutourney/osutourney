@@ -13,7 +13,7 @@ Core tournament hosting is **free**. Optional **Donaciones** ($5 USD) grant
 | Still free | Edition lifecycle, roster, brackets, lobbies, matches, manual scores, mappool CRUD/publish, portal, Autoreferee with **1** concurrent lobby |
 
 Checkout: `POST /user/billing/subscribe` → Paddle transaction →
-`POST /webhooks/paddle` activates/stacks entitlement. Renew = new checkout.
+`POST /webhooks/paddle` activates/stacks entitlement. Renew = new checkout. Cancelling requires access to the guild; a billing action is only readable by its owner or platform members.
 See [Donaciones / Paddle](../operations/paddle.md).
 
 ## Feature package

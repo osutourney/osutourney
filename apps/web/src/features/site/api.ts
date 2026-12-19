@@ -1,4 +1,4 @@
-import type { ScreeningAppealMessage } from "@osutourney/contracts"
+import type { ScreeningAppealMessage, SitePageDto } from "@osutourney/contracts"
 import { apiGet, apiSend, request } from "@/lib/api"
 import type { SitePricingCatalog } from "./pricing-types"
 
@@ -44,8 +44,9 @@ export async function getSiteTournament(tournament_id: string) {
   return { id: tournament_id, name: "Tournament" } as Record<string, unknown>
 }
 
-export async function getSiteTournamentPortal(tournament_id: string) {
-  return apiGet<Record<string, unknown>>(`/site/tournaments/${encodeURIComponent(tournament_id)}/portal`)
+/** Published BBCode pages of an edition: custom pages feed the nav, view sheets override static views. */
+export async function listSiteEditionPages(edition_id: string) {
+  return apiGet<SitePageDto[]>(`/site/editions/${edition_id}/pages`)
 }
 
 export async function getSiteEdition(edition_id: string) {
@@ -341,7 +342,7 @@ export async function listSiteEditionMappools(
   return apiGet<unknown>(`/site/editions/${edition_id}/mappools${suffix}`)
 }
 
-export type SitePortalBundle = {
+export type SiteBundle = {
   edition_id: number
   sources: string[]
   rounds?: unknown[]
@@ -354,7 +355,7 @@ export type SitePortalBundle = {
 }
 
 /** View REST: portal home / embeds in one request (includes mappool beatmaps). */
-export async function getSitePortalBundle(
+export async function getSiteBundle(
   edition_id: string,
   options: { sources?: string[]; divisionId?: string | number } = {},
 ) {
@@ -364,8 +365,8 @@ export async function getSitePortalBundle(
     qs.set("divisionId", String(options.divisionId))
   }
   const suffix = qs.size ? `?${qs}` : ""
-  return apiGet<SitePortalBundle>(
-    `/site/editions/${encodeURIComponent(edition_id)}/portal-bundle${suffix}`,
+  return apiGet<SiteBundle>(
+    `/site/editions/${encodeURIComponent(edition_id)}/site-bundle${suffix}`,
   )
 }
 

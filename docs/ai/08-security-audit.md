@@ -27,23 +27,33 @@ Canonical detail: [docs/operations/security.md](../operations/security.md),
 - Swarm: Cloudflare proxied DNS with Full (strict) + Origin CA; Postgres/Redis
   never published; donation checkout requires auth + guild selection;
   `dev-login` and debug logging disabled in prod.
+- Errors: services throw `DomainError` (`@osutourney/domain-kit`: `not_found`,
+  `forbidden`, `invalid`, `conflict`, `unauthorized`, `upstream`) and the global
+  `DomainErrorFilter` maps them to 404/403/400/409/401/502. Controllers do not
+  write per-module error mappers and never throw a bare `Error` for expected
+  failures. Genuine bugs and infra faults stay plain `Error` (500).
+- User scope: `/user/*` takes the actor from the JWT; a `user_id` in the body is
+  only accepted when it equals the caller (`actingUserId`). Team-scoped
+  dashboard routes use `@TeamAccess({ from, source, level, staff })`
+  (`captain` > `member`); a staff capability or host-guild admin may override.
+  Overrides of someone else's availability, billing actions and cancelling a
+  guild subscription are checked against the owner / guild access.
+- Catalog search (`/catalogs/*`): only site entities (tournaments, editions,
+  divisions, teams, players, users) are public; the rest returns only rows of
+  editions where the caller has `ReadDashboard`. Rows are projected to display
+  fields, never `settings`, `profile`, permissions or Discord ids.
+- Operational endpoints (`POST /health/jobs`, `POST /bot-commands/registration`)
+  require a platform role `owner` or `operations` (`@PlatformAdminOnly`).
 - Dashboard: `@RequireStaffCapability` resolves an edition; Discord guild
   owners/admins (and platform members) may bootstrap tournament/edition
   create when no staff row exists yet. First edition create seeds `host`
   staff for the actor.
 
-## Audit and events
+## Audit and concurrency
 
-- Mutations write AuditLog and/or emit DomainEvent. Side effects (WS broadcast,
-  notifications, jobs) are handled by observers, not controllers.
-- Workers write JobRun; idempotency uses a Redis lock plus `processed_events`
-  keyed by `event_id`. Never process a queue in `api`/`ws` (producers only).
-- Never put OAuth tokens or secrets into audit payloads.
+General audit/observer/worker/LWW rules: [02 — Development](./02-development.md#mutations-jobs-concurrency).
+Security-specific additions:
 
-## Concurrency
-
-- Hot reads: `packages/coalesce` singleflight.
-- Edits: last-write-wins via row `version`/`updatedAt`;
-  reject stale client versions instead of silently overwriting.
+- Never put OAuth tokens or secrets into audit payloads or logs.
 - Redis leases (heartbeat) protect single-owner resources such as the Bancho
-  IRC session; see [07 — Bancho](./07-bancho-autoreferee.md).
+  IRC session ([07 — Bancho](./07-bancho-autoreferee.md)).

@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import { t } from "@osutourney/i18n"
 import { RouteLoading } from "@/components/feedback/route-loading"
-import { PortalSystemPage } from "@/features/portal-editor/portal-module-registry"
+import { SiteView } from "@/features/site-pages/site-view"
 import { editionPageMetadata, fetchSiteEdition } from "@/lib/site-seo"
 import { EditionStandingsClient } from "./standings-client"
 
@@ -26,7 +26,7 @@ export default async function EditionStandingsPage({
 }: {
   params: Promise<Params>
 }) {
-  const { lng, tournament_id, edition_id } = await params
+  const { edition_id } = await params
   const initialEdition = await fetchSiteEdition(edition_id)
   const fallback = (
     <Suspense fallback={<RouteLoading />}>
@@ -35,11 +35,6 @@ export default async function EditionStandingsPage({
   )
 
   return (
-    <PortalSystemPage
-      portal={initialEdition?.portal}
-      systemKey="standings"
-      moduleProps={{ lng, tournamentId: tournament_id, editionId: edition_id, initialEdition }}
-      fallback={fallback}
-    />
+    <SiteView scope={{ kind: "edition", id: edition_id }} viewKey="standings" fallback={fallback} />
   )
 }

@@ -16,7 +16,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useParams, useSearchParams } from "next/navigation"
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { readMatchMeta } from "@osutourney/contracts"
 import { MatchMetaDialog } from "@/components/match-meta-dialog"
 import { MatchStaffCard } from "@/components/match-staff-card"
@@ -305,11 +305,14 @@ export default function MatchesPage() {
     return map
   }, [lobbyRows])
 
-  function lobbyForMatch(match: Row): Row | undefined {
-    const byId = lobbyById.get(idOf(match, "lobby_id") ?? "")
-    if (byId) return byId
-    return lobbyByMatchId.get(String(match.id ?? ""))
-  }
+  const lobbyForMatch = useCallback(
+    (match: Row): Row | undefined => {
+      const byId = lobbyById.get(idOf(match, "lobby_id") ?? "")
+      if (byId) return byId
+      return lobbyByMatchId.get(String(match.id ?? ""))
+    },
+    [lobbyById, lobbyByMatchId],
+  )
   const qualifierLobbiesQuery = useQuery({
     queryKey: ["qualifier-lobbies", edition_id, activeQualifierId, paging.page, paging.limit],
     enabled: Boolean(activeQualifierId),
@@ -339,7 +342,7 @@ export default function MatchesPage() {
       ]
       return staff.includes(myUserId)
     })
-  }, [allMatches, assignedToMe, myUserId, lobbyById, lobbyByMatchId])
+  }, [allMatches, assignedToMe, myUserId, lobbyForMatch])
 
   const groups = useMemo(
     () =>

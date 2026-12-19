@@ -74,6 +74,9 @@ importers:
       '@osutourney/discord-bot':
         specifier: workspace:*
         version: link:../../packages/features/discord-bot
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../packages/domain-kit
       '@osutourney/edition':
         specifier: workspace:*
         version: link:../../packages/features/edition
@@ -278,6 +281,9 @@ importers:
       '@osutourney/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@osutourney/bbcode':
+        specifier: workspace:*
+        version: link:../../packages/bbcode
       '@osutourney/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -287,9 +293,6 @@ importers:
       '@osutourney/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@osutourney/portal':
-        specifier: workspace:*
-        version: link:../../packages/portal
       '@osutourney/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
@@ -507,8 +510,20 @@ importers:
         specifier: ^5.8.3
         version: 5.9.3
 
-  packages/coalesce:
+  packages/bbcode:
     devDependencies:
+      '@types/react':
+        specifier: ^19
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.3.0(@types/react@19.3.0)
+      react:
+        specifier: ^19.1.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.1.0
+        version: 19.3.1(react@19.3.1)
       typescript:
         specifier: ^5.8.3
         version: 5.9.3
@@ -516,7 +531,7 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
-  packages/concurrency:
+  packages/coalesce:
     devDependencies:
       typescript:
         specifier: ^5.8.3
@@ -667,6 +682,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../domain-kit
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -708,6 +726,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../domain-kit
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -833,6 +854,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../domain-kit
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -855,6 +879,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../domain-kit
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../queue
@@ -880,6 +907,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../domain-kit
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -905,6 +935,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../domain-kit
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -924,6 +957,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../domain-kit
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -946,6 +982,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../domain-kit
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -968,6 +1007,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../domain-kit
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -990,6 +1032,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../domain-kit
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -1009,6 +1054,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../domain-kit
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -1028,6 +1076,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../domain-kit
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -1081,34 +1132,6 @@ importers:
       vitest:
         specifier: ^3.2.4
         version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-
-  packages/portal:
-    dependencies:
-      '@osutourney/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@osutourney/ui':
-        specifier: workspace:*
-        version: link:../ui
-    devDependencies:
-      '@osutourney/typescript-config':
-        specifier: workspace:*
-        version: link:../typescript-config
-      '@types/react':
-        specifier: ^19
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: ^19
-        version: 19.3.0(@types/react@19.3.0)
-      react:
-        specifier: ^19.1.0
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.1.0
-        version: 19.3.1(react@19.3.1)
-      typescript:
-        specifier: ^5.8.3
-        version: 5.9.3
 
   packages/queue:
     dependencies:

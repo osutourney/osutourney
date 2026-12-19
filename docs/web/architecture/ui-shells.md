@@ -10,7 +10,7 @@ OsuTourney web UI: BEM + `@base-ui/react` + Tabler icons. Shared look lives in p
 |---------|------|
 | `@osutourney/tokens` | CSS variables (`--sidebar-*`, z-index, color) |
 | `@osutourney/ui` | Primitives: Button, Select, Slider, Sidebar*, Sheet, DropdownMenu, Card, Avatar, … + kit |
-| `@osutourney/portal` | Typed portal block render only |
+| `@osutourney/bbcode` | BBCode parser + React renderer (site pages) |
 | `apps/web` | Next App Router, shells, domain cards (`TournamentSummaryCard`, `EntitySelect`) |
 
 ## Shells (`apps/web/src/components/shells/`)
@@ -30,7 +30,7 @@ OsuTourney web UI: BEM + `@base-ui/react` + Tabler icons. Shared look lives in p
 ## Public edition home
 
 Page navigation lives only in `PortalShell`'s sidebar (no duplicate pill toolbar / page
-header chrome on the home page). The seeded portal home is a fully editable block tree
+header chrome on the home page). The edition home is a static view (overridable by a BBCode sheet)
 (banner hero, quick links, overview / live / MVP modules, schedule + lobby collections,
 standings/mappool embeds). Overview / live / MVP islands still use
 `EditionOverviewModule`, `LiveScoreStrip`, and `EditionMvpModule` when those blocks are
@@ -65,7 +65,7 @@ Both use breadcrumb + `PageHeader` from `@osutourney/ui`. In the dashboard the *
 - `lib/edition-surfaces.ts` is the single table of edition surfaces (segment, capabilities that unlock it, optional edition module). The sidebar, the route gate and the tests all read it.
 - `dashboard/.../editions/[edition_id]/layout.tsx` is the gate: loading, "not staff" (403), retry, "no permission" for a surface the role does not use, and landing redirect to the first allowed surface (a role with none sees a welcome screen). The API guards stay the authority.
 - Views not in the table (legacy or secondary) are host-only until replaced.
-- Reveals and the portal block editor are hidden through `lib/hidden-surfaces.ts` (routes `notFound()`), not deleted.
+- Reveals are hidden through `lib/hidden-surfaces.ts` (routes `notFound()`), not deleted.
 - Lists keep filters in the URL (`useUrlFilters`) and render them with `ListFilters` / `FilterSelect` / `ListCount`.
 - Long lists request a server page and render `ListPagination` (range, numbered pages, previous/next, go-to-page, page size 10/20/50). Page and page size stay in the query string (`page`, or `wpage` / `tpage` / `epage` / `upage` / `mpage` when a screen has more than one list); a filter change starts again on page 1. Pickers and working sheets can still omit `page` and receive the full array.
 
@@ -97,7 +97,7 @@ Use `DomainHint` on edition / competition / guild hubs plus the welcome tutorial
 
 - Primitives/CSS → `packages/ui` (no `next/link`, no fetch)
 - Nav/API widgets → `apps/web`
-- Domain stays Edition / Division + portal blocks
+- Domain stays Edition / Division; site content = static views + BBCode pages
 
 ---
 

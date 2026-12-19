@@ -1,0 +1,120 @@
+/* Shared card parts (edition / tournament cards): icon stats, avatar stack, fact chips, action bar. */
+.kit-fact-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kit-fact-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem var(--space-2);
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--muted) 70%, transparent);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.kit-icon-stat-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.kit-icon-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kit-icon-stat__icon {
+  display: inline-flex;
+  color: var(--primary);
+}
+
+.kit-icon-stat__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.kit-icon-stat__value {
+  margin: 0;
+  font-size: var(--text-lg, 1.1rem);
+  font-weight: 650;
+}
+
+.kit-icon-stat__hint {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted-foreground);
+  cursor: help;
+}
+
+.kit-avatar-stack {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-avatar-stack li + li {
+  margin-inline-start: -0.5rem;
+}
+
+.kit-avatar-stack__avatar {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--card);
+}
+
+.kit-avatar-stack__more {
+  flex-shrink: 0;
+  margin-inline-start: var(--space-2) !important;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 650;
+}
+
+.kit-card-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.kit-card-action-bar__phase {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.kit-card-action-bar__dot {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--primary) 70%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 20%, transparent);
+}
+
+.kit-card-action-bar__action {
+  flex-shrink: 0;
+  pointer-events: none;
+}

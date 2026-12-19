@@ -7,6 +7,7 @@ import {
   billingActions, editions, entitlements, platformMembers, platformRequests, tournaments, users, type DbPair,
 } from '@osutourney/database';
 import { and, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { DomainError } from '@osutourney/domain-kit';
 
 export * from './tickets.js';
 
@@ -15,7 +16,7 @@ export type PlatformMember = { role: string; active: boolean };
 export function requirePlatformRole(member: PlatformMember | undefined, roles: PlatformRole | PlatformRole[]) {
   const allowed = Array.isArray(roles) ? roles : [roles];
   if (!member?.active || !allowed.includes(member.role as PlatformRole)) {
-    throw new Error('Platform role required');
+    throw DomainError.forbidden('Platform role required');
   }
   return true;
 }

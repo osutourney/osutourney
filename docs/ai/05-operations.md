@@ -10,9 +10,9 @@ global tags `v*` + `referee-latest`; Win x64 / Linux / macOS only).
 
 ## Local development
 
-`pnpm install` → copy `.env.example` to `.env` → `docker compose up -d postgres
-redis` → `pnpm db:migrate` → `pnpm dev` (api/ws/worker/bancho) and
-`pnpm web:dev` (web :5173). Bun apps load the repo-root `.env`.
+Commands are in [AGENTS.md](../../AGENTS.md#5-commands); full setup (ports,
+`.env.local`, Discord callback) in
+[getting-started.md](../development/getting-started.md).
 
 ## CI/CD
 
@@ -70,7 +70,7 @@ pnpm --filter @osutourney/referee build  # Vite only; Tauri is the manual workfl
   `@PlatformRoles` / `requirePlatformRole`.
 - Discord slash commands: `GET /bot-commands` is the implemented catalog;
   API auto-syncs on boot when the catalog hash changes (`DISCORD_SYNC_COMMANDS_ON_START`);
-  `POST /bot-commands/registration` is the manual override. Enforce minRole and
+  `POST /bot-commands/registration` is the manual override (platform owner/operations only). Enforce minRole and
   requiresActiveEdition; lobby import/schedule/staff handlers are real.
 - osu! match import uses **client_credentials** (`OSU_CLIENT_ID` / `SECRET`)
   through `createOsuMatchFetcher`; never reuse a user identify token. Without
@@ -78,8 +78,3 @@ pnpm --filter @osutourney/referee build  # Vite only; Tauri is the manual workfl
 - Media: host dir `MEDIA_HOST_PATH` → api/worker/cdn nginx service; public base
   `STORAGE_PUBLIC_BASE_URL`. Uploads only through `@osutourney/media` (sharp
   WebP); optional `s3|r2|minio` drivers are not required for single-server.
-
-## Documentation
-
-Ops changes update `docs/operations/` and the matching `docs/ai/` topic in the
-same PR. See [AGENTS.md](../../AGENTS.md) for the repository-wide rule.

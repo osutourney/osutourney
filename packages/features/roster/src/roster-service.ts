@@ -1,3 +1,4 @@
+import { DomainError, type DomainErrorKind } from '@osutourney/domain-kit';
 import { randomUUID } from 'node:crypto';
 import type { AuditRecorder } from '@osutourney/audit';
 import type {
@@ -106,9 +107,20 @@ export function buildPlayerUpdatePatch(
   return patch;
 }
 
-export class RosterError extends Error {
-  constructor(message: string, readonly code = 'ROSTER_ERROR') {
-    super(message);
+const ROSTER_KIND_BY_CODE: Record<string, DomainErrorKind> = {
+  NOT_FOUND: 'not_found',
+  FORBIDDEN: 'forbidden',
+  DUPLICATE: 'conflict',
+  REGISTRATIONS_CLOSED: 'conflict',
+  INVALID_STATE: 'conflict',
+  UPSTREAM: 'upstream',
+};
+
+/** Roster rule failure; `code` is the stable machine reason, the kind drives the HTTP status. */
+export class RosterError extends DomainError {
+  constructor(message: string, code = 'ROSTER_ERROR') {
+    super(message, ROSTER_KIND_BY_CODE[code] ?? 'invalid', code);
+    this.name = 'RosterError';
   }
 }
 

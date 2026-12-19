@@ -14,7 +14,7 @@ import {
   withFmRules,
 } from '@osutourney/contracts';
 import type { Database } from '@osutourney/database';
-import { InvalidPoolerError, MappoolService } from '@osutourney/mappool';
+import { MappoolService } from '@osutourney/mappool';
 import { StaffCapability } from '@osutourney/roster';
 import { assertEditionDonorAccess } from '../../billing-gates.js';
 import { DB_READ } from '../data.module.js';
@@ -95,15 +95,15 @@ export class MappoolController {
     if (!request.userId) throw new UnauthorizedException('Authentication required');
     const actorId = requireUserId(request.userId);
     // The person adding the map is the pooler; clients cannot spoof credit.
-    return withPoolerErrors(() => this.service.addBeatmap(createBeatmapSchema.parse({
+    return this.service.addBeatmap(createBeatmapSchema.parse({
       ...asObject(body),
       mappool_id,
       pooler_id: actorId,
-    })));
+    }));
   }
   @RequireStaffCapability(StaffCapability.ModifyMappools)
   @Patch('beatmaps/:id') updateBeatmap(@Param('id') id: string, @Body() body: unknown) {
-    return withPoolerErrors(() => this.service.updateBeatmap(requireEntityId(id), updateBeatmapSchema.parse(body)));
+    return this.service.updateBeatmap(requireEntityId(id), updateBeatmapSchema.parse(body));
   }
   /** Typed PATCH for `metadata.fmRules` (FM gate). */
   @RequireStaffCapability(StaffCapability.ModifyMappools)
@@ -141,12 +141,3 @@ function asObject(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' ? value as Record<string, unknown> : {};
 }
 
-/** An invalid pooler is the caller's mistake (400), not a server failure. */
-async function withPoolerErrors<T>(run: () => Promise<T>): Promise<T> {
-  try {
-    return await run();
-  } catch (error) {
-    if (error instanceof InvalidPoolerError) throw new BadRequestException(error.message);
-    throw error;
-  }
-}

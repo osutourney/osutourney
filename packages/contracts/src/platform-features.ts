@@ -33,14 +33,6 @@ export const billingCancelSchema = z.object({
   guild_id: z.string().min(1).max(32),
 });
 
-export const billingChangePlanSchema = z.object({
-  user_id: uuid.optional(),
-  guild_id: z.string().min(1).max(32),
-  planCode: billingPlanSchema,
-  months: z.number().int().min(1).max(12).optional(),
-  billingInterval: billingIntervalSchema.optional(),
-});
-
 export const billingForceExtendSchema = z.object({
   guild_id: z.string().min(1).max(32),
   months: z.number().int().min(1).max(120),
@@ -162,7 +154,6 @@ export type BillingSubscribeDto = z.infer<typeof billingSubscribeSchema>;
 /** Alias for subscribe DTO (billing action rows use the same shape). */
 export type BillingActionDto = BillingSubscribeDto;
 export type BillingCancelDto = z.infer<typeof billingCancelSchema>;
-export type BillingChangePlanDto = z.infer<typeof billingChangePlanSchema>;
 export type BillingForceExtendDto = z.infer<typeof billingForceExtendSchema>;
 export type EnqueueNotificationDto = z.infer<typeof enqueueNotificationSchema>;
 export type NotificationJob = z.infer<typeof notificationJobSchema>;

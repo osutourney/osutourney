@@ -1,9 +1,15 @@
+import { DomainError } from './domain-error.js';
+export { DomainError, isDomainError, type DomainErrorKind } from './domain-error.js';
 export { decryptSecret, encryptSecret } from './secret-crypto.js';
 
 /** The edition cannot start while screening appeals are still waiting for a decision. */
-export class PendingAppealsError extends Error {
+export class PendingAppealsError extends DomainError {
   constructor(readonly count: number) {
-    super(`Cannot start the tournament: ${count} screening appeal${count === 1 ? ' is' : 's are'} still pending`);
+    super(
+      `Cannot start the tournament: ${count} screening appeal${count === 1 ? ' is' : 's are'} still pending`,
+      'conflict',
+      'PENDING_APPEALS',
+    );
     this.name = 'PendingAppealsError';
   }
 }

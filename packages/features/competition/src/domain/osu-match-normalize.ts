@@ -1,4 +1,5 @@
 import { normalizeModsFromUnknown } from '@osutourney/contracts';
+import { DomainError } from '@osutourney/domain-kit';
 
 /** Normalize osu! API v2 match score lines (legacy + lazer shapes). */
 
@@ -105,6 +106,6 @@ export function extractOsuMatchId(payload: Record<string, unknown>, fallback?: s
     ? (payload.match as Record<string, unknown>)
     : null;
   const id = match?.id ?? fallback;
-  if (id == null || id === '') throw new Error('osu match id is required');
+  if (id == null || id === '') throw DomainError.invalid('osu match id is required');
   return String(id);
 }

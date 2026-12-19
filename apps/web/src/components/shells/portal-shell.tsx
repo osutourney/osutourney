@@ -18,7 +18,6 @@ import {
   SidebarTrigger,
   Text,
 } from "@osutourney/ui"
-import type { EditionPortalDto } from "@osutourney/contracts"
 import {
   IconCalendar,
   IconCalendarWeek,
@@ -40,6 +39,7 @@ import {
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import type { CSSProperties, ReactNode } from "react"
+import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { EntityThumb } from "@/components/entity-thumb"
 import { StatusChip } from "@/components/status-chip"
@@ -49,10 +49,10 @@ import { ShellSidebarAccount } from "@/components/shells/shell-sidebar-account"
 import { NavUser } from "@/components/shells/nav-user"
 import { useAuth } from "@/features/auth/auth-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { useThemeFonts } from "@/hooks/use-theme-fonts"
 import { useUiPortalHost } from "@/hooks/use-ui-portal-host"
 import { editionModules, editionThemeStyle } from "@/lib/edition-portal-theme"
-import { editionPortalPageHref, portalNavPages } from "@/lib/portal-nav"
+import { listSiteEditionPages } from "@/features/site/api"
+import { editionNavItems } from "@/lib/site-nav"
 import type { ThemeSources } from "@/lib/site-theme"
 import { withPortalPreview } from "@/lib/portal-preview"
 import "./shell.css"
@@ -140,14 +140,17 @@ export function PortalShell({
     () => editionThemeStyle(themeSources ?? edition) as CSSProperties,
     [themeSources, edition],
   )
-  useThemeFonts(themeSources ?? edition)
   const portalHost = useUiPortalHost()
   const pace = useMemo(() => editionPace(edition), [edition])
   const isLivePace = pace === "live"
-  const portal = (edition?.portal ?? { pages: [] }) as EditionPortalDto
-  const navPages = useMemo(
-    () => portalNavPages(portal, modules, preview),
-    [portal, modules, preview],
+  const customPages = useQuery({
+    queryKey: ["site-edition-pages", editionId],
+    queryFn: () => listSiteEditionPages(editionId),
+    staleTime: 60_000,
+  })
+  const navItems = useMemo(
+    () => editionNavItems(base, modules, customPages.data ?? []),
+    [base, modules, customPages.data],
   )
 
   const tournamentName =
@@ -272,21 +275,20 @@ export function PortalShell({
               <SidebarGroupLabel>{t("edition.thisEdition")}</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {navPages.map((page) => {
-                    const href = editionPortalPageHref(base, page)
-                    const link = withPortalPreview(href, preview)
-                    const exact = page.systemKey === "home" || href === base
-                    const active = linkActive(href, exact)
-                    const Icon = portalPageIcon(page.systemKey)
+                  {navItems.map((item) => {
+                    const link = withPortalPreview(item.href, preview)
+                    const label = item.kind === "static" ? t(item.labelKey) : item.title
+                    const active = linkActive(item.href, item.key === "home")
+                    const Icon = portalPageIcon(item.kind === "static" ? item.key : null)
                     return (
-                      <SidebarMenuItem key={page.id ?? page.slug}>
+                      <SidebarMenuItem key={item.key}>
                         <SidebarMenuButton
                           isActive={active}
-                          tooltip={page.title}
+                          tooltip={label}
                           render={<Link href={link} />}
                         >
                           <Icon />
-                          <span>{page.title}</span>
+                          <span>{label}</span>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
                     )

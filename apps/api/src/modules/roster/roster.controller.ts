@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -35,10 +34,24 @@ import {
   matchesQuery,
 } from '@osutourney/contracts';
 import { respondList, uniqueValues } from '../../list-page.js';
+import {
+  distinctRoles,
+  parseIdList,
+  playerListFilter,
+  staffListFilter,
+  teamListFilter,
+  withTeamName,
+} from './roster-list-filters.js';
 import { createQueue } from '@osutourney/queue';
-import { RosterError, RosterService, ScreeningAppealService, StaffCapability } from '@osutourney/roster';
+import {
+  buildScreeningQueueItems,
+  groupScreeningQueue,
+  RosterService,
+  ScreeningAppealService,
+  screeningQueueTab,
+  StaffCapability,
+} from '@osutourney/roster';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
-import { withAppealErrors } from './appeal-http-errors.js';
 import { DiscordRoleSyncService } from './discord-role-sync.service.js';
 import { RequireStaffCapability } from './require-staff-capability.decorator.js';
 
@@ -76,25 +89,13 @@ export class RosterController {
     const editionId = requireEntityId(edition_id, 'Edition');
     const rows = await this.roster.listPlayers(editionId, withoutTeam === 'true');
     const teams = await this.roster.listTeamsByEdition(editionId);
-    const teamName = new Map(teams.map((team) => [Number(team.id), String(team.name ?? '')]));
-    const enriched = rows.map((row) => ({
-      ...row,
-      team_name: row.team_id == null ? null : teamName.get(Number(row.team_id)) ?? null,
-    }));
-    return respondList(enriched, query, {
+    return respondList(withTeamName(rows, teams), query, {
       keys: ['username', 'status', 'team_name', 'country', 'countryCode'],
-      filter: (row, record) => {
-        if (record.status && String(row.status ?? '') !== record.status) return false;
-        if (record.division === '__none__' && row.division_id != null) return false;
-        if (record.division && record.division !== '__none__' && String(row.division_id ?? '') !== record.division) return false;
-        if (record.team === '__free_agent__' && row.team_id != null) return false;
-        if (record.team && record.team !== '__free_agent__' && String(row.team_id ?? '') !== record.team) return false;
-        return true;
-      },
+      filter: playerListFilter,
       facets: (all) => ({
         statuses: uniqueValues(all, 'status'),
         teams: teams.map((team) => ({ id: String(team.id), name: String(team.name ?? team.id) })),
-        divisions: [...new Set(all.map((row) => row.division_id).filter((id) => id != null).map(String))],
+        divisions: uniqueValues(all, 'division_id'),
       }),
     });
   }
@@ -133,13 +134,7 @@ export class RosterController {
   @Post('players/:id/refresh-osu')
   @RequireStaffCapability(StaffCapability.ManageScreenings)
   async refreshPlayerOsu(@Param('id') id: string) {
-    try {
-      return await this.roster.refreshPlayerFromOsu(requireEntityId(id, 'Player'));
-    } catch (error) {
-      if (!(error instanceof RosterError)) throw error;
-      if (error.code === 'NOT_FOUND') throw new NotFoundException(error.message);
-      throw new BadRequestException(error.message);
-    }
+    return this.roster.refreshPlayerFromOsu(requireEntityId(id, 'Player'));
   }
 
   @Post('players/:id/release')
@@ -194,20 +189,15 @@ export class RosterController {
   @Get('teams')
   async listTeams(@Query('edition_id') edition_id: string, @Query() query?: Record<string, string>) {
     const rows = await this.roster.listTeamsByEdition(requireEntityId(edition_id, 'Edition'));
-    const ids = (query?.ids ?? '').split(',').map((id) => id.trim()).filter(Boolean);
+    const ids = parseIdList(query?.ids);
     const scoped = ids.length ? rows.filter((row) => ids.includes(String(row.id))) : rows;
     if (ids.length && !query?.page) return scoped;
     return respondList(scoped, query, {
       keys: ['name', 'status', 'captainUsername'],
-      filter: (row, record) => {
-        if (record.status && String(row.status ?? '') !== record.status) return false;
-        if (record.division === '__none__' && row.division_id != null) return false;
-        if (record.division && record.division !== '__none__' && String(row.division_id ?? '') !== record.division) return false;
-        return true;
-      },
+      filter: teamListFilter,
       facets: (all) => ({
         statuses: uniqueValues(all, 'status'),
-        divisions: [...new Set(all.map((row) => row.division_id).filter((id) => id != null).map(String))],
+        divisions: uniqueValues(all, 'division_id'),
       }),
     });
   }
@@ -323,18 +313,8 @@ export class RosterController {
     const rows = await this.roster.listStaff(requireEntityId(edition_id, 'Edition'));
     return respondList(rows, query, {
       keys: ['username', 'discordId'],
-      filter: (row, record) => {
-        if (record.status === 'active' && row.active === false) return false;
-        if (record.status === 'inactive' && row.active !== false) return false;
-        if (record.role) {
-          const roles = Array.isArray(row.roles) ? row.roles.map(String) : [];
-          if (!roles.includes(record.role)) return false;
-        }
-        return true;
-      },
-      facets: (all) => ({
-        roles: [...new Set(all.flatMap((row) => Array.isArray(row.roles) ? row.roles.map(String) : []))].sort(),
-      }),
+      filter: staffListFilter,
+      facets: (all) => ({ roles: distinctRoles(all) }),
     });
   }
 
@@ -401,31 +381,15 @@ export class RosterController {
       this.roster.listPlayers(editionId),
       this.roster.listScreenings(editionId),
     ]);
-    const screeningByPlayer = new Map(screeningRows.map((row) => [String(row.player_id), row]));
-    const items = playerRows.map((player) => {
-      const screening = screeningByPlayer.get(String(player.id)) ?? null;
-      const status = String(screening?.status ?? 'pending');
-      const appeal = String(screening?.appealStatus ?? '');
-      return {
-        player,
-        playerId: String(player.id),
-        screening,
-        status,
-        appeal,
-        username: player.username,
-      };
-    });
-    const tab = query.tab || 'pending';
     const needle = (query.q ?? '').trim();
-    const hit = (item: (typeof items)[number]) =>
-      !needle || matchesQuery(item as unknown as Record<string, unknown>, needle, ['username', 'status', 'playerId']);
-    const pending = items.filter((item) => (!item.screening || item.status === 'pending') && hit(item));
-    const reviewed = items.filter((item) => (item.status === 'approved' || item.status === 'rejected') && hit(item));
-    const appeals = items.filter((item) => Boolean(item.appeal) && hit(item));
-    const scoped = tab === 'reviewed' ? reviewed : tab === 'appeals' ? appeals : pending;
+    const queue = groupScreeningQueue(
+      buildScreeningQueueItems(playerRows, screeningRows),
+      (item) => !needle || matchesQuery(item as unknown as Record<string, unknown>, needle, ['username', 'status', 'playerId']),
+    );
+    const scoped = queue[screeningQueueTab(query.tab)];
     return respondList(scoped, { ...query, page: query.page ?? '1', q: '' }, {
       extraMeta: {
-        counts: { pending: pending.length, reviewed: reviewed.length, appeals: appeals.length },
+        counts: { pending: queue.pending.length, reviewed: queue.reviewed.length, appeals: queue.appeals.length },
       },
     });
   }
@@ -463,11 +427,11 @@ export class RosterController {
   @Post('screenings/:id/appeals/review')
   reviewAppeal(@Param('id') id: string, @Req() request: { userId?: string }, @Body() body: unknown) {
     const input = reviewScreeningAppealSchema.parse(body);
-    return withAppealErrors(() => this.appeals.review(
+    return this.appeals.review(
       requireEntityId(id, 'Screening'),
       requireUserId(request.userId ?? ''),
       input,
-    ));
+    );
   }
 
   @RequireStaffCapability(StaffCapability.ReadDashboard)
@@ -490,37 +454,24 @@ export class RosterController {
   async announceScreeningResults(@Param('editionId') editionId: string, @Body() body: unknown) {
     const input = screeningAnnounceResultsSchema.parse(body ?? {});
     const env = loadEnv();
-    try {
-      return await this.roster.announceScreeningResults(requireEntityId(editionId, 'Edition'), input, {
-        frontendBaseUrl: env.FRONTEND_URL,
-        postMessage: env.DISCORD_BOT_TOKEN
-          ? async (channelId, content) => {
-            const response = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
-              method: 'POST',
-              headers: {
-                Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`,
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({ content }),
-            });
-            if (!response.ok) return undefined;
-            const json = await response.json() as { id?: string };
-            return json.id;
-          }
-          : undefined,
-      });
-    } catch (error) {
-      if (!(error instanceof RosterError)) throw error;
-      if (error.code === 'NOT_FOUND') throw new NotFoundException(error.message);
-      if (
-        error.code === 'CHANNEL_REQUIRED'
-        || error.code === 'DISCORD_BOT_UNAVAILABLE'
-        || error.code === 'DISCORD_POST_FAILED'
-      ) {
-        throw new BadRequestException(error.message);
-      }
-      throw error;
-    }
+    return this.roster.announceScreeningResults(requireEntityId(editionId, 'Edition'), input, {
+      frontendBaseUrl: env.FRONTEND_URL,
+      postMessage: env.DISCORD_BOT_TOKEN
+        ? async (channelId, content) => {
+          const response = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ content }),
+          });
+          if (!response.ok) return undefined;
+          const json = await response.json() as { id?: string };
+          return json.id;
+        }
+        : undefined,
+    });
   }
 
   @Post('rosters/repair')

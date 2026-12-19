@@ -158,26 +158,6 @@ export async function getEditionPortal(edition_id: string) {
   return apiGet<Record<string, unknown>>(`/dashboard/editions/${edition_id}/portal`)
 }
 
-export async function patchEditionPortal(edition_id: string, portal: unknown) {
-  return apiSend<Record<string, unknown>>(
-    `/dashboard/editions/${edition_id}/portal`,
-    "PATCH",
-    { portal },
-  )
-}
-
-export async function getTournamentPortal(tournament_id: string) {
-  return apiGet<Record<string, unknown>>(`/dashboard/tournaments/${tournament_id}/portal`)
-}
-
-export async function patchTournamentPortal(tournament_id: string, portal: unknown) {
-  return apiSend<Record<string, unknown>>(
-    `/dashboard/tournaments/${tournament_id}/portal`,
-    "PATCH",
-    { portal },
-  )
-}
-
 export async function patchEditionTheme(edition_id: string, theme: unknown) {
   return apiSend<Record<string, unknown>>(
     `/dashboard/editions/${edition_id}/theme`,
@@ -645,25 +625,6 @@ export async function uploadTournamentAsset(
 export async function clearTournamentAsset(tournament_id: string, asset: TournamentBrandAsset) {
   return apiSend<Record<string, unknown>>(
     `/dashboard/tournaments/${tournament_id}/${asset}`,
-    "DELETE",
-  )
-}
-
-export type TournamentFontRole = "body" | "heading"
-
-/** Uploads a woff2/woff/ttf/otf file (max 2 MB) used for one text role. */
-export async function uploadTournamentFont(tournament_id: string, role: TournamentFontRole, file: File) {
-  const form = new FormData()
-  form.append("file", file)
-  return request<{ url: string; role: TournamentFontRole }>(
-    `/dashboard/tournaments/${tournament_id}/fonts/${role}`,
-    { method: "POST", body: form },
-  )
-}
-
-export async function clearTournamentFont(tournament_id: string, role: TournamentFontRole) {
-  return apiSend<Record<string, unknown>>(
-    `/dashboard/tournaments/${tournament_id}/fonts/${role}`,
     "DELETE",
   )
 }

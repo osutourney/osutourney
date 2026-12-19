@@ -6,7 +6,7 @@ Conventions for the Next app (`apps/web`). See [AGENTS.md](../../../AGENTS.md) a
 
 | Surface | Pattern |
 |---------|---------|
-| Public tournament site (`/tournaments/**`) | Server `page.tsx` + `generateMetadata` (`lib/site-seo.ts`) + `server-api`; client island with `initialData` (directory, detail, portal, brackets, stats, free-agents, divisions, portal pages). Edition home SSR-fetches `portal-bundle` so embeds/collections appear in the first HTML. |
+| Public tournament site (`/tournaments/**`) | Server `page.tsx` + `generateMetadata` (`lib/site-seo.ts`) + `server-api`; client island with `initialData` (directory, detail, portal, brackets, stats, free-agents, divisions, portal pages). Edition home SSR-fetches `site-bundle` so embeds/collections appear in the first HTML. |
 | Landing / commands / tournaments directory | RSC + `publicPageMetadata` (canonical, hreflang `alternates.languages`, OG/Twitter images) + `JsonLd` (Organization/WebSite, FAQPage, ItemList) |
 | Legal / donation info / contributors / reveal present | RSC + metadata; legal copy in `features/legal`; Donaciones checkout on `/checkout` (see `legal-billing.md`) |
 | Dashboard / ops / sheets | Client pages OK (session cookies); route `loading.tsx` required for navigations; **`robots: noindex`** via layout metadata |
@@ -17,7 +17,7 @@ Conventions for the Next app (`apps/web`). See [AGENTS.md](../../../AGENTS.md) a
 
 - `publicPageMetadata` — marketing/public pages: title, description, OG image (`/marketing/hero.png` by default), optional `icons`/`keywords`, hreflang, canonical. Root layout icons come from `/brand/` (`favicon.svg`, `icon-192.png`, `apple-touch-icon.png`). Organization JSON-LD `logo` is `/brand/icon-512.png`.
 - `tournamentPageMetadata` / `editionPageMetadata` — cover/banner from tournament cards / edition brand + favicon/icon as `metadata.icons` + hreflang. Portal `/pages/[slug]` passes optional `seoTitle` / `seoDescription` / `seoKeywords` from the portal page document.
-- `fetchSitePortalBundle` — SSR data for portal embeds (same shape as client React Query).
+- `fetchSiteBundle` — SSR data for the static edition views (same shape as client React Query).
 - JSON-LD builders + `<JsonLd>` (`components/seo/json-ld.tsx`): Organization, WebSite, SportsEvent, BreadcrumbList, ItemList.
 
 ### Sitemap / robots

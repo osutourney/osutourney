@@ -15,7 +15,6 @@
     "db:migrate": "pnpm --filter @osutourney/database migrate",
     "db:studio": "pnpm --filter @osutourney/database studio",
     "bancho:smoke": "bun scripts/bancho-smoke.ts",
-    "portal:reseed-defaults": "bun scripts/reseed-portal-defaults.ts",
     "autoreferee:codegen-helpers": "bun scripts/codegen-autoreferee-helpers.ts",
     "autoreferee:check-helpers": "bun scripts/check-autoreferee-helpers.ts",
     "knip": "knip",

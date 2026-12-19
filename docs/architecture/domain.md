@@ -97,9 +97,8 @@ division). Only `registration → screening` is automatic from dates.
 
 ## Portal
 
-Edition public site content is `editions.portal.pages[]` of typed blocks
-(`style` + `props`), not HTML documents. Details:
-[portal-blocks.md](./portal-blocks.md).
+Edition public site content is static views plus BBCode pages (`site_pages`), not HTML
+documents or a block builder. Details: [site-pages-bbcode.md](./site-pages-bbcode.md).
 
 **Public ids:** Entity `id` is the public numeric key. Nest `parseEntityId` /
 resolve helpers accept decimal strings or numbers on path params and bodies.

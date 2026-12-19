@@ -21,7 +21,6 @@ import { DB_READ, DB_WRITE } from '../data.module.js';
 import { RosterModule } from '../roster/roster.module.js';
 import { RequireStaffCapability } from '../roster/require-staff-capability.decorator.js';
 import { respondList } from '../../list-page.js';
-import { withStartErrors } from '../edition/start-http-errors.js';
 
 function parseBody<T extends ZodTypeAny>(schema: T, body: unknown): ReturnType<T['parse']> {
   try {
@@ -103,15 +102,14 @@ class DivisionAssignmentController {
   @RequireStaffCapability(StaffCapability.ManageAll)
   finalize(@Body() body: unknown, @Req() request: AuthRequest) {
     const input = parseBody(finalizeAssignmentSchema, body);
-    return withStartErrors(() => finalizeAssignment(this.repo(), this.audit(), input, request.userId));
+    return finalizeAssignment(this.repo(), this.audit(), input, request.userId);
   }
 
   @Post('begin-competition')
   @RequireStaffCapability(StaffCapability.ManageAll)
   async begin(@Body() body: unknown, @Req() request: AuthRequest) {
     const input = parseBody(beginCompetitionSchema, body);
-    const result = await withStartErrors(() =>
-      beginCompetition(this.repo(), this.audit(), input, request.userId));
+    const result = await beginCompetition(this.repo(), this.audit(), input, request.userId);
     await refreshEditionCompetition(this.dbRead, this.dbWrite, this.audit(), input.edition_id);
     return result;
   }

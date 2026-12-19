@@ -75,3 +75,13 @@ export function matchesQuery(row: Record<string, unknown>, q: string, keys: read
   if (!needle) return true;
   return rowText(row, keys).includes(needle);
 }
+
+/** Ops job-run listing: lenient on bad numbers (falls back to defaults), capped at 500 rows. */
+export const jobRunsQuerySchema = z.object({
+  status: z.string().trim().min(1).optional().catch(undefined),
+  jobName: z.string().trim().min(1).optional().catch(undefined),
+  q: z.string().trim().max(128).optional().catch(undefined),
+  page: z.coerce.number().int().min(1).max(10_000).optional().catch(undefined),
+  limit: z.coerce.number().int().min(1).max(500).default(100).catch(100),
+});
+export type JobRunsQuery = z.infer<typeof jobRunsQuerySchema>;

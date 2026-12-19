@@ -14,7 +14,7 @@ import {
   Textarea,
   Toolbar,
 } from "@osutourney/ui"
-import { wrapSelection } from "@osutourney/portal"
+import { wrapSelection } from "@/lib/wrap-selection"
 import {
   IconBold,
   IconCode,

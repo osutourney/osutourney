@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Query, Req,
+  BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { BillingService } from '@osutourney/billing';
@@ -14,18 +14,19 @@ import {
   applyEligibilityToPlayerSchema, createEditionSchema,
   createEligibilityPolicySchema, editionIrcConfigInputSchema, editionMatchRulesSchema,
   patchEditionDiscordSetupSchema, patchEditionStructureSchema, patchEditionThemeSchema,
-  updateEditionPortalSchema, updateEditionSchema,
+  reorderSitePagesSchema, upsertSitePageSchema,
+  updateEditionSchema,
   updateEditionStatusSchema, updateEligibilityPolicySchema,
 } from '@osutourney/contracts';
 import {
   accountKeyForEdition, applyDiscordSetup, applyEligibilityToPlayer, createEdition,
   createEligibilityPolicy, deleteEdition, deleteEligibilityPolicy,
-  DrizzleEditionRepository, evaluateEligibilityForPlayer, evaluateEligibilityPolicy,
+  deleteSitePage, DrizzleEditionRepository, DrizzleSitePageRepository, evaluateEligibilityForPlayer, evaluateEligibilityPolicy,
   getDiscordSetup, getEditionIrcConfig, getEditionPortal, getEditionViewer, getEligibilityPolicy,
-  getStructure, listEditionsByTournament, listEligibilityPolicies,
+  getSitePageBySlug, getStructure, listEditionsByTournament, listSitePages, reorderSitePages, upsertSitePage, listEligibilityPolicies,
   listVisibleEditionsByTournament, patchDiscordSetup,
   patchEditionIrcConfig, patchEditionMatchRules, patchEditionTheme, patchStructure, recomputeStructure, refreshEditionLifecycle,
-  updateEdition, updateEditionPortal, updateEditionStatus,
+  updateEdition, updateEditionStatus,
   updateEligibilityPolicy,
 } from '@osutourney/edition';
 import { refreshEditionCompetition } from '@osutourney/competition';
@@ -44,8 +45,7 @@ import { RequireStaffCapability } from '../roster/require-staff-capability.decor
 import { RosterModule } from '../roster/roster.module.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 import { respondList } from '../../list-page.js';
-import { buildSitePortalBundle } from './build-site-portal-bundle.js';
-import { withStartErrors } from './start-http-errors.js';
+import { buildSiteBundle } from './build-site-bundle.js';
 
 type AuthRequest = Request & { userId?: string };
 
@@ -159,7 +159,7 @@ class EditionController {
   @Patch('editions/:id')
   async update(@Param('id') id: string, @Body() body: unknown) {
     const editionId = await this.requireEditionId(requireEntityId(id));
-    return withStartErrors(() => updateEdition(this.repo(), this.audit(), editionId, updateEditionSchema.parse(body)));
+    return updateEdition(this.repo(), this.audit(), editionId, updateEditionSchema.parse(body));
   }
   @RequireStaffCapability(StaffCapability.ManageAll)
   @Delete('editions/:id')
@@ -171,7 +171,7 @@ class EditionController {
   async status(@Param('id') id: string, @Body() body: unknown) {
     const editionId = await this.requireEditionId(requireEntityId(id));
     const { status } = updateEditionStatusSchema.parse(body);
-    const updated = await withStartErrors(() => updateEditionStatus(this.repo(), this.audit(), editionId, status));
+    const updated = await updateEditionStatus(this.repo(), this.audit(), editionId, status);
     // Going active starts the rounds with the edition (or by their dates); completing finishes them.
     try {
       await refreshEditionCompetition(this.dbRead, this.dbWrite, this.audit(), editionId);
@@ -180,20 +180,42 @@ class EditionController {
     }
     return updated;
   }
+  private sitePages() { return new DrizzleSitePageRepository(this.dbRead, this.dbWrite); }
+  private async sitePageScope(id: string) {
+    const editionId = await this.requireEditionId(requireEntityId(id));
+    const row = await this.repo().get(editionId);
+    if (!row) throw new NotFoundException('Edition not found');
+    return { tournamentId: Number(row.edition.tournament_id), editionId };
+  }
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  @Get('editions/:id/pages')
+  async listPages(@Param('id') id: string) {
+    return listSitePages(this.sitePages(), await this.sitePageScope(id));
+  }
+  @RequireStaffCapability(StaffCapability.CustomizePortal)
+  @Put('editions/:id/pages')
+  async upsertPage(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
+    const { page } = upsertSitePageSchema.parse(body);
+    return upsertSitePage(this.sitePages(), this.audit(), await this.sitePageScope(id), page, request.userId);
+  }
+  @RequireStaffCapability(StaffCapability.CustomizePortal)
+  @Patch('editions/:id/pages/order')
+  async reorderPages(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
+    const { ids } = reorderSitePagesSchema.parse(body);
+    return reorderSitePages(this.sitePages(), this.audit(), await this.sitePageScope(id), ids, request.userId);
+  }
+  @RequireStaffCapability(StaffCapability.CustomizePortal)
+  @Delete('editions/:id/pages/:slug')
+  async deletePage(@Param('id') id: string, @Param('slug') slug: string, @Req() request: AuthRequest) {
+    const removed = await deleteSitePage(this.sitePages(), this.audit(), await this.sitePageScope(id), slug, request.userId);
+    if (!removed) throw new NotFoundException('Page not found');
+    return removed;
+  }
+  /** Saved site theme (the only part left of the legacy portal document). */
   @RequireStaffCapability(StaffCapability.ReadDashboard)
   @Get('editions/:id/portal')
   async getPortal(@Param('id') id: string) {
     return getEditionPortal(this.repo(), await this.requireEditionId(requireEntityId(id)));
-  }
-  @RequireStaffCapability(StaffCapability.CustomizePortal)
-  @Patch('editions/:id/portal')
-  async portal(@Param('id') id: string, @Body() body: unknown) {
-    return updateEditionPortal(
-      this.repo(),
-      this.audit(),
-      await this.requireEditionId(requireEntityId(id)),
-      updateEditionPortalSchema.parse(body).portal,
-    );
   }
   @RequireStaffCapability(StaffCapability.CustomizePortal)
   @Patch('editions/:id/theme')
@@ -376,15 +398,35 @@ class SiteEditionController {
     return respondList(rows as Array<Record<string, unknown>>, query, { keys: ['name', 'status', 'gamemode'] });
   }
 
-  @Get('editions/:id/portal-bundle')
-  async portalBundle(
+  private sitePages() { return new DrizzleSitePageRepository(this.dbRead, this.dbWrite); }
+  private async publicPageScope(id: string) {
+    const editionId = await resolveEditionId(this.dbRead, requireEntityId(id));
+    if (!editionId) throw new NotFoundException('Edition not found');
+    const row = await this.repo().get(editionId);
+    if (!row) throw new NotFoundException('Edition not found');
+    return { tournamentId: Number(row.edition.tournament_id), editionId };
+  }
+  /** Published BBCode pages: custom pages and view overrides (the nav and static views read this). */
+  @Get('editions/:id/pages')
+  async pages(@Param('id') id: string) {
+    return listSitePages(this.sitePages(), await this.publicPageScope(id), { publishedOnly: true });
+  }
+  @Get('editions/:id/pages/:slug')
+  async page(@Param('id') id: string, @Param('slug') slug: string) {
+    const page = await getSitePageBySlug(this.sitePages(), await this.publicPageScope(id), slug, { publishedOnly: true });
+    if (!page) throw new NotFoundException('Page not found');
+    return page;
+  }
+
+  @Get('editions/:id/site-bundle')
+  async siteBundle(
     @Param('id') id: string,
     @Query('sources') sources?: string,
     @Query('divisionId') divisionId?: string,
   ) {
     const resolved = await resolveEditionId(this.dbRead, requireEntityId(id));
     if (!resolved) throw new NotFoundException('Edition not found');
-    return buildSitePortalBundle(
+    return buildSiteBundle(
       {
         dbRead: this.dbRead,
         dbWrite: this.dbWrite,

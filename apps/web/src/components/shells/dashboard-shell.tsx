@@ -27,16 +27,12 @@ import {
 import { IconArrowLeft, IconChecklist, IconRoute, IconTrophy } from "@tabler/icons-react"
 import Link from "next/link"
 import { useParams, usePathname } from "next/navigation"
-import { Fragment, useMemo, type CSSProperties, type ReactNode } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { Fragment, useMemo, type ReactNode } from "react"
 import { EntityThumb } from "@/components/entity-thumb"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { listDivisions } from "@/features/dashboard/api"
 import { useEditionAccess } from "@/features/dashboard/use-edition-access"
 import { useEditionModules } from "@/features/dashboard/use-edition-modules"
-import { useThemeFonts } from "@/hooks/use-theme-fonts"
 import { useUiPortalHost } from "@/hooks/use-ui-portal-host"
-import { dashboardEditionThemeStyle } from "@/lib/edition-portal-theme"
 import { surfaceForSegment, visibleEditionSurfaces } from "@/lib/edition-surfaces"
 import { labelOf } from "@/components/resource-list"
 import { canAny } from "@/lib/staff-access"
@@ -160,12 +156,6 @@ export function DashboardShell({
     tourneyBase && edition_id ? `${tourneyBase}/editions/${edition_id}` : null
 
   const { edition, tournament, modules: moduleFlags } = useEditionModules(edition_id, tournament_id)
-  const divisionsQuery = useQuery({
-    queryKey: ["dash-divisions", tournament_id ?? ""],
-    queryFn: () => listDivisions(String(tournament_id)),
-    enabled: Boolean(tournament_id),
-    staleTime: 60_000,
-  })
   const { access } = useEditionAccess(edition_id)
   const canManageEdition = Boolean(edition_id && canAny(access, ["manageAll"]))
   const setupWizard = useEditionSetupWizard({
@@ -179,19 +169,6 @@ export function DashboardShell({
     canManage: canManageEdition,
   })
 
-  const themeSources = useMemo(
-    () => ({
-      tournament: tournament ?? undefined,
-      edition: edition ?? undefined,
-      divisions: divisionsQuery.data ?? [],
-    }),
-    [edition, tournament, divisionsQuery.data],
-  )
-  const themeStyle = useMemo(
-    () => dashboardEditionThemeStyle(themeSources) as CSSProperties,
-    [themeSources],
-  )
-  useThemeFonts(themeSources)
   const portalHost = useUiPortalHost()
 
   const tournamentName = tournament ? labelOf(tournament, t("dashboard:nav.tourneySection")) : undefined
@@ -224,23 +201,9 @@ export function DashboardShell({
       ? t("dashboard:nav.tourneySection")
       : t("dashboard:nav.section")
 
-  // Portal block editor takes the full viewport — no dashboard sidebar/topbar.
-  const isPortalEditor = pathname.includes("/portal/editor")
-  if (isPortalEditor) {
-    return (
-      <div
-        ref={portalHost}
-        className="dash-shell dash-shell--portal-editor theme-scope"
-        style={themeStyle}
-      >
-        {children}
-      </div>
-    )
-  }
-
   return (
     <SidebarProvider>
-      <div ref={portalHost} className="dash-shell dash-shell--sidebar" style={themeStyle}>
+      <div ref={portalHost} className="dash-shell dash-shell--sidebar">
         <Sidebar collapsible="icon" variant="inset">
           <SidebarHeader>
             <SidebarMenu>

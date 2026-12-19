@@ -111,7 +111,7 @@ export function EditionMyTeamSchedulingClient({
       setLobbyId("")
       setRoundId("")
       void qc.invalidateQueries({ queryKey: ["user-schedule-requests", editionId] })
-      void qc.invalidateQueries({ queryKey: ["portal-bundle", editionId] })
+      void qc.invalidateQueries({ queryKey: ["site-bundle", editionId] })
     },
     onError: (e) => notify.error(e),
   })

@@ -1,18 +1,36 @@
 import {
-  Body, CanActivate, ConflictException, Controller, Delete, ExecutionContext, Get, Headers, Inject, Injectable, Param,
-  ForbiddenException, NotFoundException, Patch, Post, Query, Req, SetMetadata, UnauthorizedException, UseGuards,
+  Body,
+  CanActivate,
+  Controller,
+  Delete,
+  ExecutionContext,
+  Get,
+  Headers,
+  Inject,
+  Injectable,
+  Param,
+  ForbiddenException,
+  NotFoundException,
+  Patch,
+  Post,
+  Query,
+  Req,
+  SetMetadata,
+  UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 import type { RawBodyRequest } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import {
-  billingCancelSchema, billingChangePlanSchema, billingForceExtendSchema, billingSubscribeSchema,
+  billingCancelSchema, billingForceExtendSchema, billingSubscribeSchema,
   contributorSchema, createPlatformMemberSchema, createPlatformRequestSchema, createTicketSchema,
   replyTicketSchema, ticketListQuerySchema, updateTicketStatusSchema,
   enqueueNotificationSchema, opsDirectoryQuerySchema, opsServersQuerySchema, opsTournamentsQuerySchema,
   paddleWebhookSchema, resolvePlatformRequestSchema,
   stagingAccessDenySchema, stagingAccessGrantSchema,
   updateContributorSchema, updatePlatformMemberSchema,
+  jobRunsQuerySchema,
   type PlatformRole,
 } from '@osutourney/contracts';
 import { listJobRuns } from '@osutourney/audit';
@@ -20,11 +38,12 @@ import { BillingService } from '@osutourney/billing';
 import { ContributorService } from '@osutourney/contributor';
 import type { Database } from '@osutourney/database';
 import { NotifyService } from '@osutourney/notify';
-import { OperationsService, requirePlatformRole, TicketClosedError, TicketService } from '@osutourney/operations';
+import { OperationsService, requirePlatformRole, TicketService } from '@osutourney/operations';
 import { isStagingExemptPath, StagingAccessService } from '@osutourney/staging-access';
 import { extractTokenFromRequest, verifyAccessJwt } from '@osutourney/identity';
 import { respondList } from '../../list-page.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';
+import { actingUserId } from '../../acting-user.js';
 import { DB_READ } from '../data.module.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 
@@ -105,26 +124,37 @@ export class StagingAccessGuard implements CanActivate {
 @Controller('user/billing')
 @UseGuards(JwtAuthGuard)
 export class UserBillingController {
-  constructor(private readonly billing: BillingService) {}
+  constructor(
+    private readonly billing: BillingService,
+    private readonly operations: OperationsService,
+  ) {}
 
   @Post('subscribe')
   subscribe(@Req() request: PlatformRequest, @Body() body: unknown) {
     const input = billingSubscribeSchema.parse(body);
-    return this.billing.startSubscribe({
-      ...input,
-      user_id: requireUserId(request.userId ?? input.user_id ?? ''),
-    });
+    return this.billing.startSubscribe({ ...input, user_id: actingUserId(request, input.user_id) });
   }
 
   @Post('cancel')
-  cancel(@Req() request: PlatformRequest, @Body() body: unknown) {
+  async cancel(@Req() request: PlatformRequest, @Body() body: unknown) {
     const input = billingCancelSchema.parse(body);
-    return this.billing.startCancel(request.userId ?? input.user_id ?? '', input.guild_id);
+    const userId = actingUserId(request, input.user_id);
+    if (!await this.billing.assertGuildAccess(userId, input.guild_id)) {
+      throw new ForbiddenException('Guild access denied');
+    }
+    return this.billing.startCancel(userId, input.guild_id);
   }
 
+  /** A billing action is visible to the user who started it (and to platform members). */
   @Get('actions/:actionId')
-  actionStatus(@Param('actionId') actionId: string) {
-    return this.billing.getByActionId(actionId);
+  async actionStatus(@Req() request: PlatformRequest, @Param('actionId') actionId: string) {
+    const userId = actingUserId(request);
+    const action = await this.billing.getByActionId(actionId);
+    if (!action) return null;
+    if (Number(action.user_id) !== userId && !await this.operations.getMember(String(userId))) {
+      throw new ForbiddenException('Billing action belongs to another user');
+    }
+    return action;
   }
 
   @Get('me')
@@ -138,15 +168,6 @@ export class UserBillingController {
 @UseGuards(JwtAuthGuard)
 export class DashboardBillingController {
   constructor(private readonly billing: BillingService) {}
-
-  @Post('change-plan')
-  changePlan(@Req() request: PlatformRequest, @Body() body: unknown) {
-    const input = billingChangePlanSchema.parse(body);
-    return this.billing.changePlan({
-      ...input,
-      user_id: requireUserId(request.userId ?? input.user_id ?? ''),
-    });
-  }
 
   @Get('guilds/:guildId')
   async guildStatus(@Req() request: PlatformRequest, @Param('guildId') guildId: string) {
@@ -235,14 +256,9 @@ export class DashboardTicketsController {
     const userId = await this.actor(request, guildId);
     const input = replyTicketSchema.parse(body);
     const fromSupport = Boolean(await this.operations.getMember(userId));
-    try {
-      const message = await this.tickets.reply(guildId, requireEntityId(ticketId), userId, input.body, fromSupport);
-      if (!message) throw new NotFoundException('Ticket not found');
-      return message;
-    } catch (error) {
-      if (error instanceof TicketClosedError) throw new ConflictException(error.message);
-      throw error;
-    }
+    const message = await this.tickets.reply(guildId, requireEntityId(ticketId), userId, input.body, fromSupport);
+    if (!message) throw new NotFoundException('Ticket not found');
+    return message;
   }
 
   @Patch(':ticketId/status')
@@ -373,20 +389,8 @@ export class DashboardOpsController {
 
   /** List JobRun rows — filter `?status=failed` for alert triage. */
   @Get('job-runs')
-  jobRuns(
-    @Query('status') status?: string,
-    @Query('jobName') jobName?: string,
-    @Query('limit') limit?: string,
-    @Query() query: Record<string, string> = {},
-  ) {
-    const parsedLimit = limit ? Number(limit) : 100;
-    return listJobRuns(this.dbRead, {
-      status: status || undefined,
-      jobName: jobName || undefined,
-      q: query.q,
-      page: query.page ? Number(query.page) : undefined,
-      limit: Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 500) : 100,
-    });
+  jobRuns(@Query() query: Record<string, string> = {}) {
+    return listJobRuns(this.dbRead, jobRunsQuerySchema.parse(query));
   }
 }
 

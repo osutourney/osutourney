@@ -3,7 +3,7 @@
 `GET /bot-commands?lang=en` is the source of truth consumed by help UIs.
 `GET /bot-commands/registration` exports Discord Application Command payloads (typed options)
 ready for PUT `/applications/{id}/commands`.
-`POST /bot-commands/registration` pushes those payloads with the bot token
+`POST /bot-commands/registration` (platform role `owner` or `operations`) pushes those payloads with the bot token
 (`DISCORD_BOT_TOKEN` + `DISCORD_CLIENT_ID` as application id). Optional body
 `{ "guildId": "…" }` registers guild-scoped commands for instant propagation;
 omit it for global commands. Discord sends interactions to

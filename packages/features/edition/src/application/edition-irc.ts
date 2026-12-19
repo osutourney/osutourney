@@ -11,6 +11,7 @@ import {
 } from '@osutourney/contracts';
 import { decryptSecret, encryptSecret } from '@osutourney/domain-kit';
 import type { EditionRepository } from '../domain/index.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 const SETTINGS_KEY = 'irc';
 
@@ -78,7 +79,7 @@ export async function getEditionIrcConfig(
   id: number,
 ): Promise<EditionIrcConfigView | null> {
   const row = await repo.get(id);
-  if (!row) throw new Error('Edition not found');
+  if (!row) throw DomainError.notFound('Edition not found');
   const settings = asObject(row.edition.settings);
   const config = readStoredIrcConfig(id, settings);
   if (!config) return null;
@@ -94,11 +95,11 @@ export async function patchEditionIrcConfig(
 ): Promise<EditionIrcConfigView> {
   const parsed = editionIrcConfigInputSchema.parse(input);
   const row = await repo.get(id);
-  if (!row) throw new Error('Edition not found');
+  if (!row) throw DomainError.notFound('Edition not found');
   const settings = asObject(row.edition.settings);
   const current = readStoredIrcConfig(id, settings);
   const encrypted = parsed.password ? encryptSecret(parsed.password) : current?.passwordEncrypted;
-  if (!encrypted) throw new Error('IRC password is required');
+  if (!encrypted) throw DomainError.invalid('IRC password is required');
   const config: StoredEditionIrcConfig = {
     // Preserve legacy edition-wide flag unless explicitly sent; credentials no longer require it.
     enabled: parsed.enabled ?? current?.enabled ?? false,

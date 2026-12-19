@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import { t } from "@osutourney/i18n"
 import { PortalEntityDetail } from "@/features/site/portal-entity-detail"
-import { PortalSystemPage } from "@/features/portal-editor/portal-module-registry"
-import { editionPageMetadata, fetchSiteEdition } from "@/lib/site-seo"
+import { SiteView } from "@/features/site-pages/site-view"
+import { editionPageMetadata } from "@/lib/site-seo"
 import { serverApiGet } from "@/lib/server-api"
 
 type Params = {
@@ -31,12 +31,9 @@ export default async function EditionTeamDetailPage({
   params: Promise<Params>
 }) {
   const { lng, tournament_id, edition_id, team_id } = await params
-  const [initialEdition, initial] = await Promise.all([
-    fetchSiteEdition(edition_id),
-    serverApiGet<Record<string, unknown>>(`/site/teams/${team_id}`, {
-      revalidate: 30,
-    }).catch(() => null),
-  ])
+  const initial = await serverApiGet<Record<string, unknown>>(`/site/teams/${team_id}`, {
+    revalidate: 30,
+  }).catch(() => null)
 
   const fallback = (
     <PortalEntityDetail
@@ -50,18 +47,6 @@ export default async function EditionTeamDetailPage({
   )
 
   return (
-    <PortalSystemPage
-      portal={initialEdition?.portal}
-      systemKey="team_detail"
-      moduleProps={{
-        lng,
-        tournamentId: tournament_id,
-        editionId: edition_id,
-        initialEdition,
-        entityId: team_id,
-        initialEntity: initial,
-      }}
-      fallback={fallback}
-    />
+    <SiteView scope={{ kind: "edition", id: edition_id }} viewKey="team_detail" fallback={fallback} />
   )
 }

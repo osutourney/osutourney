@@ -1,3 +1,5 @@
+import { DomainError } from '@osutourney/domain-kit';
+
 export type StaffScopeType = 'country' | 'region' | 'division';
 
 export type StaffScope = {
@@ -14,11 +16,10 @@ export type StaffScopeTarget = {
   hostGuildId?: string | null;
 };
 
-export class StaffScopeError extends Error {
-  readonly code = 'STAFF_SCOPE_FORBIDDEN';
-
+export class StaffScopeError extends DomainError {
   constructor() {
-    super('Target is outside the staff member scope');
+    super('Target is outside the staff member scope', 'forbidden', 'STAFF_SCOPE_FORBIDDEN');
+    this.name = 'StaffScopeError';
   }
 }
 

@@ -6,6 +6,7 @@ import type {
 import { beatmaps, matches, matchScores, players, playerScores, revealSlides, reveals, teams, users, type DbPair } from '@osutourney/database';
 import { and, asc, eq, ilike, inArray } from 'drizzle-orm';
 import { buildSeedBreakdownSnapshot } from './seed-breakdown.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 export * from './seed-breakdown.js';
 
@@ -140,7 +141,7 @@ export class RevealService {
 
   async getRevealWithSlides(id: number) {
     const [reveal] = await this.db.dbRead.select().from(reveals).where(eq(reveals.id, id)).limit(1);
-    if (!reveal) throw new Error('Reveal not found');
+    if (!reveal) throw DomainError.notFound('Reveal not found');
     const slides = await this.db.dbRead.select().from(revealSlides)
       .where(eq(revealSlides.reveal_id, id)).orderBy(asc(revealSlides.index));
     return { ...reveal, slides };
@@ -155,14 +156,14 @@ export class RevealService {
         : {};
       return settings.presentToken === token;
     });
-    if (!reveal) throw new Error('Reveal not found');
-    if (reveal.status !== 'published') throw new Error('Reveal is not published');
+    if (!reveal) throw DomainError.notFound('Reveal not found');
+    if (reveal.status !== 'published') throw DomainError.conflict('Reveal is not published');
     return this.getRevealWithSlides(reveal.id);
   }
 
   async ensurePresentToken(id: number) {
     const [reveal] = await this.db.dbRead.select().from(reveals).where(eq(reveals.id, id)).limit(1);
-    if (!reveal) throw new Error('Reveal not found');
+    if (!reveal) throw DomainError.notFound('Reveal not found');
     const settings = reveal.settings && typeof reveal.settings === 'object' && !Array.isArray(reveal.settings)
       ? { ...(reveal.settings as Record<string, unknown>) }
       : {};
@@ -186,7 +187,7 @@ export class RevealService {
 
   async update(id: number, input: UpdateRevealDto) {
     const [before] = await this.db.dbRead.select().from(reveals).where(eq(reveals.id, id)).limit(1);
-    if (!before) throw new Error('Reveal not found');
+    if (!before) throw DomainError.notFound('Reveal not found');
     const [updated] = await this.db.dbWrite.update(reveals)
       .set({ ...input, updatedAt: new Date() }).where(eq(reveals.id, id)).returning();
     await this.audit({ action: 'reveal.update', entityType: 'reveal', entityId: String(id), before, after: updated });
@@ -195,14 +196,14 @@ export class RevealService {
 
   async remove(id: number) {
     const [deleted] = await this.db.dbWrite.delete(reveals).where(eq(reveals.id, id)).returning();
-    if (!deleted) throw new Error('Reveal not found');
+    if (!deleted) throw DomainError.notFound('Reveal not found');
     await this.audit({ action: 'reveal.delete', entityType: 'reveal', entityId: String(id), before: deleted });
     return deleted;
   }
 
   async publishReveal(id: number) {
     const [before] = await this.db.dbRead.select().from(reveals).where(eq(reveals.id, id)).limit(1);
-    if (!before) throw new Error('Reveal not found');
+    if (!before) throw DomainError.notFound('Reveal not found');
     const [updated] = await this.db.dbWrite.update(reveals)
       .set({ status: 'published', publishedAt: new Date(), updatedAt: new Date() })
       .where(eq(reveals.id, id)).returning();
@@ -212,10 +213,10 @@ export class RevealService {
 
   async generateSlides(reveal_id: number, supplied?: SlideSeed[]) {
     const [reveal] = await this.db.dbRead.select().from(reveals).where(eq(reveals.id, reveal_id)).limit(1);
-    if (!reveal) throw new Error('Reveal not found');
+    if (!reveal) throw DomainError.notFound('Reveal not found');
     let seeds = supplied;
     if (!seeds) {
-      if (!reveal.mappool_id) throw new Error('Reveal has no mappool or slide seeds');
+      if (!reveal.mappool_id) throw DomainError.conflict('Reveal has no mappool or slide seeds');
       const maps = await this.db.dbRead.select().from(beatmaps)
         .where(eq(beatmaps.mappool_id, reveal.mappool_id)).orderBy(asc(beatmaps.index));
       seeds = slideSeedsFromBeatmaps(maps);
@@ -235,7 +236,7 @@ export class RevealService {
 
   async generateSlidesFromTemplate(reveal_id: number, template: RevealTemplate) {
     const [reveal] = await this.db.dbRead.select().from(reveals).where(eq(reveals.id, reveal_id)).limit(1);
-    if (!reveal) throw new Error('Reveal not found');
+    if (!reveal) throw DomainError.notFound('Reveal not found');
     const teamRows = await this.db.dbRead.select().from(teams)
       .where(eq(teams.edition_id, reveal.edition_id)).orderBy(asc(teams.seed), asc(teams.name));
     const playerRows = teamRows.length === 0
@@ -322,14 +323,14 @@ export class RevealService {
 
   async generateExampleSlides(reveal_id: number) {
     const [reveal] = await this.db.dbRead.select().from(reveals).where(eq(reveals.id, reveal_id)).limit(1);
-    if (!reveal) throw new Error('Reveal not found');
+    if (!reveal) throw DomainError.notFound('Reveal not found');
     return this.generateSlides(reveal_id, exampleSlideSeeds(reveal.name));
   }
 
   async updateSlide(reveal_id: number, slideId: number, input: UpdateRevealSlideDto) {
     const [slide] = await this.db.dbRead.select().from(revealSlides)
       .where(and(eq(revealSlides.id, slideId), eq(revealSlides.reveal_id, reveal_id))).limit(1);
-    if (!slide) throw new Error('Slide not found');
+    if (!slide) throw DomainError.notFound('Slide not found');
     const [updated] = await this.db.dbWrite.update(revealSlides).set({
       ...input,
       updatedAt: new Date(),
@@ -360,7 +361,7 @@ export class RevealService {
       .where(eq(revealSlides.reveal_id, reveal_id));
     const existingIds = new Set(existing.map((slide) => slide.id));
     if (existing.length !== ids.length || new Set(ids).size !== ids.length || ids.some((id) => !existingIds.has(id))) {
-      throw new Error('Slide order must contain every reveal slide exactly once');
+      throw DomainError.invalid('Slide order must contain every reveal slide exactly once');
     }
     await this.db.dbWrite.transaction(async (tx) => {
       for (const [index, id] of ids.entries()) {

@@ -9,6 +9,7 @@ import {
 } from '@osutourney/database';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { roundEditionIdSql, roundEditionScope } from './edition-scope.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 export type MatchCorrections = {
   match_id: number;
@@ -125,7 +126,7 @@ async function childNodeOf(db: Database, nodeId: number): Promise<number | null>
 
 export async function getMatchCorrections(db: Database, matchId: number): Promise<MatchCorrections> {
   const [match] = await db.select().from(matches).where(eq(matches.id, matchId)).limit(1);
-  if (!match) throw new Error('Match not found');
+  if (!match) throw DomainError.notFound('Match not found');
 
   if (!matchFinished(match)) {
     return {

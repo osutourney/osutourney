@@ -8,11 +8,6 @@ export async function listTeamSheetsByTeam(team_id: string) {
   return apiGet<unknown[]>(`/dashboard/teams/${team_id}/sheets`)
 }
 
-export async function listUserTeamSheets(team_id?: string) {
-  const qs = team_id ? `?team_id=${encodeURIComponent(team_id)}` : ""
-  return apiGet<unknown[]>(`/user/team-sheets${qs}`)
-}
-
 export async function getTeamSheet(sheet_id: string) {
   return apiGet<Record<string, unknown>>(`/dashboard/team-sheets/${sheet_id}`)
 }
@@ -305,7 +300,7 @@ export async function upsertAvailabilityDayOverride(
   slots: Array<{ startTime: string; endTime: string; status: string }>,
 ) {
   return apiSend(
-    `/dashboard/availability/${availability_id}/date-overrides/${date}`,
+    `/user/users/me/availability/${availability_id}/date-overrides/${date}`,
     "PUT",
     { slots },
   )
@@ -316,7 +311,7 @@ export async function deleteAvailabilityDayOverride(
   date: string,
 ) {
   return apiSend(
-    `/dashboard/availability/${availability_id}/date-overrides/${date}`,
+    `/user/users/me/availability/${availability_id}/date-overrides/${date}`,
     "DELETE",
   )
 }
@@ -342,10 +337,6 @@ export async function listUserScheduleRequests(edition_id: string) {
   return apiGet<unknown[]>(
     `/user/schedule-requests?edition_id=${encodeURIComponent(edition_id)}`,
   )
-}
-
-export async function createScheduleRequest(body: unknown) {
-  return apiSend("/dashboard/schedule-requests", "POST", body)
 }
 
 export async function createUserScheduleRequest(body: unknown) {

@@ -1,4 +1,5 @@
 import { normalizeModsFromUnknown } from '@osutourney/contracts';
+import { DomainError } from '@osutourney/domain-kit';
 
 export type OsuApiEnv = {
   OSU_CLIENT_ID?: string;
@@ -163,7 +164,7 @@ export class OsuBeatmapClient {
     );
     if (!response.ok) {
       const body = await response.text().catch(() => '');
-      throw new Error(`osu beatmap fetch failed (${response.status}): ${body.slice(0, 300)}`);
+      throw DomainError.upstream(`osu beatmap fetch failed (${response.status}): ${body.slice(0, 300)}`);
     }
     return response.json() as Promise<BeatmapJson>;
   }
@@ -210,7 +211,7 @@ export class OsuBeatmapClient {
     });
     if (!response.ok) {
       const body = await response.text().catch(() => '');
-      throw new Error(`osu token request failed (${response.status}): ${body.slice(0, 300)}`);
+      throw DomainError.upstream(`osu token request failed (${response.status}): ${body.slice(0, 300)}`);
     }
     const json = await response.json() as { access_token?: string; expires_in?: number };
     if (!json.access_token) throw new Error('osu token response missing access_token');

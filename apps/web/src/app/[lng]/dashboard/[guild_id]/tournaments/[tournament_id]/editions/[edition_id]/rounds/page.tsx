@@ -212,7 +212,7 @@ export default function RoundsPage() {
       if (idxDiff !== 0) return idxDiff
       return Number(a.id ?? 0) - Number(b.id ?? 0)
     })
-  }, [all, filters.values, showDivision, divisionOrder, poolsById, poolsByRoundId])
+  }, [all, showDivision, divisionOrder])
 
   const roundHref = (row: Row) =>
     `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}/rounds/${row.id}`

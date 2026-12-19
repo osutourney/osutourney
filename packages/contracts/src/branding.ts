@@ -96,36 +96,23 @@ export function isEditionBrandFrozen(status: unknown, editionSettings: unknown):
   return status === 'archived' && typeof asRecord(editionSettings).brandingSnapshotAt === 'string';
 }
 
-/** Typography, sizes, background and its effects frozen with the colors when an edition completes. */
+/** The background image frozen with the colors when an edition completes. */
 export type BrandingThemeSnapshot = {
-  fonts: Record<string, unknown>;
-  sizes: Record<string, unknown>;
   background: string | null;
-  backgroundEffects: Record<string, unknown>;
 };
 
-/** Reads the tournament's `settings.theme` (fonts, sizes, effects) and uploaded background. */
+/** Reads the tournament's uploaded background (`settings.theme.images.background` / `settings.background`). */
 export function pickBrandingTheme(tournamentSettings: unknown): BrandingThemeSnapshot {
   const settings = asRecord(tournamentSettings);
   const theme = asRecord(settings.theme);
-  return {
-    fonts: { ...asRecord(theme.fonts) },
-    sizes: { ...asRecord(theme.sizes) },
-    background: pickUrl(asRecord(theme.images).background) ?? pickUrl(settings.background),
-    backgroundEffects: { ...asRecord(theme.backgroundEffects) },
-  };
+  return { background: pickUrl(asRecord(theme.images).background) ?? pickUrl(settings.background) };
 }
 
-/** The frozen typography/sizes/background of a completed edition, when it was snapshotted. */
+/** The frozen background of a completed edition, when it was snapshotted. */
 export function readEditionBrandingTheme(editionSettings: unknown): BrandingThemeSnapshot | null {
   const snapshot = asRecord(asRecord(editionSettings).brandingTheme);
   if (Object.keys(snapshot).length === 0) return null;
-  return {
-    fonts: asRecord(snapshot.fonts),
-    sizes: asRecord(snapshot.sizes),
-    background: pickUrl(snapshot.background),
-    backgroundEffects: asRecord(snapshot.backgroundEffects),
-  };
+  return { background: pickUrl(snapshot.background) };
 }
 
 export type EditionBrandingSnapshot = {

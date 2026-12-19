@@ -18,12 +18,7 @@ import { useParams } from "next/navigation"
 import { Suspense, useMemo, useState } from "react"
 import { RequireAuth } from "@/features/auth/require-auth"
 import { useAuth } from "@/features/auth/auth-provider"
-import {
-  approveScheduleRequest,
-  createScheduleRequest,
-  listScheduleRequests,
-  rejectScheduleRequest,
-} from "@/features/sheets/api"
+import { createUserScheduleRequest, listUserScheduleRequests } from "@/features/sheets/api"
 import { useNotify } from "@/components/notify/toast"
 import { CatalogSearch } from "@/components/catalog-search"
 import { DataTable } from "@/components/data-table"
@@ -32,7 +27,7 @@ import { AvailabilitySchedulePanel } from "@/components/availability-schedule-pa
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { EntitySelect } from "@/components/entity-select"
 import { ListPagination } from "@/components/list-pagination"
-import { asPagedList, withPageParams } from "@/lib/paged-list"
+import { asPagedList } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 
 export default function AvailabilityPage() {
@@ -58,13 +53,8 @@ function AvailabilityInner() {
   const [proposedAt, setProposedAt] = useState("")
 
   const requests = useQuery({
-    queryKey: ["schedule-requests", editionId, paging.page, paging.limit],
-    queryFn: () =>
-      listScheduleRequests(
-        editionId
-          ? withPageParams({ edition_id: editionId }, paging.page, paging.limit)
-          : undefined,
-      ),
+    queryKey: ["schedule-requests", editionId],
+    queryFn: () => listUserScheduleRequests(editionId),
     enabled: Boolean(editionId),
   })
 
@@ -72,10 +62,9 @@ function AvailabilityInner() {
     mutationFn: () => {
       if (!user?.id) throw new Error(t("settings.signInRequired"))
       if (!editionId) throw new Error(t("dashboard:availability.selectEditionForRequests"))
-      return createScheduleRequest({
+      return createUserScheduleRequest({
         edition_id: editionId,
         team_id: reqTeamId || null,
-        requested_by: user.id,
         kind: reqKind,
         payload: {
           proposedScheduleAt: proposedAt || undefined,
@@ -188,7 +177,7 @@ function AvailabilityInner() {
                       {
                         key: "kind",
                         header: t("dashboard:availability.requestKind"),
-                        cell: (row) => String(row.kind ?? "—"),
+                        cell: (row) => String(row.type ?? row.kind ?? "—"),
                       },
                       {
                         key: "status",
@@ -201,41 +190,6 @@ function AvailabilityInner() {
                         cell: (row) => String(row.team_id ?? row.teamId ?? "—"),
                       },
                     ]}
-                    actions={(row) => (
-                      <Toolbar>
-                        <Button
-                          size="sm"
-                          onClick={() =>
-                            void approveScheduleRequest(Number(row.id))
-                              .then(() => {
-                                notify.success(t("dashboard:scheduling.approved"))
-                                void qc.invalidateQueries({
-                                  queryKey: ["schedule-requests"],
-                                })
-                              })
-                              .catch((e) => notify.error(e))
-                          }
-                        >
-                          {t("dashboard:ops.approve")}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          onClick={() =>
-                            void rejectScheduleRequest(Number(row.id))
-                              .then(() => {
-                                notify.success(t("dashboard:scheduling.rejected"))
-                                void qc.invalidateQueries({
-                                  queryKey: ["schedule-requests"],
-                                })
-                              })
-                              .catch((e) => notify.error(e))
-                          }
-                        >
-                          {t("dashboard:ops.reject")}
-                        </Button>
-                      </Toolbar>
-                    )}
                   />
                   <ListPagination
                     page={requestPage.meta.page}

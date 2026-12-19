@@ -17,54 +17,34 @@ import {
   Text,
 } from "@osutourney/ui"
 import { useMemo, type CSSProperties } from "react"
-import { useThemeFonts } from "@/hooks/use-theme-fonts"
 import { siteThemeStyle } from "@/lib/site-theme"
-import { fontFileOf, patchFromDraft, type BrandingDraft } from "./branding-draft"
+import { patchFromDraft, type BrandingDraft } from "./branding-draft"
 
 type T = (key: string, vars?: Record<string, string | number>) => string
 
 /**
- * Renders the unsaved draft with the same token mapping the public portal uses.
- * `theme-scope` re-derives the radius / spacing / surface tokens on this element so
- * shape and density changes are visible exactly like they are on the site.
+ * Renders the unsaved palette with the same token mapping the public site uses.
  */
 export function BrandingPreview({
   draft,
-  tournament,
   assets,
   background,
   t,
 }: {
   draft: BrandingDraft
-  tournament: Record<string, unknown> | undefined
   assets: BrandAssets
   background: string | null
   t: T
 }) {
-  const sources = useMemo(() => {
-    const patch = patchFromDraft(draft, tournament)
-    const bodyFile = fontFileOf(tournament, "body")
-    const headingFile = fontFileOf(tournament, "heading")
-    return {
-      tournament: {
-        settings: {
-          colors: patch.colors,
-          ...(background ? { background } : {}),
-          theme: {
-            fonts: {
-              ...patch.fonts,
-              ...(bodyFile ? { bodyFontFile: bodyFile } : {}),
-              ...(headingFile ? { headingFontFile: headingFile } : {}),
-            },
-            sizes: patch.sizes,
-            backgroundEffects: patch.backgroundEffects,
-          },
-        },
+  const sources = useMemo(() => ({
+    tournament: {
+      settings: {
+        colors: patchFromDraft(draft).colors,
+        ...(background ? { background } : {}),
       },
-    }
-  }, [draft, tournament, background])
+    },
+  }), [draft, background])
   const style = useMemo(() => siteThemeStyle(sources) as CSSProperties, [sources])
-  useThemeFonts(sources)
 
   return (
     <div className="tournament-branding-preview theme-scope" style={style}>

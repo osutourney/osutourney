@@ -7,6 +7,7 @@ import {
 } from '@osutourney/contracts';
 import { jobRuns, notifications, type DbPair } from '@osutourney/database';
 import { desc, eq } from 'drizzle-orm';
+import { DomainError } from '@osutourney/domain-kit';
 
 type JobQueue = { add(name: string, data: NotificationJob, options?: { jobId?: string }): Promise<unknown> };
 
@@ -285,7 +286,7 @@ export async function deliverDiscord(
     .where(eq(jobRuns.id, input.job_run_id));
   const [notification] = await db.dbRead.select().from(notifications)
     .where(eq(notifications.id, input.notification_id)).limit(1);
-  if (!notification) throw new Error('Notification not found');
+  if (!notification) throw DomainError.notFound('Notification not found');
   try {
     let deliveryNote = 'dry-run';
     if (token) {

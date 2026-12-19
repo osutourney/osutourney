@@ -16,6 +16,7 @@
     "@osutourney/audit": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:*",
+    "@osutourney/domain-kit": "workspace:*",
     "drizzle-orm": "^0.45.2"
   },
   "devDependencies": { "typescript": "^5.8.3", "vitest": "^3.2.4" }

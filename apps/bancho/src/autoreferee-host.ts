@@ -37,6 +37,19 @@ import { buildMatchRefereeOptions } from './build-match-options.js';
 
 const log = createLogger('bancho:autoref');
 
+/** Runs a non-critical persistence step; a failure is logged, never silent, and never aborts the FSM. */
+async function bestEffort(step: string, lobbyId: number, run: () => Promise<unknown>): Promise<void> {
+  try {
+    await run();
+  } catch (error) {
+    log.warn(`best_effort.${step}.failed`, { lobbyId, error: String(error) });
+  }
+}
+
+function recordOf(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+}
+
 function channelFromExternalId(externalId: string): string {
   return externalId.startsWith('#') ? externalId : `#mp_${externalId}`;
 }
@@ -111,22 +124,15 @@ export async function createAutorefereeHost(input: {
   }
 
   async function persistAutorefSnapshot(lobbyId: number, match: MatchReferee) {
-    try {
+    await bestEffort('snapshot', lobbyId, async () => {
       const snap = match.getSnapshot();
       await input.repo.patchLobbySettings(lobbyId, { autoref_snapshot: snap });
       const matchRow = await input.repo.getMatchByLobby(lobbyId);
-      if (matchRow?.id) {
-        const result = {
-          ...(matchRow.result && typeof matchRow.result === 'object'
-            ? matchRow.result as Record<string, unknown>
-            : {}),
-          autoref: snap,
-        };
-        await input.repo.patchMatch(matchRow.id, { result });
-      }
-    } catch {
-      // Best-effort FSM snapshot for failover
-    }
+      if (!matchRow?.id) return;
+      await input.repo.patchMatch(matchRow.id, {
+        result: { ...recordOf(matchRow.result), autoref: snap },
+      });
+    });
   }
 
   async function startMatch(args: {
@@ -239,66 +245,50 @@ export async function createAutorefereeHost(input: {
     });
 
     match.on('score', async (score) => {
-      try {
-        await patchLobbyDraftScore(input.repo, input.audit, args.lobbyId, {
+      // The draft may not exist yet on pure qualifier paths.
+      await bestEffort('draft_score', args.lobbyId, () =>
+        patchLobbyDraftScore(input.repo, input.audit, args.lobbyId, {
           red: score.red,
           blue: score.blue,
-        });
-      } catch {
-        // Draft may not exist yet for pure qualifier paths
-      }
-      try {
-        await persistAutorefMapScores(input.repo, input.audit, args.lobbyId, {
+        }),
+      );
+      await bestEffort('map_scores', args.lobbyId, () =>
+        persistAutorefMapScores(input.repo, input.audit, args.lobbyId, {
           mapScores: score.mapScores,
           slot: score.slot,
           beatmapId: score.beatmapId,
           red: score.red,
           blue: score.blue,
-        });
-      } catch {
-        // Best-effort persistence
-      }
+        }),
+      );
       await persistAutorefSnapshot(args.lobbyId, match);
     });
 
     match.on('forfeit', async (event) => {
-      try {
-        const lobby = await input.repo.getLobby(args.lobbyId);
-        const settings = lobby?.settings && typeof lobby.settings === 'object'
-          ? lobby.settings as Record<string, unknown>
-          : {};
-        if (event.both) {
-          await forfeitLobby(input.repo, input.audit, args.lobbyId, { side: 'home' });
-          return;
-        }
+      // The FSM already closed the lobby; persisting the outcome must not throw.
+      await bestEffort('forfeit', args.lobbyId, async () => {
+        const settings = recordOf((await input.repo.getLobby(args.lobbyId))?.settings);
+        const forfeit = (outcome: Parameters<typeof forfeitLobby>[3]) =>
+          forfeitLobby(input.repo, input.audit, args.lobbyId, outcome);
+        if (event.both) return forfeit({ side: 'home' });
         if (event.side === 'red') {
-          const blue = typeof settings.blue_team_id === 'number' ? settings.blue_team_id : undefined;
-          if (blue) await forfeitLobby(input.repo, input.audit, args.lobbyId, { winner_team_id: blue });
-          else await forfeitLobby(input.repo, input.audit, args.lobbyId, { side: 'home' });
-        } else if (event.side === 'blue') {
-          const red = typeof settings.red_team_id === 'number' ? settings.red_team_id : undefined;
-          if (red) await forfeitLobby(input.repo, input.audit, args.lobbyId, { winner_team_id: red });
-          else await forfeitLobby(input.repo, input.audit, args.lobbyId, { side: 'away' });
+          const blue = settings.blue_team_id;
+          return typeof blue === 'number' ? forfeit({ winner_team_id: blue }) : forfeit({ side: 'home' });
         }
-      } catch {
-        // Persist best-effort; FSM already closed lobby
-      }
+        if (event.side === 'blue') {
+          const red = settings.red_team_id;
+          return typeof red === 'number' ? forfeit({ winner_team_id: red }) : forfeit({ side: 'away' });
+        }
+      });
     });
 
     match.on('finished', async () => {
-      try {
-        await input.repo.patchLobby(args.lobbyId, {
-          status: 'finished',
-          endedAt: new Date(),
-        });
-        await input.repo.patchLobbySettings(args.lobbyId, {
-          finished_at: new Date().toISOString(),
-        });
-      } catch {
-        // Status best-effort
-      }
-      try {
-        if (options.rules.format === 'qualifier' || options.rules.format === 'play_all') {
+      await bestEffort('finish_status', args.lobbyId, async () => {
+        await input.repo.patchLobby(args.lobbyId, { status: 'finished', endedAt: new Date() });
+        await input.repo.patchLobbySettings(args.lobbyId, { finished_at: new Date().toISOString() });
+      });
+      if (options.rules.format === 'qualifier' || options.rules.format === 'play_all') {
+        await bestEffort('standings', args.lobbyId, async () => {
           const seedsByOsuId: Record<string, number> = {};
           for (const team of [options.teams.red, options.teams.blue]) {
             const seed = team?.seed ?? Number.MAX_SAFE_INTEGER;
@@ -306,23 +296,15 @@ export async function createAutorefereeHost(input: {
               seedsByOsuId[player.osuId] = seed;
             }
           }
-          const lobby = await input.repo.getLobby(args.lobbyId);
-          const settings = lobby?.settings && typeof lobby.settings === 'object'
-            ? lobby.settings as Record<string, unknown>
-            : {};
+          const settings = recordOf((await input.repo.getLobby(args.lobbyId))?.settings);
           const editionAdvancement = advancementSettingsSchema.safeParse(
-            settings.advancement
-              ?? (typeof settings.match_rules === 'object' && settings.match_rules
-                ? (settings.match_rules as Record<string, unknown>).advancement
-                : undefined),
+            settings.advancement ?? recordOf(settings.match_rules).advancement,
           );
           await finalizeQualifierStandings(input.repo, input.audit, args.lobbyId, {
             advancement: editionAdvancement.success ? editionAdvancement.data : undefined,
             seedsByOsuId,
           });
-        }
-      } catch {
-        // Standings best-effort
+        });
       }
       await persistAutorefSnapshot(args.lobbyId, match);
       const state = match.getState();
@@ -542,11 +524,7 @@ export async function createAutorefereeHost(input: {
     handleLobbyCommand,
     async close() {
       for (const [lobbyId, match] of live) {
-        try {
-          await match.close();
-        } catch {
-          // ignore
-        }
+        await bestEffort('close', lobbyId, () => match.close());
         live.delete(lobbyId);
       }
       // Shared broker sockets are closed by the broker, not by a single match host.

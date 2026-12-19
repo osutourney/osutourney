@@ -247,3 +247,7 @@ export {
   SeasonAtmosphere,
   type SeasonAtmosphereId,
 } from "./components/season-atmosphere"
+export { IconStat, IconStatGroup, type IconStatProps } from "./kit/icon-stat"
+export { AvatarStack, type AvatarStackProps, type AvatarStackPerson } from "./kit/avatar-stack"
+export { FactChip, FactChips } from "./kit/fact-chip"
+export { CardActionBar, type CardActionBarProps } from "./kit/card-action-bar"

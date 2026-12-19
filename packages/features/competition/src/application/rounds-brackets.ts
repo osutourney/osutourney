@@ -6,6 +6,7 @@ import type {
 import {
   propagatedState, resolveForfeitWinner, type BracketRepository, type RoundRepository,
 } from '../domain/index.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 async function audited(audit: AuditWriter, action: string, entityType: string, result: unknown, actor_id?: string) {
   const entityId = typeof result === 'object' && result && 'id' in result ? String(result.id) : undefined;
@@ -44,7 +45,7 @@ export async function patchBracketNode(
   actor?: string,
 ) {
   const node = await repo.getNode(nodeId);
-  if (!node) throw new Error('Bracket node not found');
+  if (!node) throw DomainError.notFound('Bracket node not found');
   const updated = await repo.updateNodeState(nodeId, {
     ...node.state,
     ...(input.state ?? {}),
@@ -60,19 +61,19 @@ export async function advanceBracketNode(
   actor?: string,
 ) {
   const node = await repo.getNode(nodeId);
-  if (!node) throw new Error('Bracket node not found');
+  if (!node) throw DomainError.notFound('Bracket node not found');
   const teams = [node.state.home_team_id, node.state.away_team_id];
-  if (!teams.includes(winnerTeamId)) throw new Error('Winner must be a team in the bracket node');
+  if (!teams.includes(winnerTeamId)) throw DomainError.invalid('Winner must be a team in the bracket node');
 
   const updated = await repo.updateNodeState(node.id, { ...node.state, winner_team_id: winnerTeamId });
   if (node.next_node_id) {
     const target = await repo.getNode(node.next_node_id);
-    if (!target) throw new Error('Winner target bracket node not found');
+    if (!target) throw DomainError.notFound('Winner target bracket node not found');
     await repo.updateNodeState(target.id, propagatedState(node, target, winnerTeamId));
   }
   if (node.loser_next_node_id) {
     const target = await repo.getNode(node.loser_next_node_id);
-    if (!target) throw new Error('Loser target bracket node not found');
+    if (!target) throw DomainError.notFound('Loser target bracket node not found');
     await repo.updateNodeState(target.id, propagatedState(node, target, winnerTeamId, true));
   }
   return audited(audit, 'bracket-node.advance', 'bracket-node', updated, actor);
@@ -87,8 +88,8 @@ export async function forfeitBracketNode(
   actor?: string,
 ) {
   const node = await repo.getNode(nodeId);
-  if (!node) throw new Error('Bracket node not found');
-  if (node.state.winner_team_id) throw new Error('Bracket node already has a winner');
+  if (!node) throw DomainError.notFound('Bracket node not found');
+  if (node.state.winner_team_id) throw DomainError.conflict('Bracket node already has a winner');
 
   const winnerTeamId = resolveForfeitWinner(
     typeof node.state.home_team_id === 'number' ? node.state.home_team_id : undefined,

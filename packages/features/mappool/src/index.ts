@@ -23,6 +23,7 @@ import {
   isActivePooler,
   type PoolerView,
 } from './poolers.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 export class MappoolService {
   private readonly queue;
@@ -38,7 +39,7 @@ export class MappoolService {
 
   /**
    * `publishedOnly` serves the public site; each pool carries its distinct `poolers`.
-   * Pass `includeBeatmaps` to embed beatmap rows (view REST / portal-bundle) and avoid
+   * Pass `includeBeatmaps` to embed beatmap rows (view REST / site-bundle) and avoid
    * client N+1 against `GET /site/mappools/:id/beatmaps`.
    */
   async list(
@@ -79,7 +80,7 @@ export class MappoolService {
 
   async get(id: number) {
     const [mappool] = await this.db.dbRead.select().from(mappools).where(eq(mappools.id, id)).limit(1);
-    if (!mappool) throw new Error('Mappool not found');
+    if (!mappool) throw DomainError.notFound('Mappool not found');
     const maps = await this.listBeatmaps(id);
     const coverUrl = readStoredCover(mappool) ?? coverFromBeatmaps(maps.beatmaps);
     return { ...mappool, coverUrl, beatmaps: maps.beatmaps, poolers: maps.poolers };
@@ -128,7 +129,7 @@ export class MappoolService {
 
   async update(id: number, input: UpdateMappoolDto) {
     const [before] = await this.db.dbRead.select().from(mappools).where(eq(mappools.id, id)).limit(1);
-    if (!before) throw new Error('Mappool not found');
+    if (!before) throw DomainError.notFound('Mappool not found');
     const [updated] = await this.db.dbWrite.update(mappools)
       .set({ ...input, updatedAt: new Date() }).where(eq(mappools.id, id)).returning();
     await this.audit({ action: 'mappool.update', entityType: 'mappool', entityId: String(id), before, after: updated });
@@ -137,14 +138,14 @@ export class MappoolService {
 
   async remove(id: number) {
     const [deleted] = await this.db.dbWrite.delete(mappools).where(eq(mappools.id, id)).returning();
-    if (!deleted) throw new Error('Mappool not found');
+    if (!deleted) throw DomainError.notFound('Mappool not found');
     await this.audit({ action: 'mappool.delete', entityType: 'mappool', entityId: String(id), before: deleted });
     return deleted;
   }
 
   async setVisibility(id: number, published: boolean) {
     const [before] = await this.db.dbRead.select().from(mappools).where(eq(mappools.id, id)).limit(1);
-    if (!before) throw new Error('Mappool not found');
+    if (!before) throw DomainError.notFound('Mappool not found');
     const [updated] = await this.db.dbWrite.update(mappools)
       .set({ published, updatedAt: new Date() }).where(eq(mappools.id, id)).returning();
     await this.audit({ action: 'mappool.set_visibility', entityType: 'mappool', entityId: String(id), before, after: updated });
@@ -212,13 +213,13 @@ export class MappoolService {
 
   async getBeatmap(id: number) {
     const [row] = await this.db.dbRead.select().from(beatmaps).where(eq(beatmaps.id, id)).limit(1);
-    if (!row) throw new Error('Beatmap not found');
+    if (!row) throw DomainError.notFound('Beatmap not found');
     return row;
   }
 
   async updateBeatmap(id: number, input: UpdateBeatmapDto) {
     const [before] = await this.db.dbRead.select().from(beatmaps).where(eq(beatmaps.id, id)).limit(1);
-    if (!before) throw new Error('Beatmap not found');
+    if (!before) throw DomainError.notFound('Beatmap not found');
     if (input.pooler_id != null && input.pooler_id !== before.pooler_id) {
       await this.assertPooler(before.mappool_id, input.pooler_id);
     }
@@ -235,7 +236,7 @@ export class MappoolService {
 
   async removeBeatmap(id: number) {
     const [deleted] = await this.db.dbWrite.delete(beatmaps).where(eq(beatmaps.id, id)).returning();
-    if (!deleted) throw new Error('Beatmap not found');
+    if (!deleted) throw DomainError.notFound('Beatmap not found');
     await this.audit({ action: 'beatmap.delete', entityType: 'beatmap', entityId: String(id), before: deleted });
     return deleted;
   }

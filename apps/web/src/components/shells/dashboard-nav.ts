@@ -66,7 +66,7 @@ export function communityNav(guildBase: string): NavItem[] {
 export function tournamentNav(tourneyBase: string): NavItem[] {
   return [
     { href: `${tourneyBase}/branding`, labelKey: "nav.branding", icon: IconPalette },
-    { href: `${tourneyBase}/portal/editor`, labelKey: "nav.portal", icon: IconPalette },
+    { href: `${tourneyBase}/pages`, labelKey: "nav.pages", icon: IconPalette },
     { href: `${tourneyBase}/editions`, labelKey: "nav.editions", icon: IconCalendarEvent, exact: true },
   ]
 }
@@ -74,11 +74,8 @@ export function tournamentNav(tourneyBase: string): NavItem[] {
 /** Edition context, from the surfaces the user may see. */
 export function editionNav(editionBase: string, surfaces: readonly EditionSurface[]): NavItem[] {
   return surfaces.map((surface) => ({
-    href:
-      surface.key === "portal"
-        ? `${editionBase}/portal/editor`
-        : `${editionBase}/${surface.segment}`,
-    labelKey: `nav.${surface.key}`,
+    href: surface.key === "portal" ? `${editionBase}/pages` : `${editionBase}/${surface.segment}`,
+    labelKey: surface.key === "portal" ? "nav.pages" : `nav.${surface.key}`,
     icon: SURFACE_ICONS[surface.key],
   }))
 }

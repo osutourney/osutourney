@@ -11,6 +11,7 @@ import { asc, eq } from 'drizzle-orm';
 import { deriveRoundStatus } from '../domain/round-status.js';
 import { syncEditionBrackets } from './bracket-generator.js';
 import { roundEditionScope } from './edition-scope.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 function asObject(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -101,9 +102,9 @@ export async function ensureDivisionRounds(
   divisionId: number,
 ): Promise<{ created: number }> {
   const division = (await dbRead.select().from(divisions).where(eq(divisions.id, divisionId)).limit(1))[0];
-  if (!division) throw new Error('Division not found');
+  if (!division) throw DomainError.notFound('Division not found');
   const edition = (await dbRead.select().from(editions).where(eq(editions.id, division.edition_id)).limit(1))[0];
-  if (!edition) throw new Error('Edition not found');
+  if (!edition) throw DomainError.notFound('Edition not found');
 
   const plan = planForDivision(division, edition.settings);
 

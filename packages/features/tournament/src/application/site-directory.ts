@@ -18,8 +18,12 @@ import {
   type Database,
 } from '@osutourney/database';
 import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { DomainError } from '@osutourney/domain-kit';
 
 const asObject = asRecord;
+
+/** Avatars shown on the edition card; the card renders `players - n` as "+N". */
+const PARTICIPANT_PREVIEW_LIMIT = 8;
 
 const STATUS_PRIORITY: Record<string, number> = {
   active: 0,
@@ -183,7 +187,7 @@ export async function buildTournamentCards(
   const tournamentIds = input.tournament_ids ?? [];
   const editionIds = input.edition_ids ?? [];
   if (tournamentIds.length + editionIds.length === 0) return [];
-  if (tournamentIds.length + editionIds.length > 80) throw new Error('max 80 ids per request');
+  if (tournamentIds.length + editionIds.length > 80) throw DomainError.invalid('max 80 ids per request');
 
   const preferredByTournament = new Map<number, number>();
   if (editionIds.length > 0) {
@@ -250,6 +254,7 @@ export async function buildTournamentCards(
         matches: 0,
         guild_id: tournament.guild_id,
         hosts: [],
+        participants: [],
         active: tournament.active,
         settings: {
           colors: asObject(tournamentSettings.colors),
@@ -268,6 +273,15 @@ export async function buildTournamentCards(
       .where(eq(teams.edition_id, edition.id));
     const [matchCount] = await db.select({ count: count() }).from(matches)
       .where(eq(matches.edition_id, edition.id));
+
+    const participantRows = await db.select({
+      name: users.username,
+      avatar: users.avatarUrl,
+    }).from(players)
+      .innerJoin(users, eq(users.id, players.user_id))
+      .where(eq(players.edition_id, edition.id))
+      .orderBy(asc(players.id))
+      .limit(PARTICIPANT_PREVIEW_LIMIT);
 
     const roundRows = await db.select({ round: rounds })
       .from(rounds)
@@ -350,6 +364,7 @@ export async function buildTournamentCards(
       matches: Number(matchCount?.count ?? 0),
       guild_id: tournament.guild_id,
       hosts,
+      participants: participantRows.map((row) => ({ name: row.name, avatar: row.avatar })),
       active: tournament.active,
       // Hub/portal theme cascade reads tournament.settings.colors / theme from the card.
       settings: {

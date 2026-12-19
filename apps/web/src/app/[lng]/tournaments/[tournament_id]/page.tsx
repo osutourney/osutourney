@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
-import { TournamentDetailClient } from "./tournament-detail-client"
+import { TournamentEditionGrid } from "@/features/site/tournament-edition-grid"
+import { SiteView } from "@/features/site-pages/site-view"
 import { JsonLd } from "@/components/seo/json-ld"
 import {
   breadcrumbJsonLd,
@@ -89,11 +90,17 @@ export default async function TournamentDetailPage({
           { name, path },
         ])}
       />
-      <TournamentDetailClient
-        lng={lng}
-        tournamentId={tournament_id}
-        initialTournament={initialTournament}
-        initialEditions={initialEditions}
+      <SiteView
+        scope={{ kind: "tournament", id: tournament_id }}
+        viewKey="home"
+        fallback={
+          <TournamentEditionGrid
+            lng={lng}
+            tournamentId={tournament_id}
+            initialTournament={initialTournament}
+            initialEditions={initialEditions}
+          />
+        }
       />
     </>
   )

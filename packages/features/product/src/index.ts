@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
+import { DomainError } from '@osutourney/domain-kit';
 import { emitDomainEvent, type AuditRecorder } from '@osutourney/audit';
 import type {
   CreateScheduleRequestDto,
   CreateStandaloneWorkspaceDto,
-  UpsertAvailabilityDto,
   UpsertDayOverrideDto,
   UpsertTeamSheetCommentDto,
   UpsertTeamSheetComfortDto,
@@ -117,7 +117,7 @@ export function lobbySchedulePatch(type: string, payload: unknown): { lobby_id: 
     : (typeof lobbyRaw === 'string' && /^\d+$/.test(lobbyRaw) ? Number(lobbyRaw) : NaN);
   if (!Number.isFinite(lobby_id) || lobby_id <= 0) return;
   const scheduledAt = new Date(value.schedule_at);
-  if (Number.isNaN(scheduledAt.getTime())) throw new Error('Invalid schedule_at');
+  if (Number.isNaN(scheduledAt.getTime())) throw DomainError.invalid('Invalid schedule_at');
   return { lobby_id, scheduledAt };
 }
 
@@ -163,8 +163,8 @@ export class ProductService {
   async ensureTeamSheetFromRound(team_id: number, round_id: number) {
     const team = await this.team(team_id);
     const mappool = await this.resolveRoundMappool(round_id);
-    if (!mappool) throw new Error('Round has no mappool');
-    if (mappool.edition_id !== team.edition_id) throw new Error('Mappool does not belong to team edition');
+    if (!mappool) throw DomainError.invalid('Round has no mappool');
+    if (mappool.edition_id !== team.edition_id) throw DomainError.invalid('Mappool does not belong to team edition');
 
     const sheet = await this.ensureTeamSheet(team_id, String(mappool.id));
     const content = asObject(sheet.content);
@@ -334,7 +334,7 @@ export class ProductService {
 
   private async resolveRoundMappool(round_id: number) {
     const [round] = await this.db.dbRead.select().from(rounds).where(eq(rounds.id, round_id)).limit(1);
-    if (!round) throw new Error('Round not found');
+    if (!round) throw DomainError.notFound('Round not found');
     const settings = asObject(round.settings);
     const rawPoolId = settings.mappool_id ?? settings.mappoolId;
     const mappoolId = typeof rawPoolId === 'number' ? rawPoolId : Number(rawPoolId);
@@ -372,7 +372,7 @@ export class ProductService {
 
   async getTeamSheet(id: number) {
     const [sheet] = await this.db.dbRead.select().from(teamSheets).where(eq(teamSheets.id, id)).limit(1);
-    if (!sheet) throw new Error('Team sheet not found');
+    if (!sheet) throw DomainError.notFound('Team sheet not found');
     const [team] = await this.db.dbRead.select().from(teams).where(eq(teams.id, sheet.team_id)).limit(1);
     const workspace = team
       ? await this.db.dbRead.select().from(teamWorkspaces).where(eq(teamWorkspaces.team_id, team.id)).limit(1)
@@ -572,7 +572,7 @@ export class ProductService {
     action: string,
   ) {
     const [before] = await this.db.dbRead.select().from(teamSheets).where(eq(teamSheets.id, id)).limit(1);
-    if (!before) throw new Error('Team sheet not found');
+    if (!before) throw DomainError.notFound('Team sheet not found');
     const [updated] = await this.db.dbWrite.update(teamSheets).set({
       content: patch(asObject(before.content)),
       version: before.version + 1,
@@ -690,9 +690,9 @@ export class ProductService {
     const [player] = await this.db.dbRead.select().from(players)
       .where(and(eq(players.edition_id, editionId), eq(players.user_id, userId)))
       .limit(1);
-    if (!player?.team_id) throw new Error('You are not on a team in this edition');
+    if (!player?.team_id) throw DomainError.invalid('You are not on a team in this edition');
     const team = await this.team(player.team_id);
-    if (team.edition_id !== editionId) throw new Error('Team is not part of this edition');
+    if (team.edition_id !== editionId) throw DomainError.invalid('Team is not part of this edition');
 
     const workspace = await this.ensureWorkspace(team.id, `edition-${editionId}-team-${team.id}`);
     await this.patchWorkspace(workspace.id, (settings) => ({
@@ -803,7 +803,7 @@ export class ProductService {
     const valid = await this.db.dbRead.select({ id: beatmaps.id }).from(beatmaps)
       .where(inArray(beatmaps.id, beatmap_ids));
     const validIds = new Set(valid.map((map) => map.id));
-    if (beatmap_ids.some((beatmapId) => !validIds.has(beatmapId))) throw new Error('Beatmap not found');
+    if (beatmap_ids.some((beatmapId) => !validIds.has(beatmapId))) throw DomainError.notFound('Beatmap not found');
     return this.patchWorkspace(id, (settings) => {
       const links = asObject(settings.roundBeatmaps);
       const current = Array.isArray(links[round_id]) ? links[round_id] as unknown[] : [];
@@ -912,19 +912,19 @@ export class ProductService {
     const [workspace] = await this.db.dbRead.select().from(teamWorkspaces)
       .where(sql`${teamWorkspaces.settings}->'joinLink'->>'token' = ${token}`)
       .limit(1);
-    if (!workspace) throw new Error('Open token not found');
+    if (!workspace) throw DomainError.notFound('Open token not found');
     const joinLink = asObject(asObject(workspace.settings).joinLink);
-    if (joinLink.token !== token) throw new Error('Open token not found');
+    if (joinLink.token !== token) throw DomainError.notFound('Open token not found');
     const expiresAt = typeof joinLink.expiresAt === 'string' ? new Date(joinLink.expiresAt) : null;
     if (expiresAt && !Number.isNaN(expiresAt.getTime()) && expiresAt.getTime() <= Date.now()) {
-      throw new Error('Open token expired');
+      throw DomainError.invalid('Open token expired');
     }
 
     const team = await this.team(workspace.team_id);
     if (team.edition_id != null) {
       const [player] = await this.db.dbRead.select().from(players)
         .where(and(eq(players.edition_id, team.edition_id), eq(players.user_id, user_id))).limit(1);
-      if (!player) throw new Error('Registered player not found');
+      if (!player) throw DomainError.notFound('Registered player not found');
       await this.db.dbWrite.update(players)
         .set({ team_id: workspace.team_id, updatedAt: new Date() })
         .where(eq(players.id, player.id));
@@ -987,7 +987,7 @@ export class ProductService {
     const workspace = await this.workspace(workspaceId);
     const [invite] = await this.db.dbRead.select().from(teamInvites)
       .where(and(eq(teamInvites.team_id, workspace.team_id), eq(teamInvites.user_id, user_id))).limit(1);
-    if (!invite || invite.status !== 'pending') throw new Error('Pending invite not found');
+    if (!invite || invite.status !== 'pending') throw DomainError.notFound('Pending invite not found');
     const [updated] = await this.db.dbWrite.update(teamInvites)
       .set({ status: 'declined', respondedAt: new Date(), updatedAt: new Date() })
       .where(eq(teamInvites.id, invite.id)).returning();
@@ -1001,24 +1001,10 @@ export class ProductService {
     return updated;
   }
 
-  async leaveTeam(team_id: number, user_id: number) {
-    const [player] = await this.db.dbRead.select().from(players)
-      .where(and(eq(players.team_id, team_id), eq(players.user_id, user_id))).limit(1);
-    if (!player) throw new Error('Team member not found');
-    const [updated] = await this.db.dbWrite.update(players).set({ team_id: null, updatedAt: new Date() })
-      .where(eq(players.id, player.id)).returning();
-    await this.audit({ action: 'team.leave', entityType: 'team', entityId: String(team_id), before: player, after: updated });
-    return updated;
-  }
-
-  kickMember(team_id: number, user_id: number) {
-    return this.leaveTeam(team_id, user_id);
-  }
-
   async transferCaptain(team_id: number, user_id: number) {
     const [member] = await this.db.dbRead.select().from(players)
       .where(and(eq(players.team_id, team_id), eq(players.user_id, user_id))).limit(1);
-    if (!member) throw new Error('New captain must be a team member');
+    if (!member) throw DomainError.invalid('New captain must be a team member');
     const [updated] = await this.db.dbWrite.update(teams).set({ captain_id: user_id, updatedAt: new Date() })
       .where(eq(teams.id, team_id)).returning();
     await this.audit({ action: 'team.transfer_captain', entityType: 'team', entityId: String(team_id), after: updated });
@@ -1028,7 +1014,7 @@ export class ProductService {
   async updateTeamIcon(team_id: number, iconUrl: string | null) {
     const [updated] = await this.db.dbWrite.update(teams).set({ logoUrl: iconUrl, updatedAt: new Date() })
       .where(eq(teams.id, team_id)).returning();
-    if (!updated) throw new Error('Team not found');
+    if (!updated) throw DomainError.notFound('Team not found');
     await this.audit({ action: 'team.update_icon', entityType: 'team', entityId: String(team_id), after: updated });
     return updated;
   }
@@ -1036,10 +1022,10 @@ export class ProductService {
   async resolveUserId(input: { user_id?: number; discord_id?: string }): Promise<number> {
     if (typeof input.user_id === 'number' && input.user_id > 0) return input.user_id;
     const discordId = typeof input.discord_id === 'string' ? input.discord_id.trim() : '';
-    if (!discordId) throw new Error('user_id or discord_id is required');
+    if (!discordId) throw DomainError.invalid('user_id or discord_id is required');
     const [user] = await this.db.dbRead.select({ id: users.id }).from(users)
       .where(eq(users.discordId, discordId)).limit(1);
-    if (!user) throw new Error('User not found for discord_id');
+    if (!user) throw DomainError.invalid('User not found for discord_id');
     return user.id;
   }
 
@@ -1091,13 +1077,13 @@ export class ProductService {
     const workspace = await this.workspace(workspaceId);
     const [invite] = await this.db.dbRead.select().from(teamInvites)
       .where(and(eq(teamInvites.team_id, workspace.team_id), eq(teamInvites.user_id, user_id))).limit(1);
-    if (!invite || invite.status !== 'pending') throw new Error('Pending invite not found');
+    if (!invite || invite.status !== 'pending') throw DomainError.notFound('Pending invite not found');
     const team = await this.team(workspace.team_id);
     await this.db.dbWrite.transaction(async (tx) => {
       if (team.edition_id != null) {
         const [player] = await tx.select().from(players)
           .where(and(eq(players.edition_id, team.edition_id), eq(players.user_id, user_id))).limit(1);
-        if (!player) throw new Error('Registered player not found');
+        if (!player) throw DomainError.notFound('Registered player not found');
         await tx.update(players).set({ team_id: workspace.team_id, updatedAt: new Date() }).where(eq(players.id, player.id));
       }
       await tx.update(teamInvites).set({ status: 'accepted', respondedAt: new Date(), updatedAt: new Date() }).where(eq(teamInvites.id, invite.id));
@@ -1133,7 +1119,7 @@ export class ProductService {
 
   async addBeatmapToRound(id: number, round_id: number, beatmap_id: number) {
     const [map] = await this.db.dbRead.select().from(beatmaps).where(eq(beatmaps.id, beatmap_id)).limit(1);
-    if (!map) throw new Error('Beatmap not found');
+    if (!map) throw DomainError.notFound('Beatmap not found');
     return this.patchWorkspace(id, (settings) => {
       const links = asObject(settings.roundBeatmaps);
       const current = Array.isArray(links[round_id]) ? links[round_id] as unknown[] : [];
@@ -1154,7 +1140,7 @@ export class ProductService {
     const workspace = await this.workspace(id);
     const [edition] = await this.db.dbRead.select({ id: editions.id }).from(editions)
       .where(eq(editions.id, edition_id)).limit(1);
-    if (!edition) throw new Error('Edition not found');
+    if (!edition) throw DomainError.notFound('Edition not found');
     await this.db.dbWrite.update(teams).set({
       edition_id,
       source: 'manual',
@@ -1211,7 +1197,7 @@ export class ProductService {
     extra?: { slug?: string },
   ) {
     const [before] = await this.db.dbRead.select().from(teamWorkspaces).where(eq(teamWorkspaces.id, id)).limit(1);
-    if (!before) throw new Error('Workspace not found');
+    if (!before) throw DomainError.notFound('Workspace not found');
     const [updated] = await this.db.dbWrite.update(teamWorkspaces)
       .set({
         ...(extra?.slug !== undefined ? { slug: extra.slug } : {}),
@@ -1233,30 +1219,14 @@ export class ProductService {
 
   private async workspace(id: number) {
     const [workspace] = await this.db.dbRead.select().from(teamWorkspaces).where(eq(teamWorkspaces.id, id)).limit(1);
-    if (!workspace) throw new Error('Workspace not found');
+    if (!workspace) throw DomainError.notFound('Workspace not found');
     return workspace;
   }
 
   private async team(id: number) {
     const [team] = await this.db.dbRead.select().from(teams).where(eq(teams.id, id)).limit(1);
-    if (!team) throw new Error('Team not found');
+    if (!team) throw DomainError.notFound('Team not found');
     return team;
-  }
-
-  async upsertAvailability(input: UpsertAvailabilityDto) {
-    const edition_id = input.edition_id ?? null;
-    const existingRows = await this.getMine(input.user_id, edition_id);
-    const existing = existingRows.find((row) =>
-      row.startsAt.getTime() === input.startsAt.getTime()
-    ) ?? existingRows[0];
-    const payload = { ...input, edition_id };
-    const [saved] = existing
-      ? await this.db.dbWrite.update(userAvailabilities)
-        .set({ ...payload, updatedAt: new Date() }).where(eq(userAvailabilities.id, existing.id)).returning()
-      : await this.db.dbWrite.insert(userAvailabilities).values(payload).returning();
-    if (!saved) throw new Error('Availability could not be saved');
-    await this.audit({ action: 'availability.upsert', entityType: 'user_availability', entityId: String(saved.id), before: existing, after: saved });
-    return saved;
   }
 
   async upsertWeekly(input: UpsertWeeklyAvailabilityDto) {
@@ -1323,16 +1293,28 @@ export class ProductService {
       .orderBy(asc(userAvailabilities.startsAt));
   }
 
-  async setDateOverrides(id: number, overrides: JsonObject) {
-    const [before] = await this.db.dbRead.select().from(userAvailabilities)
+  /** Availability row, only if it belongs to `actorUserId`; never reveals other users' rows. */
+  private async ownedAvailability(id: number, actorUserId: number) {
+    const [row] = await this.db.dbRead.select().from(userAvailabilities)
       .where(eq(userAvailabilities.id, id)).limit(1);
-    if (!before) throw new Error('Availability not found');
+    if (!row) throw DomainError.notFound('Availability not found');
+    if (row.user_id !== actorUserId) throw DomainError.forbidden('Availability belongs to another user');
+    return row;
+  }
+
+  private async updateOwnedRecurrence(
+    id: number,
+    actorUserId: number,
+    action: string,
+    change: (recurrence: JsonObject) => JsonObject,
+  ) {
+    const before = await this.ownedAvailability(id, actorUserId);
     const [updated] = await this.db.dbWrite.update(userAvailabilities).set({
-      recurrence: { ...asObject(before.recurrence), dateOverrides: overrides },
+      recurrence: change(asObject(before.recurrence)),
       updatedAt: new Date(),
     }).where(eq(userAvailabilities.id, id)).returning();
     await this.audit({
-      action: 'availability.set_date_overrides',
+      action,
       entityType: 'user_availability',
       entityId: String(id),
       before,
@@ -1341,46 +1323,25 @@ export class ProductService {
     return updated;
   }
 
-  async upsertDayOverride(id: number, input: UpsertDayOverrideDto) {
-    const [before] = await this.db.dbRead.select().from(userAvailabilities)
-      .where(eq(userAvailabilities.id, id)).limit(1);
-    if (!before) throw new Error('Availability not found');
-    const recurrence = asObject(before.recurrence);
-    const dateOverrides = { ...asObject(recurrence.dateOverrides) };
-    dateOverrides[input.date] = mergeSlots(input.slots as TimedSlot[]);
-    const [updated] = await this.db.dbWrite.update(userAvailabilities).set({
-      recurrence: { ...recurrence, dateOverrides },
-      updatedAt: new Date(),
-    }).where(eq(userAvailabilities.id, id)).returning();
-    await this.audit({
-      action: 'availability.upsert_day_override',
-      entityType: 'user_availability',
-      entityId: String(id),
-      before,
-      after: updated,
-    });
-    return updated;
+  setDateOverrides(id: number, actorUserId: number, overrides: JsonObject) {
+    return this.updateOwnedRecurrence(id, actorUserId, 'availability.set_date_overrides', (recurrence) => ({
+      ...recurrence,
+      dateOverrides: overrides,
+    }));
   }
 
-  async deleteDayOverride(id: number, date: string) {
-    const [before] = await this.db.dbRead.select().from(userAvailabilities)
-      .where(eq(userAvailabilities.id, id)).limit(1);
-    if (!before) throw new Error('Availability not found');
-    const recurrence = asObject(before.recurrence);
-    const dateOverrides = { ...asObject(recurrence.dateOverrides) };
-    delete dateOverrides[date];
-    const [updated] = await this.db.dbWrite.update(userAvailabilities).set({
-      recurrence: { ...recurrence, dateOverrides },
-      updatedAt: new Date(),
-    }).where(eq(userAvailabilities.id, id)).returning();
-    await this.audit({
-      action: 'availability.delete_day_override',
-      entityType: 'user_availability',
-      entityId: String(id),
-      before,
-      after: updated,
+  upsertDayOverride(id: number, actorUserId: number, input: UpsertDayOverrideDto) {
+    return this.updateOwnedRecurrence(id, actorUserId, 'availability.upsert_day_override', (recurrence) => ({
+      ...recurrence,
+      dateOverrides: { ...asObject(recurrence.dateOverrides), [input.date]: mergeSlots(input.slots as TimedSlot[]) },
+    }));
+  }
+
+  deleteDayOverride(id: number, actorUserId: number, date: string) {
+    return this.updateOwnedRecurrence(id, actorUserId, 'availability.delete_day_override', (recurrence) => {
+      const { [date]: _removed, ...dateOverrides } = asObject(recurrence.dateOverrides);
+      return { ...recurrence, dateOverrides };
     });
-    return updated;
   }
 
   async myCalendar(input: {
@@ -1555,19 +1516,37 @@ export class ProductService {
   }
 
   /**
+   * Requests a player may see: their own (or their teams') plus match-time proposals of the
+   * edition, which opposing captains must be able to find to accept. Non-participants see none.
+   */
+  async listScheduleRequestsForUser(edition_id: number, user_id: number) {
+    const [player] = await this.db.dbRead.select({ team_id: players.team_id }).from(players)
+      .where(and(eq(players.edition_id, edition_id), eq(players.user_id, user_id))).limit(1);
+    if (!player) return [];
+    const rows = await this.listScheduleRequests(edition_id);
+    return rows.filter((row) =>
+      Number(row.requested_by) === user_id
+      || (player.team_id != null && Number(row.team_id) === Number(player.team_id))
+      || row.type === 'bracket_propose_time');
+  }
+
+  /**
    * Opposing captain accepts a pending match-time proposal.
    * Qualifier kinds do not require peer accept — staff can approve from `pending`.
    */
   async peerAcceptScheduleRequest(id: number, acceptedBy: number, note?: string) {
     const [before] = await this.db.dbRead.select().from(scheduleRequests).where(eq(scheduleRequests.id, id)).limit(1);
-    if (!before) throw new Error('Schedule request not found');
-    if (before.status !== 'pending') throw new Error('Schedule request is not awaiting peer acceptance');
+    if (!before) throw DomainError.notFound('Schedule request not found');
+    if (before.status !== 'pending') throw DomainError.invalid('Schedule request is not awaiting peer acceptance');
     if (before.type !== 'bracket_propose_time') {
-      throw new Error('Only match-time proposals require captain agreement');
+      throw DomainError.invalid('Only match-time proposals require captain agreement');
     }
     if (Number(before.requested_by) === Number(acceptedBy)) {
-      throw new Error('Requester cannot peer-accept their own proposal');
+      throw DomainError.invalid('Requester cannot peer-accept their own proposal');
     }
+    const [captainTeam] = await this.db.dbRead.select({ id: teams.id }).from(teams)
+      .where(and(eq(teams.edition_id, before.edition_id), eq(teams.captain_id, acceptedBy))).limit(1);
+    if (!captainTeam) throw DomainError.forbidden('Only a team captain of this edition can accept a proposal');
     const resolution = {
       ...asObject(before.resolution),
       peer_accepted_by: acceptedBy,
@@ -1589,12 +1568,12 @@ export class ProductService {
 
   async approveScheduleRequest(id: number, resolution: JsonObject) {
     const [before] = await this.db.dbRead.select().from(scheduleRequests).where(eq(scheduleRequests.id, id)).limit(1);
-    if (!before) throw new Error('Schedule request not found');
+    if (!before) throw DomainError.notFound('Schedule request not found');
     if (before.type === 'bracket_propose_time' && before.status !== 'peer_accepted') {
-      throw new Error('Match-time proposals need captain agreement before staff approval');
+      throw DomainError.invalid('Match-time proposals need captain agreement before staff approval');
     }
     if (before.status !== 'pending' && before.status !== 'peer_accepted') {
-      throw new Error('Schedule request cannot be approved in its current status');
+      throw DomainError.invalid('Schedule request cannot be approved in its current status');
     }
     const payload = { ...asObject(before.payload), ...resolution };
     const [updated] = await this.db.dbWrite.transaction(async (tx) => {
@@ -1615,9 +1594,9 @@ export class ProductService {
 
   async rejectScheduleRequest(id: number, resolution: JsonObject) {
     const [before] = await this.db.dbRead.select().from(scheduleRequests).where(eq(scheduleRequests.id, id)).limit(1);
-    if (!before) throw new Error('Schedule request not found');
+    if (!before) throw DomainError.notFound('Schedule request not found');
     if (before.status === 'approved' || before.status === 'rejected') {
-      throw new Error('Schedule request is already resolved');
+      throw DomainError.invalid('Schedule request is already resolved');
     }
     const [updated] = await this.db.dbWrite.update(scheduleRequests)
       .set({
@@ -1660,13 +1639,13 @@ async function applyScheduleRequest(
   }
 
   if (kind === 'qualifier_join') {
-    if (!request.team_id) throw new Error('Schedule request has no team');
+    if (!request.team_id) throw DomainError.invalid('Schedule request has no team');
     await updateLobbyTeams(tx, requiredId(payload, 'lobby_id'), request.team_id, 'add');
     return;
   }
 
   if (kind === 'qualifier_switch_lobby') {
-    if (!request.team_id) throw new Error('Schedule request has no team');
+    if (!request.team_id) throw DomainError.invalid('Schedule request has no team');
     await updateLobbyTeams(tx, requiredId(payload, 'from_lobby_id'), request.team_id, 'remove');
     await updateLobbyTeams(tx, requiredId(payload, 'lobby_id'), request.team_id, 'add');
     return;
@@ -1675,9 +1654,9 @@ async function applyScheduleRequest(
   if (kind === 'bracket_propose_time') {
     const nodeId = requiredId(payload, 'bracket_node_id');
     const schedule_at = optionalDate(payload.schedule_at ?? payload.proposedScheduleAt);
-    if (!schedule_at) throw new Error('schedule_at is required');
+    if (!schedule_at) throw DomainError.invalid('schedule_at is required');
     const [node] = await tx.select().from(bracketNodes).where(eq(bracketNodes.id, nodeId)).limit(1);
-    if (!node) throw new Error('Bracket node not found');
+    if (!node) throw DomainError.notFound('Bracket node not found');
     await tx.update(bracketNodes).set({
       state: { ...asObject(node.state), schedule_at: schedule_at.toISOString() },
       updatedAt: new Date(),
@@ -1685,7 +1664,7 @@ async function applyScheduleRequest(
     return;
   }
 
-  throw new Error(`Unsupported schedule request kind: ${kind}`);
+  throw DomainError.invalid(`Unsupported schedule request kind: ${kind}`);
 }
 
 function isPlainObject(value: unknown): value is JsonObject {
@@ -1704,7 +1683,7 @@ function mergeSettings(base: JsonObject, incoming: JsonObject): JsonObject {
 
 function requiredString(value: JsonObject, key: string): string {
   const field = value[key];
-  if (typeof field !== 'string' || field.length === 0) throw new Error(`${key} is required`);
+  if (typeof field !== 'string' || field.length === 0) throw DomainError.invalid(`${key} is required`);
   return field;
 }
 
@@ -1712,13 +1691,14 @@ function requiredId(value: JsonObject, key: string): number {
   const field = value[key];
   if (typeof field === 'number' && field > 0) return field;
   if (typeof field === 'string' && /^\d+$/.test(field)) return Number(field);
-  throw new Error(`${key} is required`);
+  throw DomainError.invalid(`${key} is required`);
 }
 
 function optionalDate(value: unknown): Date | null {
   if (value === undefined || value === null) return null;
-  if (typeof value !== 'string' && !(value instanceof Date)) throw new Error('Invalid schedule_at');
+  if (typeof value !== 'string' && !(value instanceof Date)) throw DomainError.invalid('Invalid schedule_at');
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) throw new Error('Invalid schedule_at');
+  if (Number.isNaN(date.getTime())) throw DomainError.invalid('Invalid schedule_at');
   return date;
 }
+export * from './team-access.js';

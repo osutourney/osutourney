@@ -17,10 +17,11 @@ documented path for `@osutourney/autoreferee` if ever published).
 | [`i18n`](i18n) | Locale catalogs + helpers (`en`/`es`) |
 | [`tokens`](tokens) | Design tokens CSS (colors, base, seasonal) |
 | [`ui`](ui) | React kit (Base UI + BEM, no Tailwind) |
-| [`portal`](portal) | Portal block runtime / styles |
+| [`bbcode`](bbcode) | BBCode parser + React renderer (site pages) |
 | [`observability`](observability) | Logging / metrics hooks |
 | [`coalesce`](coalesce) | Coalescing / debounce helpers |
 | [`autoreferee`](autoreferee) | Bancho match referee FSM + IRC client |
+| `eslint-config`, `typescript-config` | Shared lint / TS config |
 
 ## Feature modules (`packages/features/*`)
 
@@ -30,10 +31,7 @@ by `apps/api`, `apps/worker`, and `apps/bancho` — see
 
 ## Conventions
 
-- Zod at edges; types via `z.infer` from `@osutourney/contracts`.
-- Unit tests: Vitest with mocked ports (no real Postgres/Redis).
-- Generated: `packages/autoreferee/src/score/from-contracts.ts` — regenerate with
-  `pnpm autoreferee:codegen-helpers`; never hand-edit.
-- AI boundaries: [docs/ai/01-architecture.md](../docs/ai/01-architecture.md).
+See [AGENTS.md](../AGENTS.md#4-non-negotiables) and
+[docs/ai/01-architecture.md](../docs/ai/01-architecture.md).
 
 License: `LicenseRef-Osutourney-Community-1.0` — see repo [LICENSE](../LICENSE).

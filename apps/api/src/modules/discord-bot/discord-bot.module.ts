@@ -42,6 +42,7 @@ import type { Request, Response } from 'express';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { IdentityModule, JwtAuthGuard } from '../identity/identity.module.js';
 import { PlatformModule } from '../platform/platform.module.js';
+import { PlatformAdminOnly } from '../platform/platform-admin.decorator.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 import { respondList } from '../../list-page.js';
 import { GuildAdminModule } from './guild-admin.module.js';
@@ -78,6 +79,7 @@ class DiscordBotController {
    * Body optional: `{ "guildId": "…" }` for instant guild-scoped sync.
    */
   @Post('bot-commands/registration')
+  @PlatformAdminOnly('owner', 'operations')
   async syncRegistration(@Body() body?: { guildId?: string }) {
     this.requireToken();
     if (!this.applicationId) {

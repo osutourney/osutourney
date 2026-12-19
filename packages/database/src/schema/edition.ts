@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { bigint, boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { fkColumn, idColumn, timestamps } from './common.js';
 import { tournaments } from './tournament.js';
@@ -106,4 +107,38 @@ export const compositionTemplates = pgTable('composition_templates', {
   ...timestamps(),
 }, (table) => [index('composition_templates_edition_id_idx').on(table.edition_id)]);
 
-export const editionSchema = { editions, divisions, phases, eligibilityPolicies, compositionTemplates };
+/**
+ * Site pages: BBCode sheets for the public tournament/edition site. Replaces the old
+ * block-based `editions.portal` JSON. `edition_id` NULL = tournament-level page.
+ * `view_key` set = the sheet overrides that static view (NULL bbcode = static default);
+ * `view_key` NULL = free custom page served at `/pages/:slug`.
+ * `source`/`external_ref` are the hook for syncing sheets from an external editor.
+ */
+export const sitePages = pgTable('site_pages', {
+  id: idColumn(),
+  tournament_id: fkColumn('tournament_id').notNull().references(() => tournaments.id, { onDelete: 'cascade' }),
+  edition_id: fkColumn('edition_id').references(() => editions.id, { onDelete: 'cascade' }),
+  view_key: varchar('view_key', { length: 32 }),
+  slug: varchar('slug', { length: 64 }).notNull(),
+  title: varchar('title', { length: 128 }).notNull(),
+  published: boolean('published').notNull().default(false),
+  position: integer('position').notNull().default(0),
+  bbcode: text('bbcode'),
+  seoTitle: varchar('seo_title', { length: 70 }),
+  seoDescription: varchar('seo_description', { length: 160 }),
+  seoKeywords: jsonb('seo_keywords').notNull().default([]),
+  source: varchar('source', { length: 16 }).notNull().default('local'),
+  externalRef: varchar('external_ref', { length: 128 }),
+  ...timestamps(),
+}, (table) => [
+  uniqueIndex('site_pages_edition_slug_idx').on(table.edition_id, table.slug).where(sql`${table.edition_id} is not null`),
+  uniqueIndex('site_pages_tournament_slug_idx').on(table.tournament_id, table.slug).where(sql`${table.edition_id} is null`),
+  uniqueIndex('site_pages_edition_view_idx').on(table.edition_id, table.view_key)
+    .where(sql`${table.edition_id} is not null and ${table.view_key} is not null`),
+  uniqueIndex('site_pages_tournament_view_idx').on(table.tournament_id, table.view_key)
+    .where(sql`${table.edition_id} is null and ${table.view_key} is not null`),
+  index('site_pages_tournament_id_idx').on(table.tournament_id),
+  index('site_pages_edition_id_idx').on(table.edition_id),
+]);
+
+export const editionSchema = { editions, divisions, phases, eligibilityPolicies, compositionTemplates, sitePages };

@@ -258,7 +258,7 @@ export function RefereeMatchSheet({
   const draft = readNodeDraft(draftQuery.data)
   const step = activeDraftStep(draft)
   const meta = readMatchMeta(row.result)
-  const settings = asRecord(lobby.settings) ?? {}
+  const settings = useMemo(() => asRecord(lobby.settings) ?? {}, [lobby.settings])
   const roundId = String(row.round_id ?? row.roundId ?? lobby.round_id ?? lobby.roundId ?? "")
   const round =
     roundProp ??

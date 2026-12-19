@@ -85,6 +85,9 @@ const env = loadEnv();
     StagingAccessGuard,
     { provide: APP_GUARD, useClass: StagingAccessGuard },
   ],
-  exports: [StagingAccessService, StagingAccessGuard, NotifyService, BillingService],
+  exports: [
+    StagingAccessService, StagingAccessGuard, NotifyService, BillingService,
+    OperationsService, PlatformMemberGuard, PlatformRoleGuard,
+  ],
 })
 export class PlatformModule {}

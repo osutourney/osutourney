@@ -4,6 +4,7 @@ import {
   lobbyAdvancementTargetSchema,
 } from '@osutourney/contracts';
 import type { BracketRepository, CompetitionRepository, Entity } from '../domain/index.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -34,11 +35,11 @@ export async function applyQualifierAdvancement(
   actor?: string,
 ): Promise<Entity> {
   const lobby = await competition.getLobby(lobbyId);
-  if (!lobby) throw new Error('Lobby not found');
+  if (!lobby) throw DomainError.notFound('Lobby not found');
 
   const status = String(lobby.status ?? '');
   if (status !== 'finished' && status !== 'closed' && status !== 'forfeit') {
-    throw new Error('Lobby must be finished/closed before applying advancement');
+    throw DomainError.conflict('Lobby must be finished/closed before applying advancement');
   }
 
   const settings = asRecord(lobby.settings);
@@ -49,22 +50,22 @@ export async function applyQualifierAdvancement(
   const advanced = Array.isArray(settings.advanced_team_ids)
     ? settings.advanced_team_ids.filter((id): id is number => typeof id === 'number')
     : [];
-  if (!advanced.length) throw new Error('No advanced_team_ids on lobby');
+  if (!advanced.length) throw DomainError.invalid('No advanced_team_ids on lobby');
 
   const advancement = advancementSettingsSchema.safeParse(
     settings.advancement ?? asRecord(settings.match_rules).advancement ?? {},
   );
   const adv = advancement.success ? advancement.data : { type: 'none' as const };
-  if (adv.type !== 'top_n') throw new Error('Advancement type must be top_n');
+  if (adv.type !== 'top_n') throw DomainError.invalid('Advancement type must be top_n');
 
   const targetParsed = lobbyAdvancementTargetSchema.safeParse(settings.advancement_target);
   const bracketId = targetParsed.success
     ? targetParsed.data.bracket_id
     : (typeof adv.bracketId === 'number' ? adv.bracketId : undefined);
-  if (!bracketId) throw new Error('advancement_target.bracket_id (or advancement.bracketId) required');
+  if (!bracketId) throw DomainError.invalid('advancement_target.bracket_id (or advancement.bracketId) required');
 
   const bracket = await brackets.get(bracketId);
-  if (!bracket) throw new Error('Target bracket not found');
+  if (!bracket) throw DomainError.notFound('Target bracket not found');
 
   const roundFilter = targetParsed.success
     ? targetParsed.data.round_id

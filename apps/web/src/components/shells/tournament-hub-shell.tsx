@@ -27,7 +27,6 @@ import { EntityThumb } from "@/components/entity-thumb"
 import { ShellPoweredBy } from "@/components/shells/shell-powered-by"
 import { ShellSidebarAccount } from "@/components/shells/shell-sidebar-account"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { useThemeFonts } from "@/hooks/use-theme-fonts"
 import { useUiPortalHost } from "@/hooks/use-ui-portal-host"
 import { editionThemeStyle } from "@/lib/edition-portal-theme"
 import type { ThemeSources } from "@/lib/site-theme"
@@ -62,7 +61,6 @@ export function TournamentHubShell({
     () => editionThemeStyle(themeSource) as CSSProperties,
     [themeSource],
   )
-  useThemeFonts(themeSource)
   const portalHost = useUiPortalHost()
 
   // Edition routes: `PortalShell` renders ONE unified sidebar (Editions group + "This

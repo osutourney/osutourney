@@ -1,11 +1,8 @@
 import {
-  BadRequestException,
   Body,
-  ConflictException,
   Controller,
   ForbiddenException,
   Get,
-  NotFoundException,
   Param,
   Post,
   Req,
@@ -26,30 +23,14 @@ import {
 import type { Request } from 'express';
 import {
   EditionResolverService,
-  RosterError,
   RosterService,
   ScreeningAppealService,
   StaffPermissionService,
   guildAdminAccess,
 } from '@osutourney/roster';
-import { withAppealErrors } from './appeal-http-errors.js';
 import { GuildAdminAccessService } from '../discord-bot/guild-admin-access.service.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
-
-async function withRosterErrors<T>(operation: () => Promise<T>): Promise<T> {
-  try {
-    return await operation();
-  } catch (error) {
-    if (!(error instanceof RosterError)) throw error;
-    if (error.code === 'NOT_FOUND') throw new NotFoundException(error.message);
-    if (error.code === 'DUPLICATE' || error.code === 'REGISTRATIONS_CLOSED') {
-      throw new ConflictException(error.message);
-    }
-    if (error.code === 'FORBIDDEN') throw new ForbiddenException(error.message);
-    throw new BadRequestException(error.message);
-  }
-}
 
 type AuthRequest = Request & { userId?: string };
 type Upload = { buffer: Buffer; originalname: string };
@@ -96,21 +77,20 @@ export class UserRosterController {
   @UseInterceptors(FilesInterceptor('files', APPEAL_MAX_FILES, {
     limits: { fileSize: APPEAL_MAX_FILE_BYTES, files: APPEAL_MAX_FILES },
   }))
-  submitMyAppeal(
+  async submitMyAppeal(
     @Req() request: AuthRequest,
     @Param('editionId') editionId: string,
     @Body() body: unknown,
     @UploadedFiles() files: Upload[] = [],
   ) {
     const input = playerScreeningAppealSchema.parse(body);
-    return withAppealErrors(async () => ({
-      screening: await this.appeals.submitAsPlayer({
-        edition_id: requireEntityId(editionId, 'Edition'),
-        user_id: requireUserId(authUserId(request)),
-        message: input.message,
-        files: files.map((file) => ({ name: file.originalname, buffer: file.buffer })),
-      }),
-    }));
+    const screening = await this.appeals.submitAsPlayer({
+      edition_id: requireEntityId(editionId, 'Edition'),
+      user_id: requireUserId(authUserId(request)),
+      message: input.message,
+      files: files.map((file) => ({ name: file.originalname, buffer: file.buffer })),
+    });
+    return { screening };
   }
 
   /** Lean staff apply: creates an inactive staff_member pending host approval. */
@@ -138,7 +118,7 @@ export class UserRosterController {
     @Body() body: unknown,
   ) {
     const input = selfRegisterPlayerSchema.parse(body ?? {});
-    return withRosterErrors(() => this.roster.selfRegisterPlayer(
+    return this.roster.selfRegisterPlayer(
       requireEntityId(editionId, 'Edition'),
       requireUserId(authUserId(request)),
       {
@@ -146,7 +126,7 @@ export class UserRosterController {
         country: input.country,
         timezone: input.timezone,
       },
-    ));
+    );
   }
 
   /** Public portal: create a team when players form teams; caller becomes captain. */
@@ -158,11 +138,11 @@ export class UserRosterController {
     @Body() body: unknown,
   ) {
     const input = selfCreateTeamSchema.parse(body ?? {});
-    return withRosterErrors(() => this.roster.selfCreateTeam(
+    return this.roster.selfCreateTeam(
       requireEntityId(editionId, 'Edition'),
       requireUserId(authUserId(request)),
       input,
-    ));
+    );
   }
 
   @Get('editions/:editionId/capabilities')

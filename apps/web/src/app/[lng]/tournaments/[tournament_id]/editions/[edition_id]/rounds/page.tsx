@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { t } from "@osutourney/i18n"
 import { PortalRoundsClient } from "./rounds-client"
-import { PortalSystemPage } from "@/features/portal-editor/portal-module-registry"
+import { SiteView } from "@/features/site-pages/site-view"
 import { editionPageMetadata, fetchSiteEdition } from "@/lib/site-seo"
 import { serverApiGet } from "@/lib/server-api"
 
@@ -48,18 +48,6 @@ export default async function EditionRoundsPage({
   )
 
   return (
-    <PortalSystemPage
-      portal={initialEdition?.portal}
-      systemKey="rounds"
-      moduleProps={{
-        lng,
-        tournamentId: tournament_id,
-        editionId: edition_id,
-        initialEdition,
-        initialRounds,
-        initialMappools,
-      }}
-      fallback={fallback}
-    />
+    <SiteView scope={{ kind: "edition", id: edition_id }} viewKey="rounds" fallback={fallback} />
   )
 }

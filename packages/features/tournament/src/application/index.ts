@@ -9,6 +9,7 @@ import {
   type DivisionRepository,
   type TournamentRepository,
 } from '../domain/index.js';
+import { DomainError } from '@osutourney/domain-kit';
 
 export const getTournament = (repo: TournamentRepository, id: number) => repo.get(id);
 export const listTournamentsByGuild = (repo: TournamentRepository, guildId: string) => repo.listByGuild(guildId);
@@ -62,7 +63,7 @@ export async function createDivision(repo: DivisionRepository, audit: AuditWrite
 
 export async function updateDivision(repo: DivisionRepository, audit: AuditWriter, id: number, input: UpdateDivisionDto, actor_id?: string) {
   const current = await repo.get(id);
-  if (!current) throw new Error('Division not found');
+  if (!current) throw DomainError.notFound('Division not found');
   const siblings = await repo.listByEdition(current.edition_id);
   const prepared = prepareDivisionUpdate(current, input, siblings);
   const updated = await repo.update(id, prepared);

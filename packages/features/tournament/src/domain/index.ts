@@ -1,6 +1,7 @@
 import type {
   CreateDivisionDto, CreateTournamentDto, DivisionLadderDto, UpdateDivisionDto, UpdateTournamentDto,
 } from '@osutourney/contracts';
+import { DomainError } from '@osutourney/domain-kit';
 
 export * from './division-assignment.js';
 
@@ -109,13 +110,13 @@ export function isDefaultDivision(division: { settings?: Record<string, unknown>
 }
 
 export function validateDivisionOrder(existingIds: number[], requestedIds: number[]): void {
-  if (existingIds.length !== requestedIds.length) throw new Error('Division order must include every division');
-  if (new Set(requestedIds).size !== requestedIds.length) throw new Error('Division order contains duplicates');
-  if (requestedIds.some((id) => !existingIds.includes(id))) throw new Error('Division does not belong to edition');
+  if (existingIds.length !== requestedIds.length) throw DomainError.invalid('Division order must include every division');
+  if (new Set(requestedIds).size !== requestedIds.length) throw DomainError.invalid('Division order contains duplicates');
+  if (requestedIds.some((id) => !existingIds.includes(id))) throw DomainError.invalid('Division does not belong to edition');
 }
 
 export function assertDivisionOwned(division: DivisionRow | undefined, editionId: number): DivisionRow {
-  if (!division || division.edition_id !== editionId) throw new Error('Division not found');
+  if (!division || division.edition_id !== editionId) throw DomainError.notFound('Division not found');
   return division;
 }
 

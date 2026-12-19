@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import { t } from "@osutourney/i18n"
 import { PublicMatchDetailClient } from "./match-detail-client"
-import { PortalSystemPage } from "@/features/portal-editor/portal-module-registry"
-import { editionPageMetadata, fetchSiteEdition } from "@/lib/site-seo"
+import { SiteView } from "@/features/site-pages/site-view"
+import { editionPageMetadata } from "@/lib/site-seo"
 import { serverApiGet } from "@/lib/server-api"
 
 type Params = {
@@ -31,8 +31,7 @@ export default async function PublicMatchDetailPage({
   params: Promise<Params>
 }) {
   const { lng, tournament_id, edition_id, match_id } = await params
-  const [initialEdition, initialMatch, initialTeamScores, initialMapScores] = await Promise.all([
-    fetchSiteEdition(edition_id),
+  const [initialMatch, initialTeamScores, initialMapScores] = await Promise.all([
     serverApiGet<Record<string, unknown>>(
       `/site/competition/matches/${encodeURIComponent(match_id)}`,
       { revalidate: 30 },
@@ -60,20 +59,6 @@ export default async function PublicMatchDetailPage({
   )
 
   return (
-    <PortalSystemPage
-      portal={initialEdition?.portal}
-      systemKey="match_detail"
-      moduleProps={{
-        lng,
-        tournamentId: tournament_id,
-        editionId: edition_id,
-        initialEdition,
-        entityId: match_id,
-        initialEntity: initialMatch,
-        initialTeamScores,
-        initialMapScores,
-      }}
-      fallback={fallback}
-    />
+    <SiteView scope={{ kind: "edition", id: edition_id }} viewKey="match_detail" fallback={fallback} />
   )
 }

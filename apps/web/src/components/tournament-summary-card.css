@@ -147,23 +147,6 @@
   gap: var(--space-2);
 }
 
-.tournament-summary-card__metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 0;
-}
-
-.tournament-summary-card__metrics dt {
-  color: var(--muted-foreground);
-  font-size: var(--text-xs);
-}
-
-.tournament-summary-card__metrics dd {
-  margin: 0;
-  font-weight: 650;
-}
-
 .tournament-summary-card__hosts {
   display: flex;
   flex-direction: row;
@@ -206,4 +189,19 @@
   justify-content: flex-end;
   gap: 0.35rem;
   padding: 0 var(--space-4) var(--space-4);
+}
+
+/* ── Edition card (directory): banner badge, facts, icon stats, avatar stack, action bar ── */
+.tournament-summary-card__art-badge {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 1;
+}
+
+.tournament-summary-card__date {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
 }

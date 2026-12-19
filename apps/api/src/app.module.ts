@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { DomainErrorFilter } from './domain-error.filter.js';
 import { HealthController } from './health.controller.js';
 import { HealthService } from './health.service.js';
 import { DataModule } from './modules/data.module.js';
@@ -46,6 +47,7 @@ import { DivisionModule } from './modules/division/division.module.js';
   controllers: [HealthController],
   providers: [
     HealthService,
+    { provide: APP_FILTER, useClass: DomainErrorFilter },
     { provide: APP_GUARD, useClass: ProtectedRoutesGuard },
     { provide: APP_GUARD, useClass: ApiKeyScopeGuard },
   ],

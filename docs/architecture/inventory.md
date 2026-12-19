@@ -8,9 +8,9 @@ Status legend: `Done` (implemented and hardened) | `Partial` (usable slice, thin
 | health | apps/api | Done |
 | auth + user + osu + api-key | features/identity | Done — HTTP `GET/POST/DELETE /auth/api-keys` (+ `POST /auth/api-keys/:id/regenerate`) for user keys; `PATCH /auth/me/preferences` for theme and time zone |
 | tournament | features/tournament | Done — CRUD + guild list; cover/banner/icon upload+clear and theme settings patch; public `/site/tournament-cards`, `/site/tournaments/search`, divisions/free-agents |
-| site view bundles | api + contracts | Done — `GET /site/editions/:id/portal-bundle`, `…/competition/editions/:id/brackets-bundle`, `…/stats/editions/:id/stats-bundle`; mappools `?includeBeatmaps=1` |
+| site view bundles | api + contracts | Done — `GET /site/editions/:id/site-bundle`, `…/competition/editions/:id/brackets-bundle`, `…/stats/editions/:id/stats-bundle`; mappools `?includeBeatmaps=1` |
 | division | features/tournament | Done — normalize, ensure-default, reorder, ownership assert; Nest extras (code/capacity/parent/eligibility/rules) folded into settings + Nest-shaped present |
-| edition (+ portal, structure, theme, content, discord setup, visibility, lifecycle, media) | features/edition + media | Done — portal pages/blocks (CSS-like style + typed props), theme patch, structure recompute, Discord setup apply (persists created role/channel ids), draft visibility, lifecycle refresh; edition listings carry `brand` and `hosts` (host / co-host staff) for the cards; typed portal blocks only; roster hooks assign Discord roles on staff approve, player register, and team create |
+| edition (+ portal, structure, theme, content, discord setup, visibility, lifecycle, media) | features/edition + media | Done — BBCode site pages (`site_pages`), theme patch, structure recompute, Discord setup apply (persists created role/channel ids), draft visibility, lifecycle refresh; edition listings carry `brand` and `hosts` (host / co-host staff) for the cards; static views + BBCode pages only; roster hooks assign Discord roles on staff approve, player register, and team create |
 | team membership → absorbed into assignments | features/roster | Done |
 | eligibility-policy | features/edition/eligibility | Done — CRUD + evaluateRules + evaluate-by-player; fit recommendations only, host override requires reason + audit |
 | published-composition-template | features/edition/composition | Removed from HTTP — DB table kept; portal uses typed blocks instead |
@@ -81,8 +81,8 @@ Won’t port: Mongo one-shot `migrate-mongo` only.
 - Product: team-sheet field parity (votes/marks/comments/comforts/lineups + meta
   rounds/beatmaps), workspace join-link/sheet/round-beatmap deepenings, Discord-id
   invite + DM notify, open-token accept, and JwtAuthGuard `/users/me` availability.
-- Edition/eligibility: portal pages/blocks + theme patch, apply-to-player
-  recommendations/flags; no demotion, typed portal blocks only.
+- Edition/eligibility: BBCode site pages + theme patch, apply-to-player
+  recommendations/flags; no demotion.
 - Reveal/catalogs/media R2/R5: Nest SeedBreakdown snapshots (pool/cells/teamMaps),
   players catalog join search, BlobStore local + S3/R2/MinIO drivers.
 - Manager parity gaps: auto-schedule + qualifier lobby grid; CSV/JSON
@@ -105,7 +105,7 @@ Won’t port: Mongo one-shot `migrate-mongo` only.
 
 ## Manager UI parity (post R5)
 
-Aligned against archived `osutourney-manager` / `osutourney-api` with edition-owned Divisions and typed portal blocks only.
+Aligned against archived `osutourney-manager` / `osutourney-api` with edition-owned Divisions; site content is static views + BBCode pages.
 
 | Area | Status | Notes |
 | --- | --- | --- |

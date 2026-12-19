@@ -23,14 +23,14 @@ Public site reads use two REST shapes (Zod in `packages/contracts`, no GraphQL):
 | Kind | Purpose | Examples |
 |------|---------|----------|
 | **Resource** | CRUD / single-entity lists for dashboard and deep links | `GET /site/editions/:id/teams`, `GET /site/competition/editions/:id/matches`, `GET /site/mappools/:id/beatmaps` |
-| **View (composite)** | One round-trip for a page that used to fan out N resource calls | `GET /site/editions/:id/portal-bundle`, `GET /site/competition/editions/:id/brackets-bundle`, `GET /site/stats/editions/:id/stats-bundle`, `POST /site/tournament-cards` |
+| **View (composite)** | One round-trip for a page that used to fan out N resource calls | `GET /site/editions/:id/site-bundle`, `GET /site/competition/editions/:id/brackets-bundle`, `GET /site/stats/editions/:id/stats-bundle`, `POST /site/tournament-cards` |
 
 Rules:
 
 - Mutations stay resource REST (`POST`/`PATCH`/`DELETE` + Zod).
 - View endpoints aggregate in the API (parallel queries / joins); clients must not reassemble the same page with many XHRs.
 - Mappool lists accept `?includeBeatmaps=1` so rounds/embeds avoid beatmap N+1.
-- Realtime stays Socket.io (`apps/ws`); invalidate the view query key (e.g. `portal-bundle`) and refetch.
+- Realtime stays Socket.io (`apps/ws`); invalidate the view query key (e.g. `site-bundle`) and refetch.
 
 Baseline (pre-bundle, static analysis): portal home ~10–26 HTTP; brackets serial per-division brackets then nodes; rounds N beatmap fetches. Target: 1 data round-trip per view (+ layout).
 
