@@ -88,18 +88,55 @@ jobs:
       version: ${{ matrix.version }}
     secrets: inherit
 
+  # Deploys every app whose image for THIS commit (tag sha-<short>) exists in GHCR,
+  # even if another build leg failed. The run still ends red when any build failed.
   deploy:
     needs: [meta, build]
     if: |
-      always() &&
+      !cancelled() &&
       needs.meta.result == 'success' &&
       needs.meta.outputs.do_deploy == 'true' &&
-      (needs.build.result == 'success' || needs.build.result == 'skipped')
+      (needs.build.result == 'success' || needs.build.result == 'skipped' || needs.build.result == 'failure')
     runs-on: ubuntu-latest
     environment: usa
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Select built apps
+        id: pick
+        shell: bash
+        env:
+          ALL_ARGS: ${{ needs.meta.outputs.deploy_args }}
+          HAS_APPS: ${{ needs.meta.outputs.has_apps }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          SKIP=false
+          OK=()
+          if [[ "${HAS_APPS}" == "true" ]]; then
+            for pair in ${ALL_ARGS}; do
+              app="${pair%%:*}"
+              image="ghcr.io/${OWNER,,}/osutourney-${app}:sha-${GITHUB_SHA::7}"
+              if docker manifest inspect "${image}" >/dev/null 2>&1; then
+                OK+=("${pair}")
+              else
+                echo "::warning::No image for ${app} at this commit (build failed?); not deploying it"
+              fi
+            done
+            [[ ${#OK[@]} -eq 0 ]] && SKIP=true
+          fi
+          echo "args=${OK[*]:-}" >> "$GITHUB_OUTPUT"
+          echo "skip=${SKIP}" >> "$GITHUB_OUTPUT"
+          echo "Deploying: ${OK[*]:-(stack sync only)} skip=${SKIP}"
       - name: Sync deploy files
+        if: steps.pick.outputs.skip != 'true'
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.HOST }}
@@ -109,6 +146,7 @@ jobs:
           target: /opt/osutourney-api
           overwrite: true
       - name: Deploy over SSH
+        if: steps.pick.outputs.skip != 'true'
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.HOST }}
@@ -119,4 +157,4 @@ jobs:
             set -euo pipefail
             cd /opt/osutourney-api
             chmod +x scripts/deploy.sh
-            ./scripts/deploy.sh ${{ needs.meta.outputs.deploy_args }}
+            ./scripts/deploy.sh ${{ steps.pick.outputs.args }}
