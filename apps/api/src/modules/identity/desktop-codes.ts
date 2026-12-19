@@ -24,4 +24,4 @@ export function createDesktopCodeStore(redis: RedisConnection) {
   };
 }
 
-export type DesktopCodeStore = ReturnType<typeof createDesktopCodeStore>;
+type DesktopCodeStore = ReturnType<typeof createDesktopCodeStore>;

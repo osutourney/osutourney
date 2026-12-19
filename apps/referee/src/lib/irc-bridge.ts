@@ -21,7 +21,7 @@ export type IrcCredentials = {
   password: string
 }
 
-export type ChatMessage = {
+type ChatMessage = {
   id: string
   timestamp: string
   channel: string
@@ -46,7 +46,7 @@ export type LobbySlotState = {
   mods: string[]
 }
 
-export type LobbyTelemetry = {
+type LobbyTelemetry = {
   roomName: string | null
   mpUrl: string | null
   beatmapText: string | null
@@ -81,7 +81,7 @@ export type IrcStoreState = {
   lastCreatedMp: CreatedMpAck | null
 }
 
-export const EMPTY_TELEMETRY: LobbyTelemetry = {
+const EMPTY_TELEMETRY: LobbyTelemetry = {
   roomName: null,
   mpUrl: null,
   beatmapText: null,
@@ -157,7 +157,7 @@ export function parseCreatedMpLine(text: string): Omit<CreatedMpAck, "receivedAt
   }
 }
 
-export function parseTelemetryLine(
+function parseTelemetryLine(
   prev: LobbyTelemetry,
   text: string,
 ): LobbyTelemetry {

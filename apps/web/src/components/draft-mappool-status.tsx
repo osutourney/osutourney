@@ -1,13 +1,14 @@
 "use client"
 
 import { modsForSlot, mpMapBlock, mpCommands } from "@osutourney/contracts"
-import { Panel, Text } from "@osutourney/ui"
-import type { NodeDraft } from "@/features/competition/node-utils"
-import { BeatmapCard } from "@/features/mappool/beatmap-card"
-import { buildDraftUsage } from "@/features/competition/draft-ui-helpers"
+import { Panel, SlotChip, Text } from "@osutourney/ui"
 import { CopyActionButton } from "@/components/copy-action-button"
+import { buildDraftUsage } from "@/features/competition/draft-ui-helpers"
+import type { NodeDraft } from "@/features/competition/node-utils"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+import { asRecord } from "@/lib/format-record"
 
+/** Compact pool reference next to the draft board: state per map + copy commands. */
 export function DraftMappoolStatus({
   beatmaps,
   draft,
@@ -16,7 +17,6 @@ export function DraftMappoolStatus({
   timerSec,
   redLabel,
   blueLabel,
-  lng,
 }: {
   beatmaps: Record<string, unknown>[]
   draft: NodeDraft | null
@@ -25,17 +25,10 @@ export function DraftMappoolStatus({
   timerSec: number
   redLabel: string
   blueLabel: string
-  lng: string
+  lng?: string
 }) {
   const { t } = useSiteI18n()
   const usage = buildDraftUsage(draft)
-
-  const usageLabel = (osuId: number) => {
-    const u = usage.get(osuId)
-    if (!u) return null
-    const team = u.side === "red" ? redLabel : blueLabel
-    return `${t(`dashboard:competitionFlow.rundown.step.${u.kind}`)} · ${team}`
-  }
 
   return (
     <Panel>
@@ -48,67 +41,64 @@ export function DraftMappoolStatus({
             {poolLoading ? "…" : t("dashboard:competitionFlow.rundown.emptyPool")}
           </Text>
         ) : (
-          <div className="beatmap-card-list referee-mappool-list">
+          <ul className="draft-pool-list">
             {beatmaps.map((beatmap) => {
               const slot = String(beatmap.slot ?? "")
               const osuId = Number(beatmap.osuBeatmapId ?? beatmap.osu_beatmap_id ?? 0)
+              const meta = asRecord(beatmap.metadata) ?? {}
+              const title = String(beatmap.title ?? meta.title ?? osuId ?? "")
+              const diff = String(beatmap.difficulty ?? beatmap.version ?? "")
+              const used = usage.get(osuId)
               const mods = modsForSlot(slot)
               const modsCmd =
                 mods === "freemod" ? "!mp mods Freemod" : mpCommands.mods(mods)
-              const label = usageLabel(osuId)
               return (
-                <BeatmapCard
+                <li
                   key={String(beatmap.id ?? `${slot}-${osuId}`)}
-                  beatmap={beatmap}
-                  slotColors={slotColors}
-                  variant="dashboard"
-                  actions={["preview", "osu"]}
-                  lng={lng}
-                  extraActions={
-                    <>
-                      {label ? (
-                        <Text muted className="referee-mappool-list__status">
-                          {label}
-                        </Text>
-                      ) : null}
-                      <CopyActionButton
-                        text={osuId > 0 ? mpCommands.map(osuId) : ""}
-                        label={t("dashboard:referee.actionMap")}
-                        title={t("dashboard:referee.actionMap")}
-                        variant="ghost"
-                      />
-                      <CopyActionButton
-                        text={osuId > 0 ? String(osuId) : ""}
-                        label={t("dashboard:mappools.copyId")}
-                        title={t("dashboard:mappools.copyId")}
-                        variant="ghost"
-                      />
-                      <CopyActionButton
-                        text={modsCmd}
-                        label={t("dashboard:referee.actionMods")}
-                        title={t("dashboard:referee.actionMods")}
-                        variant="ghost"
-                      />
-                      <CopyActionButton
-                        text={
-                          osuId > 0
-                            ? mpMapBlock({
-                                beatmapId: osuId,
-                                slot,
-                                timerSeconds: timerSec,
-                              })
-                            : ""
-                        }
-                        label={t("dashboard:referee.actionLoad")}
-                        title={t("dashboard:referee.nextMap", { slot })}
-                        variant="ghost"
-                      />
-                    </>
-                  }
-                />
+                  className={`draft-pool-list__row${used ? ` is-${used.kind}` : ""}`}
+                >
+                  <SlotChip slot={slot} colors={slotColors} />
+                  <div className="draft-pool-list__info">
+                    <span className="draft-pool-list__title">{title}</span>
+                    {diff ? <span className="draft-pool-list__diff">[{diff}]</span> : null}
+                    {used ? (
+                      <Text muted className="draft-pool-list__status">
+                        {t(`dashboard:competitionFlow.rundown.step.${used.kind}`)} ·{" "}
+                        {used.side === "red" ? redLabel : blueLabel}
+                      </Text>
+                    ) : null}
+                  </div>
+                  <div className="draft-pool-list__actions">
+                    <CopyActionButton
+                      size="xs"
+                      variant="ghost"
+                      text={
+                        osuId > 0
+                          ? mpMapBlock({ beatmapId: osuId, slot, timerSeconds: timerSec })
+                          : ""
+                      }
+                      label={t("dashboard:referee.actionLoad")}
+                      title={t("dashboard:referee.nextMap", { slot })}
+                    />
+                    <CopyActionButton
+                      size="xs"
+                      variant="ghost"
+                      text={modsCmd}
+                      label={t("dashboard:referee.actionMods")}
+                      title={t("dashboard:referee.actionMods")}
+                    />
+                    <CopyActionButton
+                      size="xs"
+                      variant="ghost"
+                      text={osuId > 0 ? String(osuId) : ""}
+                      label={t("dashboard:mappools.copyId")}
+                      title={t("dashboard:mappools.copyId")}
+                    />
+                  </div>
+                </li>
               )
             })}
-          </div>
+          </ul>
         )}
       </Panel.Body>
     </Panel>

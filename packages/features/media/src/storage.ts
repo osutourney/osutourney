@@ -10,7 +10,7 @@ export type BlobStore = {
   publicUrl(relativePath: string): string;
 };
 
-export type StorageDriver = 'local' | 's3' | 'r2' | 'minio';
+type StorageDriver = 'local' | 's3' | 'r2' | 'minio';
 export type StorageConfig = {
   driver: StorageDriver;
   root: string;

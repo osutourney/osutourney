@@ -26,8 +26,8 @@ import {
 import { eq } from 'drizzle-orm';
 import type { Server, Socket } from 'socket.io';
 
-export const editionRoom = (id: number | string) => `edition:${id}`;
-export const lobbyRoom = (id: number | string) => `lobby:${id}`;
+const editionRoom = (id: number | string) => `edition:${id}`;
+const lobbyRoom = (id: number | string) => `lobby:${id}`;
 
 const TRACKED_ROOM = /^(edition|lobby|bracket-node|match|team-workspace|team-sheet|team|user|round|mappool|reveal):\d+$/i;
 

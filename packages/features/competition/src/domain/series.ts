@@ -24,7 +24,7 @@ export type SeriesMapResult = {
   scores?: LobbyMapScores;
 };
 
-export type SeriesMapOutcome = SeriesMap & {
+type SeriesMapOutcome = SeriesMap & {
   winner?: DraftSide;
   /** The winner of this map is known. */
   decided: boolean;

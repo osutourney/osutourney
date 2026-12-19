@@ -147,12 +147,6 @@
   flex-wrap: wrap;
 }
 
-.tournament-branding__fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--space-3);
-}
-
 .tournament-branding-preview {
   position: relative;
   isolation: isolate;
@@ -308,31 +302,6 @@
 
 .tournament-branding-preview__chip--danger {
   background: var(--destructive, #dc2626);
-}
-
-.tournament-branding__font-role {
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-}
-
-.tournament-branding__font-file {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  font-size: var(--text-sm);
-}
-
-.tournament-branding__font-file-label {
-  font-weight: 600;
-  color: var(--muted-foreground, var(--muted));
-}
-
-.tournament-branding__font-file-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .tournament-branding-preview__card {

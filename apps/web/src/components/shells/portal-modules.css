@@ -1,17 +1,5 @@
 /* Public edition portal modules — glass-aligned, theme tokens only */
 
-.portal-modules__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  align-items: flex-end;
-  margin-bottom: var(--space-4);
-}
-
-.portal-modules__search {
-  max-width: 20rem;
-}
-
 .portal-modules__grid {
   display: grid;
   gap: var(--space-4);

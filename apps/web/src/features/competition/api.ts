@@ -23,28 +23,8 @@ export async function listBrackets(divisionId: number) {
   return apiGet<unknown[]>(`${base}/brackets?divisionId=${encodeURIComponent(divisionId)}`)
 }
 
-export async function getBracket(bracket_id: string) {
-  return apiGet<Record<string, unknown>>(`${base}/brackets/${bracket_id}`)
-}
-
 export async function listBracketNodes(bracket_id: string) {
   return apiGet<unknown[]>(`${base}/brackets/${bracket_id}/nodes`)
-}
-
-export async function createBracket(body: unknown) {
-  return apiSend(`${base}/brackets`, "POST", body)
-}
-
-export async function patchBracket(bracket_id: string, body: unknown) {
-  return apiSend(`${base}/brackets/${bracket_id}`, "PATCH", body)
-}
-
-export async function deleteBracket(bracket_id: string) {
-  return apiSend(`${base}/brackets/${bracket_id}`, "DELETE")
-}
-
-export async function createBracketNode(bracket_id: string, body: unknown) {
-  return apiSend(`${base}/brackets/${bracket_id}/nodes`, "POST", body)
 }
 
 /** Auto-generate the edition bracket (nodes + sync/async lobbies). */
@@ -53,11 +33,6 @@ export async function generateEditionBracket(
   body: { round_id?: string; division_id?: string; mode?: "sync" | "async"; force?: boolean } = {},
 ) {
   return apiSend(`${base}/editions/${edition_id}/bracket/generate`, "POST", body)
-}
-
-/** Create the rounds every division is missing and refresh statuses and brackets. */
-export async function ensureEditionRounds(edition_id: string) {
-  return apiSend<{ created: number }>(`${base}/editions/${edition_id}/rounds/ensure`, "POST", {})
 }
 
 /** Idempotent refresh of round statuses and brackets for an edition. */
@@ -71,10 +46,6 @@ export async function ensureBracketNodeLobbies(
   body: { mode?: "sync" | "async" } = {},
 ) {
   return apiSend(`${base}/bracket-nodes/${node_id}/ensure-lobbies`, "POST", body)
-}
-
-export async function advanceBracketNode(node_id: string, winner_team_id: string) {
-  return apiSend(`${base}/bracket-nodes/${node_id}/advance`, "POST", { winner_team_id })
 }
 
 export async function forfeitBracketNode(node_id: string, side: "home" | "away") {
@@ -117,14 +88,6 @@ export async function deleteLobby(lobby_id: string) {
   return apiSend(`${base}/lobbies/${lobby_id}`, "DELETE")
 }
 
-export async function lockLobbyScores(lobby_id: string) {
-  return apiSend(`${base}/lobbies/${lobby_id}/lock-scores`, "POST", {})
-}
-
-export async function unlockLobbyScores(lobby_id: string) {
-  return apiSend(`${base}/lobbies/${lobby_id}/unlock-scores`, "POST", {})
-}
-
 export async function scheduleLobby(lobby_id: string, scheduledAt: string) {
   return apiSend(`${base}/lobbies/${lobby_id}/schedule`, "POST", { scheduledAt })
 }
@@ -159,31 +122,11 @@ export async function leaveLobbyRole(
   return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}/leave`, "POST", { user_id })
 }
 
-/** Ensures the lobby has a match row, optionally linked to a bracket node / teams. */
-export async function ensureLobbyMatch(
-  lobby_id: string,
-  body: { home_team_id?: string | null; away_team_id?: string | null; bracket_node_id?: string | null },
-) {
-  return apiSend(`${base}/lobbies/${lobby_id}/match`, "POST", body)
-}
-
 export async function clearLobbyRole(
   lobby_id: string,
   role: "referee" | "streamer" | "caster",
 ) {
   return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}`, "DELETE")
-}
-
-export async function applyLobbyAdvancement(lobby_id: string) {
-  return apiSend(`${base}/lobbies/${lobby_id}/apply-advancement`, "POST", {})
-}
-
-export async function patchLobbyAdvancement(lobby_id: string, body: unknown) {
-  return apiSend(`${base}/lobbies/${lobby_id}/advancement`, "PATCH", body)
-}
-
-export async function refereeDispatch(lobby_id: string, action: unknown) {
-  return apiSend(`${base}/lobbies/${lobby_id}/referee_dispatch`, "POST", { action })
 }
 
 export async function getLobbyAutoref(lobby_id: string) {
@@ -206,28 +149,12 @@ export async function getMatch(match_id: string) {
   return apiGet<Record<string, unknown>>(`${base}/matches/${match_id}`)
 }
 
-export async function patchMatch(match_id: string, body: unknown) {
-  return apiSend(`${base}/matches/${match_id}`, "PATCH", body)
-}
-
-export async function scheduleMatch(match_id: string, scheduledAt: string) {
-  return apiSend(`${base}/matches/${match_id}/schedule`, "POST", { scheduledAt })
-}
-
-export async function upsertTeamScore(body: unknown) {
-  return apiSend(`${base}/team-scores`, "POST", body)
-}
-
 export async function upsertMatchScore(body: unknown) {
   return apiSend(`${base}/match-scores`, "POST", body)
 }
 
 export async function upsertPlayerScore(body: unknown) {
   return apiSend(`${base}/player-scores`, "POST", body)
-}
-
-export async function listMatchTeamScores(match_id: string) {
-  return apiGet(`${base}/matches/${match_id}/team-scores`)
 }
 
 export async function listMatchScores(match_id: string) {
@@ -253,27 +180,12 @@ export async function banchoInvite(
   return apiSend(`${base}/lobbies/${lobby_id}/bancho-invite`, "POST", body)
 }
 
-export async function banchoAddref(
-  lobby_id: string,
-  body?: { osu_id?: string; username?: string },
-) {
-  return apiSend(`${base}/lobbies/${lobby_id}/bancho-addref`, "POST", body ?? {})
-}
-
-export async function banchoFailover(lobby_id: string, body?: { worker_id?: string }) {
-  return apiSend(`${base}/lobbies/${lobby_id}/bancho-failover`, "POST", body ?? {})
-}
-
 export async function generateQualifierLobbies(round_id: string, body?: unknown) {
   return apiSend(`/dashboard/rounds/${round_id}/generate-qualifier-lobbies`, "POST", body ?? {})
 }
 
 export async function autoScheduleEdition(edition_id: string, body?: unknown) {
   return apiSend(`/dashboard/editions/${edition_id}/auto-schedule`, "POST", body ?? {})
-}
-
-export async function autoScheduleRound(round_id: string, body?: unknown) {
-  return apiSend(`/dashboard/rounds/${round_id}/auto-schedule`, "POST", body ?? {})
 }
 
 export async function getMatchCorrections(match_id: string) {
@@ -292,28 +204,11 @@ export async function draftAction(
   return apiSend(`${base}/lobbies/${lobby_id}/draft/${action}`, "POST", body ?? {})
 }
 
-export async function patchDraftScore(lobby_id: string, body: { red: number; blue: number }) {
-  return apiSend(`${base}/lobbies/${lobby_id}/draft/score`, "PATCH", body)
-}
-
 export async function patchDraftSides(
   lobby_id: string,
   body: { red_team_id: string; blue_team_id: string },
 ) {
   return apiSend(`${base}/lobbies/${lobby_id}/draft/sides`, "PATCH", body)
-}
-
-export async function listRefereeReleases(matchId?: string) {
-  const qs = matchId ? `?matchId=${encodeURIComponent(matchId)}` : ""
-  return apiGet(`${base}/referee-releases${qs}`)
-}
-
-export async function createRefereeRelease(body: unknown) {
-  return apiSend(`${base}/referee-releases`, "POST", body)
-}
-
-export async function publishRefereeRelease(id: number) {
-  return apiSend(`${base}/referee-releases/${id}/publish`, "POST", {})
 }
 
 /** Async series: one shared draft per bracket node, played in both lobbies. */

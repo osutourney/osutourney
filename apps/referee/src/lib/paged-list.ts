@@ -1,6 +1,6 @@
 import { LIST_PAGE_DEFAULT, pageCount } from "@osutourney/contracts"
 
-export type PageMeta = {
+type PageMeta = {
   page: number
   limit: number
   total: number
@@ -88,7 +88,7 @@ export function withPageParams(
   return next
 }
 
-export function queryString(params: Record<string, string | undefined>): string {
+function queryString(params: Record<string, string | undefined>): string {
   const qs = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {
     if (value) qs.set(key, value)

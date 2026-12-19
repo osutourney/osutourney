@@ -8,7 +8,7 @@ import {
 
 type Row = Record<string, unknown>;
 
-export function queryRecord(query: unknown): Record<string, string> {
+function queryRecord(query: unknown): Record<string, string> {
   if (!query || typeof query !== 'object') return {};
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(query as Record<string, unknown>)) {

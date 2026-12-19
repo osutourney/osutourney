@@ -1,27 +1,7 @@
 import { apiGet, apiSend, request } from "@/lib/api"
 
-export async function listEditionSheets(edition_id: string) {
-  return apiGet<unknown[]>(`/dashboard/editions/${edition_id}/sheets`)
-}
-
-export async function listTeamSheetsByTeam(team_id: string) {
-  return apiGet<unknown[]>(`/dashboard/teams/${team_id}/sheets`)
-}
-
 export async function getTeamSheet(sheet_id: string) {
   return apiGet<Record<string, unknown>>(`/dashboard/team-sheets/${sheet_id}`)
-}
-
-export async function ensureTeamSheet(body: {
-  team_id: string
-  name?: string
-  round_id?: string
-}) {
-  return apiSend("/dashboard/team-sheets/ensure", "POST", body)
-}
-
-export async function syncTeamSheets(team_id: string) {
-  return apiSend("/dashboard/team-sheets/sync", "POST", { team_id })
 }
 
 export async function patchTeamSheetField(
@@ -30,10 +10,6 @@ export async function patchTeamSheetField(
   value: unknown,
 ) {
   return apiSend(`/dashboard/team-sheets/${sheet_id}/field`, "PATCH", { field, value })
-}
-
-export async function getTeamSheetScores(sheet_id: string) {
-  return apiGet<unknown[]>(`/dashboard/team-sheets/${sheet_id}/scores`)
 }
 
 /** Import scores from an osu! match URL/id into this team sheet. */
@@ -48,10 +24,6 @@ export async function importTeamSheetScores(
     osuMatchId: string
     osuMatchUrl: string | null
   }>(`/dashboard/team-sheets/${sheet_id}/import-osu-scores`, "POST", body)
-}
-
-export async function putTeamSheetLineup(sheet_id: string, body: unknown) {
-  return apiSend(`/dashboard/team-sheets/${sheet_id}/lineups`, "PUT", body)
 }
 
 export async function putTeamSheetVote(sheet_id: string, body: unknown) {
@@ -72,10 +44,6 @@ export async function putTeamSheetComfort(sheet_id: string, body: unknown) {
 
 export async function generateLineup(sheet_id: string, body?: unknown) {
   return apiSend(`/dashboard/team-sheets/${sheet_id}/lineups/generate`, "POST", body ?? {})
-}
-
-export async function createSheetJoinLink(sheet_id: string) {
-  return apiSend(`/dashboard/team-sheets/${sheet_id}/join-link`, "POST", {})
 }
 
 export async function getUserWorkspaceByTeam(team_id: string) {
@@ -107,10 +75,6 @@ export async function ensureEditionTeamWorkspace(edition_id: string) {
     "POST",
     { edition_id },
   )
-}
-
-export async function ensureWorkspace(body: { team_id: string; slug: string }) {
-  return apiSend("/dashboard/team-workspaces/ensure", "POST", body)
 }
 
 export async function getWorkspace(workspace_id: string) {
@@ -157,26 +121,12 @@ export async function createWorkspaceInvite(workspace_id: string, body: unknown)
   return apiSend(`/dashboard/team-workspaces/${workspace_id}/invites`, "POST", body)
 }
 
-export async function listWorkspaceRounds(workspace_id: string) {
-  return apiGet<unknown[]>(`/dashboard/team-workspaces/${workspace_id}/rounds`)
-}
-
 export async function upsertWorkspaceRound(workspace_id: string, body: unknown) {
   return apiSend(`/dashboard/team-workspaces/${workspace_id}/rounds`, "PATCH", body)
 }
 
 export async function deleteWorkspaceRound(workspace_id: string, round_id: string) {
   return apiSend(`/dashboard/team-workspaces/${workspace_id}/rounds/${round_id}`, "DELETE")
-}
-
-export async function addWorkspaceRoundBeatmap(
-  workspace_id: string,
-  round_id: string,
-  beatmap_id: string,
-) {
-  return apiSend(`/dashboard/team-workspaces/${workspace_id}/rounds/${round_id}/beatmaps`, "POST", {
-    beatmap_id,
-  })
 }
 
 export async function bulkAddWorkspaceRoundBeatmaps(
@@ -228,24 +178,12 @@ function beatmapIdPath(value: string) {
   return encodeURIComponent(value)
 }
 
-export async function patchWorkspacePrep(workspace_id: string, prep: Record<string, unknown>) {
-  return apiSend(`/dashboard/team-workspaces/${workspace_id}/prep`, "PATCH", { prep })
-}
-
-export async function linkWorkspaceEdition(workspace_id: string, edition_id: string) {
-  return apiSend(`/dashboard/team-workspaces/${workspace_id}/edition`, "PATCH", { edition_id })
-}
-
 export async function removeWorkspaceMember(workspace_id: string, user_id: string) {
   return apiSend(`/dashboard/team-workspaces/${workspace_id}/members/remove`, "POST", { user_id })
 }
 
 export async function transferTeamCaptain(team_id: string, user_id: string) {
   return apiSend(`/dashboard/teams/${team_id}/captain`, "PATCH", { user_id })
-}
-
-export async function updateTeamIcon(team_id: string, iconUrl: string | null) {
-  return apiSend(`/dashboard/teams/${team_id}/icon`, "PATCH", { iconUrl })
 }
 
 export async function getWorkspaceJoinLink(workspace_id: string) {
@@ -260,14 +198,6 @@ export async function createWorkspaceJoinLink(workspace_id: string) {
 
 export async function revokeWorkspaceJoinLink(workspace_id: string) {
   return apiSend(`/dashboard/team-workspaces/${workspace_id}/join-link`, "DELETE")
-}
-
-export async function getWorkspaceSheet(workspace_id: string) {
-  return apiGet<Record<string, unknown>>(`/dashboard/team-workspaces/${workspace_id}/sheet`)
-}
-
-export async function upsertWorkspaceSheet(workspace_id: string, body: unknown) {
-  return apiSend(`/dashboard/team-workspaces/${workspace_id}/sheet`, "PATCH", body)
 }
 
 export async function getMyAvailability(edition_id?: string) {

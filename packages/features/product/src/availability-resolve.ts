@@ -37,7 +37,7 @@ export function resolveIntlTimeZone(timeZone?: string | null): string {
   }
 }
 
-export function parseHm(value: string): { h: number; m: number } | null {
+function parseHm(value: string): { h: number; m: number } | null {
   const match = TIME_RE.exec(value.trim());
   if (!match) return null;
   const h = Number(match[1]);
@@ -46,13 +46,13 @@ export function parseHm(value: string): { h: number; m: number } | null {
   return { h, m: min };
 }
 
-export function parseDateKey(value: string): { y: number; mo: number; d: number } | null {
+function parseDateKey(value: string): { y: number; mo: number; d: number } | null {
   const match = DATE_RE.exec(value.trim());
   if (!match) return null;
   return { y: Number(match[1]), mo: Number(match[2]), d: Number(match[3]) };
 }
 
-export function dateKeyInZone(at: Date, timeZone: string): string {
+function dateKeyInZone(at: Date, timeZone: string): string {
   const zone = resolveIntlTimeZone(timeZone);
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: zone,
@@ -64,7 +64,7 @@ export function dateKeyInZone(at: Date, timeZone: string): string {
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
-export function hmInZone(at: Date, timeZone: string): string {
+function hmInZone(at: Date, timeZone: string): string {
   const zone = resolveIntlTimeZone(timeZone);
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: zone,
@@ -76,7 +76,7 @@ export function hmInZone(at: Date, timeZone: string): string {
   return `${get('hour')}:${get('minute')}`;
 }
 
-export function utcOffsetMinutes(timeZone: string, at = new Date()): number | null {
+function utcOffsetMinutes(timeZone: string, at = new Date()): number | null {
   const zone = resolveIntlTimeZone(timeZone);
   try {
     const parts = new Intl.DateTimeFormat('en-US', {
@@ -97,7 +97,7 @@ export function utcOffsetMinutes(timeZone: string, at = new Date()): number | nu
   }
 }
 
-export function wallToUtc(dateKey: string, hm: string, timeZone: string): Date | null {
+function wallToUtc(dateKey: string, hm: string, timeZone: string): Date | null {
   const date = parseDateKey(dateKey);
   const time = parseHm(hm);
   if (!date || !time) return null;
@@ -150,7 +150,7 @@ export function mergeWeeklySlots(slots: WeeklyAvailabilitySlot[]): WeeklyAvailab
   return out;
 }
 
-export function slotsForDay(input: {
+function slotsForDay(input: {
   dayOfWeek: number;
   weekly: WeeklyAvailabilitySlot[];
   override?: TimedSlot[] | null;
@@ -180,7 +180,7 @@ function statusAtHm(slots: TimedSlot[], hm: string): AvailabilityStatus {
   return 'unavailable';
 }
 
-export function eachDateKey(from: string, to: string): string[] {
+function eachDateKey(from: string, to: string): string[] {
   const a = parseDateKey(from);
   const b = parseDateKey(to);
   if (!a || !b) return [];

@@ -24,3 +24,5 @@ apps/web/.next/
 
 # Output of scripts/migrate-portal-to-site-pages.ts
 portal-backup-*.json
+
+*.tsbuildinfo

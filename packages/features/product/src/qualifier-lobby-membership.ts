@@ -21,7 +21,7 @@ function lobbyTeamIds(settings: JsonObject): number[] {
     : [];
 }
 
-export function isMultiTeamQualifierLobby(lobby: LobbyRow, round: { settings?: unknown; name?: string | null } | null): boolean {
+function isMultiTeamQualifierLobby(lobby: LobbyRow, round: { settings?: unknown; name?: string | null } | null): boolean {
   const settings = asObject(lobby.settings);
   if (settings.bracket_node_id != null) return false;
   if (!lobby.round_id || !round) return false;

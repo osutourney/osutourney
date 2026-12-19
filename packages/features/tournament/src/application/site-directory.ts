@@ -388,7 +388,7 @@ export async function listTournamentTryoutsPublic(_db: Database, _editionId: num
   return [] as Array<Record<string, unknown>>;
 }
 
-export async function legacyListTournamentTryoutsPublic(db: Database, tournamentId: number) {
+async function legacyListTournamentTryoutsPublic(db: Database, tournamentId: number) {
   const rows = await db.select({ edition: editions })
     .from(editions)
     .innerJoin(phases, eq(phases.edition_id, editions.id))

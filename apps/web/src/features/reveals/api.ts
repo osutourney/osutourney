@@ -4,10 +4,6 @@ export async function searchReveals(body: unknown) {
   return apiSend<unknown>("/dashboard/reveals/search", "POST", body)
 }
 
-export async function listReveals(edition_id: string) {
-  return apiGet<unknown[]>(`/reveals?edition_id=${encodeURIComponent(edition_id)}`)
-}
-
 export async function getReveal(reveal_id: string) {
   return apiGet<Record<string, unknown>>(`/reveals/${reveal_id}`)
 }

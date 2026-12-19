@@ -18,7 +18,7 @@ import type { RemoteBeatmap } from "../../lib/remote-api"
 import { ConfirmActionDialog } from "./confirm-action-dialog"
 import { DraftMappoolBoard } from "./draft-mappool-board"
 
-export type RefereeSheetFlowStep = "draft" | "scores" | "finish"
+type RefereeSheetFlowStep = "draft" | "scores" | "finish"
 
 type RefereeSheetPanelProps = {
   t: (key: RefereeMessageKey) => string
@@ -280,6 +280,32 @@ export function RefereeSheetPanel({
                   </div>
                 ) : null}
               </div>
+              {draft && mapsReady ? (
+                <div className="ref-draft-steps">
+                  {draft.phases
+                    .filter((p) => p.type === "protect" || p.type === "ban" || p.type === "pick")
+                    .map((phase) => (
+                      <span
+                        key={phase.index}
+                        className={[
+                          "ref-draft-steps__step",
+                          phase.side ? `ref-draft-steps__step--${phase.side}` : "",
+                          phase.status === "active" ? "is-active" : "",
+                          phase.status === "done" ? "is-done" : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
+                      >
+                        {phase.type === "protect"
+                          ? t("actionProtect")
+                          : phase.type === "ban"
+                            ? t("actionBan")
+                            : t("actionPick")}
+                        {phase.side ? ` · ${phase.side === "red" ? redTeamName : blueTeamName}` : ""}
+                      </span>
+                    ))}
+                </div>
+              ) : null}
               {draft && mapsReady ? (
                 <DraftMappoolBoard
                   t={t}

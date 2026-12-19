@@ -19,18 +19,9 @@ export type CancelBillingBody = {
   guild_id: string
 }
 
-export async function getBillingMe() {
-  return apiGet<BillingSnapshot>("/user/billing/me")
-}
-
 /** Legacy prepaid checkout helper kept for API compatibility; not used by web UI. */
 export async function subscribeBilling(body: SubscribeBillingBody) {
   return apiSend<{ url?: string; checkoutUrl?: string }>("/user/billing/subscribe", "POST", body)
-}
-
-/** Cancel is guild-scoped — `guild_id` required by Nest `billingCancelSchema`. */
-export async function cancelBilling(body: CancelBillingBody) {
-  return apiSend("/user/billing/cancel", "POST", body)
 }
 
 export async function getGuildBilling(guild_id: string) {
@@ -51,10 +42,6 @@ export type DonationHistoryRow = {
 
 export async function getGuildDonationHistory(guild_id: string) {
   return apiGet<DonationHistoryRow[]>(`/dashboard/billing/guilds/${guild_id}/history`)
-}
-
-export async function extendGuildBilling(body: { guild_id: string; months: number }) {
-  return apiSend("/dashboard/billing/ops/extend", "POST", body)
 }
 
 export function billingField(

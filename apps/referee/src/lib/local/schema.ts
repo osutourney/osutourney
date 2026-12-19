@@ -3,10 +3,10 @@ import { z } from "zod"
 const uuid = z.string().uuid()
 const isoDate = z.string().min(1)
 
-export const localMatchFormatSchema = z.enum(["team_match", "qualifier", "play_all"])
+const localMatchFormatSchema = z.enum(["team_match", "qualifier", "play_all"])
 export type LocalMatchFormat = z.infer<typeof localMatchFormatSchema>
 
-export const localDraftRulesSchema = z.object({
+const localDraftRulesSchema = z.object({
   bansPerTeam: z.number().int().nonnegative().default(2),
   protectsPerTeam: z.number().int().nonnegative().default(1),
   bestOf: z.number().int().positive().default(5),
@@ -32,7 +32,7 @@ const DEFAULT_DRAFT_RULES: LocalDraftRules = {
   firstPick: "roll",
 }
 
-export const localMatchRulesSchema = z.object({
+const localMatchRulesSchema = z.object({
   format: localMatchFormatSchema.default("team_match"),
   draft: localDraftRulesSchema.default(DEFAULT_DRAFT_RULES),
   teamSize: z.number().int().positive().optional(),
@@ -45,7 +45,7 @@ const DEFAULT_MATCH_RULES: LocalMatchRules = {
   draft: DEFAULT_DRAFT_RULES,
 }
 
-export const localTournamentSchema = z.object({
+const localTournamentSchema = z.object({
   id: uuid,
   name: z.string().min(1).max(200),
   abbreviation: z.string().max(32).optional(),
@@ -53,7 +53,7 @@ export const localTournamentSchema = z.object({
   updatedAt: isoDate,
 })
 
-export const localEditionSchema = z.object({
+const localEditionSchema = z.object({
   id: uuid,
   tournamentId: uuid,
   name: z.string().min(1).max(200),
@@ -62,7 +62,7 @@ export const localEditionSchema = z.object({
   updatedAt: isoDate,
 })
 
-export const localPlayerSchema = z.object({
+const localPlayerSchema = z.object({
   id: uuid,
   teamId: uuid.nullable().default(null),
   /** Display / Bancho nick when osuUsername is omitted. */
@@ -75,7 +75,7 @@ export const localPlayerSchema = z.object({
   isReserve: z.boolean().nullish().transform((v) => v ?? undefined),
 })
 
-export const localTeamSchema = z.object({
+const localTeamSchema = z.object({
   id: uuid,
   name: z.string().min(1).max(100),
   captainId: uuid.nullish().transform((v) => v ?? null),
@@ -91,7 +91,7 @@ const optionalId = z
   .nullish()
   .transform((v) => (v == null ? undefined : v))
 
-export const localBeatmapSchema = z.object({
+const localBeatmapSchema = z.object({
   id: uuid,
   osuBeatmapId: optionalId,
   beatmapSetId: optionalId,
@@ -116,15 +116,15 @@ export const localBeatmapSchema = z.object({
   tiebreaker: z.boolean().nullish().transform((v) => v ?? undefined),
 })
 
-export const localMappoolSchema = z.object({
+const localMappoolSchema = z.object({
   id: uuid,
   name: z.string().min(1).max(100),
   beatmaps: z.array(localBeatmapSchema).default([]),
 })
 
-export const localMatchStatusSchema = z.enum(["open", "closed", "forfeit"])
+const localMatchStatusSchema = z.enum(["open", "closed", "forfeit"])
 
-export const localLobbySchema = z.object({
+const localLobbySchema = z.object({
   id: uuid,
   matchId: uuid,
   name: z.string().min(1).max(200),
@@ -141,7 +141,7 @@ export const localLobbySchema = z.object({
   closedAt: isoDate.nullable().optional(),
 })
 
-export const localMatchSchema = z.object({
+const localMatchSchema = z.object({
   id: uuid,
   name: z.string().min(1).max(200),
   format: localMatchFormatSchema.default("team_match"),
@@ -169,8 +169,8 @@ export const localEditionBundleSchema = z.object({
   lobbies: z.array(localLobbySchema).default([]),
 })
 
-export type LocalTournament = z.infer<typeof localTournamentSchema>
-export type LocalEdition = z.infer<typeof localEditionSchema>
+type LocalTournament = z.infer<typeof localTournamentSchema>
+type LocalEdition = z.infer<typeof localEditionSchema>
 export type LocalPlayer = z.infer<typeof localPlayerSchema>
 export type LocalTeam = z.infer<typeof localTeamSchema>
 export type LocalBeatmap = z.infer<typeof localBeatmapSchema>

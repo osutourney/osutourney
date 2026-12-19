@@ -103,21 +103,6 @@ export async function patchEditionMatchRules(edition_id: string, rules: unknown)
   )
 }
 
-export async function getEditionStructure(edition_id: string) {
-  return apiGet<Record<string, unknown>>(`/dashboard/editions/${edition_id}/structure`)
-}
-
-export async function patchEditionStructure(
-  edition_id: string,
-  structure: Record<string, unknown>,
-) {
-  return apiSend<Record<string, unknown>>(
-    `/dashboard/editions/${edition_id}/structure`,
-    "PATCH",
-    { structure },
-  )
-}
-
 export type EditionIrcConfig = {
   /** @deprecated Edition-wide flag; autoref is enabled per lobby. */
   enabled: boolean
@@ -171,10 +156,6 @@ export async function listPlayers(params?: Record<string, string>) {
   return apiGet<unknown>(`/dashboard/players${qs}`)
 }
 
-export async function patchPlayer(player_id: string, body: unknown) {
-  return apiSend(`/dashboard/players/${player_id}`, "PATCH", body)
-}
-
 export async function getPlayer(player_id: string) {
   return apiGet<Record<string, unknown>>(`/dashboard/players/${player_id}`)
 }
@@ -203,41 +184,12 @@ export async function listTeams(params?: Record<string, string>) {
   return apiGet<unknown>(`/dashboard/teams${qs}`)
 }
 
-export async function createTeam(body: {
-  edition_id: string
-  name: string
-  captain_id?: string | null
-}) {
-  return apiSend("/dashboard/teams", "POST", body)
-}
-
 export async function getTeam(team_id: string) {
   return apiGet<Record<string, unknown>>(`/dashboard/teams/${team_id}`)
 }
 
 export async function patchTeam(team_id: string, body: unknown) {
   return apiSend(`/dashboard/teams/${team_id}`, "PATCH", body)
-}
-
-export async function deleteTeam(team_id: string) {
-  return apiSend(`/dashboard/teams/${team_id}`, "DELETE")
-}
-
-export async function balanceFreeAgents(body: {
-  edition_id: string
-  include_existing_teams?: boolean
-}) {
-  return apiSend<{
-    teams_created: number
-    players_assigned: number
-    remaining: number
-    teamsCreated?: number
-    playersAssigned?: number
-  }>("/dashboard/teams/balance-free-agents", "POST", body)
-}
-
-export async function repairRoster(body: { edition_id: string }) {
-  return apiSend("/dashboard/rosters/repair", "POST", body)
 }
 
 export async function transferPlayer(body: {
@@ -275,26 +227,6 @@ export async function rejectStaffMember(staff_id: string) {
 
 export async function applyStaffMember(edition_id: string, roles: string[]) {
   return apiSend(`/user/editions/${edition_id}/staff/apply`, "POST", { roles })
-}
-
-export async function listTeamInvites(team_id: string) {
-  return apiGet<unknown[]>(`/dashboard/team-invites?team_id=${encodeURIComponent(team_id)}`)
-}
-
-export async function createTeamInvite(body: unknown) {
-  return apiSend("/dashboard/team-invites", "POST", body)
-}
-
-export async function acceptTeamInvite(invite_id: string, user_id: string) {
-  return apiSend(`/dashboard/team-invites/${invite_id}/accept`, "POST", { user_id })
-}
-
-export async function rejectTeamInvite(invite_id: string, user_id: string) {
-  return apiSend(`/dashboard/team-invites/${invite_id}/reject`, "POST", { user_id })
-}
-
-export async function cancelTeamInvite(invite_id: string) {
-  return apiSend(`/dashboard/team-invites/${invite_id}/cancel`, "POST", {})
 }
 
 export async function listScreenings(edition_id: string, params?: Record<string, string>) {
@@ -491,29 +423,9 @@ export async function getDraftStats(edition_id: string) {
   return apiGet<DraftStats>(`/dashboard/stats/editions/${edition_id}/draft-stats`)
 }
 
-export async function getStandings(edition_id: string, division_id: string) {
-  return apiGet<unknown[]>(
-    `/dashboard/editions/${edition_id}/standings?division_id=${encodeURIComponent(division_id)}`,
-  )
-}
-
-export async function getLadderBoard(edition_id: string) {
-  return apiGet<Record<string, unknown>>(`/dashboard/editions/${edition_id}/ladder/board`)
-}
-
-export async function upsertPlacement(edition_id: string, body: unknown) {
-  return apiSend(`/dashboard/editions/${edition_id}/placements`, "POST", body)
-}
-
 export async function getAuditLogs(edition_id: string, params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
   return apiGet<unknown>(`/dashboard/editions/${edition_id}/audit-logs${qs}`)
-}
-
-export async function getAuditLog(edition_id: string, log_id: string) {
-  return apiGet<Record<string, unknown>>(
-    `/dashboard/editions/${edition_id}/audit-logs/${log_id}`,
-  )
 }
 
 export async function getDiscordSetup(edition_id: string) {
@@ -526,67 +438,6 @@ export async function patchDiscordSetup(edition_id: string, setup: unknown) {
 
 export async function applyDiscordSetup(edition_id: string) {
   return apiSend(`/dashboard/editions/${edition_id}/discord-setup/apply`, "POST", {})
-}
-
-export async function listDivisions(tournament_id: string) {
-  return apiGet<unknown[]>(`/dashboard/tournaments/${tournament_id}/divisions`)
-}
-
-export async function createDivision(tournament_id: string, body: unknown) {
-  return apiSend("/dashboard/divisions", "POST", {
-    ...(typeof body === "object" && body ? body : {}),
-    tournament_id,
-  })
-}
-
-export async function patchDivision(_tournament_id: string, division_id: string, body: unknown) {
-  return apiSend(`/dashboard/divisions/${division_id}`, "PATCH", body)
-}
-
-export async function deleteDivision(_tournament_id: string, division_id: string) {
-  return apiSend(`/dashboard/divisions/${division_id}`, "DELETE")
-}
-
-export async function ensureDefaultDivision(tournament_id: string) {
-  return apiSend(`/dashboard/tournaments/${tournament_id}/divisions/ensure-default`, "POST", {
-    tournament_id,
-  })
-}
-
-export async function listEligibility(edition_id: string) {
-  return apiGet<unknown[]>(`/dashboard/editions/${edition_id}/eligibility-policies`)
-}
-
-export async function createEligibility(edition_id: string, body: unknown) {
-  return apiSend(`/dashboard/editions/${edition_id}/eligibility-policies`, "POST", body)
-}
-
-export async function patchEligibility(_edition_id: string, policy_id: string, body: unknown) {
-  return apiSend(`/dashboard/eligibility-policies/${policy_id}`, "PATCH", body)
-}
-
-export async function deleteEligibility(_edition_id: string, policy_id: string) {
-  return apiSend(`/dashboard/eligibility-policies/${policy_id}`, "DELETE")
-}
-
-export async function evaluateEligibility(policy_id: string, body?: unknown) {
-  return apiSend(`/dashboard/eligibility-policies/${policy_id}/evaluate`, "POST", body ?? {})
-}
-
-export async function applyEligibilityToPlayer(policy_id: string, body: unknown) {
-  return apiSend(
-    `/dashboard/eligibility-policies/${policy_id}/apply-to-player`,
-    "POST",
-    body,
-  )
-}
-
-export async function listNotifications() {
-  return apiGet<unknown[]>("/dashboard/notifications")
-}
-
-export async function enqueueNotification(body: unknown) {
-  return apiSend("/dashboard/notifications", "POST", body)
 }
 
 export async function listContributors(params?: Record<string, string>) {
@@ -646,26 +497,6 @@ export async function patchTournamentTheme(
     `/dashboard/tournaments/${tournament_id}/theme`,
     "PATCH",
     { theme },
-  )
-}
-
-/** Upload image into edition portal media library; returns `{ url, portal }`. */
-export async function uploadEditionPortalMedia(edition_id: string, file: File) {
-  const form = new FormData()
-  form.append("file", file)
-  return request<{ url: string; portal?: Record<string, unknown> }>(
-    `/dashboard/editions/${edition_id}/media`,
-    { method: "POST", body: form },
-  )
-}
-
-/** Upload image into tournament hub portal media library; returns `{ url, portal }`. */
-export async function uploadTournamentPortalMedia(tournament_id: string, file: File) {
-  const form = new FormData()
-  form.append("file", file)
-  return request<{ url: string; portal?: Record<string, unknown> }>(
-    `/dashboard/tournaments/${tournament_id}/media`,
-    { method: "POST", body: form },
   )
 }
 

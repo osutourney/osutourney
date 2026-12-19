@@ -1,1 +1,0 @@
-{"root":["./src/index.ts","./src/application/index.ts","./src/application/resolve-public-id.ts","./src/application/site-directory.ts","./src/domain/index.ts","./src/infrastructure/drizzle-repositories.ts"],"version":"5.9.3"}

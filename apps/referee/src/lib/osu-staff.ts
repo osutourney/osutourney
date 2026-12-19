@@ -6,7 +6,7 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null
 }
 
-export function osuNameOf(row: Record<string, unknown>): string {
+function osuNameOf(row: Record<string, unknown>): string {
   const user = asRecord(row.user) ?? {}
   const profile = asRecord(row.profile) ?? asRecord(user.profile) ?? {}
   const osuIdentity = asRecord(profile.osuIdentity) ?? asRecord(profile.osu_identity) ?? {}
@@ -21,11 +21,11 @@ export function osuNameOf(row: Record<string, unknown>): string {
 }
 
 /** Bancho usernames: spaces → `_`, compare case-insensitively. */
-export function normalizeOsuName(name: string): string {
+function normalizeOsuName(name: string): string {
   return name.trim().replace(/\s+/g, "_").toLowerCase()
 }
 
-export function staffRowId(row: Record<string, unknown>): string {
+function staffRowId(row: Record<string, unknown>): string {
   return String(row.id ?? row.user_id ?? row.userId ?? "")
 }
 

@@ -1,7 +1,7 @@
 "use client"
 
 import { availableMapSlots } from "@osutourney/contracts"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Text } from "@osutourney/ui"
+import { SlotChip, Text } from "@osutourney/ui"
 import {
   activeDraftStep,
   isMapLocked,
@@ -12,6 +12,7 @@ import {
 import type { PoolMap } from "@/features/competition/pool-maps"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
+/** Clickable grid of the maps still available for the active protect / ban / pick step. */
 export function DraftSlotSelect({
   draft,
   maps,
@@ -19,6 +20,7 @@ export function DraftSlotSelect({
   blueLabel,
   busy,
   locked,
+  slotColors,
   onPick,
 }: {
   draft: NodeDraft
@@ -27,6 +29,7 @@ export function DraftSlotSelect({
   blueLabel: string
   busy: boolean
   locked?: boolean
+  slotColors?: Record<string, string> | null
   onPick: (map: PoolMap) => void
 }) {
   const { t } = useSiteI18n()
@@ -49,47 +52,45 @@ export function DraftSlotSelect({
     poolSlots: maps.map((m) => m.slot),
     usedBeatmapIds,
     poolBySlot,
-  }).filter((slot) => {
-    const map = maps.find((m) => m.slot.toUpperCase() === slot.toUpperCase())
-    if (!map) return false
-    if (tiebreakerId === map.osuBeatmapId) return false
-    if (isMapLocked(draft, map.osuBeatmapId, mapStep?.type)) return false
-    return true
   })
+    .map((slot) => maps.find((m) => m.slot.toUpperCase() === slot.toUpperCase()))
+    .filter((map): map is PoolMap => {
+      if (!map) return false
+      if (tiebreakerId === map.osuBeatmapId) return false
+      return !isMapLocked(draft, map.osuBeatmapId, mapStep?.type)
+    })
 
   if (!mapStep || locked) return null
 
+  const team =
+    mapStep.side === "red" ? redLabel : mapStep.side === "blue" ? blueLabel : "—"
+
   return (
     <div className="draft-slot-select">
-      <Text muted>
+      <Text className="draft-slot-select__prompt">
         {t("dashboard:competitionFlow.rundown.mapPrompt", {
           action: t(`dashboard:competitionFlow.rundown.step.${mapStep.type}`),
-          team:
-            mapStep.side === "red"
-              ? redLabel
-              : mapStep.side === "blue"
-                ? blueLabel
-                : "—",
+          team,
         })}
       </Text>
-      <Select
-        disabled={busy || slots.length === 0}
-        onValueChange={(value) => {
-          const map = maps.find((m) => m.slot === value)
-          if (map) onPick(map)
-        }}
-      >
-        <SelectTrigger size="sm" aria-label={t("dashboard:referee.pickSlot")}>
-          <SelectValue placeholder={t("dashboard:referee.pickSlot")} />
-        </SelectTrigger>
-        <SelectContent>
-          {slots.map((slot) => (
-            <SelectItem key={slot} value={slot}>
-              {slot}
-            </SelectItem>
+      {slots.length === 0 ? (
+        <Text muted>{t("dashboard:competitionFlow.rundown.emptyPool")}</Text>
+      ) : (
+        <div className="draft-slot-select__grid">
+          {slots.map((map) => (
+            <button
+              key={map.key}
+              type="button"
+              className="draft-slot-select__option"
+              disabled={busy}
+              onClick={() => onPick(map)}
+            >
+              <SlotChip slot={map.slot} colors={slotColors} />
+              <span className="draft-slot-select__title">{map.title}</span>
+            </button>
           ))}
-        </SelectContent>
-      </Select>
+        </div>
+      )}
     </div>
   )
 }

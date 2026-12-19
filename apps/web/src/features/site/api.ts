@@ -1,6 +1,5 @@
 import type { ScreeningAppealMessage, SitePageDto } from "@osutourney/contracts"
 import { apiGet, apiSend, request } from "@/lib/api"
-import type { SitePricingCatalog } from "./pricing-types"
 
 export type TournamentCard = {
   id: string
@@ -16,14 +15,6 @@ export type TournamentCard = {
 export type Paginated<T> = {
   items: T[]
   meta?: { page?: number; limit?: number; total?: number }
-}
-
-export async function searchTournaments(name = "", page = 1, limit = 24) {
-  return apiSend<Paginated<TournamentCard>>("/site/tournaments/search", "POST", {
-    name: name.trim() || undefined,
-    page,
-    limit,
-  })
 }
 
 export async function getTournamentCards(body: {
@@ -159,10 +150,6 @@ export async function getSiteContributors(params?: Record<string, string>) {
   return apiGet<unknown>(`/site/contributors${qs}`)
 }
 
-export async function getSitePricing() {
-  return apiGet<SitePricingCatalog>("/site/pricing")
-}
-
 export async function getSiteCompetition(
   edition_id: string,
   resource: "rounds" | "lobbies" | "matches",
@@ -196,12 +183,6 @@ export async function getSiteBracketsByDivision(divisionId: number) {
   )
 }
 
-export async function getSiteBracket(bracketId: number) {
-  return apiGet<Record<string, unknown>>(
-    `/site/competition/brackets/${encodeURIComponent(bracketId)}`,
-  )
-}
-
 export async function getSiteBracketNodes(bracketId: number) {
   return apiGet<unknown[]>(
     `/site/competition/brackets/${encodeURIComponent(bracketId)}/nodes`,
@@ -223,10 +204,6 @@ export type SiteStatsRound = {
   visible?: boolean
   startsAt?: string | null
   endsAt?: string | null
-}
-
-export async function getSiteStatsRounds(edition_id: string | number) {
-  return apiGet<SiteStatsRound[]>(`/site/stats/editions/${edition_id}/rounds`)
 }
 
 export type SiteMvpStanding = {
@@ -262,50 +239,13 @@ export async function getSiteStatsMvp(
   )
 }
 
-export async function getSiteStatsOverview(
-  edition_id: string | number,
-  roundId?: string | number,
-) {
-  return apiGet<Record<string, unknown>>(
-    `/site/stats/editions/${edition_id}/overview${statsRoundQuery(roundId)}`,
-  )
-}
-
-export async function getSiteStatsLeaderboard(
-  edition_id: string | number,
-  roundId?: string | number,
-) {
-  return apiGet(
-    `/site/stats/editions/${edition_id}/leaderboard${statsRoundQuery(roundId)}`,
-  )
-}
-
 export async function getSiteStatsH2H(params: { teamA: string; teamB: string }) {
   const qs = new URLSearchParams(params)
   return apiGet(`/site/stats/h2h?${qs}`)
 }
 
-export async function getSiteStatsMappoolPicks(
-  edition_id: string | number,
-  roundId?: string | number,
-) {
-  return apiGet(
-    `/site/stats/editions/${edition_id}/mappool-picks${statsRoundQuery(roundId)}`,
-  )
-}
-
 export async function getRevealPresent(token: string) {
   return apiGet<Record<string, unknown>>(`/site/reveals/present/${token}`)
-}
-
-export async function getRefereeReleases() {
-  return apiGet<unknown>("/referee/releases")
-}
-
-export async function getBotCommands(lang = "en") {
-  return apiGet<{ groups?: unknown[]; notes?: string[] }>(
-    `/bot-commands?lang=${encodeURIComponent(lang)}`,
-  )
 }
 
 export async function getEditionFreeAgents(edition_id: string, params?: Record<string, string>) {
@@ -352,22 +292,6 @@ export type SiteBundle = {
   ladderBoard?: unknown
   mappools?: unknown[]
   lobbies?: unknown[]
-}
-
-/** View REST: portal home / embeds in one request (includes mappool beatmaps). */
-export async function getSiteBundle(
-  edition_id: string,
-  options: { sources?: string[]; divisionId?: string | number } = {},
-) {
-  const qs = new URLSearchParams()
-  if (options.sources?.length) qs.set("sources", options.sources.join(","))
-  if (options.divisionId != null && options.divisionId !== "") {
-    qs.set("divisionId", String(options.divisionId))
-  }
-  const suffix = qs.size ? `?${qs}` : ""
-  return apiGet<SiteBundle>(
-    `/site/editions/${encodeURIComponent(edition_id)}/site-bundle${suffix}`,
-  )
 }
 
 export type SiteBracketsBundle = {
@@ -421,10 +345,6 @@ export async function listSiteMappoolBeatmaps(mappool_id: string, params?: Recor
   return apiGet<unknown>(`/site/mappools/${mappool_id}/beatmaps${qs}`)
 }
 
-export async function getSiteTournamentDivisions(tournament_id: string) {
-  return apiGet<unknown[]>(`/site/tournaments/${tournament_id}/divisions`)
-}
-
 export async function getSiteLadderBoard(edition_id: string) {
   return apiGet<Record<string, unknown>>(`/site/editions/${edition_id}/ladder-board`)
 }
@@ -435,8 +355,4 @@ export async function getStagingStatus() {
 
 export async function getStagingMe() {
   return apiGet<Record<string, unknown>>("/staging-access/me")
-}
-
-export async function getHealth() {
-  return apiGet<Record<string, unknown>>("/health")
 }

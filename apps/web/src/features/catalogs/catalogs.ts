@@ -37,16 +37,3 @@ export async function searchCatalog(
   if (Array.isArray(result)) return result
   return result.items ?? []
 }
-
-export async function catalogByIds(
-  resource: CatalogResource,
-  ids: string[],
-): Promise<CatalogItem[]> {
-  const result = await apiSend<{ items?: CatalogItem[] } | CatalogItem[]>(
-    `/catalogs/${resource}`,
-    "POST",
-    { ids },
-  )
-  if (Array.isArray(result)) return result
-  return result.items ?? []
-}

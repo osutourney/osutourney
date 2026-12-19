@@ -31,7 +31,7 @@ export function teamListFilter(row: Row, params: Params): boolean {
   return matchesStatus(row, params) && matchesDivision(row, params);
 }
 
-export function rolesOf(row: Row): string[] {
+function rolesOf(row: Row): string[] {
   return Array.isArray(row.roles) ? row.roles.map(String) : [];
 }
 

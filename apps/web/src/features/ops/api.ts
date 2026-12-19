@@ -28,11 +28,6 @@ export async function listOpsServers(params?: Record<string, string>) {
   return apiGet<unknown>(`/ops/servers${qs}`)
 }
 
-export async function listOpsGuilds(params?: Record<string, string>) {
-  const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown[]>(`/ops/guilds${qs}`)
-}
-
 export async function listOpsPayments(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
   return apiGet<unknown>(`/ops/payments${qs}`)

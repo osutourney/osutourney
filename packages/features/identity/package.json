@@ -6,7 +6,12 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "lint": "tsc -p tsconfig.json --noEmit",
@@ -18,8 +23,10 @@
     "@osutourney/contracts": "workspace:*",
     "@osutourney/domain-kit": "workspace:*",
     "drizzle-orm": "^0.45.2",
-    "jose": "^6.1.0",
-    "zod": "^3.25.28"
+    "jose": "^6.1.0"
   },
-  "devDependencies": { "typescript": "^5.8.3", "vitest": "^3.2.4" }
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
 }

@@ -1014,71 +1014,24 @@ export function RefereeMatchSheet({
                         {t("dashboard:competitionFlow.rundown.start")}
                       </Button>
                     ) : null}
-                    {mapStep ? (
-                      <Text muted>
-                        {t("dashboard:competitionFlow.rundown.mapPrompt", {
-                          action: t(`dashboard:competitionFlow.rundown.step.${mapStep.type}`),
-                          team: sideLabel(mapStep.side),
+                    <CopyActionButton
+                      text={chatPrompt}
+                      label={t("dashboard:referee.copyState")}
+                      title={t("dashboard:referee.copyState")}
+                    />
+                    {lastPick?.beatmap_id ? (
+                      <CopyActionButton
+                        text={mpMapBlock({
+                          beatmapId: lastPick.beatmap_id,
+                          slot: lastPick.slot,
+                          timerSeconds: timerSec,
                         })}
-                      </Text>
-                    ) : null}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void navigator.clipboard.writeText(chatPrompt)}
-                    >
-                      {t("dashboard:referee.copyState")}
-                    </Button>
-                    {draft && !lobbyFinished ? (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        loading={run.isPending}
-                        onClick={() =>
-                          run.mutate({
-                            action: "undo",
-                            message: t("dashboard:competitionFlow.rundown.undone"),
-                          })
-                        }
-                      >
-                        {t("dashboard:competitionFlow.rundown.undo")}
-                      </Button>
+                        label={t("dashboard:referee.actionLoad")}
+                        title={t("dashboard:referee.nextMap", { slot: slotOf(lastPick) })}
+                        variant="default"
+                      />
                     ) : null}
                   </Toolbar>
-                  {lastPick?.beatmap_id ? (
-                    <CopyActionButton
-                      text={mpMapBlock({
-                        beatmapId: lastPick.beatmap_id,
-                        slot: lastPick.slot,
-                        timerSeconds: timerSec,
-                      })}
-                      label={t("dashboard:referee.actionLoad")}
-                      title={t("dashboard:referee.nextMap", { slot: slotOf(lastPick) })}
-                      variant="default"
-                    />
-                  ) : null}
-                </div>
-
-                <div className="referee-overview-lists">
-                  <Text muted>
-                    {t("dashboard:referee.overviewFirst", {
-                      protect: draft?.protects[0] ? slotOf(draft.protects[0]) : "—",
-                      ban: draft?.bans[0] ? slotOf(draft.bans[0]) : "—",
-                      pick: draft?.picks[0] ? slotOf(draft.picks[0]) : "—",
-                    })}
-                  </Text>
-                  <OverviewLine
-                    label={t("dashboard:referee.results.protects")}
-                    items={(draft?.protects ?? []).map((e) => `${side(e)} ${slotOf(e)}`)}
-                  />
-                  <OverviewLine
-                    label={t("dashboard:referee.results.bans")}
-                    items={(draft?.bans ?? []).map((e) => `${side(e)} ${slotOf(e)}`)}
-                  />
-                  <OverviewLine
-                    label={t("dashboard:referee.results.rundown")}
-                    items={(draft?.picks ?? []).map((e) => `${slotOf(e)} · ${side(e)}`)}
-                  />
                 </div>
 
                 {!draft ? (
@@ -1106,6 +1059,7 @@ export function RefereeMatchSheet({
                     busy={run.isPending}
                     locked={lobbyFinished}
                     rollOutcome={facts.rollOutcome}
+                    slotColors={slotColors}
                     onStartSide={(side) => void startSide(side)}
                     onChoice={chooseAfterRoll}
                     onUndo={() =>
@@ -1218,14 +1172,6 @@ export function RefereeMatchSheet({
   )
 }
 
-function OverviewLine({ label, items }: { label: string; items: string[] }) {
-  return (
-    <div className="referee-overview-lists__row">
-      <Text muted>{label}:</Text>
-      <Text>{items.length ? items.join(" · ") : "—"}</Text>
-    </div>
-  )
-}
 
 function ParticipantSide({
   teamLabel,

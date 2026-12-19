@@ -102,20 +102,8 @@
 }
 
 /* flex-1 rounded-lg border border-dashed border-border px-6 text-center */
-.country-region-picker__box-3 {
-  flex: 1;
-  border-radius: var(--radius);
-  border-style: dashed;
-  border-width: 1px;
-  border-color: var(--border);
-  padding-inline: 1.5rem;
-  text-align: center;
-}
 
 /* max-w-xs */
-.country-region-picker__text-2 {
-  max-width: 20rem;
-}
 
 /* min-h-72 rounded-xl border border-border p-4 */
 .country-region-picker__section-2 {
@@ -260,8 +248,4 @@
 }
 
 /* px-2 py-10 text-center */
-.country-region-picker__text-6 {
-  padding-inline: 0.5rem;
-  padding-block: 2.5rem;
-  text-align: center;
-}
+

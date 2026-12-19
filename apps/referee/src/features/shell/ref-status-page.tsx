@@ -1,7 +1,7 @@
 import { Button } from "@osutourney/ui"
 import type { RefereeMessageKey } from "../../lib/i18n"
 
-export type RefStatusKind = "notFound" | "error"
+type RefStatusKind = "notFound" | "error"
 
 type RefStatusPageProps = {
   kind: RefStatusKind

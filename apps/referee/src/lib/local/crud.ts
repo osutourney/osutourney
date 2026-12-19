@@ -265,7 +265,7 @@ export function removeLocalBeatmap(editionId: string, mappoolId: string, beatmap
   }))
 }
 
-export function updateLocalEditionRules(editionId: string, draft: Partial<LocalDraftRules>) {
+function updateLocalEditionRules(editionId: string, draft: Partial<LocalDraftRules>) {
   return updateLocalBundle(editionId, (b) => {
     b.edition.matchRules = {
       ...b.edition.matchRules,

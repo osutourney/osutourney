@@ -1675,3 +1675,35 @@ html:has(.ref-shell--desktop) #root {
   grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
   gap: var(--space-4);
 }
+
+.ref-draft-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.ref-draft-steps__step {
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.ref-draft-steps__step--red {
+  border-left: 3px solid var(--destructive);
+}
+
+.ref-draft-steps__step--blue {
+  border-left: 3px solid var(--accent);
+}
+
+.ref-draft-steps__step.is-active {
+  color: var(--foreground);
+  font-weight: 600;
+  border-color: color-mix(in oklch, var(--primary) 60%, var(--border));
+}
+
+.ref-draft-steps__step.is-done {
+  opacity: 0.5;
+}

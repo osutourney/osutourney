@@ -3,7 +3,7 @@ import { BillingService } from '@osutourney/billing';
 import { editions, tournaments, type Database } from '@osutourney/database';
 import { eq } from 'drizzle-orm';
 
-export async function guildIdForEdition(
+async function guildIdForEdition(
   db: Database,
   editionId: number,
 ): Promise<string | null> {
@@ -45,7 +45,7 @@ export async function assertEditionDonorAccess(
   return assertGuildDonorAccess(billing, guildId);
 }
 
-export async function assertTournamentDonorAccess(
+async function assertTournamentDonorAccess(
   billing: BillingService,
   db: Database,
   tournamentId: number,

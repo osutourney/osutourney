@@ -187,7 +187,7 @@ export function matchToRemoteRound(match: LocalMatch): RemoteRound {
   }
 }
 
-export function findLobbyEditionId(
+function findLobbyEditionId(
   bundles: LocalEditionBundle[],
   lobbyId: string,
 ): string | null {
@@ -197,7 +197,7 @@ export function findLobbyEditionId(
   return null
 }
 
-export function findMatchEditionId(
+function findMatchEditionId(
   bundles: LocalEditionBundle[],
   matchId: string,
 ): string | null {

@@ -13,7 +13,7 @@ import type { Socket } from "socket.io-client"
 
 export const DEFAULT_API_URL =
   import.meta.env.VITE_API_URL ?? "https://api.osutourney.com"
-export const DEFAULT_WS_URL =
+const DEFAULT_WS_URL =
   import.meta.env.VITE_WS_URL ?? "https://ws.osutourney.com"
 
 export type StaffTournament = {
@@ -56,7 +56,7 @@ export type StaffEdition = {
   [key: string]: unknown
 }
 
-export type RemoteDivision = {
+type RemoteDivision = {
   id: string | number
   name: string
   [key: string]: unknown
@@ -481,7 +481,7 @@ export function playerOsuId(player: RemotePlayer): string | null {
   return raw == null ? null : String(raw)
 }
 
-export function playerDiscordId(player: RemotePlayer): string | null {
+function playerDiscordId(player: RemotePlayer): string | null {
   const raw =
     player.discordId ??
     player.discord_id ??

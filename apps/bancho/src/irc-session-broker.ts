@@ -231,4 +231,4 @@ export function createIrcSessionBroker(input: {
   };
 }
 
-export { accountKeyForEdition };
+;

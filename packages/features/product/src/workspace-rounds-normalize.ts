@@ -3,7 +3,7 @@
  * the remake shape: rounds + roundBeatmaps + beatmapDetails + prep + sheetContent.
  */
 
-export type JsonObject = Record<string, unknown>;
+type JsonObject = Record<string, unknown>;
 
 export type NormalizedWorkspaceRounds = {
   settings: JsonObject;

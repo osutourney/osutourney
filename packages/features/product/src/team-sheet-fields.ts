@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 export type JsonObject = Record<string, unknown>;
 
-export const TEAM_SHEET_LIST_FIELDS = ['votes', 'marks', 'comments', 'lineup', 'comforts', 'scores'] as const;
+const TEAM_SHEET_LIST_FIELDS = ['votes', 'marks', 'comments', 'lineup', 'comforts', 'scores'] as const;
 export type TeamSheetListField = (typeof TEAM_SHEET_LIST_FIELDS)[number];
 
 export function asObject(value: unknown): JsonObject {
@@ -45,7 +45,7 @@ function entryKey(item: JsonObject, keys: string[]): string {
   return keys.map((key) => String(item[key] ?? '')).join(':');
 }
 
-export function upsertListEntry(
+function upsertListEntry(
   list: unknown[],
   entry: JsonObject,
   keys: string[],

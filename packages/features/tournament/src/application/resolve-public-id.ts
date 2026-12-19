@@ -1,4 +1,4 @@
-export { parseEntityId, type DomainId } from '@osutourney/contracts';
+;
 
 import { parseEntityId } from '@osutourney/contracts';
 

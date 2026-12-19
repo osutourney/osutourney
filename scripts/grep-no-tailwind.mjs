@@ -2,7 +2,7 @@
 /**
  * Gate: fail if Tailwind-like utility classNames remain in apps/ or packages/ui.
  */
-import { spawnSync } from "node:child_process"
+import { readdirSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import path from "node:path"
 
@@ -28,39 +28,28 @@ const patterns = [
 
 const hits = []
 
-for (const pattern of patterns) {
-  const result = spawnSync(
-    "rg",
-    [
-      "-n",
-      "--glob",
-      "*.tsx",
-      "--glob",
-      "*.ts",
-      "-e",
-      pattern,
-      "apps",
-      "packages/ui",
-    ],
-    { cwd: root, encoding: "utf8" },
-  )
+const SKIP_DIRS = new Set(["node_modules", ".next", "dist", ".turbo", "target"])
 
-  if (result.error) {
-    console.error("grep-no-tailwind: rg not available:", result.error.message)
-    process.exit(2)
+function listSources(dir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (SKIP_DIRS.has(entry.name)) continue
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) listSources(full, out)
+    else if (/\.tsx?$/.test(entry.name)) out.push(full)
   }
+  return out
+}
 
-  if (result.status === 0 && result.stdout) {
-    hits.push(
-      ...result.stdout
-        .split("\n")
-        .map((l) => l.trim())
-        .filter(Boolean),
-    )
-  } else if (result.status !== 0 && result.status !== 1) {
-    console.error(result.stderr || `rg exited ${result.status}`)
-    process.exit(2)
-  }
+const files = ["apps", "packages/ui"].flatMap((d) => listSources(path.join(root, d)))
+const regexes = patterns.map((p) => new RegExp(p))
+
+for (const file of files) {
+  const rel = path.relative(root, file).replaceAll("\\", "/")
+  readFileSync(file, "utf8")
+    .split(/\r?\n/)
+    .forEach((line, i) => {
+      if (regexes.some((re) => re.test(line))) hits.push(`${rel}:${i + 1}:${line.trim()}`)
+    })
 }
 
 const unique = [...new Set(hits)].filter(

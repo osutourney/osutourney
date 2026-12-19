@@ -246,15 +246,6 @@
   background: color-mix(in oklab, var(--muted-foreground) 12%, transparent);
 }
 
-.portal-mappool__thumb {
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: var(--radius-md, 0.5rem);
-  object-fit: cover;
-  flex-shrink: 0;
-  background: color-mix(in oklab, var(--muted-foreground) 12%, transparent);
-}
-
 .list-row__lead--vs {
   display: inline-flex;
   align-items: center;
@@ -263,17 +254,6 @@
 
 .list-row__lead--vs .portal-team-mark__name {
   display: none;
-}
-
-.list-row__score-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  background: color-mix(in oklab, var(--accent, #6cf) 22%, transparent);
 }
 
 /* ---- staff ---- */
@@ -598,9 +578,6 @@ a.portal-team-card__name:hover {
 }
 
 /* ---- players / free-agents search ---- */
-.portal-modules__search {
-  max-width: 20rem;
-}
 
 /* ---- groups board ---- */
 .portal-groups-board__table {

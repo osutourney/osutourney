@@ -52,10 +52,6 @@ export async function deleteBeatmap(beatmap_id: string) {
   return apiSend(`/mappools/beatmaps/${beatmap_id}`, "DELETE")
 }
 
-export async function patchBeatmapFmRules(beatmap_id: string, body: unknown) {
-  return apiSend(`/mappools/beatmaps/${beatmap_id}/fm-rules`, "PATCH", body)
-}
-
 /** `{ fmRules: null }` makes the mappool inherit the edition rules again. */
 export async function patchMappoolFmRules(mappool_id: string, body: unknown) {
   return apiSend(`/mappools/${mappool_id}/fm-rules`, "PATCH", body)

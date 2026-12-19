@@ -33,6 +33,7 @@ export function DraftBoard({
   busy,
   locked = false,
   rollOutcome,
+  slotColors,
   onStartSide,
   onChoice,
   onUndo,
@@ -53,6 +54,7 @@ export function DraftBoard({
   locked?: boolean
   /** Edition/round `rollOutcome` — gates the manual choice prompt. */
   rollOutcome?: string | null
+  slotColors?: Record<string, string> | null
   onStartSide: (side: DraftSide) => void
   onChoice: (choice: RollChoice) => void
   onUndo: () => void
@@ -176,6 +178,7 @@ export function DraftBoard({
           blueLabel={blueLabel}
           busy={busy}
           locked={locked}
+          slotColors={slotColors}
           onPick={onPick}
         />
       ) : null}
