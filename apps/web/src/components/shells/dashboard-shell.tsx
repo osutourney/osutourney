@@ -8,6 +8,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
   Button,
+  CommandPalette,
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -23,11 +24,19 @@ import {
   SidebarRail,
   SidebarSeparator,
   SidebarTrigger,
+  useCommandPaletteShortcut,
+  type CommandItem,
 } from "@osutourney/ui"
-import { IconArrowLeft, IconChecklist, IconRoute, IconTrophy } from "@tabler/icons-react"
+import {
+  IconArrowLeft,
+  IconChecklist,
+  IconRoute,
+  IconSearch,
+  IconTrophy,
+} from "@tabler/icons-react"
 import Link from "next/link"
-import { useParams, usePathname } from "next/navigation"
-import { Fragment, useMemo, type ReactNode } from "react"
+import { useParams, usePathname, useRouter } from "next/navigation"
+import { Fragment, useMemo, useState, type ReactNode } from "react"
 import { EntityThumb } from "@/components/entity-thumb"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useEditionAccess } from "@/features/dashboard/use-edition-access"
@@ -50,6 +59,7 @@ import { NavUser } from "@/components/shells/nav-user"
 import {
   communityNav,
   editionNav,
+  editionNavSections,
   tournamentNav,
   type NavItem,
 } from "@/components/shells/dashboard-nav"
@@ -182,6 +192,35 @@ export function DashboardShell({
     return []
   }, [access, editionBase, guildBase, guild_id, moduleFlags, tourneyBase])
 
+  const editionSections = useMemo(
+    () =>
+      editionBase
+        ? editionNavSections(editionBase, visibleEditionSurfaces(access, moduleFlags))
+        : [],
+    [access, editionBase, moduleFlags],
+  )
+
+  const router = useRouter()
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  useCommandPaletteShortcut(() => setPaletteOpen((open) => !open))
+  const paletteItems = useMemo<CommandItem[]>(() => {
+    const sections = editionBase
+      ? editionSections.map((s) => ({ group: t(`dashboard:${s.titleKey}`), items: s.items }))
+      : [{ group: undefined, items: navItems }]
+    return sections.flatMap(({ group, items }) =>
+      items.map((item) => {
+        const Icon = item.icon
+        return {
+          id: item.href,
+          group,
+          label: t(`dashboard:${item.labelKey}`),
+          icon: <Icon className="icon" />,
+          onSelect: () => router.push(item.href),
+        }
+      }),
+    )
+  }, [editionBase, editionSections, navItems, router, t])
+
   const crumbs: Crumb[] = []
   if (guild_id) crumbs.push({ label: t("dashboard:nav.tournaments"), href: `${guildBase}/tournaments` })
   if (tourneyBase) crumbs.push({ label: tournamentName ?? "…", href: `${tourneyBase}/editions` })
@@ -255,7 +294,19 @@ export function DashboardShell({
                 ]}
               />
             ) : null}
-            <NavGroup pathname={pathname} t={t} title={sectionTitle} items={navItems} />
+            {editionBase ? (
+              editionSections.map((section) => (
+                <NavGroup
+                  key={section.titleKey}
+                  pathname={pathname}
+                  t={t}
+                  title={t(`dashboard:${section.titleKey}`)}
+                  items={section.items}
+                />
+              ))
+            ) : (
+              <NavGroup pathname={pathname} t={t} title={sectionTitle} items={navItems} />
+            )}
           </SidebarContent>
           <SidebarFooter>
             <NavUser />
@@ -287,6 +338,16 @@ export function DashboardShell({
               </BreadcrumbList>
             </Breadcrumb>
             <div className="dash-shell__topbar-actions">
+              <Button
+                size="sm"
+                variant="outline"
+                className="dash-shell__search"
+                onClick={() => setPaletteOpen(true)}
+              >
+                <IconSearch size={16} aria-hidden />
+                {t("dashboard:nav.searchOpen")}
+                <kbd className="kit-kbd">Ctrl K</kbd>
+              </Button>
               {canManageEdition && opsGuide.visible ? (
                 <Button
                   size="sm"
@@ -328,6 +389,14 @@ export function DashboardShell({
           <div className="dash-shell__content dashboard-shell__body">{children}</div>
         </SidebarInset>
       </div>
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        items={paletteItems}
+        title={t("dashboard:nav.searchTitle")}
+        placeholder={t("dashboard:nav.searchPlaceholder")}
+        emptyLabel={t("dashboard:nav.searchEmpty")}
+      />
       {canManageEdition && edition_id && tournament_id ? (
         <EditionSetupWizard
           open={setupWizard.open}

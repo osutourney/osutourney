@@ -12,6 +12,14 @@ import {
   Stack,
   Toolbar,
 } from "@osutourney/ui"
+import {
+  IconAdjustments,
+  IconCalendarEvent,
+  IconMusic,
+  IconPlus,
+  IconStar,
+  IconTrophy,
+} from "@tabler/icons-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useParams } from "next/navigation"
@@ -262,7 +270,10 @@ export default function RoundsPage() {
       description={t("dashboard:rounds.description")}
       actions={
         canManage ? (
-          <Button onClick={() => setCreateOpen(true)}>{t("dashboard:structure.createRound")}</Button>
+          <Button onClick={() => setCreateOpen(true)}>
+            <IconPlus size={16} />
+            {t("dashboard:structure.createRound")}
+          </Button>
         ) : undefined
       }
     >
@@ -301,7 +312,10 @@ export default function RoundsPage() {
         {!rounds.isLoading && !rounds.isError && all.length === 0 ? (
           <EmptyState title={t("dashboard:structure.emptyRounds")} description={t("dashboard:rounds.emptyHint")}>
             {canManage ? (
-              <Button onClick={() => setCreateOpen(true)}>{t("dashboard:structure.createRound")}</Button>
+              <Button onClick={() => setCreateOpen(true)}>
+                <IconPlus size={16} />
+                {t("dashboard:structure.createRound")}
+              </Button>
             ) : null}
           </EmptyState>
         ) : null}
@@ -356,41 +370,42 @@ export default function RoundsPage() {
                       </span>
                       <span className="round-card__actions">
                         <StatusChip kind="round" status={statusOf(row)} />
-                        <Button size="sm" render={<Link href={roundHref(row)} />}>
-                          {t("dashboard:common.open")}
-                        </Button>
                         {canManage ? <RowMenu actions={menuFor(row)} /> : null}
                       </span>
                     </Stack>
 
-                    <span className="mappool-card__meta">
+                    <ul className="round-card__facts">
                       {boLabel !== "—" ? (
-                        <span>
-                          {t("dashboard:matches.bestOf")}: {boLabel}
-                          {customRules
-                            ? ` · ${t("dashboard:rounds.rulesCustomize")}`
-                            : ""}
-                        </span>
+                        <li title={t("dashboard:matches.bestOf")}>
+                          <IconTrophy size={15} aria-hidden />
+                          <span className="sr-only">{t("dashboard:matches.bestOf")}: </span>
+                          {boLabel}
+                          {customRules ? (
+                            <IconAdjustments
+                              size={14}
+                              className="round-card__custom"
+                              aria-label={t("dashboard:rounds.rulesCustomize")}
+                            />
+                          ) : null}
+                        </li>
                       ) : null}
-                      <span>
-                        {t("dashboard:rounds.beatmaps")}: {mapCount}
-                      </span>
-                      <span>
-                        {t("dashboard:rows.average")}: {summary?.average?.toFixed(2) ?? "—"}
-                      </span>
-                      <span>
-                        {t("dashboard:rows.range")}: {formatStarRange(summary)}
-                      </span>
-                    </span>
-
-                    <span className="mappool-card__meta">
-                      <span>
-                        {t("dashboard:structure.startsAt")}: {starts}
-                      </span>
-                      <span>
-                        {t("dashboard:structure.endsAt")}: {ends}
-                      </span>
-                    </span>
+                      <li title={t("dashboard:rounds.beatmaps")}>
+                        <IconMusic size={15} aria-hidden />
+                        <span className="sr-only">{t("dashboard:rounds.beatmaps")}: </span>
+                        {mapCount}
+                      </li>
+                      <li title={`${t("dashboard:rows.average")} · ${t("dashboard:rows.range")}: ${formatStarRange(summary)}`}>
+                        <IconStar size={15} aria-hidden />
+                        <span className="sr-only">{t("dashboard:rows.average")}: </span>
+                        {summary?.average?.toFixed(2) ?? "—"}
+                      </li>
+                      {starts !== "—" || ends !== "—" ? (
+                        <li title={`${t("dashboard:structure.startsAt")} – ${t("dashboard:structure.endsAt")}`}>
+                          <IconCalendarEvent size={15} aria-hidden />
+                          {starts} – {ends}
+                        </li>
+                      ) : null}
+                    </ul>
 
                     {pool && Array.isArray(pool.slotTallies) && pool.slotTallies.length > 0 ? (
                       <span className="mappool-card__slots">
@@ -528,16 +543,16 @@ function CreateRoundDialog({
               options={ROUND_CODE_OPTIONS.map((value) => ({ value, label: roundCodeLabel(value) }))}
             />
           </FormField>
-          <Toolbar>
+          <Toolbar className="round-dialog__actions">
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              {t("dashboard:common.cancel")}
+            </Button>
             <Button
               disabled={!effectiveDivision || !code}
               loading={create.isPending}
               onClick={() => create.mutate()}
             >
               {t("dashboard:structure.createRound")}
-            </Button>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
-              {t("dashboard:common.cancel")}
             </Button>
           </Toolbar>
         </Stack>

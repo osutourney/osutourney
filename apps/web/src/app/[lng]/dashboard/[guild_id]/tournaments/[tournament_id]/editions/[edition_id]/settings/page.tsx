@@ -2,8 +2,6 @@
 
 import {
   LoadingState,
-  StepButton,
-  Steps,
   Tabs,
   TabsContent,
   TabsList,
@@ -55,28 +53,6 @@ export default function EditionSettingsPage() {
   return (
     <EditionPageChrome title={t("nav.settings")} description={t("dashboard:edition.settingsDescription")}>
       <Tabs value={canManage ? tab : "colors"} onValueChange={(value) => setTab(String(value))}>
-        {canManage ? (
-          <Steps aria-label={t("nav.settings")} className="settings-page__steps">
-            {(
-              [
-                { id: "general", label: t("dashboard:settings.general") },
-                { id: "schedule", label: t("dashboard:settings.schedule") },
-                { id: "rules", label: t("dashboard:settings.rules") },
-                { id: "colors", label: t("dashboard:settings.colors") },
-                { id: "irc", label: "IRC" },
-                { id: "advanced", label: t("dashboard:settings.advanced") },
-              ] as const
-            ).map((step, index) => (
-              <StepButton
-                key={step.id}
-                index={index}
-                active={tab === step.id}
-                label={step.label}
-                onClick={() => setTab(step.id)}
-              />
-            ))}
-          </Steps>
-        ) : null}
         <TabsList full>
           {canManage ? (
             <>

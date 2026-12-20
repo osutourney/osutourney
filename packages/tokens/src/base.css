@@ -174,7 +174,40 @@ select {
   color: inherit;
 }
 
+/* One solid focus ring (3:1 against any surface); brand colour inside tournaments. */
 :focus-visible {
-  outline: 2px solid color-mix(in oklch, var(--ring) 50%, transparent);
+  outline: 2px solid var(--brand-vivid, var(--ring));
   outline-offset: 2px;
+}
+
+/* Skip link: first tab stop, visible only while focused. */
+.skip-link {
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: calc(var(--z-toast, 60) + 10);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* Users who ask for less motion get none: animations end at once, transitions are instant,
+   smooth scrolling is off. Components may still add finer rules. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

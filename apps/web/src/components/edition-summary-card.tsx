@@ -1,20 +1,17 @@
 "use client"
 
-import { cn, FactChip } from "@osutourney/ui"
-import { StatusChip } from "@/components/status-chip"
+import { cn } from "@osutourney/ui"
 import { TournamentSummaryCard } from "@/components/tournament-summary-card"
+import type { CardStaff } from "@/lib/edition-card"
 
 type EditionBrand = {
+  color?: string | null
+  primary?: string | null
   icon?: string | null
   cover?: string | null
   banner?: string | null
 }
 
-export type EditionCardHost = {
-  name: string
-  avatar?: string
-  role?: string
-}
 
 function asUrl(value: unknown) {
   return typeof value === "string" && value.trim() ? value.trim() : null
@@ -30,21 +27,26 @@ export function editionCardArt(edition: Record<string, unknown> | null | undefin
   return asUrl(brand.cover) ?? asUrl(brand.banner) ?? asUrl(brand.icon)
 }
 
+/** Brand colour of an edition (`brand.color` / `brand.primary`), when the API resolves one. */
+export function brandColorOf(edition: Record<string, unknown> | null | undefined) {
+  const brand = (edition?.brand ?? {}) as EditionBrand
+  return asUrl(brand.color) ?? asUrl(brand.primary)
+}
+
 /** Icon of an edition (same brand resolution as the art). */
 export function editionCardIcon(edition: Record<string, unknown> | null | undefined) {
   return asUrl(((edition?.brand ?? {}) as EditionBrand).icon)
 }
 
 /**
- * Edition card in the directory look: status badge over the banner, tournament icon and name,
- * edition label, dates, fact chips (mode, team size, rank range), hosts and a "Details" bar.
+ * Edition card in the directory look: tall banner, big round icon, tournament name, "edition ·
+ * dates" line, plain facts (mode, team size, rank range), staff and a "status → Details" bar.
  * It is built from the same parts as the tournament card so both stay visually aligned.
  */
 export function EditionSummaryCard({
   href,
   name,
   status,
-  statusValue,
   edition,
   coverUrl,
   iconUrl,
@@ -53,7 +55,8 @@ export function EditionSummaryCard({
   meta,
   chips,
   dates,
-  hosts,
+  staff,
+  brandColor,
   className,
   onOpen,
 }: {
@@ -62,10 +65,8 @@ export function EditionSummaryCard({
   onOpen?: () => void
   /** Edition label. */
   name: string
-  /** Translated status label. */
+  /** Translated status label; shown in the bottom bar. */
   status?: string | null
-  /** Raw status key used to pick the chip tone. */
-  statusValue?: string | null
   /** Edition row from the API (carries `brand`). */
   edition?: Record<string, unknown> | null
   /** Explicit art override; wins over `edition.brand`. */
@@ -77,41 +78,39 @@ export function EditionSummaryCard({
   tournamentIcon?: string | null
   /** Extra line under the title (e.g. year). */
   meta?: string | null
-  /** Short facts next to the status, e.g. game mode, team format, rank range. */
+  /** Short facts on one line, e.g. game mode, team format, rank range. */
   chips?: string[]
   /** Date range line under the chips. */
   dates?: string | null
-  hosts?: EditionCardHost[]
+  /** Edition staff, most important first (`cardStaff(edition)`). */
+  staff?: CardStaff
+  /** Hex brand colour; wins over the one in `edition.brand`. */
+  brandColor?: string | null
   className?: string
 }) {
   const art = coverUrl ?? editionCardArt(edition)
   const icon = iconUrl ?? tournamentIcon ?? editionCardIcon(edition) ?? art
   return (
-    <TournamentSummaryCard.Root href={href} className={cn("tournament-summary-card--edition edition-summary-card", className)}>
+    <TournamentSummaryCard.Root
+      href={href}
+      brand={brandColor ?? brandColorOf(edition)}
+      className={cn("tournament-summary-card--edition edition-summary-card", className)}>
       <TournamentSummaryCard.Link onOpen={onOpen}>
-        <TournamentSummaryCard.Art src={art}>
-          {status ? <StatusChip kind="edition" status={statusValue ?? status} label={status} /> : null}
-        </TournamentSummaryCard.Art>
+        <TournamentSummaryCard.Art src={art} />
         <TournamentSummaryCard.Identity
           icon={icon}
           name={tournamentName ?? name}
           title={tournamentName ?? name}
           edition={tournamentName ? name : null}
+          date={dates}
         >
-          {dates ? <span className="tournament-summary-card__date">{dates}</span> : null}
           {meta ? <p className="tournament-summary-card__meta">{meta}</p> : null}
         </TournamentSummaryCard.Identity>
         <TournamentSummaryCard.Body>
-          {chips?.length ? (
-            <TournamentSummaryCard.Chips>
-              {chips.map((chip) => (
-                <FactChip key={chip}>{chip}</FactChip>
-              ))}
-            </TournamentSummaryCard.Chips>
-          ) : null}
-          {hosts?.length ? <TournamentSummaryCard.Hosts hosts={hosts} /> : null}
+          <TournamentSummaryCard.Facts items={chips ?? []} />
+          {staff ? <TournamentSummaryCard.Staff staff={staff} /> : null}
         </TournamentSummaryCard.Body>
-        <TournamentSummaryCard.Action />
+        <TournamentSummaryCard.Action phase={status} />
       </TournamentSummaryCard.Link>
     </TournamentSummaryCard.Root>
   )

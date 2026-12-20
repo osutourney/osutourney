@@ -33,10 +33,13 @@ export function ScoreColorStopsEditor({
   value,
   onChange,
   disabled,
+  showHint = true,
 }: {
   value: ScoreColorStopsByMetric
   onChange: (next: ScoreColorStopsByMetric) => void
   disabled?: boolean
+  /** Inline explanation; off when the surrounding section already has it in its "?". */
+  showHint?: boolean
 }) {
   const { t } = useSiteI18n()
   const resolved = useMemo(() => {
@@ -52,7 +55,7 @@ export function ScoreColorStopsEditor({
 
   return (
     <Stack spacing="loose">
-      <Text muted>{t("dashboard:settings.scoreColorsHint")}</Text>
+      {showHint ? <Text muted>{t("dashboard:settings.scoreColorsHint")}</Text> : null}
       {WIN_CONDITIONS.map((key) => {
         const stops = resolved[key]
         return (

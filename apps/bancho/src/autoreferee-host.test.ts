@@ -192,11 +192,37 @@ describe('createAutorefereeHost FakeIRC + mock osu', () => {
     await host.close();
   }, 15_000);
 
+  it('failover_resume skips lobbies without autoreferee enabled', async () => {
+    const { repo, lobby } = stubRepo({ externalId: '5555', status: 'open', settings: { osuLobbyId: '5555' } });
+    const host = await createAutorefereeHost({
+      irc: await connectedFakeIrc(),
+      accountId: 'acct',
+      db: stubDb(),
+      repo,
+      audit: vi.fn(async () => undefined),
+      affinity: stubAffinity(),
+      maxConcurrent: 4,
+    });
+
+    const result = await host.handleLobbyCommand({
+      event_id: 'e0',
+      type: 'failover_resume',
+      lobby_id: lobby.id,
+      payload: { reason: 'auto' },
+    });
+
+    expect(result).toMatchObject({ ok: true, resumed: false, reason: 'not_auto_or_closed' });
+    expect(host.getMatch(lobby.id)).toBeFalsy();
+    await host.close();
+  }, 10_000);
+
   it('failover_resume reattaches existing MP without !mp make', async () => {
     const { repo, lobby } = stubRepo({
       externalId: '5555',
       status: 'open',
       settings: {
+        // Only autoreferee lobbies are resumed after a failover.
+        autorefereeEnabled: true,
         osuLobbyId: '5555',
         mp_url: 'https://osu.ppy.sh/mp/5555',
         autoref_snapshot: {

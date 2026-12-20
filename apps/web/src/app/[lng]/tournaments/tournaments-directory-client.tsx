@@ -1,7 +1,7 @@
 "use client"
 
 import { Button, EmptyState, Input, LoadingState, Stack } from "@osutourney/ui"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
 import { ListPagination } from "@/components/list-pagination"
@@ -95,6 +95,8 @@ export function TournamentsDirectoryClient({
         rank: filters.values.rank,
       }),
     initialData: unfilteredFirstPage ? (initial ?? undefined) : undefined,
+    // Keep the last page (and its filter facets) on screen while a new filter loads.
+    placeholderData: keepPreviousData,
   })
   const items = useMemo(() => query.data?.items ?? [], [query.data])
   const total = Number(query.data?.meta?.total ?? items.length)
@@ -111,8 +113,9 @@ export function TournamentsDirectoryClient({
   }
   const visible = items
 
-  const toOptions = (values: string[], label: (value: string) => string = (v) => v) =>
-    values.map((value) => ({ value, label: label(value) }))
+  // The active value is always an option, formatted like the rest (e.g. "1v1", country name).
+  const toOptions = (values: string[], current: string, label: (value: string) => string = (v) => v) =>
+    [...new Set(current ? [...values, current] : values)].map((value) => ({ value, label: label(value) }))
 
   return (
     <Stack spacing="loose">
@@ -132,25 +135,25 @@ export function TournamentsDirectoryClient({
           label={t("dashboard:tournament.filters.teamSize")}
           value={filters.values.teamSize}
           onChange={(teamSize) => filters.set({ teamSize })}
-          options={toOptions(options.teamSizes, (n) => t("tournaments.teamSizeOption", { n }))}
+          options={toOptions(options.teamSizes, filters.values.teamSize, (n) => t("tournaments.teamSizeOption", { n }))}
         />
         <FilterSelect
           label={t("dashboard:tournament.filters.country")}
           value={filters.values.country}
           onChange={(country) => filters.set({ country })}
-          options={toOptions(options.countries, (code) => countryName(code, lng))}
+          options={toOptions(options.countries, filters.values.country, (code) => countryName(code, lng))}
         />
         <FilterSelect
           label={t("dashboard:tournament.filters.timezone")}
           value={filters.values.timezone}
           onChange={(timezone) => filters.set({ timezone })}
-          options={toOptions(options.timezones)}
+          options={toOptions(options.timezones, filters.values.timezone)}
         />
         <FilterSelect
           label={t("dashboard:tournament.filters.gamemode")}
           value={filters.values.gamemode}
           onChange={(gamemode) => filters.set({ gamemode })}
-          options={toOptions(options.gamemodes, (value) => GAMEMODE_LABELS[value] ?? value)}
+          options={toOptions(options.gamemodes, filters.values.gamemode, (value) => GAMEMODE_LABELS[value] ?? value)}
         />
         <div className="list-filters__field">
           <span className="list-filters__label">{t("dashboard:tournament.filters.rank")}</span>

@@ -2,20 +2,19 @@
 
 import {
   Button,
-  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  Field,
-  FieldDescription,
   FieldError,
-  FieldGroup,
-  FieldLabel,
   Input,
+  PropGrid,
+  PropSwitch,
+  Segmented,
   Toolbar,
 } from "@osutourney/ui"
+import { IconCrown, IconPhoto, IconWand } from "@tabler/icons-react"
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
@@ -81,7 +80,7 @@ function valuesFromPool(pool: Record<string, unknown>): MappoolFormValues {
   }
 }
 
-/** Create / edit a mappool in a dialog (name, mappack URL, cover, visibility). */
+/** Create / edit a mappool in a dialog: name, mappack URL, cover (edit) and a publish switch. */
 export function MappoolFormDialog({
   mode,
   open,
@@ -223,8 +222,8 @@ export function MappoolFormDialog({
           </DialogDescription>
         </DialogHeader>
         <form noValidate className="mappool-form" onSubmit={(e) => void submit(e)}>
-          <FieldGroup>
-            <FormField label={t("dashboard:mappools.fieldName")}>
+          <PropGrid columns={1}>
+            <FormField label={t("dashboard:mappools.fieldName")} invalid={Boolean(errors.name)}>
               <Input
                 id="mappool-form-name"
                 aria-label={t("dashboard:mappools.fieldName")}
@@ -239,6 +238,7 @@ export function MappoolFormDialog({
             <FormField
               label={t("dashboard:mappools.fieldMappackUrl")}
               description={t("dashboard:mappools.fieldMappackHint")}
+              invalid={Boolean(errors.mappackUrl)}
             >
               <Input
                 id="mappool-form-mappack"
@@ -266,27 +266,32 @@ export function MappoolFormDialog({
                     description: t("dashboard:mappools.coverModeHelp.beatmap"),
                   },
                   {
-                    label: t("dashboard:mappools.coverCustom"),
+                    label: `${t("dashboard:mappools.coverCustom")} · ${t("dashboard:billing.premiumBadge")}`,
                     description: t("dashboard:mappools.coverModeHelp.custom"),
                   },
                 ]}
               >
-                <EntitySelect
+                <Segmented
+                  aria-label={t("dashboard:mappools.fieldCover")}
                   value={values.coverMode}
                   onValueChange={(next) => {
-                    const mode = next === "beatmap" || next === "custom" ? next : "auto"
-                    if (mode === "custom" && !donorActive) {
+                    if (next === "custom" && !donorActive) {
                       requireDonor(() => patch({ coverMode: "custom" }))
                       return
                     }
-                    patch({ coverMode: mode })
+                    patch({ coverMode: next })
                   }}
                   options={[
-                    { value: "auto", label: t("dashboard:mappools.coverAuto") },
-                    { value: "beatmap", label: t("dashboard:mappools.coverFromBeatmap") },
+                    { value: "auto", label: t("dashboard:mappools.coverAuto"), icon: <IconWand size={16} /> },
+                    {
+                      value: "beatmap",
+                      label: t("dashboard:mappools.coverFromBeatmapShort"),
+                      icon: <IconPhoto size={16} />,
+                    },
                     {
                       value: "custom",
-                      label: `${t("dashboard:mappools.coverCustom")} · ${t("dashboard:billing.premiumBadge")}`,
+                      label: t("dashboard:mappools.coverCustomShort"),
+                      icon: <IconCrown size={16} />,
                     },
                   ]}
                 />
@@ -302,23 +307,19 @@ export function MappoolFormDialog({
                   <Input
                     type="file"
                     accept="image/*"
+                    aria-label={t("dashboard:mappools.coverCustom")}
                     onChange={(event) => setCustomFile(event.target.files?.[0] ?? null)}
                   />
                 ) : null}
               </FormField>
             ) : null}
-            <Field orientation="horizontal">
-              <Checkbox
-                id="mappool-form-published"
-                checked={values.published}
-                onCheckedChange={(checked) => patch({ published: checked === true })}
-              />
-              <FieldLabel htmlFor="mappool-form-published">
-                {t("dashboard:mappools.fieldPublished")}
-              </FieldLabel>
-            </Field>
-            <FieldDescription>{t("dashboard:mappools.fieldPublishedHint")}</FieldDescription>
-          </FieldGroup>
+            <PropSwitch
+              label={t("dashboard:mappools.fieldPublished")}
+              hint={t("dashboard:mappools.fieldPublishedHint")}
+              checked={values.published}
+              onCheckedChange={(published) => patch({ published })}
+            />
+          </PropGrid>
           <Toolbar className="mappool-form__actions">
             <Button
               type="button"

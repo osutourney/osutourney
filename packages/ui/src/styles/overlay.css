@@ -4,7 +4,9 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-modal);
-  background: oklch(0 0 0 / 80%);
+  background: oklch(0 0 0 / 55%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .sheet {
@@ -25,7 +27,7 @@
   right: 0;
   bottom: 0;
   width: min(24rem, 100%);
-  border-left: 1px solid var(--border);
+  border-radius: var(--radius-2xl) 0 0 var(--radius-2xl);
 }
 
 .sheet--left {
@@ -33,21 +35,21 @@
   left: 0;
   bottom: 0;
   width: min(24rem, 100%);
-  border-right: 1px solid var(--border);
+  border-radius: 0 var(--radius-2xl) var(--radius-2xl) 0;
 }
 
 .sheet--top {
   top: 0;
   left: 0;
   right: 0;
-  border-bottom: 1px solid var(--border);
+  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
 }
 
 .sheet--bottom {
   bottom: 0;
   left: 0;
   right: 0;
-  border-top: 1px solid var(--border);
+  border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
 }
 
 .sheet__header {
@@ -145,7 +147,7 @@
 .menu__separator {
   height: 1px;
   margin: var(--space-1) 0;
-  background: var(--border);
+  background: color-mix(in oklch, var(--foreground) 8%, transparent);
 }
 
 .menu__label {
@@ -174,16 +176,19 @@
   width: 100%;
   height: var(--control-h-md);
   padding: 0.25rem 0.75rem;
-  border: var(--border-width, 1px) solid var(--input);
+  border: 0;
   border-radius: var(--radius-inputs, var(--radius-md));
-  background: color-mix(in oklch, var(--input) 20%, transparent);
+  background: color-mix(in oklch, var(--foreground) 7%, transparent);
   font-size: var(--text-sm);
   outline: none;
 }
 
+.select-trigger:hover:not(:disabled):not([data-disabled]) {
+  background: color-mix(in oklch, var(--foreground) 11%, transparent);
+}
+
 .select-trigger:focus-visible {
-  border-color: var(--ring);
-  box-shadow: 0 0 0 2px color-mix(in oklch, var(--ring) 30%, transparent);
+  box-shadow: 0 0 0 2px var(--brand-vivid, var(--ring));
 }
 
 .select-trigger--sm {

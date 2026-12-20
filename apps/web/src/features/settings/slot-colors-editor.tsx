@@ -31,10 +31,13 @@ export function SlotColorsEditor({
   value,
   onChange,
   disabled,
+  showHint = true,
 }: {
   value: Record<string, string>
   onChange: (next: Record<string, string>) => void
   disabled?: boolean
+  /** Inline explanation; off when the surrounding section already has it in its "?". */
+  showHint?: boolean
 }) {
   const { t } = useSiteI18n()
   const colors = useMemo(() => ({ ...DEFAULT_SLOT_PREFIX_COLORS, ...value }), [value])
@@ -49,7 +52,7 @@ export function SlotColorsEditor({
 
   return (
     <Stack spacing="tight">
-      <Text muted>{t("dashboard:settings.slotColorsHint")}</Text>
+      {showHint ? <Text muted>{t("dashboard:settings.slotColorsHint")}</Text> : null}
       <div className="settings-slot-chips">
         {prefixes.map((prefix) => (
           <div key={prefix} className="settings-slot-chip">

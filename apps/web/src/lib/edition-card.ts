@@ -9,16 +9,16 @@ const GAMEMODE_LABELS: Record<string, string> = {
 }
 
 function compactRank(value: number): string {
-  return value >= 1000 ? `${Math.round(value / 1000)}k` : String(value)
+  return value >= 1000 ? `#${Math.round(value / 1000)}K` : `#${value}`
 }
 
-/** "100k-999k", "100k+", "up to 999k" or null when the edition has no rank limit. */
+/** "#100K - #999K", "#100K+", "≤ #999K" or null when the edition has no rank limit. */
 export function rankRangeLabel(row: EditionRow): string | null {
   const min = typeof row.minRank === "number" ? row.minRank : null
   const max = typeof row.maxRank === "number" ? row.maxRank : null
-  if (min !== null && max !== null) return `${compactRank(min)}-${compactRank(max)}`
+  if (min !== null && max !== null) return `${compactRank(min)} - ${compactRank(max)}`
   if (min !== null) return `${compactRank(min)}+`
-  if (max !== null) return `≤${compactRank(max)}`
+  if (max !== null) return `≤ ${compactRank(max)}`
   return null
 }
 
@@ -48,21 +48,26 @@ export function editionFactChips(row: EditionRow): string[] {
   return chips
 }
 
-export type EditionHostView = { name: string; avatar?: string; role?: string }
+export type CardStaffPerson = { name: string; avatar?: string; role?: string }
+export type CardStaff = { people: CardStaffPerson[]; total: number }
 
-/** Hosts the API attaches to each edition row (`hosts: [{ name, avatar, role }]`). */
-export function editionHosts(row: { hosts?: unknown }): EditionHostView[] {
-  if (!Array.isArray(row.hosts)) return []
-  const out: EditionHostView[] = []
-  for (const entry of row.hosts) {
+/**
+ * Staff the API attaches to edition / directory cards (`staff`, already ranked host → co-host → …,
+ * and `staff_count` for the "+N"). Malformed entries are dropped.
+ */
+export function cardStaff(card: object): CardStaff {
+  const row = card as { staff?: unknown; staff_count?: unknown }
+  const people: CardStaffPerson[] = []
+  for (const entry of Array.isArray(row.staff) ? row.staff : []) {
     if (!entry || typeof entry !== "object") continue
-    const host = entry as Record<string, unknown>
-    if (typeof host.name !== "string" || !host.name) continue
-    out.push({
-      name: host.name,
-      avatar: typeof host.avatar === "string" && host.avatar ? host.avatar : undefined,
-      role: typeof host.role === "string" ? host.role : undefined,
+    const person = entry as Record<string, unknown>
+    if (typeof person.name !== "string" || !person.name) continue
+    people.push({
+      name: person.name,
+      avatar: typeof person.avatar === "string" && person.avatar ? person.avatar : undefined,
+      role: typeof person.role === "string" ? person.role : undefined,
     })
   }
-  return out
+  const total = Number(row.staff_count)
+  return { people, total: Number.isFinite(total) && total > people.length ? total : people.length }
 }

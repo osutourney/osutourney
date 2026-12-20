@@ -4,7 +4,7 @@ import type {
   UpdateEditionDto,
   UpdatePhaseDto,
 } from '@osutourney/contracts';
-import { isEditionBrandFrozen, sanitizeSiteTheme } from '@osutourney/contracts';
+import { isEditionBrandFrozen, rankStaffForCard, sanitizeSiteTheme, type StaffCardPerson } from '@osutourney/contracts';
 import { DomainError } from '@osutourney/domain-kit';
 
 export type EditionStatus =
@@ -32,22 +32,17 @@ export function validateEditionStatusTransition(from: EditionStatus, to: Edition
   }
 }
 
-export type EditionHost = { name: string; avatar: string | null; role: 'host' | 'co_host' };
-
 export type EditionStaffRow = { edition_id: number; roles: unknown; username: string; avatarUrl: string | null };
 
-/** Hosts per edition: owners (host) first, then co-hosts and admins (co_host). */
-export function hostsByEdition(rows: EditionStaffRow[]): Map<number, EditionHost[]> {
-  const out = new Map<number, EditionHost[]>();
-  for (const row of rows) {
-    const roles = Array.isArray(row.roles) ? row.roles.map(String) : [];
-    const role = roles.includes('host') ? 'host' : roles.some((entry) => entry === 'co_host' || entry === 'admin') ? 'co_host' : null;
-    if (!role) continue;
-    const list = out.get(row.edition_id) ?? [];
-    list.push({ name: row.username, avatar: row.avatarUrl ?? null, role });
-    out.set(row.edition_id, list);
-  }
-  for (const list of out.values()) list.sort((a, b) => Number(b.role === 'host') - Number(a.role === 'host'));
+/**
+ * Card staff per edition: every active staff member, most important first (host, co-host, …),
+ * capped for the avatar stack, plus the real head count for "+N".
+ */
+export function staffByEdition(rows: EditionStaffRow[]): Map<number, { people: StaffCardPerson[]; total: number }> {
+  const grouped = new Map<number, EditionStaffRow[]>();
+  for (const row of rows) grouped.set(row.edition_id, [...(grouped.get(row.edition_id) ?? []), row]);
+  const out = new Map<number, { people: StaffCardPerson[]; total: number }>();
+  for (const [editionId, list] of grouped) out.set(editionId, rankStaffForCard(list));
   return out;
 }
 

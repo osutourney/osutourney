@@ -3,16 +3,27 @@
 import {
   Button,
   EmptyState,
-  Heading,
+  ImagePicker,
   Input,
   LoadingState,
+  OptionCards,
   PageHeader,
   Panel,
+  PropGrid,
+  Section,
   Stack,
   Text,
   Textarea,
   Toolbar,
+  type OptionCard,
 } from "@osutourney/ui"
+import {
+  IconArrowRight,
+  IconClipboardList,
+  IconUser,
+  IconUserSearch,
+  IconUsersGroup,
+} from "@tabler/icons-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -41,10 +52,11 @@ import {
 } from "@/lib/edition-registration"
 import "@/components/shells/portal-modules.css"
 
+type RegisterPath = "player" | "free_agent" | "team" | "staff"
+
 /**
- * Public registration hub: individual → one-click player (auto solo team);
- * team editions → free agent or create team (name, icon, banner, members);
- * staff apply stays secondary.
+ * Public registration hub, one path at a time: pick how to take part (player — or, in
+ * team editions, free agent / create team — or staff), then only that path's form shows.
  */
 export function EditionRegisterClient({
   lng,
@@ -70,6 +82,7 @@ export function EditionRegisterClient({
   const [iconFile, setIconFile] = useState<File | null>(null)
   const [bannerFile, setBannerFile] = useState<File | null>(null)
   const [roles, setRoles] = useState<string[]>([])
+  const [picked, setPicked] = useState<RegisterPath | null>(null)
 
   const edition = useQuery({
     queryKey: ["site-edition", editionId],
@@ -191,15 +204,71 @@ export function EditionRegisterClient({
   const membersOk =
     memberNames.length >= memberSlotsNeeded && memberNames.length <= memberSlotsMax
 
+  const playerBlocked = !open || registered
+  const blockedReason = registered ? t("edition.registerOptionDone") : t("edition.registerOptionClosed")
+  const paths: OptionCard<RegisterPath>[] = [
+    ...(individual
+      ? [
+          {
+            value: "player" as const,
+            title: t("edition.registerOptionPlayer"),
+            description: t("edition.registerOptionPlayerHint"),
+            icon: <IconUser size={20} />,
+          },
+        ]
+      : [
+          ...(playersForm
+            ? [
+                {
+                  value: "team" as const,
+                  title: t("edition.registerOptionTeam"),
+                  description: t("edition.registerOptionTeamHint"),
+                  icon: <IconUsersGroup size={20} />,
+                },
+              ]
+            : []),
+          {
+            value: "free_agent" as const,
+            title: t("edition.registerOptionFreeAgent"),
+            description: t("edition.registerOptionFreeAgentHint"),
+            icon: <IconUserSearch size={20} />,
+          },
+        ]
+    ).map((option) => ({ ...option, disabled: playerBlocked, disabledReason: blockedReason })),
+    {
+      value: "staff",
+      title: t("edition.registerOptionStaff"),
+      description: t("edition.registerOptionStaffHint"),
+      icon: <IconClipboardList size={20} />,
+    },
+  ]
+  // Preselect the first path still available, so the page always shows one form.
+  const fallbackPath = paths.find((option) => !option.disabled)?.value ?? "staff"
+  const path = picked && paths.some((option) => option.value === picked && !option.disabled) ? picked : fallbackPath
+
+  const submit = () => {
+    if (path === "staff") return applyStaff.mutate()
+    if (path === "team") return createTeam.mutate()
+    registerPlayer.mutate()
+  }
+  const pending = registerPlayer.isPending || createTeam.isPending || applyStaff.isPending
+  const canSubmit =
+    path === "staff"
+      ? roles.length > 0
+      : path === "team"
+        ? teamName.trim().length > 0 && membersOk
+        : true
+  const submitLabel = {
+    player: t("edition.registerPlayer"),
+    free_agent: t("edition.registerFreeAgent"),
+    team: t("edition.registerTeam"),
+    staff: t("edition.registerStaff"),
+  }[path]
+  const pathTitle = paths.find((option) => option.value === path)?.title ?? ""
+
   return (
     <Stack spacing="loose">
       {header}
-      {!open ? (
-        <EmptyState
-          title={t("edition.registrationClosed")}
-          description={t("edition.registrationClosedHint")}
-        />
-      ) : null}
       {registered ? (
         <Panel variant="glass" tight>
           <Panel.Body>
@@ -215,132 +284,102 @@ export function EditionRegisterClient({
             </Toolbar>
           </Panel.Body>
         </Panel>
-      ) : null}
-
-      <div className="edition-register__grid">
-        {individual ? (
-          <Panel variant="glass">
-            <Panel.Header>
-              <Heading level={3}>{t("edition.registerPlayer")}</Heading>
-            </Panel.Header>
-            <Panel.Body>
-              <Stack spacing="loose">
-                <Text muted>{t("edition.registerPlayerIndividualHint")}</Text>
-                <Button
-                  disabled={!open || registered}
-                  loading={registerPlayer.isPending}
-                  onClick={() => registerPlayer.mutate()}
-                >
-                  {t("edition.registerPlayer")}
-                </Button>
-              </Stack>
-            </Panel.Body>
-          </Panel>
-        ) : null}
-
-        {!individual ? (
-          <Panel variant="glass">
-            <Panel.Header>
-              <Heading level={3}>{t("edition.registerFreeAgent")}</Heading>
-            </Panel.Header>
-            <Panel.Body>
-              <Stack spacing="loose">
-                <Text muted>{t("edition.registerFreeAgentHint")}</Text>
-                <Button
-                  variant="outline"
-                  disabled={!open || registered}
-                  loading={registerPlayer.isPending}
-                  onClick={() => registerPlayer.mutate()}
-                >
-                  {t("edition.registerFreeAgent")}
-                </Button>
-              </Stack>
-            </Panel.Body>
-          </Panel>
-        ) : null}
-
-        {!individual && playersForm ? (
-          <Panel variant="glass">
-            <Panel.Header>
-              <Heading level={3}>{t("edition.registerTeam")}</Heading>
-            </Panel.Header>
-            <Panel.Body>
-              <Stack spacing="loose">
-                <FormField
-                  label={t("edition.registerTeamName")}
-                  description={t("edition.registerTeamHint")}
-                >
-                  <Input
-                    value={teamName}
-                    onChange={(e) => setTeamName(e.target.value)}
-                    maxLength={64}
-                    disabled={!open || hasTeam}
-                  />
-                </FormField>
-                <FormField
-                  label={t("edition.registerTeamMembers")}
-                  description={t("edition.registerTeamMembersHint", {
-                    min: String(memberSlotsNeeded),
-                    max: String(memberSlotsMax),
-                    size: String(teamSize),
-                    roster: String(teamRoster),
-                  })}
-                >
-                  <Textarea
-                    rows={Math.min(6, Math.max(3, memberSlotsNeeded + 1))}
-                    value={memberText}
-                    onChange={(e) => setMemberText(e.target.value)}
-                    disabled={!open || hasTeam}
-                    placeholder={t("edition.registerTeamMembersPlaceholder")}
-                  />
-                </FormField>
-                <FormField label={t("edition.registerTeamIcon")}>
-                  <Input
-                    type="file"
-                    accept="image/*"
-                    disabled={!open || hasTeam}
-                    onChange={(e) => setIconFile(e.target.files?.[0] ?? null)}
-                  />
-                </FormField>
-                <FormField label={t("edition.registerTeamBanner")}>
-                  <Input
-                    type="file"
-                    accept="image/*"
-                    disabled={!open || hasTeam}
-                    onChange={(e) => setBannerFile(e.target.files?.[0] ?? null)}
-                  />
-                </FormField>
-                <Button
-                  disabled={!open || hasTeam || teamName.trim().length === 0 || !membersOk}
-                  loading={createTeam.isPending}
-                  onClick={() => createTeam.mutate()}
-                >
-                  {t("edition.registerTeam")}
-                </Button>
-              </Stack>
-            </Panel.Body>
-          </Panel>
-        ) : null}
-
-        <Panel variant="glass">
-          <Panel.Header>
-            <Heading level={3}>{t("edition.registerStaff")}</Heading>
-          </Panel.Header>
+      ) : !open ? (
+        <Panel variant="glass" tight>
           <Panel.Body>
-            <Stack spacing="loose">
-              <Text muted>{t("edition.registerStaffHint")}</Text>
-              <StaffRoleChecklist value={roles} onChange={setRoles} />
-              <Button
-                loading={applyStaff.isPending}
-                disabled={roles.length === 0}
-                onClick={() => applyStaff.mutate()}
-              >
-                {t("edition.registerStaff")}
-              </Button>
-            </Stack>
+            <Text muted>{t("edition.registrationClosedHint")}</Text>
           </Panel.Body>
         </Panel>
-      </div>
+      ) : null}
+
+      <OptionCards
+        aria-label={t("edition.registerChoose")}
+        value={path}
+        onValueChange={setPicked}
+        options={paths}
+      />
+
+      <Section title={pathTitle}>
+        <form
+          className="edition-register__form"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (canSubmit && !pending) submit()
+          }}
+        >
+          {path === "player" ? <Text muted>{t("edition.registerPlayerIndividualHint")}</Text> : null}
+          {path === "free_agent" ? <Text muted>{t("edition.registerFreeAgentHint")}</Text> : null}
+
+          {path === "team" ? (
+            <PropGrid columns={2}>
+              <FormField
+                className="prop-field--span-full"
+                label={t("edition.registerTeamName")}
+                description={t("edition.registerTeamHint")}
+              >
+                <Input
+                  value={teamName}
+                  onChange={(e) => setTeamName(e.target.value)}
+                  maxLength={64}
+                  autoFocus
+                />
+              </FormField>
+              <FormField
+                className="prop-field--span-full"
+                label={t("edition.registerTeamMembers")}
+                description={t("edition.registerTeamMembersHint", {
+                  min: String(memberSlotsNeeded),
+                  max: String(memberSlotsMax),
+                  size: String(teamSize),
+                  roster: String(teamRoster),
+                })}
+                note={t("edition.registerTeamMembersCount", {
+                  count: String(memberNames.length),
+                  min: String(memberSlotsNeeded),
+                  max: String(memberSlotsMax),
+                })}
+                invalid={memberNames.length > 0 && !membersOk}
+              >
+                <Textarea
+                  rows={Math.min(6, Math.max(3, memberSlotsNeeded + 1))}
+                  value={memberText}
+                  onChange={(e) => setMemberText(e.target.value)}
+                  placeholder={t("edition.registerTeamMembersPlaceholder")}
+                />
+              </FormField>
+              <FormField label={t("edition.registerTeamIcon")}>
+                <ImagePicker
+                  shape="square"
+                  value={iconFile}
+                  onChange={setIconFile}
+                  labels={{ choose: t("edition.registerImageChoose"), remove: t("edition.registerImageRemove") }}
+                />
+              </FormField>
+              <FormField label={t("edition.registerTeamBanner")}>
+                <ImagePicker
+                  shape="wide"
+                  value={bannerFile}
+                  onChange={setBannerFile}
+                  labels={{ choose: t("edition.registerImageChoose"), remove: t("edition.registerImageRemove") }}
+                />
+              </FormField>
+            </PropGrid>
+          ) : null}
+
+          {path === "staff" ? (
+            <FormField label={t("dashboard:staff.rolesTitle")} description={t("edition.registerStaffHint")}>
+              <StaffRoleChecklist value={roles} onChange={setRoles} />
+            </FormField>
+          ) : null}
+
+          <Toolbar className="edition-register__actions">
+            <Button type="submit" disabled={!canSubmit} loading={pending}>
+              {submitLabel}
+              <IconArrowRight size={16} />
+            </Button>
+          </Toolbar>
+        </form>
+      </Section>
     </Stack>
   )
 }

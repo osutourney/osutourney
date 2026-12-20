@@ -12,7 +12,7 @@ import { EntityThumb } from "@/components/entity-thumb"
 import { VerifiedMark } from "@/components/verified-mark"
 import { getSiteTournament, listSiteEditions, type TournamentCard } from "@/features/site/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { editionDatesLabel, editionFactChips, editionHosts } from "@/lib/edition-card"
+import { cardStaff, editionDatesLabel, editionFactChips } from "@/lib/edition-card"
 import { toEntityId } from "@/lib/public-id"
 import "@/components/shells/shell.css"
 import "@/components/shells/site-tournament-site-detail.css"
@@ -163,13 +163,12 @@ export function TournamentEditionGrid({
                   href={`/${lng}/tournaments/${tournamentId}/editions/${id}`}
                   name={String(edition.name ?? id)}
                   status={edition.status ? t(`dashboard:editionStatus.${String(edition.status)}`) : null}
-                  statusValue={edition.status ? String(edition.status) : null}
                   edition={edition}
                   tournamentName={name}
                   tournamentIcon={icon}
                   chips={editionFactChips(edition)}
                   dates={editionDatesLabel(edition, lng)}
-                  hosts={editionHosts(edition)}
+                  staff={cardStaff(edition)}
                 />
               )
             })}

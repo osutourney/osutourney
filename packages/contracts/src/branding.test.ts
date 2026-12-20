@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildEditionBrandingSnapshot, isEditionBrandFrozen, pickThemeColors, readEditionBrandingTheme,
-  resolveEditionBrandMedia, withBrandingSnapshot,
+  pickBrandColor, resolveEditionBrandColor, resolveEditionBrandMedia, toHexColor, withBrandingSnapshot,
 } from './branding.js';
 
 const tournament = {
@@ -58,5 +58,23 @@ describe('tournament branding', () => {
     expect(isEditionBrandFrozen('archived', { brandingSnapshotAt: '2026-01-01T00:00:00.000Z' })).toBe(true);
     expect(isEditionBrandFrozen('archived', {})).toBe(false);
     expect(isEditionBrandFrozen('draft', { brandingSnapshotAt: 'x' })).toBe(false);
+  });
+
+  it("normalises brand colours to #rrggbb and ignores non-hex", () => {
+    expect(toHexColor("#ABC")).toBe("#aabbcc");
+    expect(toHexColor("#11223344")).toBe("#112233");
+    expect(toHexColor("rgb(1,2,3)")).toBeNull();
+    expect(pickBrandColor({ colors: { primary: "rgb(1,2,3)", accent: "#0af" } })).toBe("#00aaff");
+    expect(pickBrandColor({})).toBeNull();
+  });
+
+  it("freezes the brand colour with the edition snapshot", () => {
+    const source = { settings: { colors: { primary: "#ff0000" } } };
+    const snapshot = buildEditionBrandingSnapshot(source, new Date("2026-01-01T00:00:00Z"));
+    const editionSettings = withBrandingSnapshot({}, snapshot);
+    const changed = { settings: { colors: { primary: "#00ff00" } } };
+    expect(resolveEditionBrandColor({ status: "active", tournament: changed })).toBe("#00ff00");
+    expect(resolveEditionBrandColor({ status: "completed", editionSettings, tournament: changed })).toBe("#ff0000");
+    expect(resolveEditionBrandColor({ status: "completed", editionSettings: {}, tournament: changed })).toBe("#00ff00");
   });
 });

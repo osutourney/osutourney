@@ -6,8 +6,14 @@ import {
   DialogHeader,
   DialogTitle,
   EmptyState,
+  IconButton,
   Input,
   Panel,
+  PropField,
+  PropGrid,
+  PropSwitch,
+  Section,
+  Segmented,
   Select,
   SelectContent,
   SelectItem,
@@ -15,7 +21,6 @@ import {
   SelectValue,
   SlotChip,
   Stack,
-  Switch,
   Tabs,
   TabsContent,
   TabsList,
@@ -23,8 +28,8 @@ import {
   Text,
   Toolbar,
 } from "@osutourney/ui"
-import { IconArrowLeft, IconPencil, IconPlus, IconSearch } from "@tabler/icons-react"
-import { useEffect, useMemo, useState } from "react"
+import { IconArrowLeft, IconPencil, IconPlus, IconSearch, IconTrash } from "@tabler/icons-react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"
 import { createLocalMatch } from "../../lib/local/client"
 import {
@@ -477,15 +482,15 @@ export function LocalEditionHub({
                       <div className="ref-local-section__actions">
                         {match.status === "open" ? (
                           <>
-                            <Button
+                            <IconButton
                               type="button"
-                              size="sm"
-                              variant="outline"
+                              variant="ghost"
+                              aria-label={t("localEdit")}
+                              title={t("localEdit")}
                               onClick={() => openMatch(match)}
                             >
-                              <IconPencil size={15} />
-                              <span>{t("localEdit")}</span>
-                            </Button>
+                              <IconPencil size={16} />
+                            </IconButton>
                             <Button type="button" size="sm" onClick={() => openExisting(match)}>
                               {t("localMatchOpen")}
                             </Button>
@@ -545,27 +550,29 @@ export function LocalEditionHub({
                           <IconPlus size={15} />
                           <span>{t("localAddBeatmap")}</span>
                         </Button>
-                        <Button
+                        <IconButton
                           type="button"
-                          size="sm"
-                          variant="outline"
+                          variant="ghost"
+                          aria-label={t("localEdit")}
+                          title={t("localEdit")}
                           onClick={() => openMappool(pool)}
                         >
-                          <IconPencil size={15} />
-                          <span>{t("localEdit")}</span>
-                        </Button>
-                        <Button
+                          <IconPencil size={16} />
+                        </IconButton>
+                        <IconButton
                           type="button"
-                          size="sm"
                           variant="ghost"
+                          className="ref-local-remove"
+                          aria-label={t("localRemove")}
+                          title={t("localRemove")}
                           onClick={(event) => {
                             event.preventDefault()
                             event.stopPropagation()
                             setPendingRemove({ kind: "mappool", poolId: pool.id })
                           }}
                         >
-                          {t("localRemove")}
-                        </Button>
+                          <IconTrash size={16} />
+                        </IconButton>
                       </div>
                     </div>
                   </Panel.Header>
@@ -626,27 +633,29 @@ export function LocalEditionHub({
                             <IconPlus size={15} />
                             <span>{t("localAddMember")}</span>
                           </Button>
-                          <Button
+                          <IconButton
                             type="button"
-                            size="sm"
-                            variant="outline"
+                            variant="ghost"
+                            aria-label={t("localEdit")}
+                            title={t("localEdit")}
                             onClick={() => openTeam(team)}
                           >
-                            <IconPencil size={15} />
-                            <span>{t("localEdit")}</span>
-                          </Button>
-                          <Button
+                            <IconPencil size={16} />
+                          </IconButton>
+                          <IconButton
                             type="button"
-                            size="sm"
                             variant="ghost"
+                            className="ref-local-remove"
+                            aria-label={t("localRemove")}
+                            title={t("localRemove")}
                             onClick={(event) => {
                               event.preventDefault()
                               event.stopPropagation()
                               setPendingRemove({ kind: "team", teamId: team.id })
                             }}
                           >
-                            {t("localRemove")}
-                          </Button>
+                            <IconTrash size={16} />
+                          </IconButton>
                         </div>
                       </div>
                     </Panel.Header>
@@ -675,19 +684,21 @@ export function LocalEditionHub({
                                 </Text>
                               </div>
                               <div className="ref-local-section__actions">
-                                <Button
+                                <IconButton
                                   type="button"
-                                  size="sm"
-                                  variant="outline"
+                                  variant="ghost"
+                                  aria-label={t("localEdit")}
+                                  title={t("localEdit")}
                                   onClick={() => openMember(player)}
                                 >
-                                  <IconPencil size={15} />
-                                  <span>{t("localEdit")}</span>
-                                </Button>
-                                <Button
+                                  <IconPencil size={16} />
+                                </IconButton>
+                                <IconButton
                                   type="button"
-                                  size="sm"
                                   variant="ghost"
+                                  className="ref-local-remove"
+                                  aria-label={t("localRemove")}
+                                  title={t("localRemove")}
                                   onClick={(event) => {
                                     event.preventDefault()
                                     event.stopPropagation()
@@ -697,8 +708,8 @@ export function LocalEditionHub({
                                     })
                                   }}
                                 >
-                                  {t("localRemove")}
-                                </Button>
+                                  <IconTrash size={16} />
+                                </IconButton>
                               </div>
                             </li>
                           ))}
@@ -726,19 +737,21 @@ export function LocalEditionHub({
                             </Text>
                           </div>
                           <div className="ref-local-section__actions">
-                            <Button
+                            <IconButton
                               type="button"
-                              size="sm"
-                              variant="outline"
+                              variant="ghost"
+                              aria-label={t("localEdit")}
+                              title={t("localEdit")}
                               onClick={() => openMember(player)}
                             >
-                              <IconPencil size={15} />
-                              <span>{t("localEdit")}</span>
-                            </Button>
-                            <Button
+                              <IconPencil size={16} />
+                            </IconButton>
+                            <IconButton
                               type="button"
-                              size="sm"
                               variant="ghost"
+                              className="ref-local-remove"
+                              aria-label={t("localRemove")}
+                              title={t("localRemove")}
                               onClick={() =>
                                 setPendingRemove({
                                   kind: "player",
@@ -746,8 +759,8 @@ export function LocalEditionHub({
                                 })
                               }
                             >
-                              {t("localRemove")}
-                            </Button>
+                              <IconTrash size={16} />
+                            </IconButton>
                           </div>
                         </li>
                       ))}
@@ -759,79 +772,64 @@ export function LocalEditionHub({
         </TabsContent>
       </Tabs>
 
-      <Dialog open={dialog === "rename"} onOpenChange={(open) => !open && closeDialog()}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("localEditEdition")}</DialogTitle>
-          </DialogHeader>
-          <Stack spacing="loose">
-            <label className="ref-local-field">
-              <span>{t("localTournamentName")}</span>
-              <Input value={tournamentName} onChange={(e) => setTournamentName(e.target.value)} />
-            </label>
-            <label className="ref-local-field">
-              <span>{t("localEditionName")}</span>
-              <Input value={editionName} onChange={(e) => setEditionName(e.target.value)} />
-            </label>
-            <Toolbar>
-              <Button type="button" variant="outline" onClick={closeDialog}>
-                {t("cancel")}
-              </Button>
-              <Button
-                type="button"
-                onClick={handleRename}
-                disabled={!tournamentName.trim() || !editionName.trim()}
-              >
-                {t("localSave")}
-              </Button>
-            </Toolbar>
-          </Stack>
-        </DialogContent>
-      </Dialog>
+      <LocalFormDialog
+        open={dialog === "rename"}
+        title={t("localEditEdition")}
+        onClose={closeDialog}
+        onSubmit={handleRename}
+        canSubmit={Boolean(tournamentName.trim() && editionName.trim())}
+        cancelLabel={t("cancel")}
+        submitLabel={t("localSave")}
+      >
+        <PropGrid columns={2}>
+          <PropField label={t("localTournamentName")} htmlFor="local-tournament-name">
+            <Input id="local-tournament-name" value={tournamentName} onChange={(e) => setTournamentName(e.target.value)} />
+          </PropField>
+          <PropField label={t("localEditionName")} htmlFor="local-edition-name">
+            <Input id="local-edition-name" value={editionName} onChange={(e) => setEditionName(e.target.value)} />
+          </PropField>
+        </PropGrid>
+      </LocalFormDialog>
 
-      <Dialog open={dialog === "team"} onOpenChange={(open) => !open && closeDialog()}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {editingTeamId ? t("localEditTeam") : t("localAddTeam")}
-            </DialogTitle>
-          </DialogHeader>
-          <Stack spacing="loose">
-            <label className="ref-local-field">
-              <span>{t("localTeamName")}</span>
-              <Input
-                value={teamName}
-                onChange={(e) => setTeamName(e.target.value)}
-                placeholder={t("localTeamName")}
-              />
-            </label>
-            <Toolbar>
-              <Button type="button" variant="outline" onClick={closeDialog}>
-                {t("cancel")}
-              </Button>
-              <Button type="button" onClick={handleSaveTeam} disabled={!teamName.trim()}>
-                {t("localSave")}
-              </Button>
-            </Toolbar>
-          </Stack>
-        </DialogContent>
-      </Dialog>
+      <LocalFormDialog
+        open={dialog === "team"}
+        title={editingTeamId ? t("localEditTeam") : t("localAddTeam")}
+        onClose={closeDialog}
+        onSubmit={handleSaveTeam}
+        canSubmit={Boolean(teamName.trim())}
+        cancelLabel={t("cancel")}
+        submitLabel={t("localSave")}
+      >
+        <PropField label={t("localTeamName")} htmlFor="local-team-name">
+          <Input id="local-team-name" autoFocus value={teamName} onChange={(e) => setTeamName(e.target.value)} />
+        </PropField>
+      </LocalFormDialog>
 
-      <Dialog open={dialog === "member"} onOpenChange={(open) => !open && closeDialog()}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {editingPlayerId ? t("localEditMember") : t("localAddMember")}
-            </DialogTitle>
-          </DialogHeader>
-          <Stack spacing="loose">
-            <label className="ref-local-field">
-              <span>{t("localTeamsTitle")}</span>
-              <Select value={memberTeamId || null} onValueChange={(v) => setMemberTeamId(v ?? "")}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t("localTeamsTitle")}>
-                    {teamLabel(memberTeamId)}
-                  </SelectValue>
+      <LocalFormDialog
+        open={dialog === "member"}
+        title={editingPlayerId ? t("localEditMember") : t("localAddMember")}
+        onClose={closeDialog}
+        onSubmit={handleSaveMember}
+        canSubmit={Boolean(memberName.trim() && memberTeamId)}
+        cancelLabel={t("cancel")}
+        submitLabel={t("localSave")}
+      >
+        <PropGrid columns={2}>
+          <PropField label={t("localMemberName")} htmlFor="local-member-name">
+            <Input id="local-member-name" autoFocus value={memberName} onChange={(e) => setMemberName(e.target.value)} />
+          </PropField>
+          <PropField label={t("localOsuId")} htmlFor="local-member-osu">
+            <Input
+              id="local-member-osu"
+              inputMode="numeric"
+              value={memberOsuId}
+              onChange={(e) => setMemberOsuId(e.target.value)}
+            />
+          </PropField>
+          <PropField label={t("localMemberTeam")} htmlFor="local-member-team" span="full">
+            <Select value={memberTeamId || null} onValueChange={(v) => setMemberTeamId(v ?? "")}>
+                <SelectTrigger id="local-member-team">
+                  <SelectValue placeholder={t("localMemberTeam")}>{teamLabel(memberTeamId)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {bundle.teams.map((team) => (
@@ -841,98 +839,120 @@ export function LocalEditionHub({
                   ))}
                 </SelectContent>
               </Select>
-            </label>
-            <label className="ref-local-field">
-              <span>{t("localMemberName")}</span>
+          </PropField>
+        </PropGrid>
+        <Section
+          flat
+          collapsible
+          defaultOpen={Boolean(memberDiscordId || memberDiscordUsername)}
+          title={t("localDiscordSection")}
+        >
+          <PropGrid columns={2}>
+            <PropField label={t("localDiscordId")} htmlFor="local-member-discord-id">
               <Input
-                value={memberName}
-                onChange={(e) => setMemberName(e.target.value)}
-                placeholder={t("localMemberName")}
-              />
-            </label>
-            <label className="ref-local-field">
-              <span>{t("localOsuId")}</span>
-              <Input
-                value={memberOsuId}
-                onChange={(e) => setMemberOsuId(e.target.value)}
-                placeholder={t("localOsuId")}
-              />
-            </label>
-            <label className="ref-local-field">
-              <span>{t("localDiscordId")}</span>
-              <Input
+                id="local-member-discord-id"
+                inputMode="numeric"
                 value={memberDiscordId}
                 onChange={(e) => setMemberDiscordId(e.target.value)}
-                placeholder={t("localDiscordId")}
               />
-            </label>
-            <label className="ref-local-field">
-              <span>{t("localDiscordUsername")}</span>
+            </PropField>
+            <PropField label={t("localDiscordUsername")} htmlFor="local-member-discord-name">
               <Input
+                id="local-member-discord-name"
                 value={memberDiscordUsername}
                 onChange={(e) => setMemberDiscordUsername(e.target.value)}
-                placeholder={t("localDiscordUsername")}
               />
-            </label>
-            <Toolbar>
-              <Button type="button" variant="outline" onClick={closeDialog}>
-                {t("cancel")}
-              </Button>
-              <Button
-                type="button"
-                onClick={handleSaveMember}
-                disabled={!memberName.trim() || !memberTeamId}
-              >
-                {t("localSave")}
-              </Button>
-            </Toolbar>
-          </Stack>
-        </DialogContent>
-      </Dialog>
+            </PropField>
+          </PropGrid>
+        </Section>
+      </LocalFormDialog>
 
-      <Dialog open={dialog === "mappool"} onOpenChange={(open) => !open && closeDialog()}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {editingMappoolId ? t("localEditMappool") : t("localAddMappool")}
-            </DialogTitle>
-          </DialogHeader>
-          <Stack spacing="loose">
-            <label className="ref-local-field">
-              <span>{t("localMappoolName")}</span>
-              <Input
-                value={poolName}
-                onChange={(e) => setPoolName(e.target.value)}
-                placeholder={t("localMappoolName")}
-              />
-            </label>
-            <Toolbar>
-              <Button type="button" variant="outline" onClick={closeDialog}>
-                {t("cancel")}
-              </Button>
-              <Button type="button" onClick={handleSaveMappool} disabled={!poolName.trim()}>
-                {t("localSave")}
-              </Button>
-            </Toolbar>
-          </Stack>
-        </DialogContent>
-      </Dialog>
+      <LocalFormDialog
+        open={dialog === "mappool"}
+        title={editingMappoolId ? t("localEditMappool") : t("localAddMappool")}
+        onClose={closeDialog}
+        onSubmit={handleSaveMappool}
+        canSubmit={Boolean(poolName.trim())}
+        cancelLabel={t("cancel")}
+        submitLabel={t("localSave")}
+      >
+        <PropField label={t("localMappoolName")} htmlFor="local-pool-name">
+          <Input id="local-pool-name" autoFocus value={poolName} onChange={(e) => setPoolName(e.target.value)} />
+        </PropField>
+      </LocalFormDialog>
 
-      <Dialog open={dialog === "beatmap"} onOpenChange={(open) => !open && closeDialog()}>
-        <DialogContent className="ref-local-beatmap-dialog">
-          <DialogHeader>
-            <DialogTitle>
-              {editingBeatmapId ? t("localEditBeatmap") : t("localAddBeatmap")}
-            </DialogTitle>
-          </DialogHeader>
-          <Stack spacing="loose">
-            <label className="ref-local-field">
-              <span>{t("localPickMappool")}</span>
-              <Select value={beatmapPoolId || null} onValueChange={(v) => setBeatmapPoolId(v ?? "")}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t("localPickMappool")}>
-                    {mappoolLabel(beatmapPoolId)}
-                  </SelectValue>
+      <LocalFormDialog
+        open={dialog === "beatmap"}
+        className="ref-local-beatmap-dialog"
+        title={editingBeatmapId ? t("localEditBeatmap") : t("localAddBeatmap")}
+        onClose={closeDialog}
+        onSubmit={handleSaveBeatmap}
+        canSubmit={Boolean(beatmapSlot.trim() && beatmapPoolId)}
+        cancelLabel={t("cancel")}
+        submitLabel={t("localSave")}
+      >
+        <PropField label={t("localOsuBeatmapId")} hint={t("localOsuBeatmapIdHint")} htmlFor="local-beatmap-id">
+          <div className="ref-local-inline">
+            <Input
+              id="local-beatmap-id"
+              autoFocus
+              inputMode="numeric"
+              value={beatmapOsuId}
+              onChange={(e) => {
+                setBeatmapOsuId(e.target.value)
+                setLookup(null)
+                setLookupError(null)
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return
+                e.preventDefault()
+                if (beatmapOsuId.trim() && !lookupBusy) void handleFetchBeatmap()
+              }}
+            />
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!beatmapOsuId.trim() || lookupBusy}
+              loading={lookupBusy}
+              onClick={() => void handleFetchBeatmap()}
+            >
+              <IconSearch size={15} />
+              <span>{lookupBusy ? t("localFetchingBeatmap") : t("localFetchBeatmap")}</span>
+            </Button>
+          </div>
+        </PropField>
+        {lookupError ? <Text className="ref-local-section__error">{lookupError}</Text> : null}
+        {lookup ? (
+          <article className="beatmap-card beatmap-card--portal" aria-label={t("localBeatmapPreview")}>
+            <div className="beatmap-card__media">
+              {lookup.coverUrl ? (
+                <img src={lookup.coverUrl} alt="" className="beatmap-card__cover" loading="lazy" />
+              ) : (
+                <div className="beatmap-card__cover beatmap-card__cover--empty">{t("localNoCover")}</div>
+              )}
+              {beatmapSlot ? <SlotChip slot={beatmapSlot} className="beatmap-card__slot" /> : null}
+            </div>
+            <div className="beatmap-card__body">
+              <div className="beatmap-card__title">
+                <span className="beatmap-card__name">{lookup.title ?? `Beatmap #${lookup.id}`}</span>
+                {lookup.difficulty ? <span className="beatmap-card__diff">[{lookup.difficulty}]</span> : null}
+              </div>
+              <div className="beatmap-card__sub">{[lookup.artist, lookup.mapper].filter(Boolean).join(" · ")}</div>
+              <div className="beatmap-card__stats">
+                <span className="beatmap-card__stat">
+                  ★ {lookup.starRating != null ? Number(lookup.starRating).toFixed(2) : "—"}
+                </span>
+                <span className="beatmap-card__stat">BPM {lookup.bpm != null ? Math.round(lookup.bpm) : "—"}</span>
+                <span className="beatmap-card__stat">#{lookup.id}</span>
+              </div>
+            </div>
+          </article>
+        ) : null}
+        <PropGrid columns={3}>
+          <PropField label={t("localPickMappool")} htmlFor="local-beatmap-pool" span={2}>
+            <Select value={beatmapPoolId || null} onValueChange={(v) => setBeatmapPoolId(v ?? "")}>
+                <SelectTrigger id="local-beatmap-pool">
+                  <SelectValue placeholder={t("localPickMappool")}>{mappoolLabel(beatmapPoolId)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {bundle.mappools.map((pool) => (
@@ -942,149 +962,44 @@ export function LocalEditionHub({
                   ))}
                 </SelectContent>
               </Select>
-            </label>
-            <label className="ref-local-field">
-              <span>{t("localOsuBeatmapId")}</span>
-              <div className="ref-local-inline">
-                <Input
-                  value={beatmapOsuId}
-                  onChange={(e) => {
-                    setBeatmapOsuId(e.target.value)
-                    setLookup(null)
-                    setLookupError(null)
-                  }}
-                  placeholder={t("localOsuBeatmapId")}
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  disabled={!beatmapOsuId.trim() || lookupBusy}
-                  loading={lookupBusy}
-                  onClick={() => void handleFetchBeatmap()}
-                >
-                  <IconSearch size={15} />
-                  <span>
-                    {lookupBusy ? t("localFetchingBeatmap") : t("localFetchBeatmap")}
-                  </span>
-                </Button>
-              </div>
-            </label>
-            {lookupError ? (
-              <Text className="ref-local-section__error">{lookupError}</Text>
-            ) : null}
-            {lookup ? (
-              <div className="ref-local-beatmap-preview">
-                <Text style={{ fontWeight: 600 }}>{t("localBeatmapPreview")}</Text>
-                <article className="beatmap-card beatmap-card--portal">
-                  <div className="beatmap-card__media">
-                    {lookup.coverUrl ? (
-                      <img
-                        src={lookup.coverUrl}
-                        alt=""
-                        className="beatmap-card__cover"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="beatmap-card__cover beatmap-card__cover--empty">
-                        {t("localNoCover")}
-                      </div>
-                    )}
-                    {beatmapSlot ? (
-                      <SlotChip slot={beatmapSlot} className="beatmap-card__slot" />
-                    ) : null}
-                  </div>
-                  <div className="beatmap-card__body">
-                    <div className="beatmap-card__title">
-                      <span className="beatmap-card__name">
-                        {lookup.title ?? `Beatmap #${lookup.id}`}
-                      </span>
-                      {lookup.difficulty ? (
-                        <span className="beatmap-card__diff">[{lookup.difficulty}]</span>
-                      ) : null}
-                    </div>
-                    <div className="beatmap-card__sub">
-                      {[lookup.artist, lookup.mapper].filter(Boolean).join(" · ")}
-                    </div>
-                    <div className="beatmap-card__stats">
-                      <span className="beatmap-card__stat">
-                        ★{" "}
-                        {lookup.starRating != null
-                          ? Number(lookup.starRating).toFixed(2)
-                          : "—"}
-                      </span>
-                      <span className="beatmap-card__stat">
-                        BPM {lookup.bpm != null ? Math.round(lookup.bpm) : "—"}
-                      </span>
-                      <span className="beatmap-card__stat">#{lookup.id}</span>
-                    </div>
-                  </div>
-                </article>
-              </div>
-            ) : null}
-            <label className="ref-local-field">
-              <span>{t("localSlot")}</span>
-              <Input
-                value={beatmapSlot}
-                onChange={(e) => setBeatmapSlot(e.target.value)}
-                placeholder="NM1"
-              />
-            </label>
-            <label className="ref-local-field ref-local-field--row">
-              <span>{t("localTiebreaker")}</span>
-              <Switch checked={beatmapTb} onCheckedChange={setBeatmapTb} />
-            </label>
-            <Toolbar>
-              <Button type="button" variant="outline" onClick={closeDialog}>
-                {t("cancel")}
-              </Button>
-              <Button
-                type="button"
-                onClick={handleSaveBeatmap}
-                disabled={!beatmapSlot.trim() || !beatmapPoolId}
-              >
-                {t("localSave")}
-              </Button>
-            </Toolbar>
-          </Stack>
-        </DialogContent>
-      </Dialog>
+          </PropField>
+          <PropField label={t("localSlot")} htmlFor="local-beatmap-slot">
+            <Input
+              id="local-beatmap-slot"
+              value={beatmapSlot}
+              onChange={(e) => setBeatmapSlot(e.target.value.toUpperCase())}
+              placeholder="NM1"
+            />
+          </PropField>
+          <PropSwitch
+            span="full"
+            label={t("localTiebreakerLong")}
+            checked={beatmapTb}
+            onCheckedChange={setBeatmapTb}
+          />
+        </PropGrid>
+      </LocalFormDialog>
 
-      <Dialog open={dialog === "match"} onOpenChange={(open) => !open && closeDialog()}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {editingMatchId ? t("localEditMatch") : t("localCreateMatch")}
-            </DialogTitle>
-          </DialogHeader>
-          <Stack spacing="loose">
-            <label className="ref-local-field">
-              <span>{t("localMatchName")}</span>
-              <Input value={matchName} onChange={(e) => setMatchName(e.target.value)} />
-            </label>
-            <label className="ref-local-field">
-              <span>{t("localMatchFormat")}</span>
-              <Select
-                value={matchFormat}
-                onValueChange={(v) => setMatchFormat((v as LocalMatchFormat) ?? "team_match")}
-              >
-                <SelectTrigger>
-                  <SelectValue>{formatLabel(matchFormat)}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="team_match">{t("localFormatTeamMatch")}</SelectItem>
-                  <SelectItem value="qualifier">{t("localFormatQualifier")}</SelectItem>
-                  <SelectItem value="play_all">{t("localFormatPlayAll")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </label>
-            <label className="ref-local-field">
-              <span>{t("localPickMappool")}</span>
-              <Select value={matchPoolId || null} onValueChange={(v) => setMatchPoolId(v ?? "")}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t("localPickMappool")}>
-                    {mappoolLabel(matchPoolId)}
-                  </SelectValue>
+      <LocalFormDialog
+        open={dialog === "match"}
+        title={editingMatchId ? t("localEditMatch") : t("localCreateMatch")}
+        onClose={closeDialog}
+        onSubmit={handleSaveMatch}
+        canSubmit={Boolean(
+          matchPoolId &&
+            (matchFormat !== "team_match" || (redTeamId && blueTeamId && redTeamId !== blueTeamId)),
+        )}
+        cancelLabel={t("cancel")}
+        submitLabel={editingMatchId ? t("localSave") : t("localCreateMatch")}
+      >
+        <PropGrid columns={2}>
+          <PropField label={t("localMatchName")} htmlFor="local-match-name">
+            <Input id="local-match-name" value={matchName} onChange={(e) => setMatchName(e.target.value)} />
+          </PropField>
+          <PropField label={t("localPickMappool")} htmlFor="local-match-pool" note={!bundle.mappools.length ? t("localNoMappool") : undefined}>
+            <Select value={matchPoolId || null} onValueChange={(v) => setMatchPoolId(v ?? "")}>
+                <SelectTrigger id="local-match-pool">
+                  <SelectValue placeholder={t("localPickMappool")}>{mappoolLabel(matchPoolId)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {bundle.mappools.map((pool) => (
@@ -1094,68 +1009,59 @@ export function LocalEditionHub({
                   ))}
                 </SelectContent>
               </Select>
-            </label>
-            {matchFormat === "team_match" ? (
-              <>
-                <label className="ref-local-field">
-                  <span>{t("localPickRed")}</span>
-                  <Select value={redTeamId || null} onValueChange={(v) => setRedTeamId(v ?? "")}>
-                    <SelectTrigger>
-                      <SelectValue placeholder={t("localPickRed")}>
-                        {teamLabel(redTeamId)}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {bundle.teams.map((team) => (
-                        <SelectItem key={team.id} value={team.id}>
-                          {team.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </label>
-                <label className="ref-local-field">
-                  <span>{t("localPickBlue")}</span>
-                  <Select value={blueTeamId || null} onValueChange={(v) => setBlueTeamId(v ?? "")}>
-                    <SelectTrigger>
-                      <SelectValue placeholder={t("localPickBlue")}>
-                        {teamLabel(blueTeamId)}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {bundle.teams.map((team) => (
-                        <SelectItem key={team.id} value={team.id}>
-                          {team.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </label>
-              </>
-            ) : null}
-            {!bundle.mappools.length ? <Text muted>{t("localNoMappool")}</Text> : null}
-            {matchFormat === "team_match" && bundle.teams.length < 2 ? (
-              <Text muted>{t("localNoTeams")}</Text>
-            ) : null}
-            <Toolbar>
-              <Button type="button" variant="outline" onClick={closeDialog}>
-                {t("cancel")}
-              </Button>
-              <Button
-                type="button"
-                disabled={
-                  !matchPoolId ||
-                  (matchFormat === "team_match" &&
-                    (!redTeamId || !blueTeamId || redTeamId === blueTeamId))
-                }
-                onClick={handleSaveMatch}
+          </PropField>
+          <PropField label={t("localMatchFormat")} span="full">
+            <Segmented
+              block
+              aria-label={t("localMatchFormat")}
+              value={matchFormat}
+              onValueChange={(next: LocalMatchFormat) => setMatchFormat(next)}
+              options={[
+                { value: "team_match", label: t("localFormatTeamMatch") },
+                { value: "qualifier", label: t("localFormatQualifier") },
+                { value: "play_all", label: t("localFormatPlayAll") },
+              ]}
+            />
+          </PropField>
+          {matchFormat === "team_match" ? (
+            <>
+              <PropField label={t("localPickRed")} htmlFor="local-match-red" className="ref-local-side ref-local-side--red">
+                <Select value={redTeamId || null} onValueChange={(v) => setRedTeamId(v ?? "")}>
+                <SelectTrigger id="local-match-red">
+                  <SelectValue placeholder={t("localPickRed")}>{teamLabel(redTeamId)}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {bundle.teams.map((team) => (
+                    <SelectItem key={team.id} value={team.id}>
+                      {team.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              </PropField>
+              <PropField
+                label={t("localPickBlue")}
+                htmlFor="local-match-blue"
+                className="ref-local-side ref-local-side--blue"
+                note={bundle.teams.length < 2 ? t("localNoTeams") : undefined}
               >
-                {editingMatchId ? t("localSave") : t("localCreateMatch")}
-              </Button>
-            </Toolbar>
-          </Stack>
-        </DialogContent>
-      </Dialog>
+                <Select value={blueTeamId || null} onValueChange={(v) => setBlueTeamId(v ?? "")}>
+                <SelectTrigger id="local-match-blue">
+                  <SelectValue placeholder={t("localPickBlue")}>{teamLabel(blueTeamId)}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {bundle.teams.map((team) => (
+                    <SelectItem key={team.id} value={team.id}>
+                      {team.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              </PropField>
+            </>
+          ) : null}
+        </PropGrid>
+      </LocalFormDialog>
 
       <Dialog
         open={Boolean(detailMatch)}
@@ -1182,5 +1088,55 @@ export function LocalEditionHub({
         onConfirm={confirmPendingRemove}
       />
     </Stack>
+  )
+}
+
+/** Local editor dialog as a form: Enter saves, Cancel / primary action on the right. */
+function LocalFormDialog({
+  open,
+  title,
+  className,
+  onClose,
+  onSubmit,
+  canSubmit,
+  cancelLabel,
+  submitLabel,
+  children,
+}: {
+  open: boolean
+  title: string
+  className?: string
+  onClose: () => void
+  onSubmit: () => void
+  canSubmit: boolean
+  cancelLabel: string
+  submitLabel: string
+  children: ReactNode
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent className={className}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+        <form
+          className="ref-local-form"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (canSubmit) onSubmit()
+          }}
+        >
+          {children}
+          <Toolbar className="ref-local-form__actions">
+            <Button type="button" variant="outline" onClick={onClose}>
+              {cancelLabel}
+            </Button>
+            <Button type="submit" disabled={!canSubmit}>
+              {submitLabel}
+            </Button>
+          </Toolbar>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }

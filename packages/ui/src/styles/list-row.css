@@ -4,14 +4,24 @@
   display: flex;
   flex-direction: column;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--surface-glass-border);
   border-radius: var(--radius-xl);
-  background: var(--surface-glass);
+  /* A veil of foreground tone: reads on any parent surface (page, card, brand tint). */
+  background: color-mix(in oklch, var(--foreground) 6%, transparent);
+  transition: background var(--duration-fast) ease;
+}
+
+.list-row:hover {
+  background: color-mix(in oklch, var(--foreground) 9%, transparent);
 }
 
 .list-row--staff {
-  border-style: dashed;
-  background: color-mix(in oklab, var(--surface-glass) 70%, transparent);
+  background: color-mix(in oklch, var(--foreground) 3.5%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list-row {
+    transition: none;
+  }
 }
 
 .list-row__head {

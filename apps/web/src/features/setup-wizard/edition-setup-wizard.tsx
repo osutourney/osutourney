@@ -12,6 +12,7 @@ import {
   Steps,
   Text,
 } from "@osutourney/ui"
+import { IconArrowLeft, IconArrowRight, IconCheck } from "@tabler/icons-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import { useNotify } from "@/components/notify/toast"
@@ -27,7 +28,14 @@ import {
   SETUP_STEP_IDS,
   shouldAutoOpenSetupWizard,
 } from "./setup-readiness"
-import { EligibilityStep, FormatStep, RulesStep, ScheduleStep } from "./wizard-config-steps"
+import {
+  EligibilityStep,
+  FormatStep,
+  RulesStep,
+  ScheduleStep,
+  WIZARD_STEP_FORM_ID,
+  type WizardStepState,
+} from "./wizard-config-steps"
 import {
   BindPoolsReviewStep,
   DivisionsRoundsStep,
@@ -36,6 +44,10 @@ import {
 import "./edition-setup-wizard.css"
 
 type Row = Record<string, unknown>
+
+/** Steps that are a form: the footer's primary button saves them and moves on. */
+const FORM_STEPS = new Set(["format", "rules", "schedule", "eligibility"])
+const IDLE_STEP: WizardStepState = { saving: false, canSubmit: true }
 
 /**
  * Per-edition Setup Wizard controller: auto-opens once per session on unfinished
@@ -97,6 +109,8 @@ export function EditionSetupWizard({
   const notify = useNotify()
   const qc = useQueryClient()
   const [stepIndex, setStepIndex] = useState(0)
+  const [stepState, setStepState] = useState<WizardStepState>(IDLE_STEP)
+  useEffect(() => setStepState(IDLE_STEP), [stepIndex])
 
   const divisionsQuery = useQuery({
     queryKey: ["division-assignment", "divisions", editionId],
@@ -197,6 +211,7 @@ export function EditionSetupWizard({
               editionId={editionId}
               tournamentId={tournamentId}
               onSaved={() => setStepIndex(1)}
+              onStateChange={setStepState}
             />
           ) : currentStep === "rules" ? (
             <RulesStep
@@ -204,6 +219,7 @@ export function EditionSetupWizard({
               editionId={editionId}
               divisions={divisions}
               onSaved={() => setStepIndex(2)}
+              onStateChange={setStepState}
             />
           ) : currentStep === "schedule" ? (
             <ScheduleStep
@@ -211,12 +227,14 @@ export function EditionSetupWizard({
               tournament={tournament ?? {}}
               editionId={editionId}
               onSaved={() => setStepIndex(3)}
+              onStateChange={setStepState}
             />
           ) : currentStep === "eligibility" ? (
             <EligibilityStep
               edition={edition}
               editionId={editionId}
               onSaved={() => setStepIndex(4)}
+              onStateChange={setStepState}
             />
           ) : currentStep === "divisions" ? (
             <DivisionsRoundsStep
@@ -255,21 +273,36 @@ export function EditionSetupWizard({
             </Button>
             {stepIndex > 0 ? (
               <Button variant="outline" onClick={() => setStepIndex((i) => Math.max(0, i - 1))}>
+                <IconArrowLeft size={16} />
                 {t("dashboard:setupWizard.back")}
               </Button>
             ) : null}
-            {!isLast ? (
-              <Button variant="outline" onClick={() => setStepIndex((i) => Math.min(SETUP_STEP_IDS.length - 1, i + 1))}>
-                {t("dashboard:setupWizard.next")}
+            {currentStep === "eligibility" ? (
+              <Button variant="outline" onClick={() => setStepIndex((i) => i + 1)}>
+                {t("dashboard:setupWizard.skipOpen")}
               </Button>
             ) : null}
-            <Button
-              disabled={!readiness.allComplete}
-              loading={finish.isPending}
-              onClick={() => finish.mutate()}
-            >
-              {t("dashboard:setupWizard.finish")}
-            </Button>
+            {FORM_STEPS.has(currentStep) ? (
+              <Button
+                type="submit"
+                form={WIZARD_STEP_FORM_ID}
+                loading={stepState.saving}
+                disabled={loading || !stepState.canSubmit}
+              >
+                {t("dashboard:setupWizard.saveAndContinue")}
+                <IconArrowRight size={16} />
+              </Button>
+            ) : isLast ? (
+              <Button disabled={!readiness.allComplete} loading={finish.isPending} onClick={() => finish.mutate()}>
+                <IconCheck size={16} />
+                {t("dashboard:setupWizard.finish")}
+              </Button>
+            ) : (
+              <Button onClick={() => setStepIndex((i) => Math.min(SETUP_STEP_IDS.length - 1, i + 1))}>
+                {t("dashboard:setupWizard.next")}
+                <IconArrowRight size={16} />
+              </Button>
+            )}
           </div>
         </footer>
       </DialogContent>

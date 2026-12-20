@@ -218,7 +218,6 @@ export function MyTeamsClient({ lng }: { lng: string }) {
             name={team.name}
             meta={`${team.tournament_name} - ${team.edition_name}`}
             status={t(`dashboard:editionStatus.${team.status}`)}
-            statusValue={team.status}
             coverUrl={team.logo_url}
             chips={editionFactChips({
               gamemode: team.gamemode,

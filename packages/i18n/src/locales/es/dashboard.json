@@ -67,10 +67,20 @@
     "colDivision": "División",
     "saved": "Guardado",
     "select": "Seleccionar…",
-    "clear": "Limpiar"
+    "clear": "Limpiar",
+    "unsavedChanges": "Tienes cambios sin guardar",
+    "discard": "Descartar"
   },
   "nav": {
     "overview": "Resumen",
+    "searchOpen": "Ir a…",
+    "searchTitle": "Ir a una sección",
+    "searchPlaceholder": "Busca una sección…",
+    "searchEmpty": "Nada coincide con tu búsqueda.",
+    "groupCompete": "Competir",
+    "groupPeople": "Gente",
+    "groupContent": "Contenido",
+    "groupSetup": "Ajustes",
     "tournaments": "Torneos",
     "editions": "Ediciones",
     "teams": "Equipos",
@@ -219,7 +229,11 @@
     "rulesInherit": "Usar valores de la edición",
     "rulesCustomize": "Personalizar esta ronda",
     "rulesModeHint": "Mantén los valores de la edición, o cámbialos solo para esta ronda.",
-    "rulesInherited": "Usando valores de la edición: {bestOf}, {players} jugador(es) por lado, lineup {lineup}. Bans, protects, timers y extras del draft también se heredan hasta que personalices."
+    "rulesInherited": "Usando valores de la edición: {bestOf}, {players} jugador(es) por lado, lineup {lineup}. Bans, protects, timers y extras del draft también se heredan hasta que personalices.",
+    "rulesInheritShort": "Como la edición",
+    "rulesCustomShort": "Personalizar",
+    "sectionLobby": "Lobby",
+    "sectionQualifier": "Qualifiers"
   },
   "rowMenu": {
     "edit": "Editar",
@@ -756,7 +770,8 @@
     "minPlayTimeHint": "Horas de juego en osu! requeridas.",
     "countriesHint": "Solo estos países pueden inscribirse (códigos ISO). Déjalo vacío para permitir a todos.",
     "optionalHint": "Todos los campos son opcionales. Vacío = open ranks / sin límite de PP ni países.",
-    "openPlaceholder": "Open (sin límite)"
+    "openPlaceholder": "Open (sin límite)",
+    "openShort": "Abierto"
   },
   "competition": {
     "autoScheduleQueued": "Programación automática iniciada",
@@ -1271,7 +1286,11 @@
     "fieldPoolerHint": "Solo el staff con el rol mappooler puede figurar. El mappool lista a todos los que figuran en sus mapas.",
     "fieldUnbannable": "No se puede banear",
     "fieldUnprotectable": "No se puede proteger",
-    "fieldDraftLocksHint": "Los drafts no permiten banear o proteger estos mapas. El tiebreaker siempre está bloqueado."
+    "fieldDraftLocksHint": "Los drafts no permiten banear o proteger estos mapas. El tiebreaker siempre está bloqueado.",
+    "coverFromBeatmapShort": "Del pool",
+    "coverCustomShort": "Subir",
+    "metadataHint": "Se rellena al buscar el ID de osu!. Edítalo solo si quieres mostrar otro texto.",
+    "fieldSlot": "Slot"
   },
   "players": {
     "title": "Jugadores",
@@ -2417,7 +2436,14 @@
         "description": "Deja que los equipos propongan horarios de match y apruébalos aquí."
       }
     },
-    "slotColorPrefixHint": "Hasta 8 letras o dígitos, empezando por una letra (p. ej. HDHR)."
+    "slotColorPrefixHint": "Hasta 8 letras o dígitos, empezando por una letra (p. ej. HDHR).",
+    "sectionEdition": "Edición",
+    "sectionTeams": "Equipos",
+    "sectionDates": "Fechas",
+    "sectionRounds": "Rondas",
+    "sectionPalette": "Paleta",
+    "daysUnit": "días",
+    "modulesFrozenBadge": "Bloqueado"
   },
   "availability": {
     "pageTitle": "Disponibilidad y horarios",

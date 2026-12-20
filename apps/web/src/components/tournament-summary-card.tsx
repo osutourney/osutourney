@@ -1,37 +1,29 @@
 "use client"
 
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
   AvatarStack,
   CardActionBar,
   cn,
-  FactChip,
   IconStat,
   IconStatGroup,
   Text,
 } from "@osutourney/ui"
-import { IconSwords, IconUser, IconUsersGroup } from "@tabler/icons-react"
+import { IconRosetteDiscountCheckFilled, IconSwords, IconUser, IconUsersGroup } from "@tabler/icons-react"
 import Link from "next/link"
 import {
   createContext,
   useContext,
+  type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
 } from "react"
 import { EntityThumb } from "@/components/entity-thumb"
 import { StatusChip } from "@/components/status-chip"
-import { VerifiedMark } from "@/components/verified-mark"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+import { humanizeOptionLabel } from "@/features/ops/ops-rows"
+import { cardStaff, editionFactChips, type CardStaff } from "@/lib/edition-card"
 import type { TournamentCard } from "@/features/site/api"
 import "./tournament-summary-card.css"
-
-type TournamentHost = {
-  role?: string
-  name: string
-  avatar?: string
-}
 
 type CardCtx = {
   href?: string
@@ -64,59 +56,39 @@ function pickBool(card: TournamentCard, keys: string[]) {
   return undefined
 }
 
-function pickHosts(card: TournamentCard): TournamentHost[] {
-  const raw = card.hosts ?? card.tournament_hosts
-  if (!Array.isArray(raw)) return []
-  const out: TournamentHost[] = []
-  for (const row of raw) {
-    if (!row || typeof row !== "object") continue
-    const h = row as Record<string, unknown>
-    const name = typeof h.name === "string" ? h.name : undefined
-    if (!name) continue
-    out.push({
-      role: typeof h.role === "string" ? h.role : undefined,
-      name,
-      avatar: typeof h.avatar === "string" ? h.avatar : undefined,
-    })
-  }
-  return out
-}
-
-function pickParticipants(card: TournamentCard): TournamentHost[] {
-  const raw = card.participants
-  if (!Array.isArray(raw)) return []
-  return pickHosts({ ...card, hosts: raw })
-}
-
 function formatInteger(value: number, locale: string) {
   return new Intl.NumberFormat(locale).format(value)
 }
 
-function compactRank(value: number) {
-  return value >= 1000 ? `#${Math.round(value / 1000)}K` : `#${value}`
-}
+const BRAND_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
 
-/** "#70K - #300K", "#70K+", "≤ #300K"; empty when the edition has no rank limit. */
-function formatRankRange(min?: number | null, max?: number | null) {
-  if (min == null && max == null) return ""
-  if (min != null && max != null) return `${compactRank(min)} - ${compactRank(max)}`
-  if (min != null) return `${compactRank(min)}+`
-  return `≤ ${compactRank(max!)}`
+/** Accepts only hex colours so an API value can never inject CSS. */
+export function safeBrandColor(value: unknown): string | undefined {
+  return typeof value === "string" && BRAND_COLOR.test(value.trim()) ? value.trim() : undefined
 }
 
 function Root({
   href,
+  brand,
   className,
+  style,
   children,
   ...props
 }: {
   href?: string
+  /** Brand colour (hex) of the tournament; the platform blue is used when absent. */
+  brand?: string | null
   className?: string
   children: ReactNode
 } & HTMLAttributes<HTMLElement>) {
+  const color = safeBrandColor(brand)
   return (
     <TournamentCardContext.Provider value={{ href }}>
-      <article className={cn("tournament-summary-card hover-card", className)} {...props}>
+      <article
+        className={cn("tournament-summary-card brand-scope hover-card", className)}
+        style={color ? ({ ...style, "--brand-color": color } as CSSProperties) : style}
+        {...props}
+      >
         {children}
       </article>
     </TournamentCardContext.Provider>
@@ -185,6 +157,8 @@ function Identity({
   name,
   title,
   edition,
+  date,
+  verified,
   className,
   children,
 }: {
@@ -192,9 +166,13 @@ function Identity({
   name: string
   title: string
   edition?: string | null
+  /** Date range shown after the edition label on the same line. */
+  date?: string | null
+  verified?: boolean
   className?: string
   children?: ReactNode
 }) {
+  const { t } = useSiteI18n()
   return (
     <div className={cn("tournament-summary-card__identity", className)}>
       <EntityThumb
@@ -204,8 +182,22 @@ function Identity({
         className="tournament-summary-card__icon"
       />
       <div className="tournament-summary-card__headline">
-        <p className="tournament-summary-card__title">{title}</p>
-        {edition ? <p className="tournament-summary-card__edition">{edition}</p> : null}
+        <p className="tournament-summary-card__title" title={title}>
+          <span className="tournament-summary-card__title-text">{title}</span>
+          {verified ? (
+            <IconRosetteDiscountCheckFilled
+              size={18}
+              className="tournament-summary-card__verified"
+              aria-label={t("verified.badge")}
+            />
+          ) : null}
+        </p>
+        {edition || date ? (
+          <p className="tournament-summary-card__subline">
+            {edition ? <span className="tournament-summary-card__edition">{edition}</span> : null}
+            {date ? <span className="tournament-summary-card__date">{date}</span> : null}
+          </p>
+        ) : null}
         {children}
       </div>
     </div>
@@ -222,14 +214,16 @@ function Body({
   return <div className={cn("tournament-summary-card__body", className)}>{children}</div>
 }
 
-function Chips({
-  className,
-  children,
-}: {
-  className?: string
-  children: ReactNode
-}) {
-  return <div className={cn("tournament-summary-card__chips", className)}>{children}</div>
+/** Plain-text facts (team format, mode, rank range…) on one muted line, no chips. */
+function Facts({ items, className }: { items: string[]; className?: string }) {
+  if (!items.length) return null
+  return (
+    <ul className={cn("tournament-summary-card__facts", className)}>
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  )
 }
 
 function Chip({
@@ -300,42 +294,24 @@ function Metrics({
   )
 }
 
-/** Overlapping avatar stack with a "+N" remainder. `total` is the real head count. */
-function Participants({
-  people,
-  total,
-  className,
-}: {
-  people: TournamentHost[]
-  total?: number
-  className?: string
-}) {
-  return <AvatarStack people={people} total={total} className={className} />
-}
-
-function Hosts({
-  hosts,
-  className,
-}: {
-  hosts: TournamentHost[]
-  className?: string
-}) {
-  if (!hosts.length) return null
+/**
+ * Staff avatars, most important first (host, co-host, …) as the API ranks them, with a
+ * "+N" for the rest. Hover shows "name · role".
+ */
+function Staff({ staff, className }: { staff: CardStaff; className?: string }) {
+  const { t } = useSiteI18n()
+  if (!staff.people.length) return null
   return (
-    <ul className={cn("tournament-summary-card__hosts", className)}>
-      {hosts.slice(0, 3).map((host) => (
-        <li key={`${host.role ?? "host"}-${host.name}`} title={host.name}>
-          <Avatar className="tournament-summary-card__avatar">
-            <AvatarImage src={host.avatar} alt="" />
-            <AvatarFallback>{host.name.slice(0, 1).toUpperCase()}</AvatarFallback>
-          </Avatar>
-          <span className="tournament-summary-card__host-name">{host.name}</span>
-        </li>
-      ))}
-      {hosts.length > 3 ? (
-        <li className="tournament-summary-card__more">+{hosts.length - 3}</li>
-      ) : null}
-    </ul>
+    <AvatarStack
+      aria-label={t("ops.card.staff")}
+      className={cn("tournament-summary-card__staff", className)}
+      total={staff.total}
+      people={staff.people.map((person) => ({
+        name: person.name,
+        avatar: person.avatar,
+        label: person.role ? `${person.name} · ${humanizeOptionLabel(person.role)}` : person.name,
+      }))}
+    />
   )
 }
 
@@ -388,19 +364,16 @@ function TournamentSummaryCardDefault({
   href,
   footer,
   className,
-  chips,
   labels,
 }: {
   card: TournamentCard
   href: string
   footer?: ReactNode
   className?: string
-  /** Extra chips after status / round / verified */
-  chips?: ReactNode
-  /** Extra text labels in the chips row */
-  labels?: ReactNode
+  /** Extra facts appended to the facts line (e.g. "Staff"). */
+  labels?: string[]
 }) {
-  const { lng } = useSiteI18n()
+  const { lng, t } = useSiteI18n()
   const name = pickString(card, ["name", "title"]) ?? "Tournament"
   const editionName = pickString(card, ["edition_name", "editionName"])
   const editionLabel =
@@ -422,8 +395,7 @@ function TournamentSummaryCardDefault({
   const minRank = pickNumber(card, ["min_rank", "minRank"])
   const maxRank = pickNumber(card, ["max_rank", "maxRank"])
   const isVerified = pickBool(card, ["is_verified", "isVerified", "verified"])
-  const hosts = pickHosts(card)
-  const participants = pickParticipants(card)
+  const staff = cardStaff(card)
   const startsAt = pickString(card, ["starts_at", "startsAt"])
   const endsAt = pickString(card, ["ends_at", "endsAt"])
   const regOpens = pickString(card, ["registration_opens_at", "registrationOpensAt"])
@@ -461,34 +433,36 @@ function TournamentSummaryCardDefault({
     return open ?? close
   })()
 
-  const rankLabel = formatRankRange(minRank, maxRank)
-  const infoBits = [
-    teamSize != null ? `${formatInteger(teamSize, lng)}v${formatInteger(teamSize, lng)}` : null,
-    gamemode ?? null,
-    format ?? null,
-    rankLabel || null,
-  ].filter(Boolean) as string[]
+  // Same facts, order and wording as the edition card (`editionFactChips`), plus the format.
+  const facts = [
+    ...editionFactChips({ gamemode, teamSize, minRank, maxRank }),
+    ...(format ? [humanizeOptionLabel(format)] : []),
+    ...(labels ?? []),
+  ]
+  const statusLabel = status ? t(`dashboard:editionStatus.${status}`) : null
 
   return (
-    <Root href={href} className={cn("tournament-summary-card--edition", className)}>
+    <Root
+      href={href}
+      brand={pickString(card, ["brand_color", "brandColor", "accent_color", "primary_color"])}
+      className={cn("tournament-summary-card--edition", className)}
+    >
       <LinkSurface>
-        <Art src={art}>{status ? <Chip kind="edition" status={status} /> : null}</Art>
-        <Identity icon={icon} name={name} title={name} edition={editionLabel}>
-          {dateLabel ? <span className="tournament-summary-card__date">{dateLabel}</span> : null}
-        </Identity>
+        <Art src={art} />
+        <Identity
+          icon={icon}
+          name={name}
+          title={name}
+          edition={editionLabel}
+          date={dateLabel}
+          verified={isVerified}
+        />
         <Body>
-          <Chips>
-            <VerifiedMark show={isVerified} />
-            {infoBits.map((bit) => (
-              <FactChip key={bit}>{bit}</FactChip>
-            ))}
-            {chips}
-            {labels}
-          </Chips>
+          <Facts items={facts} />
           <Metrics players={players} teams={teams} matches={matches} />
-          <Participants people={participants.length ? participants : hosts} total={players} />
+          <Staff staff={staff} />
         </Body>
-        <Action phase={currentRound} />
+        <Action phase={currentRound ?? statusLabel} />
       </LinkSurface>
       {footer ? <Footer>{footer}</Footer> : null}
     </Root>
@@ -518,7 +492,11 @@ function TournamentSummaryCardCompact({
     undefined
   const editionCount = pickNumber(card, ["edition_count", "editionCount"]) ?? 0
   return (
-    <Root href={href} className={cn("tournament-summary-card--compact", className)}>
+    <Root
+      href={href}
+      brand={pickString(card, ["brand_color", "brandColor", "accent_color", "primary_color"])}
+      className={cn("tournament-summary-card--compact", className)}
+    >
       <LinkSurface>
         <Art src={art} />
         <Identity icon={icon} name={name} title={name}>
@@ -540,11 +518,10 @@ export const TournamentSummaryCard = Object.assign(TournamentSummaryCardDefault,
   Art,
   Identity,
   Body,
-  Chips,
+  Facts,
   Chip,
   Metrics,
-  Hosts,
-  Participants,
+  Staff,
   Action,
   Footer,
   Label,

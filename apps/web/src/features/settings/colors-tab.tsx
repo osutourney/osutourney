@@ -1,7 +1,8 @@
 "use client"
 
 import { THEME_COLOR_KEYS, type ThemeColorKey } from "@osutourney/contracts"
-import { Button, HexColorField, Stack, Text } from "@osutourney/ui"
+import { HexColorField, IconButton, Stack, Text } from "@osutourney/ui"
+import { IconRestore } from "@tabler/icons-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useNotify } from "@/components/notify/toast"
@@ -9,7 +10,7 @@ import { getEditionPortal, patchEdition, patchEditionTheme } from "@/features/da
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { readEditionSettings } from "@/features/settings/config"
 import { ScoreColorStopsEditor } from "@/features/settings/score-color-stops-editor"
-import { SettingsActions, SettingsCard } from "@/features/settings/settings-card"
+import { sameDraft, SettingsCard, SettingsSaveBar } from "@/features/settings/settings-card"
 import { SlotColorsEditor } from "@/features/settings/slot-colors-editor"
 import { asRecord } from "@/lib/format-record"
 
@@ -51,14 +52,15 @@ export function ColorsTab({
   const [slotColors, setSlotColors] = useState(stored.slotColors)
   const [scoreStops, setScoreStops] = useState(stored.scoreColorStops)
 
-  const resetPalette = useCallback(() => {
+  const paletteBase = useMemo(() => {
     const next: Record<string, string> = {}
     for (const key of PALETTE_KEYS) {
       const value = storedColors[key]
       if (typeof value === "string" && HEX.test(value)) next[key] = value.toLowerCase()
     }
-    setPalette(next)
+    return next
   }, [storedColors])
+  const resetPalette = useCallback(() => setPalette(paletteBase), [paletteBase])
   const resetAppearance = useCallback(() => {
     setSlotColors(stored.slotColors)
     setScoreStops(stored.scoreColorStops)
@@ -66,6 +68,12 @@ export function ColorsTab({
 
   useEffect(resetPalette, [resetPalette])
   useEffect(resetAppearance, [resetAppearance])
+
+  const paletteDirty = Boolean(portal.data) && !sameDraft(palette, paletteBase)
+  const appearanceDirty = !sameDraft(
+    { slotColors, scoreStops },
+    { slotColors: stored.slotColors, scoreStops: stored.scoreColorStops },
+  )
 
   const savePalette = useMutation({
     mutationFn: () => {
@@ -104,8 +112,8 @@ export function ColorsTab({
   })
 
   return (
-    <Stack spacing="loose">
-      <SettingsCard>
+    <Stack>
+      <SettingsCard title={t("dashboard:settings.sectionPalette")}>
         <div className="settings-palette">
           {PALETTE_KEYS.map((key) => {
             const override = palette[key]
@@ -114,53 +122,65 @@ export function ColorsTab({
                 ? String(parentColors[key]).toLowerCase()
                 : ""
             const display = override || parent
+            const label = t(`dashboard:tournament.branding.color.${key}`)
             return (
               <div key={key} className="settings-palette__item">
-                <Text muted>{t(`dashboard:tournament.branding.color.${key}`)}</Text>
-                <div className="settings-slot-chip">
+                <span className="prop-field__label">{label}</span>
+                <div className="settings-palette__swatch">
                   <HexColorField
                     value={display}
-                    aria-label={t(`dashboard:tournament.branding.color.${key}`)}
+                    aria-label={label}
                     onChange={(color) => setPalette({ ...palette, [key]: color })}
                   />
-                  <Text>{display || t("dashboard:settings.paletteDefault")}</Text>
+                  <Text muted>{display || t("dashboard:settings.paletteDefault")}</Text>
                   {override ? (
-                    <Button
+                    <IconButton
                       type="button"
                       variant="ghost"
-                      size="sm"
+                      size="icon-xs"
+                      aria-label={t("dashboard:settings.clearColorOverride")}
+                      title={t("dashboard:settings.clearColorOverride")}
                       onClick={() => {
                         const next = { ...palette }
                         delete next[key]
                         setPalette(next)
                       }}
                     >
-                      {t("dashboard:settings.clearColorOverride")}
-                    </Button>
+                      <IconRestore size={14} />
+                    </IconButton>
                   ) : null}
                 </div>
               </div>
             )
           })}
         </div>
-        <SettingsActions
-          saving={savePalette.isPending}
-          disabled={!portal.data}
-          onSave={() => savePalette.mutate()}
-          onClear={resetPalette}
-        />
       </SettingsCard>
 
-      <SettingsCard>
-        <Text style={{ fontWeight: 600 }}>{t("dashboard:settings.slotColors")}</Text>
-        <SlotColorsEditor value={slotColors} onChange={setSlotColors} />
-        <ScoreColorStopsEditor value={scoreStops} onChange={setScoreStops} />
-        <SettingsActions
-          saving={saveAppearance.isPending}
-          onSave={() => saveAppearance.mutate()}
-          onClear={resetAppearance}
-        />
+      <SettingsCard title={t("dashboard:settings.slotColors")} description={t("dashboard:settings.slotColorsHint")}>
+        <SlotColorsEditor value={slotColors} onChange={setSlotColors} showHint={false} />
       </SettingsCard>
+
+      <SettingsCard
+        title={t("dashboard:settings.scoreColors")}
+        description={t("dashboard:settings.scoreColorsHint")}
+        collapsible
+        defaultOpen={false}
+      >
+        <ScoreColorStopsEditor value={scoreStops} onChange={setScoreStops} showHint={false} />
+      </SettingsCard>
+
+      <SettingsSaveBar
+        dirty={paletteDirty || appearanceDirty}
+        saving={savePalette.isPending || saveAppearance.isPending}
+        onSave={() => {
+          if (paletteDirty) savePalette.mutate()
+          if (appearanceDirty) saveAppearance.mutate()
+        }}
+        onDiscard={() => {
+          resetPalette()
+          resetAppearance()
+        }}
+      />
     </Stack>
   )
 }

@@ -10,15 +10,15 @@
 }
 
 .roster-card {
+  --roster-surface: var(--brand-surface, color-mix(in oklch, var(--card) 90%, var(--primary)));
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--card);
+  border-radius: var(--radius-xl);
+  background: var(--roster-surface);
   color: var(--card-foreground);
   transition:
-    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
     transform var(--duration-fast) var(--ease-standard);
 }
 
@@ -28,9 +28,24 @@
 
 .roster-card--clickable:hover,
 .roster-card--clickable:focus-visible {
-  border-color: color-mix(in oklch, var(--primary) 45%, var(--border));
-  transform: translateY(-1px);
+  box-shadow: 0 12px 28px -14px var(--brand-glow, color-mix(in oklch, var(--primary) 40%, transparent));
+  transform: translateY(-2px);
   outline: none;
+}
+
+.roster-card--clickable:focus-visible {
+  outline: 2px solid var(--brand, var(--ring));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roster-card {
+    transition: none;
+  }
+  .roster-card--clickable:hover,
+  .roster-card--clickable:focus-visible {
+    transform: none;
+  }
 }
 
 .roster-card__art {
@@ -93,8 +108,9 @@
   inset: 0;
   background: linear-gradient(
     to top,
-    color-mix(in oklch, var(--card) 92%, transparent) 0%,
-    transparent 60%
+    var(--roster-surface) 0%,
+    color-mix(in oklch, var(--roster-surface) 50%, transparent) 30%,
+    transparent 78%
   );
   pointer-events: none;
 }
@@ -113,8 +129,8 @@
   width: 3.25rem;
   height: 3.25rem;
   flex-shrink: 0;
-  border: 2px solid var(--card);
-  background: var(--muted);
+  border: 3px solid var(--roster-surface);
+  background: var(--roster-surface);
 }
 
 .roster-card__headline {

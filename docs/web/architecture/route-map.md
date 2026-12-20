@@ -14,7 +14,7 @@ Shells and page chrome are described in [ui-shells.md](ui-shells.md).
 | Community | `/dashboard/:guild_id/tickets`, `/tickets/:ticket_id` | Tickets list, detail and Create |
 | Tournament | `.../tournaments/:tournament_id` | Redirects to Editions |
 | Tournament | `.../branding` | Tournament branding: assets, colors, typography, shape and a live preview ([theme-branding.md](theme-branding.md)) |
-| Tournament | `.../editions` | Editions list (URL filters: team size, country, time zone, game mode, rank); full edition cards: large icon, tournament name, edition label, status, mode, team size, rank range, dates and hosts |
+| Tournament | `.../editions` | Editions list (URL filters: team size, country, time zone, game mode, rank); full edition cards (same component as the public directory): tall banner, large round icon, tournament name, "edition · dates" line, plain-text facts (mode, team size, rank range), staff avatar stack (most important role first, up to 12, "+N" for the rest) and a bottom bar with the current round or status plus Details |
 
 ### Edition surfaces
 

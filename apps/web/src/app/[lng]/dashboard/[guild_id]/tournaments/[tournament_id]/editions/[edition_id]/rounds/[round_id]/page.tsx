@@ -2,18 +2,24 @@
 
 import { formatBestOfForRound } from "@osutourney/contracts"
 import {
-  Button,
-  Checkbox,
   EmptyState,
   Input,
   LoadingState,
-  Panel,
+  NumberStepper,
+  PropGrid,
+  PropSwitch,
+  Section,
+  Segmented,
   Stack,
-  Text,
-  Toolbar,
 } from "@osutourney/ui"
+import {
+  IconLock,
+  IconSitemap,
+  IconTable,
+  IconTargetArrow,
+  IconWorld,
+} from "@tabler/icons-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
 import { DateTimeField } from "@/components/datetime-range-field"
@@ -42,6 +48,7 @@ import {
   type RoundCode,
 } from "@/features/competition/round-options"
 import { getEdition } from "@/features/dashboard/api"
+import { sameDraft, SettingsSaveBar } from "@/features/settings/settings-card"
 import { useEditionModules } from "@/features/dashboard/use-edition-modules"
 import { listEditionDivisions } from "@/features/divisions/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
@@ -83,14 +90,13 @@ export default function RoundDetailPage() {
   const { t } = useSiteI18n()
   const notify = useNotify()
   const qc = useQueryClient()
-  const { lng, guild_id, tournament_id, edition_id, round_id } = useParams<{
+  const { tournament_id, edition_id, round_id } = useParams<{
     lng: string
     guild_id: string
     tournament_id: string
     edition_id: string
     round_id: string
   }>()
-  const roundsHref = `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}/rounds`
   const editionIdNum = toEntityId(edition_id)
   useEditionRealtime(edition_id, ["rounds", "divisions"], ["round", "division", "structure"])
   const { modules } = useEditionModules(edition_id, tournament_id)
@@ -117,80 +123,55 @@ export default function RoundDetailPage() {
   ) || 1
   const isLive = asRecord(editionSettings.structure)?.pace === "live"
 
-  const [enabled, setEnabled] = useState(true)
-  const [format, setFormat] = useState("team_match")
-  const [code, setCode] = useState("")
-  const [type, setType] = useState("")
-  const [divisionId, setDivisionId] = useState<string | null>(null)
-  const [mappoolId, setMappoolId] = useState<string | null>(null)
-  const [statsVisibility, setStatsVisibility] = useState<"private" | "public">("private")
-  const [startsAt, setStartsAt] = useState("")
-  const [endsAt, setEndsAt] = useState("")
-
-  const [rulesMode, setRulesMode] = useState<"inherit" | "custom">("inherit")
-  const [playersPerSide, setPlayersPerSide] = useState("")
-  const [lineupMode, setLineupMode] = useState("")
-  const [qualPoolRuns, setQualPoolRuns] = useState("")
-  const [teamsPerLobby, setTeamsPerLobby] = useState("")
-  const [requireFullRoster, setRequireFullRoster] = useState(false)
-  const [scoringMode, setScoringMode] = useState("best_game")
-  const [seedingMethod, setSeedingMethod] = useState("cumulative_score")
-  const [preset, setPreset] = useState("classic")
-  const [bestOf, setBestOf] = useState("")
-  const [bans, setBans] = useState("")
-  const [protects, setProtects] = useState("")
-  const [extras, setExtras] = useState<RuleExtras>(EMPTY_RULE_EXTRAS)
-  const [broadcast, setBroadcast] = useState<BroadcastTemplatesDraft>(EMPTY_BROADCAST_TEMPLATES)
-
-  useEffect(() => {
-    if (!round) return
-    const settings = asRecord(round.settings) ?? {}
-    const draft = asRecord(settings.draft) ?? {}
-    const template = asRecord(defaults.draft) ?? {}
-    const roundCode = text(settings.code)
-    setEnabled(settings.enabled !== false)
-    setFormat(textOr(settings.format, roundCode ? roundFormatForCode(roundCode) : "team_match"))
-    setCode(roundCode)
-    setType(textOr(settings.type, roundCode ? roundTypeForCode(roundCode) : ""))
-    setDivisionId(
-      round.division_id != null || round.divisionId != null
-        ? text(round.division_id ?? round.divisionId)
-        : null,
-    )
-    // Legacy `hidden` / `staff` (and missing) normalize to private, like the API.
-    setStatsVisibility(settings.statsVisibility === "public" ? "public" : "private")
-    setMappoolId(
-      settings.mappool_id != null || settings.mappoolId != null
-        ? text(settings.mappool_id ?? settings.mappoolId)
-        : null,
-    )
-    setStartsAt(text(round.startsAt ?? round.starts_at).slice(0, 16))
-    setEndsAt(text(round.endsAt ?? round.ends_at).slice(0, 16))
-
-    setRulesMode(hasRoundRuleOverrides(settings) ? "custom" : "inherit")
-    // Empty = inherit edition team size; only seed when this round overrides cupo.
-    setPlayersPerSide(text(settings.playersPerSide))
-    setLineupMode(text(settings.lineupMode ?? defaults.lineupMode))
-    setQualPoolRuns(text(settings.poolAttempts ?? settings.qualPoolRuns ?? defaults.qualPoolRuns))
-    setTeamsPerLobby(text(settings.teamsPerLobby))
-    setRequireFullRoster(settings.requireFullRosterPerGame === true)
-    setScoringMode(textOr(settings.scoringMode, "best_game"))
-    setSeedingMethod(textOr(settings.seedingMethod, "cumulative_score"))
-    setPreset(textOr(draft.preset ?? template.preset, "classic"))
-    setBestOf(
-      String(
-        bestOfFromFirstTo(
-          firstToFromSeries(draft.firstTo ?? template.firstTo, draft.bestOf ?? template.bestOf),
-        ),
-      ),
-    )
-    setBans(text(draft.bansPerTeam ?? template.bansPerTeam))
-    setProtects(text(draft.protectsPerTeam ?? template.protectsPerTeam))
-    setExtras(readRuleExtras(settings, defaults))
-    setBroadcast(broadcastDraftFrom(settings))
-    // `defaults` is derived from the edition query; re-seed only when the round changes.
+  const baseline = useMemo(() => (round ? roundDraftFrom(round, defaults) : null),
+    // `defaults` is derived from the edition query; re-seed when the round or the edition changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [round, edition.data])
+    [round, edition.data])
+  const [form, setForm] = useState<RoundDraft>(EMPTY_ROUND_DRAFT)
+  useEffect(() => {
+    if (baseline) setForm(baseline)
+  }, [baseline])
+  const patch = (partial: Partial<RoundDraft>) => setForm((current) => ({ ...current, ...partial }))
+  const dirty = baseline != null && !sameDraft(form, baseline)
+  const {
+    enabled,
+    format,
+    code,
+    type,
+    divisionId,
+    mappoolId,
+    statsVisibility,
+    startsAt,
+    endsAt,
+    rulesMode,
+    playersPerSide,
+    lineupMode,
+    qualPoolRuns,
+    teamsPerLobby,
+    requireFullRoster,
+    scoringMode,
+    seedingMethod,
+    preset,
+    bestOf,
+    bans,
+    protects,
+    extras,
+    broadcast,
+  } = form
+  const setDraftCount = (partial: Partial<Pick<RoundDraft, "bans" | "protects">>) =>
+    setForm((current) => {
+      const next = { ...current, ...partial }
+      return {
+        ...next,
+        extras: {
+          ...next.extras,
+          rollOutcome: coerceRollOutcome(
+            next.extras.rollOutcome,
+            rollOutcomesForDraft(Number(next.bans) || 0, Number(next.protects) || 0),
+          ),
+        },
+      }
+    })
 
   const isQualifier = format === "qualifier" || type === "qualifiers"
   const playsAll = format === "qualifier" || format === "play_all"
@@ -275,443 +256,484 @@ export default function RoundDetailPage() {
     )
   }
 
+  const statusChip = (
+    <StatusChip kind="round" status={String(round.status ?? asRecord(round.settings)?.status ?? "pending")} />
+  )
+
   return (
-    <EditionPageChrome
-      title={labelOf(round)}
-      description={t("dashboard:structure.roundSettingsHint")}
-      actions={
-        <Toolbar>
-          <StatusChip kind="round" status={String(round.status ?? asRecord(round.settings)?.status ?? "pending")} />
-          <Button variant="outline" render={<Link href={roundsHref} />}>
-            {t("dashboard:common.cancel")}
-          </Button>
-          <Button loading={save.isPending} onClick={() => save.mutate()}>
-            {t("dashboard:structure.saveRoundSettings")}
-          </Button>
-        </Toolbar>
-      }
-    >
-      <Stack spacing="loose">
+    <EditionPageChrome title={labelOf(round)} description={t("dashboard:structure.roundSettingsHint")} actions={statusChip}>
+      <Stack>
         <div className="page-grid page-grid--split">
-        <div>
-          <Panel>
-            <Panel.Header>
-              <Text style={{ fontWeight: 600 }}>{t("dashboard:structure.tabGeneral")}</Text>
-            </Panel.Header>
-            <Panel.Body>
-              <Stack spacing="loose">
+          <Stack>
+            <Section title={t("dashboard:structure.tabGeneral")}>
+              <PropGrid columns={2}>
                 {showDivision ? (
                   <FormField
+                    className="prop-field--span-full"
                     label={t("dashboard:common.colDivision")}
                     description={t("dashboard:structure.roundDivisionHint")}
                   >
                     <EntitySelect
                       value={divisionId}
-                      onValueChange={setDivisionId}
-                      options={divisionRows.map((row) => ({
-                        value: String(row.id),
-                        label: labelOf(row),
-                      }))}
+                      onValueChange={(next) => patch({ divisionId: next })}
+                      options={divisionRows.map((row) => ({ value: String(row.id), label: labelOf(row) }))}
                     />
                   </FormField>
                 ) : null}
-                <Toolbar>
-                  <FormField
-                    label={t("dashboard:structure.roundCode")}
-                    description={
-                      isLosersRound
-                        ? t("dashboard:structure.losersRoundCodeHint")
-                        : t("dashboard:structure.roundCodeHint")
-                    }
-                  >
-                    {isLosersRound ? (
-                      <Input value={code || "—"} disabled readOnly />
-                    ) : (
-                      <EntitySelect
-                        value={code || null}
-                        onValueChange={(next) => {
-                          setCode(next ?? "")
-                          if (next) setType(roundTypeForCode(next))
-                        }}
-                        options={ROUND_CODE_OPTIONS.map((option) => ({
-                          value: option,
-                          label: roundCodeLabel(option as RoundCode),
-                        }))}
-                      />
-                    )}
-                  </FormField>
-                  <FormField
-                    label={t("dashboard:structure.roundType")}
-                    optionsHelp={[
-                      {
-                        label: t("dashboard:structure.typeQualifiers"),
-                        description: t("dashboard:structure.typeHelp.qualifiers"),
-                      },
-                      {
-                        label: t("dashboard:structure.typeGroups"),
-                        description: t("dashboard:structure.typeHelp.groups"),
-                      },
-                      {
-                        label: t("dashboard:structure.typeBracket"),
-                        description: t("dashboard:structure.typeHelp.bracket"),
-                      },
-                    ]}
-                  >
+                <FormField
+                  label={t("dashboard:structure.roundCode")}
+                  description={
+                    isLosersRound
+                      ? t("dashboard:structure.losersRoundCodeHint")
+                      : t("dashboard:structure.roundCodeHint")
+                  }
+                >
+                  {isLosersRound ? (
+                    <Input value={code || "—"} disabled readOnly aria-label={t("dashboard:structure.roundCode")} />
+                  ) : (
                     <EntitySelect
-                      value={type || null}
-                      onValueChange={(next) => setType(next ?? "")}
-                      options={[
-                        { value: "qualifiers", label: t("dashboard:structure.typeQualifiers") },
-                        { value: "groups", label: t("dashboard:structure.typeGroups") },
-                        { value: "bracket", label: t("dashboard:structure.typeBracket") },
-                      ]}
-                    />
-                  </FormField>
-                  <FormField
-                    label={t("dashboard:edition.format")}
-                    description={t("dashboard:structure.roundFormatHint")}
-                    optionsHelp={[
-                      {
-                        label: t("dashboard:edition.formatTeamMatch"),
-                        description: t("dashboard:rules.formatHelp.team_match"),
-                      },
-                      {
-                        label: t("dashboard:edition.formatQualifier"),
-                        description: t("dashboard:rules.formatHelp.qualifier"),
-                      },
-                      {
-                        label: t("dashboard:edition.formatRoundRobin"),
-                        description: t("dashboard:rules.formatHelp.play_all"),
-                      },
-                    ]}
-                  >
-                    <EntitySelect
-                      value={format}
-                      onValueChange={(next) => setFormat(next ?? "team_match")}
-                      options={[
-                        { value: "team_match", label: t("dashboard:edition.formatTeamMatch") },
-                        { value: "qualifier", label: t("dashboard:edition.formatQualifier") },
-                        { value: "play_all", label: t("dashboard:edition.formatRoundRobin") },
-                      ]}
-                    />
-                  </FormField>
-                </Toolbar>
-                <Toolbar>
-                  <FormField label={t("dashboard:structure.mappool")}>
-                    <EntitySelect
-                      value={mappoolId}
-                      onValueChange={setMappoolId}
-                      placeholder={t("dashboard:structure.bindMappool")}
-                      options={((mappools.data ?? []) as Row[]).map((row) => ({
-                        value: String(row.id),
-                        label: labelOf(row),
+                      value={code || null}
+                      onValueChange={(next) =>
+                        patch(next ? { code: next, type: roundTypeForCode(next) } : { code: "" })
+                      }
+                      options={ROUND_CODE_OPTIONS.map((option) => ({
+                        value: option,
+                        label: roundCodeLabel(option as RoundCode),
                       }))}
                     />
-                  </FormField>
-                  <FormField
-                    label={t("dashboard:structure.statsVisibility")}
-                    description={t("dashboard:structure.statsVisibilityHint")}
-                    optionsHelp={[
-                      {
-                        label: t("dashboard:structure.visibilityPrivate"),
-                        description: t("dashboard:structure.visibilityHelp.private"),
-                      },
-                      {
-                        label: t("dashboard:structure.visibilityPublic"),
-                        description: t("dashboard:structure.visibilityHelp.public"),
-                      },
-                    ]}
-                  >
-                    <EntitySelect
-                      value={statsVisibility}
-                      onValueChange={(next) => setStatsVisibility(next === "public" ? "public" : "private")}
-                      options={[
-                        { value: "private", label: t("dashboard:structure.visibilityPrivate") },
-                        { value: "public", label: t("dashboard:structure.visibilityPublic") },
-                      ]}
-                    />
-                  </FormField>
-                  <label className="discord-setup-editor__row" style={{ border: "none", padding: 0 }}>
-                    <Checkbox checked={enabled} onCheckedChange={(checked) => setEnabled(checked === true)} />
-                    <Text>{t("dashboard:structure.roundEnabled")}</Text>
-                  </label>
-                </Toolbar>
-                <Toolbar>
-                  <DateTimeField
-                    label={t("dashboard:structure.startsAt")}
-                    value={startsAt}
-                    disabled={isLive}
-                    onChange={setStartsAt}
-                    empty={t("common.pickDateTime")}
+                  )}
+                </FormField>
+                <FormField label={t("dashboard:structure.mappool")}>
+                  <EntitySelect
+                    value={mappoolId}
+                    onValueChange={(next) => patch({ mappoolId: next })}
+                    placeholder={t("dashboard:structure.bindMappool")}
+                    options={((mappools.data ?? []) as Row[]).map((row) => ({
+                      value: String(row.id),
+                      label: labelOf(row),
+                    }))}
                   />
-                  <DateTimeField
-                    label={t("dashboard:structure.endsAt")}
-                    value={endsAt}
-                    disabled={isLive}
-                    onChange={setEndsAt}
-                    empty={t("common.pickDateTime")}
-                  />
-                  {isLive ? <Text muted>{t("dashboard:structure.liveDatesDisabled")}</Text> : null}
-                </Toolbar>
-              </Stack>
-            </Panel.Body>
-          </Panel>
-        </div>
-
-        <div>
-          <Panel>
-            <Panel.Header>
-              <Text style={{ fontWeight: 600 }}>{t("dashboard:rounds.tabRules")}</Text>
-            </Panel.Header>
-            <Panel.Body>
-              <Stack spacing="loose">
+                </FormField>
                 <FormField
-                  label={t("dashboard:rounds.rulesMode")}
-                  description={t("dashboard:rounds.rulesModeHint")}
+                  className="prop-field--span-full"
+                  label={t("dashboard:structure.roundType")}
                   optionsHelp={[
-                    {
-                      label: t("dashboard:rounds.rulesInherit"),
-                      description: t("dashboard:structure.rulesModeHelp.inherit"),
-                    },
-                    {
-                      label: t("dashboard:rounds.rulesCustomize"),
-                      description: t("dashboard:structure.rulesModeHelp.custom"),
-                    },
+                    { label: t("dashboard:structure.typeQualifiers"), description: t("dashboard:structure.typeHelp.qualifiers") },
+                    { label: t("dashboard:structure.typeGroups"), description: t("dashboard:structure.typeHelp.groups") },
+                    { label: t("dashboard:structure.typeBracket"), description: t("dashboard:structure.typeHelp.bracket") },
                   ]}
                 >
-                  <EntitySelect
-                    value={rulesMode}
-                    onValueChange={(next) => setRulesMode(next === "custom" ? "custom" : "inherit")}
+                  <Segmented
+                    block
+                    aria-label={t("dashboard:structure.roundType")}
+                    value={type}
+                    onValueChange={(next) => patch({ type: next })}
                     options={[
-                      { value: "inherit", label: t("dashboard:rounds.rulesInherit") },
-                      { value: "custom", label: t("dashboard:rounds.rulesCustomize") },
+                      { value: "qualifiers", label: t("dashboard:structure.typeQualifiers"), icon: <IconTargetArrow size={16} /> },
+                      { value: "groups", label: t("dashboard:structure.typeGroups"), icon: <IconTable size={16} /> },
+                      { value: "bracket", label: t("dashboard:structure.typeBracket"), icon: <IconSitemap size={16} /> },
                     ]}
                   />
                 </FormField>
+                <FormField
+                  className="prop-field--span-full"
+                  label={t("dashboard:edition.format")}
+                  description={t("dashboard:structure.roundFormatHint")}
+                  optionsHelp={[
+                    { label: t("dashboard:edition.formatTeamMatch"), description: t("dashboard:rules.formatHelp.team_match") },
+                    { label: t("dashboard:edition.formatQualifier"), description: t("dashboard:rules.formatHelp.qualifier") },
+                    { label: t("dashboard:edition.formatRoundRobin"), description: t("dashboard:rules.formatHelp.play_all") },
+                  ]}
+                >
+                  <Segmented
+                    block
+                    aria-label={t("dashboard:edition.format")}
+                    value={format}
+                    onValueChange={(next) => patch({ format: next })}
+                    options={[
+                      { value: "team_match", label: t("dashboard:edition.formatTeamMatch") },
+                      { value: "qualifier", label: t("dashboard:edition.formatQualifier") },
+                      { value: "play_all", label: t("dashboard:edition.formatRoundRobin") },
+                    ]}
+                  />
+                </FormField>
+                <FormField
+                  label={t("dashboard:structure.statsVisibility")}
+                  description={t("dashboard:structure.statsVisibilityHint")}
+                  optionsHelp={[
+                    { label: t("dashboard:structure.visibilityPrivate"), description: t("dashboard:structure.visibilityHelp.private") },
+                    { label: t("dashboard:structure.visibilityPublic"), description: t("dashboard:structure.visibilityHelp.public") },
+                  ]}
+                >
+                  <Segmented
+                    aria-label={t("dashboard:structure.statsVisibility")}
+                    value={statsVisibility}
+                    onValueChange={(next) => patch({ statsVisibility: next })}
+                    options={[
+                      { value: "private", label: t("dashboard:structure.visibilityPrivate"), icon: <IconLock size={16} /> },
+                      { value: "public", label: t("dashboard:structure.visibilityPublic"), icon: <IconWorld size={16} /> },
+                    ]}
+                  />
+                </FormField>
+                <PropSwitch
+                  label={t("dashboard:structure.roundEnabled")}
+                  checked={enabled}
+                  onCheckedChange={(next) => patch({ enabled: next })}
+                />
+              </PropGrid>
+            </Section>
 
-                {rulesMode === "inherit" ? (
-                  <Text muted>
-                    {t("dashboard:rounds.rulesInherited", {
-                      bestOf: formatBestOfForRound(null, edition.data?.settings),
-                      players: String(editionTeamSize),
-                      lineup: text(defaults.lineupMode) || "—",
-                    })}
-                  </Text>
-                ) : (
-                  <Stack spacing="loose">
-                    <Toolbar>
+            <Section
+              title={t("dashboard:settings.sectionDates")}
+              hint={isLive ? t("dashboard:structure.liveDatesDisabled") : undefined}
+            >
+              <PropGrid columns={2}>
+                <DateTimeField
+                  label={t("dashboard:structure.startsAt")}
+                  value={startsAt}
+                  disabled={isLive}
+                  onChange={(next) => patch({ startsAt: next })}
+                  empty={t("common.pickDateTime")}
+                />
+                <DateTimeField
+                  label={t("dashboard:structure.endsAt")}
+                  value={endsAt}
+                  disabled={isLive}
+                  onChange={(next) => patch({ endsAt: next })}
+                  empty={t("common.pickDateTime")}
+                />
+              </PropGrid>
+            </Section>
+          </Stack>
+
+          <Stack>
+            <Section title={t("dashboard:rounds.tabRules")} hint={t("dashboard:rounds.rulesModeHint")}>
+              <FormField
+                label={t("dashboard:rounds.rulesMode")}
+                optionsHelp={[
+                  { label: t("dashboard:rounds.rulesInherit"), description: t("dashboard:structure.rulesModeHelp.inherit") },
+                  { label: t("dashboard:rounds.rulesCustomize"), description: t("dashboard:structure.rulesModeHelp.custom") },
+                ]}
+                note={
+                  rulesMode === "inherit"
+                    ? t("dashboard:rounds.rulesInherited", {
+                        bestOf: formatBestOfForRound(null, edition.data?.settings),
+                        players: String(editionTeamSize),
+                        lineup: text(defaults.lineupMode) || "—",
+                      })
+                    : undefined
+                }
+              >
+                <Segmented
+                  block
+                  aria-label={t("dashboard:rounds.rulesMode")}
+                  value={rulesMode}
+                  onValueChange={(next) => patch({ rulesMode: next })}
+                  options={[
+                    { value: "inherit", label: t("dashboard:rounds.rulesInheritShort") },
+                    { value: "custom", label: t("dashboard:rounds.rulesCustomShort") },
+                  ]}
+                />
+              </FormField>
+            </Section>
+
+            {rulesMode === "custom" ? (
+              <>
+                <Section title={t("dashboard:rounds.sectionLobby")}>
+                  <PropGrid columns={3}>
+                    <FormField
+                      label={t("dashboard:edition.playersPerSide")}
+                      description={t("dashboard:rules.playersPerSideInheritHint", { teamSize: String(editionTeamSize) })}
+                    >
+                      <NumberStepper
+                        min={1}
+                        max={8}
+                        placeholder={String(editionTeamSize)}
+                        aria-label={t("dashboard:edition.playersPerSide")}
+                        value={playersPerSide}
+                        onChange={(next) => patch({ playersPerSide: next })}
+                      />
+                    </FormField>
+                    {playsAll || isQualifier ? (
                       <FormField
-                        label={t("dashboard:edition.playersPerSide")}
-                        description={t("dashboard:rules.playersPerSideInheritHint", {
-                          teamSize: String(editionTeamSize),
-                        })}
+                        label={isQualifier ? t("dashboard:structure.poolAttempts") : t("dashboard:edition.qualPoolRuns")}
+                        description={t("dashboard:rules.qualPoolRunsHint")}
                       >
-                        <Input
-                          type="number"
+                        <NumberStepper
                           min={1}
-                          max={8}
-                          value={playersPerSide}
-                          placeholder={String(editionTeamSize)}
-                          onChange={(e) => setPlayersPerSide(e.target.value)}
+                          max={20}
+                          aria-label={isQualifier ? t("dashboard:structure.poolAttempts") : t("dashboard:edition.qualPoolRuns")}
+                          value={qualPoolRuns}
+                          onChange={(next) => patch({ qualPoolRuns: next })}
                         />
                       </FormField>
-                      <FormField
-                        label={t("dashboard:edition.lineup")}
-                        description={t("dashboard:rules.lineupModeHint")}
-                        optionsHelp={[
-                          {
-                            label: t("dashboard:rules.lineupStrict"),
-                            description: t("dashboard:rules.lineupHelp.strict"),
-                          },
-                          {
-                            label: t("dashboard:rules.lineupFlexible"),
-                            description: t("dashboard:rules.lineupHelp.flexible"),
-                          },
-                        ]}
-                      >
-                        <EntitySelect
-                          value={lineupMode || null}
-                          onValueChange={(next) => setLineupMode(next ?? "")}
-                          options={[
-                            { value: "strict", label: t("dashboard:rules.lineupStrict") },
-                            { value: "flexible", label: t("dashboard:rules.lineupFlexible") },
-                          ]}
-                        />
-                      </FormField>
-                      {playsAll || isQualifier ? (
-                        <FormField
-                          label={
-                            isQualifier
-                              ? t("dashboard:structure.poolAttempts")
-                              : t("dashboard:edition.qualPoolRuns")
-                          }
-                          description={t("dashboard:rules.qualPoolRunsHint")}
-                        >
-                          <Input
-                            type="number"
-                            min={1}
-                            max={20}
-                            value={qualPoolRuns}
-                            onChange={(e) => setQualPoolRuns(e.target.value)}
-                          />
-                        </FormField>
-                      ) : null}
-                      {playsAll ? (
-                        <>
-                          <FormField label={t("dashboard:structure.teamsPerLobby")}>
-                            <Input value={teamsPerLobby} onChange={(e) => setTeamsPerLobby(e.target.value)} />
-                          </FormField>
-                          <label className="discord-setup-editor__row" style={{ border: "none", padding: 0 }}>
-                            <Checkbox
-                              checked={requireFullRoster}
-                              onCheckedChange={(checked) => setRequireFullRoster(checked === true)}
-                            />
-                            <Text>{t("dashboard:structure.requireFullRoster")}</Text>
-                          </label>
-                        </>
-                      ) : null}
-                    </Toolbar>
-
-                    {isQualifier ? (
-                      <Toolbar>
-                        <FormField
-                          label={t("dashboard:structure.scoringMode")}
-                          optionsHelp={[
-                            {
-                              label: t("dashboard:structure.scoreBestGame"),
-                              description: t("dashboard:structure.scoreHelp.best_game"),
-                            },
-                            {
-                              label: t("dashboard:structure.scoreSum"),
-                              description: t("dashboard:structure.scoreHelp.sum"),
-                            },
-                            {
-                              label: t("dashboard:structure.scoreAverage"),
-                              description: t("dashboard:structure.scoreHelp.average"),
-                            },
-                          ]}
-                        >
-                          <EntitySelect
-                            value={scoringMode}
-                            onValueChange={(next) => setScoringMode(next ?? "best_game")}
-                            options={[
-                              { value: "best_game", label: t("dashboard:structure.scoreBestGame") },
-                              { value: "sum", label: t("dashboard:structure.scoreSum") },
-                              { value: "average", label: t("dashboard:structure.scoreAverage") },
-                            ]}
-                          />
-                        </FormField>
-                        <FormField
-                          label={t("dashboard:structure.seedingMethod")}
-                          description={t("dashboard:structure.seedingMethodHint")}
-                        >
-                          <EntitySelect
-                            value={seedingMethod}
-                            onValueChange={(next) => setSeedingMethod(next ?? "cumulative_score")}
-                            options={SEEDING_METHODS.map(([value, key]) => ({
-                              value,
-                              label: t(`dashboard:structure.${key}`),
-                            }))}
-                          />
-                        </FormField>
-                      </Toolbar>
                     ) : null}
+                    {playsAll ? (
+                      <FormField label={t("dashboard:structure.teamsPerLobby")}>
+                        <NumberStepper
+                          min={2}
+                          max={16}
+                          aria-label={t("dashboard:structure.teamsPerLobby")}
+                          value={teamsPerLobby}
+                          onChange={(next) => patch({ teamsPerLobby: next })}
+                        />
+                      </FormField>
+                    ) : null}
+                    <FormField
+                      className="prop-field--span-full"
+                      label={t("dashboard:edition.lineup")}
+                      description={t("dashboard:rules.lineupModeHint")}
+                      optionsHelp={[
+                        { label: t("dashboard:rules.lineupStrict"), description: t("dashboard:rules.lineupHelp.strict") },
+                        { label: t("dashboard:rules.lineupFlexible"), description: t("dashboard:rules.lineupHelp.flexible") },
+                      ]}
+                    >
+                      <Segmented
+                        aria-label={t("dashboard:edition.lineup")}
+                        value={lineupMode || "strict"}
+                        onValueChange={(next) => patch({ lineupMode: next })}
+                        options={[
+                          { value: "strict", label: t("dashboard:rules.lineupStrict") },
+                          { value: "flexible", label: t("dashboard:rules.lineupFlexible") },
+                        ]}
+                      />
+                    </FormField>
+                    {playsAll ? (
+                      <PropSwitch
+                        span="full"
+                        label={t("dashboard:structure.requireFullRoster")}
+                        checked={requireFullRoster}
+                        onCheckedChange={(next) => patch({ requireFullRoster: next })}
+                      />
+                    ) : null}
+                  </PropGrid>
+                </Section>
 
-                    <Text style={{ fontWeight: 600 }}>{t("dashboard:structure.tabDraft")}</Text>
-                    <Toolbar>
+                {isQualifier ? (
+                  <Section title={t("dashboard:rounds.sectionQualifier")}>
+                    <PropGrid columns={2}>
                       <FormField
-                        label={t("dashboard:structure.draftPreset")}
+                        className="prop-field--span-full"
+                        label={t("dashboard:structure.scoringMode")}
                         optionsHelp={[
-                          {
-                            label: t("dashboard:structure.draftClassic"),
-                            description: t("dashboard:structure.draftPresetHelp.classic"),
-                          },
-                          {
-                            label: t("dashboard:structure.draftCustom"),
-                            description: t("dashboard:structure.draftPresetHelp.custom"),
-                          },
+                          { label: t("dashboard:structure.scoreBestGame"), description: t("dashboard:structure.scoreHelp.best_game") },
+                          { label: t("dashboard:structure.scoreSum"), description: t("dashboard:structure.scoreHelp.sum") },
+                          { label: t("dashboard:structure.scoreAverage"), description: t("dashboard:structure.scoreHelp.average") },
                         ]}
                       >
-                        <EntitySelect
-                          value={preset}
-                          onValueChange={(next) => setPreset(next ?? "classic")}
+                        <Segmented
+                          aria-label={t("dashboard:structure.scoringMode")}
+                          value={scoringMode}
+                          onValueChange={(next) => patch({ scoringMode: next })}
                           options={[
-                            { value: "classic", label: t("dashboard:structure.draftClassic") },
-                            { value: "custom", label: t("dashboard:structure.draftCustom") },
+                            { value: "best_game", label: t("dashboard:structure.scoreBestGame") },
+                            { value: "sum", label: t("dashboard:structure.scoreSum") },
+                            { value: "average", label: t("dashboard:structure.scoreAverage") },
                           ]}
                         />
                       </FormField>
                       <FormField
-                        label={t("dashboard:structure.draftBestOf")}
-                        description={t("dashboard:rules.seriesLengthHint", {
-                          bestOf: String(Math.max(1, Number(bestOf) || 1)),
-                          firstTo: String(firstToFromSeries(undefined, Number(bestOf) || 1)),
-                        })}
+                        className="prop-field--span-full"
+                        label={t("dashboard:structure.seedingMethod")}
+                        description={t("dashboard:structure.seedingMethodHint")}
                       >
-                        <Input type="number" min={1} step={2} value={bestOf} onChange={(e) => setBestOf(e.target.value)} />
-                      </FormField>
-                      <FormField
-                        label={t("dashboard:structure.draftBans")}
-                        description={t("dashboard:rules.bansHint")}
-                      >
-                        <Input
-                          value={bans}
-                          onChange={(e) => {
-                            const next = e.target.value
-                            setBans(next)
-                            setExtras((current) => ({
-                              ...current,
-                              rollOutcome: coerceRollOutcome(
-                                current.rollOutcome,
-                                rollOutcomesForDraft(Number(next) || 0, Number(protects) || 0),
-                              ),
-                            }))
-                          }}
+                        <EntitySelect
+                          value={seedingMethod}
+                          onValueChange={(next) => patch({ seedingMethod: next ?? "cumulative_score" })}
+                          options={SEEDING_METHODS.map(([value, key]) => ({
+                            value,
+                            label: t(`dashboard:structure.${key}`),
+                          }))}
                         />
                       </FormField>
-                      <FormField
-                        label={t("dashboard:structure.draftProtects")}
-                        description={t("dashboard:rules.protectsHint")}
-                      >
-                        <Input
-                          value={protects}
-                          onChange={(e) => {
-                            const next = e.target.value
-                            setProtects(next)
-                            setExtras((current) => ({
-                              ...current,
-                              rollOutcome: coerceRollOutcome(
-                                current.rollOutcome,
-                                rollOutcomesForDraft(Number(bans) || 0, Number(next) || 0),
-                              ),
-                            }))
-                          }}
-                        />
-                      </FormField>
+                    </PropGrid>
+                  </Section>
+                ) : null}
+
+                <Section title={t("dashboard:structure.tabDraft")}>
+                  <PropGrid columns={3}>
+                    <FormField
+                      label={t("dashboard:structure.draftBestOf")}
+                      description={t("dashboard:rules.bestOfHint")}
+                      note={t("dashboard:rules.seriesLengthHint", {
+                        bestOf: String(Math.max(1, Number(bestOf) || 1)),
+                        firstTo: String(firstToFromSeries(undefined, Number(bestOf) || 1)),
+                      })}
+                    >
+                      <NumberStepper
+                        min={1}
+                        max={25}
+                        step={2}
+                        aria-label={t("dashboard:structure.draftBestOf")}
+                        value={bestOf}
+                        onChange={(next) => patch({ bestOf: next })}
+                      />
+                    </FormField>
+                    <FormField label={t("dashboard:structure.draftBans")} description={t("dashboard:rules.bansHint")}>
+                      <NumberStepper
+                        min={0}
+                        max={10}
+                        aria-label={t("dashboard:structure.draftBans")}
+                        value={bans}
+                        onChange={(next) => setDraftCount({ bans: next })}
+                      />
+                    </FormField>
+                    <FormField label={t("dashboard:structure.draftProtects")} description={t("dashboard:rules.protectsHint")}>
+                      <NumberStepper
+                        min={0}
+                        max={10}
+                        aria-label={t("dashboard:structure.draftProtects")}
+                        value={protects}
+                        onChange={(next) => setDraftCount({ protects: next })}
+                      />
+                    </FormField>
+                    <FormField
+                      label={t("dashboard:structure.draftPreset")}
+                      optionsHelp={[
+                        { label: t("dashboard:structure.draftClassic"), description: t("dashboard:structure.draftPresetHelp.classic") },
+                        { label: t("dashboard:structure.draftCustom"), description: t("dashboard:structure.draftPresetHelp.custom") },
+                      ]}
+                    >
+                      <Segmented
+                        aria-label={t("dashboard:structure.draftPreset")}
+                        value={preset}
+                        onValueChange={(next) => patch({ preset: next })}
+                        options={[
+                          { value: "classic", label: t("dashboard:structure.draftClassic") },
+                          { value: "custom", label: t("dashboard:structure.draftCustom") },
+                        ]}
+                      />
+                    </FormField>
+                    <div className="prop-field--span-2">
                       <RollOutcomeField
                         bansPerTeam={Number(bans) || 0}
                         protectsPerTeam={Number(protects) || 0}
                         value={extras.rollOutcome}
-                        onChange={(rollOutcome) => setExtras((current) => ({ ...current, rollOutcome }))}
+                        onChange={(rollOutcome) => patch({ extras: { ...extras, rollOutcome } })}
                       />
-                    </Toolbar>
-                    <MatchRuleExtras value={extras} onChange={setExtras} withRollOutcome={false} />
-                    <Text style={{ fontWeight: 600 }}>{t("dashboard:broadcastTemplates.title")}</Text>
-                    <Text muted>{t("dashboard:broadcastTemplates.hint")}</Text>
-                    <BroadcastTemplatesFields
-                      value={broadcast}
-                      onChange={setBroadcast}
-                      inheritHint
-                    />
-                  </Stack>
-                )}
-              </Stack>
-            </Panel.Body>
-          </Panel>
-        </div>
+                    </div>
+                  </PropGrid>
+                </Section>
+
+                <Section title={t("dashboard:rules.sectionMore")} collapsible defaultOpen={false}>
+                  <MatchRuleExtras
+                    value={extras}
+                    onChange={(next) => patch({ extras: next })}
+                    withRollOutcome={false}
+                  />
+                </Section>
+
+                <Section
+                  title={t("dashboard:broadcastTemplates.title")}
+                  hint={t("dashboard:broadcastTemplates.hint")}
+                  collapsible
+                  defaultOpen={false}
+                >
+                  <BroadcastTemplatesFields value={broadcast} onChange={(next) => patch({ broadcast: next })} inheritHint />
+                </Section>
+              </>
+            ) : null}
+          </Stack>
         </div>
         {isQualifier ? <QualifierSeedsPanel editionId={editionIdNum} fixedRoundId={toEntityId(round_id)} /> : null}
+        <SettingsSaveBar
+          dirty={dirty}
+          saving={save.isPending}
+          onSave={() => save.mutate()}
+          onDiscard={() => baseline && setForm(baseline)}
+        />
       </Stack>
     </EditionPageChrome>
   )
+}
+
+type RoundDraft = {
+  enabled: boolean
+  format: string
+  code: string
+  type: string
+  divisionId: string | null
+  mappoolId: string | null
+  statsVisibility: "private" | "public"
+  startsAt: string
+  endsAt: string
+  rulesMode: "inherit" | "custom"
+  playersPerSide: string
+  lineupMode: string
+  qualPoolRuns: string
+  teamsPerLobby: string
+  requireFullRoster: boolean
+  scoringMode: string
+  seedingMethod: string
+  preset: string
+  bestOf: string
+  bans: string
+  protects: string
+  extras: RuleExtras
+  broadcast: BroadcastTemplatesDraft
+}
+
+const EMPTY_ROUND_DRAFT: RoundDraft = {
+  enabled: true,
+  format: "team_match",
+  code: "",
+  type: "",
+  divisionId: null,
+  mappoolId: null,
+  statsVisibility: "private",
+  startsAt: "",
+  endsAt: "",
+  rulesMode: "inherit",
+  playersPerSide: "",
+  lineupMode: "",
+  qualPoolRuns: "",
+  teamsPerLobby: "",
+  requireFullRoster: false,
+  scoringMode: "best_game",
+  seedingMethod: "cumulative_score",
+  preset: "classic",
+  bestOf: "",
+  bans: "",
+  protects: "",
+  extras: EMPTY_RULE_EXTRAS,
+  broadcast: EMPTY_BROADCAST_TEMPLATES,
+}
+
+/** Editable draft of a round: its own settings, falling back to the edition defaults. */
+function roundDraftFrom(round: Row, defaults: Row): RoundDraft {
+  const settings = asRecord(round.settings) ?? {}
+  const draft = asRecord(settings.draft) ?? {}
+  const template = asRecord(defaults.draft) ?? {}
+  const roundCode = text(settings.code)
+  return {
+    enabled: settings.enabled !== false,
+    format: textOr(settings.format, roundCode ? roundFormatForCode(roundCode) : "team_match"),
+    code: roundCode,
+    type: textOr(settings.type, roundCode ? roundTypeForCode(roundCode) : ""),
+    divisionId:
+      round.division_id != null || round.divisionId != null ? text(round.division_id ?? round.divisionId) : null,
+    // Legacy `hidden` / `staff` (and missing) normalize to private, like the API.
+    statsVisibility: settings.statsVisibility === "public" ? "public" : "private",
+    mappoolId:
+      settings.mappool_id != null || settings.mappoolId != null ? text(settings.mappool_id ?? settings.mappoolId) : null,
+    startsAt: text(round.startsAt ?? round.starts_at).slice(0, 16),
+    endsAt: text(round.endsAt ?? round.ends_at).slice(0, 16),
+    rulesMode: hasRoundRuleOverrides(settings) ? "custom" : "inherit",
+    // Empty = inherit edition team size; only seed when this round overrides cupo.
+    playersPerSide: text(settings.playersPerSide),
+    lineupMode: text(settings.lineupMode ?? defaults.lineupMode),
+    qualPoolRuns: text(settings.poolAttempts ?? settings.qualPoolRuns ?? defaults.qualPoolRuns),
+    teamsPerLobby: text(settings.teamsPerLobby),
+    requireFullRoster: settings.requireFullRosterPerGame === true,
+    scoringMode: textOr(settings.scoringMode, "best_game"),
+    seedingMethod: textOr(settings.seedingMethod, "cumulative_score"),
+    preset: textOr(draft.preset ?? template.preset, "classic"),
+    bestOf: String(
+      bestOfFromFirstTo(firstToFromSeries(draft.firstTo ?? template.firstTo, draft.bestOf ?? template.bestOf)),
+    ),
+    bans: text(draft.bansPerTeam ?? template.bansPerTeam),
+    protects: text(draft.protectsPerTeam ?? template.protectsPerTeam),
+    extras: readRuleExtras(settings, defaults),
+    broadcast: broadcastDraftFrom(settings),
+  }
 }

@@ -1,20 +1,19 @@
 import {
-  Badge,
   Button,
-  Checkbox,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  Field,
-  FieldGroup,
-  FieldLabel,
+  IconButton,
   Input,
+  PropField,
+  PropSwitch,
   Stack,
   Text,
   Toolbar,
 } from "@osutourney/ui"
+import { IconEye, IconEyeOff, IconPlugConnected, IconTrash } from "@tabler/icons-react"
 import { useEffect, useState } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"
 import { ircBridge, isTauriRuntime, type IrcStoreState } from "../../lib/irc-bridge"
@@ -35,6 +34,7 @@ export function IrcConfigDialog({
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
   const [saveKeychain, setSaveKeychain] = useState(true)
+  const [showPassword, setShowPassword] = useState(false)
   const [connecting, setConnecting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -92,9 +92,14 @@ export function IrcConfigDialog({
 
         <Stack spacing="loose">
           <Toolbar>
-            <Badge variant={irc.connected ? "default" : "outline"}>
+            <span
+              className="ref-status-pill"
+              data-state={irc.connected ? "on" : "off"}
+              role="status"
+            >
+              <span className="ref-status-pill__dot" aria-hidden />
               {irc.connected ? t("statusIrcConnected") : t("statusIrcDisconnected")}
-            </Badge>
+            </span>
             {irc.connected && irc.username ? <Text muted>{irc.username}</Text> : null}
           </Toolbar>
 
@@ -103,45 +108,59 @@ export function IrcConfigDialog({
               {t("ircDisconnect")}
             </Button>
           ) : (
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="modal-irc-user">{t("ircUserLabel")}</FieldLabel>
+            <form
+              className="ref-irc-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void handleConnect()
+              }}
+            >
+              <PropField label={t("ircUserLabel")} htmlFor="modal-irc-user">
                 <Input
                   id="modal-irc-user"
+                  autoComplete="username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                 />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="modal-irc-pass">{t("ircPassLabel")}</FieldLabel>
-                <Input
-                  id="modal-irc-pass"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </Field>
-              <label className="ref-checkbox-row">
-                <Checkbox
-                  checked={saveKeychain}
-                  onCheckedChange={(v) => setSaveKeychain(v === true)}
-                />
-                <span>{t("ircSaveKeychain")}</span>
-              </label>
+              </PropField>
+              <PropField label={t("ircPassLabel")} hint={t("ircPassHint")} htmlFor="modal-irc-pass">
+                <div className="ref-local-inline">
+                  <Input
+                    id="modal-irc-pass"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <IconButton
+                    type="button"
+                    variant="ghost"
+                    aria-label={t("ircShowPassword")}
+                    aria-pressed={showPassword}
+                    title={t("ircShowPassword")}
+                    onClick={() => setShowPassword((v) => !v)}
+                  >
+                    {showPassword ? <IconEyeOff size={18} /> : <IconEye size={18} />}
+                  </IconButton>
+                </div>
+              </PropField>
+              <PropSwitch label={t("ircSaveKeychain")} checked={saveKeychain} onCheckedChange={setSaveKeychain} />
               {error ? <Text style={{ color: "var(--destructive)" }}>{error}</Text> : null}
-              <Toolbar>
-                <Button
-                  loading={connecting}
-                  disabled={!username.trim() || !password.trim()}
-                  onClick={() => void handleConnect()}
-                >
-                  {t("ircConnect")}
-                </Button>
-                <Button variant="ghost" onClick={() => void handleClear()}>
+              <Toolbar className="ref-irc-form__actions">
+                <Button type="button" variant="ghost" onClick={() => void handleClear()}>
+                  <IconTrash size={16} />
                   {t("ircClearCreds")}
                 </Button>
+                <Button
+                  type="submit"
+                  loading={connecting}
+                  disabled={!username.trim() || !password.trim()}
+                >
+                  <IconPlugConnected size={16} />
+                  {t("ircConnect")}
+                </Button>
               </Toolbar>
-            </FieldGroup>
+            </form>
           )}
         </Stack>
       </DialogContent>

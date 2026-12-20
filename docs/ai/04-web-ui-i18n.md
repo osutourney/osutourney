@@ -108,6 +108,74 @@ Canonical detail lives under [docs/web/](../web/) — start with
   planner change. Upper/lower halves stay split via `splitBracketNodes`.
 - User preferences (theme, time zone) are persisted server-side; `localStorage`
   is only a cache.
+- **Surfaces over lines (redesign in progress):** hierarchy comes from tone,
+  spacing and type, not borders or dividers. Tokens `--surface-1..3` and the
+  `.brand-scope` class live in `packages/tokens/src/brand.css`. General views use
+  the platform blue; tournament/edition views set `--brand-color` (hex, inline,
+  validated with `safeBrandColor`) and every tint derives from it
+  (`--brand-surface`, `--brand-ink`, `--brand-glow`). Banners fade fully into the
+  surface (no visible edge). Every transition needs a
+  `prefers-reduced-motion` fallback. Reference: `TournamentSummaryCard`.
+- **Fields:** filled, not boxed. Inputs, selects, checkboxes and switches use a
+  foreground veil (`color-mix(... var(--foreground) 7%, transparent)`), no border;
+  hover darkens, focus draws a 2px ring in `var(--brand, var(--ring))`, invalid a
+  2px `--destructive` ring. `btn--outline` is a tonal fill. Dialogs and sheets are
+  lifted surfaces (no outline, blurred overlay, large radius).
+- **Compact forms and settings** (same options, less on screen):
+  - Explanations go in the "?" (`FieldHint`), never in a paragraph under the label.
+    `FormField`'s `description`, `info` and `optionsHelp` all render there; use
+    `note` only for one short line that must stay visible (a computed value, a warning).
+  - Related controls share a row: `Section` → `PropGrid` (`columns` 2/3/4; 3 and 4
+    fit the available width) → `FormField` / `PropField`. Toggles are one line
+    (`SettingsSwitchRow` / `PropSwitch`), two per row in a 2-column grid.
+  - Each value gets a control of its size: numbers use `NumberStepper` (with `unit`),
+    2–4 short options use `Segmented` (icons when they help), multi-select chips
+    (mods) use `ChipToggles`, joined values use `ControlGroup`. Long lists stay in
+    `EntitySelect` / `Combobox`.
+  - Basic blocks are open; advanced ones are `collapsible` and start closed. Inside a
+    dialog use `Section flat`; pass `open` / `onOpenChange` to open the block that holds
+    a validation error. Dialogs have no inner tabs (see `beatmap-form-dialog.tsx`).
+    Danger zones use `tone="danger"` and start closed.
+  - One save per screen: a `SaveBar` (`SettingsSaveBar` in web) appears only when the
+    draft differs from the stored value (`sameDraft`). No Save / Clear under each card.
+  - Flows with several paths (register as player / team / staff) start with
+    `OptionCards` (icon, title, one line) and show only the picked path's form, with
+    one primary button. Wizard steps are forms submitted from the footer
+    (`WIZARD_STEP_FORM_ID`), never a second Save inside the step.
+  - Image uploads use `ImagePicker` (`square` icon / `wide` banner preview), not a raw
+    file input. Role lists use `ChipToggles` (`StaffRoleChecklist`).
+  - Reference implementation: `features/settings/*-tab.tsx`, `register-client.tsx`.
+- **Shells:** no outlines on sidebar, topbar or navbar; the active nav item is a
+  tinted pill plus a short accent bar. The edition sidebar is grouped
+  (Compete / People / Content / Setup, see `editionNavSections` in
+  `dashboard-nav.ts`). `Ctrl/Cmd+K` opens `CommandPalette` (`@osutourney/ui`) in
+  `DashboardShell` and `SiteShell`; add destinations as `CommandItem`s, never a
+  second search UI.
+- **Empty states and overviews:** `EmptyState` is a tonal tile with an icon (default
+  inbox) — never a dashed box. The public edition home (`EditionOverviewModule`)
+  is the model for overviews: KPI tiles, a dated timeline, one primary action,
+  quick links with icons. Import the CSS a component needs from the component
+  itself (the home once rendered unstyled because `portal-modules.css` was only
+  imported by other routes).
+- **Referee desktop** shares the same rules (it imports `@osutourney/ui`): selected /
+  active states are inset rings or tints (never `border-color` on a borderless
+  box — it renders nothing), team colour stays as the 3px top bar, and connection
+  state is a coloured dot pill (`.ref-status-pill`). `pnpm --filter
+  @osutourney/referee dev` serves the UI in a browser (Tauri APIs are absent, so
+  only gated screens render).
+- **Brand legibility:** never paint icons, dots or focus rings with raw `--brand`; use
+  `--brand-vivid` (lightness clamped per theme, >=3:1) and `--brand-ink` for text
+  (>=4.5:1). Verified on yellow, white, navy, charcoal, pink and cyan in both themes.
+- **Brand colour source:** the API resolves it (`resolveEditionBrandColor` in
+  `packages/contracts/src/branding.ts`): directory cards get `brand_color`, edition
+  rows get `brand.color`. Hex only (`#rrggbb`); non-hex theme colours are ignored so
+  cards fall back to the platform blue.
+- **Accessibility baseline** (`packages/tokens/src/base.css`): one solid `:focus-visible`
+  ring (brand colour inside tournaments), a global `prefers-reduced-motion` reset,
+  and a `.skip-link` rendered first in `SiteShell` (`#main-content`, i18n
+  `nav.skipToContent`). Interactive targets are at least 24px tall (WCAG 2.2 AA);
+  inline links in prose are exempt. Re-run the contrast/target audit snippet in the
+  browser console after restyling a surface.
 
 ## SSR / UX
 

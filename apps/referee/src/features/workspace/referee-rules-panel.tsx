@@ -4,8 +4,8 @@ import {
   type FmRules,
   type NodeDraft,
 } from "@osutourney/contracts"
-import { Button, Panel, SlotChip, Text, Toolbar } from "@osutourney/ui"
-import { useMemo } from "react"
+import { Button, Panel, Section, SlotChip, Text, Toolbar } from "@osutourney/ui"
+import { useMemo, type ReactNode } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"
 
 function FreemodValue({ rules, summary }: { rules?: FmRules; summary: string }) {
@@ -106,6 +106,56 @@ export function RefereeRulesPanel({
   }
 
   const showDraft = facts.format !== "qualifier" && facts.format !== "play_all"
+  const seconds = (value: number | null | undefined) => (value != null ? `${value}s` : "—")
+
+  type Fact = { key: string; label: string; value: ReactNode; wide?: boolean }
+  // What a referee needs at a glance during the match; the rest folds under "More rules".
+  const core: Fact[] = [
+    { key: "bestOf", label: t("ruleBestOf"), value: formatBestOfLabel(facts) },
+    { key: "teamSize", label: t("ruleTeamSize"), value: facts.teamSizeLabel },
+    { key: "scoreMode", label: t("ruleScoreMode"), value: facts.scoreModeLabel },
+    { key: "bans", label: t("ruleBans"), value: String(facts.bansPerTeam ?? "—") },
+    { key: "protects", label: t("ruleProtects"), value: String(facts.protectsPerTeam ?? "—") },
+    ...(showDraft
+      ? [
+          { key: "firstPick", label: t("ruleFirstPick"), value: firstPickLabel(facts.firstPick) },
+          { key: "roll", label: t("ruleRollOutcome"), value: rollOutcomeLabel(facts.rollOutcome), wide: true },
+        ]
+      : []),
+    {
+      key: "freemod",
+      label: t("ruleFreemod"),
+      value: <FreemodValue rules={facts.fmRules} summary={facts.fmSummary} />,
+      wide: true,
+    },
+  ]
+  const more: Fact[] = [
+    ...(showDraft
+      ? [
+          { key: "protectOrder", label: t("ruleProtectOrder"), value: draftOrderLabel(facts.protectOrder) },
+          { key: "banOrder", label: t("ruleBanOrder"), value: draftOrderLabel(facts.banOrder) },
+        ]
+      : []),
+    { key: "doublePick", label: t("ruleDoublePick"), value: yn(facts.doublePick) },
+    { key: "doubleBan", label: t("ruleDoubleBan"), value: yn(facts.doubleBan) },
+    { key: "sameModPick", label: t("ruleSameModPick"), value: facts.maxSameModPickStreak ?? t("unlimited") },
+    { key: "sameModBan", label: t("ruleSameModBan"), value: facts.maxSameModBanStreak ?? t("unlimited") },
+    { key: "warmups", label: t("ruleWarmups"), value: yn(facts.warmups) },
+    { key: "timeouts", label: t("ruleTimeouts"), value: String(facts.timeoutsPerTeam ?? "—") },
+    { key: "timerProtect", label: t("ruleTimerProtect"), value: seconds(facts.timers.protectSec) },
+    { key: "timerBan", label: t("ruleTimerBan"), value: seconds(facts.timers.banSec) },
+    { key: "timerPick", label: t("ruleTimerPick"), value: seconds(facts.timers.pickSec) },
+  ]
+  const grid = (items: Fact[]) => (
+    <div className="ref-rules-grid">
+      {items.map((item) => (
+        <div key={item.key} className={item.wide ? "ref-rules-grid__item ref-rules-grid__item--wide" : "ref-rules-grid__item"}>
+          <span className="ref-rules-grid__label">{item.label}</span>
+          <span className="ref-rules-grid__value">{item.value}</span>
+        </div>
+      ))}
+    </div>
+  )
 
   return (
     <Panel>
@@ -126,100 +176,10 @@ export function RefereeRulesPanel({
         </Toolbar>
       </Panel.Header>
       <Panel.Body>
-        <div className="ref-rules-grid">
-          <div className="ref-rules-grid__item">
-            <span className="ref-rules-grid__label">{t("ruleBestOf")}</span>
-            <span className="ref-rules-grid__value">{formatBestOfLabel(facts)}</span>
-          </div>
-          <div className="ref-rules-grid__item">
-            <span className="ref-rules-grid__label">{t("ruleTeamSize")}</span>
-            <span className="ref-rules-grid__value">{facts.teamSizeLabel}</span>
-          </div>
-          <div className="ref-rules-grid__item">
-            <span className="ref-rules-grid__label">{t("ruleScoreMode")}</span>
-            <span className="ref-rules-grid__value">{facts.scoreModeLabel}</span>
-          </div>
-          <div className="ref-rules-grid__item">
-            <span className="ref-rules-grid__label">{t("ruleBans")}</span>
-            <span className="ref-rules-grid__value">{String(facts.bansPerTeam ?? "—")}</span>
-          </div>
-          <div className="ref-rules-grid__item">
-            <span className="ref-rules-grid__label">{t("ruleProtects")}</span>
-            <span className="ref-rules-grid__value">{String(facts.protectsPerTeam ?? "—")}</span>
-          </div>
-          {showDraft ? (
-            <>
-              <div className="ref-rules-grid__item">
-                <span className="ref-rules-grid__label">{t("ruleProtectOrder")}</span>
-                <span className="ref-rules-grid__value">{draftOrderLabel(facts.protectOrder)}</span>
-              </div>
-              <div className="ref-rules-grid__item">
-                <span className="ref-rules-grid__label">{t("ruleBanOrder")}</span>
-                <span className="ref-rules-grid__value">{draftOrderLabel(facts.banOrder)}</span>
-              </div>
-              <div className="ref-rules-grid__item">
-                <span className="ref-rules-grid__label">{t("ruleFirstPick")}</span>
-                <span className="ref-rules-grid__value">{firstPickLabel(facts.firstPick)}</span>
-              </div>
-              <div className="ref-rules-grid__item ref-rules-grid__item--wide">
-                <span className="ref-rules-grid__label">{t("ruleRollOutcome")}</span>
-                <span className="ref-rules-grid__value">{rollOutcomeLabel(facts.rollOutcome)}</span>
-              </div>
-            </>
-          ) : null}
-          <div className="ref-rules-grid__item">
-            <span className="ref-rules-grid__label">{t("ruleDoublePick")}</span>
-            <span className="ref-rules-grid__value">{yn(facts.doublePick)}</span>
-          </div>
-          <div className="ref-rules-grid__item">
-            <span className="ref-rules-grid__label">{t("ruleDoubleBan")}</span>
-            <span className="ref-rules-grid__value">{yn(facts.doubleBan)}</span>
-          </div>
-          <div className="ref-rules-grid__item">
-            <span className="ref-rules-grid__label">{t("ruleSameModPick")}</span>
-            <span className="ref-rules-grid__value">
-              {facts.maxSameModPickStreak ?? t("unlimited")}
-            </span>
-          </div>
-          <div className="ref-rules-grid__item">
-            <span className="ref-rules-grid__label">{t("ruleSameModBan")}</span>
-            <span className="ref-rules-grid__value">
-              {facts.maxSameModBanStreak ?? t("unlimited")}
-            </span>
-          </div>
-          <div className="ref-rules-grid__item">
-            <span className="ref-rules-grid__label">{t("ruleWarmups")}</span>
-            <span className="ref-rules-grid__value">{yn(facts.warmups)}</span>
-          </div>
-          <div className="ref-rules-grid__item">
-            <span className="ref-rules-grid__label">{t("ruleTimeouts")}</span>
-            <span className="ref-rules-grid__value">{String(facts.timeoutsPerTeam ?? "—")}</span>
-          </div>
-          <div className="ref-rules-grid__item">
-            <span className="ref-rules-grid__label">{t("ruleTimerProtect")}</span>
-            <span className="ref-rules-grid__value">
-              {facts.timers.protectSec != null ? `${facts.timers.protectSec}s` : "—"}
-            </span>
-          </div>
-          <div className="ref-rules-grid__item">
-            <span className="ref-rules-grid__label">{t("ruleTimerBan")}</span>
-            <span className="ref-rules-grid__value">
-              {facts.timers.banSec != null ? `${facts.timers.banSec}s` : "—"}
-            </span>
-          </div>
-          <div className="ref-rules-grid__item">
-            <span className="ref-rules-grid__label">{t("ruleTimerPick")}</span>
-            <span className="ref-rules-grid__value">
-              {facts.timers.pickSec != null ? `${facts.timers.pickSec}s` : "—"}
-            </span>
-          </div>
-          <div className="ref-rules-grid__item ref-rules-grid__item--wide">
-            <span className="ref-rules-grid__label">{t("ruleFreemod")}</span>
-            <span className="ref-rules-grid__value">
-              <FreemodValue rules={facts.fmRules} summary={facts.fmSummary} />
-            </span>
-          </div>
-        </div>
+        {grid(core)}
+        <Section flat collapsible defaultOpen={false} title={t("rulesMore")} className="ref-rules-more">
+          {grid(more)}
+        </Section>
       </Panel.Body>
     </Panel>
   )

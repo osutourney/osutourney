@@ -94,3 +94,11 @@
   background: var(--primary);
   flex-shrink: 0;
 }
+
+/* A step body is one compact form; its submit lives in the footer. */
+.setup-wizard__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}

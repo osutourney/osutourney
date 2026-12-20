@@ -67,10 +67,20 @@
     "colDivision": "Division",
     "saved": "Saved",
     "select": "Select…",
-    "clear": "Clear"
+    "clear": "Clear",
+    "unsavedChanges": "You have unsaved changes",
+    "discard": "Discard"
   },
   "nav": {
     "overview": "Summary",
+    "searchOpen": "Go to…",
+    "searchTitle": "Go to a section",
+    "searchPlaceholder": "Search a section…",
+    "searchEmpty": "Nothing matches your search.",
+    "groupCompete": "Compete",
+    "groupPeople": "People",
+    "groupContent": "Content",
+    "groupSetup": "Setup",
     "tournaments": "Tournaments",
     "editions": "Editions",
     "teams": "Teams",
@@ -219,7 +229,11 @@
     "rulesInherit": "Use edition defaults",
     "rulesCustomize": "Customize for this round",
     "rulesModeHint": "Keep the edition defaults, or change rules only for this round.",
-    "rulesInherited": "Using edition defaults: {bestOf}, {players} player(s) per side, {lineup} lineup. Bans, protects, timers and draft extras also inherit until you customize."
+    "rulesInherited": "Using edition defaults: {bestOf}, {players} player(s) per side, {lineup} lineup. Bans, protects, timers and draft extras also inherit until you customize.",
+    "rulesInheritShort": "Like the edition",
+    "rulesCustomShort": "Customize",
+    "sectionLobby": "Lobby",
+    "sectionQualifier": "Qualifiers"
   },
   "rowMenu": {
     "edit": "Edit",
@@ -756,7 +770,8 @@
     "minPlayTimeHint": "Hours of osu! playtime required.",
     "countriesHint": "Only these countries can register (ISO codes). Leave empty to allow everyone.",
     "optionalHint": "Every field is optional. Leave blank for open ranks / no PP or country limit.",
-    "openPlaceholder": "Open (no limit)"
+    "openPlaceholder": "Open (no limit)",
+    "openShort": "Open"
   },
   "competition": {
     "autoScheduleQueued": "Auto-schedule started",
@@ -1271,7 +1286,11 @@
     "fieldPoolerHint": "Only staff with the mappooler role can be credited. The mappool lists everyone credited on its maps.",
     "fieldUnbannable": "Cannot be banned",
     "fieldUnprotectable": "Cannot be protected",
-    "fieldDraftLocksHint": "Drafts skip these maps for bans or protects. The tiebreaker is always locked."
+    "fieldDraftLocksHint": "Drafts skip these maps for bans or protects. The tiebreaker is always locked.",
+    "coverFromBeatmapShort": "From pool",
+    "coverCustomShort": "Upload",
+    "metadataHint": "Filled in when you look up the osu! ID. Edit it only to show different text.",
+    "fieldSlot": "Slot"
   },
   "players": {
     "title": "Players",
@@ -2417,7 +2436,14 @@
         "description": "Let teams propose match times and approve them here."
       }
     },
-    "slotColorPrefixHint": "Up to 8 letters or digits, starting with a letter (e.g. HDHR)."
+    "slotColorPrefixHint": "Up to 8 letters or digits, starting with a letter (e.g. HDHR).",
+    "sectionEdition": "Edition",
+    "sectionTeams": "Teams",
+    "sectionDates": "Dates",
+    "sectionRounds": "Rounds",
+    "sectionPalette": "Palette",
+    "daysUnit": "days",
+    "modulesFrozenBadge": "Locked"
   },
   "availability": {
     "pageTitle": "Availability & scheduling",

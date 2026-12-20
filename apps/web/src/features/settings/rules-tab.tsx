@@ -6,10 +6,10 @@ import {
   withFmRules,
   type GroupBypassLike,
 } from "@osutourney/contracts"
-import { Button, Input, Stack, Switch, Toolbar, Text } from "@osutourney/ui"
+import { Button, NumberStepper, Segmented, Stack, Switch, Text } from "@osutourney/ui"
+import { IconRestore } from "@tabler/icons-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useCallback, useEffect, useState } from "react"
-import { EntitySelect } from "@/components/entity-select"
+import { useEffect, useMemo, useState } from "react"
 import { FormField } from "@/components/form-field"
 import {
   BroadcastTemplatesFields,
@@ -29,7 +29,14 @@ import {
   fmRulesDraftFrom,
   fmRulesFromDraft,
 } from "@/features/mappool/fm-rules-inherit"
-import { SettingsCard, SettingsGrid, SettingsSwitchRow } from "@/features/settings/settings-card"
+import {
+  sameDraft,
+  SettingsCard,
+  SettingsGrid,
+  SettingsSaveBar,
+  SettingsSwitchRow,
+  SettingsToggle,
+} from "@/features/settings/settings-card"
 import { asRecord } from "@/lib/format-record"
 import {
   applyRuleExtras,
@@ -137,7 +144,10 @@ function groupBypassFrom(editionSettings: unknown): GroupBypassLike | undefined 
   return asRecord(asRecord(editionSettings)?.structure)?.groupBypass as GroupBypassLike | undefined
 }
 
-/** Settings → Rules: edition defaults for Match rules, Free Mod rules and the autoreferee Timers. */
+/**
+ * Settings → Rules: series and draft open; notices, lobby, timers, extras, Free Mod and broadcast
+ * folded. Every block shares one save bar.
+ */
 export function RulesTab({ edition, editionId }: { edition: Row; editionId: string }) {
   const { t } = useSiteI18n()
   const notify = useNotify()
@@ -175,16 +185,19 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
   })
   const stored = asRecord(asRecord(editionSettings)?.match_rules ?? asRecord(editionSettings)?.matchRules) ?? {}
 
-  const [draft, setDraft] = useState<Draft>(() => draftFrom(stored))
-  const [fm, setFm] = useState(() => fmRulesDraftFrom(editionSettings))
-
-  const reseed = useCallback(() => {
-    setDraft(draftFrom(stored))
-    setFm(fmRulesDraftFrom(editionSettings))
-    // `stored` is derived from `editionSettings`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editionSettings])
-  useEffect(reseed, [reseed])
+  // `stored` is derived from `editionSettings`.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const baseDraft = useMemo(() => draftFrom(stored), [editionSettings])
+  const baseFm = useMemo(() => fmRulesDraftFrom(editionSettings), [editionSettings])
+  const [draft, setDraft] = useState<Draft>(baseDraft)
+  const [fm, setFm] = useState(baseFm)
+  useEffect(() => setDraft(baseDraft), [baseDraft])
+  useEffect(() => setFm(baseFm), [baseFm])
+  const dirty = !sameDraft(draft, baseDraft) || !sameDraft(fm, baseFm)
+  const discard = () => {
+    setDraft(baseDraft)
+    setFm(baseFm)
+  }
 
   const resetToDefaults = () => {
     setDraft(defaultDraft())
@@ -284,44 +297,81 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
       label={t(`dashboard:rules.timer.${key}`)}
       description={t(`dashboard:rules.timerHint.${key}`)}
     >
-      <Input
-        type="number"
+      <NumberStepper
         min={0}
+        step={10}
+        unit="s"
+        aria-label={t(`dashboard:rules.timer.${key}`)}
         value={draft.timers[key]}
         disabled={!draft.extras.warmups && WARMUP_TIMERS.includes(key)}
-        onChange={(event) => patch({ timers: { ...draft.timers, [key]: event.target.value } })}
+        onChange={(value) => patch({ timers: { ...draft.timers, [key]: value } })}
       />
     </FormField>
   )
 
   const fmEnabled = fm.mode === "custom"
   const teamSize = Number(edition.teamSize ?? edition.team_size) || 1
+  const bestOf = Math.max(1, Number(draft.bestOf) || 1)
 
   return (
-    <Stack spacing="loose">
-      {/* Spodai-like single card: series → draft → soft notices → lobby. Extra knobs stay below. */}
+    <Stack>
       <SettingsCard
-        title={t("dashboard:rules.matchTitle")}
+        title={t("dashboard:rules.sectionSeries")}
         description={t("dashboard:rules.matchHint")}
         badge={t("dashboard:rules.badgeDefaults")}
+        actions={
+          <Button type="button" variant="ghost" size="sm" disabled={save.isPending} onClick={resetToDefaults}>
+            <IconRestore size={16} />
+            {t("dashboard:rules.reset")}
+          </Button>
+        }
       >
-        <Text style={{ fontWeight: 600 }}>{t("dashboard:rules.sectionSeries")}</Text>
-        <SettingsGrid columns={2}>
+        <SettingsGrid columns={4}>
           <FormField
             label={t("dashboard:rules.bestOf")}
-            description={
-              <>
-                {t("dashboard:rules.bestOfHint")}{" "}
-                {t("dashboard:rules.seriesLengthHint", {
-                  bestOf: String(Math.max(1, Number(draft.bestOf) || 1)),
-                  firstTo: String(firstToFromSeries(undefined, Number(draft.bestOf) || 1)),
-                })}
-              </>
-            }
+            description={t("dashboard:rules.bestOfHint")}
+            note={t("dashboard:rules.seriesLengthHint", {
+              bestOf: String(bestOf),
+              firstTo: String(firstToFromSeries(undefined, bestOf)),
+            })}
           >
-            <Input type="number" min={1} step={2} value={draft.bestOf} onChange={(e) => patch({ bestOf: e.target.value })} />
+            <NumberStepper
+              min={1}
+              max={25}
+              step={2}
+              aria-label={t("dashboard:rules.bestOf")}
+              value={draft.bestOf}
+              onChange={(value) => patch({ bestOf: value })}
+            />
           </FormField>
           <FormField
+            label={t("dashboard:rules.playersPerSide")}
+            description={t("dashboard:rules.playersPerSideFromTeamSize", { teamSize: String(teamSize) })}
+          >
+            <NumberStepper readOnly aria-label={t("dashboard:rules.playersPerSide")} value={teamSize} onChange={() => undefined} />
+          </FormField>
+          <FormField
+            className="prop-field--span-2"
+            label={t("dashboard:rules.lineupMode")}
+            description={t("dashboard:rules.lineupModeHint")}
+            optionsHelp={[
+              { label: t("dashboard:rules.lineupStrict"), description: t("dashboard:rules.lineupHelp.strict") },
+              { label: t("dashboard:rules.lineupFlexible"), description: t("dashboard:rules.lineupHelp.flexible") },
+            ]}
+          >
+            <Segmented
+              block
+              aria-label={t("dashboard:rules.lineupMode")}
+              value={draft.lineupMode}
+              onValueChange={(lineupMode) => patch({ lineupMode })}
+              options={[
+                { value: "strict", label: t("dashboard:rules.lineupStrict") },
+                { value: "flexible", label: t("dashboard:rules.lineupFlexible") },
+              ]}
+            />
+          </FormField>
+          <FormField
+            className="prop-field--span-full"
             label={t("dashboard:rules.format")}
             description={t("dashboard:rules.formatHint")}
             optionsHelp={[
@@ -330,9 +380,10 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
               { label: t("dashboard:rules.formatPlayAll"), description: t("dashboard:rules.formatHelp.play_all") },
             ]}
           >
-            <EntitySelect
+            <Segmented
+              aria-label={t("dashboard:rules.format")}
               value={draft.format}
-              onValueChange={(next) => patch({ format: next ?? "team_match" })}
+              onValueChange={(format) => patch({ format })}
               options={[
                 { value: "team_match", label: t("dashboard:rules.formatTeam") },
                 { value: "qualifier", label: t("dashboard:rules.formatQualifier") },
@@ -340,57 +391,46 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
               ]}
             />
           </FormField>
-          <FormField
-            label={t("dashboard:rules.lineupMode")}
-            description={t("dashboard:rules.lineupModeHint")}
-            optionsHelp={[
-              { label: t("dashboard:rules.lineupStrict"), description: t("dashboard:rules.lineupHelp.strict") },
-              { label: t("dashboard:rules.lineupFlexible"), description: t("dashboard:rules.lineupHelp.flexible") },
-            ]}
-          >
-            <EntitySelect
-              value={draft.lineupMode}
-              onValueChange={(next) => patch({ lineupMode: next ?? "strict" })}
-              options={[
-                { value: "strict", label: t("dashboard:rules.lineupStrict") },
-                { value: "flexible", label: t("dashboard:rules.lineupFlexible") },
-              ]}
-            />
-          </FormField>
-          <FormField
-            label={t("dashboard:rules.playersPerSide")}
-            description={t("dashboard:rules.playersPerSideFromTeamSize", { teamSize: String(teamSize) })}
-          >
-            <Input type="number" value={String(teamSize)} disabled readOnly />
-          </FormField>
         </SettingsGrid>
-        <SettingsSwitchRow
-          title={t("dashboard:rules.optionalTb")}
-          description={t("dashboard:rules.optionalTbHint")}
-          control={
-            <Switch
-              checked={draft.optionalTb}
-              onCheckedChange={(optionalTb) => patch({ optionalTb })}
-              aria-label={t("dashboard:rules.optionalTb")}
-            />
-          }
-        />
-        <WarmupsSwitch value={draft.extras.warmups} onChange={(warmups) => patchExtras({ ...draft.extras, warmups })} />
-
-        <Text style={{ fontWeight: 600 }}>{t("dashboard:rules.sectionDraft")}</Text>
         <SettingsGrid columns={2}>
+          <SettingsToggle
+            title={t("dashboard:rules.optionalTb")}
+            description={t("dashboard:rules.optionalTbHint")}
+            checked={draft.optionalTb}
+            onCheckedChange={(optionalTb) => patch({ optionalTb })}
+          />
+          <WarmupsSwitch value={draft.extras.warmups} onChange={(warmups) => patchExtras({ ...draft.extras, warmups })} />
+        </SettingsGrid>
+      </SettingsCard>
+
+      <SettingsCard title={t("dashboard:rules.sectionDraft")}>
+        <SettingsGrid columns={4}>
           <FormField label={t("dashboard:rules.bansPerTeam")} description={t("dashboard:rules.bansHint")}>
-            <Input type="number" min={0} value={draft.bans} onChange={(e) => setDraftCounts({ bans: e.target.value })} />
+            <NumberStepper
+              min={0}
+              max={10}
+              aria-label={t("dashboard:rules.bansPerTeam")}
+              value={draft.bans}
+              onChange={(bans) => setDraftCounts({ bans })}
+            />
           </FormField>
           <FormField label={t("dashboard:rules.protectsPerTeam")} description={t("dashboard:rules.protectsHint")}>
-            <Input type="number" min={0} value={draft.protects} onChange={(e) => setDraftCounts({ protects: e.target.value })} />
+            <NumberStepper
+              min={0}
+              max={10}
+              aria-label={t("dashboard:rules.protectsPerTeam")}
+              value={draft.protects}
+              onChange={(protects) => setDraftCounts({ protects })}
+            />
           </FormField>
-          <RollOutcomeField
-            bansPerTeam={bansCount}
-            protectsPerTeam={protectsCount}
-            value={draft.extras.rollOutcome}
-            onChange={(rollOutcome) => patchExtras({ ...draft.extras, rollOutcome })}
-          />
+          <div className="prop-field--span-2">
+            <RollOutcomeField
+              bansPerTeam={bansCount}
+              protectsPerTeam={protectsCount}
+              value={draft.extras.rollOutcome}
+              onChange={(rollOutcome) => patchExtras({ ...draft.extras, rollOutcome })}
+            />
+          </div>
         </SettingsGrid>
         <MatchRuleExtras
           value={draft.extras}
@@ -403,8 +443,9 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
           showSameModStreaks={false}
           headings={false}
         />
+      </SettingsCard>
 
-        <Text style={{ fontWeight: 600 }}>{t("dashboard:rules.sectionNotices")}</Text>
+      <SettingsCard title={t("dashboard:rules.sectionNotices")} collapsible defaultOpen={false}>
         <MatchRuleExtras
           value={draft.extras}
           onChange={patchExtras}
@@ -415,8 +456,9 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
           showMp={false}
           headings={false}
         />
+      </SettingsCard>
 
-        <Text style={{ fontWeight: 600 }}>{t("dashboard:rules.sectionLobby")}</Text>
+      <SettingsCard title={t("dashboard:rules.sectionLobby")} collapsible defaultOpen={false}>
         <MatchRuleExtras
           value={draft.extras}
           onChange={patchExtras}
@@ -430,36 +472,48 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
       </SettingsCard>
 
       <SettingsCard
-        title={t("dashboard:rules.sectionBroadcast")}
-        description={t("dashboard:rules.sectionBroadcastHint")}
-        badge={t("dashboard:rules.badgeDefaults")}
+        title={t("dashboard:rules.timersTitle")}
+        description={t("dashboard:rules.timersHint")}
+        badge={t("dashboard:rules.badgeAutoref")}
+        collapsible
+        defaultOpen={false}
       >
-        <BroadcastTemplatesFields
-          value={draft.broadcast}
-          onChange={(broadcast) => patch({ broadcast })}
-        />
+        <SettingsGrid columns={4}>{TIMER_KEYS.map(timerInput)}</SettingsGrid>
       </SettingsCard>
 
       <SettingsCard
         title={t("dashboard:rules.sectionMore")}
         description={t("dashboard:rules.sectionMoreHint")}
-        badge={t("dashboard:rules.badgeDefaults")}
+        collapsible
+        defaultOpen={false}
       >
-        <SettingsGrid columns={2}>
+        <SettingsGrid columns={4}>
           <FormField label={t("dashboard:rules.maxAborts")} description={t("dashboard:rules.maxAbortsHint")}>
-            <Input type="number" min={0} max={10} value={draft.maxAborts} onChange={(e) => patch({ maxAborts: e.target.value })} />
+            <NumberStepper
+              min={0}
+              max={10}
+              aria-label={t("dashboard:rules.maxAborts")}
+              value={draft.maxAborts}
+              onChange={(maxAborts) => patch({ maxAborts })}
+            />
           </FormField>
           <FormField label={t("dashboard:rules.timeoutsPerTeam")} description={t("dashboard:rules.timeoutsHint")}>
-            <Input
-              type="number"
+            <NumberStepper
               min={0}
               max={5}
+              aria-label={t("dashboard:rules.timeoutsPerTeam")}
               value={draft.timeoutsPerTeam}
-              onChange={(e) => patch({ timeoutsPerTeam: e.target.value })}
+              onChange={(timeoutsPerTeam) => patch({ timeoutsPerTeam })}
             />
           </FormField>
           <FormField label={t("dashboard:rules.qualPoolRuns")} description={t("dashboard:rules.qualPoolRunsHint")}>
-            <Input type="number" min={1} max={20} value={draft.qualPoolRuns} onChange={(e) => patch({ qualPoolRuns: e.target.value })} />
+            <NumberStepper
+              min={1}
+              max={20}
+              aria-label={t("dashboard:rules.qualPoolRuns")}
+              value={draft.qualPoolRuns}
+              onChange={(qualPoolRuns) => patch({ qualPoolRuns })}
+            />
           </FormField>
           <FormField label={t("dashboard:rules.topN")} description={t("dashboard:rules.advancementHint")}>
             <Stack spacing="tight">
@@ -472,7 +526,6 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
             </Stack>
           </FormField>
         </SettingsGrid>
-        <Text muted>{t("dashboard:ruleExtras.sameModHint")}</Text>
         <MatchRuleExtras
           value={draft.extras}
           onChange={patchExtras}
@@ -489,10 +542,12 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
       <SettingsCard
         title={t("dashboard:rules.fmTitle")}
         description={t("dashboard:rules.fmHint")}
-        badge={t("dashboard:rules.badgeDefaults")}
+        collapsible
+        defaultOpen={fmEnabled}
       >
         <SettingsSwitchRow
           title={t("dashboard:rules.fmEnable")}
+          description={fmEnabled ? t("dashboard:rules.fmScopeHelp.per_team") : t("dashboard:rules.fmOff")}
           control={
             <Switch
               checked={fmEnabled}
@@ -501,48 +556,19 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
             />
           }
         />
-        {fmEnabled ? (
-          <>
-            <FormField
-              label={t("dashboard:rules.fmScope")}
-              description={t("dashboard:rules.fmScopeHint")}
-              optionsHelp={[
-                {
-                  label: t("dashboard:rules.fmScopePerTeam"),
-                  description: t("dashboard:rules.fmScopeHelp.per_team"),
-                },
-              ]}
-            >
-              <EntitySelect
-                value="per_team"
-                onValueChange={() => undefined}
-                options={[{ value: "per_team", label: t("dashboard:rules.fmScopePerTeam") }]}
-              />
-            </FormField>
-            <FmRulesInheritEditor draft={fm} onChange={setFm} hideModeSelect />
-          </>
-        ) : (
-          <Text muted>{t("dashboard:rules.fmOff")}</Text>
-        )}
+        {fmEnabled ? <FmRulesInheritEditor draft={fm} onChange={setFm} hideModeSelect /> : null}
       </SettingsCard>
 
       <SettingsCard
-        title={t("dashboard:rules.timersTitle")}
-        description={t("dashboard:rules.timersHint")}
-        badge={t("dashboard:rules.badgeAutoref")}
+        title={t("dashboard:rules.sectionBroadcast")}
+        description={t("dashboard:rules.sectionBroadcastHint")}
+        collapsible
+        defaultOpen={false}
       >
-        <SettingsGrid columns={4}>{TIMER_KEYS.map(timerInput)}</SettingsGrid>
+        <BroadcastTemplatesFields value={draft.broadcast} onChange={(broadcast) => patch({ broadcast })} />
       </SettingsCard>
 
-      <Toolbar>
-        <Button loading={save.isPending} onClick={() => save.mutate()}>
-          {t("dashboard:rules.save")}
-        </Button>
-        <Button variant="outline" disabled={save.isPending} onClick={resetToDefaults}>
-          {t("dashboard:rules.reset")}
-        </Button>
-        <Text muted>{t("dashboard:rules.footerHint")}</Text>
-      </Toolbar>
+      <SettingsSaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={discard} />
     </Stack>
   )
 }

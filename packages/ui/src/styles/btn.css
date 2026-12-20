@@ -32,8 +32,7 @@
 
 .btn:focus-visible {
   outline: none;
-  border-color: var(--ring);
-  box-shadow: 0 0 0 2px color-mix(in oklch, var(--ring) 30%, transparent);
+  box-shadow: 0 0 0 2px var(--brand-vivid, var(--ring));
 }
 
 .btn:disabled,
@@ -61,16 +60,13 @@
   background: color-mix(in oklch, var(--primary) 80%, transparent);
 }
 
+/* "Outline" is now a tonal fill: same API, no contour. */
 .btn--outline {
-  background: transparent;
-  border-color: var(--border);
+  background: color-mix(in oklch, var(--foreground) 8%, transparent);
   color: var(--foreground);
 }
 .btn--outline:hover {
-  background: color-mix(in oklch, var(--input) 50%, transparent);
-}
-.dark .btn--outline {
-  background: color-mix(in oklch, var(--input) 30%, transparent);
+  background: color-mix(in oklch, var(--foreground) 14%, transparent);
 }
 
 .btn--secondary {

@@ -338,6 +338,13 @@ const ES = {
   localRemoveTeamConfirm: "¿Quitar este equipo? Sus miembros quedarán sin equipo. No se puede deshacer.",
   localRemovePlayerConfirm: "¿Quitar este miembro? No se puede deshacer.",
   localTiebreaker: "TB",
+  localTiebreakerLong: "Tiebreaker (TB)",
+  localMemberTeam: "Equipo",
+  localDiscordSection: "Discord (opcional)",
+  localOsuBeatmapIdHint: "Pega el id del beatmap (no el del set) y pulsa Enter para traer título, cover y estrellas.",
+  ircShowPassword: "Mostrar contraseña",
+  ircPassHint: "No es tu contraseña de osu!: es la de IRC, en osu.ppy.sh/p/irc.",
+  rulesMore: "Más reglas",
 }
 
 export type RefereeMessageKey = keyof typeof ES
@@ -676,6 +683,13 @@ const EN: Record<RefereeMessageKey, string> = {
   localRemoveTeamConfirm: "Remove this team? Its members will be left without a team. This cannot be undone.",
   localRemovePlayerConfirm: "Remove this member? This cannot be undone.",
   localTiebreaker: "TB",
+  localTiebreakerLong: "Tiebreaker (TB)",
+  localMemberTeam: "Team",
+  localDiscordSection: "Discord (optional)",
+  localOsuBeatmapIdHint: "Paste the beatmap id (not the set id) and press Enter to fetch title, cover and stars.",
+  ircShowPassword: "Show password",
+  ircPassHint: "Not your osu! password: it's the IRC one, at osu.ppy.sh/p/irc.",
+  rulesMore: "More rules",
 }
 
 const DICTS: Record<RefereeLocale, Record<RefereeMessageKey, string>> = {

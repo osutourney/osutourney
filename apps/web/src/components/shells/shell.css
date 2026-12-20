@@ -38,7 +38,6 @@
   margin-inline: auto;
   padding: var(--space-4);
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
   background: var(--card);
   box-shadow: var(--shadow-md);
 }
@@ -78,7 +77,6 @@
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3);
-  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--card);
   color: inherit;
@@ -98,7 +96,6 @@
   display: grid;
   gap: var(--space-1);
   padding: var(--space-4);
-  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--card);
 }
@@ -137,7 +134,6 @@
   font-size: var(--text-sm);
   padding: 0.25rem 0.5rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
   background: var(--card);
   color: var(--foreground);
 }
@@ -196,8 +192,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
-  border-bottom: 1px solid var(--border);
-  background: var(--card);
+  background: transparent;
 }
 
 .dash-shell__crumb {
@@ -296,7 +291,6 @@
   }
   .dash-shell__aside {
     border-right: 0;
-    border-bottom: 1px solid var(--border);
     flex-direction: row;
     flex-wrap: wrap;
   }
@@ -400,8 +394,8 @@
   padding: var(--space-8);
   text-align: center;
   color: var(--muted-foreground);
-  border: 1px dashed var(--border);
   border-radius: var(--radius-lg);
+  background: color-mix(in oklch, var(--foreground) 5%, transparent);
 }
 
 .record-detail {
@@ -473,7 +467,6 @@
   align-items: center;
   justify-content: center;
   font-size: var(--text-xs);
-  border: 1px solid var(--border);
   background: var(--muted);
 }
 
@@ -544,7 +537,6 @@
   gap: 2px;
   overflow: auto;
   max-height: 28rem;
-  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: var(--space-2);
   background: var(--card, var(--background));
@@ -810,8 +802,8 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--foreground) 5%, transparent);
 }
 
 .discord-setup-editor__row [data-slot="checkbox"] {
@@ -828,8 +820,8 @@
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3);
-  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
+  background: color-mix(in oklch, var(--foreground) 5%, transparent);
 }
 
 .discord-setup-editor__category > .discord-setup-editor__row {
@@ -872,8 +864,8 @@
   display: grid;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--foreground) 5%, transparent);
 }
 
 .discord-setup-editor__assignment-head,
@@ -1020,7 +1012,6 @@
   margin: 0 0 var(--space-4);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-sm);
-  border: 1px solid color-mix(in oklab, var(--warning, #c9a227) 45%, var(--border));
   background: color-mix(in oklab, var(--warning, #c9a227) 12%, transparent);
 }
 
@@ -1049,7 +1040,6 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  border-bottom: 1px solid var(--sidebar-border, var(--border));
   background: var(--sidebar, color-mix(in oklch, var(--muted) 25%, transparent));
   color: var(--sidebar-foreground, var(--foreground));
 }
@@ -1123,7 +1113,6 @@
   margin-top: auto;
   flex-shrink: 0;
   padding: 0.75rem 1rem;
-  border-top: 1px solid var(--border);
 }
 
 .workspace-detail__back-link {
@@ -1248,7 +1237,6 @@
   height: 3rem;
   flex-shrink: 0;
   padding-inline: var(--space-4);
-  border-bottom: 1px solid var(--border);
 }
 
 .section-shell__brand {
@@ -1387,7 +1375,6 @@
 
 .workspace-app-shell__section-panel {
   padding: var(--space-4);
-  border: 1px solid var(--surface-glass-border, var(--border));
   border-radius: var(--radius-xl, var(--radius-lg));
   background: var(--surface-glass, var(--card));
 }
@@ -1548,64 +1535,6 @@
   border: 1px solid var(--border);
 }
 
-/* Wireframe settings cards: header + chip, 2/4-column field grids, switch rows. */
-.settings-card__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.settings-card__title {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.settings-grid {
-  display: grid;
-  gap: var(--space-4) var(--space-6);
-}
-
-.settings-grid--1 {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.settings-grid--2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.settings-grid--4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-@media (max-width: 64rem) {
-  .settings-grid--4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 40rem) {
-  .settings-grid--2,
-  .settings-grid--4 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.settings-switch-row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-
-.settings-switch-row__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
 .settings-slot-chips {
   display: flex;
   flex-wrap: wrap;
@@ -1684,7 +1613,6 @@
 
 .dash-table-wrap {
   overflow: auto;
-  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--card, var(--background));
 }
@@ -1699,7 +1627,6 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  border-bottom: 1px solid color-mix(in oklch, var(--border) 55%, transparent);
   background: color-mix(in oklch, var(--background) 78%, transparent);
   backdrop-filter: blur(12px) saturate(1.05);
   -webkit-backdrop-filter: blur(12px) saturate(1.05);
@@ -1755,6 +1682,12 @@
 }
 
 .site-navbar__link {
+  display: inline-flex;
+  align-items: center;
+  /* 24px+ target (WCAG 2.2 AA). */
+  min-height: 2rem;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-md);
   font-size: var(--text-sm);
   white-space: nowrap;
   color: var(--muted-foreground);
@@ -1788,7 +1721,7 @@
 }
 
 .site-navbar__sheet-header {
-  border-bottom: 1px solid var(--border);
+  padding-bottom: var(--space-2);
 }
 
 .site-navbar__sheet-link {
@@ -2094,7 +2027,6 @@
   height: 2.25rem;
   padding-inline: 0.7rem;
   border-radius: 0.5rem;
-  border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
   color: var(--foreground);
   background: color-mix(in oklab, var(--background) 70%, transparent);
   font-size: 0.875rem;
@@ -2137,6 +2069,8 @@
 }
 
 .site-footer__link {
+  display: inline-block;
+  padding-block: 0.25rem;
   color: var(--foreground);
   text-decoration: none;
   font-size: 0.9rem;
@@ -2319,4 +2253,39 @@
   padding-inline: 0.25rem;
   padding-block: 0.375rem;
   text-align: start;
+}
+
+/* Topbar "Go to…" button: quiet pill with the shortcut as a key cap. */
+.dash-shell__search {
+  gap: var(--space-2);
+  color: var(--muted-foreground);
+}
+
+.dash-shell__search:hover {
+  color: var(--foreground);
+}
+
+/* The skip-link target is focused programmatically; no ring on the container itself. */
+.app-shell__main:focus {
+  outline: none;
+}
+
+/* Control + trailing icon button on one line (time zone + detect). */
+.settings-inline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.settings-inline > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-palette__swatch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }

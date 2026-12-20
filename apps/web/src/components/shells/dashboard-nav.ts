@@ -53,6 +53,34 @@ const SURFACE_ICONS: Record<EditionSurfaceKey, NavItem["icon"]> = {
   settings: IconSettings,
 }
 
+export type NavSection = { titleKey: string; items: NavItem[] }
+
+/** Edition sidebar blocks: what is played, who plays, what is shown, how it is set up. */
+const EDITION_NAV_GROUPS: { titleKey: string; keys: readonly EditionSurfaceKey[] }[] = [
+  { titleKey: "nav.groupCompete", keys: ["matches", "bracket", "groups", "rounds", "divisions", "stats"] },
+  { titleKey: "nav.groupPeople", keys: ["teams", "players", "screenings", "eligibility", "staff"] },
+  { titleKey: "nav.groupContent", keys: ["mappools", "portal"] },
+  { titleKey: "nav.groupSetup", keys: ["scheduling", "discord", "audit", "settings"] },
+]
+
+/** Same items as `editionNav`, split into sections; surfaces not listed fall in the last one. */
+export function editionNavSections(
+  editionBase: string,
+  surfaces: readonly EditionSurface[],
+): NavSection[] {
+  const items = editionNav(editionBase, surfaces)
+  const keyOf = new Map(items.map((item, i) => [item, surfaces[i]!.key]))
+  const placed = new Set<NavItem>()
+  const sections = EDITION_NAV_GROUPS.map(({ titleKey, keys }) => {
+    const group = items.filter((item) => keys.includes(keyOf.get(item)!))
+    group.forEach((item) => placed.add(item))
+    return { titleKey, items: group }
+  })
+  const rest = items.filter((item) => !placed.has(item))
+  if (rest.length) sections[sections.length - 1]!.items.push(...rest)
+  return sections.filter((section) => section.items.length > 0)
+}
+
 /** Server context: tournaments, donations and support. */
 export function communityNav(guildBase: string): NavItem[] {
   return [

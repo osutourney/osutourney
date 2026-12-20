@@ -1,51 +1,60 @@
 "use client"
 
-import { Badge, Button, Panel, Stack, Text, Toolbar } from "@osutourney/ui"
+import { Button, FieldHint, PropGrid, type PropGridColumns, SaveBar, Section, Switch, Toolbar } from "@osutourney/ui"
 import type { ReactNode } from "react"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
-/** Wireframe settings card: optional title + chip, optional description, then the body. */
+/**
+ * Settings block (kit `Section`): uppercase title, description in the "?" and an optional chip.
+ * Without a title it is a plain surface. Advanced blocks pass `collapsible` and start closed.
+ */
 export function SettingsCard({
   title,
   description,
   badge,
+  actions,
+  collapsible,
+  defaultOpen,
+  tone,
   children,
 }: {
   title?: string
-  description?: string
+  description?: ReactNode
   badge?: string
+  actions?: ReactNode
+  collapsible?: boolean
+  defaultOpen?: boolean
+  tone?: "default" | "danger"
   children: ReactNode
 }) {
+  if (!title) {
+    return (
+      <div className="section">
+        <div className="section__body">{children}</div>
+      </div>
+    )
+  }
   return (
-    <Panel>
-      <Panel.Body>
-        <Stack spacing="loose">
-          {title || badge ? (
-            <div className="settings-card__head">
-              <div className="settings-card__title">
-                {title ? <Text style={{ fontWeight: 600, fontSize: "1.05rem" }}>{title}</Text> : null}
-                {description ? <Text muted>{description}</Text> : null}
-              </div>
-              {badge ? (
-                <Badge variant="outline" className="status-chip__info">
-                  {badge}
-                </Badge>
-              ) : null}
-            </div>
-          ) : null}
-          {children}
-        </Stack>
-      </Panel.Body>
-    </Panel>
+    <Section
+      title={title}
+      hint={description}
+      badge={badge}
+      actions={actions}
+      collapsible={collapsible}
+      defaultOpen={defaultOpen}
+      tone={tone}
+    >
+      {children}
+    </Section>
   )
 }
 
-/** Two-column field grid used by every settings card (4 columns for dense timer grids). */
-export function SettingsGrid({ children, columns = 2 }: { children: ReactNode; columns?: 1 | 2 | 4 }) {
-  return <div className={`settings-grid settings-grid--${columns}`}>{children}</div>
+/** Compact property grid used by every settings block (kit `PropGrid`). */
+export function SettingsGrid({ children, columns = 2 }: { children: ReactNode; columns?: PropGridColumns }) {
+  return <PropGrid columns={columns}>{children}</PropGrid>
 }
 
-/** `Save` + `Clear` footer shared by all settings cards. */
+/** `Save` + `Clear` buttons for blocks that still save on their own (dialogs, wizard). */
 export function SettingsActions({
   onSave,
   onClear,
@@ -79,23 +88,89 @@ export function SettingsActions({
   )
 }
 
-/** Title + description + switch row (Advanced tab, Free Mod toggle…). */
+/** One save bar per settings screen; it only appears while something changed. */
+export function SettingsSaveBar({
+  dirty,
+  saving,
+  disabled,
+  onSave,
+  onDiscard,
+}: {
+  dirty: boolean
+  saving?: boolean
+  disabled?: boolean
+  onSave: () => void
+  onDiscard: () => void
+}) {
+  const { t } = useSiteI18n()
+  return (
+    <SaveBar
+      dirty={dirty}
+      saving={saving}
+      disabled={disabled}
+      onSave={onSave}
+      onDiscard={onDiscard}
+      labels={{
+        message: t("dashboard:common.unsavedChanges"),
+        save: t("dashboard:common.save"),
+        discard: t("dashboard:common.discard"),
+      }}
+    />
+  )
+}
+
+/** Label + "?" on the left, control on the right: one line per toggle. */
 export function SettingsSwitchRow({
   title,
   description,
   control,
 }: {
   title: string
-  description?: string
+  description?: ReactNode
   control: ReactNode
 }) {
   return (
-    <div className="settings-switch-row">
-      <div className="settings-switch-row__text">
-        <Text style={{ fontWeight: 600 }}>{title}</Text>
-        {description ? <Text muted>{description}</Text> : null}
+    <div className="prop-switch">
+      <div className="prop-field__head">
+        <span className="prop-switch__label">{title}</span>
+        <FieldHint label={title}>{description}</FieldHint>
       </div>
       {control}
     </div>
   )
+}
+
+/** Same as `SettingsSwitchRow` with the switch built in. */
+export function SettingsToggle({
+  title,
+  description,
+  checked,
+  onCheckedChange,
+  disabled,
+}: {
+  title: string
+  description?: ReactNode
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
+  disabled?: boolean
+}) {
+  return (
+    <SettingsSwitchRow
+      title={title}
+      description={description}
+      control={
+        <Switch
+          checked={checked}
+          disabled={disabled}
+          onCheckedChange={(next) => onCheckedChange(Boolean(next))}
+          aria-label={title}
+        />
+      }
+    />
+  )
+}
+
+/** Stable comparison for "has this draft changed?" (drafts are plain JSON values). */
+export function sameDraft(a: unknown, b: unknown) {
+  return JSON.stringify(a) === JSON.stringify(b)
 }

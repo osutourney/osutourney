@@ -6,9 +6,10 @@ import {
   normalizeTeamFormationMode,
   type GroupBypassLike,
 } from "@osutourney/contracts"
-import { Button, Combobox, Input, Stack, Switch, Text, Toolbar } from "@osutourney/ui"
+import { Combobox, Input, NumberStepper, PropGrid, PropSwitch, Segmented } from "@osutourney/ui"
+import { IconBolt, IconCalendarTime } from "@tabler/icons-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react"
 import { DateTimeField, DateTimeRangeField } from "@/components/datetime-range-field"
 import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
@@ -17,7 +18,7 @@ import { ROUND_CODE_OPTIONS, roundCodeLabel, type RoundCode } from "@/features/c
 import { patchEdition, patchEditionMatchRules, patchTournament } from "@/features/dashboard/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { readEditionSettings, readTournamentSettings } from "@/features/settings/config"
-import { SettingsGrid, SettingsSwitchRow } from "@/features/settings/settings-card"
+import { GamemodeField, TeamFormationField, WinConditionField } from "@/features/settings/edition-fields"
 import { todayKey } from "@/lib/availability-grid"
 import { asRecord } from "@/lib/format-record"
 import { bestOfFromFirstTo, firstToFromSeries } from "@/lib/rule-extras"
@@ -50,19 +51,60 @@ const BYPASS_ROUND_CODES = ROUND_CODE_OPTIONS.filter(
   (code) => code !== "qualifiers" && code !== "groups",
 )
 
-/** Step 1: Format, team sizing, and timezone. */
+/** `form` id the wizard footer submits ("Save and continue" is the footer's only primary). */
+export const WIZARD_STEP_FORM_ID = "setup-wizard-step"
+
+export type WizardStepState = { saving: boolean; canSubmit: boolean }
+
+/** Props every form step shares: the footer drives submit, the step reports its state. */
+type FormStepProps = {
+  onSaved: () => void
+  onStateChange: (state: WizardStepState) => void
+}
+
+/** Step body as a form the footer button submits (`form={WIZARD_STEP_FORM_ID}`). */
+function StepForm({
+  saving,
+  canSubmit,
+  onSubmit,
+  onStateChange,
+  children,
+}: {
+  saving: boolean
+  canSubmit: boolean
+  onSubmit: () => void
+  onStateChange: (state: WizardStepState) => void
+  children: ReactNode
+}) {
+  useEffect(() => onStateChange({ saving, canSubmit }), [saving, canSubmit, onStateChange])
+  return (
+    <form
+      id={WIZARD_STEP_FORM_ID}
+      noValidate
+      className="setup-wizard__form"
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault()
+        if (canSubmit && !saving) onSubmit()
+      }}
+    >
+      {children}
+    </form>
+  )
+}
+
+/** Step 1: edition identity, team sizing and time zone. */
 export function FormatStep({
   edition,
   tournament,
   editionId,
   tournamentId,
   onSaved,
-}: {
+  onStateChange,
+}: FormStepProps & {
   edition: Row
   tournament: Row
   editionId: string
   tournamentId: string
-  onSaved: () => void
 }) {
   const { t } = useSiteI18n()
   const notify = useNotify()
@@ -141,69 +183,40 @@ export function FormatStep({
   })
 
   return (
-    <Stack spacing="loose">
-      <SettingsGrid columns={2}>
-        <FormField label={t("dashboard:edition.editionName")}>
-          <Input value={name} onChange={(e) => setName(e.target.value)} />
+    <StepForm saving={save.isPending} canSubmit={Boolean(name.trim())} onSubmit={() => save.mutate()} onStateChange={onStateChange}>
+      <PropGrid columns={2}>
+        <FormField label={t("dashboard:edition.editionName")} description={t("dashboard:edition.nameHint")}>
+          <Input value={name} autoFocus onChange={(e) => setName(e.target.value)} />
         </FormField>
-        <FormField label={t("dashboard:edition.shortName")}>
+        <FormField label={t("dashboard:edition.shortName")} description={t("dashboard:edition.shortNameHint")}>
           <Input value={shortName} onChange={(e) => setShortName(e.target.value)} placeholder="OT" />
         </FormField>
-        <FormField label={t("dashboard:edition.gamemode")}>
-          <EntitySelect
-            value={gamemode}
-            onValueChange={(next) => next && setGamemode(next)}
-            options={[
-              { value: "osu", label: "osu!standard" },
-              { value: "taiko", label: "osu!taiko" },
-              { value: "fruits", label: "osu!catch" },
-              { value: "mania", label: "osu!mania" },
-            ]}
-          />
+        <GamemodeField value={gamemode} onChange={setGamemode} />
+        <WinConditionField value={winCondition} onChange={setWinCondition} />
+      </PropGrid>
+      <PropGrid columns={4}>
+        <FormField label={t("dashboard:edition.teamSize")} description={t("dashboard:edition.teamSizeHint")}>
+          <NumberStepper min={1} max={8} aria-label={t("dashboard:edition.teamSize")} value={teamSize} onChange={setTeamSize} />
         </FormField>
-        <FormField label={t("dashboard:edition.winCondition")}>
-          <EntitySelect
-            value={winCondition}
-            onValueChange={(next) => next && setWinCondition(next)}
-            options={[
-              { value: "score_v2", label: "ScoreV2" },
-              { value: "score", label: "Score" },
-              { value: "accuracy", label: "Accuracy" },
-              { value: "combo", label: "Combo" },
-            ]}
-          />
+        <FormField label={t("dashboard:edition.teamRoster")} description={t("dashboard:edition.teamRosterHint")}>
+          <NumberStepper min={1} max={32} aria-label={t("dashboard:edition.teamRoster")} value={teamRoster} onChange={setTeamRoster} />
         </FormField>
-        <FormField label={t("dashboard:edition.teamSize")}>
-          <Input type="number" min={1} max={8} value={teamSize} onChange={(e) => setTeamSize(e.target.value)} />
-        </FormField>
-        <FormField label={t("dashboard:edition.teamRoster")}>
-          <Input type="number" min={1} max={32} value={teamRoster} onChange={(e) => setTeamRoster(e.target.value)} />
-        </FormField>
-        <FormField label={t("dashboard:edition.teamFormation")}>
-          <EntitySelect
-            value={teamFormationMode}
-            onValueChange={(next) => next && setTeamFormationMode(next)}
-            options={[
-              { value: "players", label: t("dashboard:edition.teamFormationPlayers") },
-              { value: "staff", label: t("dashboard:edition.teamFormationStaff") },
-            ]}
-          />
-        </FormField>
-        <FormField label={t("dashboard:settings.timezone")}>
+        <TeamFormationField className="prop-field--span-2" value={teamFormationMode} onChange={setTeamFormationMode} />
+        <FormField
+          className="prop-field--span-2"
+          label={t("dashboard:settings.timezone")}
+          description={t("dashboard:settings.timezoneHint")}
+        >
           <Combobox
             value={timezone}
             onValueChange={(next) => next && setTimezone(next)}
             options={timezones.map((tz) => ({ value: tz, label: tz }))}
             placeholder="UTC"
+            aria-label={t("dashboard:settings.timezone")}
           />
         </FormField>
-      </SettingsGrid>
-      <Toolbar>
-        <Button loading={save.isPending} disabled={!name.trim()} onClick={() => save.mutate()}>
-          {t("dashboard:setupWizard.saveAndContinue")}
-        </Button>
-      </Toolbar>
-    </Stack>
+      </PropGrid>
+    </StepForm>
   )
 }
 
@@ -213,11 +226,11 @@ export function RulesStep({
   editionId,
   divisions,
   onSaved,
-}: {
+  onStateChange,
+}: FormStepProps & {
   edition: Row
   editionId: string
   divisions: readonly Row[]
-  onSaved: () => void
 }) {
   const { t } = useSiteI18n()
   const notify = useNotify()
@@ -302,13 +315,24 @@ export function RulesStep({
     onError: (error) => notify.error(error),
   })
 
+  const bestOfCount = Math.max(1, Number(bestOf) || 1)
+
   return (
-    <Stack spacing="loose">
-      <SettingsGrid columns={2}>
-        <FormField label={t("dashboard:rules.format")}>
-          <EntitySelect
+    <StepForm saving={save.isPending} canSubmit onSubmit={() => save.mutate()} onStateChange={onStateChange}>
+      <PropGrid columns={2}>
+        <FormField
+          label={t("dashboard:rules.format")}
+          description={t("dashboard:rules.formatHint")}
+          optionsHelp={[
+            { label: t("dashboard:rules.formatTeam"), description: t("dashboard:rules.formatHelp.team_match") },
+            { label: t("dashboard:rules.formatQualifier"), description: t("dashboard:rules.formatHelp.qualifier") },
+            { label: t("dashboard:rules.formatPlayAll"), description: t("dashboard:rules.formatHelp.play_all") },
+          ]}
+        >
+          <Segmented
+            aria-label={t("dashboard:rules.format")}
             value={format}
-            onValueChange={(next) => next && setFormat(next)}
+            onValueChange={setFormat}
             options={[
               { value: "team_match", label: t("dashboard:rules.formatTeam") },
               { value: "qualifier", label: t("dashboard:rules.formatQualifier") },
@@ -316,57 +340,65 @@ export function RulesStep({
             ]}
           />
         </FormField>
-        <FormField label={t("dashboard:rules.lineupMode")}>
-          <EntitySelect
+        <FormField
+          label={t("dashboard:rules.lineupMode")}
+          description={t("dashboard:rules.lineupModeHint")}
+          optionsHelp={[
+            { label: t("dashboard:rules.lineupStrict"), description: t("dashboard:rules.lineupHelp.strict") },
+            { label: t("dashboard:rules.lineupFlexible"), description: t("dashboard:rules.lineupHelp.flexible") },
+          ]}
+        >
+          <Segmented
+            block
+            aria-label={t("dashboard:rules.lineupMode")}
             value={lineupMode}
-            onValueChange={(next) => next && setLineupMode(next)}
+            onValueChange={setLineupMode}
             options={[
               { value: "strict", label: t("dashboard:rules.lineupStrict") },
               { value: "flexible", label: t("dashboard:rules.lineupFlexible") },
             ]}
           />
         </FormField>
+      </PropGrid>
+      <PropGrid columns={4}>
         <FormField
           label={t("dashboard:rules.bestOf")}
-          description={t("dashboard:rules.seriesLengthHint", {
-            bestOf: String(Math.max(1, Number(bestOf) || 1)),
-            firstTo: String(firstToFromSeries(undefined, Number(bestOf) || 1)),
+          description={t("dashboard:rules.bestOfHint")}
+          note={t("dashboard:rules.seriesLengthHint", {
+            bestOf: String(bestOfCount),
+            firstTo: String(firstToFromSeries(undefined, bestOfCount)),
           })}
         >
-          <Input type="number" min={1} step={2} value={bestOf} onChange={(e) => setBestOf(e.target.value)} />
+          <NumberStepper min={1} max={25} step={2} aria-label={t("dashboard:rules.bestOf")} value={bestOf} onChange={setBestOf} />
         </FormField>
-        <FormField label={t("dashboard:rules.bansPerTeam")}>
-          <Input type="number" min={0} value={bans} onChange={(e) => setBans(e.target.value)} />
+        <FormField label={t("dashboard:rules.bansPerTeam")} description={t("dashboard:rules.bansHint")}>
+          <NumberStepper min={0} max={10} aria-label={t("dashboard:rules.bansPerTeam")} value={bans} onChange={setBans} />
         </FormField>
-        <FormField label={t("dashboard:rules.protectsPerTeam")}>
-          <Input type="number" min={0} value={protects} onChange={(e) => setProtects(e.target.value)} />
+        <FormField label={t("dashboard:rules.protectsPerTeam")} description={t("dashboard:rules.protectsHint")}>
+          <NumberStepper min={0} max={10} aria-label={t("dashboard:rules.protectsPerTeam")} value={protects} onChange={setProtects} />
         </FormField>
-        <FormField label={t("dashboard:rules.maxAborts")}>
-          <Input type="number" min={0} max={10} value={maxAborts} onChange={(e) => setMaxAborts(e.target.value)} />
+        <FormField label={t("dashboard:rules.maxAborts")} description={t("dashboard:rules.maxAbortsHint")}>
+          <NumberStepper min={0} max={10} aria-label={t("dashboard:rules.maxAborts")} value={maxAborts} onChange={setMaxAborts} />
         </FormField>
-        <FormField label={t("dashboard:rules.timeoutsPerTeam")}>
-          <Input type="number" min={0} max={5} value={timeouts} onChange={(e) => setTimeouts(e.target.value)} />
+        <FormField label={t("dashboard:rules.timeoutsPerTeam")} description={t("dashboard:rules.timeoutsHint")}>
+          <NumberStepper min={0} max={5} aria-label={t("dashboard:rules.timeoutsPerTeam")} value={timeouts} onChange={setTimeouts} />
         </FormField>
-      </SettingsGrid>
-      <SettingsSwitchRow
-        title={t("dashboard:rules.optionalTb")}
-        control={<Switch checked={optionalTb} onCheckedChange={setOptionalTb} aria-label={t("dashboard:rules.optionalTb")} />}
-      />
-      <SettingsSwitchRow
-        title={t("dashboard:ruleExtras.warmups")}
-        control={<Switch checked={warmups} onCheckedChange={setWarmups} aria-label={t("dashboard:ruleExtras.warmups")} />}
-      />
+      </PropGrid>
+      <PropGrid columns={2}>
+        <PropSwitch
+          label={t("dashboard:rules.optionalTb")}
+          hint={t("dashboard:rules.optionalTbHint")}
+          checked={optionalTb}
+          onCheckedChange={setOptionalTb}
+        />
+        <PropSwitch label={t("dashboard:ruleExtras.warmups")} checked={warmups} onCheckedChange={setWarmups} />
+      </PropGrid>
       {qualSummary.length > 0 ? (
-        <Text muted>
+        <p className="prop-field__note">
           {t("dashboard:rules.topN")}: {qualSummary.map((q) => `${q.name} (${q.topN})`).join(" · ")}
-        </Text>
+        </p>
       ) : null}
-      <Toolbar>
-        <Button loading={save.isPending} onClick={() => save.mutate()}>
-          {t("dashboard:setupWizard.saveAndContinue")}
-        </Button>
-      </Toolbar>
-    </Stack>
+    </StepForm>
   )
 }
 
@@ -376,11 +408,11 @@ export function ScheduleStep({
   tournament,
   editionId,
   onSaved,
-}: {
+  onStateChange,
+}: FormStepProps & {
   edition: Row
   tournament: Row
   editionId: string
-  onSaved: () => void
 }) {
   const { t } = useSiteI18n()
   const notify = useNotify()
@@ -467,24 +499,29 @@ export function ScheduleStep({
   }
 
   return (
-    <Stack spacing="loose">
-      <DateTimeRangeField
-        label={t("dashboard:edition.registration")}
-        start={registration.start}
-        end={registration.end}
-        onChange={setRegistration}
-        labels={rangeLabels}
-        min={minDate}
-      />
-      <DateTimeRangeField
-        label={t("dashboard:edition.screening")}
-        start={screening.start}
-        end={screening.end}
-        onChange={setScreening}
-        labels={rangeLabels}
-        min={minDate}
-      />
-      <SettingsGrid columns={2}>
+    <StepForm
+      saving={save.isPending}
+      canSubmit={Boolean(registration.start && registration.end && startsAt)}
+      onSubmit={() => save.mutate()}
+      onStateChange={onStateChange}
+    >
+      <PropGrid columns={2}>
+        <DateTimeRangeField
+          label={t("dashboard:edition.registration")}
+          start={registration.start}
+          end={registration.end}
+          onChange={setRegistration}
+          labels={rangeLabels}
+          min={minDate}
+        />
+        <DateTimeRangeField
+          label={t("dashboard:edition.screening")}
+          start={screening.start}
+          end={screening.end}
+          onChange={setScreening}
+          labels={rangeLabels}
+          min={minDate}
+        />
         <DateTimeField
           label={t("dashboard:edition.startsAt")}
           value={startsAt}
@@ -492,37 +529,45 @@ export function ScheduleStep({
           empty={rangeLabels.empty}
           min={minDate}
         />
-        <FormField label={t("dashboard:structure.pace")}>
-          <EntitySelect
+        <FormField
+          label={t("dashboard:structure.pace")}
+          optionsHelp={[
+            { label: t("dashboard:structure.paceScheduled"), description: t("dashboard:structure.paceScheduledHint") },
+            { label: t("dashboard:structure.paceLive"), description: t("dashboard:structure.paceLiveHint") },
+          ]}
+        >
+          <Segmented
+            block
+            aria-label={t("dashboard:structure.pace")}
             value={pace}
-            onValueChange={(next) => setPace(next === "live" ? "live" : "scheduled")}
+            onValueChange={setPace}
             options={[
-              { value: "scheduled", label: t("dashboard:structure.paceScheduled") },
-              { value: "live", label: t("dashboard:structure.paceLive") },
+              { value: "scheduled", label: t("dashboard:structure.paceScheduled"), icon: <IconCalendarTime size={16} /> },
+              { value: "live", label: t("dashboard:structure.paceLive"), icon: <IconBolt size={16} /> },
             ]}
           />
         </FormField>
-      </SettingsGrid>
-      <SettingsSwitchRow
-        title={t("dashboard:structure.groupBypassEnabled")}
-        description={t("dashboard:structure.groupBypassHint")}
-        control={
-          <Switch
-            checked={bypassEnabled}
-            onCheckedChange={setBypassEnabled}
-            aria-label={t("dashboard:structure.groupBypass")}
-          />
-        }
-      />
+        <PropSwitch
+          span="full"
+          label={t("dashboard:structure.groupBypassEnabled")}
+          hint={t("dashboard:structure.groupBypassHint")}
+          checked={bypassEnabled}
+          onCheckedChange={setBypassEnabled}
+        />
+      </PropGrid>
       {bypassEnabled ? (
-        <SettingsGrid columns={2}>
+        <PropGrid columns={4}>
           <FormField label={t("dashboard:structure.seedFrom")}>
-            <Input type="number" min={1} value={seedFrom} onChange={(e) => setSeedFrom(e.target.value)} />
+            <NumberStepper min={1} aria-label={t("dashboard:structure.seedFrom")} value={seedFrom} onChange={setSeedFrom} />
           </FormField>
           <FormField label={t("dashboard:structure.seedTo")}>
-            <Input type="number" min={1} value={seedTo} onChange={(e) => setSeedTo(e.target.value)} />
+            <NumberStepper min={1} aria-label={t("dashboard:structure.seedTo")} value={seedTo} onChange={setSeedTo} />
           </FormField>
-          <FormField label={t("dashboard:structure.targetRoundCode")}>
+          <FormField
+            className="prop-field--span-2"
+            label={t("dashboard:structure.targetRoundCode")}
+            description={t("dashboard:structure.groupBypassTargetHint")}
+          >
             <EntitySelect
               value={targetRoundCode}
               onValueChange={(next) => next && setTargetRoundCode(next)}
@@ -532,18 +577,9 @@ export function ScheduleStep({
               }))}
             />
           </FormField>
-        </SettingsGrid>
+        </PropGrid>
       ) : null}
-      <Toolbar>
-        <Button
-          loading={save.isPending}
-          disabled={!registration.start || !registration.end || !startsAt}
-          onClick={() => save.mutate()}
-        >
-          {t("dashboard:setupWizard.saveAndContinue")}
-        </Button>
-      </Toolbar>
-    </Stack>
+    </StepForm>
   )
 }
 
@@ -558,10 +594,10 @@ export function EligibilityStep({
   edition,
   editionId,
   onSaved,
-}: {
+  onStateChange,
+}: FormStepProps & {
   edition: Row
   editionId: string
-  onSaved: () => void
 }) {
   const { t } = useSiteI18n()
   const notify = useNotify()
@@ -610,50 +646,51 @@ export function EligibilityStep({
     onError: (error) => notify.error(error),
   })
 
+  const open = t("dashboard:eligibility.openShort")
+
   return (
-    <Stack spacing="loose">
-      <Text muted>{t("dashboard:eligibility.optionalHint")}</Text>
-      <SettingsGrid columns={2}>
+    <StepForm saving={save.isPending} canSubmit onSubmit={() => save.mutate()} onStateChange={onStateChange}>
+      <PropGrid columns={3}>
         <FormField
           label={t("dashboard:eligibility.minRank")}
           description={t("dashboard:eligibility.minRankHint")}
         >
-          <Input
+          <NumberStepper
+            min={1}
+            step={1000}
+            placeholder={open}
+            aria-label={t("dashboard:eligibility.minRank")}
             value={minRank}
-            onChange={(e) => setMinRank(e.target.value)}
-            placeholder={t("dashboard:eligibility.openPlaceholder")}
+            onChange={setMinRank}
           />
         </FormField>
         <FormField
           label={t("dashboard:eligibility.maxRank")}
           description={t("dashboard:eligibility.maxRankHint")}
         >
-          <Input
+          <NumberStepper
+            min={1}
+            step={1000}
+            placeholder={open}
+            aria-label={t("dashboard:eligibility.maxRank")}
             value={maxRank}
-            onChange={(e) => setMaxRank(e.target.value)}
-            placeholder={t("dashboard:eligibility.openPlaceholder")}
+            onChange={setMaxRank}
           />
         </FormField>
-        <FormField
-          label={t("dashboard:settings.maxPp")}
-          description={t("dashboard:eligibility.maxPpHint")}
-        >
-          <Input
+        <FormField label={t("dashboard:settings.maxPp")} description={t("dashboard:eligibility.maxPpHint")}>
+          <NumberStepper
+            min={0}
+            step={100}
+            placeholder={open}
+            aria-label={t("dashboard:settings.maxPp")}
             value={maxPerformance}
-            onChange={(e) => setMaxPerformance(e.target.value)}
-            placeholder={t("dashboard:eligibility.openPlaceholder")}
+            onChange={setMaxPerformance}
           />
         </FormField>
-      </SettingsGrid>
-      <Text muted>{t("dashboard:setupWizard.eligibilityMoreHint")}</Text>
-      <Toolbar>
-        <Button loading={save.isPending} onClick={() => save.mutate()}>
-          {t("dashboard:setupWizard.saveAndContinue")}
-        </Button>
-        <Button variant="outline" onClick={onSaved}>
-          {t("dashboard:setupWizard.skipOpen")}
-        </Button>
-      </Toolbar>
-    </Stack>
+      </PropGrid>
+      <p className="prop-field__note">
+        {t("dashboard:eligibility.optionalHint")} {t("dashboard:setupWizard.eligibilityMoreHint")}
+      </p>
+    </StepForm>
   )
 }

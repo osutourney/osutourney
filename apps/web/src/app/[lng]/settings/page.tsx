@@ -4,52 +4,60 @@ import {
   Avatar,
   AvatarFallback,
   AvatarImage,
+  Badge,
   Button,
   Checkbox,
+  Combobox,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
   EmptyState,
+  IconButton,
   Input,
   LoadingState,
   PageHeader,
   Panel,
+  PropGrid,
+  Section,
+  Segmented,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
   Stack,
-  Switch,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
   Text,
   Toolbar,
 } from "@osutourney/ui"
 import {
   IconBrandDiscord,
-  IconCheck,
+  IconCookie,
   IconCopy,
+  IconCurrentLocation,
   IconDeviceDesktop,
+  IconEye,
+  IconExternalLink,
   IconLeaf,
   IconMoon,
+  IconPencil,
   IconPlant,
+  IconPlus,
   IconRefresh,
   IconSnowflake,
   IconSun,
   IconSunHigh,
+  IconTrash,
   IconUserCircle,
+  IconCircleOff,
 } from "@tabler/icons-react"
 import type { SeasonHemisphere, SeasonSkinPreference } from "@osutourney/contracts"
 import type { ApiKeyAccessMode, UserPreferencesPatch } from "@osutourney/api-client"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useParams, usePathname, useRouter } from "next/navigation"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { useAuth } from "@/features/auth/auth-provider"
 import { auth } from "@/lib/api"
 import { useNotify } from "@/components/notify/toast"
@@ -73,13 +81,21 @@ type GuildOption = { id: string; name: string; is_admin?: boolean }
 type TournamentOption = { id: number; name: string }
 
 const TZ_KEY = TIMEZONE_STORAGE_KEY
-const SETTINGS_TAB_KEY = "osutourney.settings.tab"
-const SETTINGS_TABS = ["account", "preferences", "keys"] as const
-type SettingsTab = (typeof SETTINGS_TABS)[number]
 
-function isSettingsTab(value: string): value is SettingsTab {
-  return (SETTINGS_TABS as readonly string[]).includes(value)
-}
+const THEME_OPTIONS = [
+  { id: "light", icon: <IconSun size={16} /> },
+  { id: "dark", icon: <IconMoon size={16} /> },
+  { id: "system", icon: <IconDeviceDesktop size={16} /> },
+] as const
+
+const SEASON_OPTIONS = [
+  { id: "auto", icon: <IconDeviceDesktop size={16} /> },
+  { id: "spring", icon: <IconPlant size={16} /> },
+  { id: "summer", icon: <IconSunHigh size={16} /> },
+  { id: "autumn", icon: <IconLeaf size={16} /> },
+  { id: "winter", icon: <IconSnowflake size={16} /> },
+  { id: "off", icon: <IconCircleOff size={16} /> },
+] as const
 
 export default function SettingsPage() {
   const { lng } = useParams<{ lng: string }>()
@@ -107,37 +123,20 @@ export default function SettingsPage() {
   const [keyOpen, setKeyOpen] = useState(false)
   const [devId, setDevId] = useState("dev-user-1")
   const [createdKey, setCreatedKey] = useState<string | null>(null)
-  const [tzQuery, setTzQuery] = useState("")
   const [timezone, setTimezone] = useState("UTC")
-  const [tab, setTab] = useState<SettingsTab>("account")
+  const [keysOpen, setKeysOpen] = useState(false)
 
   useEffect(() => {
     const storedTz = localStorage.getItem(TZ_KEY)
     setTimezone(user?.timezone || storedTz?.trim() || detectDeviceTimezone())
   }, [user?.timezone])
 
-  useEffect(() => {
-    const storedTab = sessionStorage.getItem(SETTINGS_TAB_KEY)
-    if (storedTab && isSettingsTab(storedTab)) setTab(storedTab)
-  }, [])
-
   const activeLocale = resolveLocale(lng)
 
-  const zones = useMemo(() => {
-    const set = new Set(listIanaTimezones())
-    set.add(timezone)
-    set.add(detectDeviceTimezone())
-    const q = tzQuery.trim().toLowerCase()
-    return [...set]
-      .sort((a, b) => a.localeCompare(b))
-      .filter((z) => !q || z.toLowerCase().includes(q))
-  }, [timezone, tzQuery])
-
-  function selectTab(next: string) {
-    if (!isSettingsTab(next)) return
-    setTab(next)
-    sessionStorage.setItem(SETTINGS_TAB_KEY, next)
-  }
+  const zones = useMemo(
+    () => [...new Set([timezone, detectDeviceTimezone(), ...listIanaTimezones()])].sort((a, b) => a.localeCompare(b)),
+    [timezone],
+  )
 
   const keys = useQuery({
     queryKey: ["api-keys"],
@@ -152,7 +151,7 @@ export default function SettingsPage() {
       const items = asPagedList<GuildOption>(res).items
       return items.filter((g) => g.is_admin === true && String(g.id || "").trim())
     },
-    enabled: Boolean(user) && (tab === "keys" || keyOpen),
+    enabled: Boolean(user) && (keysOpen || keyOpen),
     staleTime: 60_000,
   })
 
@@ -186,6 +185,7 @@ export default function SettingsPage() {
     onSuccess: (res) => {
       setCreatedKey(res.key)
       setKeyOpen(false)
+      setKeysOpen(true)
       notify.success(t("settings.createKey"))
       void qc.invalidateQueries({ queryKey: ["api-keys"] })
     },
@@ -199,6 +199,13 @@ export default function SettingsPage() {
     setKeyTournamentIds([])
     setKeyAccessMode("read")
     setKeyOpen(true)
+  }
+
+  function pickTimezone(next: string) {
+    if (!next || next === timezone) return
+    setTimezone(next)
+    localStorage.setItem(TZ_KEY, next)
+    savePreferences.mutate({ timezone: next })
   }
 
   function toggleTournament(id: number, checked: boolean) {
@@ -271,7 +278,6 @@ export default function SettingsPage() {
 
   function switchLocale(code: Locale) {
     if (code === activeLocale) return
-    sessionStorage.setItem(SETTINGS_TAB_KEY, tab)
     router.push(replaceLocaleInPath(pathname, code))
   }
 
@@ -317,441 +323,323 @@ export default function SettingsPage() {
   const osuInitials = (user.osuUsername?.trim() || "osu").slice(0, 2).toUpperCase()
   const osuCountry = (user.osuCountryCode ?? user.countryCode)?.trim().toUpperCase() || null
 
+  const keyRows = (keys.data ?? []) as Record<string, unknown>[]
+  const activeKeys = keyRows.filter((row) => !row.revoked).length
+
   return (
     <Stack spacing="loose" className="user-settings">
-      <PageHeader
-        title={t("settings.title")}
-        description={user.username}
+      <PageHeader title={t("settings.title")} description={t("settings.description")} />
+
+      <Section
+        title={t("settings.account")}
         actions={
-          <Button variant="outline" onClick={() => void refresh()}>
-            {t("settings.refresh")}
-          </Button>
+          <IconButton
+            variant="ghost"
+            aria-label={t("settings.refresh")}
+            title={t("settings.refresh")}
+            onClick={() => void refresh()}
+          >
+            <IconRefresh size={18} />
+          </IconButton>
         }
-      />
-
-      <Tabs value={tab} onValueChange={selectTab}>
-        <TabsList full>
-          <TabsTrigger value="account">{t("settings.account")}</TabsTrigger>
-          <TabsTrigger value="preferences">{t("settings.preferences")}</TabsTrigger>
-          <TabsTrigger value="keys">{t("settings.keys")}</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="account">
-          <div className="user-settings__account-grid">
-            <Panel className="user-settings__account-card">
-              <Panel.Body>
-                <Stack spacing="tight">
-                  <Stack row spacing="tight" style={{ alignItems: "center" }}>
-                    <IconBrandDiscord />
-                    <Text style={{ fontWeight: 600 }}>{t("settings.discordAccount")}</Text>
-                  </Stack>
-                  <div className="user-settings__account-hero">
-                    <Avatar size="lg" className="user-settings__account-avatar">
-                      <AvatarImage src={discordAvatar ?? undefined} alt="" />
-                      <AvatarFallback>{discordInitials}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <p className="user-settings__account-name">{discordName}</p>
-                      <Text muted>@{discordName}</Text>
-                    </div>
-                  </div>
-                  <dl className="user-settings__kv">
-                    <div>
-                      <dt>{t("settings.displayName")}</dt>
-                      <dd>{discordName}</dd>
-                    </div>
-                    <div>
-                      <dt>{t("settings.discordId")}</dt>
-                      <dd>{user.discordId ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt>User id</dt>
-                      <dd>{user.id}</dd>
-                    </div>
-                  </dl>
-                </Stack>
-              </Panel.Body>
-            </Panel>
-
-            <Panel className="user-settings__account-card">
-              <Panel.Body>
-                <Stack spacing="tight">
-                  <Stack row spacing="tight" style={{ alignItems: "center" }}>
-                    <IconUserCircle />
-                    <Text style={{ fontWeight: 600 }}>{t("settings.osuAccount")}</Text>
-                  </Stack>
-                  {user.osuId ? (
-                    <>
-                      <div className="user-settings__account-hero">
-                        <Avatar size="lg" className="user-settings__account-avatar">
-                          <AvatarImage src={osuAvatar ?? undefined} alt="" />
-                          <AvatarFallback>{osuInitials}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <p className="user-settings__account-name">{osuName}</p>
-                          <Text muted>
-                            <Link href={`/${lng}/users/${user.osuId}`}>
-                              /users/{user.osuId}
-                            </Link>
-                          </Text>
-                        </div>
-                      </div>
-                      <dl className="user-settings__kv">
-                        <div>
-                          <dt>{t("settings.osuUsername")}</dt>
-                          <dd>{user.osuUsername?.trim() || "—"}</dd>
-                        </div>
-                        <div>
-                          <dt>{t("settings.osuCountry")}</dt>
-                          <dd>
-                            {osuCountry ? (
-                              <span className="user-settings__country">
-                                <CountryFlag code={osuCountry} />
-                                <span>{osuCountry}</span>
-                              </span>
-                            ) : (
-                              t("settings.osuCountryUnknown")
-                            )}
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>{t("settings.osuId")}</dt>
-                          <dd>{user.osuId}</dd>
-                        </div>
-                      </dl>
-                    </>
-                  ) : (
-                    <Stack spacing="tight">
-                      <Text muted>{t("settings.linkOsuHint")}</Text>
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          window.location.href = auth.osuLinkUrl(
-                            `${window.location.origin}${window.location.pathname}`,
-                          )
-                        }}
-                      >
-                        {t("settings.linkOsu")}
-                      </Button>
-                    </Stack>
-                  )}
-                </Stack>
-              </Panel.Body>
-            </Panel>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="preferences">
-          <Stack spacing="loose">
-            <Panel>
-              <Panel.Body>
-                <FormField
-                  label={t("settings.themeLabel")}
-                  description={t("settings.themeHint")}
-                  optionsHelp={(["light", "dark", "system"] as const).map((id) => ({
-                    label: t(`theme.${id}`),
-                    description: t(`settings.themeHelp.${id}`),
-                  }))}
-                >
-                  <Toolbar>
-                    {(
-                      [
-                        { id: "light" as const, icon: <IconSun /> },
-                        { id: "dark" as const, icon: <IconMoon /> },
-                        { id: "system" as const, icon: <IconDeviceDesktop /> },
-                      ] as const
-                    ).map((item) => (
-                      <Button
-                        key={item.id}
-                        size="sm"
-                        variant={theme === item.id ? "default" : "outline"}
-                        onClick={() => {
-                          if (theme === item.id) return
-                          setTheme(item.id)
-                          savePreferences.mutate({ theme: item.id })
-                        }}
-                      >
-                        {item.icon}
-                        {t(`theme.${item.id}`)}
-                        {theme === item.id ? <IconCheck /> : null}
-                      </Button>
-                    ))}
-                  </Toolbar>
-                </FormField>
-              </Panel.Body>
-            </Panel>
-
-            <Panel>
-              <Panel.Body>
-                <Stack spacing="loose">
-                  <FormField
-                    label={t("settings.seasonLabel")}
-                    description={
-                      resolvedSeason
-                        ? t("settings.seasonHintActive", {
-                            season: t(`settings.season.${resolvedSeason}`),
-                          })
-                        : t("settings.seasonHintOff")
-                    }
-                    optionsHelp={(
-                      ["auto", "spring", "summer", "autumn", "winter", "off"] as const
-                    ).map((id) => ({
-                      label: t(`settings.season.${id}`),
-                      description: t(`settings.seasonHelp.${id}`),
-                    }))}
-                  >
-                    <Toolbar className="user-settings__season-row">
-                      {(
-                        [
-                          { id: "auto" as const, icon: <IconDeviceDesktop /> },
-                          { id: "spring" as const, icon: <IconPlant /> },
-                          { id: "summer" as const, icon: <IconSunHigh /> },
-                          { id: "autumn" as const, icon: <IconLeaf /> },
-                          { id: "winter" as const, icon: <IconSnowflake /> },
-                          { id: "off" as const, icon: null },
-                        ] as const
-                      ).map((item) => (
-                        <Button
-                          key={item.id}
-                          size="sm"
-                          variant={seasonSkin === item.id ? "default" : "outline"}
-                          onClick={() => {
-                            const next = item.id as SeasonSkinPreference
-                            if (seasonSkin === next) return
-                            setSeasonSkin(next)
-                            savePreferences.mutate({ seasonSkin: next })
-                          }}
-                        >
-                          {item.icon}
-                          {t(`settings.season.${item.id}`)}
-                          {seasonSkin === item.id ? <IconCheck /> : null}
-                        </Button>
-                      ))}
-                    </Toolbar>
-                  </FormField>
-
-                  {seasonSkin === "auto" ? (
-                    <FormField
-                      label={t("settings.seasonHemisphereLabel")}
-                      description={t("settings.seasonHemisphereHint")}
-                      optionsHelp={(["north", "south"] as const).map((id) => ({
-                        label: t(`settings.seasonHemisphere.${id}`),
-                        description: t(`settings.seasonHemisphereHelp.${id}`),
-                      }))}
-                    >
-                      <Toolbar>
-                        {(["north", "south"] as const).map((id) => (
-                          <Button
-                            key={id}
-                            size="sm"
-                            variant={seasonHemisphere === id ? "default" : "outline"}
-                            onClick={() => {
-                              const next = id as SeasonHemisphere
-                              if (seasonHemisphere === next) return
-                              setSeasonHemisphere(next)
-                              savePreferences.mutate({ seasonHemisphere: next })
-                            }}
-                          >
-                            {t(`settings.seasonHemisphere.${id}`)}
-                            {seasonHemisphere === id ? <IconCheck /> : null}
-                          </Button>
-                        ))}
-                      </Toolbar>
-                    </FormField>
-                  ) : null}
-                </Stack>
-              </Panel.Body>
-            </Panel>
-
-            <Panel>
-              <Panel.Body>
-                <FormField
-                  label={t("settings.languageLabel")}
-                  description={t("settings.languageHint")}
-                  optionsHelp={APP_LOCALE_OPTIONS.map(({ code, label }) => ({
-                    label,
-                    description: t(`settings.languageHelp.${code}`),
-                  }))}
-                >
-                  <Toolbar className="user-settings__locale-row">
-                    {APP_LOCALE_OPTIONS.map(({ code, label, region }) => (
-                      <Button
-                        key={code}
-                        size="sm"
-                        variant={activeLocale === code ? "default" : "outline"}
-                        onClick={() => switchLocale(code)}
-                      >
-                        <CountryFlag code={region} circle size={16} />
-                        {label}
-                        {activeLocale === code ? <IconCheck /> : null}
-                      </Button>
-                    ))}
-                  </Toolbar>
-                </FormField>
-              </Panel.Body>
-            </Panel>
-
-            <Panel>
-              <Panel.Body>
-                <Stack spacing="tight">
-                  <FormField
-                    label={t("settings.timezoneLabel")}
-                    description={t("settings.timezoneHint")}
-                  >
-                    <Input
-                      value={tzQuery}
-                      onChange={(e) => setTzQuery(e.target.value)}
-                      placeholder={timezone}
-                    />
-                  </FormField>
-                  <div className="user-settings__tz-list">
-                    {zones.map((z) => (
-                      <Button
-                        key={z}
-                        size="sm"
-                        variant={timezone === z ? "default" : "ghost"}
-                        className="user-settings__tz-item"
-                        onClick={() => {
-                          if (timezone === z) return
-                          setTimezone(z)
-                          localStorage.setItem(TZ_KEY, z)
-                          savePreferences.mutate({ timezone: z })
-                        }}
-                      >
-                        {z}
-                        {timezone === z ? <IconCheck /> : null}
-                      </Button>
-                    ))}
-                  </div>
-                </Stack>
-              </Panel.Body>
-            </Panel>
-
-            <Panel>
-              <Panel.Body>
-                <Stack spacing="tight">
-                  <Text style={{ fontWeight: 600 }}>{t("settings.cookiesLabel")}</Text>
-                  <Text muted>{t("settings.cookiesHint")}</Text>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    render={<Link href={`/${lng}/cookies`} />}
-                  >
-                    {t("settings.cookiesOpen")}
-                  </Button>
-                </Stack>
-              </Panel.Body>
-            </Panel>
-          </Stack>
-        </TabsContent>
-
-        <TabsContent value="keys">
-          <Stack spacing="loose">
-            <Toolbar>
-              <Button onClick={openCreateKey}>{t("settings.createKey")}</Button>
-            </Toolbar>
-            {createdKey ? (
-              <Panel variant="muted" tight>
-                <Stack spacing="tight">
-                  <Text style={{ fontWeight: 600 }}>{t("settings.newKeyTitle")}</Text>
-                  <Text muted>{t("settings.copyOnce")}</Text>
-                  <Toolbar>
-                    <Input readOnly value={createdKey} onFocus={(e) => e.currentTarget.select()} />
-                    <Button size="sm" variant="outline" onClick={() => void copyCreatedKey()}>
-                      <IconCopy />
-                      {t("settings.copy")}
-                    </Button>
-                    <Button size="sm" onClick={() => setCreatedKey(null)}>
-                      {t("settings.dismiss")}
-                    </Button>
-                  </Toolbar>
-                </Stack>
-              </Panel>
-            ) : null}
-            <DataTable
-              loading={keys.isLoading}
-              rows={((keys.data ?? []) as Record<string, unknown>[])}
-              emptyTitle={t("settings.noKeys")}
-              columns={[
+      >
+        <div className="user-settings__accounts">
+          <AccountRow
+            icon={<IconBrandDiscord size={16} />}
+            service={t("settings.discordAccount")}
+            avatar={discordAvatar}
+            initials={discordInitials}
+            name={discordName}
+            meta={[
+              { label: t("settings.discordId"), value: user.discordId ?? "—" },
+              { label: "User id", value: String(user.id) },
+            ]}
+          />
+          {user.osuId ? (
+            <AccountRow
+              icon={<IconUserCircle size={16} />}
+              service={t("settings.osuAccount")}
+              avatar={osuAvatar}
+              initials={osuInitials}
+              name={osuName}
+              flag={osuCountry ? <CountryFlag code={osuCountry} /> : null}
+              meta={[
+                { label: t("settings.osuId"), value: String(user.osuId) },
                 {
-                  key: "name",
-                  header: t("common.name"),
-                  cell: (row) => String(row.name ?? row.id),
-                },
-                {
-                  key: "guild_id",
-                  header: t("settings.keyGuildCol"),
-                  cell: (row) => {
-                    const gid = String(row.guild_id ?? "")
-                    if (!gid) return "—"
-                    return guildNameById.get(gid) || gid
-                  },
-                },
-                {
-                  key: "access_mode",
-                  header: t("settings.keyModeCol"),
-                  cell: (row) =>
-                    row.access_mode === "write"
-                      ? t("settings.keyAccessWrite")
-                      : t("settings.keyAccessRead"),
-                },
-                {
-                  key: "tournament_ids",
-                  header: t("settings.keyScopeCol"),
-                  cell: (row) => {
-                    const ids = row.tournament_ids
-                    if (ids == null) return t("settings.keyScopeAll")
-                    if (Array.isArray(ids)) return String(ids.length)
-                    return "—"
-                  },
-                },
-                {
-                  key: "revoked",
-                  header: t("common.status"),
-                  cell: (row) =>
-                    row.revoked ? t("settings.keyRevoked") : t("settings.keyActive"),
-                },
-                {
-                  key: "lastUsedAt",
-                  header: t("settings.lastUsed"),
-                  cell: (row) =>
-                    row.lastUsedAt
-                      ? formatDateTime(String(row.lastUsedAt), { locale: lng })
-                      : t("settings.neverUsed"),
-                },
-                {
-                  key: "createdAt",
-                  header: t("settings.createdAt"),
-                  cell: (row) => formatDate(String(row.createdAt), { locale: lng }),
+                  label: t("settings.osuCountry"),
+                  value: osuCountry ?? t("settings.osuCountryUnknown"),
                 },
               ]}
-              actions={(row) =>
-                row.revoked ? null : (
-                  <Toolbar>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      loading={regenerateKey.isPending}
-                      onClick={() => void confirmKeyAction("regenerate", Number(row.id))}
-                    >
-                      <IconRefresh />
-                      {t("settings.regenerate")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      loading={revokeKey.isPending}
-                      onClick={() => void confirmKeyAction("revoke", Number(row.id))}
-                    >
-                      {t("settings.revoke")}
-                    </Button>
-                  </Toolbar>
-                )
+              action={
+                <IconButton
+                  variant="ghost"
+                  aria-label={t("settings.openProfile")}
+                  title={t("settings.openProfile")}
+                  render={<Link href={`/${lng}/users/${user.osuId}`} />}
+                >
+                  <IconExternalLink size={18} />
+                </IconButton>
               }
             />
-          </Stack>
-        </TabsContent>
-      </Tabs>
+          ) : (
+            <div className="user-settings__account user-settings__account--empty">
+              <span className="user-settings__account-service">
+                <IconUserCircle size={16} />
+                {t("settings.osuAccount")}
+              </span>
+              <Text muted>{t("settings.linkOsuHint")}</Text>
+              <Button
+                size="sm"
+                onClick={() => {
+                  window.location.href = auth.osuLinkUrl(`${window.location.origin}${window.location.pathname}`)
+                }}
+              >
+                {t("settings.linkOsu")}
+              </Button>
+            </div>
+          )}
+        </div>
+      </Section>
+
+      <Section title={t("settings.appearance")}>
+        <PropGrid columns={2}>
+          <FormField
+            label={t("settings.themeLabel")}
+            description={t("settings.themeHint")}
+            optionsHelp={THEME_OPTIONS.map(({ id }) => ({
+              label: t(`theme.${id}`),
+              description: t(`settings.themeHelp.${id}`),
+            }))}
+          >
+            <Segmented
+              aria-label={t("settings.themeLabel")}
+              value={theme}
+              onValueChange={(next) => {
+                setTheme(next)
+                savePreferences.mutate({ theme: next })
+              }}
+              options={THEME_OPTIONS.map(({ id, icon }) => ({ value: id, label: t(`theme.${id}`), icon }))}
+            />
+          </FormField>
+          <FormField
+            label={t("settings.seasonLabel")}
+            description={
+              resolvedSeason
+                ? t("settings.seasonHintActive", { season: t(`settings.season.${resolvedSeason}`) })
+                : t("settings.seasonHintOff")
+            }
+            optionsHelp={SEASON_OPTIONS.map(({ id }) => ({
+              label: t(`settings.season.${id}`),
+              description: t(`settings.seasonHelp.${id}`),
+            }))}
+          >
+            <Segmented
+              iconOnly
+              aria-label={t("settings.seasonLabel")}
+              value={seasonSkin}
+              onValueChange={(next: SeasonSkinPreference) => {
+                setSeasonSkin(next)
+                savePreferences.mutate({ seasonSkin: next })
+              }}
+              options={SEASON_OPTIONS.map(({ id, icon }) => ({
+                value: id,
+                label: t(`settings.season.${id}`),
+                icon,
+              }))}
+            />
+          </FormField>
+          {seasonSkin === "auto" ? (
+            <FormField
+              label={t("settings.seasonHemisphereLabel")}
+              description={t("settings.seasonHemisphereHint")}
+              optionsHelp={(["north", "south"] as const).map((id) => ({
+                label: t(`settings.seasonHemisphere.${id}`),
+                description: t(`settings.seasonHemisphereHelp.${id}`),
+              }))}
+            >
+              <Segmented
+                aria-label={t("settings.seasonHemisphereLabel")}
+                value={seasonHemisphere}
+                onValueChange={(next: SeasonHemisphere) => {
+                  setSeasonHemisphere(next)
+                  savePreferences.mutate({ seasonHemisphere: next })
+                }}
+                options={(["north", "south"] as const).map((id) => ({
+                  value: id,
+                  label: t(`settings.seasonHemisphere.${id}`),
+                }))}
+              />
+            </FormField>
+          ) : null}
+        </PropGrid>
+      </Section>
+
+      <Section
+        title={t("settings.localeSection")}
+        actions={
+          <Button size="sm" variant="ghost" render={<Link href={`/${lng}/cookies`} />} title={t("settings.cookiesHint")}>
+            <IconCookie size={16} />
+            {t("settings.cookiesOpen")}
+          </Button>
+        }
+      >
+        <PropGrid columns={2}>
+          <FormField
+            label={t("settings.languageLabel")}
+            description={t("settings.languageHint")}
+            optionsHelp={APP_LOCALE_OPTIONS.map(({ code, label }) => ({
+              label,
+              description: t(`settings.languageHelp.${code}`),
+            }))}
+          >
+            <Segmented
+              aria-label={t("settings.languageLabel")}
+              value={activeLocale}
+              onValueChange={switchLocale}
+              options={APP_LOCALE_OPTIONS.map(({ code, label, region }) => ({
+                value: code,
+                label,
+                icon: <CountryFlag code={region} circle size={16} />,
+              }))}
+            />
+          </FormField>
+          <FormField label={t("settings.timezoneLabel")} description={t("settings.timezoneHint")}>
+            <div className="settings-inline">
+              <Combobox
+                strict
+                value={timezone}
+                onValueChange={pickTimezone}
+                options={zones}
+                placeholder="UTC"
+                aria-label={t("settings.timezoneLabel")}
+              />
+              <IconButton
+                type="button"
+                variant="ghost"
+                aria-label={t("settings.timezoneDetect")}
+                title={t("settings.timezoneDetect")}
+                onClick={() => pickTimezone(detectDeviceTimezone())}
+              >
+                <IconCurrentLocation size={18} />
+              </IconButton>
+            </div>
+          </FormField>
+        </PropGrid>
+      </Section>
+
+      <Section
+        title={t("settings.keys")}
+        hint={t("settings.createKeyDesc")}
+        badge={activeKeys > 0 ? String(activeKeys) : undefined}
+        collapsible
+        open={keysOpen}
+        onOpenChange={setKeysOpen}
+        actions={
+          <Button size="sm" variant="outline" onClick={openCreateKey}>
+            <IconPlus size={16} />
+            {t("settings.createKey")}
+          </Button>
+        }
+      >
+        <Stack spacing="loose">
+          {createdKey ? (
+            <Panel variant="muted" tight>
+              <Stack spacing="tight">
+                <Text style={{ fontWeight: 600 }}>{t("settings.newKeyTitle")}</Text>
+                <Text muted>{t("settings.copyOnce")}</Text>
+                <Toolbar>
+                  <Input readOnly value={createdKey} onFocus={(e) => e.currentTarget.select()} />
+                  <Button size="sm" variant="outline" onClick={() => void copyCreatedKey()}>
+                    <IconCopy size={16} />
+                    {t("settings.copy")}
+                  </Button>
+                  <Button size="sm" onClick={() => setCreatedKey(null)}>
+                    {t("settings.dismiss")}
+                  </Button>
+                </Toolbar>
+              </Stack>
+            </Panel>
+          ) : null}
+          <DataTable
+            loading={keys.isLoading}
+            rows={keyRows}
+            emptyTitle={t("settings.noKeys")}
+            columns={[
+              {
+                key: "name",
+                header: t("common.name"),
+                cell: (row) => (
+                  <span className="user-settings__key-name">
+                    {String(row.name ?? row.id)}
+                    {row.revoked ? <Badge variant="outline">{t("settings.keyRevoked")}</Badge> : null}
+                  </span>
+                ),
+              },
+              {
+                key: "guild_id",
+                header: t("settings.keyGuildCol"),
+                cell: (row) => {
+                  const gid = String(row.guild_id ?? "")
+                  if (!gid) return "—"
+                  return guildNameById.get(gid) || gid
+                },
+              },
+              {
+                key: "access_mode",
+                header: t("settings.keyModeCol"),
+                cell: (row) =>
+                  row.access_mode === "write" ? t("settings.keyAccessWrite") : t("settings.keyAccessRead"),
+              },
+              {
+                key: "tournament_ids",
+                header: t("settings.keyScopeCol"),
+                cell: (row) => {
+                  const ids = row.tournament_ids
+                  if (ids == null) return t("settings.keyScopeAll")
+                  if (Array.isArray(ids)) return String(ids.length)
+                  return "—"
+                },
+              },
+              {
+                key: "lastUsedAt",
+                header: t("settings.lastUsed"),
+                cell: (row) => (
+                  <span title={`${t("settings.createdAt")}: ${formatDate(String(row.createdAt), { locale: lng })}`}>
+                    {row.lastUsedAt
+                      ? formatDateTime(String(row.lastUsedAt), { locale: lng })
+                      : t("settings.neverUsed")}
+                  </span>
+                ),
+              },
+            ]}
+            actions={(row) =>
+              row.revoked ? null : (
+                <Toolbar>
+                  <IconButton
+                    variant="ghost"
+                    aria-label={t("settings.regenerate")}
+                    title={t("settings.regenerate")}
+                    disabled={regenerateKey.isPending}
+                    onClick={() => void confirmKeyAction("regenerate", Number(row.id))}
+                  >
+                    <IconRefresh size={18} />
+                  </IconButton>
+                  <IconButton
+                    variant="ghost"
+                    className="user-settings__danger-icon"
+                    aria-label={t("settings.revoke")}
+                    title={t("settings.revoke")}
+                    disabled={revokeKey.isPending}
+                    onClick={() => void confirmKeyAction("revoke", Number(row.id))}
+                  >
+                    <IconTrash size={18} />
+                  </IconButton>
+                </Toolbar>
+              )
+            }
+          />
+        </Stack>
+      </Section>
 
       <Dialog open={keyOpen} onOpenChange={setKeyOpen}>
         <DialogContent>
@@ -797,20 +685,20 @@ export default function SettingsPage() {
                 description={t("settings.keyTournamentsHint")}
               >
                 <Stack spacing="tight">
-                  <label className="user-settings__check-row">
-                    <Checkbox
-                      checked={keyAllTournaments}
-                      onCheckedChange={(checked) => {
-                        const on = checked === true
-                        setKeyAllTournaments(on)
-                        if (on) setKeyTournamentIds([])
-                      }}
-                    />
-                    <span>{t("settings.keyTournamentsAll")}</span>
-                  </label>
+                  <Segmented
+                    aria-label={t("settings.keyTournaments")}
+                    value={keyAllTournaments ? "all" : "some"}
+                    onValueChange={(next) => {
+                      setKeyAllTournaments(next === "all")
+                      if (next === "all") setKeyTournamentIds([])
+                    }}
+                    options={[
+                      { value: "all", label: t("settings.keyScopeAll") },
+                      { value: "some", label: t("settings.keyTournamentsSelected") },
+                    ]}
+                  />
                   {!keyAllTournaments ? (
                     <Stack spacing="tight" className="user-settings__tournament-list">
-                      <Text muted>{t("settings.keyTournamentsSelected")}</Text>
                       {(guildTournaments.data ?? []).map((tournament) => (
                         <label key={tournament.id} className="user-settings__check-row">
                           <Checkbox
@@ -828,21 +716,17 @@ export default function SettingsPage() {
               </FormField>
             ) : null}
             <FormField label={t("settings.keyAccessMode")} description={t("settings.keyAccessHint")}>
-              <label className="user-settings__check-row">
-                <Switch
-                  checked={keyAccessMode === "write"}
-                  onCheckedChange={(checked) =>
-                    setKeyAccessMode(checked ? "write" : "read")
-                  }
-                />
-                <span>
-                  {keyAccessMode === "write"
-                    ? t("settings.keyAccessWrite")
-                    : t("settings.keyAccessRead")}
-                </span>
-              </label>
+              <Segmented
+                aria-label={t("settings.keyAccessMode")}
+                value={keyAccessMode}
+                onValueChange={setKeyAccessMode}
+                options={[
+                  { value: "read", label: t("settings.keyAccessRead"), icon: <IconEye size={16} /> },
+                  { value: "write", label: t("settings.keyAccessWrite"), icon: <IconPencil size={16} /> },
+                ]}
+              />
             </FormField>
-            <Toolbar>
+            <Toolbar className="user-settings__dialog-actions">
               <Button variant="outline" onClick={() => setKeyOpen(false)}>
                 {t("common.cancel")}
               </Button>
@@ -862,5 +746,57 @@ export default function SettingsPage() {
         </DialogContent>
       </Dialog>
     </Stack>
+  )
+}
+
+type AccountMeta = { label: string; value: string }
+
+/** One linked account: avatar, name and ids in one line; details stay in the tooltip. */
+function AccountRow({
+  icon,
+  service,
+  avatar,
+  initials,
+  name,
+  flag,
+  meta,
+  action,
+}: {
+  icon: ReactNode
+  service: string
+  avatar: string | null | undefined
+  initials: string
+  name: string
+  flag?: ReactNode
+  meta: AccountMeta[]
+  action?: ReactNode
+}) {
+  return (
+    <div className="user-settings__account">
+      <span className="user-settings__account-service">
+        {icon}
+        {service}
+      </span>
+      <div className="user-settings__account-hero">
+        <Avatar size="lg" className="user-settings__account-avatar">
+          <AvatarImage src={avatar ?? undefined} alt="" />
+          <AvatarFallback>{initials}</AvatarFallback>
+        </Avatar>
+        <div className="user-settings__account-text">
+          <p className="user-settings__account-name">
+            {name}
+            {flag}
+          </p>
+          <p className="user-settings__account-meta">
+            {meta.map((item) => (
+              <span key={item.label} title={item.label}>
+                {item.label} <strong>{item.value}</strong>
+              </span>
+            ))}
+          </p>
+        </div>
+        {action}
+      </div>
+    </div>
   )
 }

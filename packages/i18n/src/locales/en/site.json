@@ -2,6 +2,7 @@
   "localeName": "English",
   "nav": {
     "home": "Home",
+    "skipToContent": "Skip to content",
     "tournaments": "Tournaments",
     "pricing": "Pricing",
     "donations": "Donations",
@@ -377,6 +378,7 @@
     "teamFormationStaff": "Staff assigns teams",
     "registerCta": "Register",
     "registrationClosed": "Registration is closed",
+    "quickLinks": "Quick links",
     "registrationClosedHint": "Player registration is not open right now. You can still apply as Staff.",
     "liveNow": "Live now",
     "privateChip": "Private",
@@ -416,7 +418,21 @@
     "registerStaffDone": "Staff application sent.",
     "registerAlreadyPlayer": "You are registered in this edition.",
     "registerAlreadyTeam": "You are registered and on a team.",
-    "schedule": "Schedule"
+    "schedule": "Schedule",
+    "registerChoose": "How do you want to take part?",
+    "registerOptionPlayer": "Player",
+    "registerOptionPlayerHint": "One click with your osu! account.",
+    "registerOptionTeam": "Create a team",
+    "registerOptionTeamHint": "You're the captain and pick your roster.",
+    "registerOptionFreeAgent": "Free agent",
+    "registerOptionFreeAgentHint": "Join without a team; get placed on one later.",
+    "registerOptionStaff": "Staff",
+    "registerOptionStaffHint": "Help as referee, streamer, mappooler…",
+    "registerOptionDone": "You're already registered.",
+    "registerOptionClosed": "Registration is closed.",
+    "registerTeamMembersCount": "{count} of {min}–{max} teammates",
+    "registerImageChoose": "Choose image",
+    "registerImageRemove": "Remove image"
   },
   "ladderBoard": {
     "title": "Standings board",
@@ -473,7 +489,8 @@
       "playersHint": "Players registered",
       "teamsHint": "Teams formed",
       "matchesHint": "Matches scheduled or played",
-      "phase": "Phase"
+      "phase": "Phase",
+      "staff": "Staff"
     }
   },
   "referee": {
@@ -901,7 +918,11 @@
     "lastUsed": "Last used",
     "neverUsed": "Never",
     "createdAt": "Created",
-    "dismiss": "I have copied it"
+    "dismiss": "I have copied it",
+    "appearance": "Appearance",
+    "localeSection": "Language & time zone",
+    "timezoneDetect": "Use this device's time zone",
+    "openProfile": "View public profile"
   },
   "screening": {
     "signIn": "Sign in to see your screening",

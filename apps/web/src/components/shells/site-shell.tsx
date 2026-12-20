@@ -5,6 +5,7 @@ import {
   AvatarFallback,
   AvatarImage,
   Button,
+  CommandPalette,
   cn,
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +21,8 @@ import {
   SheetTrigger,
   Stack,
   ThemeMenu,
+  useCommandPaletteShortcut,
+  type CommandItem,
 } from "@osutourney/ui"
 import {
   IconBrandDiscord,
@@ -28,15 +31,16 @@ import {
   IconLayoutDashboard,
   IconLogout,
   IconMenu2,
+  IconSearch,
   IconSettings,
   IconShieldCheck,
   IconTrophy,
   IconUsersGroup,
 } from "@tabler/icons-react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { useState, type ReactNode } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import { useAuth } from "@/features/auth/auth-provider"
 import { useTheme } from "@/components/theme-provider"
 import { CookieNotice } from "@/components/cookie-notice"
@@ -122,6 +126,30 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
     { href: `${base}/license`, label: t("footer.license") },
   ]
 
+  // App shells own their landmarks; the marketing chrome gets one <main> to skip to.
+  const MainTag = hideChrome ? "div" : "main"
+  const router = useRouter()
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  useCommandPaletteShortcut(() => setPaletteOpen((open) => !open))
+  const paletteItems = useMemo<CommandItem[]>(() => {
+    const seen = new Set<string>()
+    return [
+      ...primaryLinks,
+      { href: referee, label: t("nav.referee") },
+      { href: pricing, label: t("nav.donations") },
+      ...productLinks,
+      ...legalLinks,
+    ]
+      .filter((link) => !seen.has(link.href) && seen.add(link.href))
+      .map((link) => ({
+        id: link.href,
+        label: link.label,
+        onSelect: () => router.push(link.href),
+      }))
+    // Links are rebuilt every render from `base` and `t`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [base, router, t])
+
   function pathActive(path: string, end?: boolean) {
     if (end) return pathname === path
     return pathname === path || pathname.startsWith(`${path}/`)
@@ -141,6 +169,11 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
 
   return (
     <div className="app-shell">
+      {!hideChrome ? (
+        <a href="#main-content" className="skip-link">
+          {t("nav.skipToContent")}
+        </a>
+      ) : null}
       {!hideChrome ? (
         <header className="site-navbar">
           <div className="site-navbar__inner">
@@ -227,6 +260,15 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
               </div>
 
               <div className="site-navbar__tools">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="site-navbar__tool-btn"
+                  aria-label={t("dashboard:nav.searchOpen")}
+                  onClick={() => setPaletteOpen(true)}
+                >
+                  <IconSearch className="icon" aria-hidden />
+                </Button>
                 <LocaleSwitcher lng={lng} />
 
                 <ThemeMenu
@@ -313,7 +355,8 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
           </div>
         </header>
       ) : null}
-      <div
+      <MainTag
+        {...(hideChrome ? {} : { id: "main-content", tabIndex: -1 })}
         className={
           hideChrome || isLanding
             ? "app-shell__main app-shell__main--flush"
@@ -321,7 +364,7 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
         }
       >
         {children}
-      </div>
+      </MainTag>
       {!hideChrome ? (
         <footer className="site-footer">
           <div className="site-footer__inner">
@@ -398,6 +441,14 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
           </div>
         </footer>
       ) : null}
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        items={paletteItems}
+        title={t("dashboard:nav.searchTitle")}
+        placeholder={t("dashboard:nav.searchPlaceholder")}
+        emptyLabel={t("dashboard:nav.searchEmpty")}
+      />
       <CookieNotice lng={lng} />
     </div>
   )

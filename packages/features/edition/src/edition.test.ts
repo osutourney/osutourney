@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createEdition, listEditionsByTournament, updateEdition, updateEditionStatus } from './application/index.js';
 import { PendingAppealsError } from '@osutourney/domain-kit';
 import {
-  compositionGalleryVisible, evaluateEligibilityRules, filterEditionsByVisibility, hostsByEdition,
+  compositionGalleryVisible, evaluateEligibilityRules, filterEditionsByVisibility, staffByEdition,
   isEditionVisibleToViewer, normalizePortal, planEditionLifecycle, planEligibilityApply,
   recomputeStructureFromRows,
   resolveIncludeDrafts, validateEditionStatusTransition,
@@ -234,7 +234,7 @@ describe('start guard: pending screening appeals', () => {
   });
 });
 
-describe('edition card hosts', () => {
+describe('edition card staff', () => {
   const staff = [
     { edition_id: 1, roles: ['co_host'], username: 'coach', avatarUrl: null },
     { edition_id: 1, roles: ['host', 'referee'], username: 'owner', avatarUrl: 'https://cdn/a.png' },
@@ -242,26 +242,31 @@ describe('edition card hosts', () => {
     { edition_id: 2, roles: ['admin'], username: 'boss', avatarUrl: null },
   ];
 
-  it('keeps only host-like staff and lists hosts before co-hosts', () => {
-    const map = hostsByEdition(staff);
-    expect(map.get(1)).toEqual([
-      { name: 'owner', avatar: 'https://cdn/a.png', role: 'host' },
-      { name: 'coach', avatar: null, role: 'co_host' },
-    ]);
-    expect(map.get(2)).toEqual([{ name: 'boss', avatar: null, role: 'co_host' }]);
+  it('lists every staff member, hosts first, then co-hosts and the rest', () => {
+    const map = staffByEdition(staff);
+    expect(map.get(1)).toEqual({
+      people: [
+        { name: 'owner', avatar: 'https://cdn/a.png', role: 'host' },
+        { name: 'coach', avatar: null, role: 'co_host' },
+        { name: 'ref', avatar: null, role: 'referee' },
+      ],
+      total: 3,
+    });
+    expect(map.get(2)).toEqual({ people: [{ name: 'boss', avatar: null, role: 'co_host' }], total: 1 });
     expect(map.get(3)).toBeUndefined();
   });
 
-  it('adds hosts and brand to each edition of the listing', async () => {
+  it('adds staff and brand to each edition of the listing', async () => {
     const repo = {
       listByTournament: vi.fn().mockResolvedValue([{ id: 1, status: 'active' }, { id: 3, status: 'draft' }]),
       getTournamentBrandSource: vi.fn().mockResolvedValue({ logoUrl: 'https://cdn/t/icon.png', settings: {} }),
       listStaffByTournament: vi.fn().mockResolvedValue(staff),
     };
-    const rows = await listEditionsByTournament(repo as never, 9) as Array<{ hosts: unknown[]; brand: { icon?: string } }>;
+    const rows = await listEditionsByTournament(repo as never, 9) as Array<{ staff: unknown[]; staff_count: number; brand: { icon?: string } }>;
     expect(repo.listStaffByTournament).toHaveBeenCalledWith(9);
-    expect(rows[0]!.hosts).toHaveLength(2);
-    expect(rows[1]!.hosts).toEqual([]);
+    expect(rows[0]!.staff).toHaveLength(3);
+    expect(rows[0]!.staff_count).toBe(3);
+    expect(rows[1]!.staff).toEqual([]);
     expect(rows[0]!.brand.icon).toBe('https://cdn/t/icon.png');
   });
 });

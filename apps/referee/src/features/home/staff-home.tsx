@@ -15,7 +15,13 @@ import {
   Stack,
   Text,
 } from "@osutourney/ui"
-import { IconBrandDiscord, IconDownload, IconTrash } from "@tabler/icons-react"
+import {
+  IconBrandDiscord,
+  IconDownload,
+  IconSwords,
+  IconTrash,
+  IconTrophy,
+} from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"
@@ -203,20 +209,26 @@ export function StaffHome({
   if (!user) {
     return (
       <div className="ref-gate">
-        <Panel>
-          <Panel.Header>
-            <Text style={{ fontWeight: 700 }}>{t("signInTitle")}</Text>
-          </Panel.Header>
-          <Panel.Body>
-            <Stack spacing="loose">
-              <Text muted>{t("signInBody")}</Text>
-              <Button onClick={onOpenDiscordLogin}>
-                <IconBrandDiscord size={18} />
-                <span>{t("signInDiscord")}</span>
-              </Button>
-            </Stack>
-          </Panel.Body>
-        </Panel>
+        {/* The path the app walks you through, as a picture: account -> tournament -> match. */}
+        <div className="ref-gate__path" aria-hidden>
+          <span className="ref-gate__node ref-gate__node--on">
+            <IconBrandDiscord size={26} />
+          </span>
+          <span className="ref-gate__link" />
+          <span className="ref-gate__node">
+            <IconTrophy size={26} />
+          </span>
+          <span className="ref-gate__link" />
+          <span className="ref-gate__node">
+            <IconSwords size={26} />
+          </span>
+        </div>
+        <h1 className="ref-gate__title">{t("signInTitle")}</h1>
+        <p className="ref-gate__body">{t("signInBody")}</p>
+        <Button size="lg" onClick={onOpenDiscordLogin}>
+          <IconBrandDiscord size={20} />
+          <span>{t("signInDiscord")}</span>
+        </Button>
       </div>
     )
   }

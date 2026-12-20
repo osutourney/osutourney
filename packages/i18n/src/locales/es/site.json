@@ -2,6 +2,7 @@
   "localeName": "Español",
   "nav": {
     "home": "Inicio",
+    "skipToContent": "Saltar al contenido",
     "tournaments": "Torneos",
     "pricing": "Precios",
     "donations": "Donaciones",
@@ -377,6 +378,7 @@
     "teamFormationStaff": "El Staff asigna los equipos",
     "registerCta": "Registrarme",
     "registrationClosed": "El registro está cerrado",
+    "quickLinks": "Accesos rápidos",
     "registrationClosedHint": "El registro de jugadores no está abierto ahora. Aún puedes postularte como Staff.",
     "liveNow": "En vivo ahora",
     "privateChip": "Privada",
@@ -416,7 +418,21 @@
     "registerStaffDone": "Postulación de Staff enviada.",
     "registerAlreadyPlayer": "Ya estás registrado en esta edición.",
     "registerAlreadyTeam": "Ya estás registrado y tienes equipo.",
-    "schedule": "Calendario"
+    "schedule": "Calendario",
+    "registerChoose": "¿Cómo quieres participar?",
+    "registerOptionPlayer": "Jugador",
+    "registerOptionPlayerHint": "Un clic con tu cuenta de osu!.",
+    "registerOptionTeam": "Crear equipo",
+    "registerOptionTeamHint": "Eres el capitán y eliges a tu roster.",
+    "registerOptionFreeAgent": "Free agent",
+    "registerOptionFreeAgentHint": "Entras sin equipo; te unen a uno después.",
+    "registerOptionStaff": "Staff",
+    "registerOptionStaffHint": "Ayuda como árbitro, streamer, mappooler…",
+    "registerOptionDone": "Ya estás registrado.",
+    "registerOptionClosed": "El registro está cerrado.",
+    "registerTeamMembersCount": "{count} de {min}–{max} compañeros",
+    "registerImageChoose": "Elegir imagen",
+    "registerImageRemove": "Quitar imagen"
   },
   "ladderBoard": {
     "title": "Tablero de clasificación",
@@ -473,7 +489,8 @@
       "playersHint": "Jugadores inscritos",
       "teamsHint": "Equipos formados",
       "matchesHint": "Matches programados o jugados",
-      "phase": "Fase"
+      "phase": "Fase",
+      "staff": "Staff"
     }
   },
   "referee": {
@@ -901,7 +918,11 @@
     "lastUsed": "Último uso",
     "neverUsed": "Nunca",
     "createdAt": "Creada",
-    "dismiss": "Ya la copié"
+    "dismiss": "Ya la copié",
+    "appearance": "Apariencia",
+    "localeSection": "Idioma y zona",
+    "timezoneDetect": "Usar la zona de este dispositivo",
+    "openProfile": "Ver perfil público"
   },
   "screening": {
     "signIn": "Inicia sesión para ver tu screening",

@@ -22,7 +22,7 @@ export function CardActionBar({ phase, phaseTitle, actionLabel, className }: Car
       {phase ? (
         <span className="kit-card-action-bar__phase" title={phaseTitle}>
           <span className="kit-card-action-bar__dot" aria-hidden />
-          {phase}
+          <span className="kit-card-action-bar__phase-text">{phase}</span>
         </span>
       ) : (
         <span />

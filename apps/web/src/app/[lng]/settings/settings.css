@@ -1,11 +1,31 @@
-.user-settings__season-row {
-  flex-wrap: wrap;
+.user-settings__accounts {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
 }
 
-.user-settings__account-grid {
+.user-settings__account {
   display: grid;
-  gap: var(--space-4);
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-2);
+  align-content: start;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg, 0.75rem);
+  background: color-mix(in oklch, var(--foreground) 4%, transparent);
+}
+
+.user-settings__account--empty {
+  justify-items: start;
+}
+
+.user-settings__account-service {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .user-settings__account-hero {
@@ -16,64 +36,53 @@
 }
 
 .user-settings__account-avatar {
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 3rem;
+  height: 3rem;
+  flex-shrink: 0;
   border-radius: 9999px;
 }
 
+.user-settings__account-text {
+  flex: 1;
+  min-width: 0;
+}
+
 .user-settings__account-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   font-weight: 600;
   font-size: var(--text-lg);
 }
 
-.user-settings__kv {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.user-settings__kv > div {
-  display: grid;
-  grid-template-columns: 7rem 1fr;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-}
-
-.user-settings__kv dt {
+.user-settings__account-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
   margin: 0;
   color: var(--muted-foreground);
+  font-size: var(--text-xs, 0.75rem);
 }
 
-.user-settings__country {
+.user-settings__account-meta strong {
+  color: var(--foreground);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.user-settings__key-name {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-.user-settings__kv dd {
-  margin: 0;
-  font-weight: 500;
-  word-break: break-all;
+.user-settings__danger-icon {
+  color: var(--destructive);
 }
 
-.user-settings__locale-row {
-  flex-wrap: wrap;
-}
-
-.user-settings__tz-list {
-  display: grid;
-  gap: var(--space-1);
-  max-height: 14rem;
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: var(--space-2);
-}
-
-.user-settings__tz-item {
-  justify-content: space-between;
-  width: 100%;
+.user-settings__dialog-actions {
+  justify-content: flex-end;
 }
 
 .user-settings__check-row {

@@ -65,7 +65,7 @@
   gap: var(--space-3);
   padding: var(--space-4);
   border-radius: var(--radius-xl, var(--radius-lg));
-  background: var(--card-surface, var(--card));
+  background: var(--card-surface, color-mix(in oklch, var(--card) 90%, var(--primary)));
 }
 
 .portal-match-row__top {
@@ -273,9 +273,8 @@
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--card-border-color, var(--border));
   border-radius: var(--radius-xl, var(--radius-lg));
-  background: var(--card-surface, var(--card));
+  background: var(--card-surface, color-mix(in oklch, var(--card) 90%, var(--primary)));
 }
 
 .portal-staff__group-title {
@@ -462,9 +461,8 @@ a.portal-team-card__name:hover {
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
-  border: 1px solid var(--card-border-color, var(--border));
   border-radius: var(--radius-lg);
-  background: var(--card-surface, var(--card));
+  background: var(--card-surface, color-mix(in oklch, var(--card) 90%, var(--primary)));
 }
 
 .public-pick-rundown__thumb {
@@ -478,16 +476,17 @@ a.portal-team-card__name:hover {
 .portal-lobby-grid {
   display: grid;
   gap: var(--space-4);
-  grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(16.5rem, 100%), 1fr));
 }
 
 .portal-lobby-card {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--card-border-color, var(--border));
   border-radius: var(--radius-xl, var(--radius-lg));
-  background: var(--card-surface, var(--card));
+  background: var(--card-surface, color-mix(in oklch, var(--card) 90%, var(--primary)));
 }
 
 .portal-lobby-card__head {
@@ -495,6 +494,26 @@ a.portal-team-card__name:hover {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-2);
+}
+
+.portal-lobby-card__title {
+  min-width: 0;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.portal-lobby-card__head > :last-child {
+  flex-shrink: 0;
+}
+
+/* Time sits at the bottom of the card; the action button follows it. */
+.portal-lobby-card__when {
+  margin-top: auto;
+}
+
+.portal-lobby-card > .btn {
+  align-self: stretch;
 }
 
 .portal-lobby-card__map {

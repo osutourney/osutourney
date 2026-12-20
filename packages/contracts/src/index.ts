@@ -22,6 +22,7 @@ export * from './fm-rules-inheritance.js';
 export * from './features.js';
 export * from './platform-features.js';
 export * from './staff-access.js';
+export * from './staff-card.js';
 export * from './tickets.js';
 export * from './round-templates.js';
 export * from './qualifier-advancement.js';

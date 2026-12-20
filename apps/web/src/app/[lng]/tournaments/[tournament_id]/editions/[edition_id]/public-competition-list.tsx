@@ -288,18 +288,16 @@ export function PublicCompetitionList({
                   return (
                     <article key={id || labelOf(row)} className="portal-lobby-card">
                       <div className="portal-lobby-card__head">
-                        <Text style={{ fontWeight: 700 }}>{labelOf(row, t("common.lobby"))}</Text>
+                        <span className="portal-lobby-card__title">{labelOf(row, t("common.lobby"))}</span>
                         {row.status ? (
                           <StatusChip kind="lobby" status={String(row.status)} />
                         ) : null}
                       </div>
                       {cover ? (
                         <img className="portal-lobby-card__map" src={cover} alt="" loading="lazy" />
-                      ) : (
-                        <div className="portal-lobby-card__map" aria-hidden />
-                      )}
+                      ) : null}
                       {mapLabel ? <Text>{mapLabel}</Text> : null}
-                      <Text muted>
+                      <Text muted className="portal-lobby-card__when">
                         {when
                           ? formatInTimezone(when, timeZone, {
                               dateStyle: "medium",

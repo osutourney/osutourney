@@ -22,7 +22,7 @@ import { getTournament, listEditions } from "@/features/dashboard/api"
 import { CreateEditionDialog } from "@/features/dashboard/create-edition-dialog"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useCanonicalPublicRoute } from "@/hooks/use-canonical-public-route"
-import { editionDatesLabel, editionFactChips, editionHosts } from "@/lib/edition-card"
+import { cardStaff, editionDatesLabel, editionFactChips } from "@/lib/edition-card"
 import {
   editionFilterOptions,
   type EditionRow,
@@ -193,13 +193,12 @@ export default function DashboardEditionsPage() {
               href={`/${lng}/dashboard/${guild_id}/tournaments/${tournamentRef}/editions/${editionRef}`}
               name={labelOf(edition)}
               status={t(`dashboard:editionStatus.${String(edition.status ?? "draft")}`)}
-              statusValue={String(edition.status ?? "draft")}
               edition={edition}
               tournamentName={tournamentName}
               tournamentIcon={tournamentIcon}
               chips={editionFactChips(edition)}
               dates={editionDatesLabel(edition, lng)}
-              hosts={editionHosts(edition)}
+              staff={cardStaff(edition)}
               meta={
                 typeof edition.year === "number" || typeof edition.year === "string"
                   ? String(edition.year)

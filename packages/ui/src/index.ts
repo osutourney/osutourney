@@ -13,6 +13,12 @@ export {
   type IconButtonProps,
 } from "./components/button"
 export { Input } from "./components/input"
+export {
+  CommandPalette,
+  useCommandPaletteShortcut,
+  type CommandItem,
+  type CommandPaletteProps,
+} from "./components/command-palette"
 export { Textarea } from "./components/textarea"
 export { Label } from "./components/label"
 export { Separator } from "./components/separator"
@@ -251,3 +257,25 @@ export { IconStat, IconStatGroup, type IconStatProps } from "./kit/icon-stat"
 export { AvatarStack, type AvatarStackProps, type AvatarStackPerson } from "./kit/avatar-stack"
 export { FactChip, FactChips } from "./kit/fact-chip"
 export { CardActionBar, type CardActionBarProps } from "./kit/card-action-bar"
+export { FieldHint, type FieldHintProps, type FieldHintOption } from "./kit/field-hint"
+export {
+  PropGrid,
+  PropField,
+  PropSwitch,
+  type PropGridColumns,
+  type PropFieldProps,
+} from "./kit/prop-grid"
+export { Section, type SectionProps } from "./kit/section"
+export { SaveBar, type SaveBarProps } from "./kit/save-bar"
+export { NumberStepper, type NumberStepperProps } from "./components/number-stepper"
+export {
+  Segmented,
+  ControlGroup,
+  ChipToggles,
+  OptionCards,
+  type OptionCard,
+  type ChipToggleOption,
+  type SegmentedProps,
+  type SegmentedOption,
+} from "./components/segmented"
+export { ImagePicker, type ImagePickerProps } from "./components/image-picker"

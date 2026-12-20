@@ -138,7 +138,6 @@
       color-mix(in oklab, var(--landing-surface, var(--card)) 92%, var(--landing-accent, var(--primary)) 8%),
       color-mix(in oklab, var(--landing-bg, var(--background)) 88%, var(--muted) 12%)
     );
-  border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
 }
 
 .landing-image-slot__placeholder {

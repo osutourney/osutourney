@@ -2,24 +2,19 @@
 
 import {
   Button,
-  Checkbox,
+  ChipToggles,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  Field,
-  FieldDescription,
   FieldError,
-  FieldGroup,
-  FieldLabel,
   Input,
   DEFAULT_SLOT_PREFIX_COLORS,
+  PropGrid,
+  PropSwitch,
   SLOT_PREFIXES,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
+  Section,
   Toolbar,
   slotPrefixOf,
   sortBySlot,
@@ -250,6 +245,9 @@ function metadataFromValues(
   return next
 }
 
+type SectionKey = "identity" | "stats" | "links" | "freemod"
+const CLOSED_SECTIONS: Record<SectionKey, boolean> = { identity: false, stats: false, links: false, freemod: false }
+
 type FieldErrors = Partial<Record<"slot" | "osuBeatmapId" | "mods" | LinkKey | NumericKey, string>>
 
 function isHttpUrl(value: string): boolean {
@@ -262,8 +260,9 @@ function isHttpUrl(value: string): boolean {
 }
 
 /**
- * Add / edit a beatmap in a dialog. Layout mirrors the archived `BeatmapFormDialog`:
- * aside (osu! id, cover, inline preview) + Identity / Stats / Links tabs.
+ * Add / edit a beatmap in a dialog. Aside: osu! id lookup (Enter fetches) and preview.
+ * Main: slot, metric, mods and draft switches; metadata, stats, links and Free Mod rules are
+ * folded (the lookup fills them) and open on their own when they hold an error.
  */
 export function BeatmapFormDialog({
   mode,
@@ -293,7 +292,9 @@ export function BeatmapFormDialog({
   const notify = useNotify()
   const [values, setValues] = useState<BeatmapFormValues>(EMPTY_VALUES)
   const [errors, setErrors] = useState<FieldErrors>({})
-  const [tab, setTab] = useState("identity")
+  const [sections, setSections] = useState<Record<SectionKey, boolean>>(CLOSED_SECTIONS)
+  const openSection = (key: SectionKey) => setSections((prev) => ({ ...prev, [key]: true }))
+  const toggleSection = (key: SectionKey) => (open: boolean) => setSections((prev) => ({ ...prev, [key]: open }))
   const [fmDraft, setFmDraft] = useState<FmRulesDraft>(() => fmRulesDraftFrom(undefined))
   const [saving, setSaving] = useState(false)
   const [lookingUp, setLookingUp] = useState(false)
@@ -304,7 +305,7 @@ export function BeatmapFormDialog({
     setErrors({})
     setLookupError(null)
     setLookingUp(false)
-    setTab("identity")
+    setSections({ ...CLOSED_SECTIONS, freemod: fmRulesDraftFrom(beatmap?.metadata).mode === "custom" && mode === "edit" })
     setFmDraft(fmRulesDraftFrom(mode === "edit" ? beatmap?.metadata : undefined))
     setValues(mode === "edit" && beatmap ? valuesFromBeatmap(beatmap) : { ...EMPTY_VALUES })
   }, [open, mode, beatmap])
@@ -369,15 +370,15 @@ export function BeatmapFormDialog({
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) {
       const keys = Object.keys(nextErrors)
-      if (keys.some((key) => LINK_META.includes(key as LinkKey))) setTab("links")
-      if (keys.some((key) => NUMERIC_META.some(([n]) => n === key))) setTab("stats")
-      if (keys.some((key) => ["slot", "osuBeatmapId", "mods"].includes(key))) setTab("identity")
+      // Open the folded block that holds the error so it is visible.
+      if (keys.some((key) => LINK_META.includes(key as LinkKey))) openSection("links")
+      if (keys.some((key) => NUMERIC_META.some(([n]) => n === key))) openSection("stats")
       return
     }
 
     const fm = fmRulesFromDraft(fmDraft)
     if (!fm.ok) {
-      setTab("freemod")
+      openSection("freemod")
       notify.error(t("dashboard:mappools.fmInvalid"))
       return
     }
@@ -443,7 +444,7 @@ export function BeatmapFormDialog({
   ) => {
     const error = (errors as Record<string, string | undefined>)[key]
     return (
-      <FormField key={key} label={label}>
+      <FormField key={key} label={label} invalid={Boolean(error)}>
         <Input
           id={`beatmap-form-${key}`}
           aria-label={label}
@@ -481,6 +482,7 @@ export function BeatmapFormDialog({
               <FormField
                 label={t("dashboard:mappools.lookup")}
                 description={t("dashboard:mappools.lookupHint")}
+                invalid={Boolean(errors.osuBeatmapId || lookupError)}
               >
                 <div className="beatmap-form__lookup">
                   <Input
@@ -494,6 +496,11 @@ export function BeatmapFormDialog({
                     onChange={(e) => {
                       patch({ osuBeatmapId: e.target.value })
                       setLookupError(null)
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") return
+                      event.preventDefault()
+                      void lookupOsu()
                     }}
                   />
                   <Button
@@ -540,227 +547,185 @@ export function BeatmapFormDialog({
               </div>
             </aside>
 
-            <Tabs value={tab} onValueChange={(next) => setTab(String(next))}>
-              <TabsList>
-                <TabsTrigger value="identity">{t("dashboard:mappools.tabIdentity")}</TabsTrigger>
-                <TabsTrigger value="stats">{t("dashboard:mappools.tabStats")}</TabsTrigger>
-                <TabsTrigger value="links">{t("dashboard:mappools.tabLinks")}</TabsTrigger>
-                <TabsTrigger value="freemod">{t("dashboard:mappools.tabFreeMod")}</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="identity">
-                <FieldGroup>
-                  <div className="beatmap-form__row">
-                    <FormField
-                      label={t("dashboard:common.colSlot")}
-                      description={t("dashboard:mappools.fieldSlotHint")}
-                    >
-                      <EntitySelect
-                        value={values.slot}
-                        options={slotOptions}
-                        placeholder={t("dashboard:mappools.slotSearchPlaceholder")}
-                        onValueChange={(next) => patch({ slot: next ?? "NM1" })}
-                      />
-                      {errors.slot ? <FieldError>{errors.slot}</FieldError> : null}
-                    </FormField>
-                    {textField("beatmapSetId", t("dashboard:mappools.fieldSetId"), {
-                      inputMode: "numeric",
-                    })}
-                  </div>
-                  {needsMods ? (
-                    <FormField
-                      label={t("dashboard:mappools.fieldMods")}
-                      description={t("dashboard:mappools.modsHint")}
-                    >
-                      <div className="beatmap-form__mods">
-                        {KNOWN_MODS.map((mod) => {
-                          const active = values.mods.includes(mod)
-                          return (
-                            <Button
-                              key={mod}
-                              type="button"
-                              size="sm"
-                              variant={active ? "default" : "outline"}
-                              aria-pressed={active}
-                              onClick={() =>
-                                patch({
-                                  mods: active
-                                    ? values.mods.filter((item) => item !== mod)
-                                    : [...values.mods, mod],
-                                })
-                              }
-                            >
-                              {mod}
-                            </Button>
-                          )
-                        })}
-                      </div>
-                      {errors.mods ? <FieldError>{errors.mods}</FieldError> : null}
-                    </FormField>
-                  ) : null}
-                  <Field orientation="horizontal">
-                    <Checkbox
-                      id="beatmap-form-mandatory"
-                      checked={values.mandatory}
-                      onCheckedChange={(checked) => patch({ mandatory: checked === true })}
-                    />
-                    <FieldLabel htmlFor="beatmap-form-mandatory">
-                      {t("dashboard:mappools.fieldMandatory")}
-                    </FieldLabel>
-                  </Field>
-                  <FormField
-                    label={t("dashboard:mappools.fieldRankingMetric")}
-                    description={t("dashboard:mappools.fieldRankingMetricHint")}
-                    optionsHelp={[
-                      {
-                        label: t("dashboard:mappools.rankingMetricInherit"),
-                        description: t("dashboard:mappools.rankingMetricHelp.inherit"),
-                      },
-                      { label: "Score", description: t("dashboard:edition.winConditionHelp.score") },
-                      { label: "ScoreV2", description: t("dashboard:edition.winConditionHelp.score_v2") },
-                      { label: "Accuracy", description: t("dashboard:edition.winConditionHelp.accuracy") },
-                      { label: "Combo", description: t("dashboard:edition.winConditionHelp.combo") },
+            <div className="beatmap-form__main">
+              <PropGrid columns={2}>
+                <FormField
+                  label={t("dashboard:mappools.fieldSlot")}
+                  description={t("dashboard:mappools.fieldSlotHint")}
+                  invalid={Boolean(errors.slot)}
+                >
+                  <EntitySelect
+                    value={values.slot}
+                    options={slotOptions}
+                    placeholder={t("dashboard:mappools.slotSearchPlaceholder")}
+                    onValueChange={(next) => patch({ slot: next ?? "NM1" })}
+                  />
+                  {errors.slot ? <FieldError>{errors.slot}</FieldError> : null}
+                </FormField>
+                <FormField
+                  label={t("dashboard:mappools.fieldRankingMetric")}
+                  description={t("dashboard:mappools.fieldRankingMetricHint")}
+                  optionsHelp={[
+                    {
+                      label: t("dashboard:mappools.rankingMetricInherit"),
+                      description: t("dashboard:mappools.rankingMetricHelp.inherit"),
+                    },
+                    { label: "Score", description: t("dashboard:edition.winConditionHelp.score") },
+                    { label: "ScoreV2", description: t("dashboard:edition.winConditionHelp.score_v2") },
+                    { label: "Accuracy", description: t("dashboard:edition.winConditionHelp.accuracy") },
+                    { label: "Combo", description: t("dashboard:edition.winConditionHelp.combo") },
+                  ]}
+                >
+                  <EntitySelect
+                    value={values.rankingMetric || null}
+                    options={[
+                      { value: "score", label: "Score" },
+                      { value: "score_v2", label: "ScoreV2" },
+                      { value: "accuracy", label: "Accuracy" },
+                      { value: "combo", label: "Combo" },
                     ]}
-                  >
-                    <EntitySelect
-                      value={values.rankingMetric || null}
-                      options={[
-                        { value: "score", label: "Score" },
-                        { value: "score_v2", label: "ScoreV2" },
-                        { value: "accuracy", label: "Accuracy" },
-                        { value: "combo", label: "Combo" },
-                      ]}
-                      placeholder={t("dashboard:mappools.rankingMetricInherit")}
-                      onValueChange={(next) =>
-                        patch({
-                          rankingMetric: (
-                            next === "score"
-                            || next === "score_v2"
-                            || next === "accuracy"
-                            || next === "combo"
-                          ) ? next : "",
-                        })
-                      }
-                    />
-                  </FormField>
-                  <Field orientation="horizontal">
-                    <Checkbox
-                      id="beatmap-form-enable-freemod"
-                      checked={values.enableFreeMod}
-                      onCheckedChange={(checked) => patch({ enableFreeMod: checked === true })}
-                    />
-                    <FieldLabel htmlFor="beatmap-form-enable-freemod">
-                      {t("dashboard:mappools.fieldEnableFreeMod")}
-                    </FieldLabel>
-                  </Field>
-                  <FieldDescription>{t("dashboard:mappools.fieldEnableFreeModHint")}</FieldDescription>
-                  <Field orientation="horizontal">
-                    <Checkbox
-                      id="beatmap-form-unbannable"
-                      checked={values.unbannable}
-                      onCheckedChange={(checked) => patch({ unbannable: checked === true })}
-                    />
-                    <FieldLabel htmlFor="beatmap-form-unbannable">
-                      {t("dashboard:mappools.fieldUnbannable")}
-                    </FieldLabel>
-                  </Field>
-                  <Field orientation="horizontal">
-                    <Checkbox
-                      id="beatmap-form-unprotectable"
-                      checked={values.unprotectable}
-                      onCheckedChange={(checked) => patch({ unprotectable: checked === true })}
-                    />
-                    <FieldLabel htmlFor="beatmap-form-unprotectable">
-                      {t("dashboard:mappools.fieldUnprotectable")}
-                    </FieldLabel>
-                  </Field>
-                  <FieldDescription>{t("dashboard:mappools.fieldDraftLocksHint")}</FieldDescription>
-                  <div className="beatmap-form__row">
-                    {textField("title", t("dashboard:mappools.fieldTitle"))}
-                    {textField("artist", t("dashboard:mappools.fieldArtist"))}
-                  </div>
-                  <div className="beatmap-form__row">
-                    {textField("difficulty", t("dashboard:mappools.fieldDifficulty"))}
-                    {textField("mapper", t("dashboard:mappools.fieldMapper"))}
-                  </div>
+                    placeholder={t("dashboard:mappools.rankingMetricInherit")}
+                    onValueChange={(next) =>
+                      patch({
+                        rankingMetric: (
+                          next === "score"
+                          || next === "score_v2"
+                          || next === "accuracy"
+                          || next === "combo"
+                        ) ? next : "",
+                      })
+                    }
+                  />
+                </FormField>
+                {needsMods ? (
                   <FormField
-                    label={t("dashboard:mappools.fieldComment")}
-                    description={t("dashboard:mappools.fieldCommentHint")}
+                    className="prop-field--span-full"
+                    label={t("dashboard:mappools.fieldMods")}
+                    description={t("dashboard:mappools.modsHint")}
+                    invalid={Boolean(errors.mods)}
                   >
-                    <Input
-                      value={values.comment}
-                      onChange={(event) => patch({ comment: event.target.value })}
-                      placeholder={t("dashboard:mappools.fieldCommentPlaceholder")}
+                    <ChipToggles
+                      aria-label={t("dashboard:mappools.fieldMods")}
+                      value={values.mods}
+                      onValueChange={(mods) => patch({ mods })}
+                      options={KNOWN_MODS.map((mod) => ({ value: mod, label: mod }))}
                     />
+                    {errors.mods ? <FieldError>{errors.mods}</FieldError> : null}
                   </FormField>
-                </FieldGroup>
-              </TabsContent>
-
-              <TabsContent value="stats">
-                <FieldGroup>
-                  <div className="beatmap-form__row beatmap-form__row--4">
-                    {textField("cs", "CS", { inputMode: "decimal" })}
-                    {textField("hp", "HP", { inputMode: "decimal" })}
-                    {textField("od", "OD", { inputMode: "decimal" })}
-                    {textField("ar", "AR", { inputMode: "decimal" })}
-                  </div>
-                  <div className="beatmap-form__row beatmap-form__row--4">
-                    {textField("duration", t("dashboard:mappools.fieldDuration"), {
-                      inputMode: "numeric",
-                    })}
-                    {textField("bpm", "BPM", { inputMode: "decimal" })}
-                    {textField("circles", t("dashboard:mappools.fieldCircles"), {
-                      inputMode: "numeric",
-                    })}
-                    {textField("sliders", t("dashboard:mappools.fieldSliders"), {
-                      inputMode: "numeric",
-                    })}
-                  </div>
-                  <div className="beatmap-form__row beatmap-form__row--4">
-                    {textField("maxCombo", t("dashboard:mappools.fieldMaxCombo"), {
-                      inputMode: "numeric",
-                    })}
-                    {textField("starRating", t("dashboard:mappools.fieldStarRating"), {
-                      inputMode: "decimal",
-                    })}
-                  </div>
-                  <FieldDescription>{t("dashboard:mappools.statsHint")}</FieldDescription>
-                </FieldGroup>
-              </TabsContent>
-
-              <TabsContent value="links">
-                <FieldGroup>
-                  <div className="beatmap-form__row">
-                    {textField("coverUrl", t("dashboard:mappools.fieldCover"), {
-                      inputMode: "url",
-                      placeholder: "https://",
-                    })}
-                    {textField("songUrl", t("dashboard:mappools.fieldSong"), {
-                      inputMode: "url",
-                      placeholder: "https://",
-                    })}
-                  </div>
-                  <div className="beatmap-form__row">
-                    {textField("downloadLink", t("dashboard:mappools.fieldDownload"), {
-                      inputMode: "url",
-                      placeholder: "https://",
-                    })}
-                    {textField("downloadDirectLink", t("dashboard:mappools.fieldDownloadDirect"), {
-                      inputMode: "url",
-                      placeholder: "https://",
-                    })}
-                  </div>
-                </FieldGroup>
-              </TabsContent>
-
-              <TabsContent value="freemod">
-                <FmRulesInheritEditor
-                  draft={fmDraft}
-                  onChange={setFmDraft}
-                  inherited={inheritedFmRules}
+                ) : null}
+                <PropSwitch
+                  label={t("dashboard:mappools.fieldMandatory")}
+                  checked={values.mandatory}
+                  onCheckedChange={(mandatory) => patch({ mandatory })}
                 />
-              </TabsContent>
-            </Tabs>
+                <PropSwitch
+                  label={t("dashboard:mappools.fieldEnableFreeMod")}
+                  hint={t("dashboard:mappools.fieldEnableFreeModHint")}
+                  checked={values.enableFreeMod}
+                  onCheckedChange={(enableFreeMod) => patch({ enableFreeMod })}
+                />
+                <PropSwitch
+                  label={t("dashboard:mappools.fieldUnbannable")}
+                  hint={t("dashboard:mappools.fieldDraftLocksHint")}
+                  checked={values.unbannable}
+                  onCheckedChange={(unbannable) => patch({ unbannable })}
+                />
+                <PropSwitch
+                  label={t("dashboard:mappools.fieldUnprotectable")}
+                  hint={t("dashboard:mappools.fieldDraftLocksHint")}
+                  checked={values.unprotectable}
+                  onCheckedChange={(unprotectable) => patch({ unprotectable })}
+                />
+                <FormField
+                  className="prop-field--span-full"
+                  label={t("dashboard:mappools.fieldComment")}
+                  description={t("dashboard:mappools.fieldCommentHint")}
+                >
+                  <Input
+                    value={values.comment}
+                    aria-label={t("dashboard:mappools.fieldComment")}
+                    onChange={(event) => patch({ comment: event.target.value })}
+                    placeholder={t("dashboard:mappools.fieldCommentPlaceholder")}
+                  />
+                </FormField>
+              </PropGrid>
+
+              <Section
+                flat
+                collapsible
+                title={t("dashboard:mappools.tabIdentity")}
+                hint={t("dashboard:mappools.metadataHint")}
+                open={sections.identity}
+                onOpenChange={toggleSection("identity")}
+              >
+                <PropGrid columns={2}>
+                  {textField("title", t("dashboard:mappools.fieldTitle"))}
+                  {textField("artist", t("dashboard:mappools.fieldArtist"))}
+                  {textField("difficulty", t("dashboard:mappools.fieldDifficulty"))}
+                  {textField("mapper", t("dashboard:mappools.fieldMapper"))}
+                  {textField("beatmapSetId", t("dashboard:mappools.fieldSetId"), { inputMode: "numeric" })}
+                </PropGrid>
+              </Section>
+
+              <Section
+                flat
+                collapsible
+                title={t("dashboard:mappools.tabStats")}
+                hint={t("dashboard:mappools.statsHint")}
+                open={sections.stats}
+                onOpenChange={toggleSection("stats")}
+              >
+                <PropGrid columns={4}>
+                  {textField("starRating", t("dashboard:mappools.fieldStarRating"), { inputMode: "decimal" })}
+                  {textField("bpm", "BPM", { inputMode: "decimal" })}
+                  {textField("duration", t("dashboard:mappools.fieldDuration"), { inputMode: "numeric" })}
+                  {textField("maxCombo", t("dashboard:mappools.fieldMaxCombo"), { inputMode: "numeric" })}
+                  {textField("cs", "CS", { inputMode: "decimal" })}
+                  {textField("ar", "AR", { inputMode: "decimal" })}
+                  {textField("od", "OD", { inputMode: "decimal" })}
+                  {textField("hp", "HP", { inputMode: "decimal" })}
+                  {textField("circles", t("dashboard:mappools.fieldCircles"), { inputMode: "numeric" })}
+                  {textField("sliders", t("dashboard:mappools.fieldSliders"), { inputMode: "numeric" })}
+                </PropGrid>
+              </Section>
+
+              <Section
+                flat
+                collapsible
+                title={t("dashboard:mappools.tabLinks")}
+                open={sections.links}
+                onOpenChange={toggleSection("links")}
+              >
+                <PropGrid columns={2}>
+                  {textField("coverUrl", t("dashboard:mappools.fieldCover"), {
+                    inputMode: "url",
+                    placeholder: "https://",
+                  })}
+                  {textField("songUrl", t("dashboard:mappools.fieldSong"), {
+                    inputMode: "url",
+                    placeholder: "https://",
+                  })}
+                  {textField("downloadLink", t("dashboard:mappools.fieldDownload"), {
+                    inputMode: "url",
+                    placeholder: "https://",
+                  })}
+                  {textField("downloadDirectLink", t("dashboard:mappools.fieldDownloadDirect"), {
+                    inputMode: "url",
+                    placeholder: "https://",
+                  })}
+                </PropGrid>
+              </Section>
+
+              <Section
+                flat
+                collapsible
+                title={t("dashboard:mappools.tabFreeMod")}
+                open={sections.freemod}
+                onOpenChange={toggleSection("freemod")}
+              >
+                <FmRulesInheritEditor draft={fmDraft} onChange={setFmDraft} inherited={inheritedFmRules} />
+              </Section>
+            </div>
           </div>
           <Toolbar className="beatmap-form__actions">
             <Button

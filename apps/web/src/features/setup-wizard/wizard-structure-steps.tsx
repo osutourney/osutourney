@@ -1,6 +1,7 @@
 "use client"
 
-import { Badge, Button, EmptyState, Stack, Text, Toolbar } from "@osutourney/ui"
+import { Badge, Button, EmptyState, FieldHint, Stack, Text, Toolbar } from "@osutourney/ui"
+import { IconPlus } from "@tabler/icons-react"
 import { IconCheck, IconAlertCircle } from "@tabler/icons-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
@@ -55,6 +56,7 @@ export function DivisionsRoundsStep({
             setDialogOpen(true)
           }}
         >
+          <IconPlus size={16} />
           {t("dashboard:tournament.createDivision")}
         </Button>
         <Text muted>
@@ -130,9 +132,10 @@ export function MappoolsBeatmapsStep({
     <Stack spacing="loose">
       <Toolbar>
         <Button onClick={() => setPoolOpen(true)}>
+          <IconPlus size={16} />
           {t("dashboard:mappools.createMappool")}
         </Button>
-        <Text muted>{t("dashboard:setupWizard.mappoolsHint")}</Text>
+        <FieldHint label={t("dashboard:mappools.createMappool")}>{t("dashboard:setupWizard.mappoolsHint")}</FieldHint>
       </Toolbar>
 
       {mappools.length === 0 ? (

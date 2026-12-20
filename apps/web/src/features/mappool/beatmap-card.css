@@ -4,9 +4,8 @@
   display: grid;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  background: var(--surface-glass);
+  background: var(--brand-surface, color-mix(in oklch, var(--card) 90%, var(--primary)));
 }
 
 .beatmap-card__media {

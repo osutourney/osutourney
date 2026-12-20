@@ -1,6 +1,7 @@
 "use client"
 
-import { Button, Stack, Switch, Toolbar, Text } from "@osutourney/ui"
+import { Button, Stack, Switch, Toolbar } from "@osutourney/ui"
+import { IconRefresh, IconSitemap } from "@tabler/icons-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useNotify } from "@/components/notify/toast"
@@ -12,7 +13,13 @@ import {
   readTournamentSettings,
   type ModuleVisibility,
 } from "@/features/settings/config"
-import { SettingsActions, SettingsCard, SettingsSwitchRow } from "@/features/settings/settings-card"
+import {
+  sameDraft,
+  SettingsCard,
+  SettingsGrid,
+  SettingsSaveBar,
+  SettingsSwitchRow,
+} from "@/features/settings/settings-card"
 import { asRecord } from "@/lib/format-record"
 import { apiSend } from "@/lib/api"
 
@@ -66,49 +73,66 @@ export function AdvancedTab({
     onError: (error) => notify.error(error),
   })
 
+  const modulesDirty = isDraft && !sameDraft(modules, source)
+
   return (
-    <Stack spacing="loose">
-      <SettingsCard title={t("dashboard:settings.modules")} description={t("dashboard:settings.modulesHint")}>
-        {EDITION_MODULE_KEYS.map((key) => (
-          <SettingsSwitchRow
-            key={key}
-            title={t(`dashboard:settings.module.${key}.title`)}
-            description={t(`dashboard:settings.module.${key}.description`)}
-            control={
-              <Switch
-                checked={modules[key]}
-                disabled={!isDraft}
-                onCheckedChange={(on) => setModules({ ...modules, [key]: on })}
-                aria-label={t(`dashboard:settings.module.${key}.title`)}
-              />
-            }
-          />
-        ))}
-        {isDraft ? (
-          <SettingsActions saving={saveModules.isPending} onSave={() => saveModules.mutate()} onClear={resetModules} />
-        ) : (
-          <Text muted>{t("dashboard:settings.modulesFrozen")}</Text>
-        )}
+    <Stack>
+      <SettingsCard
+        title={t("dashboard:settings.modules")}
+        description={`${t("dashboard:settings.modulesHint")}${isDraft ? "" : ` ${t("dashboard:settings.modulesFrozen")}`}`}
+        badge={isDraft ? undefined : t("dashboard:settings.modulesFrozenBadge")}
+      >
+        <SettingsGrid>
+          {EDITION_MODULE_KEYS.map((key) => (
+            <SettingsSwitchRow
+              key={key}
+              title={t(`dashboard:settings.module.${key}.title`)}
+              description={t(`dashboard:settings.module.${key}.description`)}
+              control={
+                <Switch
+                  checked={modules[key]}
+                  disabled={!isDraft}
+                  onCheckedChange={(on) => setModules({ ...modules, [key]: on })}
+                  aria-label={t(`dashboard:settings.module.${key}.title`)}
+                />
+              }
+            />
+          ))}
+        </SettingsGrid>
       </SettingsCard>
 
-      <SettingsCard title={t("dashboard:settings.maintenance")} description={t("dashboard:settings.maintenanceHint")}>
+      <SettingsCard
+        title={t("dashboard:settings.maintenance")}
+        description={t("dashboard:settings.maintenanceHint")}
+        collapsible
+        defaultOpen={false}
+      >
         <Toolbar>
           <Button
             variant="outline"
             loading={maintenance.isPending}
             onClick={() => maintenance.mutate("/structure/recompute")}
           >
+            <IconSitemap size={16} />
             {t("dashboard:structure.recompute")}
           </Button>
           <Button
-            variant="secondary"
+            variant="outline"
             loading={maintenance.isPending}
             onClick={() => maintenance.mutate("/lifecycle/refresh")}
           >
+            <IconRefresh size={16} />
             {t("dashboard:structure.refreshLifecycle")}
           </Button>
         </Toolbar>
       </SettingsCard>
+
+      <SettingsSaveBar
+        dirty={modulesDirty}
+        saving={saveModules.isPending}
+        onSave={() => saveModules.mutate()}
+        onDiscard={resetModules}
+      />
     </Stack>
   )
 }

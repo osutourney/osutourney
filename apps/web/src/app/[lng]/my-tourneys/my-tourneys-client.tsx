@@ -22,7 +22,7 @@ import { humanizeOptionLabel } from "@/features/ops/ops-rows"
 import { asPagedList, withPageParams } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { useUrlFilters } from "@/lib/use-url-filters"
-import { editionDatesLabel, editionFactChips, editionHosts } from "@/lib/edition-card"
+import { cardStaff, editionDatesLabel, editionFactChips } from "@/lib/edition-card"
 import { publicEditionId, publicTournamentId } from "@/lib/public-id"
 
 type Involvement = "all" | "staff" | "player" | "both"
@@ -52,7 +52,6 @@ function asEditionRow(card: MyEditionCard) {
     maxRank: card.max_rank ?? card.maxRank,
     startsAt: card.starts_at ?? card.startsAt,
     endsAt: card.ends_at ?? card.endsAt,
-    hosts: card.hosts,
     brand: {
       icon: typeof card.icon === "string" ? card.icon : null,
       cover: typeof card.cover === "string" ? card.cover : null,
@@ -193,11 +192,10 @@ export function MyTourneysClient({ lng }: { lng: string }) {
               tournamentName={String(card.name ?? "")}
               tournamentIcon={typeof card.icon === "string" ? card.icon : null}
               status={t(`dashboard:editionStatus.${statusKey}`)}
-              statusValue={statusKey}
               edition={edition}
               chips={[...factChips, ...roleChips]}
               dates={editionDatesLabel(edition, lng)}
-              hosts={editionHosts(edition)}
+              staff={cardStaff(edition)}
             />
           )
         })}

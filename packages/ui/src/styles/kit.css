@@ -226,8 +226,19 @@
   padding: var(--kit-pad);
   text-align: center;
   color: var(--muted-foreground);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-lg);
+  /* Tonal tile instead of a dashed box: calm, and it reads on any surface. */
+  border-radius: var(--radius-2xl);
+  background: color-mix(in oklch, var(--foreground) 4%, transparent);
+}
+
+.kit-empty__icon {
+  display: inline-grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--brand, var(--primary)) 16%, transparent);
+  color: var(--brand-vivid, var(--primary));
 }
 
 .kit-empty--compact {
@@ -250,7 +261,7 @@
 .kit-divider {
   height: 1px;
   width: 100%;
-  background: var(--border);
+  background: color-mix(in oklch, var(--foreground) 8%, transparent);
   border: 0;
 }
 

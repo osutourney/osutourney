@@ -2,6 +2,8 @@ import {
   asRecord,
   parseUserId,
   pickTournamentBrandAssets,
+  resolveEditionBrandColor,
+  rankStaffForCard,
   resolveEditionBrandMedia,
 } from '@osutourney/contracts';
 import {
@@ -21,9 +23,6 @@ import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm'
 import { DomainError } from '@osutourney/domain-kit';
 
 const asObject = asRecord;
-
-/** Avatars shown on the edition card; the card renders `players - n` as "+N". */
-const PARTICIPANT_PREVIEW_LIMIT = 8;
 
 const STATUS_PRIORITY: Record<string, number> = {
   active: 0,
@@ -253,8 +252,8 @@ export async function buildTournamentCards(
         teams: 0,
         matches: 0,
         guild_id: tournament.guild_id,
-        hosts: [],
-        participants: [],
+        staff: [],
+        staff_count: 0,
         active: tournament.active,
         settings: {
           colors: asObject(tournamentSettings.colors),
@@ -273,15 +272,6 @@ export async function buildTournamentCards(
       .where(eq(teams.edition_id, edition.id));
     const [matchCount] = await db.select({ count: count() }).from(matches)
       .where(eq(matches.edition_id, edition.id));
-
-    const participantRows = await db.select({
-      name: users.username,
-      avatar: users.avatarUrl,
-    }).from(players)
-      .innerJoin(users, eq(users.id, players.user_id))
-      .where(eq(players.edition_id, edition.id))
-      .orderBy(asc(players.id))
-      .limit(PARTICIPANT_PREVIEW_LIMIT);
 
     const roundRows = await db.select({ round: rounds })
       .from(rounds)
@@ -306,19 +296,7 @@ export async function buildTournamentCards(
       .innerJoin(users, eq(users.id, staffMembers.user_id))
       .where(and(eq(staffMembers.edition_id, edition.id), eq(staffMembers.active, true)));
 
-    const hosts = staff
-      .filter((row) => {
-        const roles = Array.isArray(row.roles) ? row.roles as string[] : [];
-        return roles.some((role) => ['host', 'co_host', 'admin'].includes(String(role)));
-      })
-      .map((row) => {
-        const roles = Array.isArray(row.roles) ? row.roles as string[] : [];
-        return {
-          name: row.username,
-          avatar: row.avatarUrl,
-          role: roles.includes('host') ? 'host' : 'co_host',
-        };
-      });
+    const rankedStaff = rankStaffForCard(staff);
 
     const settings = asObject(tournament.settings);
     const editionSettings = asObject(edition.settings);
@@ -342,6 +320,11 @@ export async function buildTournamentCards(
       cover,
       banner,
       favicon,
+      brand_color: resolveEditionBrandColor({
+        status: edition.status,
+        editionSettings: edition.settings,
+        tournament,
+      }),
       is_verified: settings.verified === true || settings.is_verified === true
         || editionSettings.verified === true || editionSettings.is_verified === true
         || portal.verified === true || portal.is_verified === true,
@@ -363,8 +346,8 @@ export async function buildTournamentCards(
       teams: Number(teamCount?.count ?? 0),
       matches: Number(matchCount?.count ?? 0),
       guild_id: tournament.guild_id,
-      hosts,
-      participants: participantRows.map((row) => ({ name: row.name, avatar: row.avatar })),
+      staff: rankedStaff.people,
+      staff_count: rankedStaff.total,
       active: tournament.active,
       // Hub/portal theme cascade reads tournament.settings.colors / theme from the card.
       settings: {
@@ -405,11 +388,18 @@ async function legacyListTournamentTryoutsPublic(db: Database, tournamentId: num
     return true;
   }).map((edition) => ({
     ...edition,
-    brand: resolveEditionBrandMedia({
-      status: edition.status,
-      editionSettings: edition.settings,
-      tournament: tournament ?? {},
-    }),
+    brand: {
+      ...resolveEditionBrandMedia({
+        status: edition.status,
+        editionSettings: edition.settings,
+        tournament: tournament ?? {},
+      }),
+      color: resolveEditionBrandColor({
+        status: edition.status,
+        editionSettings: edition.settings,
+        tournament: tournament ?? {},
+      }),
+    },
   }));
 }
 

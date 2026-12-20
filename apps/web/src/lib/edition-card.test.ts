@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { editionDatesLabel, editionFactChips, editionHosts, rankRangeLabel } from "./edition-card"
+import { cardStaff, editionDatesLabel, editionFactChips, rankRangeLabel } from "./edition-card"
 
 describe("rankRangeLabel", () => {
   it("formats closed and open ranges", () => {
-    expect(rankRangeLabel({ minRank: 100000, maxRank: 999000 })).toBe("100k-999k")
-    expect(rankRangeLabel({ minRank: 5000 })).toBe("5k+")
-    expect(rankRangeLabel({ maxRank: 800 })).toBe("≤800")
+    expect(rankRangeLabel({ minRank: 100000, maxRank: 999000 })).toBe("#100K - #999K")
+    expect(rankRangeLabel({ minRank: 5000 })).toBe("#5K+")
+    expect(rankRangeLabel({ maxRank: 800 })).toBe("≤ #800")
     expect(rankRangeLabel({})).toBeNull()
   })
 })
@@ -15,7 +15,7 @@ describe("editionFactChips", () => {
     expect(editionFactChips({ gamemode: "osu", teamSize: 2, minRank: 1000, maxRank: 5000 })).toEqual([
       "osu!",
       "2v2",
-      "1k-5k",
+      "#1K - #5K",
     ])
     expect(editionFactChips({})).toEqual([])
   })
@@ -31,21 +31,25 @@ describe("editionDatesLabel", () => {
   })
 })
 
-describe("editionHosts", () => {
-  it("keeps named hosts and drops malformed entries", () => {
+describe("cardStaff", () => {
+  it("keeps named staff in API order and drops malformed entries", () => {
     expect(
-      editionHosts({
-        hosts: [
+      cardStaff({
+        staff: [
           { name: "owner", avatar: "https://cdn/a.png", role: "host" },
           { name: "coach", avatar: null, role: "co_host" },
           { avatar: "x" },
           "nope",
         ],
+        staff_count: 9,
       }),
-    ).toEqual([
-      { name: "owner", avatar: "https://cdn/a.png", role: "host" },
-      { name: "coach", avatar: undefined, role: "co_host" },
-    ])
-    expect(editionHosts({})).toEqual([])
+    ).toEqual({
+      people: [
+        { name: "owner", avatar: "https://cdn/a.png", role: "host" },
+        { name: "coach", avatar: undefined, role: "co_host" },
+      ],
+      total: 9,
+    })
+    expect(cardStaff({})).toEqual({ people: [], total: 0 })
   })
 })

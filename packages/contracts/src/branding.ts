@@ -87,6 +87,36 @@ export function pickTournamentBrandAssets(
   };
 }
 
+/** Normalises a CSS colour to `#rrggbb` (alpha dropped); null for non-hex values. */
+export function toHexColor(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(value.trim());
+  if (!m) return null;
+  let hex = m[1]!.toLowerCase();
+  if (hex.length === 3) hex = hex.split("").map((c) => c + c).join("");
+  return "#" + hex.slice(0, 6);
+}
+
+/** Card/site accent of a tournament: `colors.primary`, else `colors.accent` (hex only). */
+export function pickBrandColor(settings: unknown): string | null {
+  const colors = asRecord(asRecord(settings).colors);
+  return toHexColor(colors.primary) ?? toHexColor(colors.accent);
+}
+
+/**
+ * Brand colour of an edition. Completed editions keep the colour frozen in
+ * `edition.settings.colors` when present; otherwise the tournament colour is used.
+ */
+export function resolveEditionBrandColor(input: {
+  status: unknown;
+  editionSettings?: unknown;
+  tournament: { settings?: unknown };
+}): string | null {
+  const live = pickBrandColor(input.tournament.settings);
+  if (!isEditionBrandFrozen(input.status, input.editionSettings)) return live;
+  return pickBrandColor(input.editionSettings) ?? live;
+}
+
 /**
  * Frozen editions ignore tournament branding changes. `completed` freezes; an `archived`
  * edition stays frozen only if it was snapshotted earlier (completed -> archived).
@@ -142,6 +172,7 @@ export function withBrandingSnapshot(
 ): Record<string, unknown> {
   return {
     ...asRecord(editionSettings),
+    colors: snapshot.colors,
     branding: snapshot.branding,
     brandingTheme: snapshot.theme,
     brandingSnapshotAt: snapshot.brandingSnapshotAt,

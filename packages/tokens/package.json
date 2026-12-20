@@ -11,6 +11,7 @@
     },
     "./css": "./src/tokens.css",
     "./base.css": "./src/base.css",
+    "./brand.css": "./src/brand.css",
     "./seasonal.css": "./src/seasonal.css"
   },
   "scripts": {

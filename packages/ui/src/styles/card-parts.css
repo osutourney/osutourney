@@ -11,8 +11,8 @@
   align-items: center;
   padding: 0.15rem var(--space-2);
   border-radius: 9999px;
-  background: color-mix(in oklab, var(--muted) 70%, transparent);
-  color: var(--muted-foreground);
+  background: var(--brand-surface-strong, color-mix(in oklab, var(--muted) 70%, transparent));
+  color: var(--brand-ink, var(--muted-foreground));
   font-size: var(--text-xs);
   line-height: 1.4;
   white-space: nowrap;
@@ -20,21 +20,23 @@
 
 .kit-icon-stat-group {
   display: flex;
-  flex-wrap: wrap;
+  /* Never wraps: three figures stay on one row, squeezing gaps before the cell. */
+  flex-wrap: nowrap;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin: 0;
 }
 
 .kit-icon-stat {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
+  min-width: 0;
 }
 
 .kit-icon-stat__icon {
   display: inline-flex;
-  color: var(--primary);
+  color: var(--brand-vivid, var(--primary));
 }
 
 .kit-icon-stat__label {
@@ -48,8 +50,9 @@
 
 .kit-icon-stat__value {
   margin: 0;
-  font-size: var(--text-lg, 1.1rem);
+  font-size: var(--text-base);
   font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 
 .kit-icon-stat__hint {
@@ -74,7 +77,7 @@
 .kit-avatar-stack__avatar {
   width: 1.75rem;
   height: 1.75rem;
-  border: 2px solid var(--card);
+  border: 2px solid var(--card-ring, var(--card));
 }
 
 .kit-avatar-stack__more {
@@ -90,6 +93,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  /* Pinned to the card bottom so every card in a grid row ends on the same line. */
+  margin-top: auto;
   padding: 0 var(--space-4) var(--space-4);
 }
 
@@ -98,11 +103,17 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  /* Room for the dot's ring: only the text is clipped, never the dot. */
+  padding-inline-start: 4px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.kit-card-action-bar__phase-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--text-sm);
-  font-weight: 500;
 }
 
 .kit-card-action-bar__dot {
@@ -110,11 +121,29 @@
   height: 1.25rem;
   flex-shrink: 0;
   border-radius: 9999px;
-  background: color-mix(in oklab, var(--primary) 70%, transparent);
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 20%, transparent);
+  background: var(--card-dot, var(--brand, var(--primary)));
+  box-shadow: 0 0 0 4px
+    color-mix(in oklab, var(--card-dot, var(--brand, var(--primary))) 22%, transparent);
 }
 
 .kit-card-action-bar__action {
   flex-shrink: 0;
   pointer-events: none;
+  background: var(--brand, var(--primary));
+  color: var(--primary-foreground);
+  /* Pick black/white text from the brand lightness (relative colour syntax). */
+  color: oklch(from var(--brand, var(--primary)) calc((0.66 - l) * 1000) 0 h);
+  transition: transform var(--duration-fast) ease;
+}
+
+@media (hover: hover) {
+  .kit-card-action-bar:hover .kit-card-action-bar__action {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-card-action-bar:hover .kit-card-action-bar__action {
+    transform: none;
+  }
 }

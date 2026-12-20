@@ -5,9 +5,8 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--surface-glass-border);
   border-radius: var(--radius-xl);
-  background: var(--surface-glass);
+  background: color-mix(in oklch, var(--foreground) 5%, transparent);
 }
 
 .list-filters__top {

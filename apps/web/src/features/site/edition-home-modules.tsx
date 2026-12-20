@@ -1,6 +1,18 @@
 "use client"
 
-import { Button, Panel, Stack, Stat, Text } from "@osutourney/ui"
+import { Button, FactChip, Panel, Text } from "@osutourney/ui"
+import {
+  IconArrowRight,
+  IconChartBar,
+  IconDoorEnter,
+  IconListNumbers,
+  IconLock,
+  IconMap2,
+  IconPlayerPlay,
+  IconSwords,
+  IconTrophy,
+  IconUsersGroup,
+} from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { useMemo } from "react"
@@ -24,6 +36,7 @@ import { formatDateTime } from "@/lib/format-date"
 import { asRecord } from "@/lib/format-record"
 import { withPortalPreview } from "@/lib/portal-preview"
 import { resolveTournamentTimezone } from "@/lib/tournament-timezone"
+import "@/components/shells/portal-modules.css"
 
 /** Static home sections: edition summary (dates, counts, quick links) and the latest MVP strip. */
 export function EditionOverviewModule({
@@ -55,10 +68,10 @@ export function EditionOverviewModule({
     gamemode ? gamemode.toUpperCase() : null,
   ].filter(Boolean).join(" · ")
   const quickLinks = [
-    { key: "rounds", label: t("edition.rounds"), path: `${base}/rounds` },
-    { key: "mappools", label: t("dashboard:nav.mappools"), path: `${base}/mappools` },
-    { key: "standings", label: t("edition.standings"), path: `${base}/standings` },
-    { key: "stats", label: t("edition.stats"), path: `${base}/stats` },
+    { key: "rounds", icon: <IconListNumbers size={22} />, label: t("edition.rounds"), path: `${base}/rounds` },
+    { key: "mappools", icon: <IconMap2 size={22} />, label: t("dashboard:nav.mappools"), path: `${base}/mappools` },
+    { key: "standings", icon: <IconTrophy size={22} />, label: t("edition.standings"), path: `${base}/standings` },
+    { key: "stats", icon: <IconChartBar size={22} />, label: t("edition.stats"), path: `${base}/stats` },
   ].filter((link) => isPortalRouteEnabled(link.key, modules))
   const teams = useQuery({
     queryKey: ["site-teams", editionId],
@@ -72,53 +85,76 @@ export function EditionOverviewModule({
   const teamCount = asRows(teams.data).length
   const matchCount = asRows(matches.data).length
 
+  const timeline = [
+    { key: "opens", icon: <IconDoorEnter size={18} />, label: t("edition.registrationOpens"), value: when(dates.registrationOpensAt) },
+    { key: "closes", icon: <IconLock size={18} />, label: t("edition.registrationCloses"), value: when(dates.registrationClosesAt) },
+    { key: "starts", icon: <IconPlayerPlay size={18} />, label: t("edition.startsAt"), value: when(dates.startsAt) },
+  ]
+
   return (
-    <Panel variant="glass" className="edition-overview">
-      <Panel.Body>
-        <Stack spacing="loose">
-          <div className="edition-overview__kpis">
-            <Stat label={t("edition.teams")} value={teams.isLoading ? "…" : String(teamCount)} />
-            <Stat
-              label={t("edition.matches")}
-              value={matches.isLoading && isPortalRouteEnabled("matches", modules) ? "…" : String(matchCount)}
-            />
-            <Stat label={t("edition.format")} value={formatHint || "—"} />
-          </div>
-          <div className="edition-overview__grid">
-            <Stat size="sm" label={t("edition.registrationOpens")} value={when(dates.registrationOpensAt)} />
-            <Stat size="sm" label={t("edition.registrationCloses")} value={when(dates.registrationClosesAt)} />
-            <Stat size="sm" label={t("edition.startsAt")} value={when(dates.startsAt)} />
-            <Stat
-              size="sm"
-              label={t("edition.teamFormation")}
-              value={formation === "players"
-                ? t("edition.teamFormationPlayers")
-                : t("edition.teamFormationStaff")}
-            />
-          </div>
-          <div className="edition-overview__actions">
-            {isRegistrationOpen(edition) ? (
-              <Button render={<Link href={href(`${base}/register`)} />}>
-                {t("edition.registerCta")}
-              </Button>
-            ) : (
-              <Text muted>{t("edition.registrationClosed")}</Text>
-            )}
-            <div className="edition-overview__modules">
-              {quickLinks.map((link) => (
-                <Link
-                  key={link.key}
-                  href={href(link.path)}
-                  className="edition-overview__module"
-                >
-                  <span className="edition-overview__module-title">{link.label}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </Stack>
-      </Panel.Body>
-    </Panel>
+    <section className="edition-overview">
+      <dl className="edition-overview__kpis">
+        <div className="edition-overview__kpi">
+          <IconUsersGroup size={22} aria-hidden />
+          <dd>{teams.isLoading ? "…" : teamCount}</dd>
+          <dt>{t("edition.teams")}</dt>
+        </div>
+        <div className="edition-overview__kpi">
+          <IconSwords size={22} aria-hidden />
+          <dd>
+            {matches.isLoading && isPortalRouteEnabled("matches", modules) ? "…" : matchCount}
+          </dd>
+          <dt>{t("edition.matches")}</dt>
+        </div>
+        <div className="edition-overview__kpi">
+          <IconTrophy size={22} aria-hidden />
+          <dd>{formatHint || "—"}</dd>
+          <dt>{t("edition.format")}</dt>
+        </div>
+      </dl>
+
+      <ol className="edition-overview__timeline">
+        {timeline.map((step) => (
+          <li key={step.key} className="edition-overview__step">
+            <span className="edition-overview__step-dot" aria-hidden>
+              {step.icon}
+            </span>
+            <span className="edition-overview__step-label">{step.label}</span>
+            <time className="edition-overview__step-value">{step.value}</time>
+          </li>
+        ))}
+      </ol>
+
+      <div className="edition-overview__actions">
+        {isRegistrationOpen(edition) ? (
+          <Button size="lg" render={<Link href={href(`${base}/register`)} />}>
+            {t("edition.registerCta")}
+            <IconArrowRight size={18} aria-hidden />
+          </Button>
+        ) : (
+          <span className="edition-overview__closed">
+            <IconLock size={16} aria-hidden />
+            {t("edition.registrationClosed")}
+          </span>
+        )}
+        <FactChip>
+          {formation === "players"
+            ? t("edition.teamFormationPlayers")
+            : t("edition.teamFormationStaff")}
+        </FactChip>
+      </div>
+
+      <nav className="edition-overview__modules" aria-label={t("edition.quickLinks")}>
+        {quickLinks.map((link) => (
+          <Link key={link.key} href={href(link.path)} className="edition-overview__module">
+            <span className="edition-overview__module-icon" aria-hidden>
+              {link.icon}
+            </span>
+            <span className="edition-overview__module-title">{link.label}</span>
+          </Link>
+        ))}
+      </nav>
+    </section>
   )
 }
 

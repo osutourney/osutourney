@@ -119,8 +119,15 @@ export function FilterSelect({
   options: FilterSelectOption[]
   allLabel?: string
 }) {
-  const allOptions: FilterSelectOption[] = [{ value: ALL, label: allLabel }, ...options]
   const currentValue = value || ALL
+  // Options often come from the current result page (facets). While that reloads or fails,
+  // keep the picked value listed so the trigger never falls back to "All" for an active filter.
+  const missing = currentValue !== ALL && !options.some((opt) => opt.value === currentValue)
+  const allOptions: FilterSelectOption[] = [
+    { value: ALL, label: allLabel },
+    ...options,
+    ...(missing ? [{ value: currentValue, label: currentValue }] : []),
+  ]
   const currentLabel =
     allOptions.find((opt) => opt.value === currentValue)?.label ?? allLabel
 

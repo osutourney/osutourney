@@ -1,3 +1,4 @@
+import { IconInbox } from "@tabler/icons-react"
 import type { ComponentPropsWithoutRef, CSSProperties, ReactNode } from "react"
 import { cn } from "../lib/cn"
 
@@ -31,7 +32,11 @@ export function EmptyState({
       className={cn("kit-empty", compact && "kit-empty--compact", className)}
       style={{ ...style, ...(padding ? { "--kit-pad": padding } : null) } as CSSProperties}
     >
-      {icon}
+      {icon !== null && (icon || !compact) ? (
+        <span className="kit-empty__icon" aria-hidden>
+          {icon ?? <IconInbox size={28} />}
+        </span>
+      ) : null}
       {title != null ? <p className="kit-empty__title">{title}</p> : null}
       {description != null ? <p className="kit-empty__body">{description}</p> : null}
       {children}

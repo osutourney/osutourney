@@ -1,6 +1,7 @@
 "use client"
 
-import { Input, Stack, Switch, Text } from "@osutourney/ui"
+import { NumberStepper, Segmented, Stack, Switch } from "@osutourney/ui"
+import { IconBolt, IconCalendarTime } from "@tabler/icons-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { DateTimeField, DateTimeRangeField } from "@/components/datetime-range-field"
@@ -11,7 +12,13 @@ import { ROUND_CODE_OPTIONS, roundCodeLabel, type RoundCode } from "@/features/c
 import { patchEdition } from "@/features/dashboard/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { readEditionSettings } from "@/features/settings/config"
-import { SettingsActions, SettingsCard, SettingsGrid, SettingsSwitchRow } from "@/features/settings/settings-card"
+import {
+  sameDraft,
+  SettingsCard,
+  SettingsGrid,
+  SettingsSaveBar,
+  SettingsSwitchRow,
+} from "@/features/settings/settings-card"
 import { asRecord } from "@/lib/format-record"
 import { todayKey } from "@/lib/availability-grid"
 import { fromTimezoneInputValue, resolveTournamentTimezone, toTimezoneInputValue } from "@/lib/tournament-timezone"
@@ -63,31 +70,64 @@ export function ScheduleTab({
   const [seedTo, setSeedTo] = useState("4")
   const [targetRoundCode, setTargetRoundCode] = useState("qf")
 
-  const reset = useCallback(() => {
+  const baseline = useMemo(() => {
     const options = parsed.scheduleOptions
     const structure = asRecord(asRecord(editionSettings)?.structure) ?? {}
     const bypass = asRecord(structure.groupBypass) ?? {}
-    setRegistration({
-      start: toInput(edition.registrationOpensAt ?? edition.registration_opens_at),
-      end: toInput(edition.registrationClosesAt ?? edition.registration_closes_at),
-    })
-    setStaffRegistration({
-      start: toInput(options.staffRegistrationStartsAt),
-      end: toInput(options.staffRegistrationEndsAt),
-    })
-    setScreening({ start: toInput(options.screeningStartsAt), end: toInput(options.screeningEndsAt) })
-    setStartsAt(toInput(edition.startsAt ?? edition.starts_at))
-    setAutoScreening(options.autoScreeningEnabled)
-    setRoundDays(String(options.defaultRoundDurationDays))
-    setPace(structure.pace === "live" ? "live" : "scheduled")
-    setBypassEnabled(bypass.enabled === true)
-    setSeedFrom(String(typeof bypass.seedFrom === "number" ? bypass.seedFrom : 1))
-    setSeedTo(String(typeof bypass.seedTo === "number" ? bypass.seedTo : 4))
     const target = typeof bypass.targetRoundCode === "string" ? bypass.targetRoundCode : "qf"
-    setTargetRoundCode(BYPASS_ROUND_CODES.includes(target as (typeof BYPASS_ROUND_CODES)[number]) ? target : "qf")
+    return {
+      registration: {
+        start: toInput(edition.registrationOpensAt ?? edition.registration_opens_at),
+        end: toInput(edition.registrationClosesAt ?? edition.registration_closes_at),
+      },
+      staffRegistration: {
+        start: toInput(options.staffRegistrationStartsAt),
+        end: toInput(options.staffRegistrationEndsAt),
+      },
+      screening: { start: toInput(options.screeningStartsAt), end: toInput(options.screeningEndsAt) },
+      startsAt: toInput(edition.startsAt ?? edition.starts_at),
+      autoScreening: options.autoScreeningEnabled,
+      roundDays: String(options.defaultRoundDurationDays),
+      pace: (structure.pace === "live" ? "live" : "scheduled") as "scheduled" | "live",
+      bypassEnabled: bypass.enabled === true,
+      seedFrom: String(typeof bypass.seedFrom === "number" ? bypass.seedFrom : 1),
+      seedTo: String(typeof bypass.seedTo === "number" ? bypass.seedTo : 4),
+      targetRoundCode: BYPASS_ROUND_CODES.includes(target as (typeof BYPASS_ROUND_CODES)[number]) ? target : "qf",
+    }
   }, [edition, editionSettings, parsed, toInput])
 
+  const reset = useCallback(() => {
+    setRegistration(baseline.registration)
+    setStaffRegistration(baseline.staffRegistration)
+    setScreening(baseline.screening)
+    setStartsAt(baseline.startsAt)
+    setAutoScreening(baseline.autoScreening)
+    setRoundDays(baseline.roundDays)
+    setPace(baseline.pace)
+    setBypassEnabled(baseline.bypassEnabled)
+    setSeedFrom(baseline.seedFrom)
+    setSeedTo(baseline.seedTo)
+    setTargetRoundCode(baseline.targetRoundCode)
+  }, [baseline])
+
   useEffect(reset, [reset])
+
+  const dirty = !sameDraft(
+    {
+      registration,
+      staffRegistration,
+      screening,
+      startsAt,
+      autoScreening,
+      roundDays,
+      pace,
+      bypassEnabled,
+      seedFrom,
+      seedTo,
+      targetRoundCode,
+    },
+    baseline,
+  )
 
   const save = useMutation({
     mutationFn: () =>
@@ -136,14 +176,12 @@ export function ScheduleTab({
   const minDate = todayKey(clockTz)
 
   return (
-    <Stack spacing="loose">
-      <SettingsCard>
-        <Text muted>
-          {t("dashboard:edition.scheduleTimezoneNote")} ({clockTz})
-        </Text>
-        {scheduleLocked ? (
-          <Text muted>{t("dashboard:edition.scheduleLocked")}</Text>
-        ) : null}
+    <Stack>
+      <SettingsCard
+        title={t("dashboard:settings.sectionDates")}
+        description={`${t("dashboard:edition.scheduleTimezoneNote")} (${clockTz})`}
+        badge={clockTz}
+      >
         <SettingsGrid>
           <DateTimeRangeField
             label={t("dashboard:edition.registration")}
@@ -180,23 +218,29 @@ export function ScheduleTab({
             disabled={scheduleLocked}
             min={minDate}
           />
+        </SettingsGrid>
+        {scheduleLocked ? <p className="prop-field__note">{t("dashboard:edition.scheduleLocked")}</p> : null}
+      </SettingsCard>
+
+      <SettingsCard title={t("dashboard:settings.sectionRounds")}>
+        <SettingsGrid columns={4}>
           <FormField
             label={t("dashboard:edition.defaultRoundDurationDays")}
             description={t("dashboard:edition.defaultRoundDurationDaysHint")}
           >
-            <Input
-              type="number"
+            <NumberStepper
               min={1}
+              max={60}
+              unit={t("dashboard:settings.daysUnit")}
+              aria-label={t("dashboard:edition.defaultRoundDurationDays")}
               value={roundDays}
               disabled={scheduleLocked}
-              onChange={(e) => setRoundDays(e.target.value)}
+              onChange={setRoundDays}
             />
           </FormField>
           <FormField
+            className="prop-field--span-2"
             label={t("dashboard:structure.pace")}
-            description={
-              pace === "live" ? t("dashboard:structure.paceLiveHint") : t("dashboard:structure.paceScheduledHint")
-            }
             optionsHelp={[
               {
                 label: t("dashboard:structure.paceScheduled"),
@@ -205,62 +249,71 @@ export function ScheduleTab({
               { label: t("dashboard:structure.paceLive"), description: t("dashboard:structure.paceLiveHint") },
             ]}
           >
-            <EntitySelect
+            <Segmented
+              block
+              aria-label={t("dashboard:structure.pace")}
               value={pace}
               disabled={scheduleLocked}
-              onValueChange={(next) => setPace(next === "live" ? "live" : "scheduled")}
+              onValueChange={setPace}
               options={[
-                { value: "scheduled", label: t("dashboard:structure.paceScheduled") },
-                { value: "live", label: t("dashboard:structure.paceLive") },
+                {
+                  value: "scheduled",
+                  label: t("dashboard:structure.paceScheduled"),
+                  icon: <IconCalendarTime size={16} />,
+                },
+                { value: "live", label: t("dashboard:structure.paceLive"), icon: <IconBolt size={16} /> },
               ]}
             />
           </FormField>
         </SettingsGrid>
-        <SettingsSwitchRow
-          title={t("dashboard:edition.autoScreeningEnabled")}
-          description={t("dashboard:edition.autoScreeningHint")}
-          control={
-            <Switch
-              checked={autoScreening}
-              disabled={scheduleLocked}
-              onCheckedChange={setAutoScreening}
-              aria-label={t("dashboard:edition.autoScreeningEnabled")}
-            />
-          }
-        />
-        <SettingsSwitchRow
-          title={t("dashboard:structure.groupBypassEnabled")}
-          description={t("dashboard:structure.groupBypassHint")}
-          control={
-            <Switch
-              checked={bypassEnabled}
-              disabled={scheduleLocked}
-              onCheckedChange={setBypassEnabled}
-              aria-label={t("dashboard:structure.groupBypass")}
-            />
-          }
-        />
+        <SettingsGrid>
+          <SettingsSwitchRow
+            title={t("dashboard:edition.autoScreeningEnabled")}
+            description={t("dashboard:edition.autoScreeningHint")}
+            control={
+              <Switch
+                checked={autoScreening}
+                disabled={scheduleLocked}
+                onCheckedChange={setAutoScreening}
+                aria-label={t("dashboard:edition.autoScreeningEnabled")}
+              />
+            }
+          />
+          <SettingsSwitchRow
+            title={t("dashboard:structure.groupBypassEnabled")}
+            description={t("dashboard:structure.groupBypassHint")}
+            control={
+              <Switch
+                checked={bypassEnabled}
+                disabled={scheduleLocked}
+                onCheckedChange={setBypassEnabled}
+                aria-label={t("dashboard:structure.groupBypass")}
+              />
+            }
+          />
+        </SettingsGrid>
         {bypassEnabled ? (
-          <SettingsGrid>
+          <SettingsGrid columns={4}>
             <FormField label={t("dashboard:structure.seedFrom")}>
-              <Input
-                type="number"
+              <NumberStepper
                 min={1}
+                aria-label={t("dashboard:structure.seedFrom")}
                 value={seedFrom}
                 disabled={scheduleLocked}
-                onChange={(e) => setSeedFrom(e.target.value)}
+                onChange={setSeedFrom}
               />
             </FormField>
             <FormField label={t("dashboard:structure.seedTo")}>
-              <Input
-                type="number"
+              <NumberStepper
                 min={1}
+                aria-label={t("dashboard:structure.seedTo")}
                 value={seedTo}
                 disabled={scheduleLocked}
-                onChange={(e) => setSeedTo(e.target.value)}
+                onChange={setSeedTo}
               />
             </FormField>
             <FormField
+              className="prop-field--span-2"
               label={t("dashboard:structure.targetRoundCode")}
               description={t("dashboard:structure.groupBypassTargetHint")}
             >
@@ -276,10 +329,11 @@ export function ScheduleTab({
             </FormField>
           </SettingsGrid>
         ) : null}
-        {scheduleLocked ? null : (
-          <SettingsActions saving={save.isPending} onSave={() => save.mutate()} onClear={reset} />
-        )}
       </SettingsCard>
+
+      {scheduleLocked ? null : (
+        <SettingsSaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={reset} />
+      )}
     </Stack>
   )
 }

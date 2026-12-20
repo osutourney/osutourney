@@ -2,12 +2,26 @@
 
 import { normalizeTeamFormationMode } from "@osutourney/contracts"
 import { locales, localeNativeNames, type Locale } from "@osutourney/i18n"
-import { Button, Combobox, Input, Stack, Text, Toolbar } from "@osutourney/ui"
+import {
+  Button,
+  Combobox,
+  IconButton,
+  Input,
+  NumberStepper,
+  Segmented,
+  Stack,
+  Toolbar,
+} from "@osutourney/ui"
+import {
+  IconArrowsShuffle,
+  IconCurrentLocation,
+  IconFlag,
+  IconPhoto,
+} from "@tabler/icons-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { EditionStatusSelect } from "@/components/edition-status-select"
-import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
@@ -15,13 +29,47 @@ import { deleteEdition, patchEdition, patchTournament } from "@/features/dashboa
 import { useTournamentLocale } from "@/features/i18n/tournament-locale"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { readTournamentSettings } from "@/features/settings/config"
-import { SettingsActions, SettingsCard, SettingsGrid } from "@/features/settings/settings-card"
+import { GamemodeField, TeamFormationField, WinConditionField } from "@/features/settings/edition-fields"
+import { sameDraft, SettingsCard, SettingsGrid, SettingsSaveBar } from "@/features/settings/settings-card"
 import { asRecord } from "@/lib/format-record"
 import { detectDeviceTimezone, listIanaTimezones } from "@/lib/tournament-timezone"
 
 type Row = Record<string, unknown>
 
-/** Settings → General: edition identity card, language / time zone card, status and danger zone. */
+type IdentityDraft = {
+  name: string
+  shortName: string
+  gamemode: string
+  winCondition: string
+  teamSize: string
+  teamRoster: string
+  teamFormationMode: string
+  teamIconPolicy: string
+}
+
+type LocaleDraft = { language: Locale; timezone: string }
+
+const BANCHO_WIN_CONDITION: Record<string, string> = {
+  score: "Score",
+  score_v2: "ScoreV2",
+  accuracy: "Accuracy",
+  combo: "Combo",
+}
+
+function identityFrom(edition: Row): IdentityDraft {
+  return {
+    name: String(edition.name ?? ""),
+    shortName: String(edition.shortName ?? edition.short_name ?? ""),
+    gamemode: String(edition.gamemode ?? "osu"),
+    winCondition: String(edition.winCondition ?? edition.win_condition ?? "score"),
+    teamSize: String(edition.teamSize ?? edition.team_size ?? "4"),
+    teamRoster: String(edition.teamRoster ?? edition.team_roster ?? "8"),
+    teamFormationMode: normalizeTeamFormationMode(edition.teamFormationMode ?? edition.team_formation_mode),
+    teamIconPolicy: String(asRecord(edition.settings)?.teamIconPolicy ?? "either"),
+  }
+}
+
+/** Settings → General: edition, teams, language / time zone, status and a folded danger zone. One save bar. */
 export function GeneralTab({
   edition,
   tournament,
@@ -42,56 +90,33 @@ export function GeneralTab({
   const router = useRouter()
   const qc = useQueryClient()
 
-  const [name, setName] = useState("")
-  const [shortName, setShortName] = useState("")
-  const [gamemode, setGamemode] = useState("osu")
-  const [winCondition, setWinCondition] = useState("score")
-  const [teamSize, setTeamSize] = useState("4")
-  const [teamRoster, setTeamRoster] = useState("8")
-  const [teamFormationMode, setTeamFormationMode] = useState("players")
-  const [teamIconPolicy, setTeamIconPolicy] = useState("either")
-  const [language, setLanguage] = useState<Locale>("en")
-  const [timezone, setTimezone] = useState("UTC")
-
   const tournamentSettings = useMemo(() => readTournamentSettings(tournament.settings), [tournament.settings])
   const editionSettings = asRecord(edition.settings) ?? {}
 
-  const resetIdentity = useCallback(() => {
-    setName(String(edition.name ?? ""))
-    setShortName(String(edition.shortName ?? edition.short_name ?? ""))
-    setGamemode(String(edition.gamemode ?? "osu"))
-    setWinCondition(String(edition.winCondition ?? edition.win_condition ?? "score"))
-    setTeamSize(String(edition.teamSize ?? edition.team_size ?? "4"))
-    setTeamRoster(String(edition.teamRoster ?? edition.team_roster ?? "8"))
-    setTeamFormationMode(normalizeTeamFormationMode(edition.teamFormationMode ?? edition.team_formation_mode))
-    setTeamIconPolicy(String(asRecord(edition.settings)?.teamIconPolicy ?? "either"))
-  }, [edition])
-  const resetLocale = useCallback(() => {
-    setLanguage(tournamentSettings.language)
-    setTimezone(tournamentSettings.timezone)
-  }, [tournamentSettings])
+  const identityBase = useMemo(() => identityFrom(edition), [edition])
+  const localeBase = useMemo<LocaleDraft>(
+    () => ({ language: tournamentSettings.language, timezone: tournamentSettings.timezone }),
+    [tournamentSettings],
+  )
+  const [identity, setIdentity] = useState<IdentityDraft>(identityBase)
+  const [locale, setLocaleDraft] = useState<LocaleDraft>(localeBase)
+  useEffect(() => setIdentity(identityBase), [identityBase])
+  useEffect(() => setLocaleDraft(localeBase), [localeBase])
 
-  useEffect(resetIdentity, [resetIdentity])
-  useEffect(resetLocale, [resetLocale])
+  const patchIdentity = (partial: Partial<IdentityDraft>) => setIdentity((current) => ({ ...current, ...partial }))
+  const identityDirty = !sameDraft(identity, identityBase)
+  const localeDirty = !sameDraft(locale, localeBase)
 
   const saveIdentity = useMutation({
     mutationFn: () => {
-      const banchoLabel =
-        winCondition === "score_v2"
-          ? "ScoreV2"
-          : winCondition === "accuracy"
-            ? "Accuracy"
-            : winCondition === "combo"
-              ? "Combo"
-              : "Score"
+      const { name, shortName, gamemode, winCondition, teamSize, teamRoster, teamFormationMode, teamIconPolicy } =
+        identity
+      const banchoLabel = BANCHO_WIN_CONDITION[winCondition] ?? "Score"
       const matchRules = asRecord(editionSettings.match_rules) ?? {}
       const mp = asRecord(matchRules.mp) ?? {}
       const currentMp = String(mp.winCondition ?? mp.win_condition ?? "Score")
       // Keep Bancho lobby scoremode in sync unless staff already set a deliberate override.
-      const shouldSyncMp =
-        !currentMp
-        || currentMp === "Score"
-        || currentMp === banchoLabel
+      const shouldSyncMp = !currentMp || currentMp === "Score" || currentMp === banchoLabel
       const nextTeamSize = Number(teamSize) || 1
       // Team size is the edition default for lobby cupo (playersPerSide).
       const nextMatchRules = {
@@ -124,16 +149,25 @@ export function GeneralTab({
   const saveLocale = useMutation({
     mutationFn: () =>
       patchTournament(tournamentId, {
-        settings: { ...(asRecord(tournament.settings) ?? {}), language, timezone },
+        settings: { ...(asRecord(tournament.settings) ?? {}), language: locale.language, timezone: locale.timezone },
       }),
     onSuccess: () => {
-      setLocale(language)
+      setLocale(locale.language)
       notify.success(t("dashboard:common.saved"))
       void qc.invalidateQueries({ queryKey: ["dash-tournament", tournamentId] })
       void qc.invalidateQueries({ queryKey: ["tournament-locale", tournamentId] })
     },
     onError: (e) => notify.error(e),
   })
+
+  const saveAll = () => {
+    if (identityDirty) saveIdentity.mutate()
+    if (localeDirty) saveLocale.mutate()
+  }
+  const discardAll = () => {
+    setIdentity(identityBase)
+    setLocaleDraft(localeBase)
+  }
 
   const removeEdition = useMutation({
     mutationFn: () => deleteEdition(editionId),
@@ -155,92 +189,55 @@ export function GeneralTab({
   }
 
   const timezoneOptions = useMemo(
-    () => [...new Set([timezone, detectDeviceTimezone(), ...listIanaTimezones()])],
-    [timezone],
+    () => [...new Set([locale.timezone, detectDeviceTimezone(), ...listIanaTimezones()])],
+    [locale.timezone],
   )
 
   return (
-    <Stack spacing="loose">
-      <SettingsCard>
-        <SettingsGrid>
+    <Stack>
+      <SettingsCard title={t("dashboard:settings.sectionEdition")}>
+        <SettingsGrid columns={2}>
           <FormField label={t("dashboard:edition.editionName")} description={t("dashboard:edition.nameHint")}>
-            <Input value={name} onChange={(e) => setName(e.target.value)} />
+            <Input value={identity.name} onChange={(e) => patchIdentity({ name: e.target.value })} />
           </FormField>
           <FormField label={t("dashboard:edition.shortName")} description={t("dashboard:edition.shortNameHint")}>
-            <Input value={shortName} onChange={(e) => setShortName(e.target.value)} />
+            <Input value={identity.shortName} onChange={(e) => patchIdentity({ shortName: e.target.value })} />
           </FormField>
-          <FormField
-            label={t("dashboard:edition.gamemode")}
-            description={t("dashboard:edition.gamemodeHint")}
-            optionsHelp={[
-              { label: "osu!", description: t("dashboard:edition.gamemodeHelp.osu") },
-              { label: "Taiko", description: t("dashboard:edition.gamemodeHelp.taiko") },
-              { label: "Catch", description: t("dashboard:edition.gamemodeHelp.fruits") },
-              { label: "Mania", description: t("dashboard:edition.gamemodeHelp.mania") },
-            ]}
-          >
-            <EntitySelect
-              value={gamemode}
-              onValueChange={(next) => setGamemode(next ?? "osu")}
-              options={[
-                { value: "osu", label: "osu!" },
-                { value: "taiko", label: "Taiko" },
-                { value: "fruits", label: "Catch" },
-                { value: "mania", label: "Mania" },
-              ]}
-            />
-          </FormField>
-          <FormField
-            label={t("dashboard:edition.winCondition")}
-            description={t("dashboard:edition.winConditionHint")}
-            optionsHelp={[
-              { label: "Score", description: t("dashboard:edition.winConditionHelp.score") },
-              { label: "Accuracy", description: t("dashboard:edition.winConditionHelp.accuracy") },
-              { label: "Combo", description: t("dashboard:edition.winConditionHelp.combo") },
-              { label: "ScoreV2", description: t("dashboard:edition.winConditionHelp.score_v2") },
-            ]}
-          >
-            <EntitySelect
-              value={winCondition}
-              onValueChange={(next) => setWinCondition(next ?? "score")}
-              options={[
-                { value: "score", label: "Score" },
-                { value: "accuracy", label: "Accuracy" },
-                { value: "combo", label: "Combo" },
-                { value: "score_v2", label: "ScoreV2" },
-              ]}
-            />
-          </FormField>
+          <GamemodeField value={identity.gamemode} onChange={(gamemode) => patchIdentity({ gamemode })} />
+          <WinConditionField
+            value={identity.winCondition}
+            onChange={(winCondition) => patchIdentity({ winCondition })}
+          />
+        </SettingsGrid>
+      </SettingsCard>
+
+      <SettingsCard title={t("dashboard:settings.sectionTeams")}>
+        <SettingsGrid columns={4}>
           <FormField label={t("dashboard:edition.teamSize")} description={t("dashboard:edition.teamSizeHint")}>
-            <Input type="number" min={1} value={teamSize} onChange={(e) => setTeamSize(e.target.value)} />
+            <NumberStepper
+              min={1}
+              max={16}
+              aria-label={t("dashboard:edition.teamSize")}
+              value={identity.teamSize}
+              onChange={(teamSize) => patchIdentity({ teamSize })}
+            />
           </FormField>
           <FormField label={t("dashboard:edition.teamRoster")} description={t("dashboard:edition.teamRosterHint")}>
-            <Input type="number" min={1} value={teamRoster} onChange={(e) => setTeamRoster(e.target.value)} />
-          </FormField>
-          <FormField
-            label={t("dashboard:edition.teamFormation")}
-            description={t("dashboard:edition.teamFormationHint")}
-            optionsHelp={[
-              {
-                label: t("dashboard:edition.teamFormationPlayers"),
-                description: t("dashboard:edition.teamFormationHelp.players"),
-              },
-              {
-                label: t("dashboard:edition.teamFormationStaff"),
-                description: t("dashboard:edition.teamFormationHelp.staff"),
-              },
-            ]}
-          >
-            <EntitySelect
-              value={teamFormationMode}
-              onValueChange={(next) => setTeamFormationMode(normalizeTeamFormationMode(next))}
-              options={[
-                { value: "players", label: t("dashboard:edition.teamFormationPlayers") },
-                { value: "staff", label: t("dashboard:edition.teamFormationStaff") },
-              ]}
+            <NumberStepper
+              min={1}
+              max={32}
+              aria-label={t("dashboard:edition.teamRoster")}
+              value={identity.teamRoster}
+              onChange={(teamRoster) => patchIdentity({ teamRoster })}
             />
           </FormField>
+          <TeamFormationField
+            className="prop-field--span-2"
+            value={identity.teamFormationMode}
+            onChange={(teamFormationMode) => patchIdentity({ teamFormationMode })}
+          />
           <FormField
+            className="prop-field--span-full"
             label={t("dashboard:edition.teamIconPolicy")}
             description={t("dashboard:edition.teamIconPolicyHint")}
             optionsHelp={[
@@ -258,51 +255,53 @@ export function GeneralTab({
               },
             ]}
           >
-            <EntitySelect
-              value={teamIconPolicy}
-              onValueChange={(next) => setTeamIconPolicy(next ?? "either")}
+            <Segmented
+              aria-label={t("dashboard:edition.teamIconPolicy")}
+              value={identity.teamIconPolicy}
+              onValueChange={(teamIconPolicy) => patchIdentity({ teamIconPolicy })}
               options={[
-                { value: "flag", label: t("dashboard:edition.teamIconPolicyFlag") },
-                { value: "custom", label: t("dashboard:edition.teamIconPolicyCustom") },
-                { value: "either", label: t("dashboard:edition.teamIconPolicyEither") },
+                { value: "flag", label: t("dashboard:edition.teamIconPolicyFlag"), icon: <IconFlag size={16} /> },
+                { value: "custom", label: t("dashboard:edition.teamIconPolicyCustom"), icon: <IconPhoto size={16} /> },
+                { value: "either", label: t("dashboard:edition.teamIconPolicyEither"), icon: <IconArrowsShuffle size={16} /> },
               ]}
             />
           </FormField>
         </SettingsGrid>
-        <SettingsActions
-          saving={saveIdentity.isPending}
-          onSave={() => saveIdentity.mutate()}
-          onClear={resetIdentity}
-        />
       </SettingsCard>
 
       <SettingsCard title={t("dashboard:settings.languageAndTimezone")}>
-        <SettingsGrid>
+        <SettingsGrid columns={2}>
           <FormField label={t("dashboard:settings.language")} description={t("dashboard:settings.languageHint")}>
-            <EntitySelect
-              value={language}
-              onValueChange={(next) => setLanguage((next as Locale) ?? "en")}
+            <Segmented
+              aria-label={t("dashboard:settings.language")}
+              value={locale.language}
+              onValueChange={(language) => setLocaleDraft({ ...locale, language })}
               options={locales.map((code) => ({ value: code, label: localeNativeNames[code] }))}
             />
           </FormField>
           <FormField label={t("dashboard:settings.timezone")} description={t("dashboard:settings.timezoneHint")}>
-            <Combobox
-              strict
-              value={timezone}
-              onValueChange={setTimezone}
-              options={timezoneOptions}
-              placeholder="UTC"
-              emptyText={t("dashboard:settings.timezoneEmpty")}
-              aria-label={t("dashboard:settings.timezone")}
-            />
-            <Toolbar>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setTimezone(detectDeviceTimezone())}>
-                {t("dashboard:settings.timezoneDetect")}
-              </Button>
-            </Toolbar>
+            <div className="settings-inline">
+              <Combobox
+                strict
+                value={locale.timezone}
+                onValueChange={(timezone) => setLocaleDraft({ ...locale, timezone })}
+                options={timezoneOptions}
+                placeholder="UTC"
+                emptyText={t("dashboard:settings.timezoneEmpty")}
+                aria-label={t("dashboard:settings.timezone")}
+              />
+              <IconButton
+                type="button"
+                variant="ghost"
+                aria-label={t("dashboard:settings.timezoneDetect")}
+                title={t("dashboard:settings.timezoneDetect")}
+                onClick={() => setLocaleDraft({ ...locale, timezone: detectDeviceTimezone() })}
+              >
+                <IconCurrentLocation size={18} />
+              </IconButton>
+            </div>
           </FormField>
         </SettingsGrid>
-        <SettingsActions saving={saveLocale.isPending} onSave={() => saveLocale.mutate()} onClear={resetLocale} />
       </SettingsCard>
 
       <SettingsCard title={t("dashboard:edition.editionStatus")} description={t("dashboard:edition.editionStatusHint")}>
@@ -311,14 +310,26 @@ export function GeneralTab({
         </Toolbar>
       </SettingsCard>
 
-      <SettingsCard title={t("dashboard:settings.danger")}>
-        <Text muted>{t("dashboard:edition.deleteCannotUndo")}</Text>
+      <SettingsCard
+        title={t("dashboard:settings.danger")}
+        description={t("dashboard:edition.deleteCannotUndo")}
+        tone="danger"
+        collapsible
+        defaultOpen={false}
+      >
         <Toolbar>
           <Button variant="destructive" loading={removeEdition.isPending} onClick={() => void confirmDelete()}>
             {t("dashboard:edition.deleteEdition")}
           </Button>
         </Toolbar>
       </SettingsCard>
+
+      <SettingsSaveBar
+        dirty={identityDirty || localeDirty}
+        saving={saveIdentity.isPending || saveLocale.isPending}
+        onSave={saveAll}
+        onDiscard={discardAll}
+      />
     </Stack>
   )
 }

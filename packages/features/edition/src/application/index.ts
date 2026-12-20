@@ -6,11 +6,11 @@ import type {
   UpdatePhaseDto,
 } from '@osutourney/contracts';
 import {
-  buildEditionBrandingSnapshot, editionMatchRulesSchema, resolveEditionBrandMedia, withBrandingSnapshot,
+  buildEditionBrandingSnapshot, editionMatchRulesSchema, resolveEditionBrandColor, resolveEditionBrandMedia, withBrandingSnapshot,
 } from '@osutourney/contracts';
 import {
   compositionGalleryVisible, compositionTemplateVisible, divisionLevelOf,
-  evaluateEligibilityRules, filterEditionsByVisibility, hostsByEdition, isEditionVisibleToViewer, normalizePortal,
+  evaluateEligibilityRules, filterEditionsByVisibility, staffByEdition, isEditionVisibleToViewer, normalizePortal,
   planEditionLifecycle, planEligibilityApply, recomputeStructureFromRows,
   resolveIncludeDrafts, resolveViewerColors, sanitizePortalTheme, validateEditionStatusTransition,
   type CompositionGalleryScope, type EditionPortal, type EditionRepository, type EditionStatus,
@@ -107,17 +107,21 @@ export async function patchEditionTheme(
 }
 /**
  * Adds `brand` (icon/cover/banner/favicon: tournament assets for live editions, snapshot when
- * completed) and `hosts` (host / co-host staff of the edition) for the edition cards.
+ * completed), `staff` (active staff, most important first) and `staff_count` for the edition cards.
  */
 async function withEditionBrand<T extends { id?: unknown; status?: unknown; settings?: unknown }>(
   repo: EditionRepository, tournamentId: number, rows: T[],
 ) {
   const tournament = await repo.getTournamentBrandSource(tournamentId) ?? {};
-  const hosts = hostsByEdition(await repo.listStaffByTournament(tournamentId));
+  const staff = staffByEdition(await repo.listStaffByTournament(tournamentId));
   return rows.map((row) => ({
     ...row,
-    hosts: hosts.get(Number(row.id)) ?? [],
-    brand: resolveEditionBrandMedia({ status: row.status, editionSettings: row.settings, tournament }),
+    staff: staff.get(Number(row.id))?.people ?? [],
+    staff_count: staff.get(Number(row.id))?.total ?? 0,
+    brand: {
+      ...resolveEditionBrandMedia({ status: row.status, editionSettings: row.settings, tournament }),
+      color: resolveEditionBrandColor({ status: row.status, editionSettings: row.settings, tournament }),
+    },
   }));
 }
 
@@ -150,11 +154,18 @@ export async function getEditionViewer(
   return {
     ...result.edition,
     colors: resolveViewerColors(result.edition.colors as Record<string, unknown>, result.tournament.settings as Record<string, unknown>, result.edition),
-    brand: resolveEditionBrandMedia({
-      status: result.edition.status,
-      editionSettings: result.edition.settings,
-      tournament: result.tournament,
-    }),
+    brand: {
+      ...resolveEditionBrandMedia({
+        status: result.edition.status,
+        editionSettings: result.edition.settings,
+        tournament: result.tournament,
+      }),
+      color: resolveEditionBrandColor({
+        status: result.edition.status,
+        editionSettings: result.edition.settings,
+        tournament: result.tournament,
+      }),
+    },
     portal,
     tournament: result.tournament,
     phases: await repo.listPhases(id),

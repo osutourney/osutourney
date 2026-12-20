@@ -1,6 +1,7 @@
 "use client"
 
-import { Checkbox, Stack, Text } from "@osutourney/ui"
+import { ChipToggles } from "@osutourney/ui"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { humanizeOptionLabel } from "@/features/ops/ops-rows"
 
 export const STAFF_ROLE_VALUES = [
@@ -18,30 +19,24 @@ export const STAFF_ROLE_VALUES = [
   "designer",
 ] as const
 
+/** Staff roles as toggle chips: pick every role at a glance, no long checkbox list. */
 export function StaffRoleChecklist({
   value,
   onChange,
+  disabled,
 }: {
   value: string[]
   onChange: (next: string[]) => void
+  disabled?: boolean
 }) {
+  const { t } = useSiteI18n()
   return (
-    <Stack spacing="tight">
-      {STAFF_ROLE_VALUES.map((role) => {
-        const checked = value.includes(role)
-        return (
-          <label key={role} className="discord-setup-editor__row" style={{ border: "none", padding: 0 }}>
-            <Checkbox
-              checked={checked}
-              onCheckedChange={(next) => {
-                if (next === true) onChange([...value, role])
-                else onChange(value.filter((item) => item !== role))
-              }}
-            />
-            <Text>{humanizeOptionLabel(role)}</Text>
-          </label>
-        )
-      })}
-    </Stack>
+    <ChipToggles
+      aria-label={t("dashboard:staff.rolesTitle")}
+      value={value}
+      onValueChange={onChange}
+      disabled={disabled}
+      options={STAFF_ROLE_VALUES.map((role) => ({ value: role, label: humanizeOptionLabel(role) }))}
+    />
   )
 }
