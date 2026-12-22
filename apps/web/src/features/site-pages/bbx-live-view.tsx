@@ -1,0 +1,114 @@
+"use client"
+
+import { EmptyState, LoadingState } from "@osutourney/ui"
+import { useQuery } from "@tanstack/react-query"
+import { useRouter } from "next/navigation"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+import { apiGet } from "@/lib/api"
+import { useBbxSiteActions } from "./bbx-actions"
+import { BbxRuntime } from "./bbx-runtime"
+import { bbxMessages } from "./bbx-sheet"
+
+type Realtime = { editionId: string; prefixes: string[] }
+
+/** A view the server already rendered: actions, and a server refresh on realtime events. */
+export function BbxServerView({
+  html,
+  lng,
+  editionId,
+  base,
+  realtime,
+}: {
+  html: string
+  lng: string
+  editionId: string
+  base: string
+  realtime?: Realtime
+}) {
+  const router = useRouter()
+  const refresh = useCallback(() => router.refresh(), [router])
+  const actions = useBbxSiteActions({ lng, editionId, base, teamId: null, refresh })
+  return (
+    <BbxRuntime
+      className="bbx-view"
+      html={html}
+      actions={actions}
+      locale={lng}
+      realtime={realtime}
+      onRealtime={refresh}
+    />
+  )
+}
+
+/**
+ * A view rendered in the browser: personal views (`me` needs the visitor's session cookie,
+ * which only the browser sends to the API) and staff previews of draft editions.
+ */
+export function BbxClientView({
+  source,
+  lng,
+  editionId,
+  base,
+  query,
+  realtime,
+}: {
+  source: string
+  lng: string
+  editionId: string
+  base: string
+  /** Query string of `/bbx/editions/:id/context`. */
+  query: string
+  realtime?: Realtime
+}) {
+  const { t } = useSiteI18n(lng)
+  const context = useQuery({
+    queryKey: ["bbx-context", editionId, query],
+    queryFn: () => apiGet<Record<string, unknown>>(`/bbx/editions/${encodeURIComponent(editionId)}/context?${query}`),
+  })
+  const refetch = context.refetch
+  const refresh = useCallback(() => void refetch(), [refetch])
+  const me = (context.data?.me ?? null) as { teamId?: number | null } | null
+  const actions = useBbxSiteActions({
+    lng,
+    editionId,
+    base,
+    teamId: me?.teamId != null ? String(me.teamId) : null,
+    refresh,
+  })
+  const messages = useMemo(() => bbxMessages(lng), [lng])
+  const [html, setHtml] = useState<string | null>(null)
+
+  // The renderer (WebAssembly) loads only on pages that render in the browser.
+  useEffect(() => {
+    if (!context.data) return
+    let alive = true
+    const data = context.data
+    import("./bbx-render")
+      .then(({ renderSheet }) => alive && setHtml(renderSheet(source, data, messages)))
+      .catch((error: unknown) => {
+        console.error("bbxlang renderer failed to load", error)
+        if (alive) setHtml("")
+      })
+    return () => {
+      alive = false
+    }
+  }, [context.data, messages, source])
+
+  if (context.isLoading || (context.data && html === null)) {
+    return <LoadingState>{t("common.loading")}</LoadingState>
+  }
+  if (!context.data) {
+    return <EmptyState title={t("edition.failedEdition")} description={t("edition.tryLater")} />
+  }
+  return (
+    <BbxRuntime
+      className="bbx-view"
+      html={html ?? ""}
+      actions={actions}
+      locale={lng}
+      realtime={realtime}
+      onRealtime={refresh}
+    />
+  )
+}

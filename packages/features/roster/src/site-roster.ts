@@ -8,6 +8,7 @@ export function listSitePlayers(db: Database, editionId: number) {
       edition_id: players.edition_id,
       user_id: players.user_id,
       team_id: players.team_id,
+      division_id: players.division_id,
       status: players.status,
       rank: players.rank,
       badge: players.badge,

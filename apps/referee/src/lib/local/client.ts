@@ -220,7 +220,7 @@ export function createLocalRefereeClient(): RefereeRemoteClient {
     } as unknown as RefereeRemoteClient["api"],
     auth: {
       me: async () => notSupported("auth.me"),
-      discordLoginUrl: () => notSupported("auth.discordLoginUrl"),
+      osuLoginUrl: () => notSupported("auth.osuLoginUrl"),
       logout: async () => notSupported("auth.logout"),
     } as unknown as RefereeRemoteClient["auth"],
     desktopExchange: async () => notSupported("desktopExchange"),

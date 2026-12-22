@@ -23,6 +23,7 @@ import {
 import {
   IconBriefcase,
   IconCreditCard,
+  IconKey,
   IconLayoutDashboard,
   IconServer,
   IconShield,
@@ -51,6 +52,7 @@ const NAV: OpsNavItem[] = [
   { path: "servers", labelKey: "dashboard:ops.navServers", icon: IconServer },
   { path: "members", labelKey: "dashboard:ops.navMembers", icon: IconUsers },
   { path: "staging", labelKey: "dashboard:ops.navStaging", icon: IconShield },
+  { path: "client-tokens", labelKey: "dashboard:ops.navClientTokens", icon: IconKey },
   { path: "jobs", labelKey: "dashboard:ops.navJobs", icon: IconBriefcase },
   { path: "contributors", labelKey: "dashboard:ops.navContributors", icon: IconUserStar },
 ]

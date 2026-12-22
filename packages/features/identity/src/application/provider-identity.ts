@@ -7,7 +7,7 @@ export type ProviderIdentity = {
 };
 
 export type AuthMeUser = User & {
-  discordUsername: string;
+  discordUsername: string | null;
   discordAvatarUrl: string | null;
   osuUsername: string | null;
   osuAvatarUrl: string | null;
@@ -51,8 +51,9 @@ export function projectAuthMe(user: User): AuthMeUser {
   return {
     ...user,
     profile: safeProfile,
-    discordUsername: discord?.username ?? user.username,
-    discordAvatarUrl: discord?.avatarUrl ?? user.avatarUrl,
+    // Accounts older than `discordIdentity` kept the Discord name at the top level.
+    discordUsername: user.discordId ? discord?.username ?? user.username : null,
+    discordAvatarUrl: user.discordId ? discord?.avatarUrl ?? (discord ? null : user.avatarUrl) : null,
     osuUsername: osu?.username ?? null,
     osuAvatarUrl: osu?.avatarUrl ?? osuAvatarFallback(user.osuId),
     osuCountryCode: osu?.countryCode ?? readCountryCode(user.countryCode) ?? null,

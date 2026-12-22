@@ -1,0 +1,6 @@
+[column gap=lg]
+[ot-header title={{t.edition.staff}}][/ot-header]
+[ot-filters filters={{filters}} q={{query.q}} placeholder={{t.edition.searchStaff}} t={{t}}][/ot-filters]
+[each {{staffGroups}} as=group][column gap=sm][h2]{{group.label}}[/h2][row gap=md wrap][each {{group.people}} as=person][ot-staff person={{person}}][/ot-staff][/each][/row][/column][empty][ot-none filters={{filters}} t={{t}} text={{t.edition.staffEmpty}}][/ot-none][/each]
+[ot-pagination pagination={{pagination}} t={{t}}][/ot-pagination]
+[/column]

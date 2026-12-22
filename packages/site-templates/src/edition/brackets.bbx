@@ -1,0 +1,5 @@
+[column gap=lg]
+[ot-header title={{t.edition.brackets}} lead={{t.edition.bracketsDescription}}][/ot-header]
+[ot-bracket-picker brackets={{brackets}}][/ot-bracket-picker]
+[if {{bracket}}][column gap=sm][h2]{{bracket.name}}[/h2][ot-bracket bracket={{bracket}} t={{t}}][/ot-bracket][if {{bracket.isGroups}}][h3]{{t.edition.groupsBoard}}[/h3][ot-group-table rows={{bracket.groupStandings}} t={{t}}][/ot-group-table][/if][/column][else][ot-empty title={{t.edition.noBrackets}} hint={{t.edition.noDivisionsHint}}][/ot-empty][/if]
+[/column]

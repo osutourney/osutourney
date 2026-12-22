@@ -1,17 +1,17 @@
 import {
-  DEFAULT_MODULE_VISIBILITY,
-  EDITION_MODULE_KEYS,
+  resolveEditionModules,
   type EditionModuleKey,
-} from "@/features/settings/config"
+  type EditionModules,
+} from "@osutourney/contracts"
 import {
   siteThemeStyle,
   type ThemeSources,
 } from "@/lib/site-theme"
 
-/** One module model shared by settings, dashboard and portal. */
-export type EditionModules = Record<EditionModuleKey, boolean>
-
-const DEFAULT_MODULES: EditionModules = { ...DEFAULT_MODULE_VISIBILITY }
+/** One module model shared by settings, dashboard, portal and the bbx context. */
+export type { EditionModules } from "@osutourney/contracts"
+export { isPortalRouteEnabled } from "@osutourney/contracts"
+export const editionModules = resolveEditionModules
 
 function asObject(value: unknown): Record<string, unknown> {
   if (value && typeof value === "object" && !Array.isArray(value)) {
@@ -20,54 +20,10 @@ function asObject(value: unknown): Record<string, unknown> {
   return {}
 }
 
-/**
- * Resolve module flags from every place the app has stored them.
- * Canonical tournament/edition settings win over legacy portal-theme flags, so
- * a module disabled in Settings cannot be re-enabled by the portal editor.
- */
-export function editionModules(edition: Record<string, unknown> | null | undefined): EditionModules {
-  const settings = asObject(edition?.settings)
-  const portal = asObject(edition?.portal)
-  const theme = asObject(portal.theme)
-  const themeSettings = asObject(theme.settings)
-  const tournament = asObject(edition?.tournament)
-  const tournamentSettings = asObject(tournament.settings)
-  const merged: EditionModules = { ...DEFAULT_MODULES }
-  const candidateBags = [
-    asObject(settings.modules),
-    asObject(tournamentSettings.modules),
-    asObject(themeSettings.modules),
-  ]
-
-  for (const key of EDITION_MODULE_KEYS) {
-    for (const bag of candidateBags) {
-      const candidate = bag[key]
-      if (typeof candidate === "boolean") {
-        merged[key] = candidate
-        break
-      }
-    }
-  }
-  return merged
-}
-
-const PORTAL_ROUTE_MODULES: Record<string, EditionModuleKey> = {
-  schedule: "schedule",
-  brackets: "multiDivision",
-  groups: "multiDivision",
-  stats: "stats",
-  screenings: "screenings",
-}
-
 const DASHBOARD_ROUTE_MODULES: Record<string, EditionModuleKey> = {
   stats: "stats",
   screenings: "screenings",
   divisions: "multiDivision",
-}
-
-export function isPortalRouteEnabled(key: string, modules: EditionModules): boolean {
-  const moduleKey = PORTAL_ROUTE_MODULES[key]
-  return moduleKey ? modules[moduleKey] !== false : true
 }
 
 export function isDashboardRouteEnabled(key: string, modules: EditionModules): boolean {

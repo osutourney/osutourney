@@ -47,7 +47,7 @@ longer routes.
 
 Hidden on purpose (kept in code, see `lib/hidden-surfaces.ts`): `reveals`
 returns `notFound()` until reviewed. The block-based portal editor no longer
-exists: `…/pages` (edition and tournament scopes) is a minimal BBCode code + preview
+exists: `…/pages` (edition and tournament scopes) is a minimal bbxlang code + preview (with lint)
 editor (see `docs/architecture/site-pages-bbcode.md`).
 
 ## Public site

@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Heading } from "@osutourney/ui"
-import { BBCodeView } from "@/features/site-pages/bbcode-view"
+import { BbxCustomPage } from "@/features/site-pages/bbx-edition-page"
 import { editionPageMetadata, fetchSiteEditionPage } from "@/lib/site-seo"
 
 type Params = {
@@ -31,19 +31,19 @@ export async function generateMetadata({
   })
 }
 
-/** Custom edition page: a published BBCode sheet served at `/pages/:slug`. */
+/** Custom edition page: a published bbxlang sheet served at `/pages/:slug`. */
 export default async function EditionCustomPage({
   params,
 }: {
   params: Promise<Params>
 }) {
-  const { edition_id, slug } = await params
+  const { lng, edition_id, slug } = await params
   const page = await fetchSiteEditionPage(edition_id, slug)
   if (!page?.bbcode) notFound()
   return (
-    <article className="site-bbcode-page">
+    <article className="site-sheet-page">
       <Heading level={1}>{page.title}</Heading>
-      <BBCodeView source={page.bbcode} />
+      <BbxCustomPage lng={lng} editionId={edition_id} source={page.bbcode} />
     </article>
   )
 }

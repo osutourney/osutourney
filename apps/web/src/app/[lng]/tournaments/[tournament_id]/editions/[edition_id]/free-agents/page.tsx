@@ -1,9 +1,7 @@
 import type { Metadata } from "next"
 import { t } from "@osutourney/i18n"
-import { FreeAgentsClient } from "./free-agents-client"
-import { SiteView } from "@/features/site-pages/site-view"
 import { editionPageMetadata } from "@/lib/site-seo"
-import { serverApiGet } from "@/lib/server-api"
+import { BbxEditionPage, type BbxSearchParams } from "@/features/site-pages/bbx-edition-page"
 
 type Params = { lng: string; tournament_id: string; edition_id: string }
 
@@ -22,17 +20,19 @@ export async function generateMetadata({
 
 export default async function FreeAgentsPage({
   params,
+  searchParams,
 }: {
   params: Promise<Params>
+  searchParams: Promise<BbxSearchParams>
 }) {
-  const { edition_id } = await params
-  const initialItems = await serverApiGet<unknown>(
-    `/site/editions/${edition_id}/free-agents?page=1&limit=20`,
-    { revalidate: 60 },
-  ).catch(() => [])
-  const fallback = <FreeAgentsClient editionId={edition_id} initialItems={initialItems} />
-
+  const { lng, tournament_id, edition_id } = await params
   return (
-    <SiteView scope={{ kind: "edition", id: edition_id }} viewKey="free_agents" fallback={fallback} />
+    <BbxEditionPage
+      lng={lng}
+      tournamentId={tournament_id}
+      editionId={edition_id}
+      view="free_agents"
+      searchParams={await searchParams}
+    />
   )
 }

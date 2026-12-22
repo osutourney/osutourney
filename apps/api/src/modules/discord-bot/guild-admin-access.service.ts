@@ -1,13 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { parseUserId } from '@osutourney/contracts';
-import { platformMembers, users, type Database } from '@osutourney/database';
+import { platformMembers, type Database } from '@osutourney/database';
 import {
   DiscordGuildService,
   isDiscordAdminPermissions,
 } from '@osutourney/discord-bot';
-import { decryptSecret } from '@osutourney/identity';
+import { DrizzleUserRepository, getDiscordAccessToken } from '@osutourney/identity';
 import { and, eq } from 'drizzle-orm';
-import { DB_READ } from '../data.module.js';
+import { DB_READ, DB_WRITE } from '../data.module.js';
 
 /**
  * Host-guild bootstrap auth: Discord server owners/admins (and platform ops)
@@ -17,6 +17,7 @@ import { DB_READ } from '../data.module.js';
 export class GuildAdminAccessService {
   constructor(
     @Inject(DB_READ) private readonly dbRead: Database,
+    @Inject(DB_WRITE) private readonly dbWrite: Database,
     private readonly guilds: DiscordGuildService,
   ) {}
 
@@ -32,17 +33,9 @@ export class GuildAdminAccessService {
       .limit(1);
     if (platform) return true;
 
-    const [user] = await this.dbRead.select().from(users).where(eq(users.id, uid)).limit(1);
-    if (!user) return false;
-    const profile = (user.profile ?? {}) as Record<string, unknown>;
-    const discordTokens = (profile.discordTokens ?? {}) as Record<string, unknown>;
-    const encryptedAccess = typeof discordTokens.accessToken === 'string'
-      ? discordTokens.accessToken
-      : (typeof discordTokens.access_token === 'string' ? discordTokens.access_token : '');
-    const accessToken = encryptedAccess ? decryptSecret(encryptedAccess) : '';
-    if (!accessToken) return false;
-
     try {
+      const accessToken = await getDiscordAccessToken(new DrizzleUserRepository(this.dbWrite, this.dbRead), uid);
+      if (!accessToken) return false;
       const oauthGuilds = await this.guilds.userGuilds(accessToken);
       const match = oauthGuilds.find((guild) => guild.id === gid);
       if (!match) return false;

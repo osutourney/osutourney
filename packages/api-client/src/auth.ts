@@ -10,7 +10,7 @@ export type AuthUser = {
   username: string
   avatarUrl: string | null
   /** Provider-specific display; from `/auth/me` projection. */
-  discordUsername?: string
+  discordUsername?: string | null
   discordAvatarUrl?: string | null
   osuUsername?: string | null
   osuAvatarUrl?: string | null
@@ -21,6 +21,8 @@ export type AuthUser = {
   profile: unknown
   disabled: boolean
 }
+
+export type LinkProvider = "osu" | "discord"
 
 export type UserPreferencesPatch = {
   theme?: "light" | "dark" | "system"
@@ -89,8 +91,9 @@ export function authApi(client: ApiClient) {
     me: () => request<AuthUser>("/auth/me"),
     logout: () => request<{ success: true }>("/auth/discord/logout", { method: "POST", body: {} }),
     refresh: () => refreshSession(client),
-    discordLoginUrl: (returnTo?: string) => authUrl(client, "/auth/discord", returnTo),
-    osuLinkUrl: (returnTo?: string) => authUrl(client, "/auth/osu", returnTo),
+    /** Sign-in is osu!; Discord is only ever linked to a signed-in account. */
+    osuLoginUrl: (returnTo?: string) => authUrl(client, "/auth/osu", returnTo),
+    linkUrl: (provider: LinkProvider, returnTo?: string) => authUrl(client, `/auth/${provider}/link`, returnTo),
     devLogin: (discordId: string) =>
       request<AuthUser>("/auth/dev-login", { method: "POST", body: { discordId } }),
     listApiKeys: () => request<ApiKeyRow[]>("/auth/api-keys"),

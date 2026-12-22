@@ -1,0 +1,6 @@
+[column gap=lg]
+[row gap=md align=center wrap][if {{tournament.logoUrl}}][avatar src={{tournament.logoUrl}} name={{tournament.name}} size=xl shape=square][/if][ot-header title={{tournament.name}} lead={{tournament.description}}][/ot-header][/row]
+[column gap=sm][h2]{{t.tournaments.editionsTitle}}[/h2][text muted]{{t.tournaments.editionsLead}}[/text]
+[grid cols=3 gap=md][each {{editions}} as=edition][media-card title={{edition.name}} sub={{edition.startsAt.label}} image={{edition.bannerUrl}} href={{edition.href}} badge={{edition.status}}][if {{edition.description}}][text muted size=sm]{{edition.description}}[/text][/if][/media-card][empty][text muted]{{t.tournaments.editionsEmpty}}[/text][/each][/grid]
+[/column]
+[/column]

@@ -35,7 +35,7 @@ import {
   type AccessibleGuildDto,
   type DiscordInteraction,
 } from '@osutourney/discord-bot';
-import { decryptSecret } from '@osutourney/identity';
+import { DrizzleUserRepository, getDiscordAccessToken } from '@osutourney/identity';
 import { createQueue } from '@osutourney/queue';
 import { eq } from 'drizzle-orm';
 import type { Request, Response } from 'express';
@@ -60,6 +60,7 @@ class DiscordBotController {
     private readonly bot: DiscordBotService,
     private readonly guilds: DiscordGuildService,
     @Inject(DB_READ) private readonly dbRead: Database,
+    @Inject(DB_WRITE) private readonly dbWrite: Database,
     private readonly billing: BillingService,
   ) {}
 
@@ -193,17 +194,11 @@ class DiscordBotController {
     if (!userId) throw new BadRequestException('User not found');
     const [user] = await this.dbRead.select().from(users).where(eq(users.id, requireUserId(userId))).limit(1);
     if (!user) throw new BadRequestException('User not found');
-    const profile = (user.profile ?? {}) as Record<string, unknown>;
-    const discordTokens = (profile.discordTokens ?? {}) as Record<string, unknown>;
-    const encryptedAccess = typeof discordTokens.accessToken === 'string'
-      ? discordTokens.accessToken
-      : (typeof discordTokens.access_token === 'string' ? discordTokens.access_token : '');
-    const accessToken = encryptedAccess ? decryptSecret(encryptedAccess) : '';
-
     const byId = new Map<string, AccessibleGuildDto>();
 
-    if (accessToken) {
-      try {
+    try {
+      const accessToken = await getDiscordAccessToken(new DrizzleUserRepository(this.dbWrite, this.dbRead), userId);
+      if (accessToken) {
         const oauthGuilds = await this.guilds.userGuilds(accessToken);
         for (const guild of oauthGuilds) {
           const isAdmin = guild.owner || isDiscordAdminPermissions(guild.permissions);
@@ -221,9 +216,9 @@ class DiscordBotController {
             plan_code: 'free',
           });
         }
-      } catch {
-        /* OAuth guilds optional when token expired */
       }
+    } catch {
+      /* OAuth guilds optional when Discord access was revoked: staff guilds still list. */
     }
 
     const staffRows = await this.dbRead.select({

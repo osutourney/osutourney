@@ -18,6 +18,29 @@ export const STAFF_CARD_ROLE_ORDER = [
   'designer',
 ] as const;
 
+/** Roles a user can apply for from the public registration page (hosts approve them). */
+export const STAFF_APPLY_ROLES = [
+  'host',
+  'co_host',
+  'sponsor',
+  'streamer',
+  'caster',
+  'referee',
+  'screener',
+  'playtester',
+  'replayer',
+  'mappooler',
+  'mapper',
+  'designer',
+] as const;
+
+/** `co_host` → "Co host": the label the site shows for an option value without a catalog key. */
+export function humanizeOptionValue(value: string): string {
+  const cleaned = value.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!cleaned) return value;
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
 /** Avatars a card shows before collapsing the rest into "+N". */
 export const STAFF_CARD_LIMIT = 12;
 

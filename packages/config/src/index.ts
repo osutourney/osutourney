@@ -247,12 +247,25 @@ export const CORS_TRUSTED_HEADERS = [
   'Origin',
   'X-Requested-With',
   'X-Api-Key',
+  'X-Client-Token',
 ] as const;
 
 export const CORS_PUBLIC_API_HEADERS = [
   'Authorization',
   'X-Api-Key',
+  'X-Client-Token',
   'Content-Type',
+  'If-None-Match',
+] as const;
+
+/** Response headers browsers may read (downloads, rate limit, conditional GETs). */
+export const CORS_EXPOSED_HEADERS = [
+  'Content-Disposition',
+  'ETag',
+  'RateLimit-Limit',
+  'RateLimit-Remaining',
+  'RateLimit-Reset',
+  'Retry-After',
 ] as const;
 
 export const CORS_METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] as const;
@@ -326,7 +339,7 @@ export function applyCorsHeaders(
   const headers = decision.publicApi ? CORS_PUBLIC_API_HEADERS : CORS_TRUSTED_HEADERS;
   res.setHeader('Access-Control-Allow-Headers', headers.join(', '));
   res.setHeader('Access-Control-Allow-Methods', CORS_METHODS.join(', '));
-  res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+  res.setHeader('Access-Control-Expose-Headers', CORS_EXPOSED_HEADERS.join(', '));
   res.setHeader('Access-Control-Max-Age', '86400');
   if (req.method === 'OPTIONS') return 'preflight';
   return 'next';

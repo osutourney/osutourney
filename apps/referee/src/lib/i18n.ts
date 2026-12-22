@@ -13,8 +13,8 @@ const ES = {
   statusIrcDisconnected: "Configurar IRC",
   signInTitle: "Iniciar sesión en OsuTourney",
   signInBody:
-    "Conecta tu cuenta de Discord para acceder a tus torneos y ediciones donde eres staff (host, co-host o referee).",
-  signInDiscord: "Iniciar sesión",
+    "Entra con tu cuenta de osu! para acceder a tus torneos y ediciones donde eres staff (host, co-host o referee).",
+  signIn: "Iniciar sesión",
   signOut: "Cerrar sesión",
   homeTitle: "Mis torneos y ediciones (Staff)",
   homeSubtitle: "Selecciona una edición para ver sus matches y abrir tu Referee Sheet.",
@@ -358,8 +358,8 @@ const EN: Record<RefereeMessageKey, string> = {
   statusIrcDisconnected: "Configure IRC",
   signInTitle: "Sign in to OsuTourney",
   signInBody:
-    "Connect your Discord account to access tournaments and editions where you are staff (host, co-host, or referee).",
-  signInDiscord: "Log in",
+    "Sign in with your osu! account to access tournaments and editions where you are staff (host, co-host, or referee).",
+  signIn: "Log in",
   signOut: "Sign out",
   homeTitle: "My Tournaments & Editions (Staff)",
   homeSubtitle: "Pick an edition to browse its matches and open your Referee Sheet.",

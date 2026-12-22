@@ -31,8 +31,9 @@ Each Bun app loads the **repo-root** `.env` via `bun --env-file=../../.env`.
 | Worker | BullMQ consumers (see logs) |
 | Web | `http://localhost:5173` — set `apps/web/.env.local` (`NEXT_PUBLIC_API_URL`, `_WS_URL`, `_APP_URL`) |
 
-Discord login locally: register `http://localhost:3000/auth/discord/callback` and
-set `DISCORD_*` in root `.env`.
+Login locally: register `http://localhost:3000/auth/osu/callback` in an osu! OAuth
+app and set `OSU_*` in root `.env`. To link Discord, register
+`http://localhost:3000/auth/discord/callback` and set `DISCORD_*`.
 
 ## Run one app
 

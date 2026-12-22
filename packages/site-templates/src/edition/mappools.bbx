@@ -1,0 +1,6 @@
+[column gap=lg]
+[ot-header title={{t.edition.mappools}}][/ot-header]
+[ot-filters filters={{filters}} q={{query.q}} placeholder={{t.edition.searchMappools}} t={{t}}][/ot-filters]
+[each {{mappools}} as=pool][card title={{pool.name}}][column gap=sm][row justify=between align=center wrap][if {{pool.roundName}}][badge type=info]{{pool.roundName}}[/badge][/if][ot-link href={{pool.href}} variant=link]{{t.edition.mappoolOpen}}[/ot-link][/row][table striped][each {{pool.beatmaps}} as=map][tr][td][b]{{map.slot}}[/b][/td][td]{{map.artist}} - {{map.title}} [{{map.difficulty}}][/td][td]{{map.starLabel}}[/td][/tr][/each][/table][/column][/card][empty][ot-none filters={{filters}} t={{t}} text={{t.edition.mappoolsEmpty}}][/ot-none][/each]
+[ot-pagination pagination={{pagination}} t={{t}}][/ot-pagination]
+[/column]

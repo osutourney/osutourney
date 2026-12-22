@@ -1,0 +1,8 @@
+[column gap=lg]
+[if {{player}}]
+[row gap=md align=center][avatar src={{player.avatarUrl}} name={{player.username}} size=xl][ot-header title={{player.username}} lead={{player.rankLabel}}][badge type={{player.statusTone}}]{{player.status}}[/badge][if {{player.osuUrl}}][url={{player.osuUrl}} newtab class="bbx-button bbx-button--secondary"]{{t.edition.openOsu}}[/url][/if][/ot-header][/row]
+[grid cols=2 gap=md][card title={{t.edition.teamCountry}}][if {{player.countryCode}}][flag={{player.countryCode}}] {{player.countryCode}}[/if][/card][card title={{t.edition.standingsTeam}}][if {{player.team}}][ot-link href={{player.team.href}} variant=link]{{player.team.name}}[/ot-link][else]{{t.edition.freeAgents}}[/if][/card][/grid]
+[else]
+[ot-empty title={{t.edition.notFound}} hint={{t.edition.tryLater}}][/ot-empty]
+[/if]
+[/column]

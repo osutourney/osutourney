@@ -79,7 +79,7 @@ export function StagingGate({ children }: { children: ReactNode }) {
     return (
       <Stack spacing="loose" className="staging-gate">
         <Text>{t("dashboard:staging.signedInRequired")}</Text>
-        <Button onClick={() => login()}>{t("dashboard:staging.logInDiscord")}</Button>
+        <Button onClick={() => login()}>{t("dashboard:staging.logInOsu")}</Button>
         <Button variant="outline" render={<Link href={`/${lng}/staging-gate`} />}>
           {t("dashboard:staging.checkStatus")}
         </Button>

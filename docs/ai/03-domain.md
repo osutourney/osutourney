@@ -78,7 +78,7 @@ Tournament (brand / guild)
   and `packages/features/edition`.
 - Roster/assignment state lives in `packages/features/roster`; staff capability
   checks use `@RequireStaffCapability` with country/region/division scopes.
-- Public site content is static views + BBCode pages (`site_pages`) — see
+- Public site content is bbxlang sheets (default templates + `site_pages`) — see
   [04 — Web](./04-web-ui-i18n.md) and
   [site-pages-bbcode.md](../architecture/site-pages-bbcode.md).
 

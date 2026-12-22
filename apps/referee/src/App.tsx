@@ -23,7 +23,7 @@ import {
   type ThemeChoice,
 } from "@osutourney/ui"
 import {
-  IconBrandDiscord,
+  IconLogin2,
   IconHome,
   IconLogout,
   IconPlug,
@@ -361,15 +361,15 @@ export function App() {
     selectedEdition?.tournament,
   ])
 
-  async function handleOpenDiscordLogin() {
+  async function handleOpenLogin() {
     if (isTauriRuntime()) {
       const callbackUrl = await invoke<string>("auth_start_loopback")
-      const loginUrl = remote.auth.discordLoginUrl(callbackUrl)
+      const loginUrl = remote.auth.osuLoginUrl(callbackUrl)
       await openUrl(loginUrl)
       return
     }
     // Same-window return so `?desktopCode=` lands on this document.
-    window.location.assign(remote.auth.discordLoginUrl(window.location.origin))
+    window.location.assign(remote.auth.osuLoginUrl(window.location.origin))
   }
 
   async function handleLogout() {
@@ -589,8 +589,8 @@ export function App() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button type="button" size="default" onClick={() => void handleOpenDiscordLogin()}>
-              <IconBrandDiscord size={16} aria-hidden />
+            <Button type="button" size="default" onClick={() => void handleOpenLogin()}>
+              <IconLogin2 size={16} aria-hidden />
               {i18nT(locale, "auth.login")}
             </Button>
           )}
@@ -628,7 +628,7 @@ export function App() {
                   locale={locale}
                   remote={remote}
                   user={user}
-                  onOpenDiscordLogin={() => void handleOpenDiscordLogin()}
+                  onOpenLogin={() => void handleOpenLogin()}
                   onSelectEdition={(edition, tournament) => {
                     setSelectedEdition({ edition, tournament })
                     if (isLocalEditionId(String(edition.id))) return

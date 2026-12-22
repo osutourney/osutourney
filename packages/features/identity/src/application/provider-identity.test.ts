@@ -1,9 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuditWriter } from '@osutourney/audit';
-import type { User, UserRepository } from '../domain/index.js';
+import type { DiscordUserInput, OsuUserInput, User, UserRepository } from '../domain/index.js';
+import { getDiscordAccessToken } from './discord-access-token.js';
 import { getMe } from './index.js';
 import { discordOAuth, osuOAuth } from './oauth.js';
 import { projectAuthMe } from './provider-identity.js';
+import { encryptSecret } from './token-crypto.js';
 
 const audit: AuditWriter = vi.fn(async () => undefined);
 
@@ -20,7 +22,54 @@ function baseUser(overrides: Partial<User> = {}): User {
   };
 }
 
+function fakeRepo(overrides: Partial<UserRepository> = {}): UserRepository {
+  return {
+    upsertDiscord: vi.fn(),
+    findById: vi.fn(async () => undefined),
+    findByOsuId: vi.fn(async () => undefined),
+    findByDiscordId: vi.fn(async () => undefined),
+    upsertOsu: vi.fn(async (input: OsuUserInput) => baseUser({ discordId: null, ...input })),
+    linkOsu: vi.fn(async (id: number, input: OsuUserInput) => baseUser({ id, osuId: input.osuId })),
+    linkDiscord: vi.fn(async (id: number, input: DiscordUserInput) => baseUser({ id, discordId: input.discordId })),
+    saveDiscordTokens: vi.fn(async () => undefined),
+    hasActivity: vi.fn(async () => false),
+    moveOsuIdentity: vi.fn(async (_from: number, to: number, input: DiscordUserInput) =>
+      baseUser({ id: to, discordId: input.discordId })),
+    updatePreferences: vi.fn(),
+    ...overrides,
+  };
+}
+
+/** Answers the token request first, then the profile request. */
+function providerFetch(profile: unknown) {
+  return vi.fn(async (url: string) => new Response(JSON.stringify(
+    String(url).includes('/token') ? { access_token: 'a', refresh_token: 'r', expires_in: 3600 } : profile,
+  ), { status: 200 })) as unknown as typeof fetch;
+}
+
+const osuFetch = () => providerFetch({
+  id: 36780673, username: 'peppy', avatar_url: 'https://a.ppy.sh/36780673', country_code: 'au',
+});
+const discordFetch = () => providerFetch({
+  id: 'discord-1', username: 'lehenna', global_name: 'Lehenna', avatar: 'abc',
+});
+
+beforeEach(() => {
+  for (const name of ['DISCORD', 'OSU']) {
+    process.env[`${name}_CLIENT_ID`] = 'client';
+    process.env[`${name}_CLIENT_SECRET`] = 'secret';
+    process.env[`${name}_REDIRECT_URI`] = 'http://localhost/callback';
+  }
+  process.env.TOKEN_ENCRYPTION_KEY = Buffer.alloc(32, 1).toString('base64');
+});
+
 describe('projectAuthMe', () => {
+  it('never reports the osu! name as a Discord name when Discord is not linked', () => {
+    const me = projectAuthMe(baseUser({ discordId: null, username: 'peppy' }));
+    expect(me.discordUsername).toBeNull();
+    expect(me.discordAvatarUrl).toBeNull();
+  });
+
   it('projects provider identities and falls back for missing osu identity', () => {
     const me = projectAuthMe(
       baseUser({
@@ -72,20 +121,14 @@ describe('projectAuthMe', () => {
 
 describe('getMe', () => {
   it('returns projected provider fields from the repository user', async () => {
-    const repo: UserRepository = {
-      upsertDiscord: vi.fn(),
-      findById: vi.fn(async () =>
-        baseUser({
-          profile: {
-            discordTokens: { accessToken: 'x' },
-            osuIdentity: { username: 'peppy', avatarUrl: 'https://a.ppy.sh/2' },
-          },
-        }),
-      ),
-      linkOsu: vi.fn(),
-      updatePreferences: vi.fn(),
-    };
-
+    const repo = fakeRepo({
+      findById: vi.fn(async () => baseUser({
+        profile: {
+          discordTokens: { accessToken: 'x' },
+          osuIdentity: { username: 'peppy', avatarUrl: 'https://a.ppy.sh/2' },
+        },
+      })),
+    });
     const me = await getMe(repo, '1');
     expect(me.osuUsername).toBe('peppy');
     expect(me.osuAvatarUrl).toBe('https://a.ppy.sh/2');
@@ -93,166 +136,121 @@ describe('getMe', () => {
   });
 });
 
-describe('OAuth provider identity writes', () => {
-  it('stores discordIdentity on Discord upsert', async () => {
-    process.env.DISCORD_CLIENT_ID = 'client';
-    process.env.DISCORD_CLIENT_SECRET = 'secret';
-    process.env.DISCORD_REDIRECT_URI = 'http://localhost/callback';
-    process.env.TOKEN_ENCRYPTION_KEY = Buffer.alloc(32, 1).toString('base64');
-
-    const upsertDiscord = vi.fn(async (input) =>
-      baseUser({
-        discordId: input.discordId,
-        username: input.username,
-        avatarUrl: input.avatarUrl ?? null,
-        profile: input.profile ?? {},
-      }),
-    );
-    const repo: UserRepository = {
-      upsertDiscord,
-      findById: vi.fn(),
-      linkOsu: vi.fn(),
-      updatePreferences: vi.fn(),
-    };
-
-    const fetcher = vi.fn(async (url: string) => {
-      if (String(url).includes('/oauth2/token')) {
-        return new Response(
-          JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_in: 3600 }),
-          { status: 200 },
-        );
-      }
-      return new Response(
-        JSON.stringify({
-          id: 'discord-1',
-          username: 'lehenna',
-          global_name: 'Lehenna',
-          avatar: 'abc',
-        }),
-        { status: 200 },
-      );
-    }) as unknown as typeof fetch;
-
-    await discordOAuth(repo, audit, fetcher).exchangeCode('code');
-
-    expect(upsertDiscord).toHaveBeenCalledWith(
-      expect.objectContaining({
-        username: 'Lehenna',
-        avatarUrl: 'https://cdn.discordapp.com/avatars/discord-1/abc.png',
-        profile: expect.objectContaining({
-          discordIdentity: {
-            username: 'Lehenna',
-            avatarUrl: 'https://cdn.discordapp.com/avatars/discord-1/abc.png',
-          },
-          discordTokens: expect.any(Object),
-        }),
-      }),
-    );
-  });
-
-  it('stores osuIdentity on osu link without wiping sibling profile keys', async () => {
-    process.env.OSU_CLIENT_ID = 'client';
-    process.env.OSU_CLIENT_SECRET = 'secret';
-    process.env.OSU_REDIRECT_URI = 'http://localhost/callback';
-    process.env.TOKEN_ENCRYPTION_KEY = Buffer.alloc(32, 1).toString('base64');
-
-    const existingProfile = {
-      discordIdentity: { username: 'Lehenna', avatarUrl: 'https://cdn.discordapp.com/x.png' },
-      discordTokens: { accessToken: 'd' },
-      osuIdentity: { username: 'old', avatarUrl: null },
-    };
-
-    const linkOsu = vi.fn(
-      async (
-        id: number,
-        osuId: string,
-        input?: {
-          username?: string;
-          avatarUrl?: string | null;
-          countryCode?: string | null;
-          tokens?: Record<string, unknown>;
-        },
-      ) => {
-        const profile = {
-          ...existingProfile,
-          ...(input?.tokens ? { osuTokens: input.tokens } : {}),
-          ...(input?.username
-            ? {
-                osuIdentity: {
-                  username: input.username,
-                  avatarUrl: input.avatarUrl ?? null,
-                  ...(input.countryCode ? { countryCode: input.countryCode } : {}),
-                },
-              }
-            : {}),
-        };
-        return baseUser({
-          id,
-          osuId,
-          username: input?.username ?? 'Lehenna',
-          avatarUrl: input?.avatarUrl ?? null,
-          countryCode: input?.countryCode ?? null,
-          profile,
-        });
-      },
-    );
-    const repo: UserRepository = {
-      upsertDiscord: vi.fn(),
-      findById: vi.fn(),
-      linkOsu,
-    };
-
-    const fetcher = vi.fn(async (url: string) => {
-      if (String(url).includes('/oauth/token')) {
-        return new Response(
-          JSON.stringify({ access_token: 'a', refresh_token: 'r', expires_in: 3600 }),
-          { status: 200 },
-        );
-      }
-      return new Response(
-        JSON.stringify({
-          id: 36780673,
-          username: 'peppy',
-          avatar_url: 'https://a.ppy.sh/36780673',
-          country_code: 'au',
-        }),
-        { status: 200 },
-      );
-    }) as unknown as typeof fetch;
-
-    const { user } = await osuOAuth(repo, audit, fetcher).exchangeCode('code', '1');
-
-    expect(linkOsu).toHaveBeenCalledWith(
-      1,
-      '36780673',
-      expect.objectContaining({
-        username: 'peppy',
-        avatarUrl: 'https://a.ppy.sh/36780673',
-        countryCode: 'AU',
-        tokens: expect.any(Object),
-      }),
-    );
-    expect((user.profile as Record<string, unknown>).discordIdentity).toEqual(
-      existingProfile.discordIdentity,
-    );
-    expect((user.profile as Record<string, unknown>).osuIdentity).toEqual({
+describe('osu! sign-in', () => {
+  it('upserts the account by osu! id with encrypted tokens', async () => {
+    const repo = fakeRepo();
+    await osuOAuth(repo, audit, osuFetch()).signIn('code');
+    expect(repo.upsertOsu).toHaveBeenCalledWith({
+      osuId: '36780673',
       username: 'peppy',
       avatarUrl: 'https://a.ppy.sh/36780673',
       countryCode: 'AU',
+      tokens: expect.objectContaining({ accessToken: expect.stringMatching(/^enc:/) }),
     });
   });
+});
 
-  it('keeps osuIdentity when Discord profile merge only adds discord fields', () => {
-    const existing = {
-      osuIdentity: { username: 'peppy', avatarUrl: 'https://a.ppy.sh/2' },
-      osuTokens: { accessToken: 'o' },
-    };
-    const incoming = {
-      discordIdentity: { username: 'Lehenna', avatarUrl: 'https://cdn.discordapp.com/x.png' },
-      discordTokens: { accessToken: 'd' },
-    };
-    const merged = { ...existing, ...incoming };
-    expect(merged.osuIdentity).toEqual(existing.osuIdentity);
-    expect(merged.discordIdentity).toEqual(incoming.discordIdentity);
+describe('osu! linking for older Discord accounts', () => {
+  it('links when the osu! id is free', async () => {
+    const repo = fakeRepo({ findById: vi.fn(async () => baseUser({ osuId: null })) });
+    await osuOAuth(repo, audit, osuFetch()).linkAccount('code', '1');
+    expect(repo.linkOsu).toHaveBeenCalledWith(1, expect.objectContaining({ osuId: '36780673' }));
+  });
+
+  it('refuses an osu! id owned by someone else, or replacing the current one', async () => {
+    const taken = fakeRepo({
+      findById: vi.fn(async () => baseUser({ osuId: null })),
+      findByOsuId: vi.fn(async () => baseUser({ id: 2 })),
+    });
+    await expect(osuOAuth(taken, audit, osuFetch()).linkAccount('code', '1')).rejects.toMatchObject({ code: 'OSU_IN_USE' });
+
+    const other = fakeRepo({ findById: vi.fn(async () => baseUser({ osuId: '99' })) });
+    await expect(osuOAuth(other, audit, osuFetch()).linkAccount('code', '1')).rejects.toMatchObject({ code: 'OSU_IN_USE' });
+    expect(other.linkOsu).not.toHaveBeenCalled();
+  });
+});
+
+describe('Discord linking', () => {
+  const osuOnly = baseUser({ id: 5, discordId: null });
+  const oldAccount = baseUser({ id: 2, osuId: null });
+
+  it('stores the Discord identity on the signed-in account', async () => {
+    const repo = fakeRepo({ findById: vi.fn(async () => osuOnly) });
+    await discordOAuth(repo, audit, discordFetch()).linkAccount('code', '5');
+    expect(repo.linkDiscord).toHaveBeenCalledWith(5, expect.objectContaining({
+      discordId: 'discord-1',
+      profile: {
+        discordIdentity: {
+          username: 'Lehenna',
+          avatarUrl: 'https://cdn.discordapp.com/avatars/discord-1/abc.png',
+        },
+        discordTokens: expect.any(Object),
+      },
+    }));
+  });
+
+  it('recovers the older Discord-only account instead of duplicating it', async () => {
+    const repo = fakeRepo({
+      findById: vi.fn(async () => osuOnly), findByDiscordId: vi.fn(async () => oldAccount),
+    });
+    const user = await discordOAuth(repo, audit, discordFetch()).linkAccount('code', '5');
+    expect(user.id).toBe(2);
+    expect(repo.moveOsuIdentity).toHaveBeenCalledWith(5, 2, expect.objectContaining({ discordId: 'discord-1' }));
+    expect(repo.linkDiscord).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the owner already has osu!', osuOnly, baseUser({ id: 2, osuId: '7' }), false],
+    ['the owner is disabled', osuOnly, baseUser({ id: 2, osuId: null, disabled: true }), false],
+    ['the current account has its own Discord', baseUser({ id: 5, discordId: 'd-5' }), oldAccount, false],
+    ['the current account would lose activity', osuOnly, oldAccount, true],
+  ])('refuses when %s', async (_label, current, owner, active) => {
+    const repo = fakeRepo({
+      findById: vi.fn(async () => current),
+      findByDiscordId: vi.fn(async () => owner),
+      hasActivity: vi.fn(async () => active),
+    });
+    await expect(discordOAuth(repo, audit, discordFetch()).linkAccount('code', '5'))
+      .rejects.toMatchObject({ code: 'DISCORD_IN_USE' });
+    expect(repo.moveOsuIdentity).not.toHaveBeenCalled();
+    expect(repo.linkDiscord).not.toHaveBeenCalled();
+  });
+});
+
+describe('getDiscordAccessToken', () => {
+  const withTokens = (access: string, refresh: string, expiresInMs: number) => baseUser({
+    profile: {
+      discordTokens: {
+        accessToken: encryptSecret(access),
+        refreshToken: encryptSecret(refresh),
+        expiresAt: new Date(Date.now() + expiresInMs).toISOString(),
+      },
+    },
+  });
+
+  it('returns null without Discord and reuses a valid token', async () => {
+    const fetcher = vi.fn() as unknown as typeof fetch;
+    expect(await getDiscordAccessToken(fakeRepo({ findById: vi.fn(async () => baseUser()) }), 1, fetcher)).toBeNull();
+    const user = withTokens('valid', 'r', 3_600_000);
+    expect(await getDiscordAccessToken(fakeRepo({ findById: vi.fn(async () => user) }), 1, fetcher)).toBe('valid');
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('refreshes an expired token once for concurrent callers', async () => {
+    const user = withTokens('old', 'r', -1);
+    const repo = fakeRepo({ findById: vi.fn(async () => user) });
+    const fetcher = discordFetch();
+    const tokens = await Promise.all([getDiscordAccessToken(repo, 1, fetcher), getDiscordAccessToken(repo, 1, fetcher)]);
+    expect(tokens).toEqual(['a', 'a']);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(repo.saveDiscordTokens).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the token another replica stored when the refresh is rejected', async () => {
+    const findById = vi.fn(async () => withTokens('fresh', 'r2', 3_600_000));
+    const stale = withTokens('old', 'r1', -1);
+    findById.mockResolvedValueOnce(stale);
+    const rejected = vi.fn(async () => new Response('invalid_grant', { status: 400 })) as unknown as typeof fetch;
+    expect(await getDiscordAccessToken(fakeRepo({ findById }), 1, rejected)).toBe('fresh');
   });
 });

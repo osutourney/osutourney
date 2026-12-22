@@ -1,9 +1,7 @@
 import type { Metadata } from "next"
 import { t } from "@osutourney/i18n"
-import { PublicBracketsClient } from "./brackets-client"
-import { SiteView } from "@/features/site-pages/site-view"
-import { editionPageMetadata, fetchSiteEdition } from "@/lib/site-seo"
-import { serverApiGet } from "@/lib/server-api"
+import { editionPageMetadata } from "@/lib/site-seo"
+import { BbxEditionPage, type BbxSearchParams } from "@/features/site-pages/bbx-edition-page"
 
 type Params = { lng: string; tournament_id: string; edition_id: string }
 
@@ -22,28 +20,19 @@ export async function generateMetadata({
 
 export default async function PublicBracketsPage({
   params,
+  searchParams,
 }: {
   params: Promise<Params>
+  searchParams: Promise<BbxSearchParams>
 }) {
   const { lng, tournament_id, edition_id } = await params
-  const [initialEdition, initialRounds] = await Promise.all([
-    fetchSiteEdition(edition_id),
-    serverApiGet<unknown[]>(`/site/competition/editions/${edition_id}/rounds`, {
-      revalidate: 30,
-    }).catch(() => [] as unknown[]),
-  ])
-
-  const fallback = (
-    <PublicBracketsClient
+  return (
+    <BbxEditionPage
       lng={lng}
       tournamentId={tournament_id}
       editionId={edition_id}
-      initialEdition={initialEdition}
-      initialRounds={initialRounds}
+      view="brackets"
+      searchParams={await searchParams}
     />
-  )
-
-  return (
-    <SiteView scope={{ kind: "edition", id: edition_id }} viewKey="brackets" fallback={fallback} />
   )
 }

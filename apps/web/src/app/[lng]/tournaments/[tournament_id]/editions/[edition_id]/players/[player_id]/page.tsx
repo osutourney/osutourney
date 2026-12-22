@@ -1,9 +1,7 @@
 import type { Metadata } from "next"
 import { t } from "@osutourney/i18n"
-import { PortalEntityDetail } from "@/features/site/portal-entity-detail"
-import { SiteView } from "@/features/site-pages/site-view"
 import { editionPageMetadata } from "@/lib/site-seo"
-import { serverApiGet } from "@/lib/server-api"
+import { BbxEditionPage, type BbxSearchParams } from "@/features/site-pages/bbx-edition-page"
 
 type Params = {
   lng: string
@@ -27,27 +25,20 @@ export async function generateMetadata({
 
 export default async function EditionPlayerDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<Params>
+  searchParams: Promise<BbxSearchParams>
 }) {
   const { lng, tournament_id, edition_id, player_id } = await params
-  const initial = await serverApiGet<Record<string, unknown>>(
-    `/site/players/${player_id}`,
-    { revalidate: 30 },
-  ).catch(() => null)
-
-  const fallback = (
-    <PortalEntityDetail
+  return (
+    <BbxEditionPage
       lng={lng}
       tournamentId={tournament_id}
       editionId={edition_id}
-      kind="player"
+      view="player_detail"
+      searchParams={await searchParams}
       entityId={player_id}
-      initial={initial}
     />
-  )
-
-  return (
-    <SiteView scope={{ kind: "edition", id: edition_id }} viewKey="player_detail" fallback={fallback} />
   )
 }

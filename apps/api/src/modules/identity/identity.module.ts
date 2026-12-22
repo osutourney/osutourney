@@ -1,6 +1,4 @@
 import {
-  BadGatewayException,
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -15,7 +13,6 @@ import {
   Query,
   Req,
   Res,
-  ServiceUnavailableException,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
@@ -24,10 +21,12 @@ import type { Database } from '@osutourney/database';
 import { createAuditWriter } from '@osutourney/audit';
 import { loadEnv, trustedOriginList } from '@osutourney/config';
 import { createUserApiKeySchema, updateUserPreferencesSchema } from '@osutourney/contracts';
+import { isDomainError } from '@osutourney/domain-kit';
 import { createRedisConnection } from '@osutourney/queue';
 import {
   assertTrustedOrigin,
   clearAuthCookies,
+  clearOAuthNonceCookie,
   createApiKey,
   createRefreshDenylist,
   decodeOAuthState,
@@ -39,15 +38,18 @@ import {
   getMe,
   jwtRemainingTtlSeconds,
   listApiKeys,
+  matchesOAuthNonce,
   osuOAuth,
   regenerateApiKey,
   registerOrUpsertDiscordUser,
   revokeApiKey,
   setAuthCookies,
+  setOAuthNonceCookie,
   signAuthJwtPair,
   updateUserPreferences,
   verifyRefreshJwt,
   type ApiKeyRow,
+  type OAuthState,
 } from '@osutourney/identity';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { GuildAdminModule } from '../discord-bot/guild-admin.module.js';
@@ -82,27 +84,18 @@ function requireTrustedOrigin(request: Request) {
   }
 }
 
-/** Map provider/config/DB failures to 4xx/5xx without leaking secrets as raw 500s. */
-function mapOAuthFailure(error: unknown, provider: string): never {
-  const message = error instanceof Error ? error.message : `${provider} OAuth failed`;
+type OAuthProvider = 'osu' | 'discord';
+type OAuthCallbackQuery = { code?: unknown; state?: unknown; error?: unknown };
+
+/** `authError` code the web turns into a translated toast; details stay in the log. */
+function oauthErrorCode(provider: OAuthProvider, error: unknown): string {
+  const message = error instanceof Error ? error.message : 'OAuth failed';
   identityLogger.warn(`${provider} OAuth failed: ${message}`);
-  if (
-    message.includes('is not configured')
-    || message.includes('TOKEN_ENCRYPTION_KEY')
-  ) {
-    throw new ServiceUnavailableException(`${provider} authentication is misconfigured`);
+  if (isDomainError(error) && error.domainKind === 'conflict') return `${provider}_in_use`;
+  if (message.includes('is not configured') || message.includes('TOKEN_ENCRYPTION_KEY')) {
+    return `${provider}_misconfigured`;
   }
-  if (message.includes('User not found')) {
-    throw new UnauthorizedException('User not found for account linking');
-  }
-  if (message.includes('OAuth request failed')) {
-    const status = Number(/\((\d+)\)/.exec(message)?.[1] ?? 502);
-    if (status >= 400 && status < 500) {
-      throw new UnauthorizedException(`${provider} rejected the authorization`);
-    }
-    throw new BadGatewayException(`${provider} provider error`);
-  }
-  throw new BadGatewayException(`${provider} authentication failed`);
+  return `${provider}_rejected`;
 }
 
 function serializeApiKey(row: ApiKeyRow) {
@@ -136,7 +129,7 @@ class IdentityController {
   ) {
     if (process.env.NODE_ENV === 'production') throw new UnauthorizedException('Dev login is disabled');
     if (!body.discordId) throw new UnauthorizedException('discordId is required');
-    const repo = new DrizzleUserRepository(this.dbRead, this.dbWrite);
+    const repo = this.users();
     const user = await registerOrUpsertDiscordUser(repo, createAuditWriter(this.dbWrite), {
       discordId: body.discordId, username: body.username ?? `dev-${body.discordId}`,
     });
@@ -145,63 +138,108 @@ class IdentityController {
     return response.json({ user, token: tokens.accessToken, ...tokens });
   }
 
-  @Get(['discord', 'discord/authorize'])
-  discordAuthorize(
+  /** Sign in. `/auth/discord` stays as an alias so installed referee apps keep working. */
+  @Get(['osu', 'osu/authorize', 'discord', 'discord/authorize'])
+  signIn(
     @Query('redirect') redirect: string | undefined,
     @Query('returnTo') returnTo: string | undefined,
     @Res() response: Response,
   ) {
-    const state = encodeOAuthState({ redirect: redirect || returnTo });
-    const service = discordOAuth(
-      new DrizzleUserRepository(this.dbRead, this.dbWrite),
-      createAuditWriter(this.dbWrite),
-    );
-    return response.redirect(service.authUrl(state));
+    return this.startOAuth(response, 'osu', { intent: 'login', redirect: redirect || returnTo });
+  }
+
+  /** Accounts created with Discord, before osu! became the sign-in provider. */
+  @Get('osu/link')
+  @UseGuards(JwtAuthGuard)
+  osuLink(
+    @Req() request: AuthRequest,
+    @Query('returnTo') returnTo: string | undefined,
+    @Res() response: Response,
+  ) {
+    return this.startOAuth(response, 'osu', { intent: 'link', userId: request.userId, redirect: returnTo });
+  }
+
+  @Get('discord/link')
+  @UseGuards(JwtAuthGuard)
+  discordLink(
+    @Req() request: AuthRequest,
+    @Query('returnTo') returnTo: string | undefined,
+    @Res() response: Response,
+  ) {
+    return this.startOAuth(response, 'discord', { intent: 'link', userId: request.userId, redirect: returnTo });
+  }
+
+  @Get('osu/callback')
+  osuCallback(@Query() query: OAuthCallbackQuery, @Req() request: Request, @Res() response: Response) {
+    return this.finishOAuth('osu', query, request, response);
   }
 
   @Get('discord/callback')
-  async discordCallback(
-    @Query('code') code: string | undefined,
-    @Query('state') stateToken: string | undefined,
-    @Query('error') oauthError: string | undefined,
-    @Res() response: Response,
+  discordCallback(@Query() query: OAuthCallbackQuery, @Req() request: Request, @Res() response: Response) {
+    return this.finishOAuth('discord', query, request, response);
+  }
+
+  private startOAuth(
+    response: Response,
+    provider: OAuthProvider,
+    input: { intent: 'login' | 'link'; userId?: string; redirect?: string },
   ) {
-    const state = stateToken ? decodeOAuthState(stateToken) : null;
-    const redirectAuthError = (codeName: string) => {
+    const nonce = crypto.randomUUID();
+    const state = encodeOAuthState({ ...input, provider, nonce });
+    const url = this.oauth(provider).authUrl(state);
+    setOAuthNonceCookie(response, nonce);
+    return response.redirect(url);
+  }
+
+  private async finishOAuth(
+    provider: OAuthProvider, query: OAuthCallbackQuery, request: Request, response: Response,
+  ) {
+    const state = typeof query.state === 'string' ? decodeOAuthState(query.state) : null;
+    const fail = (code: string) => {
       const target = new URL(resolveFrontendRedirect(state?.redirect));
-      target.searchParams.set('authError', codeName);
+      target.searchParams.set('authError', code);
       return response.redirect(target.toString());
     };
-    if (oauthError) {
-      identityLogger.warn(`Discord OAuth denied: ${oauthError}`);
-      return redirectAuthError(oauthError === 'access_denied' ? 'discord_denied' : 'discord_rejected');
+    if (query.error) {
+      identityLogger.warn(`${provider} OAuth denied: ${String(query.error)}`);
+      return fail(query.error === 'access_denied' ? `${provider}_denied` : `${provider}_rejected`);
     }
-    if (!code || !stateToken) {
-      return redirectAuthError('discord_invalid');
+    if (typeof query.code !== 'string' || !query.code || !query.state) return fail(`${provider}_invalid`);
+    if (!state || state.provider !== provider || !matchesOAuthNonce(request, state.nonce)) {
+      return fail(`${provider}_state`);
     }
-    if (!state) {
-      return redirectAuthError('discord_state');
-    }
+    clearOAuthNonceCookie(response);
     try {
-      const { user } = await discordOAuth(
-        new DrizzleUserRepository(this.dbRead, this.dbWrite),
-        createAuditWriter(this.dbWrite),
-      ).exchangeCode(code);
+      const user = await this.completeOAuth(provider, state, query.code);
+      if (user.disabled) return fail('account_disabled');
       if (state.redirect && isDesktopAuthRedirect(state.redirect)) {
         const target = new URL(state.redirect);
         target.searchParams.set('desktopCode', await desktopCodes.issue(user.id));
         return response.redirect(target.toString());
       }
+      // Linking can land on an older account (see linkDiscordAccount): always re-issue the session.
       setAuthCookies(response, await signAuthJwtPair(user.id));
       return response.redirect(resolveFrontendRedirect(state.redirect));
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Discord OAuth failed';
-      identityLogger.warn(`Discord OAuth failed: ${message}`);
-      if (message.includes('is not configured') || message.includes('TOKEN_ENCRYPTION_KEY')) {
-        return redirectAuthError('discord_misconfigured');
-      }
-      return redirectAuthError('discord_rejected');
+      return fail(oauthErrorCode(provider, error));
     }
+  }
+
+  private completeOAuth(provider: OAuthProvider, state: OAuthState, code: string) {
+    if (state.intent === 'link' && state.userId) return this.oauth(provider).linkAccount(code, state.userId);
+    if (provider === 'osu' && state.intent === 'login') return this.oauth('osu').signIn(code);
+    throw new UnauthorizedException('Invalid OAuth state');
+  }
+
+  private users() {
+    return new DrizzleUserRepository(this.dbWrite, this.dbRead);
+  }
+
+  private oauth(provider: 'osu'): ReturnType<typeof osuOAuth>;
+  private oauth(provider: OAuthProvider): ReturnType<typeof osuOAuth> | ReturnType<typeof discordOAuth>;
+  private oauth(provider: OAuthProvider) {
+    const audit = createAuditWriter(this.dbWrite);
+    return provider === 'osu' ? osuOAuth(this.users(), audit) : discordOAuth(this.users(), audit);
   }
 
   @Post('desktop/exchange')
@@ -210,7 +248,7 @@ class IdentityController {
     if (!code) throw new UnauthorizedException('Desktop code required');
     const userId = await desktopCodes.consume(code);
     if (!userId) throw new UnauthorizedException('Invalid or expired desktop code');
-    const user = await getMe(new DrizzleUserRepository(this.dbRead, this.dbWrite), String(userId));
+    const user = await getMe(this.users(), String(userId));
     if (user.disabled) throw new UnauthorizedException('User is disabled');
     const pair = await signAuthJwtPair(userId);
     return { accessToken: pair.accessToken, refreshToken: pair.refreshToken };
@@ -247,7 +285,7 @@ class IdentityController {
       if (verified.jti) {
         await refreshDenylist.revoke(verified.jti, jwtRemainingTtlSeconds(verified.payload));
       }
-      const user = await getMe(new DrizzleUserRepository(this.dbRead, this.dbWrite), verified.userId);
+      const user = await getMe(this.users(), verified.userId);
       if (user.disabled) throw new UnauthorizedException('User is disabled');
       return verified.userId;
     } catch (error) {
@@ -276,49 +314,10 @@ class IdentityController {
     return response.json({ success: true });
   }
 
-  @Get(['osu', 'osu/authorize'])
-  @UseGuards(JwtAuthGuard)
-  osuAuthorize(
-    @Req() request: AuthRequest,
-    @Query('redirect') redirect: string | undefined,
-    @Query('returnTo') returnTo: string | undefined,
-    @Res() response: Response,
-  ) {
-    const state = encodeOAuthState({ userId: request.userId, redirect: redirect || returnTo });
-    const service = osuOAuth(
-      new DrizzleUserRepository(this.dbRead, this.dbWrite),
-      createAuditWriter(this.dbWrite),
-    );
-    return response.redirect(service.authUrl(state));
-  }
-
-  @Get('osu/callback')
-  async osuCallback(
-    @Query('code') code: string | undefined,
-    @Query('state') stateToken: string | undefined,
-    @Res() response: Response,
-  ) {
-    if (!code || !stateToken) throw new BadRequestException('OAuth code and state are required');
-    const state = decodeOAuthState(stateToken);
-    if (!state || typeof state.userId !== 'string') {
-      throw new UnauthorizedException('Invalid or expired OAuth state');
-    }
-    try {
-      const { user } = await osuOAuth(
-        new DrizzleUserRepository(this.dbRead, this.dbWrite),
-        createAuditWriter(this.dbWrite),
-      ).exchangeCode(code, state.userId);
-      setAuthCookies(response, await signAuthJwtPair(user.id));
-      return response.redirect(resolveFrontendRedirect(state.redirect));
-    } catch (error) {
-      mapOAuthFailure(error, 'osu!');
-    }
-  }
-
   @Get('me')
   @UseGuards(JwtAuthGuard)
   getCurrentUser(@Req() request: AuthRequest) {
-    return getMe(new DrizzleUserRepository(this.dbRead, this.dbWrite), request.userId!);
+    return getMe(this.users(), request.userId!);
   }
 
   @Patch('me/preferences')
@@ -326,7 +325,7 @@ class IdentityController {
   updatePreferences(@Req() request: AuthRequest, @Body() body: unknown) {
     const input = updateUserPreferencesSchema.parse(body ?? {});
     return updateUserPreferences(
-      new DrizzleUserRepository(this.dbRead, this.dbWrite),
+      this.users(),
       createAuditWriter(this.dbWrite),
       request.userId!,
       input,

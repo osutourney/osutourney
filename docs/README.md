@@ -14,7 +14,7 @@ App / package how-to-run: each folder’s `README.md` (index under
 - [Billing / donations](architecture/billing.md) — free core + $5/30d donor unlocks
 - [Authentication](architecture/auth.md) — JWT cookies and OAuth flows
 - [Inventory](architecture/inventory.md) — feature surface checklist
-- [Match draft](architecture/match-draft.md) · [Site pages (BBCode)](architecture/site-pages-bbcode.md) · [IRC session pool](architecture/irc-session-pool.md)
+- [Match draft](architecture/match-draft.md) · [Site pages (bbxlang)](architecture/site-pages-bbcode.md) · [bbx context](architecture/bbx-context.md) · [IRC session pool](architecture/irc-session-pool.md)
 - [Audit & events](architecture/audit-events.md)
 - [Operations admin](architecture/operations-admin.md)
 - [Realtime](architecture/realtime.md)

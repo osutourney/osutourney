@@ -1,23 +1,11 @@
 "use client"
 
+import { STAFF_APPLY_ROLES } from "@osutourney/contracts"
 import { ChipToggles } from "@osutourney/ui"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { humanizeOptionLabel } from "@/features/ops/ops-rows"
 
-export const STAFF_ROLE_VALUES = [
-  "host",
-  "co_host",
-  "sponsor",
-  "streamer",
-  "caster",
-  "referee",
-  "screener",
-  "playtester",
-  "replayer",
-  "mappooler",
-  "mapper",
-  "designer",
-] as const
+export const STAFF_ROLE_VALUES = STAFF_APPLY_ROLES
 
 /** Staff roles as toggle chips: pick every role at a glance, no long checkbox list. */
 export function StaffRoleChecklist({

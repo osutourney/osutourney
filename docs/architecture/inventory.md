@@ -10,7 +10,7 @@ Status legend: `Done` (implemented and hardened) | `Partial` (usable slice, thin
 | tournament | features/tournament | Done — CRUD + guild list; cover/banner/icon upload+clear and theme settings patch; public `/site/tournament-cards`, `/site/tournaments/search`, divisions/free-agents |
 | site view bundles | api + contracts | Done — `GET /site/editions/:id/site-bundle`, `…/competition/editions/:id/brackets-bundle`, `…/stats/editions/:id/stats-bundle`; mappools `?includeBeatmaps=1` |
 | division | features/tournament | Done — normalize, ensure-default, reorder, ownership assert; Nest extras (code/capacity/parent/eligibility/rules) folded into settings + Nest-shaped present |
-| edition (+ portal, structure, theme, content, discord setup, visibility, lifecycle, media) | features/edition + media | Done — BBCode site pages (`site_pages`), theme patch, structure recompute, Discord setup apply (persists created role/channel ids), draft visibility, lifecycle refresh; edition listings carry `brand` (assets + `color`, hex from `settings.colors.primary|accent`, frozen in the completion snapshot) and `staff` + `staff_count` (all active staff ranked host → co-host → … by `rankStaffForCard` in contracts, also used by the public directory) for the cards; static views + BBCode pages only; roster hooks assign Discord roles on staff approve, player register, and team create |
+| edition (+ portal, structure, theme, content, discord setup, visibility, lifecycle, media) | features/edition + media | Done — public site rendered from bbxlang sheets (default templates in `packages/site-templates`, staff sheets in `site_pages`, editor with live preview), `/bbx` data context (`docs/architecture/bbx-context.md`), client tokens `otc_` (`/ops/client-tokens`), theme patch, structure recompute, Discord setup apply (persists created role/channel ids), draft visibility, lifecycle refresh; edition listings carry `brand` (assets + `color`, hex from `settings.colors.primary|accent`, frozen in the completion snapshot) and `staff` + `staff_count` (all active staff ranked host → co-host → … by `rankStaffForCard` in contracts, also used by the public directory) for the cards; roster hooks assign Discord roles on staff approve, player register, and team create |
 | team membership → absorbed into assignments | features/roster | Done |
 | eligibility-policy | features/edition/eligibility | Done — CRUD + evaluateRules + evaluate-by-player; fit recommendations only, host override requires reason + audit |
 | published-composition-template | features/edition/composition | Removed from HTTP — DB table kept; portal uses typed blocks instead |
@@ -47,7 +47,7 @@ Won’t port: Mongo one-shot `migrate-mongo` only.
 
 ## Gap close log
 
-- Auth: Discord sign-in, authenticated osu! account linking, signed OAuth state,
+- Auth: osu! sign-in, authenticated Discord linking (required to register or organize), signed OAuth state,
   access/refresh JWT cookies, refresh/logout, and bearer-token support.
 - Staff authorization: capability matrix plus country, region, division, and guild
   scopes on protected roster and competition actions.
@@ -105,7 +105,7 @@ Won’t port: Mongo one-shot `migrate-mongo` only.
 
 ## Manager UI parity (post R5)
 
-Aligned against archived `osutourney-manager` / `osutourney-api` with edition-owned Divisions; site content is static views + BBCode pages.
+Aligned against archived `osutourney-manager` / `osutourney-api` with edition-owned Divisions; site content is bbxlang sheets (default templates + `site_pages`).
 
 | Area | Status | Notes |
 | --- | --- | --- |

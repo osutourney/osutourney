@@ -80,6 +80,9 @@ importers:
       '@osutourney/edition':
         specifier: workspace:*
         version: link:../../packages/features/edition
+      '@osutourney/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@osutourney/identity':
         specifier: workspace:*
         version: link:../../packages/features/identity
@@ -287,9 +290,6 @@ importers:
       '@osutourney/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
-      '@osutourney/bbcode':
-        specifier: workspace:*
-        version: link:../../packages/bbcode
       '@osutourney/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -299,6 +299,9 @@ importers:
       '@osutourney/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@osutourney/site-templates':
+        specifier: workspace:*
+        version: link:../../packages/site-templates
       '@osutourney/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
@@ -311,6 +314,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.80.7
         version: 5.108.2(@types/react@19.3.0)(react@19.3.1)
+      bbxlang:
+        specifier: ^0.3.0
+        version: 0.3.0
       next:
         specifier: ^15.3.3
         version: 15.5.29(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -506,27 +512,6 @@ importers:
       typescript:
         specifier: ^5.8.3
         version: 5.9.3
-
-  packages/bbcode:
-    devDependencies:
-      '@types/react':
-        specifier: ^19
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: ^19
-        version: 19.3.0(@types/react@19.3.0)
-      react:
-        specifier: ^19.1.0
-        version: 19.3.1
-      react-dom:
-        specifier: ^19.1.0
-        version: 19.3.1(react@19.3.1)
-      typescript:
-        specifier: ^5.8.3
-        version: 5.9.3
-      vitest:
-        specifier: ^3.2.4
-        version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/coalesce:
     devDependencies:
@@ -1142,6 +1127,28 @@ importers:
       vitest:
         specifier: ^3.2.4
         version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+
+  packages/site-templates:
+    dependencies:
+      '@osutourney/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+    devDependencies:
+      '@osutourney/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      bbxlang:
+        specifier: ^0.3.0
+        version: 0.3.0
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+      zod:
+        specifier: ^3.25.28
+        version: 3.25.76
 
   packages/tokens:
     devDependencies:
@@ -3078,6 +3085,11 @@ packages:
   baseline-browser-mapping@2.11.43:
     resolution: {integrity: sha512-eIcauK+vxL4+QPckplIkzxBlJtVec3UlcoOQJIDr43rq+SmUTdfw/qzGx7MqjBYoE5VbwyZU4QYP7qlm9wI+9w==}
     engines: {node: '>=6.0.0'}
+    hasBin: true
+
+  bbxlang@0.3.0:
+    resolution: {integrity: sha512-EjPsP2q2hYu0kkCbMgdeoXlmzP3HFkY24owevgE7bfYRURwA8ABChg+Hn0FMQ5SBfyJ0YPIy2WXOKOW8Ilrbog==}
+    engines: {node: '>=18'}
     hasBin: true
 
   body-parser@2.4.0:
@@ -6360,6 +6372,8 @@ snapshots:
   base64id@2.0.0: {}
 
   baseline-browser-mapping@2.11.43: {}
+
+  bbxlang@0.3.0: {}
 
   body-parser@2.4.0:
     dependencies:

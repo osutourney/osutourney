@@ -1,13 +1,12 @@
 import type { Metadata } from "next"
-import { TournamentEditionGrid } from "@/features/site/tournament-edition-grid"
-import { SiteView } from "@/features/site-pages/site-view"
+import { BbxTournamentPage } from "@/features/site-pages/bbx-edition-page"
 import { JsonLd } from "@/components/seo/json-ld"
 import {
   breadcrumbJsonLd,
   sportsEventJsonLd,
   tournamentPageMetadata,
 } from "@/lib/site-seo"
-import { serverApiGet, serverApiSend } from "@/lib/server-api"
+import { serverApiSend } from "@/lib/server-api"
 
 type Params = { lng: string; tournament_id: string }
 
@@ -28,7 +27,6 @@ export default async function TournamentDetailPage({
   const { lng, tournament_id } = await params
 
   let initialTournament: Record<string, unknown> | null = null
-  let initialEditions: unknown[] | null = null
 
   try {
     const cards = await serverApiSend<Record<string, unknown>[]>(
@@ -42,15 +40,6 @@ export default async function TournamentDetailPage({
       ({ id: tournament_id, name: "Tournament" } as Record<string, unknown>)
   } catch {
     initialTournament = { id: tournament_id, name: "Tournament" }
-  }
-
-  try {
-    initialEditions = await serverApiGet<unknown[]>(
-      `/site/editions?tournamentId=${encodeURIComponent(tournament_id)}`,
-      { revalidate: 60 },
-    )
-  } catch {
-    initialEditions = []
   }
 
   const name = String(initialTournament?.name ?? "Tournament")
@@ -90,18 +79,7 @@ export default async function TournamentDetailPage({
           { name, path },
         ])}
       />
-      <SiteView
-        scope={{ kind: "tournament", id: tournament_id }}
-        viewKey="home"
-        fallback={
-          <TournamentEditionGrid
-            lng={lng}
-            tournamentId={tournament_id}
-            initialTournament={initialTournament}
-            initialEditions={initialEditions}
-          />
-        }
-      />
+      <BbxTournamentPage lng={lng} tournamentId={tournament_id} />
     </>
   )
 }

@@ -1,3 +1,4 @@
+import { humanizeOptionValue } from "@osutourney/contracts"
 import { formatDateTime } from "@/lib/format-date"
 import { asRecordArray } from "@/lib/format-record"
 
@@ -54,11 +55,7 @@ export function pickNested(
 }
 
 /** Turn API enum-ish values into readable select labels (`in_progress` → `In progress`). */
-export function humanizeOptionLabel(value: string): string {
-  const cleaned = value.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim()
-  if (!cleaned) return value
-  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1)
-}
+export const humanizeOptionLabel = humanizeOptionValue
 
 export function uniqueStatusOptions(
   rows: Record<string, unknown>[],

@@ -1,9 +1,7 @@
 import type { Metadata } from "next"
 import { t } from "@osutourney/i18n"
-import { PublicMatchDetailClient } from "./match-detail-client"
-import { SiteView } from "@/features/site-pages/site-view"
 import { editionPageMetadata } from "@/lib/site-seo"
-import { serverApiGet } from "@/lib/server-api"
+import { BbxEditionPage, type BbxSearchParams } from "@/features/site-pages/bbx-edition-page"
 
 type Params = {
   lng: string
@@ -27,38 +25,20 @@ export async function generateMetadata({
 
 export default async function PublicMatchDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<Params>
+  searchParams: Promise<BbxSearchParams>
 }) {
   const { lng, tournament_id, edition_id, match_id } = await params
-  const [initialMatch, initialTeamScores, initialMapScores] = await Promise.all([
-    serverApiGet<Record<string, unknown>>(
-      `/site/competition/matches/${encodeURIComponent(match_id)}`,
-      { revalidate: 30 },
-    ).catch(() => null),
-    serverApiGet<unknown[]>(
-      `/site/competition/matches/${encodeURIComponent(match_id)}/team-scores`,
-      { revalidate: 30 },
-    ).catch(() => [] as unknown[]),
-    serverApiGet<unknown[]>(
-      `/site/competition/matches/${encodeURIComponent(match_id)}/match-scores`,
-      { revalidate: 30 },
-    ).catch(() => [] as unknown[]),
-  ])
-
-  const fallback = (
-    <PublicMatchDetailClient
+  return (
+    <BbxEditionPage
       lng={lng}
       tournamentId={tournament_id}
       editionId={edition_id}
-      matchId={match_id}
-      initialMatch={initialMatch}
-      initialTeamScores={initialTeamScores}
-      initialMapScores={initialMapScores}
+      view="match_detail"
+      searchParams={await searchParams}
+      entityId={match_id}
     />
-  )
-
-  return (
-    <SiteView scope={{ kind: "edition", id: edition_id }} viewKey="match_detail" fallback={fallback} />
   )
 }

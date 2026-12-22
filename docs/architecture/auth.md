@@ -1,8 +1,9 @@
 # Authentication
 
-The API establishes browser sessions with Discord OAuth. Start the flow at
-`GET /auth/discord`; the callback validates a signed, ten-minute OAuth state,
-upserts the user, and sets these HTTP-only cookies:
+osu! is the sign-in provider. Start the flow at `GET /auth/osu`; the callback
+validates a signed, ten-minute OAuth state plus the `auth_oauth_nonce` cookie
+(the flow must finish in the browser that started it), upserts the user by osu!
+id, and sets these HTTP-only cookies:
 
 - `auth_access_token`: access JWT, 15 minutes by default
 - `auth_refresh_token`: refresh JWT, 30 days by default
@@ -32,14 +33,40 @@ subscribe only to `edition:{id}` rooms whose tournament is in scope (no
 presence, no lobby/staff/team rooms).
 
 `POST /auth/discord/refresh` rotates both session tokens and
-`POST /auth/discord/logout` clears both cookies. osu! OAuth is an account-linking
-flow: `GET /auth/osu` requires an existing access session, records that user in
-signed state, and links the returned osu! identity to the same account.
+`POST /auth/discord/logout` clears both cookies (the paths predate osu! sign-in).
+`GET /auth/discord` is an alias of the osu! sign-in for installed referee apps.
+
+## Linked Discord
+
+`GET /auth/discord/link` requires a session and links Discord to it. A linked
+Discord is required (`DiscordLinkedGuard`, 403 with `code: DISCORD_REQUIRED`) to:
+
+- register as a player, create a team, or apply as staff in an edition
+- create a tournament or an edition
+
+Players that a captain lists when creating a team need it too. Staff adding a
+player from the dashboard is not gated.
+
+Signing in with osu! never renews Discord tokens, so server-admin checks go
+through `getDiscordAccessToken`, which refreshes expired tokens.
+
+### Accounts created with Discord
+
+Accounts from before osu! sign-in fall in two groups:
+
+- **osu! already linked:** osu! sign-in opens the same account.
+- **Discord only:** osu! sign-in creates a new account. Linking the old Discord
+  moves the osu! identity into the old account, disables the new one, and
+  switches the session (`identity.account.claim` in the audit log). It is
+  refused with `authError=discord_in_use` when the old account has another osu!
+  id or is disabled, or when the new account already has rosters, staff roles,
+  donations or support tickets. While an old session is still open,
+  `GET /auth/osu/link` links osu! directly.
 
 ## Desktop / referee app sessions
 
 The referee client (`apps/referee`, Tauri or Vite on port 1420) does **not** use
-cookie sessions. Discord OAuth `returnTo` values that match the Tauri loopback
+cookie sessions. OAuth `returnTo` values that match the Tauri loopback
 callback (`http://127.0.0.1:<port>/auth/callback`) or a desktop CORS origin
 (`http://localhost:1420`, `tauri://localhost`, …) receive a one-shot
 `desktopCode` query param instead of auth cookies.
@@ -53,7 +80,7 @@ running under Tauri) and sends `Authorization: Bearer` on API calls. A full
 page reload rehydrates via `/auth/desktop/refresh`.
 
 Top-level `username` / `avatarUrl` remain the site-wide display fields (nav,
-presence). Discord and osu! OAuth also persist provider-specific display data in
+presence) and follow the osu! profile. Discord and osu! OAuth also persist provider-specific display data in
 `profile.discordIdentity` and `profile.osuIdentity`. `GET /auth/me` projects
 those as `discordUsername` / `discordAvatarUrl` and `osuUsername` /
 `osuAvatarUrl` (osu! avatar falls back to `https://a.ppy.sh/{osuId}` when the

@@ -102,7 +102,7 @@ export default function SettingsPage() {
   const { t } = useSiteI18n(lng)
   const pathname = usePathname()
   const router = useRouter()
-  const { user, loading, login, refresh, devLogin } = useAuth()
+  const { user, loading, login, linkProvider, refresh, devLogin } = useAuth()
   const {
     theme,
     setTheme,
@@ -287,7 +287,7 @@ export default function SettingsPage() {
       <Stack spacing="loose">
         <PageHeader title={t("settings.title")} description={t("settings.description")} />
         <EmptyState title={t("settings.signInRequired")} description={t("settings.signInHint")}>
-          <Button onClick={() => login()}>{t("auth.loginDiscord")}</Button>
+          <Button onClick={() => login()}>{t("auth.loginOsu")}</Button>
         </EmptyState>
         {process.env.NODE_ENV !== "production" ? (
           <Panel>
@@ -314,8 +314,7 @@ export default function SettingsPage() {
     )
   }
 
-  const discordName = user.discordUsername || user.username || "—"
-  const discordAvatar = user.discordAvatarUrl ?? user.avatarUrl
+  const discordName = user.discordUsername || "—"
   const discordInitials = discordName.slice(0, 2).toUpperCase()
   const osuName = user.osuUsername?.trim() || (user.osuId ? `osu! #${user.osuId}` : "—")
   const osuAvatar =
@@ -344,17 +343,6 @@ export default function SettingsPage() {
         }
       >
         <div className="user-settings__accounts">
-          <AccountRow
-            icon={<IconBrandDiscord size={16} />}
-            service={t("settings.discordAccount")}
-            avatar={discordAvatar}
-            initials={discordInitials}
-            name={discordName}
-            meta={[
-              { label: t("settings.discordId"), value: user.discordId ?? "—" },
-              { label: "User id", value: String(user.id) },
-            ]}
-          />
           {user.osuId ? (
             <AccountRow
               icon={<IconUserCircle size={16} />}
@@ -365,6 +353,7 @@ export default function SettingsPage() {
               flag={osuCountry ? <CountryFlag code={osuCountry} /> : null}
               meta={[
                 { label: t("settings.osuId"), value: String(user.osuId) },
+                { label: "User id", value: String(user.id) },
                 {
                   label: t("settings.osuCountry"),
                   value: osuCountry ?? t("settings.osuCountryUnknown"),
@@ -390,11 +379,40 @@ export default function SettingsPage() {
               <Text muted>{t("settings.linkOsuHint")}</Text>
               <Button
                 size="sm"
-                onClick={() => {
-                  window.location.href = auth.osuLinkUrl(`${window.location.origin}${window.location.pathname}`)
-                }}
+                onClick={() => void linkProvider("osu")}
               >
                 {t("settings.linkOsu")}
+              </Button>
+            </div>
+          )}
+          {user.discordId ? (
+            <AccountRow
+              icon={<IconBrandDiscord size={16} />}
+              service={t("settings.discordAccount")}
+              avatar={user.discordAvatarUrl}
+              initials={discordInitials}
+              name={discordName}
+              meta={[{ label: t("settings.discordId"), value: user.discordId }]}
+              action={
+                <IconButton
+                  variant="ghost"
+                  aria-label={t("settings.reconnectDiscord")}
+                  title={t("settings.reconnectDiscord")}
+                  onClick={() => void linkProvider("discord")}
+                >
+                  <IconRefresh size={18} />
+                </IconButton>
+              }
+            />
+          ) : (
+            <div className="user-settings__account user-settings__account--empty">
+              <span className="user-settings__account-service">
+                <IconBrandDiscord size={16} />
+                {t("settings.discordAccount")}
+              </span>
+              <Text muted>{t("settings.linkDiscordHint")}</Text>
+              <Button size="sm" onClick={() => void linkProvider("discord")}>
+                {t("auth.linkDiscord")}
               </Button>
             </div>
           )}

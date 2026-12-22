@@ -97,7 +97,7 @@ division). Only `registration → screening` is automatic from dates.
 
 ## Portal
 
-Edition public site content is static views plus BBCode pages (`site_pages`), not HTML
+Edition public site content is bbxlang sheets (default templates plus `site_pages`), not HTML
 documents or a block builder. Details: [site-pages-bbcode.md](./site-pages-bbcode.md).
 
 **Public ids:** Entity `id` is the public numeric key. Nest `parseEntityId` /

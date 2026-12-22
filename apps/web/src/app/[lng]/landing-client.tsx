@@ -139,11 +139,11 @@ export function LandingClient() {
             </div>
             <ul className="landing-fade-up landing-delay-3 site-marketing-landing__badges">
               <li className="site-marketing-landing__badge">
-                <IconBrandDiscord className="site-marketing-landing__badge-icon" aria-hidden />
-                {t("landing.badgeDiscord")}
+                {t("landing.badgeOsu")}
               </li>
               <li className="site-marketing-landing__badge">
-                {t("landing.badgeOsu")}
+                <IconBrandDiscord className="site-marketing-landing__badge-icon" aria-hidden />
+                {t("landing.badgeDiscord")}
               </li>
             </ul>
           </div>

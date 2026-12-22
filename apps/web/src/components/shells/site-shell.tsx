@@ -25,7 +25,7 @@ import {
   type CommandItem,
 } from "@osutourney/ui"
 import {
-  IconBrandDiscord,
+  IconLogin2,
   IconHeart,
   IconDeviceGamepad2,
   IconLayoutDashboard,
@@ -346,7 +346,7 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
                     className="site-navbar__login"
                     onClick={() => login()}
                   >
-                    <IconBrandDiscord className="icon" aria-hidden />
+                    <IconLogin2 className="icon" aria-hidden />
                     {t("auth.login")}
                   </Button>
                 )}

@@ -25,13 +25,23 @@
   },
   "auth": {
     "login": "Iniciar sesión",
-    "loginDiscord": "Iniciar sesión con Discord",
+    "loginOsu": "Iniciar sesión con osu!",
     "logout": "Cerrar sesión",
-    "errorDiscordDenied": "Se canceló el inicio de sesión con Discord.",
-    "errorDiscordRejected": "Discord no pudo completar el inicio de sesión. Pide a un admin del servidor que revise el bot y la configuración de la app.",
-    "errorDiscordInvalid": "Discord no devolvió un inicio de sesión completo. Inténtalo de nuevo.",
-    "errorDiscordState": "Tu sesión de inicio de sesión expiró. Inténtalo de nuevo.",
-    "errorDiscordMisconfigured": "El inicio de sesión con Discord aún no está configurado en este sitio. Contacta con soporte si sigue ocurriendo."
+    "errorDiscordDenied": "Se canceló la vinculación con Discord.",
+    "errorDiscordRejected": "Discord no pudo completar la vinculación. Inténtalo de nuevo; si sigue fallando, contacta con soporte.",
+    "errorDiscordInvalid": "Discord no devolvió una vinculación completa. Inténtalo de nuevo.",
+    "errorOAuthState": "La solicitud expiró o se abrió en otro navegador. Inténtalo de nuevo.",
+    "errorDiscordMisconfigured": "La vinculación con Discord aún no está configurada en este sitio. Contacta con soporte si sigue ocurriendo.",
+    "errorDiscordInUse": "Ese Discord ya pertenece a otra cuenta de OsuTourney. Contacta con soporte si es tuya.",
+    "errorOsuDenied": "Se canceló el inicio de sesión con osu!.",
+    "errorOsuRejected": "osu! no pudo completar el inicio de sesión. Inténtalo de nuevo.",
+    "errorOsuMisconfigured": "El inicio de sesión con osu! aún no está configurado en este sitio. Contacta con soporte si sigue ocurriendo.",
+    "errorOsuInUse": "Ese osu! no se puede vincular porque ya hay otra cuenta asociada. Si es tuya, cierra sesión, entra con osu! y vincula tu Discord.",
+    "errorAccountDisabled": "Esta cuenta está desactivada. Contacta con soporte.",
+    "linkDiscord": "Vincular Discord",
+    "linkDiscordTitle": "Vincula tu Discord",
+    "linkDiscordRegisterHint": "Necesitas un Discord vinculado para inscribirte como jugador, equipo o Staff.",
+    "linkDiscordOrganizeHint": "Necesitas un Discord vinculado para elegir tu servidor y crear torneos."
   },
   "theme": {
     "label": "Tema",
@@ -69,8 +79,8 @@
     "ctaServers": "Gestionar servidores",
     "ctaDownload": "Descargar Referee",
     "ctaLearnMore": "Resumen de Referee",
-    "badgeDiscord": "Entras con Discord",
-    "badgeOsu": "Vinculas tu cuenta de osu!",
+    "badgeDiscord": "Vinculas Discord para competir u organizar",
+    "badgeOsu": "Entras con tu cuenta de osu!",
     "cycleEyebrow": "Cómo funciona",
     "cycleTitle": "De la idea al Bracket en minutos",
     "cycleSubtitle": "Configura las reglas una sola vez. OsuTourney lleva el flujo para que te concentres en la competencia.",
@@ -177,7 +187,7 @@
     },
     "discordEyebrow": "Discord",
     "discordTitle": "Empieza en el servidor que ya diriges",
-    "discordBody": "Entra con Discord, elige tu servidor y abre una Edición. Tu comunidad puede seguir Matches, Lobbies y avisos desde ahí.",
+    "discordBody": "Entra con osu!, vincula Discord, elige tu servidor y abre una Edición. Tu comunidad puede seguir Matches, Lobbies y avisos desde ahí.",
     "plansEyebrow": "Apoya el proyecto",
     "plansTitle": "Ayuda a que OsuTourney siga creciendo",
     "plansSubtitle": "Si el proyecto le sirve a tu comunidad, puedes apoyar el trabajo desde la página de donaciones.",
@@ -299,7 +309,7 @@
     "myTeamSheetMissing": "Aún no hay hoja de equipo disponible.",
     "myTeamLivePaceHint": "La disponibilidad y el horario no aplican en ediciones en vivo (mismo día).",
     "myTeamSignIn": "Inicia sesión para ver tu equipo",
-    "myTeamSignInHint": "Inicia sesión con Discord para ver en qué equipo estás.",
+    "myTeamSignInHint": "Inicia sesión con osu! para ver en qué equipo estás.",
     "myTeamEmpty": "No estás en un equipo en esta edición",
     "myTeamEmptyHint": "Regístrate como jugador o acepta una invitación de equipo para aparecer aquí.",
     "myTeamFailed": "No se pudo cargar tu equipo.",
@@ -317,6 +327,11 @@
     "sideBlue": "Blue",
     "scheduleLive": "En vivo",
     "scheduleUpcoming": "Próximos",
+    "scheduleFinished": "Finalizados",
+    "allStatuses": "Todos los estados",
+    "division": "División",
+    "allDivisions": "Todas las divisiones",
+    "noResults": "Nada coincide con los filtros.",
     "schedulePlayed": "Jugados",
     "scheduleTbd": "Por definir",
     "scheduleTimeTbd": "Hora por anunciar",
@@ -396,7 +411,7 @@
     "register": "Registro",
     "registerDescription": "Inscríbete como free agent, crea un equipo, o postúlate como Staff",
     "registerSignIn": "Inicia sesión para registrarte",
-    "registerSignInHint": "Inicia sesión con Discord para registrarte en esta edición.",
+    "registerSignInHint": "Inicia sesión con osu! para registrarte en esta edición.",
     "registerPlayer": "Registrarme como jugador",
     "registerPlayerHint": "Inscríbete con tu cuenta de osu!.",
     "registerPlayerIndividualHint": "Te registras como jugador y se crea tu equipo con tu perfil de osu! (nombre, avatar y banner).",
@@ -432,7 +447,27 @@
     "registerOptionClosed": "El registro está cerrado.",
     "registerTeamMembersCount": "{count} de {min}–{max} compañeros",
     "registerImageChoose": "Elegir imagen",
-    "registerImageRemove": "Quitar imagen"
+    "registerImageRemove": "Quitar imagen",
+    "compare": "Comparar",
+    "copied": "Copiado",
+    "copyBeatmapId": "Copiar ID",
+    "h2hDraws": "Empates",
+    "h2hMatches": "Partidas jugadas",
+    "mappoolOpen": "Abrir mappool",
+    "mappools": "Mappools",
+    "myTeamAvailability": "Disponibilidad",
+    "myTeamScheduling": "Programación",
+    "openOsu": "Abrir en osu!",
+    "rulesHint": "El staff todavía no ha publicado las reglas de esta edición.",
+    "searchLobbies": "Buscar lobbies…",
+    "searchPlayers": "Buscar jugadores…",
+    "searchTeams": "Buscar equipos…",
+    "searchMappools": "Buscar mappools o mapas…",
+    "searchStaff": "Buscar staff o rol…",
+    "staff": "Staff",
+    "rundownProtect": "Protect",
+    "rundownBan": "Ban",
+    "rundownPick": "Pick"
   },
   "ladderBoard": {
     "title": "Tablero de clasificación",
@@ -541,17 +576,17 @@
       "windows": {
         "step1": "En Releases descarga el setup `.exe` (NSIS) para tu arquitectura (x64 o x86).",
         "step2": "Ejecuta el instalador. Puedes crear un acceso directo al escritorio. Windows puede mostrar SmartScreen la primera vez.",
-        "step3": "Abre OsuTourney Referee, inicia sesión con Discord y conecta IRC cuando vayas a pitar."
+        "step3": "Abre OsuTourney Referee, inicia sesión con osu! y conecta IRC cuando vayas a pitar."
       },
       "macos": {
         "step1": "En Releases descarga el .dmg e ábrelo.",
         "step2": "Arrastra la app a Aplicaciones. Si Gatekeeper bloquea, usa Abrir desde el menú contextual.",
-        "step3": "Inicia sesión con Discord y configura IRC en el menú de la app."
+        "step3": "Inicia sesión con osu! y configura IRC en el menú de la app."
       },
       "linux": {
         "step1": "En Releases elige .deb (Debian/Ubuntu), .rpm (Fedora/openSUSE) o AppImage.",
         "step2": "Instala con tu gestor de paquetes, o marca el AppImage como ejecutable y ábrelo.",
-        "step3": "Inicia sesión con Discord y conecta IRC antes del match."
+        "step3": "Inicia sesión con osu! y conecta IRC antes del match."
       }
     }
   },
@@ -808,13 +843,18 @@
     "previousMonth": "Mes anterior",
     "nextMonth": "Mes siguiente",
     "pickDate": "Elegir fecha",
-    "pickDateTime": "Elegir fecha y hora"
+    "pickDateTime": "Elegir fecha y hora",
+    "pagination": "Paginación",
+    "perPage": "Por página",
+    "apply": "Aplicar",
+    "previous": "Anterior",
+    "next": "Siguiente"
   },
   "settings": {
     "title": "Ajustes",
     "description": "Cuenta y preferencias",
     "signInRequired": "Debes iniciar sesión",
-    "signInHint": "Inicia sesión con Discord para gestionar tu cuenta.",
+    "signInHint": "Inicia sesión con osu! para gestionar tu cuenta.",
     "account": "Cuenta",
     "preferences": "Preferencias",
     "keys": "API keys",
@@ -827,6 +867,8 @@
     "osuCountryUnknown": "Desconocido — vuelve a vincular osu! para actualizarlo",
     "osuId": "ID de osu!",
     "displayName": "Nombre visible",
+    "linkDiscordHint": "Vincula Discord para inscribirte en torneos y crearlos. Si antes entrabas con Discord, así recuperas esa cuenta.",
+    "reconnectDiscord": "Reconectar Discord",
     "linkOsuHint": "Vincula tu cuenta de osu! para inscribirte en ediciones y mostrar tu perfil.",
     "keyName": "Nombre de la key",
     "createKey": "Crear key",
@@ -926,7 +968,7 @@
   },
   "screening": {
     "signIn": "Inicia sesión para ver tu screening",
-    "signInHint": "Entra con Discord para revisar tu resultado y presentar una apelación.",
+    "signInHint": "Entra con osu! para revisar tu resultado y presentar una apelación.",
     "loadFailed": "No se pudo cargar tu screening",
     "none": "No tienes screening en esta edición",
     "noneHint": "Si el staff revisa tu registro, el resultado y tu apelación aparecerán aquí.",

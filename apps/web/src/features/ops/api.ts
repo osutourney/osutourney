@@ -1,3 +1,4 @@
+import type { ClientTokenDto, CreateClientTokenDto, CreatedClientTokenDto } from "@osutourney/contracts"
 import { apiGet, apiSend } from "@/lib/api"
 
 export async function getOpsMe() {
@@ -115,4 +116,16 @@ export async function listFailedJobs(params?: {
   if (params?.q) qs.set("q", params.q)
   const suffix = qs.toString() ? `?${qs}` : ""
   return apiGet(`/dashboard/ops/job-runs${suffix}`)
+}
+
+export async function listClientTokens() {
+  return apiGet<ClientTokenDto[]>("/ops/client-tokens")
+}
+
+export async function createClientToken(body: CreateClientTokenDto) {
+  return apiSend<CreatedClientTokenDto>("/ops/client-tokens", "POST", body)
+}
+
+export async function revokeClientToken(id: string) {
+  return apiSend<ClientTokenDto>(`/ops/client-tokens/${id}`, "DELETE")
 }

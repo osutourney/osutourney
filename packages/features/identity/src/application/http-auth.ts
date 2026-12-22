@@ -47,6 +47,23 @@ export function clearAuthCookies(response: AuthCookieResponse): void {
   response.clearCookie(REFRESH_TOKEN_COOKIE, baseCookieOptions());
 }
 
+const OAUTH_NONCE_COOKIE = 'auth_oauth_nonce';
+
+/** Ties an OAuth round trip to the browser that started it (login and account-linking CSRF). */
+export function setOAuthNonceCookie(response: AuthCookieResponse, nonce: string): void {
+  response.cookie(OAUTH_NONCE_COOKIE, nonce, { ...baseCookieOptions(), maxAge: 600_000 });
+}
+
+/** True when the callback runs in the browser that received `nonce`. */
+export function matchesOAuthNonce(request: TokenRequest, nonce: unknown): boolean {
+  return typeof nonce === 'string' && nonce !== ''
+    && cookieValue(request.headers?.cookie, OAUTH_NONCE_COOKIE) === nonce;
+}
+
+export function clearOAuthNonceCookie(response: AuthCookieResponse): void {
+  response.clearCookie(OAUTH_NONCE_COOKIE, baseCookieOptions());
+}
+
 export function extractTokenFromRequest(request: TokenRequest): string | undefined {
   const authorization = request.headers?.authorization;
   if (typeof authorization === 'string' && authorization.startsWith('Bearer ')) {

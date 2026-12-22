@@ -4,7 +4,7 @@ import { Text } from "@osutourney/ui"
 import { useId, useMemo } from "react"
 import { StatusChip } from "@/components/status-chip"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { layoutBracketTree, resolveSlotSources } from "@/lib/bracket-layout"
+import { layoutBracketTree, resolveSlotSources } from "@osutourney/contracts"
 
 export type BracketTreeNode = {
   id: string

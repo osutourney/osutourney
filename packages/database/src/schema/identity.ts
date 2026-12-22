@@ -43,4 +43,28 @@ export const apiKeys = pgTable('api_keys', {
   index('api_keys_guild_id_idx').on(table.guild_id),
 ]);
 
-export const identitySchema = { users, apiKeys };
+/**
+ * Client tokens (`otc_…`): read-only access to public data (`/site/*`, `/bbx/*`) for
+ * partner editors such as Miliastry. Created only from `/ops` by owner/operations; higher rate
+ * limit than anonymous traffic. Never reach drafts, dashboards or user data.
+ */
+export const clientTokens = pgTable('client_tokens', {
+  id: idColumn(),
+  name: varchar('name', { length: 128 }).notNull(),
+  tokenHash: text('token_hash').notNull(),
+  /** First characters of the secret (`otc_ab12`) so ops can tell tokens apart. */
+  prefixHint: varchar('prefix_hint', { length: 16 }).notNull(),
+  /** Tournament ids this token may read. `null` = every public tournament. */
+  tournamentIds: jsonb('tournament_ids'),
+  /** Browser origins allowed by CORS. `null` = the platform's default CORS policy. */
+  allowedOrigins: jsonb('allowed_origins'),
+  created_by: fkColumn('created_by').references(() => users.id, { onDelete: 'set null' }),
+  lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }),
+  revoked: boolean('revoked').notNull().default(false),
+  ...timestamps(),
+}, (table) => [
+  uniqueIndex('client_tokens_token_hash_idx').on(table.tokenHash),
+]);
+
+export const identitySchema = { users, apiKeys, clientTokens };

@@ -10,7 +10,7 @@ OsuTourney web UI: BEM + `@base-ui/react` + Tabler icons. Shared look lives in p
 |---------|------|
 | `@osutourney/tokens` | CSS variables (`--sidebar-*`, z-index, color) |
 | `@osutourney/ui` | Primitives: Button, Select, Slider, Sidebar*, Sheet, DropdownMenu, Card, Avatar, … + kit |
-| `@osutourney/bbcode` | BBCode parser + React renderer (site pages) |
+| `bbxlang` (npm) | Sheet renderer for site pages (server render + tiny runtime) |
 | `apps/web` | Next App Router, shells, domain cards (`TournamentSummaryCard`, `EntitySelect`) |
 
 ## Shells (`apps/web/src/components/shells/`)
@@ -30,22 +30,21 @@ OsuTourney web UI: BEM + `@base-ui/react` + Tabler icons. Shared look lives in p
 ## Public edition home
 
 Page navigation lives only in `PortalShell`'s sidebar (no duplicate pill toolbar / page
-header chrome on the home page). The edition home is a static view (overridable by a BBCode sheet)
-(banner hero, quick links, overview / live / MVP modules, schedule + lobby collections,
-standings/mappool embeds). Overview / live / MVP islands still use
-`EditionOverviewModule`, `LiveScoreStrip`, and `EditionMvpModule` when those blocks are
-present on the page.
+header chrome on the home page). The edition home, like every edition view, is a bbxlang sheet
+(`home.bbx` of `@osutourney/site-templates` unless staff publish their own): banner, dates, live
+matches, upcoming and recent results, overview counts and the MVPs of the latest round.
 
 Stats visibility: rounds are `private` (default) or `public`
 (`settings.statsVisibility`; legacy `hidden` / `staff` normalize to `private`). The public
-stats page lists only rounds the API marks `visible`; hosts/co-hosts also see private
-rounds with a **Private** chip, and a private round selected without access answers 404
-(the page shows an "unavailable" empty state). MVP ranking per round: average score, then
+stats page (`stats.bbx`) lists only public rounds, for everyone (staff review private rounds in
+the dashboard); a private round selected by `?round=` shows the "round unavailable" notice
+MVP ranking per round: average score, then
 accuracy, then maps played, then player id.
 
 Registration (`…/editions/:edition_id/register`): Two player paths — **free agent**
 (or one-click player when `teamSize = 1`, which auto-creates a solo team from the
-osu! profile) and **register team** (name, icon, banner, members; only when
+osu! profile) and **register team** (name, members; the captain uploads icon and banner from
+**My team**; only when
 `teamFormationMode = players` and `teamSize > 1`). Staff apply stays secondary.
 Calls `POST /user/editions/:id/register`, `POST /user/editions/:id/teams` and
 `POST /user/editions/:id/staff/apply`; needs a signed-in user.
@@ -81,7 +80,7 @@ Both use breadcrumb + `PageHeader` from `@osutourney/ui`. In the dashboard the *
 | Shells / cards / page chrome | Dashboard, ops, public site |
 | Dashboard lists | `dashboard-blocks.css` + `EntityThumb` / `OsuUserChip` on roster/mappool/competition tables |
 | Ops lists + filters | Dedicated pages (no generic list stub); denser `ops-page-dense` |
-| Landing / donation info / referee | Landing BEM (`site-marketing-landing`) speaks to organizers, Referees, and players: hero CTAs to create a tournament or open the public tournaments directory, Discord sign-in and osu! account badges, a six-step Edition flow, roles, Portal, match day, Staff, Discord, and Referee. The landing shows the organize and donation prices; unlock details stay on `/pricing`. Marketing frames in `public/marketing/` are illustrated product UI mockups composed for those frames; brand files in `public/brand/` use a ring with a center dot. Donation info and Referee stay on `site-billing-pricing` / `site-marketing-referee`. |
+| Landing / donation info / referee | Landing BEM (`site-marketing-landing`) speaks to organizers, Referees, and players: hero CTAs to create a tournament or open the public tournaments directory, osu! sign-in and Discord account badges, a six-step Edition flow, roles, Portal, match day, Staff, Discord, and Referee. The landing shows the organize and donation prices; unlock details stay on `/pricing`. Marketing frames in `public/marketing/` are illustrated product UI mockups composed for those frames; brand files in `public/brand/` use a ring with a center dot. Donation info and Referee stay on `site-billing-pricing` / `site-marketing-referee`. |
 | Portal modules | Public teams/players/staff/mappools/schedule/groups/my-team + match detail; `portal-modules.css`; site APIs under `/site/editions/:id/*` |
 | Sheets | `WorkspaceAppShell` + `WorkspaceScoresGrid` (comfort/vote/mark) |
 | Portal editor | Theme CSS vars + module-aware nav; `?preview=1` drafts; typed-block editor (pages, media picker, division embeds, Look & nav) |

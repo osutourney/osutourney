@@ -1,6 +1,11 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export type OAuthState = {
+  provider?: 'osu' | 'discord';
+  /** `link` attaches the provider to `userId`; `login` starts a session. */
+  intent?: 'login' | 'link';
+  /** Must equal the nonce cookie of the browser that finishes the flow. */
+  nonce?: string;
   userId?: string;
   redirect?: string;
   exp?: number;

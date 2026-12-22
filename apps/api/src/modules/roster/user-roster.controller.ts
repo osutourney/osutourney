@@ -29,6 +29,7 @@ import {
   guildAdminAccess,
 } from '@osutourney/roster';
 import { GuildAdminAccessService } from '../discord-bot/guild-admin-access.service.js';
+import { DiscordLinkedGuard } from '../identity/discord-linked.guard.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 
@@ -95,7 +96,7 @@ export class UserRosterController {
 
   /** Lean staff apply: creates an inactive staff_member pending host approval. */
   @Post('editions/:editionId/staff/apply')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, DiscordLinkedGuard)
   applyStaff(
     @Req() request: AuthRequest,
     @Param('editionId') editionId: string,
@@ -111,7 +112,7 @@ export class UserRosterController {
 
   /** Public portal: register as a player (also used for free agents — no team). */
   @Post('editions/:editionId/register')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, DiscordLinkedGuard)
   register(
     @Req() request: AuthRequest,
     @Param('editionId') editionId: string,
@@ -131,7 +132,7 @@ export class UserRosterController {
 
   /** Public portal: create a team when players form teams; caller becomes captain. */
   @Post('editions/:editionId/teams')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, DiscordLinkedGuard)
   createTeam(
     @Req() request: AuthRequest,
     @Param('editionId') editionId: string,

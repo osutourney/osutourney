@@ -11,14 +11,28 @@ Canonical detail: [docs/operations/security.md](../operations/security.md),
   denylist key: `auth:refresh:deny:{jti}`.
 - Helmet + dual CORS: allowlist + credentials for trusted web/desktop origins;
   untrusted origins may be reflected only when the request has no session
-  cookies (API key / server-to-server). Rate tiers: API key 60/min per key,
-  JWT 300/min per token, anonymous 60/min per IP, `/auth/*` 30/min per IP
-  (in-process; not shared across replicas). CSRF Origin/Referer on cookie
+  cookies (API key / client token / server-to-server). Rate limit
+  (`apps/api/src/rate-limit.ts`): fixed 60 s window in Redis shared by every
+  replica (one Lua INCR + PEXPIRE, key `ot:rl:<tier>:<id>:<window>`, tokens
+  hashed), `RateLimit-*` headers and `Retry-After` on 429. Tiers: `/auth/*`
+  30/min per IP, anonymous 60/min per IP, API key 60/min, client token 180/min,
+  JWT 300/min. Redis down → fail open, logged as
+  `security.rate_limit.redis_down` (at most every 30 s). CSRF Origin/Referer on cookie
   refresh/logout. Guild integration keys (`ot_…`, SHA-256) authenticate
   read/write content in a Discord guild tournament scope; deny ops/billing/
   auth/Discord admin/Bancho/media. WS accepts JWT, API key (edition rooms in
   scope only), or anonymous edition guests. `/ops` and donation-record
   surfaces use `@PlatformRoles`.
+- Client tokens (`otc_…`, table `client_tokens`, SHA-256): read-only access
+  to public data for partner editors (Miliastry). Sent as `X-Client-Token` or
+  `Authorization: Bearer otc_…`; never cookies, never a `userId`. Allow-list
+  only: `GET`/`HEAD` on `/site/*` and `/bbx/*` plus the `POST` search
+  endpoints of `/site/*`; anything else is 403. Optional tournament list
+  (`ApiKeyScopeGuard` checks tournament, edition and edition-owned ids; guild
+  refs are refused for restricted tokens) and optional `allowed_origins`
+  (403 on any other browser `Origin`). Created and revoked only from
+  `/ops/client-tokens` by owner/operations; the secret is shown once; AuditLog
+  `identity.client-token.create|revoke`.
 - Uploads: size/extension/magic-byte checks; upload only via the media service.
 - No secrets in `NEXT_PUBLIC_*`; web uses `credentials: 'include'`; never trust
   `x-user-id`; no token logging. Referee desktop/Vite uses Bearer + stored
@@ -48,6 +62,10 @@ Canonical detail: [docs/operations/security.md](../operations/security.md),
   owners/admins (and platform members) may bootstrap tournament/edition
   create when no staff row exists yet. First edition create seeds `host`
   staff for the actor.
+
+- Sign-in is osu!; a linked Discord is required to register or organize
+  (`DiscordLinkedGuard`). OAuth callbacks must match the `auth_oauth_nonce`
+  cookie: without it, a shared link could attach accounts across users.
 
 ## Audit and concurrency
 

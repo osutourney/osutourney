@@ -5,6 +5,8 @@ import { useParams } from "next/navigation"
 import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { searchDiscordGuilds, getBotInvite } from "@/features/discord/api"
+import { useAuth } from "@/features/auth/auth-provider"
+import { LinkDiscordPrompt } from "@/features/auth/link-discord-prompt"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { GuildSummaryCard } from "@/components/guild-summary-card"
@@ -29,6 +31,8 @@ export default function DashboardIndexPage() {
   const { lng } = useParams<{ lng: string }>()
   const { t } = useSiteI18n(lng)
   const notify = useNotify()
+  const { user } = useAuth()
+  const needsDiscord = Boolean(user && !user.discordId)
   const filters = useUrlFilters(["q"] as const, { searchKey: "q" })
   const paging = useListPage()
   const q = filters.values.q
@@ -63,6 +67,8 @@ export default function DashboardIndexPage() {
         description={t("dashboard:index.description")}
       />
 
+      {needsDiscord ? <LinkDiscordPrompt description={t("auth.linkDiscordOrganizeHint")} /> : null}
+
       <Stack spacing="tight">
         <Text style={{ fontWeight: 600 }}>{t("dashboard:index.yourGuilds")}</Text>
         <Text muted>{t("dashboard:index.yourGuildsHint")}</Text>
@@ -80,7 +86,7 @@ export default function DashboardIndexPage() {
       {page.meta.total > 0 ? (
         <ListCount shown={gridGuilds.length} total={page.meta.total} />
       ) : null}
-      {!guildsQuery.isLoading && gridGuilds.length === 0 ? (
+      {!needsDiscord && !guildsQuery.isLoading && gridGuilds.length === 0 ? (
         <EmptyState
           title={t("dashboard:index.noResults")}
           description={t("dashboard:index.noResultsHint")}

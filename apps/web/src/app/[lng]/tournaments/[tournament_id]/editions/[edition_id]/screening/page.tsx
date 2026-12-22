@@ -1,8 +1,7 @@
 import type { Metadata } from "next"
 import { t } from "@osutourney/i18n"
-import { EditionScreeningClient } from "./screening-client"
-import { SiteView } from "@/features/site-pages/site-view"
-import { editionPageMetadata, fetchSiteEdition } from "@/lib/site-seo"
+import { editionPageMetadata } from "@/lib/site-seo"
+import { BbxEditionPage, type BbxSearchParams } from "@/features/site-pages/bbx-edition-page"
 
 type Params = { lng: string; tournament_id: string; edition_id: string }
 
@@ -21,22 +20,19 @@ export async function generateMetadata({
 
 export default async function EditionScreeningPage({
   params,
+  searchParams,
 }: {
   params: Promise<Params>
+  searchParams: Promise<BbxSearchParams>
 }) {
   const { lng, tournament_id, edition_id } = await params
-  const edition = await fetchSiteEdition(edition_id)
-
-  const fallback = (
-    <EditionScreeningClient
+  return (
+    <BbxEditionPage
       lng={lng}
       tournamentId={tournament_id}
       editionId={edition_id}
-      editionName={typeof edition?.name === "string" ? edition.name : ""}
+      view="screening"
+      searchParams={await searchParams}
     />
-  )
-
-  return (
-    <SiteView scope={{ kind: "edition", id: edition_id }} viewKey="screening" fallback={fallback} />
   )
 }

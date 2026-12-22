@@ -4,7 +4,7 @@ const KEY_PREFIX = 'ot:desktop-code:';
 const TTL_SECONDS = 60;
 
 /**
- * One-shot codes that hand a Discord login to the desktop referee app.
+ * One-shot codes that hand a browser login to the desktop referee app.
  * Stored in Redis so any api replica can redeem a code issued by another.
  */
 export function createDesktopCodeStore(redis: RedisConnection) {

@@ -82,7 +82,7 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
       title: "Privacy Policy",
       updated: UPDATED,
       summary:
-        "How OsuTourney processes Discord identity, optional osu! data, tournament records, and session cookies on the API host.",
+        "How OsuTourney processes osu! identity, linked Discord data, tournament records, and session cookies on the API host.",
       sections: [
         {
           heading: "Who we are",
@@ -93,8 +93,8 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
         {
           heading: "Data we process",
           paragraphs: [
-            "Discord account identifiers, username, avatar, and guild membership needed for login and permissions.",
-            "Optional osu! profile identifiers when linked for eligibility, rankings, or lobby scoring.",
+            "osu! account identifiers, username, avatar, and country needed for login, eligibility, rankings, and lobby scoring.",
+            "Discord account identifiers, username, avatar, and guild membership when you link Discord, which is required to register for or organize tournaments.",
             "Tournament operational data: registrations, teams, staff roles, match scores, sheets, and audit logs generated while you use the product.",
             "Donation records (guild id, amount, and month of support) when voluntarily provided — no card details are stored by us.",
           ],
@@ -116,7 +116,7 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
         {
           heading: "Sharing",
           paragraphs: [
-            "We share data with Discord (login), payment providers only when a donation is processed through them, and infrastructure providers needed to host the API and web app.",
+            "We share data with osu! (login), Discord (account linking), payment providers only when a donation is processed through them, and infrastructure providers needed to host the API and web app.",
             "Tournament staff in your guild can see operational data required to run their event. We do not sell personal data.",
           ],
         },
@@ -139,7 +139,7 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
         {
           heading: "Essential authentication cookies",
           paragraphs: [
-            "`auth_access_token` and `auth_refresh_token` are HTTP-only cookies set by the Nest API. They keep you signed in and are sent only with credentialed requests to the API origin.",
+            "`auth_access_token` and `auth_refresh_token` are HTTP-only cookies set by the Nest API. They keep you signed in and are sent only with credentialed requests to the API origin. `auth_oauth_nonce` lasts up to ten minutes and protects the sign-in and account-linking round trip.",
             "These cookies are required for dashboard, billing, sheets, and other authenticated features. Disabling them logs you out.",
           ],
         },
@@ -308,7 +308,7 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
       title: "Política de privacidad",
       updated: UPDATED,
       summary:
-        "Cómo OsuTourney trata identidad Discord, datos opcionales de osu!, registros de torneo y cookies de sesión en el host de la API.",
+        "Cómo OsuTourney trata identidad de osu!, datos vinculados de Discord, registros de torneo y cookies de sesión en el host de la API.",
       sections: [
         {
           heading: "Quiénes somos",
@@ -319,8 +319,8 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
         {
           heading: "Datos que tratamos",
           paragraphs: [
-            "Identificadores de Discord, nombre de usuario, avatar y membresía de guild necesarios para login y permisos.",
-            "Identificadores opcionales de osu! cuando se vinculan para elegibilidad, rankings o scoring de lobby.",
+            "Identificadores de osu!, nombre de usuario, avatar y país necesarios para login, elegibilidad, rankings y scoring de lobby.",
+            "Identificadores de Discord, nombre de usuario, avatar y membresía de guild cuando vinculas Discord, requisito para inscribirte u organizar torneos.",
             "Datos operativos del torneo: registros, equipos, roles de staff, scores, sheets y auditoría generada al usar el producto.",
             "Registros de donaciones (guild id, monto y mes de apoyo) cuando se aportan voluntariamente — no guardamos datos de tarjeta.",
           ],
@@ -342,7 +342,7 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
         {
           heading: "Compartición",
           paragraphs: [
-            "Compartimos datos con Discord (login), proveedores de pago solo si una donación se procesa con ellos y proveedores de infraestructura necesarios.",
+            "Compartimos datos con osu! (login), Discord (vinculación de cuenta), proveedores de pago solo si una donación se procesa con ellos y proveedores de infraestructura necesarios.",
             "El staff del guild ve los datos operativos del evento. No vendemos datos personales.",
           ],
         },
@@ -365,7 +365,7 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
         {
           heading: "Cookies esenciales de autenticación",
           paragraphs: [
-            "`auth_access_token` y `auth_refresh_token` son cookies HTTP-only de la API Nest. Mantienen la sesión y solo se envían a la API con credenciales.",
+            "`auth_access_token` y `auth_refresh_token` son cookies HTTP-only de la API Nest. Mantienen la sesión y solo se envían a la API con credenciales. `auth_oauth_nonce` dura hasta diez minutos y protege el inicio de sesión y la vinculación de cuentas.",
             "Son necesarias para dashboard, billing, sheets y otras funciones autenticadas. Desactivarlas cierra la sesión.",
           ],
         },

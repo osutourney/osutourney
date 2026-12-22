@@ -27,6 +27,7 @@
     "@osutourney/discord-bot": "workspace:*",
     "@osutourney/domain-kit": "workspace:*",
     "@osutourney/edition": "workspace:*",
+    "@osutourney/i18n": "workspace:*",
     "@osutourney/identity": "workspace:*",
     "@osutourney/ladder": "workspace:*",
     "@osutourney/mappool": "workspace:*",

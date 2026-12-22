@@ -1,10 +1,7 @@
 import type { Metadata } from "next"
-import { Suspense } from "react"
 import { t } from "@osutourney/i18n"
-import { RouteLoading } from "@/components/feedback/route-loading"
-import { SiteView } from "@/features/site-pages/site-view"
-import { editionPageMetadata, fetchSiteEdition } from "@/lib/site-seo"
-import { EditionStandingsClient } from "./standings-client"
+import { editionPageMetadata } from "@/lib/site-seo"
+import { BbxEditionPage, type BbxSearchParams } from "@/features/site-pages/bbx-edition-page"
 
 type Params = { lng: string; tournament_id: string; edition_id: string }
 
@@ -23,18 +20,19 @@ export async function generateMetadata({
 
 export default async function EditionStandingsPage({
   params,
+  searchParams,
 }: {
   params: Promise<Params>
+  searchParams: Promise<BbxSearchParams>
 }) {
-  const { edition_id } = await params
-  const initialEdition = await fetchSiteEdition(edition_id)
-  const fallback = (
-    <Suspense fallback={<RouteLoading />}>
-      <EditionStandingsClient initialEdition={initialEdition} />
-    </Suspense>
-  )
-
+  const { lng, tournament_id, edition_id } = await params
   return (
-    <SiteView scope={{ kind: "edition", id: edition_id }} viewKey="standings" fallback={fallback} />
+    <BbxEditionPage
+      lng={lng}
+      tournamentId={tournament_id}
+      editionId={edition_id}
+      view="standings"
+      searchParams={await searchParams}
+    />
   )
 }

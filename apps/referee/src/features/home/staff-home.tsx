@@ -16,7 +16,7 @@ import {
   Text,
 } from "@osutourney/ui"
 import {
-  IconBrandDiscord,
+  IconLogin2,
   IconDownload,
   IconSwords,
   IconTrash,
@@ -52,7 +52,7 @@ type StaffHomeProps = {
   locale: Locale
   remote: RefereeRemoteClient
   user: AuthUser | null
-  onOpenDiscordLogin: () => void
+  onOpenLogin: () => void
   onSelectEdition: (edition: StaffEdition, tournament?: StaffTournament) => void
 }
 
@@ -92,7 +92,7 @@ export function StaffHome({
   locale,
   remote,
   user,
-  onOpenDiscordLogin,
+  onOpenLogin,
   onSelectEdition,
 }: StaffHomeProps) {
   const [search, setSearch] = useState("")
@@ -212,7 +212,7 @@ export function StaffHome({
         {/* The path the app walks you through, as a picture: account -> tournament -> match. */}
         <div className="ref-gate__path" aria-hidden>
           <span className="ref-gate__node ref-gate__node--on">
-            <IconBrandDiscord size={26} />
+            <IconLogin2 size={26} />
           </span>
           <span className="ref-gate__link" />
           <span className="ref-gate__node">
@@ -225,9 +225,9 @@ export function StaffHome({
         </div>
         <h1 className="ref-gate__title">{t("signInTitle")}</h1>
         <p className="ref-gate__body">{t("signInBody")}</p>
-        <Button size="lg" onClick={onOpenDiscordLogin}>
-          <IconBrandDiscord size={20} />
-          <span>{t("signInDiscord")}</span>
+        <Button size="lg" onClick={onOpenLogin}>
+          <IconLogin2 size={20} />
+          <span>{t("signIn")}</span>
         </Button>
       </div>
     )

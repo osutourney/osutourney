@@ -1,10 +1,8 @@
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
 import { t } from "@osutourney/i18n"
-import { PortalMappoolDetailClient } from "./mappool-detail-client"
-import { SiteView } from "@/features/site-pages/site-view"
-import { editionPageMetadata, fetchSiteEdition } from "@/lib/site-seo"
+import { editionPageMetadata } from "@/lib/site-seo"
 import { serverApiGet } from "@/lib/server-api"
+import { BbxEditionPage, type BbxSearchParams } from "@/features/site-pages/bbx-edition-page"
 
 type Params = { lng: string; tournament_id: string; edition_id: string; mappool_id: string }
 
@@ -30,32 +28,20 @@ export async function generateMetadata({
 
 export default async function EditionMappoolDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<Params>
+  searchParams: Promise<BbxSearchParams>
 }) {
   const { lng, tournament_id, edition_id, mappool_id } = await params
-  const [initialEdition, initialPool, initialBeatmaps] = await Promise.all([
-    fetchSiteEdition(edition_id),
-    fetchPool(mappool_id),
-    serverApiGet<unknown>(`/site/mappools/${mappool_id}/beatmaps?page=1&limit=20`, {
-      revalidate: 30,
-    }).catch(() => null),
-  ])
-  if (!initialPool) notFound()
-
-  const fallback = (
-    <PortalMappoolDetailClient
+  return (
+    <BbxEditionPage
       lng={lng}
       tournamentId={tournament_id}
       editionId={edition_id}
-      mappoolId={mappool_id}
-      initialEdition={initialEdition}
-      initialPool={initialPool}
-      initialBeatmaps={initialBeatmaps}
+      view="mappool_detail"
+      searchParams={await searchParams}
+      entityId={mappool_id}
     />
-  )
-
-  return (
-    <SiteView scope={{ kind: "edition", id: edition_id }} viewKey="mappool_detail" fallback={fallback} />
   )
 }

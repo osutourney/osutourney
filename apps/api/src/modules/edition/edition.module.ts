@@ -1,5 +1,6 @@
 import {
   BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
+  UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { BillingService } from '@osutourney/billing';
@@ -8,7 +9,7 @@ import type { Database } from '@osutourney/database';
 import { createAuditWriter } from '@osutourney/audit';
 import { loadEnv } from '@osutourney/config';
 import { parseEntityId, QUEUE_NAMES } from '@osutourney/contracts';
-import { createQueue } from '@osutourney/queue';
+import { createQueue, createRedisConnection } from '@osutourney/queue';
 import { assertEditionDonorAccess } from '../../billing-gates.js';
 import {
   applyEligibilityToPlayerSchema, createEditionSchema,
@@ -37,6 +38,7 @@ import {
   DrizzleDivisionRepository, ensureDefaultDivision, resolveEditionId, resolveTournamentId,
 } from '@osutourney/tournament';
 import { DB_READ, DB_WRITE } from '../data.module.js';
+import { DiscordLinkedGuard } from '../identity/discord-linked.guard.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { LadderModule } from '../ladder/ladder.module.js';
 import { MappoolModule } from '../mappool/mappool.module.js';
@@ -46,6 +48,9 @@ import { RosterModule } from '../roster/roster.module.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 import { respondList } from '../../list-page.js';
 import { buildSiteBundle } from './build-site-bundle.js';
+import { ScreeningAppealsModule } from '../roster/screening-appeals.module.js';
+import { StatsModule } from '../stats/stats.module.js';
+import { BBX_FRONTEND_URL, BBX_REDIS, BbxController } from './bbx.controller.js';
 
 type AuthRequest = Request & { userId?: string };
 
@@ -70,6 +75,8 @@ class EditionController {
   }
 
   @RequireStaffCapability(StaffCapability.ManageAll)
+  // Runs before the capability guard (decorators apply bottom-up), so the missing link is the error shown.
+  @UseGuards(DiscordLinkedGuard)
   @Post('editions')
   async create(@Req() request: AuthRequest, @Body() body: unknown) {
     const parsed = createEditionSchema.parse(body);
@@ -455,8 +462,26 @@ class SiteEditionController {
   }
 }
 
+const bbxCacheLogger = createLogger('api.bbx');
+
 @Module({
-  imports: [IdentityModule, RosterModule, PlatformModule, MappoolModule, LadderModule],
-  controllers: [EditionController, SiteEditionController],
+  imports: [IdentityModule, RosterModule, PlatformModule, MappoolModule, LadderModule, StatsModule, ScreeningAppealsModule],
+  controllers: [EditionController, SiteEditionController, BbxController],
+  providers: [
+    {
+      // Cache only: fail fast so a Redis outage never holds a request.
+      provide: BBX_REDIS,
+      useFactory: () => {
+        const redis = createRedisConnection(loadEnv().REDIS_URL, {
+          maxRetriesPerRequest: 1,
+          enableOfflineQueue: false,
+          commandTimeout: 500,
+        });
+        redis.on('error', (error: Error) => bbxCacheLogger.debug('bbx.cache.redis_error', { error: error.message }));
+        return redis;
+      },
+    },
+    { provide: BBX_FRONTEND_URL, useFactory: () => loadEnv().FRONTEND_URL },
+  ],
 })
 export class EditionModule {}

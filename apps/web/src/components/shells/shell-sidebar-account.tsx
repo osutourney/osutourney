@@ -5,13 +5,13 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@osutourney/ui"
-import { IconBrandDiscord } from "@tabler/icons-react"
+import { IconLogin2 } from "@tabler/icons-react"
 import { useParams } from "next/navigation"
 import { useAuth } from "@/features/auth/auth-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { NavUser } from "@/components/shells/nav-user"
 
-/** Sidebar session control — NavUser when signed in, Discord login when not. */
+/** Sidebar session control — NavUser when signed in, osu! login when not. */
 export function ShellSidebarAccount() {
   const { lng } = useParams<{ lng: string }>()
   const { t } = useSiteI18n(lng)
@@ -28,7 +28,7 @@ export function ShellSidebarAccount() {
           tooltip={t("auth.login")}
           onClick={() => login()}
         >
-          <IconBrandDiscord />
+          <IconLogin2 />
           <span>{t("auth.login")}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>

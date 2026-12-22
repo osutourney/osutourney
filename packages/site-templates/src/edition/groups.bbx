@@ -1,0 +1,5 @@
+[column gap=lg]
+[ot-header title={{t.edition.groups}} lead={{t.edition.groupsDescription}}][/ot-header]
+[each {{groups}} as=group][card title={{group.name}}][ot-group-table rows={{group.rows}} t={{t}}][/ot-group-table][/card][empty][ot-empty title={{t.edition.groupsEmpty}} hint={{t.edition.groupsEmptyHint}}][/ot-empty][/each]
+[if {{bracket.isGroups}}][column gap=sm][h2]{{bracket.name}}[/h2][ot-bracket-picker brackets={{brackets}}][/ot-bracket-picker][ot-bracket bracket={{bracket}} t={{t}}][/ot-bracket][/column][/if]
+[/column]

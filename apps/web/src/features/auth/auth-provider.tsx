@@ -1,6 +1,6 @@
 "use client"
 
-import { isApiError, type AuthUser } from "@osutourney/api-client"
+import { isApiError, type AuthUser, type LinkProvider } from "@osutourney/api-client"
 import {
   createContext,
   useCallback,
@@ -17,6 +17,7 @@ type AuthContextValue = {
   loading: boolean
   refresh: () => Promise<void>
   login: (returnTo?: string) => void
+  linkProvider: (provider: LinkProvider) => Promise<void>
   logout: () => Promise<void>
   devLogin: (discordId: string) => Promise<void>
 }
@@ -60,10 +61,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh])
 
   const login = useCallback((returnTo?: string) => {
-    window.location.href = auth.discordLoginUrl(
+    window.location.href = auth.osuLoginUrl(
       returnTo ?? `${window.location.origin}${window.location.pathname}`,
     )
   }, [])
+
+  /** Linking is a page navigation, so renew the short access cookie first or the API answers 401. */
+  const linkProvider = useCallback(async (provider: LinkProvider) => {
+    const returnTo = `${window.location.origin}${window.location.pathname}`
+    try {
+      await auth.me()
+    } catch {
+      login(returnTo)
+      return
+    }
+    window.location.href = auth.linkUrl(provider, returnTo)
+  }, [login])
 
   const logout = useCallback(async () => {
     await auth.logout()
@@ -79,8 +92,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const value = useMemo(
-    () => ({ user, loading, refresh, login, logout, devLogin }),
-    [user, loading, refresh, login, logout, devLogin],
+    () => ({ user, loading, refresh, login, linkProvider, logout, devLogin }),
+    [user, loading, refresh, login, linkProvider, logout, devLogin],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

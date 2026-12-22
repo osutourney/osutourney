@@ -1,0 +1,59 @@
+/*
+ * bbxlang theme → OsuTourney tokens. The base theme (`bbxlang/bbxlang.css`) sets every
+ * `--bbx-*` with zero specificity; here the container re-points them at our tokens, so sheets
+ * follow the site's light/dark theme (`.dark`) and branding instead of the system preference.
+ */
+.bbx-view {
+  --bbx-primary: var(--primary);
+  --bbx-secondary: var(--secondary-foreground);
+  --bbx-error: var(--destructive);
+  /* success / warning / info keep bbxlang's palette: the tokens have no status colors. */
+  --bbx-muted: var(--muted-foreground);
+  --bbx-fg: var(--foreground);
+  --bbx-bg: var(--background);
+  --bbx-surface: var(--card);
+  --bbx-border: var(--border);
+  --bbx-radius: var(--radius);
+  --bbx-space-xs: var(--space-1);
+  --bbx-space-sm: var(--space-2);
+  --bbx-space-md: var(--space-4);
+  --bbx-space-lg: var(--space-6);
+  --bbx-space-xl: var(--space-10);
+  --bbx-text-xs: var(--text-xs);
+  --bbx-text-sm: var(--text-sm);
+  --bbx-text-md: var(--text-base);
+  --bbx-text-lg: var(--text-lg);
+  --bbx-text-xl: var(--text-xl);
+  --bbx-text-2xl: var(--text-2xl);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--foreground);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.bbx-view :is(h1, h2, h3, h4, h5, h6) {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-heading, inherit);
+  line-height: 1.25;
+}
+
+.bbx-view a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.bbx-view img {
+  max-width: 100%;
+  height: auto;
+}
+
+.bbx-view hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--border);
+}

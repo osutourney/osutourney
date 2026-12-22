@@ -1,13 +1,12 @@
 import {
   Controller, Get, Inject, Module, NotFoundException, Param, Query, Req, Res, UseGuards,
 } from '@nestjs/common';
-import { exportFormatSchema, exportStatsKindSchema, parseUserId } from '@osutourney/contracts';
+import { exportFormatSchema, exportStatsKindSchema } from '@osutourney/contracts';
 import type { Database } from '@osutourney/database';
 import {
   EditionResolverService,
   StaffCapability,
   StaffPermissionService,
-  guildAdminAccess,
 } from '@osutourney/roster';
 import {
   exportEditionPlayers, exportEditionStats, exportEditionTeams,
@@ -18,29 +17,21 @@ import { DB_READ } from '../data.module.js';
 import { OptionalJwtAuthGuard } from '../identity/identity.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { RequireStaffCapability } from '../roster/require-staff-capability.decorator.js';
+import { viewerHasCapability } from '../roster/viewer-capability.js';
 import { RosterModule } from '../roster/roster.module.js';
 import { requireEntityId } from '../../entity-id.js';
 import { GuildAdminAccessService } from '../discord-bot/guild-admin-access.service.js';
 
 type AuthRequest = Request & { userId?: string };
 
-async function viewerHasManageAll(
+function viewerHasManageAll(
   permissions: StaffPermissionService,
   editions: EditionResolverService,
   guildAdmin: GuildAdminAccessService,
   editionId: number,
   userId?: string,
 ): Promise<boolean> {
-  if (!userId) return false;
-  const parsed = parseUserId(userId);
-  if (!parsed) return false;
-  const access = await permissions.getAccess(editionId, parsed);
-  if (access?.capabilities.includes(StaffCapability.ManageAll)) return true;
-  const { hostGuildId } = await editions.resolveScopeTarget('edition', editionId);
-  if (hostGuildId && await guildAdmin.isGuildAdmin(userId, hostGuildId)) {
-    return guildAdminAccess(access).capabilities.includes(StaffCapability.ManageAll);
-  }
-  return false;
+  return viewerHasCapability({ permissions, editions, guildAdmin }, editionId, userId, StaffCapability.ManageAll);
 }
 
 function optionalRoundId(round?: string): number | undefined {
@@ -338,5 +329,6 @@ class EditionExportController {
     inject: [DB_READ],
     useFactory: (db: Database) => new StatsService(db),
   }],
+  exports: [StatsService],
 })
 export class StatsModule {}

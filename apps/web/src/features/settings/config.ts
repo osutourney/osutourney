@@ -1,3 +1,8 @@
+import {
+  DEFAULT_MODULE_VISIBILITY,
+  EDITION_MODULE_KEYS,
+  type EditionModules,
+} from "@osutourney/contracts"
 import { locales, type Locale } from "@osutourney/i18n"
 import { DEFAULT_SLOT_PREFIX_COLORS } from "@osutourney/ui"
 import { asRecord } from "@/lib/format-record"
@@ -6,17 +11,13 @@ import {
   type ScoreColorStopsByMetric,
 } from "@/lib/score-visuals"
 
-/** Module visibility is configured per tournament and frozen per edition. */
-export const EDITION_MODULE_KEYS = ["stats", "screenings", "multiDivision", "schedule"] as const
-export type EditionModuleKey = (typeof EDITION_MODULE_KEYS)[number]
-export type ModuleVisibility = Record<EditionModuleKey, boolean>
-
-export const DEFAULT_MODULE_VISIBILITY: ModuleVisibility = {
-  stats: true,
-  screenings: true,
-  multiDivision: true,
-  schedule: true,
-}
+/** Module visibility is configured per tournament and frozen per edition (model in contracts). */
+export {
+  DEFAULT_MODULE_VISIBILITY,
+  EDITION_MODULE_KEYS,
+  type EditionModuleKey,
+} from "@osutourney/contracts"
+export type ModuleVisibility = EditionModules
 
 export const DEFAULT_MAP_SLOTS = [
   "NM1", "NM2", "NM3", "HD1", "HD2", "HD3", "HR1", "HR2", "DT1", "DT2", "TB",

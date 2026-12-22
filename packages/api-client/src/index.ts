@@ -13,6 +13,7 @@ export {
   type ApiKeyAccessMode,
   type ApiKeyRow,
   type CreateApiKeyInput,
+  type LinkProvider,
   type UserPreferencesPatch,
 } from "./auth"
 export {

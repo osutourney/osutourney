@@ -65,7 +65,8 @@ pnpm --filter @osutourney/referee build  # Vite only; Tauri is the manual workfl
 
 - Roles: owner · operations · reviewer · technician · billing (donation records) ·
   support — distinct from edition staff. Surfaces: overview, directory,
-  tournaments, guilds, donations, members, requests, users, staging-access.
+  tournaments, guilds, donations, members, requests, users, staging-access,
+  client-tokens (`otc_` read tokens for partner editors; owner/operations).
   `/ops/servers` is the same surface as `/ops/guilds`. Gate with
   `@PlatformRoles` / `requirePlatformRole`.
 - Discord slash commands: `GET /bot-commands` is the implemented catalog;

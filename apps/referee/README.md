@@ -57,7 +57,7 @@ Details: [docs/operations/referee-desktop.md](../../docs/operations/referee-desk
 
 ## Behaviour notes
 
-- Auth: Discord OAuth → one-shot `desktopCode` → Bearer + refresh JWT
+- Auth: osu! OAuth → one-shot `desktopCode` → Bearer + refresh JWT
   (localStorage + OS keychain under Tauri).
 - **Local mode:** after sign-in, local UUID tournaments live in the same home
   grid as staff editions (filter: All / Local / OsuTourney). Device-only

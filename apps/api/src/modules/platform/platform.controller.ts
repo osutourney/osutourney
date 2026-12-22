@@ -31,26 +31,52 @@ import {
   stagingAccessDenySchema, stagingAccessGrantSchema,
   updateContributorSchema, updatePlatformMemberSchema,
   jobRunsQuerySchema,
+  createClientTokenSchema,
+  type ClientTokenDto,
+  type CreatedClientTokenDto,
   type PlatformRole,
 } from '@osutourney/contracts';
-import { listJobRuns } from '@osutourney/audit';
+import { createAuditWriter, listJobRuns } from '@osutourney/audit';
 import { BillingService } from '@osutourney/billing';
 import { ContributorService } from '@osutourney/contributor';
-import type { Database } from '@osutourney/database';
+import { tournaments, type Database } from '@osutourney/database';
+import { inArray } from 'drizzle-orm';
 import { NotifyService } from '@osutourney/notify';
 import { OperationsService, requirePlatformRole, TicketService } from '@osutourney/operations';
 import { isStagingExemptPath, StagingAccessService } from '@osutourney/staging-access';
-import { extractTokenFromRequest, verifyAccessJwt } from '@osutourney/identity';
+import {
+  createClientToken,
+  DrizzleClientTokenRepository,
+  extractTokenFromRequest,
+  revokeClientToken,
+  verifyAccessJwt,
+  type ClientTokenRow,
+} from '@osutourney/identity';
 import { respondList } from '../../list-page.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';
 import { actingUserId } from '../../acting-user.js';
-import { DB_READ } from '../data.module.js';
+import { DB_READ, DB_WRITE } from '../data.module.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 
 type PlatformRequest = Request & {
   userId?: string;
   platformMember?: Awaited<ReturnType<OperationsService['getMember']>>;
 };
+
+function serializeClientToken(row: ClientTokenRow): ClientTokenDto {
+  return {
+    id: String(row.id),
+    name: row.name,
+    prefix_hint: row.prefixHint,
+    tournament_ids: row.tournamentIds,
+    allowed_origins: row.allowedOrigins,
+    created_by: row.created_by == null ? null : String(row.created_by),
+    last_used_at: row.lastUsedAt?.toISOString() ?? null,
+    expires_at: row.expiresAt?.toISOString() ?? null,
+    revoked: row.revoked,
+    created_at: row.createdAt.toISOString(),
+  };
+}
 
 const PLATFORM_ROLES_KEY = 'platform_roles';
 export const PlatformRoles = (...roles: PlatformRole[]) => SetMetadata(PLATFORM_ROLES_KEY, roles);
@@ -308,6 +334,8 @@ export class OperationsController {
   constructor(
     private readonly operations: OperationsService,
     private readonly staging: StagingAccessService,
+    @Inject(DB_READ) private readonly dbRead: Database,
+    @Inject(DB_WRITE) private readonly dbWrite: Database,
   ) {}
   @Get('me')
   me(@Req() request: PlatformRequest) {
@@ -378,6 +406,47 @@ export class OperationsController {
   @Post('staging-access/deny')
   async denyStaging(@Body() body: unknown) {
     return this.staging.deny(stagingAccessDenySchema.parse(body));
+  }
+
+  /** Read-only `otc_` tokens for partner editors. The secret is returned once, on create. */
+  @Get('client-tokens') @PlatformRoles('owner', 'operations')
+  async listClientTokens(): Promise<ClientTokenDto[]> {
+    const rows = await new DrizzleClientTokenRepository(this.dbWrite, this.dbRead).list();
+    return rows.map(serializeClientToken);
+  }
+
+  @Post('client-tokens') @PlatformRoles('owner', 'operations')
+  async createClientToken(@Req() request: PlatformRequest, @Body() body: unknown): Promise<CreatedClientTokenDto> {
+    const input = createClientTokenSchema.parse(body ?? {});
+    const tournamentIds = input.tournament_ids === 'all' ? null : [...new Set(input.tournament_ids)];
+    if (tournamentIds) {
+      const found = await this.dbRead.select({ id: tournaments.id }).from(tournaments)
+        .where(inArray(tournaments.id, tournamentIds));
+      if (found.length !== tournamentIds.length) throw new NotFoundException('Unknown tournament_ids');
+    }
+    const { row, token } = await createClientToken(
+      new DrizzleClientTokenRepository(this.dbWrite, this.dbRead),
+      createAuditWriter(this.dbWrite),
+      String(requireUserId(request.userId ?? '')),
+      {
+        name: input.name,
+        tournamentIds,
+        allowedOrigins: input.allowed_origins,
+        expiresAt: input.expires_at ? new Date(input.expires_at) : null,
+      },
+    );
+    return { token, client_token: serializeClientToken(row) };
+  }
+
+  @Delete('client-tokens/:id') @PlatformRoles('owner', 'operations')
+  async revokeClientToken(@Req() request: PlatformRequest, @Param('id') id: string): Promise<ClientTokenDto> {
+    const row = await revokeClientToken(
+      new DrizzleClientTokenRepository(this.dbWrite, this.dbRead),
+      createAuditWriter(this.dbWrite),
+      String(requireUserId(request.userId ?? '')),
+      id,
+    );
+    return serializeClientToken(row);
   }
 }
 

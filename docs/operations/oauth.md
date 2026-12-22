@@ -22,22 +22,25 @@ Provider callback URLs:
 
 ### Discord `invalid_client`
 
-If the browser ends on JSON `Discord rejected the authorization` (or the web
-toast `auth.errorDiscordRejected`), Discord’s token endpoint returned
+If linking ends with `?authError=discord_rejected` (web toast
+`auth.errorDiscordRejected`), Discord’s token endpoint returned
 `invalid_client`. That means `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` in the
 API env do **not** match the Discord Developer Portal application (rotated secret
 not redeployed, wrong app, or copy/paste error). Reset the Client Secret in the
 portal, update `deploy/env/*.env` (and Swarm secrets), and redeploy the API.
 Authorize URL can still look fine while token exchange fails.
 
-Failed Discord callbacks redirect to `FRONTEND_URL` (or a trusted `returnTo`)
-with `?authError=discord_rejected` (and related codes) instead of raw API JSON.
+Failed osu! and Discord callbacks redirect to `FRONTEND_URL` (or a trusted `returnTo`)
+with `?authError=osu_rejected`, `discord_rejected` (and related codes) instead of raw API JSON.
 
 ## Flow
 
-Start Discord login at `/auth/discord` or `/auth/discord/authorize`. Start account
-linking at `/auth/osu` or `/auth/osu/authorize`; osu! authorization requires an
-existing access session. OAuth state is HMAC-signed and expires after ten minutes.
+Start login at `/auth/osu` (or `/auth/osu/authorize`), so `OSU_CLIENT_ID`,
+`OSU_CLIENT_SECRET` and `OSU_REDIRECT_URI` are required for anyone to sign in.
+Start Discord linking at `/auth/discord/link`, which requires an access session.
+OAuth state is HMAC-signed, expires after ten minutes, and is bound to the browser
+with the `auth_oauth_nonce` cookie. See
+[Authentication](../architecture/auth.md#linked-discord) for what needs Discord.
 
 Refresh a browser session with `POST /auth/discord/refresh` and end it with
 `POST /auth/discord/logout`. Provider OAuth tokens are stored in the user's JSONB

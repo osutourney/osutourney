@@ -20,21 +20,6 @@ export async function registerOrUpsertDiscordUser(
   return user;
 }
 
-export async function linkOsuAccount(
-  repo: UserRepository,
-  audit: AuditWriter,
-  userId: string,
-  osuId: string,
-  input?: { username?: string; avatarUrl?: string | null; tokens?: Record<string, unknown> },
-) {
-  const uid = parseUserId(userId);
-  if (!uid) throw DomainError.notFound('User not found');
-  const user = await repo.linkOsu(uid, osuId, input);
-  if (!user) throw DomainError.notFound('User not found');
-  await audit({ actor_id: userId, action: 'identity.osu.link', entityType: 'user', entityId: userId, after: { osuId } });
-  return user;
-}
-
 export type CreateApiKeyInput = {
   name: string;
   guild_id: string;
@@ -111,9 +96,13 @@ export async function getMe(repo: UserRepository, userId: string) {
 }
 
 export * from './api-key-auth.js';
+export * from './client-token-auth.js';
+export * from './client-tokens.js';
 export * from './csrf.js';
+export * from './discord-access-token.js';
 export * from './http-auth.js';
 export * from './jwt.js';
+export * from './link-accounts.js';
 export * from './oauth-state.js';
 export * from './oauth.js';
 export * from './provider-identity.js';

@@ -1,6 +1,5 @@
 import type { Metadata } from "next"
-import { EditionHome } from "@/features/site/edition-home"
-import { SiteView } from "@/features/site-pages/site-view"
+import { BbxEditionPage, type BbxSearchParams } from "@/features/site-pages/bbx-edition-page"
 import { JsonLd } from "@/components/seo/json-ld"
 import {
   breadcrumbJsonLd,
@@ -22,8 +21,10 @@ export async function generateMetadata({
 
 export default async function EditionPortalHomePage({
   params,
+  searchParams,
 }: {
   params: Promise<Params>
+  searchParams: Promise<BbxSearchParams>
 }) {
   const { lng, tournament_id, edition_id } = await params
   const initialEdition = await fetchSiteEdition(edition_id)
@@ -74,17 +75,12 @@ export default async function EditionPortalHomePage({
           { name, path },
         ])}
       />
-      <SiteView
-        scope={{ kind: "edition", id: edition_id }}
-        viewKey="home"
-        fallback={
-          <EditionHome
-            lng={lng}
-            tournamentId={tournament_id}
-            editionId={edition_id}
-            initialEdition={initialEdition}
-          />
-        }
+      <BbxEditionPage
+        lng={lng}
+        tournamentId={tournament_id}
+        editionId={edition_id}
+        view="home"
+        searchParams={await searchParams}
       />
     </>
   )

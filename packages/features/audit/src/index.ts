@@ -71,7 +71,16 @@ export async function emitDomainEvent(dbWrite: Database, input: DomainEventInput
   });
 }
 
-export async function publishRealtime(envelope: RealtimeEnvelope): Promise<void> {
+/**
+ * Redis counter bumped on every realtime fan-out to `edition:{id}` (every audit entry and
+ * domain event of the edition). Read caches put it in their keys, so any change to an
+ * edition invalidates them without listing what changed.
+ */
+export function editionGenerationKey(editionId: number | string): string {
+  return `ot:edition-gen:${editionId}`;
+}
+
+function getPublisher(): Redis {
   if (!publisher) {
     publisher = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
       lazyConnect: true,
@@ -79,7 +88,21 @@ export async function publishRealtime(envelope: RealtimeEnvelope): Promise<void>
     });
     publisher.on('error', () => undefined);
   }
-  const redis = publisher;
+  return publisher;
+}
+
+async function bumpEditionGeneration(editionId: string): Promise<void> {
+  const redis = getPublisher();
+  try {
+    if (redis.status === 'wait') await redis.connect();
+    await redis.incr(editionGenerationKey(editionId));
+  } catch (error) {
+    console.warn('Edition generation bump failed', error);
+  }
+}
+
+export async function publishRealtime(envelope: RealtimeEnvelope): Promise<void> {
+  const redis = getPublisher();
   try {
     if (redis.status === 'wait') await redis.connect();
     await redis.publish(REALTIME_CHANNEL, JSON.stringify(envelope));
@@ -107,6 +130,7 @@ async function publishRealtimeFanout(input: {
     rooms.add(`edition:${editionId}`);
   }
   for (const room of rooms) {
+    if (room.startsWith('edition:')) await bumpEditionGeneration(room.slice('edition:'.length));
     await publishRealtime({ room, event: input.event, data: input.data ?? {} });
   }
 }

@@ -216,11 +216,14 @@ One `RealtimeProvider` in the root layout. Subscribe with `useRealtimeRoom` or
 
 ## Portal and actions
 
-- Public site content = **static views** + **BBCode pages** (`site_pages`, rendered with
-  `@osutourney/bbcode`; a published sheet with a `view_key` overrides that static view via
-  `SiteView`). No block builder, HTML CMS or theme-pack HTTP. Theme customization is limited to
-  colors + images (`PATCH .../theme`). Public live uses guest edition-room subscribe +
-  invalidate/refetch (and soft polling). See `docs/architecture/site-pages-bbcode.md`.
+- Public site content = **bbxlang sheets** with the `/bbx` data context: every edition view renders
+  `BbxEditionPage` (default template from `@osutourney/site-templates`, or the sheet staff published
+  for that `view_key`); custom pages at `/pages/:slug`. No React portal views, block builder, HTML
+  CMS or theme-pack HTTP. Text in templates comes from `{{t.<namespace>.<key>}}` (site catalog) —
+  add keys to both locales; `templates.test.ts` fails on a missing one. Sheet buttons and forms
+  call the site actions of `BBX_SITE_ACTIONS`. Theme customization is limited to colors + images
+  (`PATCH .../theme`). Views re-render on edition realtime events. See
+  `docs/architecture/site-pages-bbcode.md`.
 - Short create/edit/confirm actions use a `Dialog`; dedicated views are only
   for large surfaces (settings, portal editor, Discord setup, lobby detail,
   heavy team/staff detail).

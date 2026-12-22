@@ -70,12 +70,12 @@ packages/
   config/           env loading (loadEnv / loadPublicEnv)
   domain-kit/       shared domain primitives (AES-GCM crypto, …)
   queue/            BullMQ producers/helpers
+  site-templates/   default bbxlang sheets of the public site (.bbx per view + ot-* library)
   coalesce/         singleflight for hot reads
   observability/    logging hooks
   api-client/       HTTP + auth refresh + sockets for web/desktop
   ui/               React kit (Base UI + BEM): components/, kit/, styles/
   tokens/           design tokens CSS (+ JS names), base.css, seasons
-  bbcode/           BBCode parser + React renderer (site pages)
   i18n/             locale catalogs (en, es) + helpers
   eslint-config/, typescript-config/
 docs/               ai/ (topic rules), architecture/, web/, operations/,
@@ -98,6 +98,7 @@ deploy/             stack.yml (Swarm), env/usa.env.example, traefik-tls.yml
 | Realtime event | emit DomainEvent → observer → `apps/ws`; client `useRealtimeRoom` / `useEditionRealtime` |
 | New page / route | `apps/web/src/app/[lng]/…` (RSC `page.tsx`) + island `*-client.tsx` in `features/` |
 | UI primitive | `packages/ui` (BEM) + tokens in `packages/tokens` |
+| Public site view (edition page) | `.bbx` template in `packages/site-templates/src/` → `pnpm --filter @osutourney/site-templates generate`; data in the `/bbx` context (`contracts/bbx-context.ts` + `api/modules/edition/build-bbx-context.ts`) |
 | Text in the UI | `packages/i18n/src/locales/{es,en}/<namespace>.json` — both locales |
 | Bancho / referee behavior | engine `packages/autoreferee`, host `apps/bancho`, orchestration `packages/features/bancho-bot`, desktop `apps/referee` |
 | Deploy / CI | `deploy/stack.yml`, `scripts/deploy.sh`, `.github/workflows/` |

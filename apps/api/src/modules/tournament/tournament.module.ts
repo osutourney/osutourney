@@ -1,6 +1,7 @@
 import {
   BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
   UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { editions, type Database } from '@osutourney/database';
@@ -28,6 +29,7 @@ import {
 } from '@osutourney/tournament';
 import { ZodError, type ZodTypeAny } from 'zod';
 import { DB_READ, DB_WRITE } from '../data.module.js';
+import { DiscordLinkedGuard } from '../identity/discord-linked.guard.js';
 import { RequireStaffCapability } from '../roster/require-staff-capability.decorator.js';
 import { RosterModule } from '../roster/roster.module.js';
 import { requireEntityId } from '../../entity-id.js';
@@ -140,6 +142,8 @@ class TournamentController {
   }
 
   @RequireStaffCapability(StaffCapability.ManageAll)
+  // Runs before the capability guard (decorators apply bottom-up), so the missing link is the error shown.
+  @UseGuards(DiscordLinkedGuard)
   @Post('tournaments')
   createTournament(@Body() body: unknown) { return createTournament(this.tournaments(), this.audit(), createTournamentSchema.parse(body)); }
   @RequireStaffCapability(StaffCapability.ReadDashboard)

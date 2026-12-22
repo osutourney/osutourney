@@ -1,0 +1,4 @@
+[column gap=lg]
+[ot-header title={{t.edition.standings}} lead={{t.edition.standingsDescription}}][/ot-header]
+[each {{standings}} as=group][column gap=sm][if {{group.division}}][h2]{{group.division.name}}[/h2][/if][standings rows={{group.rows}} columns="points: Pts" name-label={{t.edition.standingsTeam}} empty={{t.ladderBoard.emptyDivision}}][/column][empty][ot-empty title={{t.ladderBoard.empty}} hint={{t.edition.noDivisionsHint}}][/ot-empty][/each]
+[/column]

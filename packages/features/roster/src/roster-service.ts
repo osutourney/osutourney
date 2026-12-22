@@ -110,6 +110,7 @@ export function buildPlayerUpdatePatch(
 const ROSTER_KIND_BY_CODE: Record<string, DomainErrorKind> = {
   NOT_FOUND: 'not_found',
   FORBIDDEN: 'forbidden',
+  DISCORD_REQUIRED: 'forbidden',
   DUPLICATE: 'conflict',
   REGISTRATIONS_CLOSED: 'conflict',
   INVALID_STATE: 'conflict',
@@ -438,19 +439,23 @@ export class RosterService {
     const ids: number[] = [];
     for (const key of keys) {
       let userId: number | undefined;
+      let discordId: string | null | undefined;
       if (/^\d+$/.test(key)) {
-        const [byOsuId] = await this.db.dbRead.select({ id: users.id }).from(users)
+        const [byOsuId] = await this.db.dbRead.select({ id: users.id, discordId: users.discordId }).from(users)
           .where(eq(users.osuId, key)).limit(1);
         userId = byOsuId?.id;
+        discordId = byOsuId?.discordId;
       } else {
-        const [byUsername] = await this.db.dbRead.select({ id: users.id }).from(users)
+        const [byUsername] = await this.db.dbRead.select({ id: users.id, discordId: users.discordId }).from(users)
           .where(sql`lower(${users.username}) = lower(${key})`).limit(1);
         userId = byUsername?.id;
+        discordId = byUsername?.discordId;
         if (userId == null) {
-          const [byOsuName] = await this.db.dbRead.select({ id: users.id }).from(users)
+          const [byOsuName] = await this.db.dbRead.select({ id: users.id, discordId: users.discordId }).from(users)
             .where(sql`lower(${users.profile}->'osuIdentity'->>'username') = lower(${key})`)
             .limit(1);
           userId = byOsuName?.id;
+          discordId = byOsuName?.discordId;
         }
       }
       if (userId == null) {
@@ -460,6 +465,12 @@ export class RosterService {
         );
       }
       if (userId === captainUserId) continue;
+      if (!discordId) {
+        throw new RosterError(
+          `Member "${key}" has no Discord linked — they must link it in Settings first`,
+          'DISCORD_REQUIRED',
+        );
+      }
       if (!ids.includes(userId)) ids.push(userId);
     }
     return ids;
@@ -897,7 +908,7 @@ export class RosterService {
         discordUsername:
           typeof discord.username === 'string' && discord.username.trim()
             ? discord.username.trim()
-            : row.username,
+            : row.discordId ? row.username : null,
         discordAvatarUrl: typeof discord.avatarUrl === 'string' ? discord.avatarUrl : null,
         osuUsername: typeof osu.username === 'string' && osu.username.trim()
           ? osu.username.trim()
