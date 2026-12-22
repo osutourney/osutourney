@@ -10,6 +10,11 @@ Persisted who/what/when for dashboard activity and ops.
 - `before` / `after` JSON snapshots
 - `request_id`, `ip`, `userAgent`
 
+The API opens an audit context per request (`runWithAuditContext`, `packages/features/audit`).
+`recordAudit` and `emitDomainEvent` take the actor and the edition from it when the caller does
+not pass them: the staff guard sets the edition it resolved. The edition page reads the edition
+of an entry from its metadata, its snapshots or the resource itself, so older rows are listed too.
+
 ## DomainEvent
 
 Business events for observers (WS, notify, jobs):

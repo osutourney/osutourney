@@ -106,6 +106,7 @@ export {
   sortBySlot,
   type SlotPrefix,
 } from "./lib/slot-colors"
+export { UiLabelsProvider, type UiLabels } from "./lib/ui-labels"
 export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "./components/tooltip"
 export {
   Popover,

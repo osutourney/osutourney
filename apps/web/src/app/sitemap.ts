@@ -1,7 +1,10 @@
 import type { MetadataRoute } from "next"
 import { locales } from "@osutourney/i18n"
+import { resolveEditionModules } from "@osutourney/contracts"
 import { env } from "@/lib/env"
 import { serverApiGet, serverApiSend } from "@/lib/server-api"
+import { editionNavItems } from "@/lib/site-nav"
+import { fetchSiteEdition, fetchSiteEditionPages } from "@/lib/site-seo"
 
 const STATIC_PATHS = [
   "",
@@ -18,15 +21,7 @@ const STATIC_PATHS = [
   "/license",
 ] as const
 
-// Edition URLs are driven by portal pages (canonical href per page), not a fixed module list.
-
 type SearchHit = { id?: string; updatedAt?: string; [key: string]: unknown }
-
-type PortalPage = {
-  slug?: string
-  published?: boolean
-  systemKey?: string | null
-}
 
 async function searchTournamentsPage(page: number, limit: number) {
   return serverApiSend<{ items?: SearchHit[]; meta?: { total?: number; page?: number; limit?: number } }>(
@@ -99,79 +94,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             const editionMod = edition.updatedAt
               ? new Date(String(edition.updatedAt))
               : lastMod
-            try {
-              const viewer = await serverApiGet<{
-                portal?: { pages?: PortalPage[] }
-              }>(`/site/editions/${editionId}`, { revalidate: 3600 })
-              const pages = viewer?.portal?.pages ?? []
-              const seen = new Set<string>()
-              for (const lng of locales) {
-                const root = `${base}/${lng}/tournaments/${tournamentId}/editions/${editionId}`
-                if (!seen.has(root)) {
-                  seen.add(root)
-                  dynamic.push({
-                    url: root,
-                    lastModified: editionMod,
-                    changeFrequency: "daily",
-                    priority: 0.75,
-                  })
-                }
+            const [viewer, sitePages] = await Promise.all([
+              fetchSiteEdition(editionId),
+              fetchSiteEditionPages(editionId),
+            ])
+            if (!viewer) continue
+            // Same list as the edition nav: enabled sections and published pages.
+            for (const lng of locales) {
+              const root = `${base}/${lng}/tournaments/${tournamentId}/editions/${editionId}`
+              for (const item of editionNavItems(root, resolveEditionModules(viewer), sitePages)) {
+                dynamic.push({
+                  url: item.href,
+                  lastModified: editionMod,
+                  changeFrequency: item.href === root ? "daily" : "weekly",
+                  priority: item.href === root ? 0.75 : 0.55,
+                })
               }
-              for (const portalPage of pages) {
-                if (!portalPage?.published || !portalPage.slug) continue
-                if (
-                  portalPage.systemKey === "match_detail" ||
-                  portalPage.systemKey === "team_detail" ||
-                  portalPage.systemKey === "player_detail" ||
-                  portalPage.systemKey === "mappool_detail"
-                ) {
-                  continue
-                }
-                for (const lng of locales) {
-                  const root = `${base}/${lng}/tournaments/${tournamentId}/editions/${editionId}`
-                  let path = root
-                  const key = portalPage.systemKey
-                  if (key && key !== "home") {
-                    const segment = key.replace(/_/g, "-")
-                    if (
-                      [
-                        "staff",
-                        "teams",
-                        "schedule",
-                        "mappools",
-                        "rounds",
-                        "players",
-                        "standings",
-                        "brackets",
-                        "groups",
-                        "stats",
-                        "matches",
-                        "lobbies",
-                        "register",
-                        "screening",
-                      ].includes(segment)
-                    ) {
-                      path = `${root}/${segment}`
-                    } else if (key === "free_agents") {
-                      path = `${root}/free-agents`
-                    } else {
-                      path = `${root}/pages/${encodeURIComponent(portalPage.slug)}`
-                    }
-                  } else if (portalPage.slug !== "home") {
-                    path = `${root}/pages/${encodeURIComponent(portalPage.slug)}`
-                  }
-                  if (seen.has(path)) continue
-                  seen.add(path)
-                  dynamic.push({
-                    url: path,
-                    lastModified: editionMod,
-                    changeFrequency: "weekly",
-                    priority: key === "home" ? 0.75 : 0.55,
-                  })
-                }
-              }
-            } catch {
-              /* skip portal slugs */
             }
           }
         } catch {

@@ -120,7 +120,7 @@ export function RevealPresentView({ reveal }: { reveal: RevealPayload }) {
         {title ? <h1 className="reveal-present__title">{title}</h1> : null}
         {subtitle ? <p className="reveal-present__subtitle">{subtitle}</p> : null}
         {!title && !subtitle && !media ? (
-          <Text muted>Slide {index + 1}</Text>
+          <Text muted>{t("reveals.slideN", { n: index + 1 })}</Text>
         ) : null}
       </div>
 
@@ -137,7 +137,7 @@ export function RevealPresentView({ reveal }: { reveal: RevealPayload }) {
         </div>
         <Toolbar>
           <Button size="sm" variant="secondary" onClick={goPrev} disabled={index <= 0}>
-            Prev
+            {t("common.previous")}
           </Button>
           <Button
             size="sm"
@@ -145,7 +145,7 @@ export function RevealPresentView({ reveal }: { reveal: RevealPayload }) {
             onClick={goNext}
             disabled={index >= slides.length - 1}
           >
-            Next
+            {t("common.next")}
           </Button>
           <Button
             size="sm"
@@ -157,7 +157,7 @@ export function RevealPresentView({ reveal }: { reveal: RevealPayload }) {
               else void el.requestFullscreen?.()
             }}
           >
-            Fullscreen
+            {t("reveals.fullscreen")}
           </Button>
         </Toolbar>
       </div>

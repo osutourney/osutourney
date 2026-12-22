@@ -37,7 +37,7 @@ export function SectionShell({
     >
       {detailShell ? null : (
         <header className="section-shell__bar">
-          <Link href={homeHref} className="section-shell__brand">
+          <Link href={homeHref} className="section-shell__brand" aria-label={t("common:brand")}>
             <IconTrophy className="icon section-shell__brand-icon" />
             <span className="section-shell__brand-text">{t("common:brand")}</span>
           </Link>

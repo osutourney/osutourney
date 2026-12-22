@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, NotFoundException, Param, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Inject, NotFoundException, Param, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { editionGenerationKey } from '@osutourney/audit';
 import {
   BBX_CONTEXT_VERSION,
@@ -56,10 +56,22 @@ export const BBX_FRONTEND_URL = Symbol('BBX_FRONTEND_URL');
 
 const EDITION_TTL_SECONDS = 300;
 const TOURNAMENT_TTL_SECONDS = 120;
+/** Bump when the context gains or loses fields: a deploy must not serve cached old shapes. */
+const CONTEXT_SHAPE = 'v2';
 /** Theme of the bbxlang line the context is checked against (`^0.3.0` → `0.3`). */
 const STYLESHEET_URL = `https://cdn.jsdelivr.net/npm/bbxlang@${BBX_SUPPORTED_BBXLANG.replace(/^\^(\d+\.\d+)\..*$/, '$1')}/dist/bbxlang.css`;
 
 const logger = createLogger('api.bbx');
+
+/** Parses the query of a request; a wrong value (unknown `view`, `lng`…) answers 400. */
+function parseQuery<T>(
+  schema: { safeParse(raw: unknown): { success: true; data: T } | { success: false; error: { issues: Array<{ path: PropertyKey[]; message: string }> } } },
+  raw: unknown,
+): T {
+  const parsed = schema.safeParse(raw);
+  if (parsed.success) return parsed.data;
+  throw new BadRequestException(parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; '));
+}
 
 /**
  * `/bbx/*`: data contexts for bbxlang sheets. Public data only (drafts are never served);
@@ -125,7 +137,7 @@ export class BbxController {
   private async editionContext(editionId: number, query: BbxEditionContextQuery): Promise<BbxEditionContext> {
     const gen = await this.generation(editionId);
     const params = (BBX_EDITION_VIEWS[query.view].params ?? []).map((name) => query[name] ?? '-').join(':');
-    const key = `ot:bbx:ctx:${editionId}:${gen}:${query.view}:${query.lng}:${query.page}:${query.id ?? '-'}:${params}`;
+    const key = `ot:bbx:${CONTEXT_SHAPE}:ctx:${editionId}:${gen}:${query.view}:${query.lng}:${query.page}:${query.id ?? '-'}:${params}`;
     return this.cached(key, EDITION_TTL_SECONDS, () => buildBbxEditionContext(this.deps(), editionId, query));
   }
 
@@ -187,7 +199,7 @@ export class BbxController {
   /** Texts of the sheets: the `t` block, and what every `labelKey` of a context names. */
   @Get('messages')
   messages(@Res({ passthrough: true }) response: Response, @Query() raw: Record<string, string>) {
-    const { lng } = bbxMessagesQuerySchema.parse(raw);
+    const { lng } = parseQuery(bbxMessagesQuerySchema, raw);
     response.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
     return { lng, messages: sheetMessages(lng) };
   }
@@ -200,7 +212,7 @@ export class BbxController {
     @Param('id') id: string,
     @Query() raw: Record<string, string>,
   ) {
-    const query = bbxEditionContextQuerySchema.parse(raw);
+    const query = parseQuery(bbxEditionContextQuerySchema, raw);
     const editionId = await this.requireEdition(id);
     const preview = Boolean(query.preview) && await this.canPreview(request, editionId);
     const context = preview
@@ -221,11 +233,11 @@ export class BbxController {
     @Param('id') id: string,
     @Query() raw: Record<string, string>,
   ) {
-    const query = bbxTournamentContextQuerySchema.parse(raw);
+    const query = parseQuery(bbxTournamentContextQuerySchema, raw);
     const tournamentId = requireEntityId(id, 'Tournament');
     response.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     return this.cached(
-      `ot:bbx:tctx:${tournamentId}:${query.view}:${query.lng}`,
+      `ot:bbx:${CONTEXT_SHAPE}:tctx:${tournamentId}:${query.view}:${query.lng}`,
       TOURNAMENT_TTL_SECONDS,
       () => buildBbxTournamentContext(this.deps(), tournamentId, query.lng),
     );
@@ -234,7 +246,7 @@ export class BbxController {
   /** JSON Schema of the context (zod/v4) + the roots of `view` + a real example. */
   @Get('editions/:id/schema')
   async schema(@Param('id') id: string, @Query() raw: Record<string, string>) {
-    const { view } = bbxSchemaQuerySchema.parse(raw);
+    const { view } = parseQuery(bbxSchemaQuerySchema, raw);
     const editionId = await this.requireEdition(id);
     return {
       view,

@@ -13,7 +13,7 @@
  *   --cleanup              Remove previously seeded test users/teams/players for this edition
  *   --help                 Show this help message
  */
-import { createDbClient, divisions, editions, players, teams, users } from '../packages/database/src/index.js';
+import { createDb, divisions, editions, players, teams, users } from '../packages/database/src/index.js';
 import { and, eq, inArray, like } from 'drizzle-orm';
 
 const COUNTRIES = ['MX', 'CL', 'AR', 'PE', 'CO', 'ES', 'US', 'CA', 'BR', 'DE', 'FR', 'JP', 'KR', 'GB'];
@@ -106,7 +106,7 @@ async function main() {
     process.exit(1);
   }
 
-  const db = createDbClient(dbUrl);
+  const db = createDb(dbUrl);
   const discordPrefix = `sim_ed${opts.editionId}_`;
 
   if (opts.cleanup) {

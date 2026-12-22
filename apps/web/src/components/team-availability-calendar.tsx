@@ -62,7 +62,7 @@ export function TeamAvailabilityCalendar({
   teamId?: string
   editionId?: string
 }) {
-  const { t } = useSiteI18n()
+  const { t, lng } = useSiteI18n()
   const [from, setFrom] = useState(() => startOfWeekKey(todayKey("UTC")))
   const [selected, setSelected] = useState<TeamCell | null>(null)
   const to = useMemo(() => addDays(from, 6), [from])
@@ -88,8 +88,8 @@ export function TeamAvailabilityCalendar({
   }, [query.data])
 
   const columns = useMemo<HourGridColumn[]>(
-    () => days.map((day) => ({ key: day, label: weekdayLabel(day) })),
-    [days],
+    () => days.map((day) => ({ key: day, label: weekdayLabel(day, lng) })),
+    [days, lng],
   )
 
   const recommendations = useMemo(() => {

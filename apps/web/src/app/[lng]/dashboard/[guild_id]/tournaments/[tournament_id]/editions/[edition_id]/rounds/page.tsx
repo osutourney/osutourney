@@ -35,7 +35,7 @@ import { useListPage } from "@/lib/use-list-page"
 import { RowMenu, type RowAction } from "@/components/list-row"
 import { useNotify } from "@/components/notify/toast"
 import { labelOf } from "@/components/resource-list"
-import { StatusChip } from "@/components/status-chip"
+import { statusText, StatusChip } from "@/components/status-chip"
 import { createRound, deleteRound, listRounds } from "@/features/competition/api"
 import {
   isLosersRoundCode,
@@ -55,7 +55,7 @@ import { listMappools } from "@/features/mappool/api"
 import { poolCoverUrl } from "@/features/mappool/beatmap-card"
 import { SlotTallyChips } from "@/features/mappool/slot-counts"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
-import { humanizeOptionLabel } from "@/features/ops/ops-rows"
+import { formatDate } from "@/lib/format-date"
 import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
 import { formatStarRange } from "@/lib/star-summary"
 import { UNASSIGNED, optionValues } from "@/lib/list-filters"
@@ -261,7 +261,7 @@ export default function RoundsPage() {
   ]
   const statusOptions = optionValues(all, statusOf).map((value) => ({
     value,
-    label: humanizeOptionLabel(value),
+    label: statusText(t, "round", value),
   }))
 
   return (
@@ -344,8 +344,8 @@ export default function RoundsPage() {
                   : null,
                 pool ? labelOf(pool) : roundCodeCaption(settingsOf(row).code),
               ].filter((part): part is string => Boolean(part))
-              const starts = formatRoundDate(row.startsAt ?? row.starts_at)
-              const ends = formatRoundDate(row.endsAt ?? row.ends_at)
+              const starts = formatDate((row.startsAt ?? row.starts_at) as string | null)
+              const ends = formatDate((row.endsAt ?? row.ends_at) as string | null)
               const boLabel = formatBestOfForRound(settingsOf(row), edition.data?.settings)
               const customRules = hasRoundRuleOverrides(settingsOf(row))
 
@@ -444,12 +444,6 @@ export default function RoundsPage() {
       />
     </EditionPageChrome>
   )
-}
-
-function formatRoundDate(value: unknown): string {
-  if (typeof value !== "string" || !value) return "—"
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString()
 }
 
 function roundCodeCaption(code: unknown): string | undefined {

@@ -2,6 +2,7 @@ import { DomainError } from '@osutourney/domain-kit';
 import {
   canViewRoundStatsOnSite,
   normalizeRoundStatsVisibility,
+  storedAccuracyPercent,
   type RoundStatsVisibility,
 } from '@osutourney/contracts';
 import {
@@ -41,6 +42,7 @@ export type SiteRoundStatsMeta = {
   id: number;
   name: string;
   index: number;
+  divisionId: number | null;
   statsVisibility: RoundStatsVisibility;
   visible: boolean;
   startsAt: Date | null;
@@ -531,7 +533,7 @@ export class StatsService {
       team_id: row.team_id,
       slot: slotOf(row.slot, row.index),
       score: row.score,
-      accuracy: row.accuracy,
+      accuracy: storedAccuracyPercent(row.accuracy),
     }));
 
     return {
@@ -641,6 +643,7 @@ export class StatsService {
       id: rounds.id,
       name: rounds.name,
       index: rounds.index,
+      division_id: rounds.division_id,
       settings: rounds.settings,
       startsAt: rounds.startsAt,
       endsAt: rounds.endsAt,
@@ -657,6 +660,7 @@ export class StatsService {
         id: row.id,
         name: row.name,
         index: row.index,
+        divisionId: row.division_id,
         statsVisibility,
         visible: canViewRoundStatsOnSite(statsVisibility, viewerHasManageAll),
         startsAt: row.startsAt ?? null,
@@ -852,7 +856,7 @@ export class StatsService {
       team_id: row.team_id,
       slot: slotOf(row.slot, row.index),
       score: row.score,
-      accuracy: row.accuracy,
+      accuracy: storedAccuracyPercent(row.accuracy),
     }));
     return {
       slots: sortedSlots([...teamMapScores, ...playerMapScores].map((row) => row.slot)),
@@ -937,7 +941,7 @@ export class StatsService {
         player_id: row.player_id,
         team_id: row.team_id,
         score: row.score,
-        accuracy: row.accuracy,
+        accuracy: storedAccuracyPercent(row.accuracy),
         countsForMatch,
       });
       playsByRound.set(row.round_id, list);

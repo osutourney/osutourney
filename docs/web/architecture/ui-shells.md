@@ -39,7 +39,8 @@ Stats visibility: rounds are `private` (default) or `public`
 stats page (`stats.bbx`) lists only public rounds, for everyone (staff review private rounds in
 the dashboard); a private round selected by `?round=` shows the "round unavailable" notice
 MVP ranking per round: average score, then
-accuracy, then maps played, then player id.
+accuracy, then maps played, then player id. Stored accuracy is percent × 10,000; read it
+with `storedAccuracyPercent` (`contracts/mod-score.ts`), which also understands older rows.
 
 Registration (`…/editions/:edition_id/register`): Two player paths — **free agent**
 (or one-click player when `teamSize = 1`, which auto-creates a solo team from the

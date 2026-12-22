@@ -4,6 +4,7 @@ import * as React from "react"
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { IconX } from "@tabler/icons-react"
 import { cn, type ClassValue } from "../lib/cn"
+import { useUiLabels } from "../lib/ui-labels"
 import { uiPortalContainer } from "../lib/portal-container"
 import { Button } from "./button"
 
@@ -39,6 +40,7 @@ function SheetContent({
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
 }) {
+  const uiLabels = useUiLabels()
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -55,7 +57,7 @@ function SheetContent({
             render={<Button variant="ghost" className="sheet__close" size="icon-sm" />}
           >
             <IconX />
-            <span className="u-sr-only">Close</span>
+            <span className="u-sr-only">{uiLabels.close}</span>
           </SheetPrimitive.Close>
         ) : null}
       </SheetPrimitive.Popup>

@@ -1341,11 +1341,6 @@ export class RosterService {
       after: result,
       metadata: { edition_id },
     });
-    await publishRealtime({
-      room: `edition:${edition_id}`,
-      event: 'team.balance_free_agents',
-      data: result,
-    });
     return result;
   }
 

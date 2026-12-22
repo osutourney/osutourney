@@ -3,14 +3,16 @@
 Mutations write their audit or domain-event record before publishing a JSON envelope to Redis channel `ot:realtime`:
 
 ```json
-{ "room": "edition:<id>", "event": "team.update", "data": {} }
+{ "room": "edition:<id>", "event": "team.update", "data": { "entity_type": "team", "entity_id": "12" } }
 ```
+
+`data` only says which entity changed, never its row: guests can join edition rooms and rows hold staff notes, appeals or unrevealed maps. Clients refetch through the API, which checks access. The one exception is `screening.auto_approve.*`, which also carries the counters of the job.
 
 `apps/ws` is the only Socket.io process. Each instance subscribes to `ot:realtime`, validates the envelope, and emits the event to the named Socket.io room. The Socket.io Redis adapter continues to fan broadcasts across WS replicas.
 
 Rooms are derived from `metadata.room`, `metadata.edition_id`, payload `edition_id` / `lobby_id`, or supported aggregate IDs. Producers should include `edition_id` metadata whenever the affected entity belongs to an edition.
 
-When the primary room is not `edition:{id}` but `edition_id` is present in metadata/payload, publishers also fan out a copy to `edition:{id}` so public portal live collections (invalidate+refetch) stay fresh.
+When the primary room is not `edition:{id}` but the edition is known (metadata, payload or the staff request being served), publishers also fan out a copy to `edition:{id}` so public portal live collections (invalidate+refetch) stay fresh.
 
 Public site viewers may join **edition rooms only** as anonymous/read-only guests (no presence). Lobby/match/staff rooms still require a signed JWT.
 

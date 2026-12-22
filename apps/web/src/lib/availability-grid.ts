@@ -14,7 +14,11 @@ export type WeeklyAvailabilitySlot = TimedSlot & {
 /** Mon→Sun display order (JS getUTCDay: 0=Sun). */
 export const DISPLAY_DAYS = [1, 2, 3, 4, 5, 6, 0] as const
 
-export const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const
+export function dayLabels(locale: string): string[] {
+  const format = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" })
+  // 2024-01-01 was a Monday.
+  return Array.from({ length: 7 }, (_, index) => format.format(new Date(Date.UTC(2024, 0, 1 + index))))
+}
 
 export function pad2(n: number) {
   return String(n).padStart(2, "0")
@@ -168,7 +172,7 @@ export function monthStartKey(year: number, monthIndex: number): string {
   return `${year}-${pad2(monthIndex + 1)}-01`
 }
 
-export function weekdayLabel(dateKey: string, locale = "en"): string {
+export function weekdayLabel(dateKey: string, locale: string): string {
   const [y = 1970, m = 1, d = 1] = dateKey.split("-").map(Number)
   const dt = new Date(Date.UTC(y, m - 1, d))
   return new Intl.DateTimeFormat(locale, {

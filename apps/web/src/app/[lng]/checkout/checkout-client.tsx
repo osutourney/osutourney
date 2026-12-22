@@ -14,6 +14,7 @@ import {
   Text,
   Toolbar,
 } from "@osutourney/ui"
+import { useAuth } from "@/features/auth/auth-provider"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
@@ -35,6 +36,7 @@ function guildLabel(row: GuildRow): string {
 export function CheckoutClient({ lng }: { lng: string }) {
   const { t } = useSiteI18n(lng)
   const notify = useNotify()
+  const { user, loading: authLoading, login } = useAuth()
   const search = useSearchParams()
   const [guildId, setGuildId] = useState<string>("")
 
@@ -48,6 +50,7 @@ export function CheckoutClient({ lng }: { lng: string }) {
       return items as GuildRow[]
     },
     staleTime: 60_000,
+    enabled: Boolean(user),
   })
 
   const options = useMemo(
@@ -90,7 +93,7 @@ export function CheckoutClient({ lng }: { lng: string }) {
     onError: (error) => notify.error(error instanceof Error && error.message ? error.message : t("checkout.error")),
   })
 
-  if (guildsQuery.isLoading) return <LoadingState>{t("billing.loading")}</LoadingState>
+  if (authLoading || guildsQuery.isLoading) return <LoadingState>{t("billing.loading")}</LoadingState>
 
   return (
     <Panel variant="elevated" className="site-billing-pricing__checkout-panel">
@@ -105,11 +108,12 @@ export function CheckoutClient({ lng }: { lng: string }) {
           </Text>
           <Text muted>{t("pricing.duration")}</Text>
 
-          {!options.length ? (
-            <EmptyState
-              title={t("checkout.noGuilds")}
-              description={t("checkout.loginRequired")}
-            />
+          {!user ? (
+            <EmptyState title={t("checkout.loginRequired")}>
+              <Button onClick={() => login(window.location.href)}>{t("auth.login")}</Button>
+            </EmptyState>
+          ) : !options.length ? (
+            <EmptyState title={t("checkout.noGuilds")} />
           ) : (
             <FormField label={t("checkout.pickGuild")} description={t("checkout.pickGuildHint")}>
               <Select value={guildId || undefined} onValueChange={(value) => setGuildId(value ?? "")}>

@@ -35,11 +35,12 @@ function contextFor(request: Request, capability?: StaffCapability, lobbyRole = 
 describe('StaffCapabilityGuard', () => {
   const hasCapability = vi.fn(async () => true);
   const resolveResource = vi.fn(async () => 7);
-  const resolveScopeTarget = vi.fn(async () => ({}));
-  const isGuildAdmin = vi.fn(async () => false);
+  const resolveScopeTarget = vi.fn(async (..._args: unknown[]) => ({}));
+  const resolveStaffEdition = vi.fn(async (): Promise<number | null> => null);
+  const isGuildAdmin = vi.fn(async (..._args: unknown[]) => false);
 
   const permissions = { hasCapability } as unknown as StaffPermissionService;
-  const editions = { resolveResource, resolveScopeTarget } as unknown as EditionResolverService;
+  const editions = { resolveResource, resolveScopeTarget, resolveStaffEdition } as unknown as EditionResolverService;
   const guildAdmin = { isGuildAdmin } as { isGuildAdmin: typeof isGuildAdmin };
 
   const guardFor = (capability?: StaffCapability, lobbyRole = false) => {
@@ -62,6 +63,7 @@ describe('StaffCapabilityGuard', () => {
     hasCapability.mockReset().mockResolvedValue(true);
     resolveResource.mockReset().mockResolvedValue(7);
     resolveScopeTarget.mockReset().mockResolvedValue({});
+    resolveStaffEdition.mockReset().mockResolvedValue(null);
     isGuildAdmin.mockReset().mockResolvedValue(false);
   });
 
@@ -112,15 +114,41 @@ describe('StaffCapabilityGuard', () => {
 
   it('allows Discord guild admins when staff capability is missing on an existing edition', async () => {
     hasCapability.mockResolvedValueOnce(false);
+    resolveScopeTarget.mockResolvedValue({ hostGuildId: 'guild-1' });
     isGuildAdmin.mockResolvedValueOnce(true);
     const request: Request = {
       userId: '9',
-      body: { edition_id: 7, guild_id: 'guild-1' },
-      route: { path: '/dashboard/players' },
+      query: { edition_id: 7 },
+      route: { path: '/dashboard/screenings' },
     };
     await expect(guardFor(StaffCapability.ManageAll).canActivate(contextFor(request, StaffCapability.ManageAll)))
       .resolves.toBe(true);
     expect(isGuildAdmin).toHaveBeenCalledWith('9', 'guild-1');
+  });
+
+  it('never lets the client choose the guild that owns an edition', async () => {
+    hasCapability.mockResolvedValue(false);
+    isGuildAdmin.mockImplementation(async (...args: unknown[]) => args[1] === 'mine');
+    resolveScopeTarget.mockImplementation(async (...args: unknown[]) =>
+      ({ hostGuildId: args[0] === 'edition' ? 'theirs' : 'mine' }));
+    const attempt = (body: Record<string, unknown>) =>
+      guardFor(StaffCapability.ManageAll).canActivate(contextFor({
+        userId: '9', body: { edition_id: 7, ...body }, route: { path: '/dashboard/players' },
+      }));
+
+    await expect(attempt({ host_guild_id: 'mine' })).rejects.toMatchObject({ code: 'INSUFFICIENT_CAPABILITY' });
+    // The attacker's guild has no editions of its own.
+    resolveResource.mockResolvedValue(null as never);
+    await expect(attempt({ guild_id: 'mine' })).rejects.toMatchObject({ code: 'INSUFFICIENT_CAPABILITY' });
+  });
+
+  it('lets staff of any edition read its tournament, but not manage it', async () => {
+    resolveStaffEdition.mockResolvedValue(3);
+    const request = (): Request => ({ userId: '9', params: { id: '1' }, route: { path: '/dashboard/tournaments/:id' } });
+    await guardFor(StaffCapability.ReadDashboard).canActivate(contextFor(request()));
+    expect(hasCapability).toHaveBeenLastCalledWith(3, 9, StaffCapability.ReadDashboard, {});
+    await guardFor(StaffCapability.ManageAll).canActivate(contextFor(request()));
+    expect(hasCapability).toHaveBeenLastCalledWith(7, 9, StaffCapability.ManageAll, {});
   });
 
   it('accepts a numeric edition id in the request body', async () => {

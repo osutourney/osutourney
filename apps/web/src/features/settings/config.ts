@@ -28,7 +28,7 @@ export function defaultQualifierSlots(slots: string[]): string[] {
 }
 
 export type TournamentSettings = {
-  language: Locale
+  language: Locale | null
   /** IANA timezone used for all tournament/edition clock display. */
   timezone: string
   modules: ModuleVisibility
@@ -175,11 +175,16 @@ function readScheduleOptions(raw: unknown): EditionScheduleOptions {
   }
 }
 
+/** Language chosen in the tournament settings, or null when nobody chose one. */
+export function readTournamentLanguage(raw: unknown): Locale | null {
+  const settings = asRecord(raw) ?? {}
+  return readLocale(settings.language) ?? readLocale(asRecord(settings.i18n)?.language)
+}
+
 export function readTournamentSettings(raw: unknown): TournamentSettings {
   const settings = asRecord(raw) ?? {}
-  const rawLanguage = readLocale(settings.language) ?? readLocale(asRecord(settings.i18n)?.language)
   return {
-    language: rawLanguage ?? "en",
+    language: readTournamentLanguage(settings),
     timezone: readTimezone(settings.timezone) ?? "UTC",
     modules: readModules(settings.modules ?? asRecord(settings.portal)?.modules),
     slotColors: readColorMap(settings.slotColors ?? asRecord(settings.appearance)?.slotColors),

@@ -55,7 +55,7 @@ import { useEditionModules } from "@/features/dashboard/use-edition-modules"
 import { listEditionDivisions } from "@/features/divisions/api"
 import { AssignDivisionDialog } from "@/features/divisions/assign-division-dialog"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { humanizeOptionLabel } from "@/features/ops/ops-rows"
+import { statusText } from "@/components/status-chip"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
 import { PlayerScreeningDialog } from "@/features/screening/player-screening-dialog"
 import { FREE_AGENT, UNASSIGNED, optionValues } from "@/lib/list-filters"
@@ -255,7 +255,7 @@ export default function PlayersPage() {
     : optionValues(all, (row) => String(row.status ?? ""))
   const statusOptions = facetStatuses.map((value) => ({
     value,
-    label: humanizeOptionLabel(value),
+    label: statusText(t, "player", value),
   }))
   const teamOptions = [
     { value: FREE_AGENT, label: t("dashboard:rows.freeAgent") },

@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from "@osutourney/ui"
 import { useState } from "react"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 export type EntitySelectOption = {
   value: string
@@ -24,7 +25,7 @@ export function EntitySelect({
   value,
   onValueChange,
   options,
-  placeholder = "Select…",
+  placeholder,
   disabled,
   size = "default",
   className,
@@ -39,6 +40,7 @@ export function EntitySelect({
   className?: string
   footerAction?: EntitySelectFooterAction
 }) {
+  const { t } = useSiteI18n()
   const [open, setOpen] = useState(false)
   const selectedLabel =
     value == null ? null : (options.find((opt) => opt.value === value)?.label ?? null)
@@ -53,7 +55,7 @@ export function EntitySelect({
     >
       <SelectTrigger size={size} className={className}>
         {/* Always show option label in the closed trigger — never the raw value. */}
-        <SelectValue placeholder={placeholder}>
+        <SelectValue placeholder={placeholder ?? t("dashboard:common.select")}>
           {selectedLabel ?? undefined}
         </SelectValue>
       </SelectTrigger>

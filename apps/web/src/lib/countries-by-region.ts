@@ -450,3 +450,16 @@ export function regionSelectionState(
   if (count === region.countries.length) return "all"
   return "partial"
 }
+
+/** Country names in the site language; the English catalog name when the runtime has none. */
+export function countryNamer(lng: string): (code: string, fallback: string) => string {
+  const names = new Intl.DisplayNames([lng], { type: "region", fallback: "none" })
+  return (code, fallback) => {
+    try {
+      return names.of(code) ?? fallback
+    } catch {
+      // Codes that are not ISO regions (osu! has some, such as XX).
+      return fallback
+    }
+  }
+}

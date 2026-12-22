@@ -10,6 +10,9 @@ import {
   type Database,
 } from '@osutourney/database';
 import { Redis } from 'ioredis';
+import { auditActorId, auditEditionId } from './context.js';
+
+export { runWithAuditContext, type AuditContext } from './context.js';
 
 export const REALTIME_CHANNEL = 'ot:realtime';
 export type RealtimeEnvelope = { room: string; event: string; data: unknown };
@@ -28,12 +31,14 @@ export type AuditInput = {
 export type AuditWriter = (input: AuditInput) => Promise<void>;
 export type AuditRecorder = AuditWriter;
 
+function withEdition(metadata: Record<string, unknown> | undefined, editionId: number | null): Record<string, unknown> {
+  return editionId == null ? metadata ?? {} : { ...metadata, edition_id: editionId };
+}
+
 export async function recordAudit(dbWrite: Database, input: AuditInput): Promise<void> {
-  const actorId = input.actor_id == null
-    ? null
-    : typeof input.actor_id === 'number'
-      ? input.actor_id
-      : parseUserId(input.actor_id);
+  const actor = auditActorId(input.actor_id);
+  const actorId = typeof actor === 'string' ? parseUserId(actor) : actor;
+  const metadata = withEdition(input.metadata, auditEditionId(input));
   await dbWrite.insert(auditLogs).values({
     actor_id: actorId,
     action: input.action,
@@ -41,14 +46,14 @@ export async function recordAudit(dbWrite: Database, input: AuditInput): Promise
     entityId: input.entityId,
     before: input.before,
     after: input.after,
-    metadata: input.metadata ?? {},
+    metadata,
   });
-  const data = input.after ?? input.before ?? {};
   await publishRealtimeFanout({
-    room: realtimeRoom(input.metadata, data, input.entityType, input.entityId),
+    // The entry's own metadata: the edition of the request must not replace the entity's room.
+    room: realtimeRoom(input.metadata, input.after ?? input.before ?? {}, input.entityType, input.entityId),
     event: input.action,
-    data,
-    metadata: input.metadata,
+    data: realtimePayload(input.action, input.entityType, input.entityId, input.after),
+    editionId: metadata.edition_id,
   });
 }
 
@@ -62,12 +67,18 @@ export type DomainEventInput = {
 };
 
 export async function emitDomainEvent(dbWrite: Database, input: DomainEventInput): Promise<void> {
-  await dbWrite.insert(domainEvents).values({ ...input, metadata: input.metadata ?? {} });
+  const metadata = withEdition(input.metadata, auditEditionId({
+    metadata: input.metadata,
+    after: input.payload,
+    entityType: input.aggregateType,
+    entityId: input.aggregateId,
+  }));
+  await dbWrite.insert(domainEvents).values({ ...input, metadata });
   await publishRealtimeFanout({
     room: realtimeRoom(input.metadata, input.payload, input.aggregateType, input.aggregateId),
     event: input.type,
-    data: input.payload,
-    metadata: input.metadata,
+    data: realtimePayload(input.type, input.aggregateType, input.aggregateId, input.payload),
+    editionId: metadata.edition_id,
   });
 }
 
@@ -111,19 +122,38 @@ export async function publishRealtime(envelope: RealtimeEnvelope): Promise<void>
   }
 }
 
+/** Job counters the screenings page draws from the event itself. */
+const PROGRESS_FIELDS = ['job_run_id', 'status', 'total', 'done', 'approved', 'skipped', 'failed'] as const;
+
+/**
+ * What a room receives: which entity changed, never its row. Guests may join `edition:{id}` and
+ * any signed-in user the other rooms, while rows hold staff notes, appeals, unrevealed maps…
+ * Clients refetch through the API, which checks who is asking.
+ */
+function realtimePayload(
+  event: string,
+  entityType: string,
+  entityId: string | null | undefined,
+  data: unknown,
+): Record<string, unknown> {
+  const payload: Record<string, unknown> = { entity_type: entityType, entity_id: entityId ?? null };
+  if (event.startsWith('screening.auto_approve.')) {
+    const progress = asObject(data);
+    for (const field of PROGRESS_FIELDS) if (field in progress) payload[field] = progress[field];
+  }
+  return payload;
+}
+
 /** Publish to the primary room and also to `edition:{id}` when available. */
 async function publishRealtimeFanout(input: {
   room: string | undefined;
   event: string;
-  data: unknown;
-  metadata?: Record<string, unknown>;
+  data: Record<string, unknown>;
+  editionId?: unknown;
 }): Promise<void> {
   const rooms = new Set<string>();
   if (input.room) rooms.add(input.room);
-  const payload = input.data !== null && typeof input.data === 'object'
-    ? input.data as Record<string, unknown>
-    : {};
-  const editionId = input.metadata?.edition_id ?? payload.edition_id;
+  const { editionId } = input;
   if (typeof editionId === 'number' && Number.isInteger(editionId)) {
     rooms.add(`edition:${editionId}`);
   } else if (typeof editionId === 'string' && /^\d+$/.test(editionId)) {
@@ -131,7 +161,7 @@ async function publishRealtimeFanout(input: {
   }
   for (const room of rooms) {
     if (room.startsWith('edition:')) await bumpEditionGeneration(room.slice('edition:'.length));
-    await publishRealtime({ room, event: input.event, data: input.data ?? {} });
+    await publishRealtime({ room, event: input.event, data: input.data });
   }
 }
 
@@ -195,11 +225,7 @@ function presentAuditRow(
     request_id: typeof meta.request_id === 'string' ? meta.request_id : null,
     ip: typeof meta.ip === 'string' ? meta.ip : null,
     user_agent: typeof meta.user_agent === 'string' ? meta.user_agent : null,
-    edition_id: typeof meta.edition_id === 'number'
-      ? meta.edition_id
-      : typeof meta.edition_id === 'number'
-        ? meta.edition_id
-        : null,
+    edition_id: auditEditionId({ ...row, metadata: meta }),
     subject: null as null | {
       title?: string;
       subtitle?: string;
@@ -211,12 +237,20 @@ function presentAuditRow(
   };
 }
 
+/** `auditEditionId` in SQL: entries written before the edition was always in `metadata`. */
+const editionOfLog = sql`coalesce(
+  ${auditLogs.metadata}->>'edition_id',
+  ${auditLogs.after}->>'edition_id',
+  ${auditLogs.before}->>'edition_id',
+  case when ${auditLogs.entityType} = 'edition' then ${auditLogs.entityId} end
+)`;
+
 export async function listAuditByEdition(
   dbRead: Database,
   editionId: number,
   query: Record<string, string> = {},
 ) {
-  const where = sql`${auditLogs.metadata}->>'edition_id' = ${String(editionId)}`;
+  const where = sql`${editionOfLog} = ${String(editionId)}`;
   const paged = query.page != null && String(query.page).trim() !== '';
   const limit = paged ? Math.min(Math.max(Number(query.limit) || 20, 1), 100) : 200;
   const page = paged ? Math.max(Number(query.page) || 1, 1) : 1;
@@ -291,7 +325,7 @@ export async function getAuditByEdition(
     .leftJoin(users, eq(auditLogs.actor_id, users.id))
     .where(and(
       eq(auditLogs.id, logId),
-      sql`${auditLogs.metadata}->>'edition_id' = ${String(editionId)}`,
+      sql`${editionOfLog} = ${String(editionId)}`,
     ))
     .limit(1);
   if (!row) return null;
@@ -313,7 +347,7 @@ export async function listAuditByGuild(dbRead: Database, guildId: string) {
       tournamentName: tournaments.name,
     })
     .from(auditLogs)
-    .innerJoin(editions, sql`${auditLogs.metadata}->>'edition_id' = ${editions.id}::text`)
+    .innerJoin(editions, sql`${editionOfLog} = ${editions.id}::text`)
     .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
     .leftJoin(users, eq(auditLogs.actor_id, users.id))
     .where(eq(tournaments.guild_id, guildId))

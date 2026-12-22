@@ -22,7 +22,7 @@ export type PlayerScoreSummary = {
   plays: number;
   best: number;
   average: number;
-  /** Mean accuracy over plays that reported one (as stored), or null. */
+  /** Mean accuracy (percent) over plays that reported one, or null. */
   accuracy: number | null;
 };
 

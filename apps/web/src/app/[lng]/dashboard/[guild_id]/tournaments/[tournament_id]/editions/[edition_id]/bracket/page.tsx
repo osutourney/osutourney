@@ -248,7 +248,7 @@ export default function BracketPage() {
       <Stack spacing="loose">
         {isLoading ? <LoadingState /> : null}
         {!isLoading && !activeDivision ? <EmptyState title={t("dashboard:divisions.emptyPool")} /> : null}
-        {!isLoading && activeDivision && bracketRounds.length === 0 ? (
+        {!isLoading && activeDivision && bracketRounds.length === 0 && bracketRows.length === 0 ? (
           <EmptyState
             title={t("dashboard:competitionFlow.noBracketRound")}
             description={t("dashboard:bracket.noRoundHint")}

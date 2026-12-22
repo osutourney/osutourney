@@ -115,6 +115,7 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: 3000
       HOSTNAME: 0.0.0.0
+      WEB_API_TOKEN: ${WEB_API_TOKEN:-}
     networks:
       - osutourney_net
     healthcheck:
@@ -162,6 +163,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       JWT_SECRET: ${JWT_SECRET}
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+      WEB_API_TOKEN: ${WEB_API_TOKEN:-}
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
       DISCORD_REDIRECT_URI: ${DISCORD_REDIRECT_URI:-https://api.osutourney.com/auth/discord/callback}

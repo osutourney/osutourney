@@ -3,6 +3,8 @@
  * (apps/web) and the bbx context (apps/api). Pure.
  */
 
+import type { SitePageDto } from './site-pages.js';
+
 /** Module visibility is configured per tournament and frozen per edition. */
 export const EDITION_MODULE_KEYS = ['stats', 'screenings', 'multiDivision', 'schedule'] as const;
 export type EditionModuleKey = (typeof EDITION_MODULE_KEYS)[number];
@@ -61,9 +63,15 @@ export function isPortalRouteEnabled(key: string, modules: EditionModules): bool
   return moduleKey ? modules[moduleKey] !== false : true;
 }
 
-/** Static edition sections of the public site, in nav order. `module` gates the section. */
+/**
+ * Static edition sections of the public site, in nav order. `module` gates the section;
+ * `whenPublished` leaves it out of the nav until staff publish their sheet for that view
+ * (the default template says little by itself, but its URL always works).
+ */
 export const EDITION_SITE_SECTIONS = [
   { key: 'home', segment: '', labelKey: 'edition.overview' },
+  { key: 'about', segment: 'about', labelKey: 'edition.about', whenPublished: true },
+  { key: 'rules', segment: 'rules', labelKey: 'edition.rules', whenPublished: true },
   { key: 'schedule', segment: 'schedule', labelKey: 'edition.schedule', module: 'schedule' },
   { key: 'lobbies', segment: 'lobbies', labelKey: 'edition.lobbies', module: 'lobbies' },
   { key: 'rounds', segment: 'rounds', labelKey: 'edition.rounds' },
@@ -72,15 +80,22 @@ export const EDITION_SITE_SECTIONS = [
   { key: 'groups', segment: 'groups', labelKey: 'edition.groups', module: 'brackets' },
   { key: 'teams', segment: 'teams', labelKey: 'edition.teams' },
   { key: 'players', segment: 'players', labelKey: 'edition.players' },
-  { key: 'staff', segment: 'staff', labelKey: 'dashboard:nav.staff' },
-  { key: 'mappools', segment: 'mappools', labelKey: 'dashboard:nav.mappools' },
+  { key: 'staff', segment: 'staff', labelKey: 'edition.staff' },
+  { key: 'mappools', segment: 'mappools', labelKey: 'edition.mappools' },
   { key: 'stats', segment: 'stats', labelKey: 'edition.stats', module: 'stats' },
   { key: 'free_agents', segment: 'free-agents', labelKey: 'edition.freeAgents' },
 ] as const;
 
-/** The enabled static sections for an edition's modules. */
-export function enabledEditionSections(modules: EditionModules) {
-  return EDITION_SITE_SECTIONS.filter(
-    (section) => !('module' in section) || isPortalRouteEnabled(section.module, modules),
-  );
+/** The static sections to list for an edition's modules and site pages. */
+export function enabledEditionSections(
+  modules: EditionModules,
+  pages: ReadonlyArray<Pick<SitePageDto, 'viewKey' | 'published' | 'bbcode'>> = [],
+) {
+  return EDITION_SITE_SECTIONS.filter((section) => {
+    if ('module' in section) return isPortalRouteEnabled(section.module, modules);
+    if ('whenPublished' in section) {
+      return pages.some((page) => page.viewKey === section.key && page.published && page.bbcode);
+    }
+    return true;
+  });
 }

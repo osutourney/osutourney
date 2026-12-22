@@ -3,6 +3,7 @@
 import { IconChevronDown, IconFilter, IconSearch, IconTrash } from "@tabler/icons-react"
 import { useId, useState, type ReactNode } from "react"
 import { Badge } from "./badge"
+import { useUiLabels } from "../lib/ui-labels"
 import { Button } from "./button"
 import { Input } from "./input"
 import {
@@ -111,7 +112,7 @@ export function FilterSelect({
   value,
   onChange,
   options,
-  allLabel = "All",
+  allLabel: allLabelProp,
 }: {
   label: string
   value: string
@@ -119,6 +120,8 @@ export function FilterSelect({
   options: FilterSelectOption[]
   allLabel?: string
 }) {
+  const uiLabels = useUiLabels()
+  const allLabel = allLabelProp ?? uiLabels.all
   const currentValue = value || ALL
   // Options often come from the current result page (facets). While that reloads or fails,
   // keep the picked value listed so the trigger never falls back to "All" for an active filter.

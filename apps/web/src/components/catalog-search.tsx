@@ -19,7 +19,7 @@ function itemLabel(item: CatalogItem): string {
  */
 export function CatalogSearch({
   resource,
-  placeholder = "Search…",
+  placeholder,
   onSelect,
   valueLabel,
 }: {

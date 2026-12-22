@@ -81,7 +81,6 @@ export default function OpsTournamentDetailPage() {
             "id",
             "name",
             "short_name",
-            "shortName",
             "guild_id",
             "format",
             "is_verified",

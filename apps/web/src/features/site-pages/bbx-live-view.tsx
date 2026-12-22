@@ -1,6 +1,7 @@
 "use client"
 
-import { EmptyState, LoadingState } from "@osutourney/ui"
+import { isApiError } from "@osutourney/api-client"
+import { Button, EmptyState, LoadingState } from "@osutourney/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -99,7 +100,16 @@ export function BbxClientView({
     return <LoadingState>{t("common.loading")}</LoadingState>
   }
   if (!context.data) {
-    return <EmptyState title={t("edition.failedEdition")} description={t("edition.tryLater")} />
+    const missing = isApiError(context.error) && [401, 403, 404].includes(context.error.status)
+    return missing ? (
+      <EmptyState title={t("edition.notFound")} description={t("edition.notFoundHint")} />
+    ) : (
+      <EmptyState title={t("edition.failedEdition")} description={t("edition.tryLater")}>
+        <Button variant="outline" onClick={refresh}>
+          {t("status.tryAgain")}
+        </Button>
+      </EmptyState>
+    )
   }
   return (
     <BbxRuntime

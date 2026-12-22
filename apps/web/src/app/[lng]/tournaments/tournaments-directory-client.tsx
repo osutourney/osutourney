@@ -87,7 +87,7 @@ export function TournamentsDirectoryClient({
       filters.values.rank,
     ],
     queryFn: () =>
-      loadTournamentDirectoryCards(debouncedQ, paging.page, paging.limit, "client", {
+      loadTournamentDirectoryCards(debouncedQ, paging.page, paging.limit, {
         teamSize: filters.values.teamSize,
         country: filters.values.country,
         timezone: filters.values.timezone,

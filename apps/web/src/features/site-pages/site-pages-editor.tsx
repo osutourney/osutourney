@@ -1,5 +1,6 @@
 "use client"
 
+import { isApiError } from "@osutourney/api-client"
 import {
   BBX_EDITION_VIEWS,
   BBX_SITE_ACTIONS,
@@ -19,6 +20,7 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
+  EmptyState,
   Heading,
   Input,
   Stack,
@@ -43,6 +45,7 @@ import {
   sitePagesKey,
   type SitePagesScope,
 } from "./site-pages-api"
+import { refreshSitePages } from "./refresh-site-pages"
 import "./site-pages-editor.css"
 
 type Selection = { kind: "view"; key: SiteViewKey } | { kind: "page"; slug: string | null }
@@ -151,7 +154,11 @@ export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
   const origin = context.data ? contextOrigin(context.data as { edition?: { href?: string } }) : null
   const components = useMemo(() => (bbx ? bbx.compile(SITE_COMPONENTS).components() : []), [bbx])
 
-  const invalidate = () => void qc.invalidateQueries({ queryKey: sitePagesKey(scope) })
+  const invalidate = () => {
+    void qc.invalidateQueries({ queryKey: sitePagesKey(scope) })
+    // The save is done either way: without this the public site shows it when its cache expires.
+    refreshSitePages(scope.kind, scope.id).catch((error: unknown) => console.warn("site pages refresh", error))
+  }
 
   const save = useMutation({
     mutationFn: (published: boolean) =>
@@ -207,6 +214,23 @@ export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
     ) : (
       <Badge variant="secondary">{t("dashboard:sitePages.draft")}</Badge>
     )
+
+  // Without the published pages the editor would show defaults over someone's real work.
+  if (pages.isError) {
+    const forbidden = isApiError(pages.error) && pages.error.status === 403
+    return (
+      <EmptyState
+        title={t(forbidden ? "dashboard:access.noAccessTitle" : "dashboard:sitePages.loadFailed")}
+        description={forbidden ? t(scope.kind === "edition" ? "dashboard:access.noAccessBody" : "dashboard:sitePages.tournamentNoAccess") : undefined}
+      >
+        {forbidden ? null : (
+          <Button variant="outline" onClick={() => void pages.refetch()}>
+            {t("status.tryAgain")}
+          </Button>
+        )}
+      </EmptyState>
+    )
+  }
 
   return (
     <div className="site-pages-editor">

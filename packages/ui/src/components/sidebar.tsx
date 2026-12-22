@@ -6,10 +6,11 @@ import { useRender } from "@base-ui/react/use-render"
 import { IconLayoutSidebar } from "@tabler/icons-react"
 import { useIsMobile } from "../hooks/use-mobile"
 import { cn, type ClassValue } from "../lib/cn"
+import { useUiLabels } from "../lib/ui-labels"
 import { Button } from "./button"
 import { Input } from "./input"
 import { Separator } from "./separator"
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "./sheet"
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "./sheet"
 import { Skeleton } from "./loading-state"
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip"
 
@@ -122,6 +123,7 @@ function Sidebar({
   collapsible?: "offcanvas" | "icon" | "none"
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const uiLabels = useUiLabels()
 
   if (collapsible === "none") {
     return (
@@ -145,8 +147,7 @@ function Sidebar({
           showCloseButton={false}
         >
           <SheetHeader className="u-sr-only">
-            <SheetTitle>Sidebar</SheetTitle>
-            <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+            <SheetTitle>{uiLabels.sidebar}</SheetTitle>
           </SheetHeader>
           <div className="sidebar__inner">{children}</div>
         </SheetContent>
@@ -187,6 +188,7 @@ function Sidebar({
 
 function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
   const { toggleSidebar } = useSidebar()
+  const uiLabels = useUiLabels()
   return (
     <Button
       data-sidebar="trigger"
@@ -201,21 +203,22 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       {...props}
     >
       <IconLayoutSidebar className="u-rtl-flip" />
-      <span className="u-sr-only">Toggle Sidebar</span>
+      <span className="u-sr-only">{uiLabels.toggleSidebar}</span>
     </Button>
   )
 }
 
 function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
   const { toggleSidebar } = useSidebar()
+  const uiLabels = useUiLabels()
   return (
     <button
       data-sidebar="rail"
       data-slot="sidebar-rail"
-      aria-label="Toggle Sidebar"
+      aria-label={uiLabels.toggleSidebar}
       tabIndex={-1}
       onClick={toggleSidebar}
-      title="Toggle Sidebar"
+      title={uiLabels.toggleSidebar}
       className={cn("sidebar__rail", className as ClassValue)}
       {...props}
     />

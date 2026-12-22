@@ -29,7 +29,7 @@ import { listIanaTimezones } from "@/lib/tournament-timezone"
 import { AvailabilityWeekNav, isPastAvailabilityColumn } from "@/components/availability-week-nav"
 import {
   DISPLAY_DAYS,
-  DAY_LABELS,
+  dayLabels,
   addDays,
   aggregateCellsToHourly,
   cellKey,
@@ -55,7 +55,8 @@ type CellAnchor = { columnKey: string; hour: number }
 
 export function AvailabilitySchedulePanel({ editionId }: { editionId?: string }) {
   const notify = useNotify()
-  const { t } = useSiteI18n()
+  const { t, lng } = useSiteI18n()
+  const weekdays = useMemo(() => dayLabels(lng), [lng])
   const { user } = useAuth()
   const [timezone, setTimezone] = useState(() => {
     const preferred = asRecord(user?.profile)?.timezone
@@ -323,11 +324,11 @@ export function AvailabilitySchedulePanel({ editionId }: { editionId?: string })
 
   const weeklyColumns = DISPLAY_DAYS.map((day, idx) => ({
     key: String(day),
-    label: DAY_LABELS[idx]!,
+    label: weekdays[idx]!,
   }))
   const calendarColumns = days.map((day) => ({
     key: day,
-    label: weekdayLabel(day),
+    label: weekdayLabel(day, lng),
   }))
   const weeklyColumnKeys = weeklyColumns.map((c) => c.key)
   const calendarColumnKeys = calendarColumns.map((c) => c.key)

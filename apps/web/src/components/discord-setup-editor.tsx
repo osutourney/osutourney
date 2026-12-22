@@ -19,15 +19,14 @@ import {
 import { IconArrowDown, IconArrowUp } from "@tabler/icons-react"
 import { EntitySelect } from "@/components/entity-select"
 import { EntityThumb } from "@/components/entity-thumb"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import {
   buildDefaultDiscordSetup,
   channelPermissionFlags,
   colorToHex,
-  DISCORD_CHANNEL_CATALOG,
   hexToColor,
   newDiscordCategoryId,
-  roleLabelKey,
   toggleChannelPermission,
   type DiscordSetupChannel,
   type EditionDiscordSetup,
@@ -63,6 +62,7 @@ export function DiscordSetupEditor({
   assignedMembers?: DiscordAssignedMember[]
   disabled?: boolean
 }) {
+  const { t } = useSiteI18n()
   const feedback = useFeedback()
   const [permissionsFor, setPermissionsFor] = useState<string | null>(null)
   const categories = value.categories ?? []
@@ -105,7 +105,7 @@ export function DiscordSetupEditor({
       ...value,
       categories: [
         ...categories,
-        { id: newDiscordCategoryId(), name: `Category ${categories.length + 1}`, order: categories.length },
+        { id: newDiscordCategoryId(), name: t("dashboard:discordSetup.newCategoryName", { n: categories.length + 1 }), order: categories.length },
       ],
     })
   }
@@ -198,19 +198,18 @@ export function DiscordSetupEditor({
           disabled={disabled}
           onClick={() => onChange(buildDefaultDiscordSetup())}
         >
-          Reset to defaults
+          {t("dashboard:discordSetup.reset")}
         </Button>
         <Button size="sm" variant="ghost" disabled={disabled} onClick={addCategory}>
-          Add category
+          {t("dashboard:discordSetup.addCategory")}
         </Button>
-        {value.status ? <Text muted>Status: {value.status}</Text> : null}
         {value.lastError ? <Text className="toast--error">{value.lastError}</Text> : null}
       </Toolbar>
 
       <Panel>
         <Panel.Header>
-          <Text style={{ fontWeight: 600 }}>Categories &amp; channels</Text>
-          <Text muted>Channels are ordered inside their category. Use the arrow buttons to reorder.</Text>
+          <Text style={{ fontWeight: 600 }}>{t("dashboard:discordSetup.categoriesTitle")}</Text>
+          <Text muted>{t("dashboard:discordSetup.categoriesHint")}</Text>
         </Panel.Header>
         <Panel.Body>
           <Stack spacing="loose">
@@ -222,14 +221,14 @@ export function DiscordSetupEditor({
                     <Input
                       value={category.name}
                       disabled={disabled}
-                      aria-label="Category name"
+                      aria-label={t("dashboard:discordSetup.categoryName")}
                       onChange={(event) => updateCategory(categoryIndex, { name: event.target.value })}
                     />
                     <EntitySelect
                       className="discord-setup-editor__select"
                       value={category.discordCategoryId ?? null}
                       disabled={disabled}
-                      placeholder="Create new category"
+                      placeholder={t("dashboard:discordSetup.createCategory")}
                       onValueChange={(next) =>
                         updateCategory(categoryIndex, { discordCategoryId: next ?? undefined })
                       }
@@ -242,7 +241,7 @@ export function DiscordSetupEditor({
                       size="icon-sm"
                       variant="ghost"
                       disabled={disabled || categoryIndex === 0}
-                      aria-label="Move category up"
+                      aria-label={t("dashboard:discordSetup.moveUp", { name: category.name })}
                       onClick={() => moveCategory(categoryIndex, -1)}
                     >
                       <IconArrowUp aria-hidden />
@@ -251,7 +250,7 @@ export function DiscordSetupEditor({
                       size="icon-sm"
                       variant="ghost"
                       disabled={disabled || categoryIndex === categories.length - 1}
-                      aria-label="Move category down"
+                      aria-label={t("dashboard:discordSetup.moveDown", { name: category.name })}
                       onClick={() => moveCategory(categoryIndex, 1)}
                     >
                       <IconArrowDown aria-hidden />
@@ -262,7 +261,7 @@ export function DiscordSetupEditor({
                       disabled={disabled || categories.length <= 1}
                       onClick={() => removeCategory(categoryIndex)}
                     >
-                      Remove
+                      {t("dashboard:discordSetup.remove")}
                     </Button>
                   </div>
                   <label className="discord-setup-editor__check">
@@ -276,10 +275,10 @@ export function DiscordSetupEditor({
                         }
                         void feedback
                           .confirm({
-                            title: "Clear category channels?",
+                            title: t("dashboard:discordSetup.clearCategoryTitle"),
                             description:
-                              "When applying, existing Discord channels in this category will be cleared.",
-                            confirmLabel: "Enable clear",
+                              t("dashboard:discordSetup.clearCategoryBody"),
+                            confirmLabel: t("dashboard:discordSetup.enableClear"),
                             destructive: true,
                           })
                           .then((ok) => {
@@ -287,7 +286,7 @@ export function DiscordSetupEditor({
                           })
                       }}
                     />
-                    <Text>Clear existing channels in this category when applying</Text>
+                    <Text>{t("dashboard:discordSetup.clearCategory")}</Text>
                   </label>
                   <div className="discord-setup-editor__list">
                     {inCategory.map((channel) => (
@@ -298,14 +297,14 @@ export function DiscordSetupEditor({
                         <Input
                           value={channel.name}
                           disabled={disabled}
-                          aria-label={`Name ${channel.key}`}
+                          aria-label={t("dashboard:discordSetup.channelName", { key: channel.key })}
                           onChange={(event) => updateChannel(channel.key, { name: event.target.value })}
                         />
                         <EntitySelect
                           className="discord-setup-editor__select"
                           value={channel.discordChannelId ?? null}
                           disabled={disabled}
-                          placeholder="Create new channel"
+                          placeholder={t("dashboard:discordSetup.createChannel")}
                           onValueChange={(next) =>
                             updateChannel(channel.key, { discordChannelId: next ?? undefined })
                           }
@@ -318,7 +317,7 @@ export function DiscordSetupEditor({
                           size="icon-sm"
                           variant="ghost"
                           disabled={disabled}
-                          aria-label={`Move ${channel.name} up`}
+                          aria-label={t("dashboard:discordSetup.moveUp", { name: channel.name })}
                           onClick={() => moveChannel(channel, -1)}
                         >
                           <IconArrowUp aria-hidden />
@@ -327,20 +326,20 @@ export function DiscordSetupEditor({
                           size="icon-sm"
                           variant="ghost"
                           disabled={disabled}
-                          aria-label={`Move ${channel.name} down`}
+                          aria-label={t("dashboard:discordSetup.moveDown", { name: channel.name })}
                           onClick={() => moveChannel(channel, 1)}
                         >
                           <IconArrowDown aria-hidden />
                         </IconButton>
                         <Button size="sm" variant="outline" disabled={disabled} onClick={() => setPermissionsFor(channel.key)}>
-                          Permissions
+                          {t("dashboard:discordSetup.permissions")}
                         </Button>
                         <Button size="sm" variant="destructive" disabled={disabled} onClick={() => disableChannel(channel.key)}>
-                          Remove
+                          {t("dashboard:discordSetup.remove")}
                         </Button>
                       </div>
                     ))}
-                    {!inCategory.length ? <Text muted>No enabled channels in this category.</Text> : null}
+                    {!inCategory.length ? <Text muted>{t("dashboard:discordSetup.noChannels")}</Text> : null}
                   </div>
                 </div>
               )
@@ -348,7 +347,7 @@ export function DiscordSetupEditor({
 
             {availableChannels.length ? (
               <div className="discord-setup-editor__tray">
-                <Text muted>Available channels (disabled)</Text>
+                <Text muted>{t("dashboard:discordSetup.availableChannels")}</Text>
                 <div className="discord-setup-editor__tray-items">
                   {availableChannels.map((channel) => (
                     <Button
@@ -370,8 +369,8 @@ export function DiscordSetupEditor({
 
       <Panel>
         <Panel.Header>
-          <Text style={{ fontWeight: 600 }}>Roles</Text>
-          <Text muted>Colors and linked Discord roles. Assignment is managed on the Staff page.</Text>
+          <Text style={{ fontWeight: 600 }}>{t("dashboard:discordSetup.rolesTitle")}</Text>
+          <Text muted>{t("dashboard:discordSetup.rolesHint")}</Text>
         </Panel.Header>
         <Panel.Body>
           <div className="discord-setup-editor__list">
@@ -382,13 +381,13 @@ export function DiscordSetupEditor({
                   <HexColorField
                     value={colorToHex(role.color)}
                     disabled={disabled}
-                    aria-label={`${role.name} color`}
+                    aria-label={t("dashboard:discordSetup.roleColor", { name: role.name })}
                     onChange={(hex) => updateRole(index, { color: hexToColor(hex) })}
                   />
                   <Input
                     value={role.name}
                     disabled={disabled}
-                    aria-label={`${role.key} name`}
+                    aria-label={t("dashboard:discordSetup.channelName", { key: role.key })}
                     onChange={(event) => updateRole(index, { name: event.target.value })}
                   />
                   <EntitySelect
@@ -402,8 +401,8 @@ export function DiscordSetupEditor({
                       })
                     }
                     options={[
-                      { value: "create", label: "Create" },
-                      { value: "link", label: "Link" },
+                      { value: "create", label: t("dashboard:discordSetup.modeCreate") },
+                      { value: "link", label: t("dashboard:discordSetup.modeLink") },
                     ]}
                   />
                   {mode === "link" ? (
@@ -411,7 +410,7 @@ export function DiscordSetupEditor({
                       className="discord-setup-editor__select"
                       value={role.discordRoleId ?? null}
                       disabled={disabled}
-                      placeholder="Select live role"
+                      placeholder={t("dashboard:discordSetup.selectRole")}
                       onValueChange={(next) => updateRole(index, { discordRoleId: next ?? undefined })}
                       options={liveRoles.map((live) => ({
                         value: live.id,
@@ -432,10 +431,10 @@ export function DiscordSetupEditor({
                         }
                         void feedback
                           .confirm({
-                            title: "Clear role members?",
+                            title: t("dashboard:discordSetup.clearRoleTitle"),
                             description:
-                              "When applying, members currently assigned to this Discord role will be cleared.",
-                            confirmLabel: "Enable clear",
+                              t("dashboard:discordSetup.clearRoleBody"),
+                            confirmLabel: t("dashboard:discordSetup.enableClear"),
                             destructive: true,
                           })
                           .then((ok) => {
@@ -443,7 +442,7 @@ export function DiscordSetupEditor({
                           })
                       }}
                     />
-                    <Text>Clear members</Text>
+                    <Text>{t("dashboard:discordSetup.clearMembers")}</Text>
                   </label>
                 </div>
               )
@@ -454,8 +453,8 @@ export function DiscordSetupEditor({
 
       <Panel>
         <Panel.Header>
-          <Text style={{ fontWeight: 600 }}>Assigned users</Text>
-          <Text muted>Staff members grouped by the Discord role they carry.</Text>
+          <Text style={{ fontWeight: 600 }}>{t("dashboard:discordSetup.assignedTitle")}</Text>
+          <Text muted>{t("dashboard:discordSetup.assignedHint")}</Text>
         </Panel.Header>
         <Panel.Body>
           {groupedMembers.size ? (
@@ -487,7 +486,7 @@ export function DiscordSetupEditor({
               ))}
             </div>
           ) : (
-            <Text muted>No staff assignments yet. Add staff from the edition Staff page.</Text>
+            <Text muted>{t("dashboard:discordSetup.assignedEmpty")}</Text>
           )}
         </Panel.Body>
       </Panel>
@@ -496,7 +495,7 @@ export function DiscordSetupEditor({
         <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>
-              Permissions · {permissionChannel ? `#${permissionChannel.name}` : ""}
+              {t("dashboard:discordSetup.permissions")} · {permissionChannel ? `#${permissionChannel.name}` : ""}
             </DialogTitle>
           </DialogHeader>
           {permissionChannel ? (
@@ -506,7 +505,7 @@ export function DiscordSetupEditor({
                 onValueChange={(next) =>
                   updateChannel(permissionChannel.key, { permissionPreset: next ?? "public_chat" })
                 }
-                options={PRESETS.map((preset) => ({ value: preset, label: preset }))}
+                options={PRESETS.map((preset) => ({ value: preset, label: t(`dashboard:discordSetup.presets.${preset}`) }))}
               />
               <div className="discord-setup-editor__permission-grid">
                 {visibleRoles.map((role) => {
@@ -524,7 +523,7 @@ export function DiscordSetupEditor({
                       <label className="discord-setup-editor__check">
                         <Checkbox
                           checked={flags.view}
-                          aria-label={`${role.name} view`}
+                          aria-label={`${role.name}: ${t("dashboard:discordSetup.view")}`}
                           onCheckedChange={() =>
                             updateChannel(permissionChannel.key, {
                               rolePermissions: toggleChannelPermission(
@@ -535,12 +534,12 @@ export function DiscordSetupEditor({
                             })
                           }
                         />
-                        <Text>View</Text>
+                        <Text>{t("dashboard:discordSetup.view")}</Text>
                       </label>
                       <label className="discord-setup-editor__check">
                         <Checkbox
                           checked={flags.send}
-                          aria-label={`${role.name} send`}
+                          aria-label={`${role.name}: ${t("dashboard:discordSetup.send")}`}
                           onCheckedChange={() =>
                             updateChannel(permissionChannel.key, {
                               rolePermissions: toggleChannelPermission(
@@ -551,15 +550,14 @@ export function DiscordSetupEditor({
                             })
                           }
                         />
-                        <Text>Send</Text>
+                        <Text>{t("dashboard:discordSetup.send")}</Text>
                       </label>
                     </div>
                   )
                 })}
               </div>
               <Text muted>
-                Overrides that match the preset are removed automatically. Catalog:{" "}
-                {DISCORD_CHANNEL_CATALOG.length} channels · role key: {roleLabelKey("host")}
+                {t("dashboard:discordSetup.overridesHint")}
               </Text>
             </Stack>
           ) : null}

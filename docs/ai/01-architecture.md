@@ -46,7 +46,9 @@ must not import Nest/Drizzle/Redis; side effects belong in observers.
   staff/captain actions on a resource id; `/user/*` = the authenticated user
   acting on themself (the user id comes from the JWT, never from the body or
   query). Controllers throw HTTP exceptions (`BadRequest`/`NotFound`), never a
-  bare `Error` (that is a 500).
+  bare `Error` (that is a 500). A fixed route must be registered before a
+  `:param` one that would swallow it, across modules too
+  (`route-order.test.ts` checks it).
 
 ## Naming and identity
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.15.0
+
+- Public site: edition and tournament pages render from bbxlang sheets (default templates or the ones staff publish) instead of the React portal; new `about` and `rules` pages, listed in the nav once published.
+- API: `/bbx/*` data contexts and read-only client tokens (`otc_`) for partner editors, managed from `/ops` (migration `0021_client_tokens`).
+- Security: realtime events only say which entity changed, never its row; clients refetch through the API. Integrations that read rows from WebSocket events must do the same.
+- Security: Discord guild admin access is checked against the guild that owns the edition, never one sent by the client.
+- API: rate limit by real visitor address behind Cloudflare; set `WEB_API_TOKEN` (api and web) so server-rendered pages have their own limit.
+- API: invalid input answers 400 naming the field; audit entries always carry the actor and edition.
+- Stats: accuracy is read in one unit whatever its origin.
+- Web: statuses, UI kit texts, country names and dates follow the site language; tournaments can leave the language automatic.
+- Tests: every package runs its tests through turbo (24 were skipped silently).
+- Referee desktop: sign in with osu! instead of Discord.
+- All server apps and the desktop referee share version 1.15.0.
+
 ## 1.14.0
 
 - Web UX simplification across forms, flows and settings: compact Section → PropGrid layouts, help behind a "?" hint, steppers / segmented controls / chip toggles instead of long inputs, one save bar shown only when there are changes, and advanced options collapsed by default.

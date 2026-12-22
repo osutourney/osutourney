@@ -50,7 +50,7 @@ type Row = Record<string, unknown>
 const FILTER_KEYS = ["q", "role", "status"] as const
 
 function rolesOf(row: Row): string[] {
-  if (Array.isArray(row.roles)) return row.roles.map(String)
+  if (Array.isArray(row.roles)) return [...new Set(row.roles.map(String))]
   return row.roles ? [String(row.roles)] : []
 }
 
@@ -213,9 +213,10 @@ export default function StaffPage() {
   function menuFor(row: Row): RowAction[] {
     const pending = row.active === false
     const mutable = canMutateRow(row)
-    const actions: RowAction[] = [
-      { key: "open", label: t("dashboard:common.open"), href: `${staffBase}/${row.id}` },
-    ]
+    // The card already has "Open", except on pending requests (Approve / Reject take its place).
+    const actions: RowAction[] = pending
+      ? [{ key: "open", label: t("dashboard:common.open"), href: `${staffBase}/${row.id}` }]
+      : []
     if (mutable && !pending) {
       actions.push({
         key: "toggle",

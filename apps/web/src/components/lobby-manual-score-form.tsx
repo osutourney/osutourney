@@ -180,7 +180,7 @@ export function LobbyManualScoreForm({
       const accPct = Number(acc)
       const accuracy =
         acc.trim() && Number.isFinite(accPct)
-          ? Math.max(0, Math.min(10000, Math.round(accPct * 100)))
+          ? Math.round(Math.max(0, Math.min(100, accPct)) * 10_000)
           : null
       const comboVal = Number(combo)
       const comboOut =

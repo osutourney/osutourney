@@ -1,5 +1,4 @@
 import { apiSend } from "@/lib/api"
-import { serverApiSend } from "@/lib/server-api"
 import type { Paginated, TournamentCard } from "@/features/site/api"
 
 type SearchRow = { id?: string; [key: string]: unknown }
@@ -16,21 +15,19 @@ export type DirectorySearchFilters = {
   rank?: string
 }
 
-/** Enrich public tournament search with featured-edition card payloads (banner, ranks, metrics). */
+type Send = <T>(path: string, method: string, body?: unknown) => Promise<T>
+
+/**
+ * Enrich public tournament search with featured-edition card payloads (banner, ranks, metrics).
+ * Runs in the browser by default; the server page passes its own `send` (`serverApiSend`).
+ */
 export async function loadTournamentDirectoryCards(
   name = "",
   page = 1,
   limit = 24,
-  mode: "server" | "client" = "client",
   filters: DirectorySearchFilters = {},
+  send: Send = apiSend,
 ): Promise<Paginated<TournamentCard>> {
-  const send =
-    mode === "server"
-      ? <T,>(path: string, method: string, body?: unknown) =>
-          serverApiSend<T>(path, method, body, { revalidate: 60 })
-      : <T,>(path: string, method: string, body?: unknown) =>
-          apiSend<T>(path, method, body)
-
   const search = await send<Paginated<SearchRow>>("/site/tournaments/search", "POST", {
     name: name.trim() || undefined,
     page,

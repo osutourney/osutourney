@@ -131,7 +131,7 @@ export default function OpsContributorsPage() {
                 loading={create.isPending}
                 onClick={() => create.mutate()}
               >
-                Create
+                {t("dashboard:common.create")}
               </Button>
             </Toolbar>
           </Stack>
@@ -148,7 +148,7 @@ export default function OpsContributorsPage() {
               <ContributorFormFields form={editForm} onChange={setEditForm} />
               <Toolbar>
                 <Button loading={saveEdit.isPending} onClick={() => saveEdit.mutate()}>
-                  Save
+                  {t("dashboard:common.save")}
                 </Button>
                 <Button
                   variant="ghost"
@@ -157,7 +157,7 @@ export default function OpsContributorsPage() {
                     setEditForm(null)
                   }}
                 >
-                  Cancel
+                  {t("dashboard:common.cancel")}
                 </Button>
               </Toolbar>
             </Stack>
@@ -224,7 +224,7 @@ export default function OpsContributorsPage() {
         actions={(row) => (
           <Toolbar>
             <Button size="sm" variant="outline" onClick={() => openEdit(row)}>
-              Edit
+              {t("dashboard:common.edit")}
             </Button>
             <Button
               size="sm"
@@ -238,7 +238,7 @@ export default function OpsContributorsPage() {
                   .catch((e) => notify.error(e))
               }
             >
-              Toggle
+              {row.active === false ? t("dashboard:ops.activate") : t("dashboard:ops.deactivate")}
             </Button>
             <Button
               size="sm"
@@ -266,7 +266,7 @@ export default function OpsContributorsPage() {
                 })()
               }
             >
-              Delete
+              {t("dashboard:common.delete")}
             </Button>
           </Toolbar>
         )}

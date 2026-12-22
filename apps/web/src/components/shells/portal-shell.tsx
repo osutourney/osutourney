@@ -42,6 +42,7 @@ import type { CSSProperties, ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { EntityThumb } from "@/components/entity-thumb"
+import { statusLabelKey } from "@osutourney/contracts"
 import { StatusChip } from "@/components/status-chip"
 import { labelOf } from "@/components/resource-list"
 import { ShellPoweredBy } from "@/components/shells/shell-powered-by"
@@ -168,6 +169,7 @@ export function PortalShell({
 
   const editionStatus =
     typeof edition?.status === "string" && edition.status.trim() ? edition.status : null
+  const editionStatusKey = statusLabelKey("edition", editionStatus)
 
   const myTeamItems = user
     ? [
@@ -354,7 +356,11 @@ export function PortalShell({
                   {editionName ?? t("edition.portal")}
                 </Text>
                 {editionStatus ? (
-                  <StatusChip kind="edition" status={editionStatus} />
+                  <StatusChip
+                    kind="edition"
+                    status={editionStatus}
+                    label={editionStatusKey ? t(editionStatusKey) : undefined}
+                  />
                 ) : null}
                 {preview ? (
                   <Text muted className="portal-shell__header-preview">

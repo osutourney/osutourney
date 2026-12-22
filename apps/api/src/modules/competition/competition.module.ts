@@ -62,6 +62,7 @@ import { RosterService, StaffCapability } from '@osutourney/roster';
 import { eq, sql } from 'drizzle-orm';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { loadDraftLocks } from './draft-locks.js';
+import { lobbiesOfMatches, matchesStaffedBy } from './match-lobbies.js';
 import { buildSiteBracketsBundle } from './build-site-brackets-bundle.js';
 import { actingUserId } from '../../acting-user.js';
 import { IdentityModule, type AuthRequest } from '../identity/identity.module.js';
@@ -385,14 +386,17 @@ class CompetitionDashboardController {
   @RequireStaffCapability(StaffCapability.ReadDashboard)
   @Get('lobbies')
   async listLobbies(@Query('editionId') editionId: string, @Query() query: Record<string, string>) {
-    const rows = await listLobbies(this.competition(), requireEntityId(editionId));
-    return respondList(rows as Array<Record<string, unknown>>, query, {
+    const id = requireEntityId(editionId);
+    const all = (await listLobbies(this.competition(), id)) as Array<Record<string, unknown>>;
+    const matchIds = (query.match_ids ?? query.matchIds ?? '').split(',').map((value) => value.trim()).filter(Boolean);
+    const rows = matchIds.length
+      ? lobbiesOfMatches(all, (await listMatches(this.competition(), id)) as Array<Record<string, unknown>>, matchIds)
+      : all;
+    return respondList(rows, query, {
       keys: ['name', 'status'],
       filter: (row, record) => {
         if (record.round && String(row.round_id ?? row.roundId ?? '') !== record.round) return false;
         if (record.status && String(row.status ?? '') !== record.status) return false;
-        const matchIds = (record.match_ids ?? record.matchIds ?? '').split(',').map((id) => id.trim()).filter(Boolean);
-        if (matchIds.length && !matchIds.includes(String(row.match_id ?? row.matchId ?? ''))) return false;
         const ids = (record.ids ?? '').split(',').map((id) => id.trim()).filter(Boolean);
         if (ids.length && !ids.includes(String(row.id ?? ''))) return false;
         return true;
@@ -874,10 +878,13 @@ class CompetitionDashboardController {
   @Get('matches')
   async listMatches(@Query('editionId') editionId: string, @Query() query: Record<string, string>) {
     const id = requireEntityId(editionId);
-    const rows = await listMatches(this.competition(), id);
+    const all = (await listMatches(this.competition(), id)) as Array<Record<string, unknown>>;
+    const rows = query.staff
+      ? matchesStaffedBy(all, (await listLobbies(this.competition(), id)) as Array<Record<string, unknown>>, query.staff)
+      : all;
     const teams = query.page ? await this.roster.listTeamsByEdition(id) : [];
     const teamName = new Map(teams.map((team) => [String(team.id), String(team.name ?? '')]));
-    const enriched: Array<Record<string, unknown>> = (rows as Array<Record<string, unknown>>).map((row) => ({
+    const enriched: Array<Record<string, unknown>> = rows.map((row) => ({
       ...row,
       home_team_name: teamName.get(String(row.home_team_id ?? row.homeTeamId ?? '')) ?? null,
       away_team_name: teamName.get(String(row.away_team_id ?? row.awayTeamId ?? '')) ?? null,

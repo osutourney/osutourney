@@ -2,16 +2,18 @@
 
 import { Panel, Stack, Text } from "@osutourney/ui"
 import { RecordDetail } from "@/components/record-detail"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { StatusChip } from "@/components/status-chip"
 import type { EditionDiscordSetup } from "@/lib/discord-setup"
 
 const STEPS = [
-  { key: "draft", label: "Configure roles & channels" },
-  { key: "saved", label: "Save setup" },
-  { key: "applied", label: "Apply to Discord" },
+  { key: "draft", label: "dashboard:discordSetup.stepDraft" },
+  { key: "saved", label: "dashboard:discordSetup.stepSaved" },
+  { key: "applied", label: "dashboard:discordSetup.stepApplied" },
 ] as const
 
 export function DiscordSetupStatus({ setup }: { setup: EditionDiscordSetup | null }) {
+  const { t } = useSiteI18n()
   if (!setup) return null
 
   const status = String(setup.status ?? "draft")
@@ -22,7 +24,7 @@ export function DiscordSetupStatus({ setup }: { setup: EditionDiscordSetup | nul
     <Panel variant="glass" tight>
       <Panel.Header>
         <Stack row>
-          <Text style={{ fontWeight: 600 }}>Setup status</Text>
+          <Text style={{ fontWeight: 600 }}>{t("dashboard:discordSetup.statusTitle")}</Text>
           <StatusChip kind="generic" status={status} />
         </Stack>
       </Panel.Header>
@@ -40,7 +42,7 @@ export function DiscordSetupStatus({ setup }: { setup: EditionDiscordSetup | nul
               }
             >
               <span className="discord-setup-status__index">{index + 1}</span>
-              {step.label}
+              {t(step.label)}
             </li>
           ))}
         </ol>
@@ -55,8 +57,8 @@ export function DiscordSetupStatus({ setup }: { setup: EditionDiscordSetup | nul
         ) : (
           <Text muted>
             {status === "applied"
-              ? "Channels and roles are synced with Discord."
-              : "Save your draft, then Apply to push changes to the server."}
+              ? t("dashboard:discordSetup.synced")
+              : t("dashboard:discordSetup.pendingHint")}
           </Text>
         )}
       </Panel.Body>

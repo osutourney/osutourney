@@ -96,28 +96,29 @@ export type BbxLng = z.infer<typeof bbxLngSchema>;
 export const bbxListPhaseSchema = z.enum(['live', 'upcoming', 'finished']);
 export type BbxListPhase = z.infer<typeof bbxListPhaseSchema>;
 
+/** Only `view` and `lng` can fail: any other value that does not parse is ignored. */
 export const bbxEditionContextQuerySchema = z.object({
   view: bbxEditionViewSchema,
   lng: bbxLngSchema.default('es'),
-  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  page: z.coerce.number().int().min(1).max(10_000).default(1).catch(1),
   /** Entity id for detail views. */
-  id: z.coerce.number().int().positive().optional(),
+  id: z.coerce.number().int().positive().optional().catch(undefined),
   /** Bracket shown by `brackets` / `groups` (the first one by default). */
-  bracket: z.coerce.number().int().positive().optional(),
+  bracket: z.coerce.number().int().positive().optional().catch(undefined),
   /** Round of `stats`, `matches`, `schedule` and `lobbies` (all by default). */
   round: z.coerce.number().int().positive().optional().catch(undefined),
-  /** List filters; a value that does not exist is ignored, so an old link still opens. */
+  /** List filters. */
   status: bbxListPhaseSchema.optional().catch(undefined),
   division: z.coerce.number().int().positive().optional().catch(undefined),
   /** Rows per page of list views (`BBX_PAGE_SIZE` by default). */
   limit: z.coerce.number().int().min(1).max(100).optional().catch(undefined),
   /** Teams compared head to head in `stats`. */
-  a: z.coerce.number().int().positive().optional(),
-  b: z.coerce.number().int().positive().optional(),
+  a: z.coerce.number().int().positive().optional().catch(undefined),
+  b: z.coerce.number().int().positive().optional().catch(undefined),
   /** Search in list views (name, username, teams of a match). */
-  q: z.string().trim().max(64).optional().transform((value) => value || undefined),
+  q: z.string().optional().transform((value) => value?.trim().slice(0, 64) || undefined),
   /** `1`: staff preview of a draft edition (needs a session with dashboard access; never cached). */
-  preview: z.enum(['1', 'true']).optional(),
+  preview: z.enum(['1', 'true']).optional().catch(undefined),
 });
 export type BbxEditionContextQuery = z.infer<typeof bbxEditionContextQuerySchema>;
 
@@ -138,6 +139,17 @@ const when = z.object({ at: z.string(), label: z.string() }).nullable();
 /** `[badge type=…]` of a status: `neutral`, `info`, `success`, `warning` or `error`. */
 export const bbxToneSchema = z.enum(['neutral', 'info', 'success', 'warning', 'error']);
 
+/**
+ * A status: the raw value, its tone and its text. `statusLabelKey` names the text in the site
+ * catalog and the renderer fills `statusLabel`; a status without a text has the label already.
+ */
+const statusFields = {
+  status: z.string(),
+  statusTone: bbxToneSchema,
+  statusLabelKey: z.string().nullable(),
+  statusLabel: z.string().nullable(),
+};
+
 /** `{ value, label }` for `[field type=select options=…]` and `columns=`. */
 export const bbxOptionSchema = z.object({ value: z.string(), label: z.string() });
 
@@ -153,8 +165,7 @@ export const bbxRoundSchema = z.object({
   name: z.string(),
   index: z.number().int(),
   divisionId: z.number().int().nullable(),
-  status: z.string(),
-  statusTone: bbxToneSchema,
+  ...statusFields,
   isLive: z.boolean(),
   isFinished: z.boolean(),
   startsAt: when,
@@ -175,8 +186,7 @@ export const bbxMatchSchema = z.object({
   roundId: z.number().int().nullable(),
   roundName: z.string().nullable(),
   divisionId: z.number().int().nullable(),
-  status: z.string(),
-  statusTone: bbxToneSchema,
+  ...statusFields,
   isLive: z.boolean(),
   isFinished: z.boolean(),
   bestOf: z.number().int().nullable(),
@@ -215,8 +225,7 @@ export const bbxMatchDetailSchema = bbxMatchSchema.extend({
 });
 
 export const bbxTeamSchema = bbxTeamRefSchema.extend({
-  status: z.string(),
-  statusTone: bbxToneSchema,
+  ...statusFields,
   bannerUrl: z.string().nullable(),
   seed: z.number().int().nullable(),
   averageRank: z.number().nullable(),
@@ -236,8 +245,7 @@ export const bbxPlayerSchema = z.object({
   rank: z.number().int().nullable(),
   /** "#1,234" with locale grouping. */
   rankLabel: z.string().nullable(),
-  status: z.string(),
-  statusTone: bbxToneSchema,
+  ...statusFields,
   isReserve: z.boolean(),
   isCaptain: z.boolean(),
   divisionId: z.number().int().nullable(),
@@ -288,8 +296,7 @@ export const bbxLobbySchema = z.object({
   roundId: z.number().int().nullable(),
   roundName: z.string().nullable(),
   divisionId: z.number().int().nullable(),
-  status: z.string(),
-  statusTone: bbxToneSchema,
+  ...statusFields,
   isLive: z.boolean(),
   isFinished: z.boolean(),
   scheduledAt: when,
@@ -372,8 +379,7 @@ export const bbxEditionBlockSchema = z.object({
   name: z.string(),
   shortName: z.string().nullable(),
   description: z.string().nullable(),
-  status: z.string(),
-  statusTone: bbxToneSchema,
+  ...statusFields,
   gamemode: z.string().nullable(),
   teamSize: z.number().int().nullable(),
   /** Matches are played live (no availability / scheduling for teams). */
@@ -436,8 +442,7 @@ export const bbxBracketNodeSchema = z.object({
   aImage: z.string().nullable(),
   bImage: z.string().nullable(),
   winner: z.enum(['a', 'b']).nullable(),
-  status: z.string(),
-  statusTone: bbxToneSchema,
+  ...statusFields,
   isLive: z.boolean(),
   isFinished: z.boolean(),
   bestOfLabel: z.string().nullable(),
@@ -513,6 +518,8 @@ export const bbxStatsSchema = z.object({
 
 export const bbxRegistrationSchema = z.object({
   open: z.boolean(),
+  /** Staff applications have their own window. */
+  staffOpen: z.boolean(),
   /** 1v1: registering creates the player's own entry. */
   individual: z.boolean(),
   /** Players form their own teams (else staff assigns them). */
@@ -528,10 +535,11 @@ export const bbxRegistrationSchema = z.object({
 /* ------------------------------------------------------------------- me */
 
 export const bbxScreeningSchema = z.object({
-  status: z.string(),
-  statusTone: bbxToneSchema,
+  ...statusFields,
   appealStatus: z.string().nullable(),
   appealStatusTone: bbxToneSchema,
+  appealStatusLabelKey: z.string().nullable(),
+  appealStatusLabel: z.string().nullable(),
   appealable: z.boolean(),
   appealsOpen: z.boolean(),
   canAppeal: z.boolean(),
@@ -558,7 +566,7 @@ export const bbxMeSchema = z.object({
   isCaptain: z.boolean(),
   /** Captain or an editor of the team sheet. */
   isEditor: z.boolean(),
-  player: z.object({ id: z.number().int(), status: z.string(), statusTone: bbxToneSchema }).nullable(),
+  player: z.object({ id: z.number().int(), ...statusFields }).nullable(),
   team: bbxTeamSchema.extend({ players: z.array(bbxPlayerSchema) }).nullable(),
   /** Only on the `screening` view. */
   screening: bbxScreeningSchema.nullable().optional(),

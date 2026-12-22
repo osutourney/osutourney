@@ -1,7 +1,8 @@
 "use client"
 
-import { statusToneFor, type StatusKind, type StatusTone } from "@osutourney/contracts"
+import { statusLabelKey, statusToneFor, type StatusKind, type StatusTone } from "@osutourney/contracts"
 import { Badge, cn } from "@osutourney/ui"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 export { statusToneFor, type StatusKind, type StatusTone }
 
@@ -12,6 +13,12 @@ const TONE_CLASS: Record<StatusTone, string> = {
   warning: "status-chip__warning",
   danger: "status-chip__danger",
   neutral: "status-chip__neutral",
+}
+
+/** A status in the site language; unknown ones as they are. */
+export function statusText(t: (key: string) => string, kind: StatusKind, status: string): string {
+  const key = statusLabelKey(kind, status) ?? statusLabelKey("generic", status)
+  return key ? t(key) : status
 }
 
 export function StatusChip({
@@ -25,12 +32,13 @@ export function StatusChip({
   label?: string
   className?: string
 }) {
+  const { t } = useSiteI18n()
   const value = status?.trim()
   if (!value) return null
   const tone = statusToneFor(kind, value)
   return (
     <Badge variant="outline" className={cn(TONE_CLASS[tone], className)}>
-      {label ?? value}
+      {label ?? statusText(t, kind, value)}
     </Badge>
   )
 }

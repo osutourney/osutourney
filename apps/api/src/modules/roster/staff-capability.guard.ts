@@ -31,6 +31,8 @@ import {
 
 type StaffRequest = {
   userId?: string;
+  /** Edition the capability was checked on, for the audit entries of the request. */
+  auditEditionId?: number;
   auth?: ApiKeyAuthContext | { kind: 'jwt'; userId: string };
   method?: string;
   body?: Record<string, unknown>;
@@ -116,7 +118,12 @@ export class StaffCapabilityGuard implements CanActivate {
 
     let edition_id = explicit.editionId;
     if (resource.ref) {
-      const ownedEdition = await this.editions.resolveResource(resource.ref.kind, resource.ref.id);
+      // Reading a tournament or guild takes any of its editions; everything else, the latest.
+      const readScope = capability === StaffCapability.ReadDashboard
+        && (resource.ref.kind === 'tournament' || resource.ref.kind === 'guild');
+      const ownedEdition = (readScope && !edition_id
+        ? await this.editions.resolveStaffEdition(resource.ref.kind as 'tournament' | 'guild', resource.ref.id, user_id)
+        : null) ?? await this.editions.resolveResource(resource.ref.kind, resource.ref.id);
       if (ownedEdition) {
         if (edition_id && ownedEdition !== edition_id) {
           throw new StaffAuthorizationException(
@@ -124,6 +131,11 @@ export class StaffCapabilityGuard implements CanActivate {
           );
         }
         edition_id ??= ownedEdition;
+      } else if (edition_id) {
+        // A guild or tournament without editions cannot vouch for an edition named next to it.
+        throw new StaffAuthorizationException(
+          'INSUFFICIENT_CAPABILITY', 'Resource belongs to a different edition',
+        );
       } else if (resource.ref.kind === 'guild' || resource.ref.kind === 'tournament') {
         // Pre-staff bootstrap: no edition yet (or empty guild). Discord guild admins may proceed.
         const scope = await this.editions.resolveScopeTarget(resource.ref.kind, resource.ref.id);
@@ -147,6 +159,9 @@ export class StaffCapabilityGuard implements CanActivate {
       );
     }
 
+    // Tournament and guild routes borrow an edition only to check the role.
+    if (resource.ref?.kind !== 'tournament' && resource.ref?.kind !== 'guild') request.auditEditionId = edition_id;
+
     const target = await this.scopeTarget(request, resource);
     try {
       const allowed = await this.permissions.hasCapability(
@@ -158,8 +173,11 @@ export class StaffCapabilityGuard implements CanActivate {
       // Fall through to guild-admin override below.
     }
 
-    // Host Discord admins keep full control of editions hosted in their guild.
-    if (target.hostGuildId && await this.guildAdmin.isGuildAdmin(request.userId, target.hostGuildId)) {
+    // Host Discord admins keep full control of editions hosted in their guild. The guild comes
+    // from the edition itself: most routes only name the edition, and one sent by the client
+    // must not decide who owns it.
+    const { hostGuildId } = await this.editions.resolveScopeTarget('edition', edition_id);
+    if (hostGuildId && await this.guildAdmin.isGuildAdmin(request.userId, hostGuildId)) {
       return true;
     }
     throw new StaffAuthorizationException('INSUFFICIENT_CAPABILITY', 'Insufficient staff capability');

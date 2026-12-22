@@ -184,7 +184,6 @@ export default function OpsHomePage() {
                     cell: (row) => (
                       <StatusChip
                         status={row.is_verified ? "verified" : "unverified"}
-                        label={row.is_verified ? "yes" : "no"}
                       />
                     ),
                   },

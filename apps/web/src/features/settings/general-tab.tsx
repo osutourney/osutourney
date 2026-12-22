@@ -47,7 +47,8 @@ type IdentityDraft = {
   teamIconPolicy: string
 }
 
-type LocaleDraft = { language: Locale; timezone: string }
+/** `"auto"`: nobody chose one, so each visitor sees the site in their own language. */
+type LocaleDraft = { language: Locale | "auto"; timezone: string }
 
 const BANCHO_WIN_CONDITION: Record<string, string> = {
   score: "Score",
@@ -95,7 +96,7 @@ export function GeneralTab({
 
   const identityBase = useMemo(() => identityFrom(edition), [edition])
   const localeBase = useMemo<LocaleDraft>(
-    () => ({ language: tournamentSettings.language, timezone: tournamentSettings.timezone }),
+    () => ({ language: tournamentSettings.language ?? "auto", timezone: tournamentSettings.timezone }),
     [tournamentSettings],
   )
   const [identity, setIdentity] = useState<IdentityDraft>(identityBase)
@@ -146,13 +147,14 @@ export function GeneralTab({
     onError: (e) => notify.error(e),
   })
 
+  const chosenLanguage = locale.language === "auto" ? null : locale.language
   const saveLocale = useMutation({
     mutationFn: () =>
       patchTournament(tournamentId, {
-        settings: { ...(asRecord(tournament.settings) ?? {}), language: locale.language, timezone: locale.timezone },
+        settings: { ...(asRecord(tournament.settings) ?? {}), language: chosenLanguage, timezone: locale.timezone },
       }),
     onSuccess: () => {
-      setLocale(locale.language)
+      setLocale(chosenLanguage)
       notify.success(t("dashboard:common.saved"))
       void qc.invalidateQueries({ queryKey: ["dash-tournament", tournamentId] })
       void qc.invalidateQueries({ queryKey: ["tournament-locale", tournamentId] })
@@ -276,7 +278,10 @@ export function GeneralTab({
               aria-label={t("dashboard:settings.language")}
               value={locale.language}
               onValueChange={(language) => setLocaleDraft({ ...locale, language })}
-              options={locales.map((code) => ({ value: code, label: localeNativeNames[code] }))}
+              options={[
+                { value: "auto" as const, label: t("dashboard:settings.languageAuto") },
+                ...locales.map((code) => ({ value: code, label: localeNativeNames[code] })),
+              ]}
             />
           </FormField>
           <FormField label={t("dashboard:settings.timezone")} description={t("dashboard:settings.timezoneHint")}>

@@ -66,7 +66,7 @@ for the old `@osutourney/bbcode` package render unchanged.
   `members`), `registration.staff` (checkboxes `role_<value>`), `team.sheet`, `team.icon`,
   `team.banner` (file picker), `screening.appeal` (form `message`) and `screening.attach` (button
   in the appeal form: picks files, then sends the message with them). Search boxes, the head-to-head
-  picker and bracket/round pickers are plain links or GET forms, so they work without scripts.
+  picker and bracket/round pickers are plain links or GET forms, so they need no bbx runtime (the page itself does need JavaScript, see bbx-context.md).
 - **Theme** (`bbx-theme.css`): `bbxlang/bbxlang.css` plus a `.bbx-view` container that points
   `--bbx-*` at `@osutourney/tokens`, so sheets follow the site's light/dark theme.
 - **Dependencies of a sheet** are computed with `deps()` when needed (editor, tests) instead of a

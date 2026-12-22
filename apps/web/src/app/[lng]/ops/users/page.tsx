@@ -131,7 +131,7 @@ export default function OpsUsersPage() {
             cell: (row) => (
               <StatusChip
                 status={row.disabled === true ? "inactive" : "active"}
-                label={row.disabled === true ? "disabled" : "active"}
+                label={row.disabled === true ? t("dashboard:ops.statusInactive") : undefined}
               />
             ),
           },

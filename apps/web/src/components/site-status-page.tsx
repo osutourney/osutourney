@@ -1,7 +1,9 @@
 "use client"
 
 import { Button } from "@osutourney/ui"
+import { isLocale } from "@osutourney/i18n"
 import Link from "next/link"
+import { useEffect, useState } from "react"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import "./site-status-page.css"
 
@@ -18,7 +20,13 @@ export function SiteStatusPage({
   onRetry?: () => void
   digest?: string
 }) {
-  const { lng, t } = useSiteI18n(lngProp)
+  // The root 404 is prerendered without a route: it learns its language from the address.
+  const [pathLng, setPathLng] = useState<string>()
+  useEffect(() => {
+    const segment = window.location.pathname.split("/")[1] ?? ""
+    if (isLocale(segment)) setPathLng(segment)
+  }, [])
+  const { lng, t } = useSiteI18n(pathLng ?? lngProp)
   const base = `/${lng}`
   const code = kind === "notFound" ? "404" : "500"
   const titleKey = kind === "notFound" ? "status.notFoundTitle" : "status.errorTitle"

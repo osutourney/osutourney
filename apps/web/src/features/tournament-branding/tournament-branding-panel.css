@@ -293,11 +293,13 @@
 }
 
 .tournament-branding-preview__chip--success {
-  background: var(--success, #16a34a);
+  background: var(--success);
+  color: var(--success-foreground);
 }
 
 .tournament-branding-preview__chip--warning {
-  background: var(--warning, #b45309);
+  background: var(--warning);
+  color: var(--warning-foreground);
 }
 
 .tournament-branding-preview__chip--danger {

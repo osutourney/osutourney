@@ -2,15 +2,17 @@
 
 import { Panel, Stack, Text } from "@osutourney/ui"
 import { RecordDetail } from "@/components/record-detail"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { asRecord, formatCell } from "@/lib/format-record"
 
 export function EligibilityRulesPanel({ rules }: { rules: unknown }) {
+  const { t } = useSiteI18n()
   const record = asRecord(rules)
   if (!record) {
     return (
       <Panel variant="muted" tight>
         <Panel.Body>
-          <Text muted>Select a policy to view rules.</Text>
+          <Text muted>{t("dashboard:eligibility.selectPolicy")}</Text>
         </Panel.Body>
       </Panel>
     )
@@ -18,7 +20,7 @@ export function EligibilityRulesPanel({ rules }: { rules: unknown }) {
 
   return (
     <RecordDetail
-      title="Policy rules"
+      title={t("dashboard:eligibility.policyRules")}
       data={record}
       fields={["minRank", "maxRank", "onFail", "enabled"]}
     />
@@ -26,12 +28,13 @@ export function EligibilityRulesPanel({ rules }: { rules: unknown }) {
 }
 
 export function EligibilityEvalPanel({ result }: { result: unknown }) {
+  const { t } = useSiteI18n()
   const record = asRecord(result)
   if (!record) {
     return (
       <Panel variant="muted" tight>
         <Panel.Body>
-          <Text muted>Run evaluate to see pass/fail details.</Text>
+          <Text muted>{t("dashboard:eligibility.runEvaluate")}</Text>
         </Panel.Body>
       </Panel>
     )
@@ -45,7 +48,7 @@ export function EligibilityEvalPanel({ result }: { result: unknown }) {
   return (
     <Stack spacing="loose">
       <RecordDetail
-        title="Evaluation"
+        title={t("dashboard:eligibility.evaluation")}
         data={record}
         fields={[
           "eligible",
@@ -59,7 +62,9 @@ export function EligibilityEvalPanel({ result }: { result: unknown }) {
       />
       {eligible != null ? (
         <Text style={{ fontWeight: 600 }}>
-          Result: {eligible === true || eligible === "true" ? "Eligible" : "Ineligible"}
+          {eligible === true || eligible === "true"
+            ? t("dashboard:eligibility.resultEligible")
+            : t("dashboard:eligibility.resultIneligible")}
         </Text>
       ) : null}
       {reasons.length ? (

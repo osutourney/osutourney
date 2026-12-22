@@ -6,6 +6,7 @@ import {
   normalizeModList,
   rankingMetricFromWinCondition,
   rankingValueFromPlayerLine,
+  storedAccuracyPercent,
   validateFmRules,
 } from './mod-score.js';
 
@@ -72,5 +73,21 @@ describe('validateFmRules', () => {
     );
     expect(result.ok).toBe(false);
     expect(result.detail).toMatch(/FM need/);
+  });
+});
+
+describe('storedAccuracyPercent', () => {
+  it('reads every unit the column has held as a percent', () => {
+    expect(storedAccuracyPercent(973_400)).toBeCloseTo(97.34);
+    expect(storedAccuracyPercent(9_734)).toBeCloseTo(97.34);
+    expect(storedAccuracyPercent(97)).toBe(97);
+    expect(storedAccuracyPercent(0.9734)).toBeCloseTo(97.34);
+    expect(storedAccuracyPercent(1_000_000)).toBe(100);
+    expect(storedAccuracyPercent(null)).toBeNull();
+  });
+
+  it('ranks scores of different origin on one scale', () => {
+    expect(rankingValueFromPlayerLine('accuracy', { accuracy: 973_400 }))
+      .toBe(rankingValueFromPlayerLine('accuracy', { accuracy: 0.9734 }));
   });
 });

@@ -177,7 +177,7 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
       {!hideChrome ? (
         <header className="site-navbar">
           <div className="site-navbar__inner">
-            <Link href={base} className="site-navbar__brand">
+            <Link href={base} className="site-navbar__brand" aria-label="OsuTourney">
               <span className="site-navbar__logo" aria-hidden>
                 <img src="/brand/logo-mark.svg" alt="" width={28} height={28} />
               </span>

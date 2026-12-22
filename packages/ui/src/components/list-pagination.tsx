@@ -79,6 +79,7 @@ export function ListPagination({
             type="button"
             variant="ghost"
             size="sm"
+            aria-label={labels.previous}
             disabled={disabled || page <= 1}
             onClick={() => onPageChange(page - 1)}
           >
@@ -119,6 +120,7 @@ export function ListPagination({
             type="button"
             variant="ghost"
             size="sm"
+            aria-label={labels.next}
             disabled={disabled || page >= safePages}
             onClick={() => onPageChange(page + 1)}
           >

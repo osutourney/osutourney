@@ -4,8 +4,9 @@ import {
   type BbxEditionView,
 } from "@osutourney/contracts"
 import { defaultEditionTemplate, defaultTournamentTemplate } from "@osutourney/site-templates"
+import { notFound } from "next/navigation"
 import { fetchSiteEditionPages, fetchSiteTournamentPages } from "@/lib/site-seo"
-import { serverApiGet } from "@/lib/server-api"
+import { isNotFound, serverApiGet } from "@/lib/server-api"
 import { BbxClientView, BbxServerView } from "./bbx-live-view"
 import { BbxRuntime } from "./bbx-runtime"
 import { renderSheet } from "./bbx-render"
@@ -107,7 +108,10 @@ export async function BbxTournamentPage({ lng, tournamentId }: { lng: string; to
     serverApiGet<Record<string, unknown>>(
       `/bbx/tournaments/${encodeURIComponent(tournamentId)}/context?view=home&lng=${lng === "en" ? "en" : "es"}`,
       { revalidate: 30 },
-    ),
+    ).catch((error: unknown) => {
+      if (isNotFound(error)) notFound()
+      throw error
+    }),
   ])
   const source = viewOverride(pages, "home")?.bbcode || defaultTournamentTemplate("home")
   return <BbxRuntime className="bbx-view" html={renderSheet(source, context, bbxMessages(lng))} locale={lng} />

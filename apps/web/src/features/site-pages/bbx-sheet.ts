@@ -23,17 +23,19 @@ export function lookupMessage(t: BbxMessages, key: string): string | null {
 }
 
 /**
- * Fills every `label: null` next to a `labelKey` (nav items, staff roles, rundown steps,
- * screening notes) with its text, so templates only read `label`.
+ * Fills every empty `label` / `…Label` next to its `labelKey` / `…LabelKey` (nav items, staff
+ * roles, statuses, screening notes) with its text, so templates only read the label.
  */
 export function resolveLabels<T>(value: T, t: BbxMessages): T {
   if (Array.isArray(value)) return value.map((item) => resolveLabels(item, t)) as T
   if (!isObj(value)) return value
   const out: Obj = {}
   for (const [key, item] of Object.entries(value)) out[key] = resolveLabels(item, t)
-  if (typeof out.labelKey === "string" && (out.label == null || out.label === "")) {
-    const last = out.labelKey.split(".").pop() ?? out.labelKey
-    out.label = lookupMessage(t, out.labelKey) ?? last.replace(/_/g, " ")
+  for (const [name, key] of Object.entries(value)) {
+    if (typeof key !== "string" || !/^(labelKey|.+LabelKey)$/.test(name)) continue
+    const target = name.slice(0, -"Key".length)
+    if (out[target] != null && out[target] !== "") continue
+    out[target] = lookupMessage(t, key) ?? (key.split(".").pop() ?? key).replace(/_/g, " ")
   }
   return out as T
 }

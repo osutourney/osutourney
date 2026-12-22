@@ -1,12 +1,16 @@
 import {
+  APPEAL_MAX_FILES,
+  APPEAL_MAX_FILE_BYTES,
   BBX_SITE_ACTIONS,
   BBX_SITE_ACTION_NAMES,
+  EDITION_SITE_SECTIONS,
+  STATUS_LABELS,
   bbxContextRoots,
   bbxEditionContextSchema,
   bbxEditionViewSchema,
   bbxTournamentContextSchema,
 } from '@osutourney/contracts';
-import { resources } from '@osutourney/i18n';
+import { resources, sheetMessages } from '@osutourney/i18n';
 import { check, deps } from 'bbxlang';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod/v4';
@@ -109,5 +113,40 @@ describe('translations', () => {
 
   it.each(['en', 'es'] as const)('every t.* key exists in the %s site catalog', (lng) => {
     expect(keys.filter((key) => !hasKey(resources[lng].site, key))).toEqual([]);
+  });
+
+  it.each(['en', 'es'] as const)('every status has a text in the %s site catalog', (lng) => {
+    const statusKeys = Object.entries(STATUS_LABELS)
+      .flatMap(([kind, statuses]) => statuses.map((status) => `edition.statuses.${kind}.${status}`));
+    expect(statusKeys.filter((key) => !hasKey(resources[lng].site, key))).toEqual([]);
+  });
+
+  it('never shows a raw status', () => {
+    expect(sources.flatMap((source) => [...source.matchAll(/(?:\]|status=)\{\{(?!t\.)[\w.]+\.(?:status|appealStatus)\}\}/g)].map((m) => m[0]))).toEqual([]);
+  });
+});
+
+describe.each(['es', 'en'] as const)('texts used by the templates (%s)', (lng) => {
+  const site = resources[lng].site as Json;
+  const lookup = (path: string) =>
+    path.split('.').reduce<unknown>((node, part) => (node as Json | undefined)?.[part], site);
+
+  // Templates print the texts as they are: nothing fills `{placeholders}`.
+  it('have no placeholders', () => {
+    const sources = [SITE_COMPONENTS, ...Object.values(EDITION_TEMPLATES), ...Object.values(TOURNAMENT_TEMPLATES)];
+    const keys = new Set(sources.flatMap((source) => [...String(source).matchAll(/\{\{\s*t\.([\w.]+)/g)].map((m) => m[1]!)));
+    expect(keys.size).toBeGreaterThan(50);
+    expect([...keys].filter((key) => /\{\w+\}/.test(String(lookup(key))))).toEqual([]);
+  });
+
+  it('name every section of the nav', () => {
+    const missing = EDITION_SITE_SECTIONS.filter(({ labelKey }) => !hasKey(sheetMessages(lng), labelKey));
+    expect(missing).toEqual([]);
+  });
+
+  it('state the real appeal attachment limits', () => {
+    const hint = String(lookup('screening.appealHint'));
+    expect(hint).toContain(` ${APPEAL_MAX_FILES} `);
+    expect(hint).toContain(` ${APPEAL_MAX_FILE_BYTES / (1024 * 1024)} MB`);
   });
 });

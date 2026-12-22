@@ -2,13 +2,14 @@
 
 import type { ReactNode } from "react"
 import { cn } from "../lib/cn"
+import { useUiLabels } from "../lib/ui-labels"
 import { Button } from "./button"
 
 export function FilterBar({
   children,
   onReset,
   resetDisabled,
-  resetLabel = "Reset",
+  resetLabel,
   className,
 }: {
   children: ReactNode
@@ -17,12 +18,13 @@ export function FilterBar({
   resetLabel?: string
   className?: string
 }) {
+  const uiLabels = useUiLabels()
   return (
     <div className={cn("filter-bar", className)}>
       {children}
       {onReset ? (
         <Button type="button" variant="outline" onClick={onReset} disabled={resetDisabled}>
-          {resetLabel}
+          {resetLabel ?? uiLabels.reset}
         </Button>
       ) : null}
     </div>

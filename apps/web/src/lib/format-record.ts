@@ -1,4 +1,16 @@
+import { resolveLocale, t } from "@osutourney/i18n"
 import { formatIfIsoDate } from "./format-date"
+
+function pageLocale() {
+  return resolveLocale(typeof document === "undefined" ? undefined : document.documentElement.lang)
+}
+
+/** "Discord server" for `guild_id` / `guildId`; the key itself when the catalog has no name for it. */
+export function fieldLabel(key: string): string {
+  const id = `dashboard:record.fields.${key.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase()}`
+  const label = t(pageLocale(), id)
+  return label === id || label === id.replace("dashboard:", "") ? key : label
+}
 
 export function asRecord(value: unknown): Record<string, unknown> | null {
   if (value == null || typeof value !== "object" || Array.isArray(value)) return null
@@ -15,10 +27,12 @@ export function asRecordArray(value: unknown): Record<string, unknown>[] {
 
 export function formatCell(value: unknown): string {
   if (value == null || value === "") return "—"
-  if (typeof value === "boolean") return value ? "Yes" : "No"
+  if (typeof value === "boolean") return t(pageLocale(), value ? "dashboard:common.yes" : "dashboard:common.no")
   if (typeof value === "string") return formatIfIsoDate(value)
   if (typeof value === "number") return String(value)
-  if (Array.isArray(value)) return value.length ? `${value.length} items` : "—"
+  if (Array.isArray(value)) {
+    return value.length ? t(pageLocale(), "dashboard:record.items", { count: value.length }) : "—"
+  }
   if (typeof value === "object") {
     const keys = Object.keys(value as object)
     return keys.length ? `{${keys.slice(0, 4).join(", ")}${keys.length > 4 ? ", …" : ""}}` : "—"

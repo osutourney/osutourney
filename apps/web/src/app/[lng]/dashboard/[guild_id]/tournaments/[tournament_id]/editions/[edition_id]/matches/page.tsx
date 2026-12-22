@@ -40,14 +40,14 @@ import { asPagedList, withPageParams } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { type RowAction } from "@/components/list-row"
 import { labelOf } from "@/components/resource-list"
-import { StatusChip } from "@/components/status-chip"
+import { statusText, StatusChip } from "@/components/status-chip"
 import {
   forfeitLobby,
   listLobbies,
   listMatches,
   listRounds,
 } from "@/features/competition/api"
-import { lobbyMode, lobbyNodeId, lobbyStaffIds } from "@/features/competition/node-utils"
+import { lobbyMode, lobbyNodeId } from "@/features/competition/node-utils"
 import { useAuth } from "@/features/auth/auth-provider"
 import { useEditionTimezone } from "@/features/dashboard/use-edition-timezone"
 import { useEditionModules } from "@/features/dashboard/use-edition-modules"
@@ -64,10 +64,9 @@ import {
   sortRoster,
   teamLogo,
 } from "@/features/site/portal-data"
-import { humanizeOptionLabel } from "@/features/ops/ops-rows"
 import { matchesAnyPrefix, useRealtimeRoom } from "@/features/realtime/use-realtime-room"
 import { groupByDate, UNSCHEDULED } from "@/lib/group-by-date"
-import { UNASSIGNED, optionValues } from "@/lib/list-filters"
+import { UNASSIGNED } from "@/lib/list-filters"
 import { asRecord } from "@/lib/format-record"
 import { toEntityId } from "@/lib/public-id"
 import { EditionDateTime } from "@/components/edition-datetime"
@@ -218,8 +217,9 @@ export default function MatchesPage() {
     () => new Set(qualifierRounds.map((round) => String(round.id))),
     [qualifierRounds],
   )
+  const myUserId = user?.id ? String(user.id) : ""
   const matches = useQuery({
-    queryKey: ["matches", edition_id, paging.page, paging.limit, filters.values, [...qualifierRoundIds].join(",")],
+    queryKey: ["matches", edition_id, paging.page, paging.limit, filters.values, [...qualifierRoundIds].join(","), assignedToMe],
     enabled: rounds.isSuccess,
     queryFn: () =>
       listMatches(
@@ -231,6 +231,7 @@ export default function MatchesPage() {
             round: filters.values.round,
             status: filters.values.status,
             excludeRounds: [...qualifierRoundIds].join(","),
+            staff: assignedToMe ? myUserId : "",
           },
           paging.page,
           paging.limit,
@@ -328,31 +329,16 @@ export default function MatchesPage() {
   )
   /** Bracket / head-to-head matches only — qualifier lobbies live on the Qualifiers tab. */
   const allMatches = matchPage.items
-  const myUserId = user?.id ? String(user.id) : ""
-
-  const visibleMatches = useMemo(() => {
-    if (!assignedToMe || !myUserId) return allMatches
-    return allMatches.filter((row) => {
-      const lobby = lobbyForMatch(row)
-      if (!lobby) return false
-      const staff = [
-        ...lobbyStaffIds(lobby, "referee"),
-        ...lobbyStaffIds(lobby, "streamer"),
-        ...lobbyStaffIds(lobby, "caster"),
-      ]
-      return staff.includes(myUserId)
-    })
-  }, [allMatches, assignedToMe, myUserId, lobbyForMatch])
 
   const groups = useMemo(
     () =>
       groupByDate(
-        [...visibleMatches].sort((a, b) =>
+        [...allMatches].sort((a, b) =>
           String(scheduledOf(a) ?? "").localeCompare(String(scheduledOf(b) ?? "")),
         ),
         scheduledOf,
       ),
-    [visibleMatches],
+    [allMatches],
   )
 
   const qualifierLobbies = useMemo(
@@ -446,9 +432,9 @@ export default function MatchesPage() {
     round: roundRows
       .filter((round) => !qualifierRoundIds.has(String(round.id)))
       .map((round) => ({ value: String(round.id), label: labelOf(round) })),
-    status: optionValues(allMatches, (row) => String(row.status ?? "")).map((value) => ({
-      value,
-      label: humanizeOptionLabel(value),
+    status: (Array.isArray(matchPage.meta.facets?.statuses) ? matchPage.meta.facets.statuses : []).map((value) => ({
+      value: String(value),
+      label: statusText(t, "match", String(value)),
     })),
   }
 
@@ -470,7 +456,7 @@ export default function MatchesPage() {
       >
         <TabsList>
           <TabsTrigger value="matches">
-            {t("dashboard:matches.tabMatches")} ({allMatches.length})
+            {t("dashboard:matches.tabMatches")} ({matchPage.meta.total})
           </TabsTrigger>
           <TabsTrigger value="qualifiers">
             {t("dashboard:matches.tabQualifiers")} ({qualifierPage.meta.total})
@@ -509,7 +495,10 @@ export default function MatchesPage() {
               <label className="list-filters__switch">
                 <Switch
                   checked={assignedToMe}
-                  onCheckedChange={setAssignedToMe}
+                  onCheckedChange={(checked) => {
+                    setAssignedToMe(checked)
+                    paging.setPage(1)
+                  }}
                   disabled={!myUserId}
                 />
                 <span>{t("dashboard:matches.assignedToMe")}</span>
@@ -525,19 +514,26 @@ export default function MatchesPage() {
               </EmptyState>
             ) : null}
             {!matches.isLoading && !matches.isError && allMatches.length === 0 ? (
-              <EmptyState
-                title={t("dashboard:competition.emptyMatches")}
-                description={t("dashboard:matches.emptyHint")}
-              />
+              filters.activeCount > 0 || assignedToMe ? (
+                <EmptyState title={t("dashboard:list.emptyFiltered")}>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      filters.clear()
+                      setAssignedToMe(false)
+                    }}
+                  >
+                    {t("dashboard:list.clearFilters")}
+                  </Button>
+                </EmptyState>
+              ) : (
+                <EmptyState
+                  title={t("dashboard:competition.emptyMatches")}
+                  description={t("dashboard:matches.emptyHint")}
+                />
+              )
             ) : null}
-            {matchPage.meta.total > 0 ? <ListCount shown={visibleMatches.length} total={matchPage.meta.total} /> : null}
-            {allMatches.length > 0 && visibleMatches.length === 0 ? (
-              <EmptyState title={t("dashboard:list.emptyFiltered")}>
-                <Button variant="outline" onClick={filters.clear}>
-                  {t("dashboard:list.clearFilters")}
-                </Button>
-              </EmptyState>
-            ) : null}
+            {matchPage.meta.total > 0 ? <ListCount shown={allMatches.length} total={matchPage.meta.total} /> : null}
 
             {groups.map((group) => (
               <section key={group.key} className="list-group">
@@ -616,7 +612,7 @@ export default function MatchesPage() {
               limit={matchPage.meta.limit}
               total={matchPage.meta.total}
               pages={matchPage.meta.pages}
-              shown={visibleMatches.length}
+              shown={allMatches.length}
               disabled={matches.isFetching}
               onPageChange={paging.setPage}
               onLimitChange={paging.setLimit}

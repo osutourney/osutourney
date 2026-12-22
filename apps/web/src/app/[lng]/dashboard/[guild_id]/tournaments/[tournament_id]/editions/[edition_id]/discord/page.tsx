@@ -263,7 +263,7 @@ function DiscordSetupBody({
               <PremiumBadge />
             </span>
           </Button>
-          {!rolesValid ? <Text muted>Fill in every role name before applying.</Text> : null}
+          {!rolesValid ? <Text muted>{t("dashboard:discordSetup.fillRoles")}</Text> : null}
         </Toolbar>
       }
     >

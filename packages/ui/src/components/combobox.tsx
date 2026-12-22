@@ -4,6 +4,7 @@ import * as React from "react"
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete"
 import { IconSelector } from "@tabler/icons-react"
 import { cn, type ClassValue } from "../lib/cn"
+import { useUiLabels } from "../lib/ui-labels"
 import { uiPortalContainer } from "../lib/portal-container"
 
 export type ComboboxOptionObject = {
@@ -45,13 +46,14 @@ export function Combobox({
   onValueChange,
   options,
   placeholder,
-  emptyText = "No results",
+  emptyText,
   disabled,
   strict,
   invalid,
   className,
   "aria-label": ariaLabel,
 }: ComboboxProps) {
+  const uiLabels = useUiLabels()
   const [text, setText] = React.useState(value)
   const [open, setOpen] = React.useState(false)
   const [showAll, setShowAll] = React.useState(true)
@@ -113,7 +115,7 @@ export function Combobox({
           className="combobox__chevron"
           tabIndex={-1}
           disabled={disabled}
-          aria-label={placeholder ?? "Open"}
+          aria-label={placeholder ?? uiLabels.open}
           aria-expanded={open}
           onMouseDown={(event) => {
             event.preventDefault()
@@ -132,7 +134,7 @@ export function Combobox({
       <AutocompletePrimitive.Portal container={uiPortalContainer()}>
         <AutocompletePrimitive.Positioner sideOffset={4} className="overlay-positioner">
           <AutocompletePrimitive.Popup className="select-popup combobox__popup">
-            <AutocompletePrimitive.Empty className="combobox__empty">{emptyText}</AutocompletePrimitive.Empty>
+            <AutocompletePrimitive.Empty className="combobox__empty">{emptyText ?? uiLabels.noResults}</AutocompletePrimitive.Empty>
             <AutocompletePrimitive.List>
               {(item: string) => {
                 const option = byLabel.get(item)

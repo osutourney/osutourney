@@ -76,7 +76,7 @@ export default function RevealsManagerPage() {
   })
 
   const create = useMutation({
-    mutationFn: () => createReveal({ edition_id, name: `Reveal ${page.meta.total + 1}` }),
+    mutationFn: () => createReveal({ edition_id, name: t("dashboard:reveals.defaultName", { n: page.meta.total + 1 }) }),
     onSuccess: () => {
       notify.success(t("dashboard:reveals.revealCreated"))
       void qc.invalidateQueries({ queryKey: ["reveals", edition_id] })
@@ -114,7 +114,7 @@ export default function RevealsManagerPage() {
         description={t("dashboard:reveals.description")}
         actions={
           <Button onClick={() => create.mutate()} loading={create.isPending}>
-            Create reveal
+            {t("dashboard:reveals.create")}
           </Button>
         }
       >
@@ -132,10 +132,10 @@ export default function RevealsManagerPage() {
             header: "",
             cell: (row) => <EntityThumb kind="icon" name={labelOf(row)} />,
           },
-          { key: "name", header: "Reveal", cell: (row) => labelOf(row) },
+          { key: "name", header: t("dashboard:reveals.colReveal"), cell: (row) => labelOf(row) },
           {
             key: "slides",
-            header: "Slides",
+            header: t("dashboard:reveals.slides"),
             className: "dash-reveal-list__table-head",
             cell: (row) => String(row.slideCount ?? row.slide_count ?? "—"),
           },
@@ -149,7 +149,7 @@ export default function RevealsManagerPage() {
         actions={(row) => (
           <Toolbar>
             <Button size="sm" onClick={() => setSelectedId(String(row.id))}>
-              Slides
+              {t("dashboard:reveals.slides")}
             </Button>
             <Button
               size="sm"
@@ -174,7 +174,7 @@ export default function RevealsManagerPage() {
                 })()
               }}
             >
-              Rename
+              {t("dashboard:common.rename")}
             </Button>
             <Button
               size="sm"
@@ -184,7 +184,7 @@ export default function RevealsManagerPage() {
                   .catch((e) => notify.error(e))
               }
             >
-              Publish
+              {t("dashboard:reveals.publish")}
             </Button>
             <Button
               size="sm"
@@ -231,7 +231,7 @@ export default function RevealsManagerPage() {
                 })()
               }}
             >
-              Delete
+              {t("dashboard:common.delete")}
             </Button>
           </Toolbar>
         )}
@@ -251,7 +251,7 @@ export default function RevealsManagerPage() {
 
       {presentUrl ? (
         <Text>
-          Present URL: <Link href={presentUrl}>{presentUrl}</Link>
+          {t("dashboard:reveals.presentUrl")} <Link href={presentUrl}>{presentUrl}</Link>
         </Text>
       ) : null}
 
@@ -259,7 +259,7 @@ export default function RevealsManagerPage() {
         <Panel>
           <Panel.Header>
             <Text style={{ fontWeight: 600 }}>
-              Slides — {String(detail.data?.name ?? selectedId)}
+              {t("dashboard:reveals.slidesOf", { name: String(detail.data?.name ?? selectedId) })}
             </Text>
           </Panel.Header>
           <Panel.Body>
@@ -275,7 +275,7 @@ export default function RevealsManagerPage() {
                       .catch((e) => notify.error(e))
                   }
                 >
-                  Generate slides
+                  {t("dashboard:reveals.generateSlides")}
                 </Button>
                 <Button
                   variant="outline"
@@ -288,7 +288,7 @@ export default function RevealsManagerPage() {
                       .catch((e) => notify.error(e))
                   }
                 >
-                  Template: MapPool
+                  {t("dashboard:reveals.templateMappool")}
                 </Button>
                 <Input
                   value={slideTitle}
@@ -306,7 +306,7 @@ export default function RevealsManagerPage() {
                 columns={[
                   {
                     key: "title",
-                    header: "Slide",
+                    header: t("dashboard:reveals.slide"),
                     cell: (slide) => {
                       const i = slides.findIndex((s) => String(s.id) === String(slide.id))
                       return `${i + 1}. ${String(slide.title ?? slide.type ?? slide.id)}`
@@ -320,6 +320,7 @@ export default function RevealsManagerPage() {
                       <Button
                         size="sm"
                         variant="ghost"
+                        aria-label={t("dashboard:reveals.moveUp")}
                         disabled={i <= 0}
                         onClick={() => moveSlide(i, -1)}
                       >
@@ -328,6 +329,7 @@ export default function RevealsManagerPage() {
                       <Button
                         size="sm"
                         variant="ghost"
+                        aria-label={t("dashboard:reveals.moveDown")}
                         disabled={i < 0 || i >= slides.length - 1}
                         onClick={() => moveSlide(i, 1)}
                       >
@@ -361,7 +363,7 @@ export default function RevealsManagerPage() {
                           })()
                         }}
                       >
-                        Edit title
+                        {t("dashboard:reveals.editTitle")}
                       </Button>
                     </Toolbar>
                   )

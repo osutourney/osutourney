@@ -122,7 +122,7 @@ export function RosterScoreStats({
                 <Stat
                   label={t("dashboard:stats.colAccuracy")}
                   value={
-                    playerRow.accuracy == null ? "—" : `${(playerRow.accuracy * 100).toFixed(2)}%`
+                    playerRow.accuracy == null ? "—" : `${playerRow.accuracy.toFixed(2)}%`
                   }
                   size="sm"
                 />

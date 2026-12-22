@@ -1,6 +1,7 @@
 import * as React from "react"
 import type { ReactNode } from "react"
 import { cn } from "../lib/cn"
+import { useUiLabels } from "../lib/ui-labels"
 
 /** Monochrome ring — uses currentColor / opacity so theme flips stay soft. */
 export function Spinner({
@@ -19,17 +20,19 @@ export function Spinner({
 }
 
 export function LoadingState({
-  children = "Loading…",
+  children,
   className,
 }: {
   children?: ReactNode
   className?: string
 }) {
+  const uiLabels = useUiLabels()
+  const label = children === undefined ? uiLabels.loading : children
   return (
     <div className={cn("loading-state", className)} aria-busy>
       <Spinner />
-      {children != null && children !== false ? (
-        <span className="loading-state__label">{children}</span>
+      {label != null && label !== false ? (
+        <span className="loading-state__label">{label}</span>
       ) : null}
     </div>
   )

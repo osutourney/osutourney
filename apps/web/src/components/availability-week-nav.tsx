@@ -11,6 +11,7 @@ import {
   startOfWeekKey,
   todayKey,
 } from "@/lib/availability-grid"
+import { formatDate } from "@/lib/format-date"
 
 /** Week pager with month/year jump; never navigates before the current week. */
 export function AvailabilityWeekNav({
@@ -83,7 +84,7 @@ export function AvailabilityWeekNav({
         />
       </div>
       <Text muted className="availability-week-nav__range">
-        {from} → {to}
+        {formatDate(from, { timeZone: "UTC", locale: lng })} – {formatDate(to, { timeZone: "UTC", locale: lng })}
       </Text>
       <Button size="sm" variant="outline" onClick={() => setWeek(addDays(from, 7))}>
         {t("dashboard:availability.nextWeek")}

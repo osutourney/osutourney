@@ -28,7 +28,7 @@ import {
   userAvailabilities,
   type DbPair,
 } from '@osutourney/database';
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { StaffScopeTarget } from './staff-scope.js';
 
 /** Resource types whose owning edition can be resolved from the database. */
@@ -451,6 +451,24 @@ export class EditionResolverService {
         return row?.edition_id ?? null;
       }
     }
+  }
+
+  /** Latest edition of a tournament or guild where the user is active staff. */
+  async resolveStaffEdition(kind: 'tournament' | 'guild', rawId: number | string, userId: number): Promise<number | null> {
+    const id = kind === 'tournament' ? parseEntityId(rawId) : null;
+    if (kind === 'tournament' && !id) return null;
+    const [row] = await this.db.dbRead.select({ edition_id: editions.id })
+      .from(staffMembers)
+      .innerJoin(editions, eq(staffMembers.edition_id, editions.id))
+      .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
+      .where(and(
+        eq(staffMembers.user_id, userId),
+        eq(staffMembers.active, true),
+        id ? eq(tournaments.id, id) : eq(tournaments.guild_id, String(rawId)),
+      ))
+      .orderBy(desc(editions.index))
+      .limit(1);
+    return row?.edition_id ?? null;
   }
 
   /** Tournament + host guild for an edition (API key scope checks). */

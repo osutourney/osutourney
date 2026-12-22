@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query"
 import { resolveLocale, type Locale } from "@osutourney/i18n"
 import { getTournament } from "@/features/dashboard/api"
 import { getSiteTournament } from "@/features/site/api"
-import { readTournamentSettings } from "@/features/settings/config"
+import { readTournamentLanguage } from "@/features/settings/config"
 import { asRecord } from "@/lib/format-record"
 
 type TournamentLocaleValue = {
@@ -55,13 +55,16 @@ export function TournamentLocaleProvider({ children }: { children: ReactNode }) 
 
   useEffect(() => {
     const data = tournament.data
-    if (!data) return
+    if (!data) {
+      // This provider outlives the tournament routes: drop its language on the way out.
+      if (!tournamentId) setLocale(null)
+      return
+    }
     const raw =
       (data as Record<string, unknown>).settings ??
       asRecord(asRecord((data as Record<string, unknown>).tournament)?.settings)
-    const configured = readTournamentSettings(raw).language
-    setLocale(configured)
-  }, [tournament.data])
+    setLocale(readTournamentLanguage(raw))
+  }, [tournament.data, tournamentId])
 
   const value = useMemo(
     () => ({ locale, setLocale: (next: Locale | null) => setLocale(next) }),

@@ -13,7 +13,7 @@ import { useMemo, useState } from "react"
 import { DataTable } from "@/components/data-table"
 import { EntitySelect } from "@/components/entity-select"
 import { OpsPageChrome } from "@/components/ops-page-chrome"
-import { StatusChip } from "@/components/status-chip"
+import { statusText, StatusChip } from "@/components/status-chip"
 import { ListPagination } from "@/components/list-pagination"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { asPagedList, withPageParams } from "@/lib/paged-list"
@@ -23,11 +23,11 @@ import { formatOpsDate } from "@/features/ops/ops-rows"
 import { formatCell } from "@/lib/format-record"
 
 const PLAN_OPTIONS = [
-  { value: "all", label: "All" },
-  { value: "any", label: "Any (API)" },
-  { value: "free", label: "No donation" },
-  { value: "pro", label: "Donation" },
-  { value: "premium", label: "Donation (legacy)" },
+  { value: "all", label: "dashboard:ops.filterAll" },
+  { value: "any", label: "dashboard:ops.planAny" },
+  { value: "free", label: "dashboard:ops.planFree" },
+  { value: "pro", label: "dashboard:ops.planPro" },
+  { value: "premium", label: "dashboard:ops.planPremium" },
 ]
 
 export default function OpsServersPage() {
@@ -60,7 +60,7 @@ export default function OpsServersPage() {
     const values = Array.isArray(facets?.statuses) ? facets.statuses.map(String) : []
     return [
       { value: "all", label: t("dashboard:ops.filterAll") },
-      ...values.map((value) => ({ value, label: value })),
+      ...values.map((value) => ({ value, label: statusText(t, "generic", value) })),
     ]
   }, [page.meta.facets, t])
   const rows = allRows
@@ -113,11 +113,7 @@ export default function OpsServersPage() {
               paging.setPage(1)
             }}
             placeholder={t("dashboard:ops.filterPlan")}
-            options={PLAN_OPTIONS.map((o) =>
-              o.value === "all"
-                ? { ...o, label: t("dashboard:ops.filterAll") }
-                : o,
-            )}
+            options={PLAN_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))}
           />
         </FilterField>
         <FilterField>
@@ -149,7 +145,10 @@ export default function OpsServersPage() {
           {
             key: "plan",
             header: t("dashboard:ops.colPlan"),
-            cell: (row) => formatCell(row.plan),
+            cell: (row) => {
+              const plan = PLAN_OPTIONS.find((option) => option.value === row.plan)
+              return plan ? t(plan.label) : formatCell(row.plan)
+            },
           },
           {
             key: "status",

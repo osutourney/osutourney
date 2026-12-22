@@ -12,6 +12,7 @@ import {
   bbxStandingsGroupSchema,
   bbxContextRoots,
   bbxEditionContextJsonSchema,
+  bbxEditionContextQuerySchema,
   bbxEditionViewSchema,
   bbxLobbySchema,
   bbxMappoolSchema,
@@ -32,6 +33,7 @@ import {
   mapHighlights,
   mapRundown,
   mapScreening,
+  statusBlock,
   mapStaffGroups,
   mapStandings,
   matchesSearch,
@@ -83,6 +85,35 @@ describe('formatting', () => {
 
   it('builds absolute edition URLs without double slashes', () => {
     expect(base).toBe('https://osutourney.test/es/tournaments/1/editions/2');
+  });
+});
+
+describe('statuses', () => {
+  it('names the catalog text of a status, or carries it when there is none', () => {
+    expect(statusBlock('match', 'in_progress')).toEqual({
+      status: 'in_progress', statusTone: 'neutral', statusLabelKey: 'edition.statuses.match.ongoing', statusLabel: null,
+    });
+    expect(statusBlock('match', 'under_review')).toMatchObject({ statusLabelKey: null, statusLabel: expect.stringMatching(/under review/i) });
+  });
+
+  it('has no best-of label when no best-of is configured', () => {
+    expect(mapRound({ id: 5, name: 'Quarterfinals', index: 0 }, { ...ctx, editionSettings: {} }).bestOfLabel).toBeNull();
+  });
+});
+
+describe('query of a context', () => {
+  const parse = (query: Record<string, string>) => bbxEditionContextQuerySchema.parse({ view: 'matches', ...query });
+
+  it('ignores values that do not parse, so an old or edited link still opens', () => {
+    expect(parse({ page: 'abc', bracket: 'x', a: '-1', b: '1.5', id: 'zz', preview: '2', limit: '9999', status: 'foo' }))
+      .toEqual({ view: 'matches', lng: 'es', page: 1 });
+    expect(parse({ page: '0' }).page).toBe(1);
+    expect(parse({ q: `  ${'x'.repeat(80)}` }).q).toHaveLength(64);
+  });
+
+  it('rejects an unknown view or language', () => {
+    expect(bbxEditionContextQuerySchema.safeParse({ view: 'nope' }).success).toBe(false);
+    expect(bbxEditionContextQuerySchema.safeParse({ view: 'home', lng: 'fr' }).success).toBe(false);
   });
 });
 
@@ -309,8 +340,9 @@ describe('personal blocks', () => {
       registrationOpensAt: '2026-12-01T00:00:00Z', registrationClosesAt: '2026-12-20T00:00:00Z',
     }, now));
     expect(reg).toMatchObject({ open: true, individual: false, playersForm: true, teamSize: 3, roster: 5, memberMin: 2, memberMax: 4 });
-    expect(reg.staffRoles[1]).toEqual({ value: 'co_host', label: 'Co host' });
-    expect(buildRegistration({ status: 'active', teamSize: 1 }, now)).toMatchObject({ open: false, individual: true, memberMax: 0 });
+    expect(reg.staffRoles[0]).toEqual({ value: 'co_host', label: 'Co host' });
+    expect(buildRegistration({ status: 'active' }, now).staffRoles.map((role) => role.value)).not.toContain('host');
+    expect(buildRegistration({ status: 'active', teamSize: 1 }, now)).toMatchObject({ open: false, staffOpen: true, individual: true, memberMax: 0 });
   });
 
   it('explains why an appeal cannot be sent', () => {

@@ -9,11 +9,11 @@
     "referee": "Referee",
     "commands": "Comandos",
     "docs": "Docs",
-    "contributors": "Contribuidores",
+    "contributors": "Colaboradores",
     "dashboard": "Dashboard",
     "ops": "Ops",
     "availability": "Disponibilidad",
-    "billing": "Billing",
+    "billing": "Donación",
     "settings": "Ajustes",
     "myTourneys": "Mis torneos",
     "myTeams": "Mis equipos",
@@ -328,6 +328,106 @@
     "scheduleLive": "En vivo",
     "scheduleUpcoming": "Próximos",
     "scheduleFinished": "Finalizados",
+    "statuses": {
+      "edition": {
+        "draft": "Borrador",
+        "registration": "Inscripción",
+        "screening": "Screening",
+        "assignment": "Asignación",
+        "active": "En curso",
+        "completed": "Completada",
+        "archived": "Archivada"
+      },
+      "match": {
+        "pending": "Pendiente",
+        "scheduled": "Programado",
+        "postponed": "Pospuesto",
+        "lobby_open": "Lobby abierto",
+        "ongoing": "En juego",
+        "completed": "Terminado",
+        "forfeit": "Forfeit",
+        "cancelled": "Cancelado"
+      },
+      "lobby": {
+        "scheduled": "Programado",
+        "open": "Abierto",
+        "ongoing": "En juego",
+        "locked": "Bloqueado",
+        "closed": "Cerrado",
+        "completed": "Terminado",
+        "cancelled": "Cancelado"
+      },
+      "round": {
+        "pending": "Pendiente",
+        "scheduled": "Programada",
+        "ongoing": "En curso",
+        "completed": "Terminada"
+      },
+      "team": {
+        "forming": "En formación",
+        "pending": "Pendiente",
+        "confirmed": "Confirmado",
+        "active": "Activo",
+        "rejected": "Rechazado"
+      },
+      "player": {
+        "registered": "Registrado",
+        "pending": "Pendiente",
+        "confirmed": "Confirmado",
+        "active": "Activo",
+        "screened": "No pasó el Screening",
+        "rejected": "Rechazado",
+        "banned": "Vetado"
+      },
+      "screening": {
+        "pending": "Pendiente",
+        "open": "Abierta",
+        "approved": "Aprobado",
+        "accepted": "Aceptada",
+        "rejected": "Rechazado",
+        "denied": "Denegada",
+        "finalized": "Finalizado"
+      },
+      "generic": {
+        "active": "Activo",
+        "inactive": "Inactivo",
+        "disabled": "Desactivado",
+        "draft": "Borrador",
+        "published": "Publicado",
+        "pending": "Pendiente",
+        "approved": "Aprobado",
+        "accepted": "Aceptado",
+        "peer_accepted": "Aceptado por el rival",
+        "rejected": "Rechazado",
+        "declined": "Rechazado",
+        "denied": "Denegado",
+        "cancelled": "Cancelado",
+        "expired": "Vencido",
+        "completed": "Completado",
+        "confirmed": "Confirmado",
+        "checked_in": "Check-in hecho",
+        "failed": "Fallido",
+        "queued": "En cola",
+        "scheduled": "Programado",
+        "ongoing": "En curso",
+        "open": "Abierto",
+        "closed": "Cerrado",
+        "saved": "Guardado",
+        "applied": "Aplicado",
+        "needs_permissions": "Faltan permisos",
+        "paid": "Pagado",
+        "refunded": "Reembolsado",
+        "verified": "Verificado",
+        "unverified": "Sin verificar",
+        "past_due": "Pago atrasado"
+      },
+      "division": {
+        "pending": "Pendiente",
+        "ongoing": "En curso",
+        "active": "Activa",
+        "completed": "Completada"
+      }
+    },
     "allStatuses": "Todos los estados",
     "division": "División",
     "allDivisions": "Todas las divisiones",
@@ -458,6 +558,10 @@
     "myTeamAvailability": "Disponibilidad",
     "myTeamScheduling": "Programación",
     "openOsu": "Abrir en osu!",
+    "rules": "Reglas",
+    "rulesDescription": "Reglas de esta edición",
+    "about": "Acerca de",
+    "aboutDescription": "Formato, fechas y staff de esta edición",
     "rulesHint": "El staff todavía no ha publicado las reglas de esta edición.",
     "searchLobbies": "Buscar lobbies…",
     "searchPlayers": "Buscar jugadores…",
@@ -467,7 +571,8 @@
     "staff": "Staff",
     "rundownProtect": "Protect",
     "rundownBan": "Ban",
-    "rundownPick": "Pick"
+    "rundownPick": "Pick",
+    "notFoundHint": "No existe o todavía no es pública. Revisa el enlace."
   },
   "ladderBoard": {
     "title": "Tablero de clasificación",
@@ -579,7 +684,7 @@
         "step3": "Abre OsuTourney Referee, inicia sesión con osu! y conecta IRC cuando vayas a pitar."
       },
       "macos": {
-        "step1": "En Releases descarga el .dmg e ábrelo.",
+        "step1": "En Releases descarga el .dmg y ábrelo.",
         "step2": "Arrastra la app a Aplicaciones. Si Gatekeeper bloquea, usa Abrir desde el menú contextual.",
         "step3": "Inicia sesión con osu! y configura IRC en el menú de la app."
       },
@@ -709,26 +814,26 @@
     "title": "Donaciones",
     "subtitle": "Organiza torneos completos gratis. Dona $5 USD para desbloquear automatización en un servidor de Discord durante 30 días.",
     "description": "Gratis para siempre en lo esencial. Las donaciones desbloquean capacidad de Autoreferee y automatización pesada.",
-    "descriptionMeta": "Dona $5 para desbloquear concurrencia de Autoreferee, map packs, auto-schedule y Discord apply durante 30 días.",
+    "descriptionMeta": "Dona $5 para desbloquear más lobbies de Autoreferee, paquetes de mapas, horarios automáticos y la configuración de Discord durante 30 días.",
     "donationTitle": "Apoya un servidor",
     "donationBody": "Tu donación de $5 activa desbloqueos de automatización en el servidor de Discord que elijas durante 30 días.",
     "duration": "30 días en el servidor seleccionado",
     "donationNoteTitle": "Qué desbloquea tu donación",
-    "donationNote": "Las herramientas core del torneo siguen gratis. Las donaciones financian capacidad IRC y automatización de ops.",
+    "donationNote": "Las herramientas esenciales del torneo siguen gratis. Las donaciones financian la capacidad de IRC y la automatización.",
     "licenseNote": "Código disponible bajo la Licencia Comunitaria OsuTourney. Lee la",
     "freeTitle": "Siempre gratis",
-    "freeBody": "Registro, screening, assignment, brackets, lobbies, matches, scores manuales, mappool CRUD y portal público — más Autoreferee con 1 lobby simultánea.",
+    "freeBody": "Registro, screening, asignación, Brackets, lobbies, Matches, puntajes manuales, Mappools y Portal público — más Autoreferee con 1 lobby a la vez.",
     "donorTitle": "Con tu donación (30 días)",
-    "donorBody": "Mayor concurrencia de Autoreferee, generate map pack, auto-schedule / grids de qualifier y Discord setup apply.",
+    "donorBody": "Más lobbies de Autoreferee a la vez, paquetes de mapas, horarios automáticos de Qualifiers y configuración de Discord con un clic.",
     "freeBullet1": "Ciclo completo de edición y staff",
     "freeBullet2": "Brackets, lobbies, matches, draft manual",
     "freeBullet3": "Mappools (crear y publicar)",
     "freeBullet4": "Portal público y personalización",
     "freeBullet5": "Autoreferee — máx. 1 lobby a la vez",
     "donorBullet1": "Autoreferee — hasta 4 lobbies simultáneas",
-    "donorBullet2": "Generate map pack (zip)",
-    "donorBullet3": "Auto-schedule y grids de qualifier",
-    "donorBullet4": "Discord setup apply (roles/canales)",
+    "donorBullet2": "Generar el paquete de mapas (zip)",
+    "donorBullet3": "Horarios automáticos y parrillas de Qualifiers",
+    "donorBullet4": "Aplicar la configuración de Discord (roles y canales)",
     "openDashboard": "Abrir Dashboard",
     "donateCta": "Donar $5",
     "billing": {
@@ -757,7 +862,7 @@
     "donationNote": "$5 USD → 30 días de desbloqueos en este servidor. Renueva cuando quieras con otra donación.",
     "renewCta": "Donar / renovar",
     "donorActive": "Donación activa",
-    "donorInactive": "Nivel free",
+    "donorInactive": "Nivel gratuito",
     "history": {
       "title": "Historial de donaciones",
       "empty": "Todavía no hay donaciones",
@@ -777,7 +882,7 @@
     "loadingPage": "Cargando información…"
   },
   "contributors": {
-    "title": "Contribuidores",
+    "title": "Colaboradores",
     "description": "Personas que construyen y mantienen OsuTourney.",
     "empty": "Aún no hay colaboradores listados.",
     "loadError": "No se pudieron cargar los colaboradores",
@@ -794,7 +899,9 @@
     "presentDescription": "Modo present en vivo para un Reveal de Mappool o Bracket",
     "loading": "Cargando modo present…",
     "invalid": "Enlace de present inválido o caducado",
-    "invalidHint": "Pide al Staff un enlace de present nuevo."
+    "invalidHint": "Pide al Staff un enlace de present nuevo.",
+    "slideN": "Diapositiva {n}",
+    "fullscreen": "Pantalla completa"
   },
   "legal": {
     "lastUpdated": "Última actualización",
@@ -848,7 +955,14 @@
     "perPage": "Por página",
     "apply": "Aplicar",
     "previous": "Anterior",
-    "next": "Siguiente"
+    "next": "Siguiente",
+    "close": "Cerrar",
+    "open": "Abrir",
+    "all": "Todos",
+    "calendar": "Calendario",
+    "noResults": "Sin resultados",
+    "sidebar": "Barra lateral",
+    "toggleSidebar": "Mostrar u ocultar la barra lateral"
   },
   "settings": {
     "title": "Ajustes",
@@ -991,7 +1105,7 @@
       "dashboard": "Panel"
     },
     "appealTitle": "Presentar una apelación",
-    "appealHint": "Explica por qué debería cambiar la decisión. Puedes adjuntar hasta {max} archivos de {size} MB cada uno: capturas, clips, PDF, logs de texto o replays de osu! (.osr).",
+    "appealHint": "Explica por qué debería cambiar la decisión. Puedes adjuntar hasta 3 archivos de 10 MB cada uno: capturas, clips, PDF, logs de texto o replays de osu! (.osr).",
     "messageLabel": "Tu mensaje",
     "messagePlaceholder": "Cuéntale al staff qué pasó y qué pruebas envías…",
     "attach": "Adjuntar archivos",

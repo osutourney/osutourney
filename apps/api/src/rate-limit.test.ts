@@ -50,8 +50,22 @@ describe('resolveRateTier', () => {
     expect(identity).not.toContain('otc_secret');
   });
 
-  it('uses the first forwarded address', () => {
-    expect(resolveRateTier({ path: '/x', headers: { 'x-forwarded-for': '9.9.9.9, 10.0.0.1' } }).identity).toBe('9.9.9.9');
+  it('uses the forwarded address written by the proxy, not one sent by the client', () => {
+    expect(resolveRateTier({ path: '/x', headers: { 'x-forwarded-for': '9.9.9.9, 10.0.0.1' } }).identity).toBe('10.0.0.1');
+  });
+
+  it('counts the web server apart from anonymous clients', () => {
+    const visitor = { 'x-visitor-forwarded-for': '172.70.1.2', 'x-visitor-cf-ip': '203.0.113.7' };
+    const web = (headers: Record<string, string>) =>
+      resolveRateTier({ path: '/bbx/x', ip: '1.1.1.1', headers }, 'secret');
+    expect(web({ 'x-web-token': 'secret' })).toMatchObject({ tier: 'web' });
+    expect(web({ 'x-web-token': 'secret', ...visitor })).toMatchObject({ tier: 'visitor', identity: '203.0.113.7' });
+    expect(web({ 'x-web-token': 'wrong', ...visitor })).toMatchObject({ tier: 'anon', identity: '1.1.1.1' });
+    expect(web(visitor)).toMatchObject({ tier: 'anon', identity: '1.1.1.1' });
+  });
+
+  it('never accepts an empty web token', () => {
+    expect(resolveRateTier({ path: '/x', ip: '1.1.1.1', headers: { 'x-web-token': '' } }, '')).toMatchObject({ tier: 'anon' });
   });
 });
 

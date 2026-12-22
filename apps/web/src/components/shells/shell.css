@@ -244,6 +244,19 @@
   margin-left: auto;
 }
 
+@media (max-width: 600px) {
+  /* Three buttons do not fit: icons only, the names stay for screen readers. */
+  .dash-shell__topbar-label,
+  .dash-shell__search .kit-kbd {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* Tournament / edition identity under the sidebar brand */
 .dash-shell__entity-thumb {
   width: var(--space-8);

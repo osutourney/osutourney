@@ -2,12 +2,13 @@
 
 import { EmptyState, Panel, Text } from "@osutourney/ui"
 import { DataTable } from "@/components/data-table"
-import { asRecord, asRecordArray, formatCell, pickScalarFields } from "@/lib/format-record"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+import { asRecord, asRecordArray, fieldLabel, formatCell, pickScalarFields } from "@/lib/format-record"
 
 export function RecordDetail({
   title,
   data,
-  empty = "No data",
+  empty,
   fields,
   exclude = ["createdAt", "created_at", "updatedAt", "updated_at"],
   nestedTables,
@@ -23,9 +24,10 @@ export function RecordDetail({
     columns: Array<{ key: string; header: string }>
   }>
 }) {
+  const { t } = useSiteI18n()
   const record = asRecord(data)
   if (!record) {
-    return <EmptyState compact title={empty} />
+    return <EmptyState compact title={empty ?? t("dashboard:record.empty")} />
   }
 
   const scalars = pickScalarFields(record, {
@@ -45,13 +47,13 @@ export function RecordDetail({
           <dl className="record-detail">
             {scalars.map((row) => (
               <div key={row.key} className="record-detail__row">
-                <dt className="record-detail__key">{row.key}</dt>
+                <dt className="record-detail__key">{fieldLabel(row.key)}</dt>
                 <dd className="record-detail__value">{row.value}</dd>
               </div>
             ))}
           </dl>
         ) : (
-          <EmptyState compact title="No scalar fields" />
+          <EmptyState compact title={t("dashboard:record.noFields")} />
         )}
         {nestedTables?.map((table) => {
           const rows = asRecordArray(record[table.key])
@@ -60,7 +62,7 @@ export function RecordDetail({
             <DataTable
               key={table.key}
               rows={rows}
-              emptyTitle={`No ${table.header.toLowerCase()}`}
+              emptyTitle={t("dashboard:record.empty")}
               columns={table.columns.map((col) => ({
                 key: col.key,
                 header: col.header,

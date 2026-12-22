@@ -7,6 +7,7 @@ import { AppModule } from './app.module.js';
 import { applyCorsHeaders, loadEnv } from '@osutourney/config';
 import { createLogger } from '@osutourney/observability';
 import { createRedisConnection } from '@osutourney/queue';
+import { runWithAuditContext } from '@osutourney/audit';
 import { createRateLimitMiddleware } from './rate-limit.js';
 
 async function bootstrap() {
@@ -71,7 +72,11 @@ async function bootstrap() {
   });
   // ioredis emits on every failed reconnect; the middleware already logs redis_down (throttled).
   rateLimitRedis.on('error', (error: Error) => logger.debug('security.rate_limit.redis_error', { error: error.message }));
-  app.use(createRateLimitMiddleware(rateLimitRedis, logger));
+  // Audit entries name the signed-in user and the edition the guard resolved.
+  app.use((req: { userId?: string; auditEditionId?: number }, _res: unknown, next: () => void) => {
+    runWithAuditContext({ actorId: () => req.userId, editionId: () => req.auditEditionId }, next);
+  });
+  app.use(createRateLimitMiddleware(rateLimitRedis, logger, Date.now, env.WEB_API_TOKEN));
 
   await app.listen(env.API_PORT);
   logger.info('API listening', { port: env.API_PORT, region: env.REGION });

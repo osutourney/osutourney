@@ -131,7 +131,6 @@ export function TournamentBrandingPanel({
 
   return (
     <Stack spacing="loose" className="tournament-branding">
-      <Text muted>{t("dashboard:tournament.branding.hint")}</Text>
 
       <Panel variant="glass">
         <Stack spacing="tight">

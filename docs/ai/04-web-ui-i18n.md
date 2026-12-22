@@ -71,7 +71,11 @@ Canonical detail lives under [docs/web/](../web/) — start with
   Edition dashboard times use `EditionDateTime` (tournament/edition IANA zone;
   `title` hover shows the viewer's local zone).
 - Status chips / readiness badges / settings header chips use theme tokens
-  (`--primary`, `--destructive`, `--accent`, …), not fixed OKLCH/hex.
+  (`--primary`, `--success`, `--warning`, `--destructive`, …), not fixed OKLCH/hex.
+  `StatusChip` translates its own status; use `statusText(t, kind, status)` for the
+  same text elsewhere (filter options), never the raw value.
+- Texts inside `packages/ui` components (close, search, no results…) come from
+  `UiLabelsProvider`; the web mounts it in `components/providers/kit-labels.tsx`.
 - Cards: `TournamentSummaryCard.Compact` (name + edition count) for tournament lists,
   `EditionSummaryCard` (icon, tournament name, edition label, status, facts, dates,
   hosts) for editions. Hosts come from the API (`hosts` on each edition row).

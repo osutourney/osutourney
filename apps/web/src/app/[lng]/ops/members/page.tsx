@@ -17,6 +17,7 @@ import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
 import { OpsPageChrome } from "@/components/ops-page-chrome"
 import { StatusChip } from "@/components/status-chip"
+import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
 import { labelOf } from "@/components/resource-list"
 import { ListPagination } from "@/components/list-pagination"
@@ -33,6 +34,7 @@ import {
 export default function OpsMembersPage() {
   const { t } = useSiteI18n()
   const notify = useNotify()
+  const feedback = useFeedback()
   const qc = useQueryClient()
   const [userId, setUserId] = useState("")
   const [userLabel, setUserLabel] = useState("")
@@ -74,9 +76,9 @@ export default function OpsMembersPage() {
     const values = Array.isArray(facets?.roles) ? facets.roles.map(String) : []
     return [
       { value: "all", label: t("dashboard:ops.filterAll") },
-      ...values.map((value) => ({ value, label: value })),
+      ...roleOptions.filter((option) => values.includes(option.value)),
     ]
-  }, [page.meta.facets, t])
+  }, [page.meta.facets, roleOptions, t])
   const rows = allRows
 
   const create = useMutation({
@@ -89,6 +91,23 @@ export default function OpsMembersPage() {
     },
     onError: (e) => notify.error(e),
   })
+
+  async function remove(row: Record<string, unknown>) {
+    const ok = await feedback.confirm({
+      title: t("dashboard:ops.deleteMemberTitle"),
+      description: labelOf(row, String(row.user_id ?? "")),
+      destructive: true,
+      confirmLabel: t("dashboard:common.delete"),
+    })
+    if (!ok) return
+    try {
+      await deleteOpsMember(Number(row.id))
+      notify.success(t("dashboard:common.deleted"))
+      void qc.invalidateQueries({ queryKey: ["ops-members"] })
+    } catch (error) {
+      notify.error(error)
+    }
+  }
 
   return (
     <OpsPageChrome
@@ -200,13 +219,14 @@ export default function OpsMembersPage() {
           },
           {
             key: "user",
-            header: t("dashboard:ops.colUsername"),
+            header: t("dashboard:ops.colUserId"),
             cell: (row) => String(row.user_id ?? "—"),
           },
           {
             key: "role",
             header: t("dashboard:common.colRole"),
-            cell: (row) => String(row.role ?? "—"),
+            cell: (row) =>
+              roleOptions.find((option) => option.value === row.role)?.label ?? String(row.role ?? "—"),
           },
           {
             key: "active",
@@ -238,14 +258,7 @@ export default function OpsMembersPage() {
             <Button
               size="sm"
               variant="destructive"
-              onClick={() =>
-                void deleteOpsMember(Number(row.id))
-                  .then(() => {
-                    notify.success(t("dashboard:common.deleted"))
-                    void qc.invalidateQueries({ queryKey: ["ops-members"] })
-                  })
-                  .catch((e) => notify.error(e))
-              }
+              onClick={() => void remove(row)}
             >
               {t("dashboard:common.delete")}
             </Button>

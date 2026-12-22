@@ -1,0 +1,38 @@
+import type { Metadata } from "next"
+import { t } from "@osutourney/i18n"
+import { editionPageMetadata } from "@/lib/site-seo"
+import { BbxEditionPage, type BbxSearchParams } from "@/features/site-pages/bbx-edition-page"
+
+type Params = { lng: string; tournament_id: string; edition_id: string }
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<Params>
+}): Promise<Metadata> {
+  const { lng, tournament_id, edition_id } = await params
+  return editionPageMetadata(tournament_id, edition_id, lng, {
+    titleSuffix: t(lng, "edition.rules"),
+    pathSuffix: "/rules",
+    description: t(lng, "edition.rulesDescription"),
+  })
+}
+
+export default async function EditionRulesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<Params>
+  searchParams: Promise<BbxSearchParams>
+}) {
+  const { lng, tournament_id, edition_id } = await params
+  return (
+    <BbxEditionPage
+      lng={lng}
+      tournamentId={tournament_id}
+      editionId={edition_id}
+      view="rules"
+      searchParams={await searchParams}
+    />
+  )
+}

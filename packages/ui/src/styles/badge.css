@@ -67,19 +67,20 @@
 .status-chip__info {
   border-color: color-mix(in oklch, var(--primary) 55%, transparent);
   background-color: color-mix(in oklch, var(--primary) 10%, transparent);
-  color: var(--primary);
+  /* Tournaments pick their own primary; the mix keeps a light one readable on a light card. */
+  color: color-mix(in oklch, var(--primary) 45%, var(--foreground));
 }
 
 .status-chip__success {
-  border-color: color-mix(in oklch, var(--success, var(--primary)) 55%, transparent);
-  background-color: color-mix(in oklch, var(--success, var(--primary)) 10%, transparent);
-  color: var(--success, var(--primary));
+  border-color: color-mix(in oklch, var(--success) 55%, transparent);
+  background-color: color-mix(in oklch, var(--success) 10%, transparent);
+  color: var(--success);
 }
 
 .status-chip__warning {
-  border-color: color-mix(in oklch, var(--warning, var(--accent)) 55%, transparent);
-  background-color: color-mix(in oklch, var(--warning, var(--accent)) 12%, transparent);
-  color: var(--warning, var(--accent));
+  border-color: color-mix(in oklch, var(--warning) 55%, transparent);
+  background-color: color-mix(in oklch, var(--warning) 12%, transparent);
+  color: var(--warning);
 }
 
 .status-chip__danger {

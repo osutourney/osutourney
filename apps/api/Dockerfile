@@ -22,6 +22,7 @@ COPY packages/eslint-config/package.json packages/eslint-config/
 COPY packages/i18n/package.json packages/i18n/
 COPY packages/observability/package.json packages/observability/
 COPY packages/queue/package.json packages/queue/
+COPY packages/site-templates/package.json packages/site-templates/
 COPY packages/tokens/package.json packages/tokens/
 COPY packages/typescript-config/package.json packages/typescript-config/
 COPY packages/ui/package.json packages/ui/

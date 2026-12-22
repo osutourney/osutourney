@@ -84,3 +84,36 @@ export function statusBadgeType(kind: StatusKind, status: string | null | undefi
   if (tone === 'muted') return 'neutral';
   return tone;
 }
+
+/** Statuses that mean the same; labels exist only for the canonical one. */
+const STATUS_ALIASES: Record<string, string> = {
+  in_progress: 'ongoing', live: 'ongoing', playing: 'ongoing', running: 'ongoing',
+  finished: 'completed', done: 'completed', canceled: 'cancelled', registrations: 'registration',
+};
+
+/** Statuses with a text in the site catalog (`edition.statuses.<kind>.<status>`). */
+export const STATUS_LABELS = {
+  edition: ['draft', 'registration', 'screening', 'assignment', 'active', 'completed', 'archived'],
+  match: ['pending', 'scheduled', 'postponed', 'lobby_open', 'ongoing', 'completed', 'forfeit', 'cancelled'],
+  lobby: ['scheduled', 'open', 'ongoing', 'locked', 'closed', 'completed', 'cancelled'],
+  round: ['pending', 'scheduled', 'ongoing', 'completed'],
+  team: ['forming', 'pending', 'confirmed', 'active', 'rejected'],
+  player: ['registered', 'pending', 'confirmed', 'active', 'screened', 'rejected', 'banned'],
+  screening: ['pending', 'open', 'approved', 'accepted', 'rejected', 'denied', 'finalized'],
+  division: ['pending', 'ongoing', 'active', 'completed'],
+  generic: [
+    'active', 'inactive', 'disabled', 'draft', 'published', 'pending', 'approved', 'accepted', 'peer_accepted',
+    'rejected', 'declined', 'denied', 'cancelled', 'expired', 'completed', 'confirmed', 'checked_in', 'failed',
+    'queued', 'scheduled', 'ongoing', 'open', 'closed', 'saved', 'applied', 'needs_permissions', 'paid',
+    'refunded', 'verified', 'unverified', 'past_due',
+  ],
+} as const satisfies Partial<Record<StatusKind, readonly string[]>>;
+
+/** Site catalog key with the text of a status, or null when it has none. */
+export function statusLabelKey(kind: StatusKind, status: string | null | undefined): string | null {
+  if (!status) return null;
+  const value = status.toLowerCase();
+  const canonical = STATUS_ALIASES[value] ?? value;
+  const known: Partial<Record<StatusKind, readonly string[]>> = STATUS_LABELS;
+  return known[kind]?.includes(canonical) ? `edition.statuses.${kind}.${canonical}` : null;
+}

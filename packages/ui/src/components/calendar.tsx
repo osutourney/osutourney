@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
 import { cn, type ClassValue } from "../lib/cn"
+import { useUiLabels } from "../lib/ui-labels"
 import { Button } from "./button"
 import {
   Select,
@@ -104,6 +105,7 @@ export function Calendar({
   const minDate = parseDateValue(min)
   const maxDate = parseDateValue(max)
   const today = startOfDay(new Date())
+  const uiLabels = useUiLabels()
   const [view, setView] = useState(() => startOfDay(selected ?? today))
 
   useEffect(() => {
@@ -204,7 +206,7 @@ export function Calendar({
             </div>
           </div>
 
-          <div className="calendar__grid" role="grid" aria-label="Calendar">
+          <div className="calendar__grid" role="grid" aria-label={uiLabels.calendar}>
             <div className="calendar__weekdays" role="row">
               {weekdays.map((label) => (
                 <div key={label} className="calendar__weekday" role="columnheader">

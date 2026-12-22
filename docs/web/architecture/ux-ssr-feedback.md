@@ -22,7 +22,7 @@ Conventions for the Next app (`apps/web`). See [AGENTS.md](../../../AGENTS.md) a
 
 ### Sitemap / robots
 
-- `app/sitemap.ts`: static marketing paths include `/commands`, `/docs`, `/referee`; paginated tournament search; edition modules + published portal `/pages/[slug]`.
+- `app/sitemap.ts`: static marketing paths include `/commands`, `/docs`, `/referee`; paginated tournament search; per edition the same list as its nav (`editionNavItems`: enabled sections + published pages).
 - `app/robots.ts`: disallow dashboard/ops/settings/billing/auth-bound paths (locale-prefixed too). Do **not** disallow `/referee` (public docs page).
 
 `serverApiGet` / `serverApiSend` do **not** forward browser cookies — public Nest `/site/*` only. Authenticated data stays on `apiGet` / `apiSend`.

@@ -8,16 +8,16 @@ export type SiteNavItem =
 export function editionNavItems(
   base: string,
   modules: EditionModules,
-  customPages: readonly SitePageDto[],
+  pages: readonly SitePageDto[],
 ): SiteNavItem[] {
-  const sections: SiteNavItem[] = enabledEditionSections(modules)
+  const sections: SiteNavItem[] = enabledEditionSections(modules, pages)
     .map((section) => ({
       kind: "static",
       key: section.key,
       href: section.segment ? `${base}/${section.segment}` : base,
       labelKey: section.labelKey,
     }))
-  const custom: SiteNavItem[] = customPages
+  const custom: SiteNavItem[] = pages
     .filter((page) => !page.viewKey && page.published)
     .map((page) => ({
       kind: "custom",

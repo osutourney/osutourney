@@ -10,6 +10,7 @@ import {
   humanizeOptionValue,
   isIndividualEdition,
   isRegistrationOpen,
+  isStaffRegistrationOpen,
   layoutBracketTree,
   readMatchMeta,
   readNodeDraft,
@@ -17,6 +18,8 @@ import {
   resolveEditionBrandMedia,
   resolveEditionModules,
   statusBadgeType,
+  statusLabelKey,
+  type BbxDivision,
   type BbxEditionContext,
   type BbxEditionContextQuery,
   type BbxLng,
@@ -100,6 +103,17 @@ export function formatAccuracy(value: number | null): string {
   return `${(value <= 1 ? value * 100 : value).toFixed(2)}%`;
 }
 
+/** A status with its tone and the catalog key of its text (or the text, when it has no key). */
+export function statusBlock(kind: Parameters<typeof statusLabelKey>[0], status: string) {
+  const labelKey = statusLabelKey(kind, status);
+  return {
+    status,
+    statusTone: statusBadgeType(kind, status),
+    statusLabelKey: labelKey,
+    statusLabel: labelKey ? null : humanizeOptionValue(status),
+  };
+}
+
 export type BbxMapContext = {
   lng: BbxLng;
   /** Absolute edition base URL: `https://…/es/tournaments/1/editions/2`. */
@@ -137,7 +151,9 @@ function roundMappool(roundId: number, settings: unknown, ctx: BbxMapContext) {
 function bestOfLabel(ctx: BbxMapContext, roundId: number | null): string | null {
   const round = roundId == null ? undefined : ctx.rounds.get(roundId);
   if (!round && ctx.editionSettings == null) return null;
-  return str(formatBestOfForRound(round?.settings, ctx.editionSettings));
+  const label = str(formatBestOfForRound(round?.settings, ctx.editionSettings));
+  // The shared helper writes "—" when no best-of is configured; here that is no label.
+  return label === '—' ? null : label;
 }
 
 export function editionBaseUrl(frontendUrl: string, lng: BbxLng, tournamentId: number, editionId: number) {
@@ -170,8 +186,7 @@ export function mapRound(row: Row, ctx: BbxMapContext) {
     name: str(row.name) ?? `#${id}`,
     index: int(row.index) ?? 0,
     divisionId: int(row.division_id),
-    status,
-    statusTone: statusBadgeType('round', status),
+    ...statusBlock('round', status),
     isLive: LIVE_STATUSES.has(status),
     isFinished: FINISHED_STATUSES.has(status),
     startsAt: formatWhen(row.startsAt, ctx.lng),
@@ -201,8 +216,7 @@ export function mapMatch(row: Row, ctx: BbxMapContext) {
     roundId,
     roundName: roundId == null ? null : str(ctx.rounds.get(roundId)?.name),
     divisionId: divisionOf(row, ctx),
-    status,
-    statusTone: statusBadgeType('match', status),
+    ...statusBlock('match', status),
     isLive: LIVE_STATUSES.has(status),
     isFinished: FINISHED_STATUSES.has(status),
     bestOf: int(row.bestOf),
@@ -226,8 +240,7 @@ export function mapTeam(row: Row, ctx: BbxMapContext) {
     ...teamRef(ctx, id)!,
     name: str(row.name) ?? `#${id}`,
     logoUrl: str(row.logoUrl),
-    status: str(row.status) ?? 'active',
-    statusTone: statusBadgeType('team', str(row.status) ?? 'active'),
+    ...statusBlock('team', str(row.status) ?? 'active'),
     bannerUrl: str(record(row.settings).banner),
     seed: int(row.seed),
     averageRank,
@@ -254,8 +267,7 @@ export function mapPlayer(row: Row, ctx: BbxMapContext) {
     flagUrl: flagUrl(countryCode),
     rank,
     rankLabel: formatRank(rank, ctx.lng),
-    status,
-    statusTone: statusBadgeType('player', status),
+    ...statusBlock('player', status),
     isReserve: row.isReserve === true,
     isCaptain: teamId != null && int(row.user_id) != null && int(ctx.teams.get(teamId)?.captain_id) === int(row.user_id),
     divisionId: int(row.division_id) ?? (teamId == null ? null : int(ctx.teams.get(teamId)?.division_id)),
@@ -329,8 +341,7 @@ export function mapLobby(row: Row, ctx: BbxMapContext) {
     participants: people
       .map((person) => (typeof person === 'string' ? person : str(record(person).username) ?? str(record(person).name)))
       .filter((name): name is string => Boolean(name)),
-    status,
-    statusTone: statusBadgeType('lobby', status),
+    ...statusBlock('lobby', status),
     isLive: LIVE_STATUSES.has(status),
     isFinished: FINISHED_STATUSES.has(status),
     scheduledAt: formatWhen(row.scheduledAt, ctx.lng),
@@ -584,7 +595,7 @@ export function mapBrackets(bundle: BracketsBundleLike, ctx: BbxMapContext, view
       const winnerId = int(state.winner_team_id) ?? int(match?.winner_team_id);
       const aScore = int(result.home_score) ?? int(state.home_score);
       const bScore = int(result.away_score) ?? int(state.away_score);
-      const status = str(match?.status) ?? str(row.status) ?? 'pending';
+      const status = str(match?.status) ?? str(row.status) ?? (winnerId == null ? 'pending' : 'completed');
       return {
         id,
         index: int(row.index) ?? 0,
@@ -595,8 +606,7 @@ export function mapBrackets(bundle: BracketsBundleLike, ctx: BbxMapContext, view
         aImage: side(homeId).image,
         bImage: side(awayId).image,
         winner: winnerId == null ? null : winnerId === homeId ? 'a' as const : winnerId === awayId ? 'b' as const : null,
-        status,
-        statusTone: statusBadgeType('match', status),
+        ...statusBlock('match', status),
         isLive: LIVE_STATUSES.has(status),
         isFinished: FINISHED_STATUSES.has(status) || winnerId != null,
         bestOfLabel: bestOfLabel(ctx, int(row.round_id)),
@@ -637,7 +647,14 @@ export function mapMvpRounds(rounds: MvpRoundLike[], ctx: BbxMapContext) {
 export type BbxStatsQuery = { round?: number; a?: number; b?: number };
 
 /** Stats view: public rounds only (private rounds are never in a shared context). */
-export async function buildStats(stats: StatsService, editionId: number, ctx: BbxMapContext, query: BbxStatsQuery) {
+export async function buildStats(
+  stats: StatsService,
+  editionId: number,
+  ctx: BbxMapContext,
+  query: BbxStatsQuery,
+  divisions: BbxDivision[] = [],
+) {
+  const divisionName = new Map(divisions.length > 1 ? divisions.map((row) => [row.id, row.name]) : []);
   const viewUrl = `${ctx.base}/stats`;
   const meta = await stats.siteRoundStatsMeta(editionId, false);
   const visible = meta.filter((round) => round.visible);
@@ -697,7 +714,7 @@ export async function buildStats(stats: StatsService, editionId: number, ctx: Bb
     allRoundsHref: viewUrl,
     rounds: visible.map((round) => ({
       id: round.id,
-      name: round.name,
+      name: [round.name, divisionName.get(round.divisionId ?? -1)].filter(Boolean).join(' · '),
       href: `${viewUrl}?round=${round.id}`,
       active: round.id === roundId,
     })),
@@ -738,13 +755,15 @@ export function buildRegistration(edition: Row, now: Date) {
   const roster = Math.max(teamSize, editionTeamRoster(edition) ?? teamSize);
   return {
     open: isRegistrationOpen(edition, now.getTime()),
+    staffOpen: isStaffRegistrationOpen(edition, now.getTime()),
     individual: isIndividualEdition(edition),
     playersForm: editionTeamFormation(edition) === 'players',
     teamSize,
     roster,
     memberMin: Math.max(0, teamSize - 1),
     memberMax: Math.max(0, roster - 1),
-    staffRoles: STAFF_APPLY_ROLES.map((value) => ({ value, label: humanizeOptionValue(value) })),
+    // Nobody applies for host: the API refuses it.
+    staffRoles: STAFF_APPLY_ROLES.filter((value) => value !== 'host').map((value) => ({ value, label: humanizeOptionValue(value) })),
   };
 }
 
@@ -764,8 +783,7 @@ function editionBlock(edition: Row, tournament: Row, base: string, lng: BbxLng) 
     name: str(edition.name) ?? '',
     shortName: str(edition.shortName),
     description: str(edition.description),
-    status: str(edition.status) ?? 'draft',
-    statusTone: statusBadgeType('edition', str(edition.status) ?? 'draft'),
+    ...statusBlock('edition', str(edition.status) ?? 'draft'),
     gamemode: str(edition.gamemode),
     teamSize: int(edition.teamSize),
     livePace: editionLivePace(edition),
@@ -846,7 +864,7 @@ export async function buildBbxEditionContext(
 
   const activeKey = view.endsWith('_detail') ? view.replace(/_detail$/, 's').replace('matchs', 'matches') : view;
   const nav = [
-    ...enabledEditionSections(modules).map((section) => ({
+    ...enabledEditionSections(modules, pages).map((section) => ({
       key: section.key,
       labelKey: section.labelKey as string,
       label: null,
@@ -931,7 +949,7 @@ export async function buildBbxEditionContext(
   }
   if (wantsStats) {
     if (!ctx.teams.size) ctx.teams = byId(await deps.roster.listTeamsByEdition(editionId) as Row[]);
-    const stats = await buildStats(deps.stats, editionId, ctx, query);
+    const stats = await buildStats(deps.stats, editionId, ctx, query, context.divisions);
     // The home page shows the MVPs of the latest round only.
     context.stats = view === 'home'
       ? { ...stats, mvp: stats.mvp.slice(-1).map((round) => ({ ...round, rows: round.rows.slice(0, 5) })) }
@@ -1046,9 +1064,10 @@ export function mapScreening(raw: unknown, lng: BbxLng) {
     appealStatus,
   };
   return {
-    status,
-    statusTone: statusBadgeType('screening', status),
+    ...statusBlock('screening', status),
     appealStatusTone: statusBadgeType('screening', appealStatus),
+    appealStatusLabelKey: statusLabelKey('screening', appealStatus),
+    appealStatusLabel: appealStatus && !statusLabelKey('screening', appealStatus) ? humanizeOptionValue(appealStatus) : null,
     ...flags,
     closedLabelKey: screeningClosedKey(flags),
     closedLabel: null,
@@ -1103,7 +1122,7 @@ export async function buildBbxMe(
     isPlayer: Boolean(player),
     isCaptain: mine.isCaptain === true,
     isEditor: mine.isEditor === true,
-    player: player ? { id: int(player.id) ?? 0, status: playerStatus, statusTone: statusBadgeType('player', playerStatus) } : null,
+    player: player ? { id: int(player.id) ?? 0, ...statusBlock('player', playerStatus) } : null,
     team: team ? { ...mapTeam(team, ctx), players: roster.map((row) => mapPlayer(row, ctx)) } : null,
     ...(options.screening ? { screening: mapScreening(screening, options.lng) } : {}),
   };

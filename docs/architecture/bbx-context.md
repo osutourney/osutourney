@@ -57,11 +57,11 @@ views; `query` (`{ q }`) on views with a search box; `me` only with a user sessi
 | `player_detail` · `mappool_detail` | the entity named by `?id=`, or `null` (`mappool.beatmaps` is paginated) |
 | `standings` | `standings` (per division, `[standings]` rows with `points`) |
 | `brackets`, `groups` | `brackets` (pickers), `bracket` (`?bracket=`, columns of matchups + W/L table for group stages), `groups` |
-| `stats` | `stats` (`?round=`, `?a=&b=` head to head): overview, wins, picks, MVPs, compare |
-| `register` | `registration` (open, individual, form limits, staff roles) + `me` |
+| `stats` | `stats` (`?round=`, `?a=&b=` head to head): overview, wins, picks, MVPs, compare (rounds are named `Round · Division` when there are several divisions) |
+| `register` | `registration` (`open` for players, `staffOpen` for staff applications (own dates in `scheduleOptions`), individual, form limits, staff roles without `host`) + `me` |
 | `screening` | `me.screening` (status, appeal, thread, `closedLabelKey`) |
 | `my_team` | `me.team` (+ `players`), `me.isCaptain`, `me.isEditor` |
-| `rules` | common blocks only (also the context of custom pages) |
+| `rules` | common blocks only (also the context of custom pages). `/rules` and `/about` always work; the nav lists them once staff publish their sheet |
 
 ### Order, filters and pages of lists
 
@@ -72,11 +72,13 @@ Pure helpers in `apps/api/src/modules/edition/bbx-lists.ts`.
   rounds; staff go by role, hosts first. Rounds have no stored status: it is derived from their dates and the
   edition (`deriveRoundStatus`).
 - **`?status=`** is `live`, `upcoming` or `finished` (cancelled counts as finished), not the raw `status`.
-  Unknown filter values are ignored.
+  Unknown filter values, and a `page`, `id`, `bracket`, `a` or `b` that is not valid, are ignored; `q` is cut to
+  64 characters. Only an unknown `view` or `lng` answers 400.
 - **`?limit=`** rows per page, 1–100 (20 by default) on every list view; not on detail views.
 - **`filters`**: `status`, `round`, `division` (each `{ value, options }`, or `null` when the view lacks it or
   there is nothing to choose), `limit`, `active` and `clearHref`. Status options carry `labelKey`.
-  `[ot-filters]` renders them as one GET form.
+  `[ot-filters]` renders them as one plain GET form. The site itself still needs JavaScript to show a page:
+  Next streams it behind the loading state of the route.
 
 Values arrive formatted so a template never computes:
 
@@ -87,10 +89,14 @@ Values arrive formatted so a template never computes:
 - Labels: `scoreLabel` (`"5 - 3"` / `"vs"`), `rankLabel` (`"#12,345"`), `modsLabel` (`"HD+HR"` / `"NM"`),
   `starLabel` (`"6.42★"`), plus `isLive` / `isFinished` next to the raw `status`.
 - Texts from the locale catalogs are **not** translated by the API: `labelKey` (nav items, status filter, staff
-  roles, rundown steps, `me.screening.closedLabelKey`) is a path inside `messages` of
-  `GET /bbx/messages` (`edition.staffRoles.host`); the renderer fills the `label` next to it and
-  passes `messages` to the templates as `t`. Custom pages carry `label` already.
-- Statuses come with `statusTone` (`neutral`, `info`, `success`, `warning`, `error`) for `[badge type=…]`.
+  roles, rundown steps) or any `…LabelKey` (`statusLabelKey`, `me.screening.closedLabelKey`,
+  `me.screening.appealStatusLabelKey`) is a path inside `messages` of
+  `GET /bbx/messages` (`edition.staffRoles.host`); the renderer fills the `label` / `…Label` next to it
+  and passes `messages` to the templates as `t`. Texts used by the templates have no `{placeholders}`:
+  nothing fills them. Custom pages carry `label` already.
+- Statuses come with `statusTone` (`neutral`, `info`, `success`, `warning`, `error`) for `[badge type=…]`
+  and `statusLabelKey` (`edition.statuses.<kind>.<status>`, from `STATUS_LABELS` in contracts). Templates print
+  `statusLabel`, never the raw `status`; a status without a text arrives with `statusLabel` already readable.
 
 `?preview=1` with a staff session (`ReadDashboard`) builds the context with drafts and is never
 cached (the dashboard editor and draft editions use it). `GET /bbx/manifest` lists the views
@@ -108,5 +114,9 @@ the site actions (`BBX_SITE_ACTIONS`).
   max-age=30`; `If-None-Match` answers 304. With a user session (`me`) the response is
   `private, no-store`.
 - Redis down → computed on every request (logged as `bbx.cache.*`).
+- The Redis keys carry `CONTEXT_SHAPE` (`bbx.controller.ts`): bump it when the shape of the context
+  changes, so a deploy never serves contexts cached by the previous version.
+- The sheets staff publish are cached by the web for 60 s; saving, publishing or restoring in the dashboard
+  editor drops that cache (`refresh-site-pages.ts`). Each web replica has its own: the others show it within 60 s.
 - `contextVersion` changes only on breaking changes; new optional roots and sources do not
   bump it. Check `GET /bbx/manifest` for the views and roots you can rely on.

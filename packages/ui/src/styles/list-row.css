@@ -105,5 +105,14 @@
 .list-group__title {
   color: var(--muted-foreground);
   font-size: var(--text-sm);
-  text-transform: capitalize;
+}
+
+/* Only the first letter: "Sábado, 5 de diciembre", not every word. */
+.list-group__title > .edition-datetime {
+  display: inline-block;
+}
+
+.list-group__title::first-letter,
+.list-group__title > .edition-datetime::first-letter {
+  text-transform: uppercase;
 }

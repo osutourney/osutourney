@@ -1,5 +1,5 @@
 [column gap=lg]
-[ot-header title={{edition.name}} lead={{edition.description}}][badge type={{edition.statusTone}}]{{edition.status}}[/badge][/ot-header]
+[ot-header title={{edition.name}} lead={{edition.description}}][badge type={{edition.statusTone}}]{{edition.statusLabel}}[/badge][/ot-header]
 [grid cols=2 gap=md]
 [card title={{t.edition.format}}][column gap=xs][if {{edition.gamemode}}][text]{{edition.gamemode}}[/text][/if][if {{edition.teamSize}}][text]{{edition.teamSize}}v{{edition.teamSize}}[/text][/if][/column][/card]
 [card title={{t.edition.startsAt}}][if {{edition.startsAt}}][time at={{edition.startsAt.at}} format=date]{{edition.startsAt.label}}[/time][else]{{t.edition.dateTbd}}[/if][/card]

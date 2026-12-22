@@ -57,3 +57,52 @@
   border: 0;
   border-top: 1px solid var(--border);
 }
+
+/*
+ * The site's reset (`base.css`: `button`, `[type=submit]`) and the link rule above win over
+ * the zero specificity of the bbxlang theme: give its buttons, and links drawn as buttons,
+ * their look back.
+ */
+.bbx-view .bbx-button {
+  padding: var(--bbx-space-sm) var(--bbx-space-md);
+  border: 1px solid var(--bbx-tone);
+  background: var(--bbx-tone);
+  color: var(--background);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bbx-view .bbx-button--ghost {
+  background: transparent;
+  color: var(--bbx-tone);
+}
+
+.bbx-view .bbx-button--link {
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--bbx-tone);
+  text-decoration: underline;
+}
+
+.bbx-view .bbx-tabs__tab {
+  padding: var(--bbx-space-sm) var(--bbx-space-md);
+  border-bottom: 2px solid transparent;
+  color: var(--bbx-muted);
+}
+
+.bbx-view .bbx-tabs__tab[aria-selected="true"] {
+  border-bottom-color: var(--bbx-primary);
+  color: var(--bbx-fg);
+}
+
+.bbx-view .bbx-copy {
+  padding: var(--bbx-space-xs) var(--bbx-space-sm);
+  border: 1px solid var(--bbx-border);
+  background: var(--bbx-surface);
+}
+
+.bbx-view a:is(.bbx-pagination__page, .bbx-pagination__prev, .bbx-pagination__next) {
+  color: inherit;
+  text-decoration: none;
+}

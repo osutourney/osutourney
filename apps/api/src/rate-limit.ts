@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { resolveClientIp } from './client-ip.js';
 
 /**
  * Fixed-window rate limit shared by every API replica through Redis.
@@ -6,7 +7,7 @@ import { createHash } from 'node:crypto';
  * Redis down → fail open (the request passes) and `security.rate_limit.redis_down` is logged.
  */
 
-export type RateTier = 'auth' | 'anon' | 'apikey' | 'client' | 'jwt';
+export type RateTier = 'auth' | 'anon' | 'apikey' | 'client' | 'jwt' | 'web' | 'visitor';
 
 export const RATE_LIMITS: Record<RateTier, number> = {
   auth: 30,
@@ -14,9 +15,15 @@ export const RATE_LIMITS: Record<RateTier, number> = {
   apikey: 60,
   client: 180,
   jwt: 300,
+  /** The web server reading for its shared cache: one bucket for all of it. */
+  web: 6000,
+  /** The web server rendering a page for one visitor. */
+  visitor: 120,
 };
 
 export const RATE_WINDOW_MS = 60_000;
+
+export const WEB_TOKEN_HEADER = 'x-web-token';
 
 type Headers = Record<string, string | string[] | undefined>;
 
@@ -54,17 +61,39 @@ function headerValue(headers: Headers | undefined, name: string): string | undef
 }
 
 function clientIp(req: RateLimitRequest): string {
-  const raw = headerValue(req.headers, 'x-forwarded-for');
-  if (raw?.trim()) return raw.split(',')[0]!.trim();
-  return req.ip || req.socket?.remoteAddress || 'unknown';
+  return resolveClientIp({
+    forwardedFor: headerValue(req.headers, 'x-forwarded-for'),
+    cfConnectingIp: headerValue(req.headers, 'cf-connecting-ip'),
+    peer: req.ip || req.socket?.remoteAddress,
+  }) ?? 'unknown';
 }
 
 const digest = (value: string) => createHash('sha256').update(value).digest('hex').slice(0, 32);
 
-/** Which bucket a request counts against. Pure: tokens are not validated here. */
-export function resolveRateTier(req: RateLimitRequest): { tier: RateTier; identity: string; max: number } {
+function isWebServer(req: RateLimitRequest, webToken: string): boolean {
+  const sent = headerValue(req.headers, WEB_TOKEN_HEADER);
+  if (!webToken || !sent) return false;
+  return timingSafeEqual(createHash('sha256').update(sent).digest(), createHash('sha256').update(webToken).digest());
+}
+
+/**
+ * Which bucket a request counts against. Pure: tokens are not validated here, except
+ * `webToken` (`WEB_API_TOKEN`), which only our web server knows. It sends the proxy headers of
+ * its visitor (`x-visitor-*`) when it renders for one person, and nothing when it fills its cache.
+ */
+export function resolveRateTier(
+  req: RateLimitRequest,
+  webToken = '',
+): { tier: RateTier; identity: string; max: number } {
   const path = req.path || '/';
   const pick = (tier: RateTier, identity: string) => ({ tier, identity, max: RATE_LIMITS[tier] });
+  if (isWebServer(req, webToken)) {
+    const visitor = resolveClientIp({
+      forwardedFor: headerValue(req.headers, 'x-visitor-forwarded-for'),
+      cfConnectingIp: headerValue(req.headers, 'x-visitor-cf-ip'),
+    });
+    return visitor ? pick('visitor', visitor) : pick('web', 'shared');
+  }
   if (path.startsWith('/auth/')) return pick('auth', clientIp(req));
 
   const authorization = headerValue(req.headers, 'authorization');
@@ -98,6 +127,7 @@ export function createRateLimitMiddleware(
   store: RateLimitStore,
   logger: RateLimitLogger,
   now: () => number = Date.now,
+  webToken = '',
 ) {
   let lastRedisDownLog = 0;
 
@@ -107,7 +137,7 @@ export function createRateLimitMiddleware(
       next();
       return;
     }
-    const { tier, identity, max } = resolveRateTier(req);
+    const { tier, identity, max } = resolveRateTier(req, webToken);
     const at = now();
     const window = Math.floor(at / RATE_WINDOW_MS);
     const resetSeconds = Math.max(1, Math.ceil(((window + 1) * RATE_WINDOW_MS - at) / 1000));

@@ -10,7 +10,7 @@ Checklist for production (API / WS / Swarm). Sync with [AGENTS.md](../../AGENTS.
 | 4 | HTTPS | Traefik 80→443; Cloudflare Proxied + **Full (strict)** + Origin CA on Traefik |
 | 5 | Hashes | Guild API keys (`ot_…`) stored as SHA-256 with guild/tournament/`read|write` scope; encryption key required in prod |
 | 6 | Validation | Zod parse at controllers; HTML sanitize on edition content paths |
-| 7 | Rate limit / XSS | In-process tiers: API key 60/min, JWT 300/min, anon 60/min IP, `/auth` 30/min IP (not shared across replicas); Helmet headers |
+| 7 | Rate limit / XSS | Redis tiers shared by replicas (see [08 — Security](../ai/08-security-audit.md)); set `WEB_API_TOKEN` so the web server is not one anonymous client; Helmet headers |
 | 8 | Audit | Auth failures surface as 401; bad donation webhook signatures throw; prefer AuditLog for sensitive ops |
 | 9 | Admin | `/ops` + donation-record surfaces gated with `requirePlatformRole` / `@PlatformRoles`; API keys never reach ops/billing/auth |
 | 10 | SQL | Drizzle only on request path; `sql.unsafe` confined to migrations |

@@ -97,6 +97,18 @@ export function applyModMultipliers(
 /** Alias used by import / docs. */
 export const scoreWithMods = applyModMultipliers;
 
+/**
+ * `player_scores.accuracy` as a percent (97.34). The column stores percent × 10,000 (973400);
+ * older rows also hold the bare percent (97) or percent × 100 (9734, manual scores). A plain
+ * fraction (0.9734) is accepted too.
+ */
+export function storedAccuracyPercent(stored: number | null | undefined): number | null {
+  if (stored == null || !Number.isFinite(stored)) return null;
+  if (stored <= 1) return stored * 100;
+  if (stored <= 100) return stored;
+  return stored <= 10_000 ? stored / 100 : stored / 10_000;
+}
+
 export type RankingMetric = 'score' | 'accuracy' | 'combo' | 'scorev2';
 
 /** Collapse spaces/underscores so `score_v2`, `ScoreV2` and `scorev2` match. */
@@ -136,7 +148,7 @@ export function rankingValueFromPlayerLine(
   if (metric === 'accuracy') {
     const accuracy = line.accuracy;
     if (typeof accuracy !== 'number' || !Number.isFinite(accuracy)) return 0;
-    const fraction = accuracy <= 1 ? accuracy : accuracy / 100;
+    const fraction = (storedAccuracyPercent(accuracy) ?? 0) / 100;
     return Math.round(fraction * 1_000_000);
   }
   if (metric === 'combo') {

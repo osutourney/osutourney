@@ -28,9 +28,10 @@ import { DivisionModule } from './modules/division/division.module.js';
     DataModule,
     GuildAdminModule,
     IdentityModule,
+    // Before TournamentModule: `dashboard/divisions/pool` must win over its `dashboard/divisions/:id`.
+    DivisionModule,
     TournamentModule,
     EditionModule,
-    DivisionModule,
     AuditModule,
     RosterModule,
     LadderModule,

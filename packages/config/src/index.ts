@@ -42,6 +42,11 @@ export const envSchema = z.object({
   JWT_SECRET: z.string().min(1).default('dev-jwt-secret-change-me'),
   /** 32-byte key as base64 (AES-256-GCM for OAuth tokens at rest). */
   TOKEN_ENCRYPTION_KEY: z.string().default(''),
+  /**
+   * Shared by api and web: the web server sends it so its reads do not share one anonymous
+   * rate limit. Empty = the web counts as one more anonymous client.
+   */
+  WEB_API_TOKEN: z.string().default(''),
   JWT_ACCESS_TTL: z.string().regex(/^\d+(s|m|h|d)?$/).default('15m'),
   JWT_REFRESH_TTL: z.string().regex(/^\d+(s|m|h|d)?$/).default('30d'),
   FRONTEND_URL: z.string().url().default('http://localhost:5173'),

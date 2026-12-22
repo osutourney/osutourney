@@ -19,6 +19,7 @@ import {
   useState,
   type ReactNode,
 } from "react"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 type ConfirmOptions = {
   title: string
@@ -54,6 +55,7 @@ type Mode =
  * Mount once next to NotifyProvider.
  */
 export function FeedbackDialogProvider({ children }: { children: ReactNode }) {
+  const { t } = useSiteI18n()
   const [mode, setMode] = useState<Mode>(null)
   const [promptValue, setPromptValue] = useState("")
 
@@ -102,7 +104,7 @@ export function FeedbackDialogProvider({ children }: { children: ReactNode }) {
                   close()
                 }}
               >
-                {mode.options.cancelLabel ?? "Cancel"}
+                {mode.options.cancelLabel ?? t("common.cancel")}
               </Button>
               <Button
                 variant={mode.options.destructive ? "destructive" : "default"}
@@ -111,7 +113,7 @@ export function FeedbackDialogProvider({ children }: { children: ReactNode }) {
                   close()
                 }}
               >
-                {mode.options.confirmLabel ?? (mode.options.destructive ? "Delete" : "Confirm")}
+                {mode.options.confirmLabel ?? (mode.options.destructive ? t("common.delete") : t("common.confirm"))}
               </Button>
             </Toolbar>
           </DialogContent>
@@ -145,7 +147,7 @@ export function FeedbackDialogProvider({ children }: { children: ReactNode }) {
                     close()
                   }}
                 >
-                  {mode.options.cancelLabel ?? "Cancel"}
+                  {mode.options.cancelLabel ?? t("common.cancel")}
                 </Button>
                 <Button
                   disabled={!promptValue.trim()}
@@ -155,7 +157,7 @@ export function FeedbackDialogProvider({ children }: { children: ReactNode }) {
                     close()
                   }}
                 >
-                  {mode.options.confirmLabel ?? "Save"}
+                  {mode.options.confirmLabel ?? t("common.save")}
                 </Button>
               </Toolbar>
             </Stack>

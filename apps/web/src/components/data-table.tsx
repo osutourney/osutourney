@@ -13,6 +13,7 @@ import {
 } from "@osutourney/ui"
 import { cn } from "@osutourney/ui"
 import type { ReactNode } from "react"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 export type DataColumn<T> = {
   key: string
@@ -26,7 +27,7 @@ export function DataTable<T extends { id?: unknown }>({
   rows,
   loading,
   error,
-  emptyTitle = "Nothing here yet",
+  emptyTitle,
   emptyDescription,
   rowKey,
   actions,
@@ -42,10 +43,11 @@ export function DataTable<T extends { id?: unknown }>({
   actions?: (row: T) => ReactNode
   wrapClassName?: string
 }) {
+  const { t } = useSiteI18n()
   if (loading) return <LoadingState />
   if (error) return <Text className="toast--error">{error}</Text>
   if (rows.length === 0) {
-    return <EmptyState title={emptyTitle} description={emptyDescription} />
+    return <EmptyState title={emptyTitle ?? t("dashboard:common.empty")} description={emptyDescription} />
   }
 
   const cols = actions

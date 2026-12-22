@@ -1,6 +1,6 @@
 [column gap=lg]
 [if {{edition.bannerUrl}}][img={{edition.bannerUrl}} alt={{edition.name}}][/if]
-[ot-header title={{edition.name}} lead={{edition.description}}][badge type={{edition.statusTone}}]{{edition.status}}[/badge][if {{edition.status == "registration"}}][ot-link href="{{edition.href}}/register" variant=primary]{{t.edition.registerCta}}[/ot-link][/if][/ot-header]
+[ot-header title={{edition.name}} lead={{edition.description}}][badge type={{edition.statusTone}}]{{edition.statusLabel}}[/badge][if {{edition.status == "registration"}}][ot-link href="{{edition.href}}/register" variant=primary]{{t.edition.registerCta}}[/ot-link][/if][/ot-header]
 [grid cols=4 gap=md]
 [card title={{t.edition.registrationOpens}}][if {{edition.registrationOpensAt}}][time at={{edition.registrationOpensAt.at}} format=datetime]{{edition.registrationOpensAt.label}}[/time][else]{{t.edition.dateTbd}}[/if][/card]
 [card title={{t.edition.registrationCloses}}][if {{edition.registrationClosesAt}}][time at={{edition.registrationClosesAt.at}} format=datetime]{{edition.registrationClosesAt.label}}[/time][else]{{t.edition.dateTbd}}[/if][/card]

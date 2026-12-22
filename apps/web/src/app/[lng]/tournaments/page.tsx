@@ -3,6 +3,7 @@ import { Suspense } from "react"
 import { t } from "@osutourney/i18n"
 import { TournamentsDirectoryClient } from "./tournaments-directory-client"
 import { loadTournamentDirectoryCards } from "@/features/site/load-tournament-directory"
+import { serverApiSend } from "@/lib/server-api"
 import { SiteContent } from "@/components/site-content"
 import { JsonLd } from "@/components/seo/json-ld"
 import { itemListJsonLd, publicPageMetadata } from "@/lib/site-seo"
@@ -29,7 +30,7 @@ export default async function TournamentsPage({
   params: Promise<Params>
 }) {
   const { lng } = await params
-  const initial = await loadTournamentDirectoryCards("", 1, 20, "server").catch(
+  const initial = await loadTournamentDirectoryCards("", 1, 20, {}, serverApiSend).catch(
     () => null,
   )
 

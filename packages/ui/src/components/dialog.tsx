@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { IconX } from "@tabler/icons-react"
 import { cn, type ClassValue } from "../lib/cn"
+import { useUiLabels } from "../lib/ui-labels"
 import { uiPortalContainer } from "../lib/portal-container"
 import { Button } from "./button"
 
@@ -48,6 +49,7 @@ export function DialogContent({
   showCloseButton?: boolean
   size?: "default" | "sm" | "lg" | "xl"
 }) {
+  const uiLabels = useUiLabels()
   return (
     <DialogPrimitive.Portal container={uiPortalContainer()}>
       <DialogOverlay />
@@ -65,7 +67,7 @@ export function DialogContent({
           <DialogPrimitive.Close
             data-slot="dialog-close"
             className="dialog__close"
-            render={<Button variant="ghost" size="icon-sm" aria-label="Close" />}
+            render={<Button variant="ghost" size="icon-sm" aria-label={uiLabels.close} />}
           >
             <IconX className="icon" />
           </DialogPrimitive.Close>

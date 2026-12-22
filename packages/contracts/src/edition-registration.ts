@@ -4,6 +4,8 @@ type Edition = Record<string, unknown> | null | undefined
 
 function pick(edition: Edition, camel: string, snake: string): string | null {
   const raw = edition?.[camel] ?? edition?.[snake]
+  // The API passes database rows, whose dates are `Date` objects.
+  if (raw instanceof Date) return Number.isNaN(raw.getTime()) ? null : raw.toISOString()
   return typeof raw === "string" && raw.trim() ? raw : null
 }
 
@@ -34,6 +36,19 @@ export function isRegistrationOpen(edition: Edition, now: number = Date.now()): 
   if (!Number.isNaN(opens) && now < opens) return false
   if (!Number.isNaN(closes) && now > closes) return false
   return true
+}
+
+/**
+ * Staff applications have their own window (`scheduleOptions`), apart from the players':
+ * without dates they stay open until the edition ends.
+ */
+export function isStaffRegistrationOpen(edition: Edition, now: number = Date.now()): boolean {
+  if (edition?.status === "completed" || edition?.status === "archived") return false
+  const settings = (edition?.settings ?? {}) as { scheduleOptions?: Record<string, unknown> | null }
+  const time = (value: unknown) => (typeof value === "string" ? Date.parse(value) : Number.NaN)
+  const opens = time(settings.scheduleOptions?.staffRegistrationStartsAt)
+  const closes = time(settings.scheduleOptions?.staffRegistrationEndsAt)
+  return !(now < opens) && !(now > closes)
 }
 
 export function editionTeamSize(edition: Edition): number | null {

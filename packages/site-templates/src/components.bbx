@@ -19,14 +19,14 @@
 [url={{href}} class="bbx-button bbx-button--{{variant}}"][slot][/url]
 [/component]
 
-[component name=ot-search doc="Search box of a list view: a GET form, so it works without scripts."]
+[component name=ot-search doc="Search box of a list view: a GET form, with no script of its own."]
 [prop name=q]
 [prop name=label required]
 [prop name=placeholder]
 [form][row gap=sm align=end][field name=q type=search label={{label}} placeholder={{placeholder}} value={{q}}][button type=submit variant=secondary]{{label}}[/button][/row][/form]
 [/component]
 
-[component name=ot-filters doc="Search and filters of a list view, as one GET form (works without scripts). Shows only the filters the view has; no search box without a placeholder."]
+[component name=ot-filters doc="Search and filters of a list view, as one GET form with no script of its own. Shows only the filters the view has; no search box without a placeholder."]
 [prop name=filters type=any required]
 [prop name=t type=any required]
 [prop name=q]
@@ -50,7 +50,7 @@
 [component name=ot-match doc="A match as a matchup card: teams, scores, time and status."]
 [prop name=match type=any required]
 [prop name=t type=any required]
-[matchup a="{{match.home.name || t.edition.scheduleTbd}}" b="{{match.away.name || t.edition.scheduleTbd}}" a-score={{match.home.score}} b-score={{match.away.score}} a-image={{match.home.logoUrl}} b-image={{match.away.logoUrl}} winner={{match.winner}} status={{match.status}} time="{{match.scheduledAt.label || t.edition.scheduleTimeTbd}}" live={{match.isLive}} href={{match.href}}][row gap=xs wrap][if {{match.roundName}}][badge]{{match.roundName}}[/badge][/if][if {{match.bestOfLabel}}][badge type=info]{{match.bestOfLabel}}[/badge][/if][/row][/matchup]
+[matchup a="{{match.home.name || t.edition.scheduleTbd}}" b="{{match.away.name || t.edition.scheduleTbd}}" a-score={{match.home.score}} b-score={{match.away.score}} a-image={{match.home.logoUrl}} b-image={{match.away.logoUrl}} winner={{match.winner}} status={{match.statusLabel}} time="{{match.scheduledAt.label || t.edition.scheduleTimeTbd}}" live={{match.isLive}} href={{match.href}}][row gap=xs wrap][if {{match.roundName}}][badge]{{match.roundName}}[/badge][/if][if {{match.bestOfLabel}}][badge type=info]{{match.bestOfLabel}}[/badge][/if][/row][/matchup]
 [/component]
 
 [component name=ot-matches doc="A list of matches; `empty` when there are none."]
@@ -64,7 +64,7 @@
 [component name=ot-team-card doc="A team as a card: logo, name, seed and average rank."]
 [prop name=team type=any required]
 [prop name=t type=any required]
-[media-card title={{team.name}} image={{team.logoUrl}} href={{team.href}} sub="{{team.averageRankLabel}}" badge="{{team.seed}}" layout=horizontal][row gap=xs wrap][badge type={{team.statusTone}}]{{team.status}}[/badge][each {{team.countries}} as=code][flag={{code}}][/each][if {{team.captain}}][text muted size=sm]{{t.edition.teamCaptain}}: {{team.captain.username}}[/text][/if][/row][/media-card]
+[media-card title={{team.name}} image={{team.logoUrl}} href={{team.href}} sub="{{team.averageRankLabel}}" badge="{{team.seed}}" layout=horizontal][row gap=xs wrap][badge type={{team.statusTone}}]{{team.statusLabel}}[/badge][each {{team.countries}} as=code][flag={{code}}][/each][if {{team.captain}}][text muted size=sm]{{t.edition.teamCaptain}}: {{team.captain.username}}[/text][/if][/row][/media-card]
 [/component]
 
 [component name=ot-player doc="A player row: avatar, flag, rank and team."]
@@ -76,7 +76,7 @@
 [component name=ot-roster doc="Players of a team as a table."]
 [prop name=players type=any]
 [prop name=t type=any required]
-[table striped][tr][th]{{t.edition.rosterColPlayer}}[/th][th]{{t.edition.rosterColRole}}[/th][th]{{t.edition.rosterColRank}}[/th][th]{{t.edition.rosterColStatus}}[/th][/tr][each {{players}} as=player][tr][td][user name={{player.username}} avatar={{player.avatarUrl}} href={{player.href}} flag={{player.countryCode}}][/td][td][if {{player.isCaptain}}]{{t.edition.teamCaptain}}[elseif {{player.isReserve}}]{{t.edition.teamReserve}}[else]{{t.edition.rosterColPlayer}}[/if][/td][td]{{player.rankLabel}}[/td][td][badge type={{player.statusTone}}]{{player.status}}[/badge][/td][/tr][empty][tr][td colspan=4]{{t.edition.teamRosterEmpty}}[/td][/tr][/each][/table]
+[table striped][tr][th]{{t.edition.rosterColPlayer}}[/th][th]{{t.edition.rosterColRole}}[/th][th]{{t.edition.rosterColRank}}[/th][th]{{t.edition.rosterColStatus}}[/th][/tr][each {{players}} as=player][tr][td][user name={{player.username}} avatar={{player.avatarUrl}} href={{player.href}} flag={{player.countryCode}}][/td][td][if {{player.isCaptain}}]{{t.edition.teamCaptain}}[elseif {{player.isReserve}}]{{t.edition.teamReserve}}[else]{{t.edition.rosterColPlayer}}[/if][/td][td]{{player.rankLabel}}[/td][td][badge type={{player.statusTone}}]{{player.statusLabel}}[/badge][/td][/tr][empty][tr][td colspan=4]{{t.edition.teamRosterEmpty}}[/td][/tr][/each][/table]
 [/component]
 
 [component name=ot-staff doc="A staff member with avatar and flag."]
@@ -93,7 +93,7 @@
 [component name=ot-bracket doc="A bracket tree: one column per round, one matchup per node."]
 [prop name=bracket type=any required]
 [prop name=t type=any required]
-[if {{bracket.rounds}}][bracket][each {{bracket.rounds}} as=round][round title={{round.title}}][each {{round.nodes}} as=node][matchup a={{node.a}} b={{node.b}} a-score={{node.aScore}} b-score={{node.bScore}} a-image={{node.aImage}} b-image={{node.bImage}} winner={{node.winner}} status={{node.status}} live={{node.isLive}} href={{node.href}}][/matchup][/each][/round][/each][/bracket][else][text muted]{{t.edition.noNodes}}[/text][/if]
+[if {{bracket.rounds}}][bracket][each {{bracket.rounds}} as=round][round title={{round.title}}][each {{round.nodes}} as=node][matchup a={{node.a}} b={{node.b}} a-score={{node.aScore}} b-score={{node.bScore}} a-image={{node.aImage}} b-image={{node.bImage}} winner={{node.winner}} status={{node.statusLabel}} live={{node.isLive}} href={{node.href}}][/matchup][/each][/round][/each][/bracket][else][text muted]{{t.edition.noNodes}}[/text][/if]
 [/component]
 
 [component name=ot-group-table doc="W/L table of a group stage."]

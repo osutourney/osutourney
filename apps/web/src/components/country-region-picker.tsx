@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { IconChevronDown, IconSearch, IconX } from "@tabler/icons-react"
 import {
   Button,
@@ -12,8 +12,10 @@ import {
   Text,
 } from "@osutourney/ui"
 import { CountryFlag } from "@/components/country-flag"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import {
   COUNTRY_BY_CODE,
+  countryNamer,
   OVERLAY_REGION_IDS,
   TOURNAMENT_REGIONS,
   normalizeCountryCodes,
@@ -22,20 +24,9 @@ import {
 } from "@/lib/countries-by-region"
 import "./country-region-picker.css"
 
-const REGION_LABELS: Record<TournamentRegionId, string> = {
-  africa: "Africa",
-  asia: "Asia",
-  europe: "Europe",
-  northAmerica: "North America",
-  oceania: "Oceania",
-  southAmerica: "South America",
-  latinAmerica: "Latin America",
-  centralAmerica: "Central America",
-  caribbean: "Caribbean",
-  middleEast: "Middle East",
-  southeastAsia: "Southeast Asia",
-  cis: "CIS",
-  nordic: "Nordic",
+/** Lower case without accents, so "mexico" finds "México". */
+function foldText(text: string): string {
+  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
 }
 
 type CountryRegionPickerProps = {
@@ -53,6 +44,7 @@ export function CountryRegionPicker({
   disabled,
   className,
 }: CountryRegionPickerProps) {
+  const { t, lng } = useSiteI18n()
   const [query, setQuery] = useState("")
   const [openRegions, setOpenRegions] = useState<Partial<Record<TournamentRegionId, boolean>>>({})
 
@@ -61,19 +53,38 @@ export function CountryRegionPicker({
     [value],
   )
 
+  const countryName = useMemo(() => countryNamer(lng), [lng])
+  const regionLabel = useCallback(
+    (region: TournamentRegionId) => t(`dashboard:countryPicker.regions.${region}`),
+    [t],
+  )
+
+  const regions = useMemo(
+    () =>
+      TOURNAMENT_REGIONS.map((region) => ({
+        ...region,
+        countries: region.countries
+          .map((country) => ({ ...country, name: countryName(country.code, country.name) }))
+          .sort((a, b) => a.name.localeCompare(b.name, lng)),
+      })),
+    [countryName, lng],
+  )
+
   const filteredRegions = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return TOURNAMENT_REGIONS
-    return TOURNAMENT_REGIONS.map((region) => ({
-      ...region,
-      countries: region.countries.filter(
-        (c) =>
-          c.code.toLowerCase().includes(q) ||
-          c.name.toLowerCase().includes(q) ||
-          REGION_LABELS[region.id].toLowerCase().includes(q),
-      ),
-    })).filter((region) => region.countries.length > 0)
-  }, [query])
+    const q = foldText(query.trim())
+    if (!q) return regions
+    return regions
+      .map((region) => ({
+        ...region,
+        countries: region.countries.filter(
+          (c) =>
+            c.code.toLowerCase().includes(q) ||
+            foldText(c.name).includes(q) ||
+            foldText(regionLabel(region.id)).includes(q),
+        ),
+      }))
+      .filter((region) => region.countries.length > 0)
+  }, [query, regions, regionLabel])
 
   function setSelected(next: Set<string>) {
     onChange(normalizeCountryCodes([...next]))
@@ -102,9 +113,9 @@ export function CountryRegionPicker({
   const selectedList = useMemo(
     () =>
       [...selected]
-        .map((code) => COUNTRY_BY_CODE.get(code) ?? { code, name: code })
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    [selected],
+        .map((code) => ({ code, name: countryName(code, COUNTRY_BY_CODE.get(code)?.name ?? code) }))
+        .sort((a, b) => a.name.localeCompare(b.name, lng)),
+    [selected, countryName, lng],
   )
 
   return (
@@ -113,13 +124,13 @@ export function CountryRegionPicker({
         <div className="country-region-picker__box-2 country-region-picker__row">
           <div>
             <Text style={{ fontWeight: 600 }} className="country-region-picker__heading">
-              Selected
+              {t("dashboard:countryPicker.selected")}
             </Text>
-            <Text muted>{selectedList.length} countries</Text>
+            <Text muted>{t("dashboard:countryPicker.count", { count: selectedList.length })}</Text>
           </div>
           {selectedList.length ? (
             <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => onChange([])}>
-              Clear
+              {t("dashboard:countryPicker.clear")}
             </Button>
           ) : null}
         </div>
@@ -132,7 +143,7 @@ export function CountryRegionPicker({
                   type="button"
                   disabled={disabled}
                   className="country-region-picker__button country-region-picker__row"
-                  aria-label={`Remove ${country.name}`}
+                  aria-label={t("dashboard:countryPicker.remove", { name: country.name })}
                   onClick={() => toggleCountry(country.code, false)}
                 >
                   <CountryFlag code={country.code} name={country.name} size={20} />
@@ -144,13 +155,13 @@ export function CountryRegionPicker({
             ))}
           </ul>
         ) : (
-          <Text muted>No countries selected — all countries allowed unless you restrict.</Text>
+          <Text muted>{t("dashboard:countryPicker.empty")}</Text>
         )}
       </section>
 
       <section className="country-region-picker__section-2">
         <Text style={{ fontWeight: 600 }} className="country-region-picker__heading-2">
-          Available
+          {t("dashboard:countryPicker.available")}
         </Text>
         <div className="country-region-picker__box-4">
           <IconSearch className="icon icon--sm country-region-picker__icon-2" />
@@ -159,7 +170,7 @@ export function CountryRegionPicker({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             disabled={disabled}
-            placeholder="Search countries or regions"
+            placeholder={t("dashboard:countryPicker.search")}
             className="country-region-picker__input"
           />
         </div>
@@ -175,7 +186,7 @@ export function CountryRegionPicker({
               <div key={region.id}>
                 {showOverlayHeading ? (
                   <Text muted className="country-region-picker__text-3">
-                    Other groupings
+                    {t("dashboard:countryPicker.other")}
                   </Text>
                 ) : null}
                 <Collapsible
@@ -190,12 +201,16 @@ export function CountryRegionPicker({
                       indeterminate={state === "partial"}
                       disabled={disabled}
                       onCheckedChange={(checked) => toggleRegion(region.id, checked === true)}
-                      aria-label={`Select ${REGION_LABELS[region.id]}`}
+                      aria-label={t("dashboard:countryPicker.selectRegion", { name: regionLabel(region.id) })}
                     />
                     <CollapsibleTrigger className="country-region-picker__collapsible-trigger country-region-picker__row">
-                      <span className="u-truncate">{REGION_LABELS[region.id]}</span>
+                      <span className="u-truncate">{regionLabel(region.id)}</span>
                       <span className="country-region-picker__text-4 country-region-picker__row">
-                        {state === "all" ? "All" : state === "partial" ? "Partial" : null}
+                        {state === "all"
+                          ? t("dashboard:countryPicker.all")
+                          : state === "partial"
+                            ? t("dashboard:countryPicker.partial")
+                            : null}
                         <IconChevronDown
                           className={[
                             "icon icon--sm country-region-picker__icon-3",
@@ -230,7 +245,7 @@ export function CountryRegionPicker({
               </div>
             )
           })}
-          {!filteredRegions.length ? <Text muted>No results</Text> : null}
+          {!filteredRegions.length ? <Text muted>{t("dashboard:countryPicker.noResults")}</Text> : null}
         </div>
       </section>
     </div>

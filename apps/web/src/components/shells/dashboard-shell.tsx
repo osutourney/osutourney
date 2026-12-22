@@ -345,7 +345,7 @@ export function DashboardShell({
                 onClick={() => setPaletteOpen(true)}
               >
                 <IconSearch size={16} aria-hidden />
-                {t("dashboard:nav.searchOpen")}
+                <span className="dash-shell__topbar-label">{t("dashboard:nav.searchOpen")}</span>
                 <kbd className="kit-kbd">Ctrl K</kbd>
               </Button>
               {canManageEdition && opsGuide.visible ? (
@@ -356,7 +356,7 @@ export function DashboardShell({
                   onClick={() => opsGuide.reopen()}
                 >
                   <IconRoute size={16} aria-hidden />
-                  {t("dashboard:edition.opsGuide.open")}
+                  <span className="dash-shell__topbar-label">{t("dashboard:edition.opsGuide.open")}</span>
                   {opsGuide.pending ? (
                     <span className="ops-guide__pending-dot" aria-hidden />
                   ) : null}
@@ -370,7 +370,7 @@ export function DashboardShell({
                   onClick={() => setupWizard.reopen()}
                 >
                   <IconChecklist size={16} aria-hidden />
-                  {t("dashboard:setupWizard.open")}
+                  <span className="dash-shell__topbar-label">{t("dashboard:setupWizard.open")}</span>
                   {setupWizard.pending ? (
                     <span className="setup-wizard__pending-dot" aria-hidden />
                   ) : null}
