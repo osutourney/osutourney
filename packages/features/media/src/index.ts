@@ -279,7 +279,7 @@ export class MediaService {
   ) {
     if (!this.audit) return;
     await emitDomainEvent(this.db.dbWrite, {
-      aggregateType, aggregateId: String(id), type, version: Date.now(), payload,
+      aggregateType, aggregateId: String(id), type, payload,
       metadata: { room },
     });
   }

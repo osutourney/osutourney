@@ -6,6 +6,7 @@ import {
   bulkAddRoundBeatmapsSchema,
   acceptWorkspaceInviteSchema,
   acceptWorkspaceOpenTokenSchema,
+  addWorkspaceOsuBeatmapSchema,
   calendarQuerySchema,
   createScheduleRequestSchema,
   joinQualifierLobbySchema,
@@ -94,7 +95,7 @@ export class ProductController {
   listEditionSheets(@Param('editionId') editionId: string) { return this.service.listEditionSheets(requireEntityId(editionId)); }
   @TeamAccess({ from: 'sheet', source: { param: 'id' }, level: 'member', staff: StaffCapability.ReadDashboard })
   @Get('team-sheets/:id')
-  getSheet(@Param('id') id: string) { return this.service.getTeamSheet(requireEntityId(id)); }
+  getSheet(@Param('id') id: string) { return this.service.viewTeamSheet(requireEntityId(id)); }
   @TeamAccess({ from: 'sheet', source: { param: 'id' }, level: 'member', staff: StaffCapability.ReadDashboard })
   @Get('team-sheets/:id/lineups')
   listLineups(@Param('id') id: string) { return this.service.getSheetField(requireEntityId(id), 'lineup'); }
@@ -243,6 +244,11 @@ export class ProductController {
     return this.service.addBeatmapToRound(requireEntityId(id), requireEntityId(roundId), workspaceBeatmapSchema.parse(body).beatmap_id);
   }
   @TeamAccess({ from: 'workspace', source: { param: 'id' }, level: 'member', staff: StaffCapability.ManageScopedRoster })
+  @Post('team-workspaces/:id/rounds/:roundId/osu-beatmaps')
+  addOsuBeatmap(@Param('id') id: string, @Param('roundId') roundId: string, @Body() body: unknown) {
+    return this.service.addOsuBeatmapToRound(requireEntityId(id), requireEntityId(roundId), addWorkspaceOsuBeatmapSchema.parse(body));
+  }
+  @TeamAccess({ from: 'workspace', source: { param: 'id' }, level: 'member', staff: StaffCapability.ManageScopedRoster })
   @Patch('team-workspaces/:id/rounds/:roundId/beatmaps/:beatmapId')
   updateBeatmap(
     @Param('id') id: string,
@@ -370,7 +376,10 @@ export class UserProductController {
       return this.service.getWorkspaceByTeam(id);
     }
     const rows = await this.service.listMyWorkspaces(authUserId(request));
-    return respondList(rows as Array<Record<string, unknown>>, query, { keys: ['name'] });
+    return respondList(rows as Array<Record<string, unknown>>, query, {
+      keys: ['name'],
+      filter: (row, filters) => filters.standalone !== 'true' || row.standalone === true,
+    });
   }
   @Post('team-workspaces/ensure-edition-team')
   @UseGuards(JwtAuthGuard)

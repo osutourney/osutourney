@@ -18,13 +18,16 @@ import { ensureEditionTeamWorkspace, listMyWorkspaces } from "@/features/sheets/
 import { editionFactChips } from "@/lib/edition-card"
 import { formatDate } from "@/lib/format-date"
 import { filterIndependentWorkspaces } from "@/lib/my-teams-filters"
-import { asPagedList, withPageParams } from "@/lib/paged-list"
+import { asPagedList, joinPagedLists, withPageParams } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { useUrlFilters } from "@/lib/use-url-filters"
 import type { WorkspaceRow } from "@/lib/workspace-rows"
 import { sheetIdFromEnsureResult, workspaceSheetHref } from "@/lib/workspace-rows"
 
 const FILTER_KEYS = ["q", "tournament", "edition", "gamemode", "kind"] as const
+
+/** Independent sheets come whole (the API's largest page) and follow the teams in one list. */
+const WORKSPACES_LIMIT = 100
 
 const GAMEMODE_LABELS: Record<string, string> = {
   osu: "osu!",
@@ -40,7 +43,6 @@ export function MyTeamsClient({ lng }: { lng: string }) {
   const { user, loading: authLoading, login } = useAuth()
   const filters = useUrlFilters(FILTER_KEYS, { searchKey: "q" })
   const paging = useListPage()
-  const workspacePaging = useListPage("wpage")
   const [createOpen, setCreateOpen] = useState(false)
 
   const showTeams = filters.values.kind !== "independent"
@@ -67,10 +69,10 @@ export function MyTeamsClient({ lng }: { lng: string }) {
     enabled: Boolean(user) && showTeams,
   })
   const workspacesQuery = useQuery({
-    queryKey: ["my-workspaces", workspacePaging.page, workspacePaging.limit, filters.values.q],
+    queryKey: ["my-workspaces", filters.values.q],
     queryFn: () =>
       listMyWorkspaces(
-        withPageParams({ q: filters.values.q }, workspacePaging.page, workspacePaging.limit),
+        withPageParams({ q: filters.values.q, standalone: "true" }, 1, WORKSPACES_LIMIT),
       ),
     enabled: Boolean(user) && showWorkspaces,
   })
@@ -90,12 +92,10 @@ export function MyTeamsClient({ lng }: { lng: string }) {
   })
 
   const teamPage = useMemo(() => asPagedList<MyTeamCard>(query.data, paging.limit), [query.data, paging.limit])
-  const workspacePage = useMemo(
-    () => asPagedList<WorkspaceRow>(workspacesQuery.data, workspacePaging.limit),
-    [workspacesQuery.data, workspacePaging.limit],
+  const workspaces = useMemo(
+    () => asPagedList<WorkspaceRow>(workspacesQuery.data).items,
+    [workspacesQuery.data],
   )
-  const rows = teamPage.items
-  const workspaces = workspacePage.items
   const facets = teamPage.meta.facets
   const options = {
     tournaments: Array.isArray(facets?.tournaments)
@@ -108,11 +108,15 @@ export function MyTeamsClient({ lng }: { lng: string }) {
       : [],
     gamemodes: Array.isArray(facets?.gamemodes) ? facets.gamemodes.map(String) : [],
   }
-  const visibleTeams = showTeams ? rows : []
-  const visibleWorkspaces = showWorkspaces
-    ? filterIndependentWorkspaces(workspaces, filters.values)
-    : []
-  const total = (showTeams ? teamPage.meta.total : 0) + (showWorkspaces ? workspacePage.meta.total : 0)
+  const list = joinPagedLists(
+    showTeams ? teamPage : asPagedList<MyTeamCard>([]),
+    showWorkspaces ? filterIndependentWorkspaces(workspaces, filters.values) : [],
+    paging.page,
+    paging.limit,
+  )
+  const visibleTeams = list.first
+  const visibleWorkspaces = list.rest
+  const total = list.meta.total
   const shown = visibleTeams.length + visibleWorkspaces.length
   const loading = query.isLoading || workspacesQuery.isLoading
 
@@ -243,28 +247,16 @@ export function MyTeamsClient({ lng }: { lng: string }) {
         ))}
       </div>
 
-      {showTeams ? (
+      {total > 0 ? (
         <ListPagination
-          page={teamPage.meta.page}
-          limit={teamPage.meta.limit}
-          total={teamPage.meta.total}
-          pages={teamPage.meta.pages}
-          shown={visibleTeams.length}
-          disabled={query.isFetching}
+          page={list.meta.page}
+          limit={list.meta.limit}
+          total={total}
+          pages={list.meta.pages}
+          shown={shown}
+          disabled={query.isFetching || workspacesQuery.isFetching}
           onPageChange={paging.setPage}
           onLimitChange={paging.setLimit}
-        />
-      ) : null}
-      {showWorkspaces ? (
-        <ListPagination
-          page={workspacePage.meta.page}
-          limit={workspacePage.meta.limit}
-          total={workspacePage.meta.total}
-          pages={workspacePage.meta.pages}
-          shown={visibleWorkspaces.length}
-          disabled={workspacesQuery.isFetching}
-          onPageChange={workspacePaging.setPage}
-          onLimitChange={workspacePaging.setLimit}
         />
       ) : null}
 

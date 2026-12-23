@@ -1,4 +1,6 @@
 import type { Database } from '@osutourney/database';
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const published = vi.hoisted(() => [] as Array<{ room: string; event: string; data: unknown }>);
@@ -52,5 +54,40 @@ describe('realtime fan-out', () => {
       action: 'screening.auto_approve.complete', entityType: 'edition', entityId: '9', after: { edition_id: 9, ...progress },
     });
     expect(published[0]).toMatchObject({ room: 'edition:9', data: progress });
+  });
+});
+
+describe('domain event version', () => {
+  const event = { aggregateType: 'team-workspace', aggregateId: '7', type: 'team-workspace.updated', payload: {} };
+  const conflict = Object.assign(new Error('Failed query'), { cause: { code: '23505' } });
+
+  function dbFailing(errors: unknown[]) {
+    const rows: Array<{ version: unknown }> = [];
+    const values = async (row: { version: unknown }) => {
+      rows.push(row);
+      const error = errors.shift();
+      if (error) throw error;
+    };
+    return { rows, db: { insert: () => ({ values }) } as unknown as Database };
+  }
+
+  it('lets the database number an event without its own version', async () => {
+    const { rows, db: writer } = dbFailing([]);
+    await emitDomainEvent(writer, event);
+    const query = new PgDialect().sqlToQuery(rows[0]!.version as SQL);
+    expect(query.sql).toContain('coalesce(max("domain_events"."version"), 0) + 1');
+    expect(query.params).toEqual(['team-workspace', '7']);
+  });
+
+  it('asks again when another writer took the number', async () => {
+    const { rows, db: writer } = dbFailing([conflict]);
+    await emitDomainEvent(writer, event);
+    expect(rows).toHaveLength(2);
+  });
+
+  it('reports a repeated explicit version and any other failure', async () => {
+    await expect(emitDomainEvent(dbFailing([conflict]).db, { ...event, version: 1 })).rejects.toBe(conflict);
+    const down = new Error('down');
+    await expect(emitDomainEvent(dbFailing([down]).db, event)).rejects.toBe(down);
   });
 });

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { DomainError } from '@osutourney/domain-kit';
 import { emitDomainEvent, type AuditRecorder } from '@osutourney/audit';
 import type {
+  AddWorkspaceOsuBeatmapDto,
   CreateScheduleRequestDto,
   CreateStandaloneWorkspaceDto,
   UpsertDayOverrideDto,
@@ -12,6 +13,7 @@ import type {
   UpsertTeamSheetMarkDto,
   UpsertTeamSheetVoteDto,
   UpsertWeeklyAvailabilityDto,
+  UpsertWorkspaceRoundDto,
   UpsertWorkspaceSheetDto,
   UpdateWorkspaceRoundBeatmapDto,
 } from '@osutourney/contracts';
@@ -62,7 +64,7 @@ import {
 } from './team-sheet-fields.js';
 import {
   generateLineupForBeatmap,
-  type LineupCandidateInput,
+  lineupCandidates,
 } from './team-sheet-lineup.js';
 import {
   needsWorkspaceRoundsNormalization,
@@ -141,6 +143,16 @@ function slugifyWorkspaceName(name: string): string {
 function shortNameFromWorkspace(name: string): string {
   const compact = name.replace(/[^A-Za-z0-9]/g, '').slice(0, 16);
   return compact || 'SHEET';
+}
+
+/** Past every id in use, so a new round never inherits the maps or notes of a deleted one. */
+function nextRoundId(settings: JsonObject): number {
+  const used = [
+    ...asArray(settings.rounds).map((entry) => Number(asObject(entry).round_id)),
+    ...[settings.roundBeatmaps, settings.roundBeatmapDetails, settings.prep]
+      .flatMap((value) => Object.keys(asObject(value)).map(Number)),
+  ].filter((value) => Number.isInteger(value));
+  return Math.max(0, ...used) + 1;
 }
 
 export class ProductService {
@@ -240,68 +252,43 @@ export class ProductService {
     return ensured;
   }
 
+  /** Empty when none of the asked maps is on this sheet or the team has no roster. */
   async generateLineups(sheetId: number, input: { beatmap_id?: number; rosterCap?: number } = {}) {
     const sheet = await this.getTeamSheet(sheetId);
     const content = asObject(sheet.content);
-    const meta = asObject(content.meta);
-    const mappoolId = typeof meta.mappool_id === 'number'
-      ? meta.mappool_id
-      : (/^\d+$/.test(sheet.name) ? Number(sheet.name) : NaN);
-    const maps = await this.db.dbRead.select().from(beatmaps)
-      .where(eq(beatmaps.mappool_id, mappoolId))
-      .orderBy(asc(beatmaps.index));
-    const selected = input.beatmap_id
-      ? maps.filter((map) => map.id === input.beatmap_id)
-      : maps;
+    const onSheet = await this.sheetBeatmaps(sheet);
+    const selected = input.beatmap_id ? onSheet.filter((map) => map.id === input.beatmap_id) : onSheet;
     if (!selected.length) return [];
 
-    const roster = await this.db.dbRead.select().from(players).where(eq(players.team_id, sheet.team_id));
-    const [edition] = await this.db.dbRead.select({ teamRoster: editions.teamRoster, teamSize: editions.teamSize })
+    const roster = await this.db.dbRead.select({
+      player_id: players.id,
+      user_id: players.user_id,
+      name: users.username,
+    }).from(players)
+      .innerJoin(users, eq(players.user_id, users.id))
+      .where(eq(players.team_id, sheet.team_id))
+      .orderBy(asc(players.id));
+    if (!roster.length) return [];
+
+    const [edition] = await this.db.dbRead.select({ teamSize: editions.teamSize })
       .from(editions)
       .innerJoin(teams, eq(teams.edition_id, editions.id))
       .where(eq(teams.id, sheet.team_id))
       .limit(1);
-    const rosterCap = input.rosterCap ?? edition?.teamSize ?? edition?.teamRoster ?? 4;
+    const rosterCap = input.rosterCap ?? edition?.teamSize ?? 4;
     const comforts = sheetFieldList(content, 'comforts');
     // Legacy sheets kept scores under `meta.scores`; new sheets use top-level `scores`.
     const scores = sheetFieldList(content, 'scores').length
       ? sheetFieldList(content, 'scores')
       : asArray(asObject(content.meta).scores);
 
-    let nextContent = content;
-    const generated = [];
-    for (const map of selected) {
-      const candidates: LineupCandidateInput[] = roster.map((player) => {
-        const plays = scores
-          .map((entry) => asObject(entry))
-          .filter((entry) => entry.player_id === player.id && entry.beatmap_id === map.id);
-        const comfortEntry = comforts
-          .map((entry) => asObject(entry))
-          .find((entry) => entry.player_id === player.id && entry.beatmap_id === map.id);
-        const playScores = plays
-          .map((entry) => Number(entry.score ?? 0))
-          .filter((value) => Number.isFinite(value));
-        const accuracies = plays
-          .map((entry) => Number(entry.accuracy ?? 0))
-          .filter((value) => Number.isFinite(value));
-        return {
-          playerId: player.id,
-          playerName: typeof asObject(player.profile).osuName === 'string'
-            ? String(asObject(player.profile).osuName)
-            : String(player.id),
-          comfort: typeof comfortEntry?.comfort === 'number' ? comfortEntry.comfort : null,
-          bestScore: playScores.length ? Math.max(...playScores) : null,
-          avgScore: playScores.length
-            ? playScores.reduce((sum, value) => sum + value, 0) / playScores.length
-            : null,
-          avgAccuracy: accuracies.length
-            ? accuracies.reduce((sum, value) => sum + value, 0) / accuracies.length
-            : null,
-          playCount: plays.length,
-        };
-      });
-      const lineup = generateLineupForBeatmap(map.id, candidates, rosterCap);
-      const entry = {
+    const generated = selected.map((map) => {
+      const lineup = generateLineupForBeatmap(
+        map.id,
+        lineupCandidates(roster, map.id, comforts, scores),
+        rosterCap,
+      );
+      return {
         beatmap_id: map.id,
         beatmapSlot: map.slot,
         beatmapTitle: map.title ?? map.slot,
@@ -312,24 +299,40 @@ export class ProductService {
         substitute_player_ids: lineup.substitutePlayerIds,
         substitute_player_names: lineup.substitutePlayerNames,
       };
-      nextContent = upsertLineupEntry(nextContent, entry);
-      generated.push(entry);
-    }
-
-    const [updated] = await this.db.dbWrite.update(teamSheets).set({
-      content: nextContent,
-      version: sheet.version + 1,
-      updatedAt: new Date(),
-    }).where(eq(teamSheets.id, sheet.id)).returning();
-    await this.audit({
-      action: 'team_sheet.generate_lineups',
-      entityType: 'team_sheet',
-      entityId: String(sheet.id),
-      before: sheet,
-      after: updated,
     });
-    await this.emitSheetEvent(sheet.id, sheet.team_id, 'team-sheet.updated', updated, updated?.version ?? sheet.version + 1);
+    await this.writeSheetContent(
+      sheet.id,
+      (current) => generated.reduce<JsonObject>((next, entry) => upsertLineupEntry(next, entry), current),
+      'team_sheet.generate_lineups',
+    );
     return generated;
+  }
+
+  /** Edition maps this sheet covers: its own mappool, else the ones added to the team's rounds. */
+  private async sheetBeatmaps(sheet: { name: string; team_id: number; content: unknown }) {
+    const meta = asObject(asObject(sheet.content).meta);
+    const mappool_id = typeof meta.mappool_id === 'number'
+      ? meta.mappool_id
+      : (/^\d+$/.test(sheet.name) ? Number(sheet.name) : null);
+    if (mappool_id !== null) {
+      return this.db.dbRead.select().from(beatmaps)
+        .where(eq(beatmaps.mappool_id, mappool_id))
+        .orderBy(asc(beatmaps.index));
+    }
+    const team = await this.team(sheet.team_id);
+    if (team.edition_id == null) return [];
+    const [workspace] = await this.db.dbRead.select({ settings: teamWorkspaces.settings }).from(teamWorkspaces)
+      .where(eq(teamWorkspaces.team_id, sheet.team_id)).limit(1);
+    const ids = Object.values(asObject(asObject(workspace?.settings).roundBeatmaps)).flatMap(asArray)
+      .map(Number).filter((value) => Number.isInteger(value) && value > 0);
+    if (!ids.length) return [];
+    return this.db.dbRead.select().from(beatmaps)
+      .where(and(
+        inArray(beatmaps.id, [...new Set(ids)]),
+        inArray(beatmaps.mappool_id, this.db.dbRead.select({ id: mappools.id }).from(mappools)
+          .where(eq(mappools.edition_id, team.edition_id))),
+      ))
+      .orderBy(asc(beatmaps.index));
   }
 
   private async resolveRoundMappool(round_id: number) {
@@ -388,6 +391,35 @@ export class ProductService {
       standalone: team?.edition_id == null
         && (team?.source === 'workspace' || team?.source === 'legacy-workspace'),
     };
+  }
+
+  /** The sheet as its page shows it: with the people behind the ids. */
+  async viewTeamSheet(id: number) {
+    const sheet = await this.getTeamSheet(id);
+    return { ...sheet, members: await this.teamMembers(sheet.team_id) };
+  }
+
+  /** Workspace members plus the edition roster, once each. */
+  private async teamMembers(team_id: number) {
+    const [workspace] = await this.db.dbRead.select({ settings: teamWorkspaces.settings }).from(teamWorkspaces)
+      .where(eq(teamWorkspaces.team_id, team_id)).limit(1);
+    const settings = asObject(workspace?.settings);
+    const roster = await this.db.dbRead.select({ player_id: players.id, user_id: players.user_id })
+      .from(players).where(eq(players.team_id, team_id));
+    const playerByUser = new Map(roster.map((row) => [row.user_id, row.player_id]));
+    const ids = [...new Set([
+      ...asArray(settings.members ?? settings.member_user_ids).map(Number),
+      ...playerByUser.keys(),
+    ])].filter((value): value is number => Number.isInteger(value) && Number(value) > 0);
+    if (!ids.length) return [];
+    const rows = await this.db.dbRead.select({ id: users.id, name: users.username, avatar: users.avatarUrl })
+      .from(users).where(inArray(users.id, ids)).orderBy(asc(users.username));
+    return rows.map((row) => ({
+      user_id: row.id,
+      player_id: playerByUser.get(row.id) ?? null,
+      name: row.name,
+      avatar: row.avatar,
+    }));
   }
 
   listTeamSheets(team_id: number) {
@@ -500,6 +532,8 @@ export class ProductService {
       if (entry.osuId) playerByOsu.set(String(entry.osuId), { player_id: entry.player_id, user_id: entry.user_id });
     }
 
+    if (sheet.standalone) await this.addIndependentMatches(sheet.team_id, playerByOsu, beatmapByOsu);
+
     const imported: JsonObject[] = [];
     let skipped = 0;
     for (const game of parsed.games) {
@@ -581,6 +615,30 @@ export class ProductService {
     await this.audit({ action, entityType: 'team_sheet', entityId: String(id), before, after: updated });
     await this.emitSheetEvent(id, before.team_id, 'team-sheet.updated', updated, updated?.version ?? before.version + 1);
     return updated;
+  }
+
+  /** Independent sheets have members instead of a roster, and osu! ids for their maps. */
+  private async addIndependentMatches(
+    team_id: number,
+    playerByOsu: Map<string, { player_id: number; user_id: number }>,
+    beatmapByOsu: Map<string, number>,
+  ) {
+    const [workspace] = await this.db.dbRead.select({ settings: teamWorkspaces.settings }).from(teamWorkspaces)
+      .where(eq(teamWorkspaces.team_id, team_id)).limit(1);
+    const settings = asObject(workspace?.settings);
+    for (const osuId of Object.values(asObject(settings.roundBeatmaps)).flatMap(asArray)) {
+      if (typeof osuId === 'number') beatmapByOsu.set(String(osuId), osuId);
+    }
+    const memberIds = asArray(settings.members ?? settings.member_user_ids).map(Number)
+      .filter((value) => Number.isInteger(value) && value > 0);
+    if (!memberIds.length) return;
+    const members = await this.db.dbRead.select({ id: users.id, osuId: users.osuId }).from(users)
+      .where(inArray(users.id, memberIds));
+    for (const member of members) {
+      if (member.osuId && !playerByOsu.has(member.osuId)) {
+        playerByOsu.set(member.osuId, { player_id: member.id, user_id: member.id });
+      }
+    }
   }
 
   private emitSheetEvent(id: number, team_id: number, type: string, payload: unknown, version: number) {
@@ -724,11 +782,8 @@ export class ProductService {
       return { workspace, sheet: null as Awaited<ReturnType<ProductService['ensureTeamSheet']>> | null, changed: false };
     }
     const normalized = normalizeWorkspaceRounds(workspace.settings);
-    const updated = await this.patchWorkspace(
-      id,
-      () => normalized.settings,
-      'team_workspace.normalize_rounds',
-    );
+    // The sheet first: once the settings are saved the workspace no longer looks legacy, and a
+    // failure in between would leave its scores and votes out of the sheet for good.
     const sheet = await this.ensureTeamSheet(workspace.team_id, 'default');
     const mergedContent = {
       ...asObject(sheet.content),
@@ -743,12 +798,18 @@ export class ProductService {
       version: sheet.version + 1,
       updatedAt: new Date(),
     }).where(eq(teamSheets.id, sheet.id)).returning();
+    const updated = await this.patchWorkspace(
+      id,
+      () => normalized.settings,
+      'team_workspace.normalize_rounds',
+    );
     return { workspace: updated, sheet: savedSheet ?? sheet, changed: true };
   }
 
   async getWorkspace(id: number) {
     await this.normalizeWorkspaceIfNeeded(id);
-    return this.enrichWorkspace(await this.workspace(id));
+    const workspace = await this.workspace(id);
+    return { ...await this.enrichWorkspace(workspace), members: await this.teamMembers(workspace.team_id) };
   }
 
   async getWorkspaceByTeam(team_id: number) {
@@ -756,7 +817,10 @@ export class ProductService {
       .where(eq(teamWorkspaces.team_id, team_id)).limit(1);
     if (!workspace) return null;
     await this.normalizeWorkspaceIfNeeded(workspace.id);
-    return this.enrichWorkspace(await this.workspace(workspace.id));
+    return {
+      ...await this.enrichWorkspace(await this.workspace(workspace.id)),
+      members: await this.teamMembers(team_id),
+    };
   }
 
   private async enrichWorkspace(
@@ -1110,11 +1174,43 @@ export class ProductService {
     return Array.isArray(rounds) ? rounds : [];
   }
 
-  upsertRound(id: number, round: JsonObject & { round_id: number }) {
+  async upsertRound(id: number, input: UpsertWorkspaceRoundDto) {
+    if (input.round_id === undefined) await this.assertIndependent(id);
     return this.patchWorkspace(id, (settings) => {
+      const round = { ...input, round_id: input.round_id ?? nextRoundId(settings) };
       const rounds = Array.isArray(settings.rounds) ? settings.rounds.filter((entry) => asObject(entry).round_id !== round.round_id) : [];
       return { ...settings, rounds: [...rounds, round] };
     }, 'team_workspace.upsert_round');
+  }
+
+  /** Without an edition there is no mappool to pick from: the osu! id is the map's id. */
+  async addOsuBeatmapToRound(id: number, round_id: number, input: AddWorkspaceOsuBeatmapDto) {
+    await this.assertIndependent(id);
+    const { osu_beatmap_id, ...details } = input;
+    return this.patchWorkspace(id, (settings) => {
+      if (!asArray(settings.rounds).some((entry) => asObject(entry).round_id === round_id)) {
+        throw DomainError.notFound('Round not found');
+      }
+      const links = asObject(settings.roundBeatmaps);
+      const allDetails = asObject(settings.roundBeatmapDetails);
+      const roundDetails = asObject(allDetails[round_id]);
+      return {
+        ...settings,
+        roundBeatmaps: { ...links, [round_id]: [...new Set([...asArray(links[round_id]), osu_beatmap_id])] },
+        roundBeatmapDetails: {
+          ...allDetails,
+          [round_id]: {
+            ...roundDetails,
+            [osu_beatmap_id]: { ...asObject(roundDetails[osu_beatmap_id]), ...details },
+          },
+        },
+      };
+    }, 'team_workspace.add_osu_beatmap');
+  }
+
+  private async assertIndependent(id: number) {
+    const team = await this.team((await this.workspace(id)).team_id);
+    if (team.edition_id != null) throw DomainError.invalid('This Team sheet follows an edition: use its rounds and mappools');
   }
 
   async addBeatmapToRound(id: number, round_id: number, beatmap_id: number) {
@@ -1210,7 +1306,6 @@ export class ProductService {
       aggregateType: 'team-workspace',
       aggregateId: String(id),
       type: 'team-workspace.updated',
-      version: Date.now(),
       payload: updated,
       metadata: { room: `team-workspace:${id}`, team_id: before.team_id },
     });

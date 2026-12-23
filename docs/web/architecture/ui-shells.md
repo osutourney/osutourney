@@ -83,7 +83,7 @@ Both use breadcrumb + `PageHeader` from `@osutourney/ui`. In the dashboard the *
 | Ops lists + filters | Dedicated pages (no generic list stub); denser `ops-page-dense` |
 | Landing / donation info / referee | Landing BEM (`site-marketing-landing`) speaks to organizers, Referees, and players: hero CTAs to create a tournament or open the public tournaments directory, osu! sign-in and Discord account badges, a six-step Edition flow, roles, Portal, match day, Staff, Discord, and Referee. The landing shows the organize and donation prices; unlock details stay on `/pricing`. Marketing frames in `public/marketing/` are illustrated product UI mockups composed for those frames; brand files in `public/brand/` use a ring with a center dot. Donation info and Referee stay on `site-billing-pricing` / `site-marketing-referee`. |
 | Portal modules | Public teams/players/staff/mappools/schedule/groups/my-team + match detail; `portal-modules.css`; site APIs under `/site/editions/:id/*` |
-| Sheets | `WorkspaceAppShell` + `WorkspaceScoresGrid` (comfort/vote/mark) |
+| Sheets | `WorkspaceAppShell` + `WorkspaceRoundsPanel` (round tabs) + `WorkspaceScoresGrid` (comfort/vote/mark; a table, or one card per map below 768 px) |
 | Portal editor | Theme CSS vars + module-aware nav; `?preview=1` drafts; typed-block editor (pages, media picker, division embeds, Look & nav) |
 | Welcome tutorial | DashboardShell dialog (`osutourney.welcomeTutorial.v2`); `DomainHint` on complex hubs |
 | Site extras | `/my-tourneys`, `/users/:osuId`, `/commands`, `/docs` |

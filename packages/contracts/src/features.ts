@@ -247,7 +247,8 @@ export const workspaceInviteSchema = z.object({
 });
 export const acceptWorkspaceInviteSchema = z.object({ user_id: uuid });
 export const upsertWorkspaceRoundSchema = z.object({
-  round_id: uuid,
+  /** Edition round it follows. Left out on an independent sheet: the server numbers it. */
+  round_id: uuid.optional(),
   name: z.string().min(1).max(96).optional(),
   notes: z.string().max(4000).optional(),
 });
@@ -263,6 +264,16 @@ export const updateWorkspaceRoundBeatmapSchema = z.object({
   difficulty: z.string().max(128).optional(),
   rankingMetric: z.enum(["score", "score_v2", "accuracy", "combo"]).optional(),
   enableFreeMod: z.boolean().optional(),
+});
+/** A map straight from osu!, for sheets without an edition (and so without mappools). */
+export const addWorkspaceOsuBeatmapSchema = z.object({
+  osu_beatmap_id: uuid,
+  slot: z.string().trim().min(1).max(32),
+  title: z.string().max(256).optional(),
+  artist: z.string().max(256).optional(),
+  difficulty: z.string().max(128).optional(),
+  cover: z.string().max(512).optional(),
+  beatmapSetId: uuid.optional(),
 });
 export const upsertWorkspaceSheetSchema = z.object({
   title: z.string().min(1).max(128).optional(),
@@ -365,5 +376,7 @@ export type UpsertTeamSheetComfortDto = z.infer<typeof upsertTeamSheetComfortSch
 export type UpsertTeamSheetLineupEntryDto = z.infer<typeof upsertTeamSheetLineupEntrySchema>;
 export type UpsertWorkspaceSheetDto = z.infer<typeof upsertWorkspaceSheetSchema>;
 export type UpdateWorkspaceRoundBeatmapDto = z.infer<typeof updateWorkspaceRoundBeatmapSchema>;
+export type UpsertWorkspaceRoundDto = z.infer<typeof upsertWorkspaceRoundSchema>;
+export type AddWorkspaceOsuBeatmapDto = z.infer<typeof addWorkspaceOsuBeatmapSchema>;
 export type CreateStandaloneWorkspaceDto = z.infer<typeof createStandaloneWorkspaceSchema>;
 export type EnsureEditionTeamWorkspaceDto = z.infer<typeof ensureEditionTeamWorkspaceSchema>;

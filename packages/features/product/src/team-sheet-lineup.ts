@@ -1,3 +1,5 @@
+import { asObject } from './team-sheet-fields.js';
+
 export type LineupCandidateInput = {
   playerId: number;
   playerName: string;
@@ -16,6 +18,45 @@ export type GeneratedLineup = {
   substitutePlayerNames: string[];
 };
 
+/** Sheet rows belong to users; imported scores carry the roster id in `player_id` as well. */
+function isRowOf(row: Record<string, unknown>, user_id: number, beatmap_id: number): boolean {
+  return Number(row.user_id ?? row.player_id) === user_id && Number(row.beatmap_id) === beatmap_id;
+}
+
+/** Numbers above zero: a play saved without a value holds 0 or null. */
+function positiveValues(rows: Array<Record<string, unknown>>, key: string): number[] {
+  return rows.map((row) => Number(row[key])).filter((value) => Number.isFinite(value) && value > 0);
+}
+
+function average(values: number[]): number | null {
+  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+}
+
+/** What the sheet knows about each roster player on one map. */
+export function lineupCandidates(
+  roster: Array<{ player_id: number; user_id: number; name: string }>,
+  beatmap_id: number,
+  comforts: unknown[],
+  scores: unknown[],
+): LineupCandidateInput[] {
+  return roster.map((player) => {
+    const plays = scores.map(asObject).filter((row) => isRowOf(row, player.user_id, beatmap_id));
+    const comfort = Number(
+      comforts.map(asObject).find((row) => isRowOf(row, player.user_id, beatmap_id))?.comfort ?? NaN,
+    );
+    const points = positiveValues(plays, 'score');
+    return {
+      playerId: player.player_id,
+      playerName: player.name,
+      comfort: Number.isFinite(comfort) ? comfort : null,
+      bestScore: points.length ? Math.max(...points) : null,
+      avgScore: average(points),
+      avgAccuracy: average(positiveValues(plays, 'accuracy')),
+      playCount: plays.length,
+    };
+  });
+}
+
 export function rankLineupCandidates(candidates: LineupCandidateInput[]): LineupCandidateInput[] {
   return [...candidates].sort((a, b) => lineupRank(b) - lineupRank(a));
 }
@@ -30,7 +71,8 @@ function lineupRank(row: LineupCandidateInput): number {
   const comfortNorm = comfort / 10;
   const bestNorm = best > 0 ? Math.min(best / 1_000_000, 1) : 0;
   const avgNorm = avg > 0 ? Math.min(avg / 1_000_000, 1) : 0;
-  const accNorm = acc > 0 ? Math.min(acc / 100, 1) : 0;
+  // osu! gives 0-1; older sheets may hold percentages.
+  const accNorm = acc > 1 ? Math.min(acc / 100, 1) : acc;
 
   let score = comfortNorm * 0.35 + bestNorm * 0.3 + avgNorm * 0.2 + accNorm * 0.15;
   if (!hasPlays) score *= 0.45;

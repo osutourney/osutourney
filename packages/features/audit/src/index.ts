@@ -4,6 +4,7 @@ import {
   auditLogs,
   domainEvents,
   editions,
+  isUniqueViolation,
   jobRuns,
   tournaments,
   users,
@@ -61,10 +62,30 @@ export type DomainEventInput = {
   aggregateType: string;
   aggregateId: string;
   type: string;
-  version: number;
+  /** The aggregate's own version. Leave it out when it has none: the next free one is used. */
+  version?: number;
   payload: unknown;
   metadata?: Record<string, unknown>;
 };
+
+const VERSION_ATTEMPTS = 3;
+
+/** Two writers can pick the same next version: the one that loses asks again. */
+async function insertDomainEvent(
+  dbWrite: Database,
+  input: DomainEventInput,
+  metadata: Record<string, unknown>,
+): Promise<void> {
+  const nextVersion = sql<number>`(select coalesce(max(${domainEvents.version}), 0) + 1 from ${domainEvents} where ${domainEvents.aggregateType} = ${input.aggregateType} and ${domainEvents.aggregateId} = ${input.aggregateId})`;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await dbWrite.insert(domainEvents).values({ ...input, version: input.version ?? nextVersion, metadata });
+      return;
+    } catch (error) {
+      if (input.version !== undefined || attempt >= VERSION_ATTEMPTS || !isUniqueViolation(error)) throw error;
+    }
+  }
+}
 
 export async function emitDomainEvent(dbWrite: Database, input: DomainEventInput): Promise<void> {
   const metadata = withEdition(input.metadata, auditEditionId({
@@ -73,7 +94,7 @@ export async function emitDomainEvent(dbWrite: Database, input: DomainEventInput
     entityType: input.aggregateType,
     entityId: input.aggregateId,
   }));
-  await dbWrite.insert(domainEvents).values({ ...input, metadata });
+  await insertDomainEvent(dbWrite, input, metadata);
   await publishRealtimeFanout({
     room: realtimeRoom(input.metadata, input.payload, input.aggregateType, input.aggregateId),
     event: input.type,

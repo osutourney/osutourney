@@ -195,7 +195,6 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
       aggregateType: 'match',
       aggregateId: String(input.matchId),
       type: 'competition.osu-scores-imported',
-      version: 1,
       payload: input,
     });
   }

@@ -34,6 +34,20 @@ export type OsuBeatmapLookup = {
   downloadDirectLink?: string
 }
 
+/** Beatmap (difficulty) id from an osu! link or a bare id; a link to the whole set names none. */
+export function parseOsuBeatmapId(raw: string): string | null {
+  const text = raw.trim()
+  if (/^[1-9]\d*$/.test(text)) return text
+  return (
+    /osu\.ppy\.sh\/(?:beatmapsets\/\d+\/?#(?:osu|taiko|fruits|mania)\/|beatmaps\/|b\/)([1-9]\d*)/.exec(text)?.[1] ?? null
+  )
+}
+
+/** The slot after this one: NM1 -> NM2. Without a number it stays as it is. */
+export function nextSlot(slot: string): string {
+  return slot.replace(/\d+$/, (value) => String(Number(value) + 1))
+}
+
 /** Base mods offered by the simplified freemod rule builder. */
 export const FM_BASE_MODS = ["NM", "EZ", "HD", "HR", "DT", "HT", "FL", "NC"] as const
 

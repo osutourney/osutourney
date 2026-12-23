@@ -66,6 +66,29 @@ export function slicePaged<T>(rows: readonly T[], page: number, limit: number): 
   }
 }
 
+/**
+ * One page over two lists shown one after the other: `first` is paged by the API (same page
+ * and limit), `rest` is complete.
+ */
+export function joinPagedLists<A, B>(
+  first: PagedList<A>,
+  rest: readonly B[],
+  page: number,
+  limit: number,
+): { first: A[]; rest: B[]; meta: PageMeta } {
+  const firstTotal = first.meta.total
+  const total = firstTotal + rest.length
+  const pages = Math.max(1, Math.ceil(total / limit))
+  const safePage = Math.min(Math.max(page, 1), pages)
+  const start = (safePage - 1) * limit
+  return {
+    // Past its end the API answers its last page again.
+    first: start < firstTotal ? first.items : [],
+    rest: rest.slice(Math.max(0, start - firstTotal), Math.max(0, start + limit - firstTotal)),
+    meta: { page: safePage, limit, total, pages },
+  }
+}
+
 export function pageRange(page: number, limit: number, total: number, shown: number) {
   if (total <= 0 || shown <= 0) return { from: 0, to: 0 }
   const from = (page - 1) * limit + 1

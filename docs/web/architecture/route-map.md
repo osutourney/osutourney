@@ -62,11 +62,11 @@ editor (see `docs/architecture/site-pages-bbcode.md`).
 | `/tournaments/:tournament_id/editions/:edition_id/stats` | Overview / Teams / Players / MVPs / Maps / Picks / H2H; round selector lists only `visible` rounds (`?round=`, `?tab=mvp`); private rounds show a Private chip for hosts |
 | `/tournaments/:tournament_id/editions/:edition_id/screening` | The signed-in player's screening result, appeal thread and appeal form with evidence files ([screening-appeals.md](../../architecture/screening-appeals.md)) |
 | `/commands` | Bot commands as an accordion, filters Role and Category |
-| `/my-teams` | Teams the user plays on (`GET /dashboard/my-teams`) and independent team workspaces, with URL filters (search, kind, game mode, team size, rank); "New workspace" opens a dialog. Team cards link to the edition `my-team` redirect |
+| `/my-teams` | Teams the user plays on (`GET /dashboard/my-teams`) and independent team workspaces, with URL filters (search, kind, game mode, team size, rank); one pager over both, teams first; "New workspace" opens a dialog. Team cards link to the edition `my-team` redirect |
 | `/my-tourneys` | Tournaments where the user is staff or player |
 | `/settings` | Account, Preferences (theme and time zone persisted), API keys |
 | `/sheets` | Redirects to `/my-teams` (there is no separate Team sheets list) |
-| `/sheets/:sheet_id` | A workspace: Scores, Availability and Settings (reached from My teams) |
+| `/sheets/:sheet_id` | A workspace: Scores, Availability and Settings (reached from My teams). Rounds and maps come from the edition; an independent sheet names its own rounds and adds maps by osu! link or ID |
 
 ## Account settings
 

@@ -13,8 +13,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  EmptyState,
+  IconButton,
   Input,
-  Panel,
   SlotChip,
   sortBySlot,
   Stack,
@@ -24,8 +25,9 @@ import {
   TabsTrigger,
   Text,
   Toolbar,
+  useIsMobile,
 } from "@osutourney/ui"
-import { IconDots } from "@tabler/icons-react"
+import { IconCopy, IconDots, IconDownload, IconPlus } from "@tabler/icons-react"
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react"
 import { EntityThumb } from "@/components/entity"
 import { FormField } from "@/components/form-field"
@@ -60,6 +62,8 @@ type ScoreRow = Record<string, unknown> & {
   combo?: number | null
 }
 
+type SheetPlayer = { id: string; name: string; avatar: string | null }
+
 type RichBeatmap = {
   id: string
   title: string
@@ -88,8 +92,9 @@ function slotGroup(slot: string): string {
   return slot.trim().replace(/\d+$/, "").toUpperCase()
 }
 
+/** Columns are users: imported rows also carry the roster id in `player_id`. */
 function playerId(row: Record<string, unknown>): string {
-  return str(row, "player_id", "playerId", "user_id", "userId")
+  return str(row, "user_id", "userId", "player_id", "playerId")
 }
 
 function scoreNumber(value: unknown): number | null {
@@ -115,6 +120,8 @@ function DebouncedInput({
   type?: string
   min?: number | string
   max?: number | string
+  title?: string
+  "aria-label"?: string
 }) {
   const [draft, setDraft] = useState(value)
   const committed = useRef(value)
@@ -223,6 +230,7 @@ export function WorkspaceScoresGrid({
     difficulty: string
     slot: string
     cover: string
+    setId?: string
   }>
   onComfort: (beatmapId: string, comfort: number) => void
   onVote: (beatmapId: string, vote: VotePref) => void
@@ -234,6 +242,7 @@ export function WorkspaceScoresGrid({
   onNotify?: (message: string) => void
 }) {
   const { t } = useSiteI18n()
+  const isMobile = useIsMobile()
   const [tab, setTab] = useState<"team" | "scores">("team")
   const [importOpen, setImportOpen] = useState(false)
   const [matchInput, setMatchInput] = useState("")
@@ -316,7 +325,7 @@ export function WorkspaceScoresGrid({
         difficulty: row.difficulty,
         slot: row.slot,
         cover: row.cover,
-        setId: "",
+        setId: row.setId ?? "",
         bpm: "",
         duration: "",
         mods: undefined,
@@ -349,13 +358,14 @@ export function WorkspaceScoresGrid({
   }, [allBeatmaps, search, modGroup])
 
   const players = useMemo(() => {
-    if (!view) return [] as Array<{ id: string; name: string; avatar: string | null }>
-    const map = new Map<string, { id: string; name: string; avatar: string | null }>()
+    if (!view) return [] as SheetPlayer[]
+    const map = new Map<string, SheetPlayer>()
     const selfId = userId != null && userId !== "" ? String(userId) : ""
     const members = [
-      ...asRecordArray(sheet?.members),
       ...asRecordArray(view.meta.members),
       ...asRecordArray(view.meta.players),
+      // Last: current names win over the ones an old sheet saved.
+      ...asRecordArray(sheet?.members),
     ]
     for (const member of members) {
       const id = str(member, "user_id", "userId", "id", "player_id", "playerId")
@@ -375,8 +385,20 @@ export function WorkspaceScoresGrid({
     if (selfId && !map.has(selfId)) {
       map.set(selfId, { id: selfId, name: selfId.slice(0, 8), avatar: null })
     }
-    return [...map.values()]
+    // Your own column first, next to the maps.
+    return [...map.values()].sort((a, b) => Number(b.id === selfId) - Number(a.id === selfId))
   }, [sheet, userId, view])
+
+  /** Lineups name roster ids. */
+  const userByPlayer = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const member of asRecordArray(sheet?.members)) {
+      const player = str(member, "player_id")
+      const user = str(member, "user_id")
+      if (player && user) map.set(player, user)
+    }
+    return map
+  }, [sheet])
 
   const scores = useMemo<ScoreRow[]>(() => {
     if (!view) return []
@@ -415,15 +437,6 @@ export function WorkspaceScoresGrid({
     for (const row of view?.marks ?? []) {
       const mark = str(row, "mark") as MarkType
       if (mark) map.set(str(row, "beatmap_id", "beatmapId"), mark)
-    }
-    return map
-  }, [view])
-
-  const commentMap = useMemo(() => {
-    const map = new Map<string, number>()
-    for (const row of view?.comments ?? []) {
-      const id = str(row, "beatmap_id", "beatmapId")
-      if (id) map.set(id, (map.get(id) ?? 0) + 1)
     }
     return map
   }, [view])
@@ -538,431 +551,443 @@ export function WorkspaceScoresGrid({
 
   if (allBeatmaps.length === 0) {
     return (
-      <Stack spacing="loose">
-        <Toolbar>
+      <>
+        <EmptyState
+          title={t("dashboard:sheets.scoresGridEmptyTitle")}
+          description={t("dashboard:sheets.scoresGridEmpty")}
+        >
           {onImport && !disabled ? (
-            <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
+            <Button variant="outline" onClick={() => setImportOpen(true)}>
               {t("dashboard:sheets.importMatch")}
             </Button>
           ) : null}
-        </Toolbar>
-        <Panel>
-          <Panel.Body>
-            <Text muted>{t("dashboard:sheets.scoresGridEmpty")}</Text>
-          </Panel.Body>
-        </Panel>
+        </EmptyState>
         {importDialog}
-      </Stack>
+      </>
     )
   }
 
-  const renderLineupThumbs = (ids: string[] | undefined) => {
-    if (!ids?.length) {
-      return <span className="sheets-workspace-scores-grid__lineup-empty">—</span>
-    }
-    return (
-      <div className="sheets-workspace-scores-grid__lineup">
-        {ids.map((id) => {
-          const player = players.find((p) => p.id === id)
-          return (
-            <EntityThumb
-              key={id}
-              kind="avatar"
-              name={player?.name ?? id.slice(0, 8)}
-              src={player?.avatar ?? null}
-            />
-          )
-        })}
-      </div>
-    )
-  }
+  const isSelf = (player: SheetPlayer) =>
+    userId != null && userId !== "" && String(userId) === player.id
 
-  const renderBeatmapCell = (bm: RichBeatmap) => {
+  const renderPlayer = (player: SheetPlayer) => (
+    <span className="sheet-grid__player" title={player.name}>
+      <EntityThumb kind="avatar" name={player.name} src={player.avatar} />
+      <span className="sheet-grid__player-name">{player.name}</span>
+      {isSelf(player) ? <Badge variant="outline">{t("dashboard:sheets.availabilityMe")}</Badge> : null}
+    </span>
+  )
+
+  const renderChoices = (
+    label: string,
+    selected: VotePref | null,
+    onPick: (key: MarkType) => void,
+  ) => (
+    <div className="sheet-grid__choices" role="group" aria-label={label} title={label}>
+      {markOptions.map((option) => (
+        <button
+          key={option.key}
+          type="button"
+          className={cn("sheet-grid__choice", `sheet-grid__choice--${option.key}`)}
+          aria-pressed={selected === option.key}
+          disabled={disabled}
+          onClick={() => onPick(option.key)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  )
+
+  const renderMap = (bm: RichBeatmap) => {
     const mark = markMap.get(bm.id) ?? null
     const avg = averageComfort(bm.id)
     const preview = beatmapPreviewUrl(null, bm.setId || bm.id)
-    const cover = bm.cover || null
     return (
       <div
-        className="sheets-workspace-scores-grid__beatmap-cell"
-        style={cover ? ({ ["--sheets-beatmap-cover" as string]: `url(${cover})` } as CSSProperties) : undefined}
+        className="sheet-grid__map"
+        style={
+          bm.cover
+            ? ({ ["--sheets-beatmap-cover" as string]: `url(${bm.cover})` } as CSSProperties)
+            : undefined
+        }
       >
-        <div className="sheets-workspace-scores-grid__beatmap-body">
-          <div className="sheets-workspace-scores-grid__beatmap-top">
-            <div className="sheets-workspace-scores-grid__beatmap-title">
-              <SlotChip slot={bm.slot} colors={slotColors} />
-              <span className="sheets-workspace-scores-grid__beatmap-name">
-                {bm.title || bm.id}
-                {bm.difficulty ? ` [${bm.difficulty}]` : ""}
-              </span>
-              <span className="sheets-workspace-scores-grid__beatmap-meta">
-                {[bm.artist, bm.bpm && `${bm.bpm} BPM`, bm.duration].filter(Boolean).join(" · ")}
-              </span>
-            </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label={t("dashboard:common.actions")}
-                  />
+        <div className="sheet-grid__map-top">
+          <SlotChip slot={bm.slot} colors={slotColors} />
+          <span className="sheet-grid__map-name" title={bm.title || bm.id}>
+            {bm.title || bm.id}
+          </span>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <IconButton
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label={t("dashboard:common.actions")}
+                />
+              }
+            >
+              <IconDots className="icon icon--sm" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {preview ? (
+                <DropdownMenuItem
+                  onClick={() => window.open(preview, "_blank", "noopener,noreferrer")}
+                >
+                  {t("dashboard:sheets.preview")}
+                </DropdownMenuItem>
+              ) : null}
+              <DropdownMenuItem
+                onClick={() =>
+                  copyText(mpCommandsForBeatmap(bm.id, bm.slot, { slotMods: bm.mods }))
                 }
               >
-                <IconDots className="icon icon--sm" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {preview ? (
-                  <DropdownMenuItem onClick={() => window.open(preview, "_blank", "noopener,noreferrer")}>
-                    {t("dashboard:sheets.preview")}
-                  </DropdownMenuItem>
-                ) : null}
-                <DropdownMenuItem
-                  onClick={() =>
-                    copyText(mpCommandsForBeatmap(bm.id, bm.slot, { slotMods: bm.mods }))
-                  }
-                >
-                  MP
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => copyText(bm.id)}>
-                  {t("dashboard:sheets.copyId")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-          <div className="sheets-workspace-scores-grid__beatmap-actions">
-            <div className="sheets-workspace-scores-grid__mark-buttons">
-              {markOptions.map((option) => (
-                <Button
-                  key={option.key}
-                  type="button"
-                  size="sm"
-                  variant={mark === option.key ? "default" : "outline"}
-                  className={cn(
-                    "sheets-workspace-scores-grid__mark-button",
-                    `sheets-workspace-scores-grid__mark-button--${option.key}`,
-                    mark === option.key && "sheets-workspace-scores-grid__mark-button--active",
-                  )}
-                  disabled={disabled}
-                  onClick={() => onMark(bm.id, mark === option.key ? null : option.key)}
-                >
-                  {option.label}
-                </Button>
-              ))}
-            </div>
-            {avg != null ? (
-              <Badge variant="outline" style={comfortChipStyle(avg)} title={t("dashboard:sheets.avgComfort")}>
-                {avg.toFixed(1)}
-              </Badge>
-            ) : null}
-            {commentMap.get(bm.id) ? (
-              <Badge variant="outline" title={t("dashboard:sheets.comment")}>
-                {commentMap.get(bm.id)}
-              </Badge>
-            ) : null}
-          </div>
+                {t("dashboard:sheets.copyMp")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => copyText(bm.id)}>
+                {t("dashboard:sheets.copyId")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        <span className="sheet-grid__meta">
+          {[bm.difficulty && `[${bm.difficulty}]`, bm.artist, bm.bpm && `${bm.bpm} BPM`, bm.duration]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+        <div className="sheet-grid__map-foot">
+          {renderChoices(t("dashboard:sheets.teamDecision"), mark, (key) =>
+            onMark(bm.id, mark === key ? null : key),
+          )}
+          {avg != null ? (
+            <Badge
+              variant="outline"
+              style={comfortChipStyle(avg)}
+              title={t("dashboard:sheets.avgComfort")}
+            >
+              {avg.toFixed(1)}
+            </Badge>
+          ) : null}
         </div>
       </div>
     )
   }
 
+  const renderPrep = (bm: RichBeatmap, player: SheetPlayer) => {
+    const key = `${bm.id}:${player.id}`
+    const comfort = comfortMap.get(key)
+    const vote = voteMap.get(key) ?? "none"
+    const comment = commentDrafts.get(key) ?? ""
+    if (isSelf(player)) {
+      return (
+        <div className="sheet-grid__prep">
+          <div className="sheet-grid__prep-row">
+            <DebouncedInput
+              className="sheet-grid__comfort"
+              style={comfort != null ? comfortChipStyle(comfort) : undefined}
+              value={comfort == null ? "" : String(comfort)}
+              placeholder="–"
+              aria-label={t("dashboard:sheets.comfort")}
+              title={t("dashboard:sheets.comfort")}
+              type="number"
+              min={1}
+              max={10}
+              disabled={disabled}
+              onCommit={(next) => {
+                const n = Number(next)
+                if (next.trim() && Number.isFinite(n)) {
+                  onComfort(bm.id, Math.max(1, Math.min(10, Math.round(n))))
+                }
+              }}
+            />
+            {renderChoices(t("dashboard:sheets.vote"), vote, (option) =>
+              onVote(bm.id, vote === option ? "none" : option),
+            )}
+          </div>
+          <DebouncedInput
+            className="sheet-grid__comment-input"
+            value={comment}
+            placeholder={t("dashboard:sheets.comment")}
+            aria-label={t("dashboard:sheets.comment")}
+            disabled={disabled}
+            onCommit={(next) => onComment(bm.id, next.trim())}
+          />
+        </div>
+      )
+    }
+    if (comfort == null && vote === "none" && !comment) {
+      return <span className="sheet-grid__none">—</span>
+    }
+    return (
+      <div className="sheet-grid__prep">
+        <div className="sheet-grid__prep-row">
+          {comfort != null ? (
+            <Badge
+              variant="outline"
+              style={comfortChipStyle(comfort)}
+              title={t("dashboard:sheets.comfort")}
+            >
+              {comfort}
+            </Badge>
+          ) : null}
+          {vote !== "none" ? (
+            <span className={`sheet-grid__vote sheet-grid__vote--${vote}`}>
+              {voteOptions.find((option) => option.key === vote)?.label ?? vote}
+            </span>
+          ) : null}
+        </div>
+        {comment ? (
+          <span className="sheet-grid__comment" title={comment}>
+            {comment}
+          </span>
+        ) : null}
+      </div>
+    )
+  }
+
+  const renderLineupRow = (label: string, ids: string[] | undefined) =>
+    ids?.length ? (
+      <div className="sheet-grid__lineup-row">
+        <span className="sheet-grid__meta">{label}</span>
+        <span className="sheet-grid__lineup-names">
+          {ids
+            .map((id) => {
+              const userKey = userByPlayer.get(id) ?? id
+              return players.find((player) => player.id === userKey)?.name ?? id
+            })
+            .join(", ")}
+        </span>
+      </div>
+    ) : null
+
+  // Independent sheets have no lineups to show or generate.
+  const showLineup = tab === "team" && (lineups.size > 0 || Boolean(onGenerateLineup && !disabled))
+  const renderLineup = (bm: RichBeatmap) => {
+    const lineup = lineups.get(bm.id)
+    return (
+      <div className="sheet-grid__lineup">
+        {renderLineupRow(t("dashboard:sheets.starters"), lineup?.starter_player_ids)}
+        {renderLineupRow(t("dashboard:sheets.substitutes"), lineup?.substitute_player_ids)}
+        {onGenerateLineup && !disabled ? (
+          <Button size="xs" variant="ghost" onClick={() => onGenerateLineup(bm.id)}>
+            {t("dashboard:sheets.generateLineupForMap")}
+          </Button>
+        ) : null}
+      </div>
+    )
+  }
+
+  const renderScores = (bm: RichBeatmap, player: SheetPlayer) => {
+    const metric = bm.rankingMetric ?? winCondition
+    const stops = resolveScoreColorStops(
+      metric,
+      readEditionSettings(sheet?.settings).appearance.scoreColorStops,
+    )
+    const plays = scores.filter(
+      (row) => str(row, "beatmap_id", "beatmapId") === bm.id && playerId(row) === player.id,
+    )
+    const { best, avg } = bestAndAvg(plays, metric)
+    const bestColor = resolveScoreStopColor(best, stops)
+    return (
+      <div className="sheet-grid__scores">
+        {plays.length > 1 ? (
+          <span
+            className="sheet-grid__score-best"
+            style={bestColor ? { color: bestColor } : undefined}
+            title={t("dashboard:sheets.best")}
+          >
+            {formatMetric(best, metric)}
+          </span>
+        ) : null}
+        {plays.length > 1 ? (
+          <span className="sheet-grid__meta">
+            {t("dashboard:sheets.avg")}: {formatMetric(avg, metric)}
+          </span>
+        ) : null}
+        <div className="sheet-grid__plays">
+          {plays.length === 0 ? <span className="sheet-grid__none">—</span> : null}
+          {plays.map((play, index) => {
+            const value = scoreMetricValue(metric, play)
+            const color = resolveScoreStopColor(value, stops)
+            const scoreIndex = scores.indexOf(play)
+            const accuracy = scoreNumber(play.accuracy)
+            return (
+              <Button
+                key={String(play.id ?? index)}
+                size="xs"
+                variant="outline"
+                disabled={disabled || !onSaveScores || scoreIndex < 0}
+                style={color ? { color } : undefined}
+                title={t("dashboard:sheets.scoreDetails")}
+                onClick={() =>
+                  setEditingScore({
+                    index: scoreIndex,
+                    beatmapId: bm.id,
+                    playerId: player.id,
+                    score: String(scoreNumber(play.score ?? play.score_v2) ?? ""),
+                    accuracy: accuracy == null ? "" : String(Number((accuracy * 100).toFixed(2))),
+                    combo: String(scoreNumber(play.combo ?? play.maxCombo) ?? ""),
+                  })
+                }
+              >
+                {formatMetric(value, metric)}
+              </Button>
+            )
+          })}
+          {onSaveScores && !disabled ? (
+            <IconButton
+              size="icon-xs"
+              variant="ghost"
+              aria-label={t("dashboard:sheets.addScore")}
+              title={t("dashboard:sheets.addScore")}
+              onClick={() =>
+                setEditingScore({
+                  index: null,
+                  beatmapId: bm.id,
+                  playerId: player.id,
+                  score: "",
+                  accuracy: "",
+                  combo: "",
+                })
+              }
+            >
+              <IconPlus className="icon icon--sm" />
+            </IconButton>
+          ) : null}
+        </div>
+      </div>
+    )
+  }
+
+  const renderCell = tab === "team" ? renderPrep : renderScores
+  const mapCards = (
+    <ul className="sheet-grid__cards">
+      {beatmaps.map((bm) => (
+        <li key={bm.id} className="sheet-grid__card">
+          {renderMap(bm)}
+          <dl className="sheet-grid__card-rows">
+            {players.map((player) => (
+              <div
+                key={player.id}
+                className={cn(
+                  "sheet-grid__card-row",
+                  tab === "team" && isSelf(player) && "sheet-grid__card-row--self",
+                )}
+              >
+                <dt>{renderPlayer(player)}</dt>
+                <dd>{renderCell(bm, player)}</dd>
+              </div>
+            ))}
+          </dl>
+          {showLineup ? renderLineup(bm) : null}
+        </li>
+      ))}
+    </ul>
+  )
+  const mapTable = (
+    <div className="sheet-grid__scroll">
+      <table className="sheet-grid__table">
+        <thead>
+          <tr>
+            <th className="sheet-grid__th sheet-grid__th--map">{t("dashboard:sheets.beatmap")}</th>
+            {players.map((player) => (
+              <th key={player.id} className="sheet-grid__th">
+                {renderPlayer(player)}
+              </th>
+            ))}
+            {showLineup ? (
+              <th className="sheet-grid__th">{t("dashboard:sheets.lineup")}</th>
+            ) : null}
+          </tr>
+        </thead>
+        <tbody>
+          {beatmaps.map((bm) => (
+            <tr key={bm.id}>
+              <td className="sheet-grid__td sheet-grid__td--map">{renderMap(bm)}</td>
+              {players.map((player) => (
+                <td
+                  key={player.id}
+                  className={cn("sheet-grid__td", isSelf(player) && "sheet-grid__td--self")}
+                >
+                  {renderCell(bm, player)}
+                </td>
+              ))}
+              {showLineup ? <td className="sheet-grid__td">{renderLineup(bm)}</td> : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+
   return (
-    <Stack spacing="loose" className="sheets-workspace-scores-grid">
-      <div className="sheets-workspace-scores-grid__toolbar">
-        <Tabs value={tab} onValueChange={(value) => setTab(value === "scores" ? "scores" : "team")}>
+    <div className="sheet-grid">
+      <Tabs
+        className="sheet-grid__body"
+        value={tab}
+        onValueChange={(value) => setTab(value === "scores" ? "scores" : "team")}
+      >
+        <div className="sheet-grid__toolbar">
           <TabsList>
-            <TabsTrigger value="team">{t("dashboard:sheets.tabTeam")}</TabsTrigger>
+            <TabsTrigger value="team">{t("dashboard:sheets.tabPrep")}</TabsTrigger>
             <TabsTrigger value="scores">{t("dashboard:sheets.tabScores")}</TabsTrigger>
           </TabsList>
-        </Tabs>
-        <Toolbar>
           <Input
+            className="sheet-grid__search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(event) => setSearch(event.target.value)}
             placeholder={t("dashboard:sheets.searchMaps")}
-            style={{ minWidth: "12rem" }}
+            aria-label={t("dashboard:sheets.searchMaps")}
           />
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              copyText(
-                allBeatmaps
-                  .map((bm) => mpCommandsForBeatmap(bm.id, bm.slot, { slotMods: bm.mods }))
-                  .join("\n"),
-              )
-            }
-          >
-            {t("dashboard:sheets.copyAllMp")}
-          </Button>
-          {onImport && !disabled ? (
-            <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
-              {t("dashboard:sheets.importMatch")}
+          <div className="sheet-grid__tools">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                copyText(
+                  allBeatmaps
+                    .map((bm) => mpCommandsForBeatmap(bm.id, bm.slot, { slotMods: bm.mods }))
+                    .join("\n"),
+                )
+              }
+            >
+              <IconCopy className="icon icon--sm" />
+              {t("dashboard:sheets.copyAllMp")}
             </Button>
-          ) : null}
-        </Toolbar>
-      </div>
-
-      <div className="sheets-workspace-scores-grid__mod-tabs">
-        <Button
-          size="sm"
-          variant={modGroup === "" ? "default" : "outline"}
-          onClick={() => setModGroup("")}
-        >
-          {t("dashboard:sheets.filterModsAll")}
-        </Button>
-        {modGroups.map((group) => (
-          <Button
-            key={group}
-            size="sm"
-            variant={modGroup === group ? "default" : "outline"}
-            onClick={() => setModGroup(group)}
-          >
-            {group}
-          </Button>
-        ))}
-      </div>
-
-      <ListCount shown={beatmaps.length} total={allBeatmaps.length} />
-      {beatmaps.length === 0 ? (
-        <Text muted>{t("dashboard:list.emptyFiltered")}</Text>
-      ) : null}
-
-      <Tabs value={tab} onValueChange={(value) => setTab(value === "scores" ? "scores" : "team")}>
-        <TabsContent value="team">
-          <div className="sheets-workspace-scores-grid__scroll">
-          <table className="sheets-workspace-scores-grid__table">
-            <thead>
-              <tr>
-                <th className="sheets-workspace-scores-grid__th sheets-workspace-scores-grid__th--sticky">
-                  {t("dashboard:sheets.beatmap")}
-                </th>
-                <th className="sheets-workspace-scores-grid__th sheets-workspace-scores-grid__th--sticky-main">
-                  {t("dashboard:sheets.starters")}
-                </th>
-                <th className="sheets-workspace-scores-grid__th sheets-workspace-scores-grid__th--sticky-sub">
-                  {t("dashboard:sheets.substitutes")}
-                </th>
-                {players.map((player) => (
-                  <th key={player.id} className="sheets-workspace-scores-grid__th">
-                    <span className="sheets-workspace-scores-grid__player">
-                      <EntityThumb kind="avatar" name={player.name} src={player.avatar} />
-                      {player.name}
-                    </span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {beatmaps.map((bm) => {
-                const lineup = lineups.get(bm.id)
-                return (
-                  <tr key={bm.id}>
-                    <td className="sheets-workspace-scores-grid__td sheets-workspace-scores-grid__td--sticky">
-                      {renderBeatmapCell(bm)}
-                    </td>
-                    <td className="sheets-workspace-scores-grid__td sheets-workspace-scores-grid__td--sticky-main">
-                      <Stack spacing="tight">
-                        {renderLineupThumbs(lineup?.starter_player_ids)}
-                        {onGenerateLineup && !disabled ? (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => onGenerateLineup(bm.id)}
-                          >
-                            {t("dashboard:sheets.generateLineupForMap")}
-                          </Button>
-                        ) : null}
-                      </Stack>
-                    </td>
-                    <td className="sheets-workspace-scores-grid__td sheets-workspace-scores-grid__td--sticky-sub">
-                      {renderLineupThumbs(lineup?.substitute_player_ids)}
-                    </td>
-                    {players.map((player) => {
-                      const isSelf =
-                        userId != null && userId !== "" && String(userId) === player.id
-                      const key = `${bm.id}:${player.id}`
-                      const comfort = comfortMap.get(key)
-                      const vote = voteMap.get(key) ?? "none"
-                      return (
-                        <td key={player.id} className="sheets-workspace-scores-grid__td">
-                          {isSelf ? (
-                            <Stack spacing="tight">
-                              <DebouncedInput
-                                key={`${key}:${comfort ?? ""}`}
-                                className="sheets-workspace-scores-grid__comfort-input"
-                                style={comfort != null ? comfortChipStyle(comfort) : undefined}
-                                value={comfort == null ? "" : String(comfort)}
-                                placeholder="1–10"
-                                type="number"
-                                min={1}
-                                max={10}
-                                disabled={disabled}
-                                onCommit={(next) => {
-                                  const n = Number(next)
-                                  if (next.trim() && Number.isFinite(n)) {
-                                    onComfort(bm.id, Math.max(1, Math.min(10, Math.round(n))))
-                                  }
-                                }}
-                              />
-                              <div className="sheets-workspace-scores-grid__mark-buttons">
-                                {voteOptions.map((option) => (
-                                  <Button
-                                    key={option.key}
-                                    type="button"
-                                    size="sm"
-                                    variant={vote === option.key ? "default" : "outline"}
-                                    className={cn(
-                                      "sheets-workspace-scores-grid__mark-button",
-                                      `sheets-workspace-scores-grid__mark-button--${option.key}`,
-                                      vote === option.key &&
-                                        "sheets-workspace-scores-grid__mark-button--active",
-                                    )}
-                                    disabled={disabled}
-                                    onClick={() =>
-                                      onVote(bm.id, vote === option.key ? "none" : option.key)
-                                    }
-                                  >
-                                    {option.label}
-                                  </Button>
-                                ))}
-                              </div>
-                              <DebouncedInput
-                                value={commentDrafts.get(key) ?? ""}
-                                placeholder={t("dashboard:sheets.comment")}
-                                disabled={disabled}
-                                onCommit={(next) => onComment(bm.id, next.trim())}
-                              />
-                            </Stack>
-                          ) : (
-                            <Text muted className="sheets-workspace-scores-grid__beatmap-meta">
-                              {comfort != null
-                                ? `${t("dashboard:sheets.comfort")}: ${comfort}`
-                                : "—"}
-                              {vote !== "none" ? ` · ${vote}` : ""}
-                            </Text>
-                          )}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+            {onImport && !disabled ? (
+              <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
+                <IconDownload className="icon icon--sm" />
+                {t("dashboard:sheets.importMatch")}
+              </Button>
+            ) : null}
           </div>
-        </TabsContent>
+        </div>
 
-        <TabsContent value="scores">
-          <div className="sheets-workspace-scores-grid__scroll">
-          <table className="sheets-workspace-scores-grid__table">
-            <thead>
-              <tr>
-                <th className="sheets-workspace-scores-grid__th sheets-workspace-scores-grid__th--sticky">
-                  {t("dashboard:sheets.beatmap")}
-                </th>
-                {players.map((player) => (
-                  <th key={player.id} className="sheets-workspace-scores-grid__th">
-                    <span className="sheets-workspace-scores-grid__player">
-                      <EntityThumb kind="avatar" name={player.name} src={player.avatar} />
-                      {player.name}
-                    </span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {beatmaps.map((bm) => {
-                const rowMetric = bm.rankingMetric ?? winCondition
-                const rowStops = resolveScoreColorStops(
-                  rowMetric,
-                  readEditionSettings(sheet?.settings).appearance.scoreColorStops,
-                )
-                return (
-                <tr key={bm.id}>
-                  <td className="sheets-workspace-scores-grid__td sheets-workspace-scores-grid__td--sticky">
-                    {renderBeatmapCell(bm)}
-                  </td>
-                  {players.map((player) => {
-                    const plays = scores.filter(
-                      (row) =>
-                        str(row, "beatmap_id", "beatmapId") === bm.id &&
-                        playerId(row) === player.id,
-                    )
-                    const { best, avg } = bestAndAvg(plays, rowMetric)
-                    const bestColor = resolveScoreStopColor(best, rowStops)
-                    return (
-                      <td key={player.id} className="sheets-workspace-scores-grid__td">
-                        <div className="sheets-workspace-scores-grid__score-stats">
-                          <Text
-                            className="sheets-workspace-scores-grid__score-best"
-                            style={bestColor ? { color: bestColor } : undefined}
-                          >
-                            {t("dashboard:sheets.best")}: {formatMetric(best, rowMetric)}
-                          </Text>
-                          <Text muted>
-                            {t("dashboard:sheets.avg")}: {formatMetric(avg, rowMetric)}
-                          </Text>
-                        </div>
-                        <Toolbar>
-                          {plays.map((play, index) => {
-                            const value = scoreMetricValue(rowMetric, play)
-                            const color = resolveScoreStopColor(value, rowStops)
-                            const scoreIndex = scores.indexOf(play)
-                            return (
-                              <Button
-                                key={String(play.id ?? index)}
-                                size="sm"
-                                variant="ghost"
-                                disabled={disabled || !onSaveScores || scoreIndex < 0}
-                                style={color ? { color } : undefined}
-                                onClick={() => {
-                                  setEditingScore({
-                                    index: scoreIndex,
-                                    beatmapId: bm.id,
-                                    playerId: player.id,
-                                    score: String(scoreNumber(play.score ?? play.score_v2) ?? ""),
-                                    accuracy: String(
-                                      scoreNumber(play.accuracy) == null
-                                        ? ""
-                                        : Math.round((scoreNumber(play.accuracy) ?? 0) * 100),
-                                    ),
-                                    combo: String(scoreNumber(play.combo ?? play.maxCombo) ?? ""),
-                                  })
-                                }}
-                              >
-                                {formatMetric(value, rowMetric)}
-                              </Button>
-                            )
-                          })}
-                          {onSaveScores && !disabled ? (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() =>
-                                setEditingScore({
-                                  index: null,
-                                  beatmapId: bm.id,
-                                  playerId: player.id,
-                                  score: "",
-                                  accuracy: "",
-                                  combo: "",
-                                })
-                              }
-                            >
-                              {t("dashboard:sheets.addScore")}
-                            </Button>
-                          ) : null}
-                        </Toolbar>
-                      </td>
-                    )
-                  })}
-                </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          </div>
+        <div className="sheet-grid__filters">
+          {modGroups.length > 1
+            ? ["", ...modGroups].map((group) => (
+                <Button
+                  key={group || "all"}
+                  size="xs"
+                  variant={modGroup === group ? "default" : "outline"}
+                  aria-pressed={modGroup === group}
+                  onClick={() => setModGroup(group)}
+                >
+                  {group || t("dashboard:sheets.filterModsAll")}
+                </Button>
+              ))
+            : null}
+          <ListCount shown={beatmaps.length} total={allBeatmaps.length} />
+        </div>
+
+        <TabsContent value={tab}>
+          {beatmaps.length === 0 ? (
+            <Text muted>{t("dashboard:list.emptyFiltered")}</Text>
+          ) : isMobile ? (
+            mapCards
+          ) : (
+            mapTable
+          )}
         </TabsContent>
       </Tabs>
 
@@ -977,7 +1002,10 @@ export function WorkspaceScoresGrid({
           {editingScore ? (
             <Stack spacing="tight">
               <Text muted>
-                {editingScore.beatmapId} · {editingScore.playerId}
+                {[
+                  allBeatmaps.find((bm) => bm.id === editingScore.beatmapId)?.title || editingScore.beatmapId,
+                  players.find((player) => player.id === editingScore.playerId)?.name ?? editingScore.playerId,
+                ].join(" · ")}
               </Text>
               {winCondition === "score" || winCondition === "score_v2" ? (
                 <FormField label={t("dashboard:sheets.score")}>
@@ -1076,6 +1104,6 @@ export function WorkspaceScoresGrid({
         </DialogContent>
       </Dialog>
       {importDialog}
-    </Stack>
+    </div>
   )
 }

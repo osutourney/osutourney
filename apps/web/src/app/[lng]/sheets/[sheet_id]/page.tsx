@@ -1,6 +1,8 @@
 "use client"
 
 import {
+  Button,
+  EmptyState,
   LoadingState,
   Stack,
   Tabs,
@@ -9,6 +11,7 @@ import {
   TabsTrigger,
 } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useMemo, useState } from "react"
 import { RequireAuth } from "@/features/auth/require-auth"
@@ -108,7 +111,11 @@ export default function SheetDetailPage() {
 
   const generateLineupMutation = useMutation({
     mutationFn: (body?: { beatmap_id?: number }) => generateLineup(sheet_id, body),
-    onSuccess: () => {
+    onSuccess: (generated) => {
+      if (!generated.length) {
+        notify.error(t("dashboard:sheets.lineupNotGenerated"))
+        return
+      }
       notify.success(t("dashboard:sheets.lineupGenerated"))
       void qc.invalidateQueries({ queryKey: ["sheet", sheet_id] })
     },
@@ -174,6 +181,16 @@ export default function SheetDetailPage() {
   )
 
   if (sheet.isLoading) return <LoadingState />
+  if (sheet.isError) {
+    return (
+      <EmptyState title={t("dashboard:sheets.loadFailed")} description={sheet.error.message}>
+        <Button onClick={() => void sheet.refetch()}>{t("dashboard:list.retry")}</Button>
+        <Button variant="outline" render={<Link href={`/${lng}/my-teams`} />}>
+          {t("nav.myTeams")}
+        </Button>
+      </EmptyState>
+    )
+  }
 
   const workspaceName = String(
     workspace.data?.name ?? sheet.data?.name ?? t("dashboard:sheets.title"),
@@ -184,6 +201,15 @@ export default function SheetDetailPage() {
   const canManageWorkspace =
     !workspaceMembers.length || (Boolean(user?.id) && workspaceMembers.includes(String(user!.id)))
 
+  // Edits answer the bare row: keep the name, members and sheets read with the page.
+  const acceptWorkspace = (next: Record<string, unknown>) => {
+    qc.setQueryData<Record<string, unknown> | null>(
+      ["user-workspace", workspaceId || teamId],
+      (current) => ({ ...current, ...next }),
+    )
+  }
+  const roundWithoutMaps = Boolean(activeRoundId) && roundBeatmapIds.length === 0
+
   const sectionBody =
     section === "scores" ? (
       <Stack spacing="loose" className="workspace-app-shell__scores">
@@ -193,11 +219,10 @@ export default function SheetDetailPage() {
           canManage={canManageWorkspace}
           activeRoundId={activeRoundId}
           onActiveRoundChange={setActiveRoundId}
-          onWorkspaceChange={(next) => {
-            qc.setQueryData(["user-workspace", workspaceId || teamId], next)
-          }}
+          onWorkspaceChange={acceptWorkspace}
         />
 
+        {roundWithoutMaps ? null : (
         <WorkspaceScoresGrid
           sheet={sheet.data}
           userId={user?.id != null ? String(user.id) : undefined}
@@ -238,12 +263,16 @@ export default function SheetDetailPage() {
           onComment={(beatmap_id, comment) => saveComment.mutate({ beatmap_id, comment })}
           onSaveScores={(rows) => saveScores.mutate(rows)}
           onImport={(input) => importScores.mutateAsync(input)}
-          onGenerateLineup={(beatmapId) =>
-            generateLineupMutation.mutate({ beatmap_id: Number(beatmapId) })
+          // Lineups are generated from an edition's mappool and roster.
+          onGenerateLineup={
+            editionId
+              ? (beatmapId) => generateLineupMutation.mutate({ beatmap_id: Number(beatmapId) })
+              : undefined
           }
           onNotify={(message) => notify.success(message)}
           disabled={!user?.id}
         />
+        )}
       </Stack>
     ) : section === "availability" ? (
       <Stack spacing="loose" className="workspace-app-shell__section-panel">
@@ -271,18 +300,14 @@ export default function SheetDetailPage() {
           editionSaving={saveEdition.isPending}
           onSave={(value) => saveMeta.mutate(value)}
           onSaveEdition={(value) => saveEdition.mutate(value)}
-          onWorkspaceChange={(next) => {
-            qc.setQueryData(["user-workspace", workspaceId || teamId], next)
-          }}
+          onWorkspaceChange={acceptWorkspace}
           members={
             <WorkspaceMembersPanel
               workspace={workspace.data ?? undefined}
               teamId={teamId}
               lng={lng}
               canManage={canManageWorkspace}
-              onWorkspaceChange={(next) => {
-                qc.setQueryData(["user-workspace", workspaceId || teamId], next)
-              }}
+              onWorkspaceChange={acceptWorkspace}
             />
           }
         />

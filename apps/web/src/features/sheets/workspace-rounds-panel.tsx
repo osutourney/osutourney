@@ -8,16 +8,24 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   EmptyState,
+  IconButton,
   Input,
-  Panel,
   SlotChip,
   Stack,
   Switch,
+  Tabs,
+  TabsList,
+  TabsTrigger,
   Text,
   Toolbar,
 } from "@osutourney/ui"
-import { IconPlus, IconSettings, IconTrash } from "@tabler/icons-react"
+import { IconDots, IconPlus, IconSettings, IconTrash } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import { EntitySelect } from "@/components/entity-select"
@@ -34,6 +42,7 @@ import {
   updateWorkspaceRoundBeatmap,
   upsertWorkspaceRound,
 } from "@/features/sheets/api"
+import { OsuMapDialog } from "@/features/sheets/osu-map-dialog"
 import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
 import { asRecord, asRecordArray } from "@/lib/format-record"
 import { asPagedList } from "@/lib/paged-list"
@@ -104,6 +113,7 @@ export function roundBeatmapSummaries(
   difficulty: string
   slot: string
   cover: string
+  setId: string
 }> {
   return beatmapIdsForRound(workspace, round_id).map((id) => {
     const details = beatmapDetails(workspace, round_id, id)
@@ -115,6 +125,7 @@ export function roundBeatmapSummaries(
       difficulty: String(details.difficulty ?? prep.difficulty ?? ""),
       slot: String(details.slot ?? prep.slot ?? ""),
       cover: String(details.cover ?? prep.cover ?? ""),
+      setId: String(details.beatmapSetId ?? ""),
     }
   })
 }
@@ -193,6 +204,7 @@ export function WorkspaceRoundsPanel({
 
   const currentRound = rounds.find((row) => row.round_id === activeRound) ?? rounds[0] ?? null
   const workspaceId = roundId(workspace?.id)
+  const canCreateRound = Boolean(editionId ? newRoundId : newRoundName.trim())
   const slotColors = resolveSlotColors(readEditionSettings(workspace?.settings))
 
   const editionRounds = useQuery({
@@ -290,6 +302,14 @@ export function WorkspaceRoundsPanel({
     })
   }
 
+  function openAddMaps() {
+    // Its list of maps was read when it opened and would miss the new ones.
+    if (!editionId) setManageOpen(false)
+    setSelectedMappool(mappoolOptions[0]?.value ?? "")
+    setSelectedBeatmaps([])
+    setAddMapsOpen(true)
+  }
+
   function openManageMaps() {
     if (!currentRound) return
     const drafts = buildDraftsFromWorkspace(currentRound)
@@ -299,15 +319,17 @@ export function WorkspaceRoundsPanel({
   }
 
   async function createRound() {
-    if (!workspaceId || !newRoundId) return
+    if (!workspaceId || !canCreateRound) return
     try {
       const next = await upsertWorkspaceRound(workspaceId, {
-        round_id: Number(newRoundId),
+        round_id: editionId ? Number(newRoundId) : undefined,
         name: newRoundName.trim() || undefined,
         notes: undefined,
       })
       acceptWorkspace(next)
-      setActiveRound(newRoundId)
+      // Without an edition the server numbers the round, and saves it last.
+      const createdId = newRoundId || readRounds(asRecord(next) ?? undefined).at(-1)?.round_id
+      setActiveRound(createdId ?? "")
       setCreateOpen(false)
       setNewRoundId("")
       setNewRoundName("")
@@ -432,77 +454,76 @@ export function WorkspaceRoundsPanel({
   ]
 
   return (
-    <Stack spacing="loose">
-      <Panel variant="glass">
-        <Panel.Body>
-          <div className="sheets-workspace-rounds__toolbar">
-            <EntitySelect
-              className="sheets-workspace-rounds__round-select"
-              options={rounds.map((round) => ({
-                value: round.round_id,
-                label: round.name || `${t("dashboard:sheets.roundColumn")} ${round.round_id}`,
-              }))}
-              value={currentRound?.round_id ?? null}
-              onValueChange={(value) => setActiveRound(value ?? "")}
-              placeholder={t("dashboard:sheets.noRounds")}
-              disabled={!rounds.length}
-            />
-            {canManage ? (
-              <div className="sheets-workspace-rounds__toolbar-actions">
-                <Button size="sm" onClick={() => setCreateOpen(true)}>
-                  <IconPlus className="icon icon--sm" />
-                  {t("dashboard:sheets.roundCreate")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!currentRound}
-                  onClick={() => {
-                    setSelectedMappool(mappoolOptions[0]?.value ?? "")
-                    setSelectedBeatmaps([])
-                    setAddMapsOpen(true)
-                  }}
+    <Stack spacing="tight">
+      <div className="sheets-workspace-rounds__strip">
+        {rounds.length ? (
+          <Tabs
+            className="sheets-workspace-rounds__tabs"
+            value={currentRound?.round_id ?? null}
+            onValueChange={(value) => setActiveRound(String(value ?? ""))}
+          >
+            <TabsList aria-label={t("dashboard:sheets.roundsTitle")}>
+              {rounds.map((round) => (
+                <TabsTrigger key={round.round_id} value={round.round_id}>
+                  {round.name || `${t("dashboard:sheets.roundColumn")} ${round.round_id}`}
+                  <span
+                    className="sheets-workspace-rounds__count"
+                    title={t("dashboard:sheets.roundMapCount", {
+                      n: String(beatmapIdsForRound(workspace, round.round_id).length),
+                    })}
+                  >
+                    {beatmapIdsForRound(workspace, round.round_id).length}
+                  </span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        ) : (
+          <Text muted>{t("dashboard:sheets.noRounds")}</Text>
+        )}
+        {canManage ? (
+          <div className="sheets-workspace-rounds__actions">
+            <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
+              <IconPlus className="icon icon--sm" />
+              {t("dashboard:sheets.roundCreate")}
+            </Button>
+            {currentRound ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <IconButton variant="ghost" aria-label={t("dashboard:sheets.roundActions")} />
+                  }
                 >
-                  {t("dashboard:sheets.roundAddMaps")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!currentRound}
-                  onClick={() => openManageMaps()}
-                >
-                  <IconSettings className="icon icon--sm" />
-                  {t("dashboard:sheets.mapSettings")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  disabled={!currentRound}
-                  onClick={() => setDeleteRoundOpen(true)}
-                >
-                  <IconTrash className="icon icon--sm" />
-                  {t("dashboard:sheets.roundDelete")}
-                </Button>
-              </div>
+                  <IconDots className="icon icon--sm" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={openAddMaps}>
+                    <IconPlus />
+                    {t("dashboard:sheets.roundAddMaps")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={openManageMaps}>
+                    <IconSettings />
+                    {t("dashboard:sheets.mapSettings")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={() => setDeleteRoundOpen(true)}>
+                    <IconTrash />
+                    {t("dashboard:sheets.roundDelete")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : null}
           </div>
-
-          {!currentRound ? (
-            <EmptyState title={t("dashboard:sheets.noRounds")} />
-          ) : (
-            <Stack spacing="tight" style={{ marginTop: "var(--space-3)" }}>
-              <Text muted>{currentRound.notes || t("dashboard:sheets.notesHint")}</Text>
-              {currentBeatmaps.length === 0 ? (
-                <Text muted>{t("dashboard:sheets.roundNoMaps")}</Text>
-              ) : (
-                <Text muted>
-                  {t("dashboard:sheets.roundMapCount", { n: String(currentBeatmaps.length) })}
-                </Text>
-              )}
-            </Stack>
-          )}
-        </Panel.Body>
-      </Panel>
+        ) : null}
+      </div>
+      {currentRound?.notes ? <Text muted>{currentRound.notes}</Text> : null}
+      {currentRound && currentBeatmaps.length === 0 ? (
+        <EmptyState title={t("dashboard:sheets.roundNoMaps")}>
+          {canManage ? (
+            <Button onClick={openAddMaps}>{t("dashboard:sheets.roundAddMaps")}</Button>
+          ) : null}
+        </EmptyState>
+      ) : null}
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
@@ -510,28 +531,31 @@ export function WorkspaceRoundsPanel({
             <DialogTitle>{t("dashboard:sheets.roundCreate")}</DialogTitle>
           </DialogHeader>
           <Stack spacing="tight">
-            <FormField
-              label={t("dashboard:sheets.roundColumn")}
-              description={t("dashboard:sheets.roundEditionHint")}
-            >
-              <EntitySelect
-                options={editionOptions}
-                value={newRoundId || null}
-                onValueChange={(value) => setNewRoundId(value ?? "")}
-                placeholder={t("dashboard:common.select")}
-              />
-            </FormField>
+            {editionId ? (
+              <FormField
+                label={t("dashboard:sheets.roundColumn")}
+                description={t("dashboard:sheets.roundEditionHint")}
+              >
+                <EntitySelect
+                  options={editionOptions}
+                  value={newRoundId || null}
+                  onValueChange={(value) => setNewRoundId(value ?? "")}
+                  placeholder={t("dashboard:common.select")}
+                />
+              </FormField>
+            ) : null}
             <FormField
               label={t("dashboard:sheets.roundName")}
-              description={t("dashboard:sheets.roundNameHint")}
+              description={editionId ? t("dashboard:sheets.roundNameHint") : undefined}
             >
               <Input
                 value={newRoundName}
+                maxLength={96}
                 onChange={(event) => setNewRoundName(event.target.value)}
               />
             </FormField>
             <Toolbar>
-              <Button onClick={() => createRound()} disabled={!newRoundId}>
+              <Button onClick={() => createRound()} disabled={!canCreateRound}>
                 {t("dashboard:common.save")}
               </Button>
               <Button variant="outline" onClick={() => setCreateOpen(false)}>
@@ -559,7 +583,16 @@ export function WorkspaceRoundsPanel({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={addMapsOpen} onOpenChange={setAddMapsOpen}>
+      {!editionId && currentRound ? (
+        <OsuMapDialog
+          open={addMapsOpen}
+          onOpenChange={setAddMapsOpen}
+          workspaceId={workspaceId}
+          roundId={currentRound.round_id}
+          onWorkspaceChange={acceptWorkspace}
+        />
+      ) : null}
+      <Dialog open={addMapsOpen && Boolean(editionId)} onOpenChange={setAddMapsOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("dashboard:sheets.roundAddMaps")}</DialogTitle>
@@ -739,11 +772,7 @@ export function WorkspaceRoundsPanel({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => {
-                    setSelectedMappool(mappoolOptions[0]?.value ?? "")
-                    setSelectedBeatmaps([])
-                    setAddMapsOpen(true)
-                  }}
+                  onClick={openAddMaps}
                 >
                   <IconPlus className="icon icon--sm" />
                   {t("dashboard:sheets.roundAddMaps")}

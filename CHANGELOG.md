@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.17.0
+
+- Team sheets: opening or saving one no longer fails with an internal error (event versions overflowed their column); events are now numbered per entity.
+- Team sheets: redesigned scores screen: rounds as tabs, your column next to the maps, compact Ban / Protect / Pick, teammates' comments in view, and one card per map on phones.
+- Team sheets: independent sheets name their own rounds and add maps by osu! link or ID; match imports recognize their maps and members.
+- Team sheets: "Generate Lineup" works on the main sheet, uses each player's comfort and reads accuracy as a 0-1 fraction; it says so when there is nothing to generate.
+- My teams: one paginator for the whole list.
+- All server apps and the desktop referee share version 1.17.0.
+
 ## 1.16.0
 
 - Public site: the language chosen in the tournament settings applies to all its pages, whatever the URL says; "each visitor's own" keeps following the visitor.

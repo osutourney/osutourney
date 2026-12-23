@@ -43,7 +43,7 @@ export async function putTeamSheetComfort(sheet_id: string, body: unknown) {
 }
 
 export async function generateLineup(sheet_id: string, body?: unknown) {
-  return apiSend(`/dashboard/team-sheets/${sheet_id}/lineups/generate`, "POST", body ?? {})
+  return apiSend<unknown[]>(`/dashboard/team-sheets/${sheet_id}/lineups/generate`, "POST", body ?? {})
 }
 
 export async function getUserWorkspaceByTeam(team_id: string) {
@@ -138,6 +138,27 @@ export async function bulkAddWorkspaceRoundBeatmaps(
     round_id,
     beatmap_ids,
   })
+}
+
+/** Independent sheets only: a map by its osu! id. */
+export async function addWorkspaceOsuBeatmap(
+  workspace_id: string,
+  round_id: string,
+  body: {
+    osu_beatmap_id: string
+    slot: string
+    title?: string
+    artist?: string
+    difficulty?: string
+    cover?: string
+    beatmapSetId?: number
+  },
+) {
+  return apiSend(
+    `/dashboard/team-workspaces/${workspace_id}/rounds/${round_id}/osu-beatmaps`,
+    "POST",
+    body,
+  )
 }
 
 export async function updateWorkspaceRoundBeatmap(
