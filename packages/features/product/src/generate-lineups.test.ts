@@ -18,9 +18,9 @@ function setup(input: { roundBeatmaps?: Record<string, number[]>; roster?: unkno
   const rows = new Map<unknown, unknown[]>([
     [teamSheets, [sheet]],
     [teams, [{ id: 2, edition_id: 3 }]],
-    [teamWorkspaces, [{ settings: { roundBeatmaps: input.roundBeatmaps ?? {} } }]],
+    [teamWorkspaces, [{ id: 4, team_id: 2, settings: { roundBeatmaps: input.roundBeatmaps ?? {} } }]],
     [mappools, [{ id: 7 }]],
-    [beatmaps, [{ id: 50, slot: 'NM1', index: 0, title: 'Song', artist: null }]],
+    [beatmaps, [{ id: 50, slot: 'NM1', index: 0, title: 'Song', artist: null, osuBeatmapId: 900, metadata: { coverUrl: 'https://x/c.jpg' } }]],
     [players, input.roster ?? [
       { player_id: 100, user_id: 10, name: 'Ana' },
       { player_id: 200, user_id: 20, name: 'Bo' },
@@ -38,6 +38,15 @@ function setup(input: { roundBeatmaps?: Record<string, number[]>; roster?: unkno
   const service = new ProductService({ dbRead, dbWrite: { update } } as unknown as DbPair, vi.fn(async () => undefined));
   return { service, sheet, update };
 }
+
+describe('getWorkspaceByTeam', () => {
+  it('gives the osu! id and cover of the edition maps in the rounds', async () => {
+    const { service } = setup({ roundBeatmaps: { 1: [50] } });
+    expect((await service.getWorkspaceByTeam(2))?.round_maps).toEqual({
+      50: { osu_beatmap_id: 900, beatmapSetId: null, cover: 'https://x/c.jpg' },
+    });
+  });
+});
 
 describe('generateLineups', () => {
   it('works on the main sheet, with the maps of the team rounds', async () => {

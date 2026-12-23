@@ -1816,6 +1816,8 @@
     "letterSpacingHint": "Espacio extra entre letras. Los valores negativos juntan el texto."
   },
   "sheets": {
+    "selectAllMaps": "Seleccionar todos",
+    "mapAlreadyAdded": "Ya añadido",
     "lineupNotGenerated": "No se generó la Lineup: el equipo no tiene roster o el mapa ya no está en la edición.",
     "osuMapField": "Mapa de osu!",
     "osuMapHint": "Pega el enlace de la dificultad o su ID.",
@@ -1858,7 +1860,6 @@
     "saveMeta": "Guardar meta",
     "generateLineup": "Generar lineup",
     "tabOverview": "Resumen",
-    "tabPrep": "Preparación",
     "tabLineup": "Lineup",
     "tabAdvanced": "Avanzado",
     "advancedHint": "Prep, lineup y resumen quedan aquí para que Scores sea el foco.",
@@ -1958,7 +1959,6 @@
     "roundConfirmDelete": "¿Eliminar esta ronda y todos sus mapas preparados?",
     "roundAddMaps": "Añadir mapas",
     "roundNoMaps": "Aún no hay mapas en esta ronda.",
-    "roundMapCount": "{n} mapas en esta ronda",
     "mapSettings": "Gestionar mapas",
     "mapSettingsSaved": "Ajustes de mapas guardados",
     "filterModsAll": "Todos",

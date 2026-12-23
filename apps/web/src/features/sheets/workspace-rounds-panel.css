@@ -12,12 +12,6 @@
   min-width: 0;
 }
 
-.sheets-workspace-rounds__count {
-  color: var(--muted-foreground);
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
-}
-
 .sheets-workspace-rounds__actions {
   display: flex;
   flex-shrink: 0;
@@ -31,14 +25,58 @@
   }
 }
 
+.sheets-workspace-rounds__pick-all {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .sheets-workspace-rounds__map-list {
-  max-height: 20rem;
+  display: grid;
+  gap: var(--space-1);
+  max-height: 22rem;
   overflow-y: auto;
   padding-right: var(--space-1);
 }
 
-.sheets-workspace-rounds__map-list .toolbar {
-  justify-content: flex-start;
+.sheets-workspace-rounds__map {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 3.25rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--surface-glass-border, var(--border));
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--background) 88%, transparent) 25%,
+      color-mix(in oklab, var(--background) 45%, transparent)
+    ),
+    var(--sheets-beatmap-cover, none) center / cover no-repeat;
+  cursor: pointer;
+}
+
+.sheets-workspace-rounds__map:hover,
+.sheets-workspace-rounds__map:has([data-checked]) {
+  border-color: var(--primary);
+}
+
+.sheets-workspace-rounds__map[data-added] {
+  border-color: var(--surface-glass-border, var(--border));
+  opacity: 0.6;
+  cursor: default;
+}
+
+.sheets-workspace-rounds__map .sheets-workspace-rounds__settings-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sheets-workspace-rounds__map-settings {

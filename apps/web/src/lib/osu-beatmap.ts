@@ -43,6 +43,11 @@ export function parseOsuBeatmapId(raw: string): string | null {
   )
 }
 
+/** CSS `url()` for a cover, quoted so no character in it can end the value. */
+export function coverUrlValue(cover: string): string {
+  return `url("${cover.replace(/["\\\n]/g, encodeURIComponent)}")`
+}
+
 /** The slot after this one: NM1 -> NM2. Without a number it stays as it is. */
 export function nextSlot(slot: string): string {
   return slot.replace(/\d+$/, (value) => String(Number(value) + 1))

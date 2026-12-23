@@ -17,6 +17,8 @@ import {
   IconButton,
   Input,
   SlotChip,
+  resolveSlotColor,
+  slotTextColor,
   sortBySlot,
   Stack,
   Tabs,
@@ -39,6 +41,7 @@ import { readEditionSettings, resolveSlotColors } from "@/features/settings/conf
 import { asRecord, asRecordArray } from "@/lib/format-record"
 import { parseOsuMatchId } from "@/lib/osu-match"
 import {
+  coverUrlValue,
   beatmapPreviewUrl,
   formatBeatmapDuration,
   mpCommandsForBeatmap,
@@ -72,6 +75,8 @@ type RichBeatmap = {
   slot: string
   cover: string
   setId: string
+  /** osu! beatmap id; `id` is ours when the map comes from a mappool. */
+  osuId: string
   bpm: string
   duration: string
   mods: unknown
@@ -166,6 +171,7 @@ function readBeatmap(row: Record<string, unknown>): RichBeatmap {
     slot: str(row, "beatmapSlot", "slot", "index"),
     cover: str(row, "coverUrl", "cover_url") || str(meta, "coverUrl", "cover_url"),
     setId: str(row, "beatmapSetId", "beatmap_set_id") || str(meta, "beatmapSetId"),
+    osuId: str(row, "osuBeatmapId", "osu_beatmap_id"),
     bpm: str(row, "bpm") || str(meta, "bpm"),
     duration:
       str(row, "totalLength", "length") ||
@@ -230,7 +236,8 @@ export function WorkspaceScoresGrid({
     difficulty: string
     slot: string
     cover: string
-    setId?: string
+    setId: string
+    osuId: string
   }>
   onComfort: (beatmapId: string, comfort: number) => void
   onVote: (beatmapId: string, vote: VotePref) => void
@@ -282,6 +289,22 @@ export function WorkspaceScoresGrid({
       if (!parsed.id) continue
       map.set(parsed.id, parsed)
     }
+    // Before lineups and votes, which only know a map by its id.
+    for (const row of roundBeatmaps ?? []) {
+      if (!row.id) continue
+      const saved = map.get(row.id)
+      map.set(
+        row.id,
+        saved
+          ? {
+              ...saved,
+              cover: saved.cover || row.cover,
+              setId: saved.setId || row.setId,
+              osuId: saved.osuId || row.osuId,
+            }
+          : { ...row, bpm: "", duration: "", mods: undefined },
+      )
+    }
     for (const entry of parseLineupEntries(view.lineup)) {
       if (!entry.beatmap_id || map.has(entry.beatmap_id)) continue
       map.set(entry.beatmap_id, {
@@ -292,6 +315,7 @@ export function WorkspaceScoresGrid({
         slot: entry.beatmapSlot,
         cover: str(entry.extra ?? {}, "coverUrl", "cover_url"),
         setId: str(entry.extra ?? {}, "beatmapSetId"),
+        osuId: "",
         bpm: "",
         duration: "",
         mods: entry.extra?.mods,
@@ -309,27 +333,13 @@ export function WorkspaceScoresGrid({
             slot: "",
             cover: "",
             setId: "",
+            osuId: "",
             bpm: "",
             duration: "",
             mods: undefined,
           })
         }
       }
-    }
-    for (const row of roundBeatmaps ?? []) {
-      if (!row.id || map.has(row.id)) continue
-      map.set(row.id, {
-        id: row.id,
-        title: row.title || row.id,
-        artist: row.artist,
-        difficulty: row.difficulty,
-        slot: row.slot,
-        cover: row.cover,
-        setId: row.setId ?? "",
-        bpm: "",
-        duration: "",
-        mods: undefined,
-      })
     }
     let rows = sortBySlot([...map.values()], (bm) => bm.slot)
     if (allowedBeatmapIds != null) {
@@ -599,16 +609,24 @@ export function WorkspaceScoresGrid({
     </div>
   )
 
+  const modFilterStyle = (group: string) => {
+    const color = resolveSlotColor(group, slotColors)
+    return {
+      ["--sheet-mod-color" as string]: color,
+      ["--sheet-mod-ink" as string]: slotTextColor(color),
+    } as CSSProperties
+  }
+
   const renderMap = (bm: RichBeatmap) => {
     const mark = markMap.get(bm.id) ?? null
     const avg = averageComfort(bm.id)
-    const preview = beatmapPreviewUrl(null, bm.setId || bm.id)
+    const preview = beatmapPreviewUrl(null, bm.setId)
     return (
       <div
         className="sheet-grid__map"
         style={
           bm.cover
-            ? ({ ["--sheets-beatmap-cover" as string]: `url(${bm.cover})` } as CSSProperties)
+            ? ({ ["--sheets-beatmap-cover" as string]: coverUrlValue(bm.cover) } as CSSProperties)
             : undefined
         }
       >
@@ -638,13 +656,14 @@ export function WorkspaceScoresGrid({
                 </DropdownMenuItem>
               ) : null}
               <DropdownMenuItem
+                disabled={!bm.osuId}
                 onClick={() =>
-                  copyText(mpCommandsForBeatmap(bm.id, bm.slot, { slotMods: bm.mods }))
+                  copyText(mpCommandsForBeatmap(bm.osuId, bm.slot, { slotMods: bm.mods }))
                 }
               >
                 {t("dashboard:sheets.copyMp")}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => copyText(bm.id)}>
+              <DropdownMenuItem disabled={!bm.osuId} onClick={() => copyText(bm.osuId)}>
                 {t("dashboard:sheets.copyId")}
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -929,7 +948,7 @@ export function WorkspaceScoresGrid({
       >
         <div className="sheet-grid__toolbar">
           <TabsList>
-            <TabsTrigger value="team">{t("dashboard:sheets.tabPrep")}</TabsTrigger>
+            <TabsTrigger value="team">{t("dashboard:sheets.tabTeam")}</TabsTrigger>
             <TabsTrigger value="scores">{t("dashboard:sheets.tabScores")}</TabsTrigger>
           </TabsList>
           <Input
@@ -943,10 +962,12 @@ export function WorkspaceScoresGrid({
             <Button
               size="sm"
               variant="outline"
+              disabled={!allBeatmaps.some((bm) => bm.osuId)}
               onClick={() =>
                 copyText(
                   allBeatmaps
-                    .map((bm) => mpCommandsForBeatmap(bm.id, bm.slot, { slotMods: bm.mods }))
+                    .map((bm) => mpCommandsForBeatmap(bm.osuId, bm.slot, { slotMods: bm.mods }))
+                    .filter(Boolean)
                     .join("\n"),
                 )
               }
@@ -971,6 +992,8 @@ export function WorkspaceScoresGrid({
                   size="xs"
                   variant={modGroup === group ? "default" : "outline"}
                   aria-pressed={modGroup === group}
+                  className={group ? "sheet-grid__mod" : undefined}
+                  style={group ? modFilterStyle(group) : undefined}
                   onClick={() => setModGroup(group)}
                 >
                   {group || t("dashboard:sheets.filterModsAll")}

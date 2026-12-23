@@ -207,6 +207,8 @@ export default function SheetDetailPage() {
       ["user-workspace", workspaceId || teamId],
       (current) => ({ ...current, ...next }),
     )
+    // Brings the osu! ids and covers of the maps just added.
+    void qc.invalidateQueries({ queryKey: ["user-workspace", workspaceId || teamId] })
   }
   const roundWithoutMaps = Boolean(activeRoundId) && roundBeatmapIds.length === 0
 

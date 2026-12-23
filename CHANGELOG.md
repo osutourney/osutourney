@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.17.1
+
+- Team sheets: map covers show again, also on maps added before; the add-maps dialog shows them as backgrounds, selects all at once and marks the maps already in the round.
+- Team sheets: "Copy !mp" uses the osu! beatmap id instead of ours, and a map keeps its title after a vote, comfort or lineup.
+- Team sheets: tabs are Team and Scores, round tabs drop the counter, and mod filters use the slot colors.
+- All server apps and the desktop referee share version 1.17.1.
+
 ## 1.17.0
 
 - Team sheets: opening or saving one no longer fails with an internal error (event versions overflowed their column); events are now numbered per entity.

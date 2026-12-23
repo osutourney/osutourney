@@ -24,12 +24,12 @@ import {
   TabsTrigger,
   Text,
   Toolbar,
+  sortBySlot,
 } from "@osutourney/ui"
 import { IconDots, IconPlus, IconSettings, IconTrash } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
-import { useEffect, useMemo, useState } from "react"
+import { type CSSProperties, useEffect, useMemo, useState } from "react"
 import { EntitySelect } from "@/components/entity-select"
-import { EntityThumb } from "@/components/entity"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
 import { listRounds } from "@/features/competition/api"
@@ -45,6 +45,7 @@ import {
 import { OsuMapDialog } from "@/features/sheets/osu-map-dialog"
 import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
 import { asRecord, asRecordArray } from "@/lib/format-record"
+import { coverUrlValue } from "@/lib/osu-beatmap"
 import { asPagedList } from "@/lib/paged-list"
 import {
   matchWorkspaceRoundByEditionId,
@@ -114,18 +115,23 @@ export function roundBeatmapSummaries(
   slot: string
   cover: string
   setId: string
+  osuId: string
 }> {
+  const known = asRecord(workspace?.round_maps) ?? {}
   return beatmapIdsForRound(workspace, round_id).map((id) => {
     const details = beatmapDetails(workspace, round_id, id)
     const prep = asRecord(details.prep) ?? {}
+    const map = asRecord(known[id]) ?? {}
     return {
       id,
       title: String(details.title ?? prep.title ?? id),
       artist: String(details.artist ?? prep.artist ?? ""),
       difficulty: String(details.difficulty ?? prep.difficulty ?? ""),
       slot: String(details.slot ?? prep.slot ?? ""),
-      cover: String(details.cover ?? prep.cover ?? ""),
-      setId: String(details.beatmapSetId ?? ""),
+      cover: String(details.cover ?? prep.cover ?? map.cover ?? ""),
+      setId: String(details.beatmapSetId ?? map.beatmapSetId ?? ""),
+      // Independent sheets have no mappool: their maps are known by the osu! id itself.
+      osuId: String(map.osu_beatmap_id ?? (workspace?.edition_id == null ? id : "")),
     }
   })
 }
@@ -143,7 +149,7 @@ function beatmapDetails(
 
 function readMappoolBeatmaps(pool: Record<string, unknown>) {
   const rows = asRecordArray(pool.beatmaps)
-  return rows.map((row) => {
+  const maps = rows.map((row) => {
     const meta = asRecord(row.metadata) ?? {}
     return {
       id: roundId(row.id ?? row.beatmap_id ?? row.osuBeatmapId),
@@ -151,11 +157,12 @@ function readMappoolBeatmaps(pool: Record<string, unknown>) {
       title: String(row.title ?? ""),
       artist: String(row.artist ?? ""),
       difficulty: String(row.difficulty ?? row.version ?? ""),
-      cover: String(row.coverUrl ?? row.cover_url ?? ""),
+      cover: String(row.coverUrl ?? row.cover_url ?? meta.coverUrl ?? meta.cover_url ?? ""),
       rankingMetric: String(meta.rankingMetric ?? meta.ranking_metric ?? ""),
       enableFreeMod: Boolean(meta.enableFreeMod ?? meta.enable_free_mod),
     }
   })
+  return sortBySlot(maps, (map) => map.slot)
 }
 
 function readMetric(value: unknown): WinCondition {
@@ -257,6 +264,10 @@ export function WorkspaceRoundsPanel({
   )
 
   const currentBeatmaps = currentRound ? beatmapIdsForRound(workspace, currentRound.round_id) : []
+  const addableIds = availableBeatmaps
+    .map((map) => map.id)
+    .filter((id) => id && !currentBeatmaps.includes(id))
+  const allSelected = addableIds.length > 0 && selectedBeatmaps.length === addableIds.length
 
   const modGroups = useMemo(() => {
     const groups = new Set<string>()
@@ -466,14 +477,6 @@ export function WorkspaceRoundsPanel({
               {rounds.map((round) => (
                 <TabsTrigger key={round.round_id} value={round.round_id}>
                   {round.name || `${t("dashboard:sheets.roundColumn")} ${round.round_id}`}
-                  <span
-                    className="sheets-workspace-rounds__count"
-                    title={t("dashboard:sheets.roundMapCount", {
-                      n: String(beatmapIdsForRound(workspace, round.round_id).length),
-                    })}
-                  >
-                    {beatmapIdsForRound(workspace, round.round_id).length}
-                  </span>
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -612,18 +615,41 @@ export function WorkspaceRoundsPanel({
                 placeholder={t("dashboard:sheets.roundSelectMappool")}
               />
             </FormField>
-            <FormField label={t("dashboard:sheets.roundSelectBeatmaps")}>
-              {availableBeatmaps.length === 0 ? (
-                <Text muted>{t("dashboard:sheets.roundNoMaps")}</Text>
-              ) : (
-                <Stack spacing="tight" className="sheets-workspace-rounds__map-list">
+            {availableBeatmaps.length === 0 ? (
+              <Text muted>{t("dashboard:sheets.roundNoMaps")}</Text>
+            ) : (
+              <>
+                <label className="sheets-workspace-rounds__pick-all">
+                  <Checkbox
+                    checked={allSelected}
+                    disabled={!addableIds.length}
+                    onCheckedChange={() => setSelectedBeatmaps(allSelected ? [] : addableIds)}
+                  />
+                  {t("dashboard:sheets.selectAllMaps")}
+                  <Text muted>
+                    {selectedBeatmaps.length}/{addableIds.length}
+                  </Text>
+                </label>
+                <div className="sheets-workspace-rounds__map-list">
                   {availableBeatmaps.map((map) => {
+                    const added = currentBeatmaps.includes(map.id)
                     const checked = selectedBeatmaps.includes(map.id)
                     return (
-                      <Toolbar key={map.id}>
+                      <label
+                        key={map.id}
+                        className="sheets-workspace-rounds__map"
+                        data-added={added || undefined}
+                        style={
+                          map.cover
+                            ? ({
+                                ["--sheets-beatmap-cover" as string]: coverUrlValue(map.cover),
+                              } as CSSProperties)
+                            : undefined
+                        }
+                      >
                         <Checkbox
-                          checked={checked}
-                          disabled={!map.id}
+                          checked={added || checked}
+                          disabled={added || !map.id}
                           onCheckedChange={() =>
                             setSelectedBeatmaps((rows) =>
                               checked ? rows.filter((id) => id !== map.id) : [...rows, map.id],
@@ -631,22 +657,25 @@ export function WorkspaceRoundsPanel({
                           }
                         />
                         <SlotChip slot={map.slot} colors={slotColors} />
-                        <EntityThumb
-                          kind="icon"
-                          name={map.title || map.id}
-                          src={map.cover || null}
-                        />
-                        <Text>
-                          {map.title || map.id}
-                          {map.difficulty ? ` [${map.difficulty}]` : ""}
-                        </Text>
-                        <Text muted>{map.artist}</Text>
-                      </Toolbar>
+                        <span className="sheets-workspace-rounds__settings-main">
+                          <span className="sheets-workspace-rounds__settings-title">
+                            {map.title || map.id}
+                          </span>
+                          <span className="sheets-workspace-rounds__settings-meta">
+                            {[map.difficulty && `[${map.difficulty}]`, map.artist]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </span>
+                        {added ? (
+                          <Badge variant="outline">{t("dashboard:sheets.mapAlreadyAdded")}</Badge>
+                        ) : null}
+                      </label>
                     )
                   })}
-                </Stack>
-              )}
-            </FormField>
+                </div>
+              </>
+            )}
             <Toolbar>
               <Button disabled={!selectedBeatmaps.length} onClick={() => void addBeatmaps()}>
                 {t("dashboard:sheets.roundAddSelected")}

@@ -32,6 +32,22 @@
   margin-inline-start: auto;
 }
 
+/* Same tint as the slot chips; solid when it is the active filter. */
+.sheet-grid__mod.btn {
+  border-color: color-mix(in srgb, var(--sheet-mod-color) 40%, transparent);
+  background: color-mix(in srgb, var(--sheet-mod-color) 15%, transparent);
+  color: var(--sheet-mod-color);
+}
+
+.sheet-grid__mod.btn:hover {
+  background: color-mix(in srgb, var(--sheet-mod-color) 30%, transparent);
+}
+
+.sheet-grid__mod.btn[aria-pressed="true"] {
+  background: var(--sheet-mod-color);
+  color: var(--sheet-mod-ink);
+}
+
 /* ---------- Table ---------- */
 
 .sheet-grid__scroll {
@@ -108,8 +124,8 @@
   background:
     linear-gradient(
       90deg,
-      color-mix(in oklab, var(--background) 92%, transparent) 30%,
-      color-mix(in oklab, var(--background) 65%, transparent)
+      color-mix(in oklab, var(--background) 85%, transparent) 25%,
+      color-mix(in oklab, var(--background) 50%, transparent)
     ),
     var(--sheets-beatmap-cover, none) center / cover no-repeat;
 }

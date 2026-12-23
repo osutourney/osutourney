@@ -319,13 +319,18 @@ export class ProductService {
         .where(eq(beatmaps.mappool_id, mappool_id))
         .orderBy(asc(beatmaps.index));
     }
-    const team = await this.team(sheet.team_id);
-    if (team.edition_id == null) return [];
     const [workspace] = await this.db.dbRead.select({ settings: teamWorkspaces.settings }).from(teamWorkspaces)
       .where(eq(teamWorkspaces.team_id, sheet.team_id)).limit(1);
-    const ids = Object.values(asObject(asObject(workspace?.settings).roundBeatmaps)).flatMap(asArray)
+    return this.editionRoundBeatmaps(sheet.team_id, workspace?.settings);
+  }
+
+  /** Maps added to the team's rounds that belong to its edition; none for an independent team. */
+  private async editionRoundBeatmaps(team_id: number, settings: unknown) {
+    const ids = Object.values(asObject(asObject(settings).roundBeatmaps)).flatMap(asArray)
       .map(Number).filter((value) => Number.isInteger(value) && value > 0);
     if (!ids.length) return [];
+    const team = await this.team(team_id);
+    if (team.edition_id == null) return [];
     return this.db.dbRead.select().from(beatmaps)
       .where(and(
         inArray(beatmaps.id, [...new Set(ids)]),
@@ -809,7 +814,7 @@ export class ProductService {
   async getWorkspace(id: number) {
     await this.normalizeWorkspaceIfNeeded(id);
     const workspace = await this.workspace(id);
-    return { ...await this.enrichWorkspace(workspace), members: await this.teamMembers(workspace.team_id) };
+    return this.viewWorkspace(workspace);
   }
 
   async getWorkspaceByTeam(team_id: number) {
@@ -817,10 +822,30 @@ export class ProductService {
       .where(eq(teamWorkspaces.team_id, team_id)).limit(1);
     if (!workspace) return null;
     await this.normalizeWorkspaceIfNeeded(workspace.id);
-    return {
-      ...await this.enrichWorkspace(await this.workspace(workspace.id)),
-      members: await this.teamMembers(team_id),
-    };
+    return this.viewWorkspace(await this.workspace(workspace.id));
+  }
+
+  /** Everything the sheet page shows next to the saved settings. */
+  private async viewWorkspace(workspace: typeof teamWorkspaces.$inferSelect) {
+    const [enriched, members, round_maps] = await Promise.all([
+      this.enrichWorkspace(workspace),
+      this.teamMembers(workspace.team_id),
+      this.roundMaps(workspace),
+    ]);
+    return { ...enriched, members, round_maps };
+  }
+
+  /** osu! ids and cover of the edition maps in the team's rounds, by map id. */
+  private async roundMaps(workspace: { team_id: number; settings: unknown }) {
+    const maps = await this.editionRoundBeatmaps(workspace.team_id, workspace.settings);
+    return Object.fromEntries(maps.map((map) => {
+      const metadata = asObject(map.metadata);
+      return [map.id, {
+        osu_beatmap_id: map.osuBeatmapId,
+        beatmapSetId: metadata.beatmapSetId ?? null,
+        cover: metadata.coverUrl ?? metadata.cover_url ?? null,
+      }];
+    }));
   }
 
   private async enrichWorkspace(

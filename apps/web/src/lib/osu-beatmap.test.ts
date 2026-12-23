@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { nextSlot, parseOsuBeatmapId } from "./osu-beatmap"
+import { coverUrlValue, nextSlot, parseOsuBeatmapId } from "./osu-beatmap"
 
 describe("parseOsuBeatmapId", () => {
   it("reads ids and links to one difficulty", () => {
@@ -15,6 +15,13 @@ describe("parseOsuBeatmapId", () => {
     for (const text of ["", "0", "abc", "https://osu.ppy.sh/beatmapsets/123"]) {
       expect(parseOsuBeatmapId(text)).toBeNull()
     }
+  })
+})
+
+describe("coverUrlValue", () => {
+  it("keeps the address inside the quotes", () => {
+    expect(coverUrlValue("https://x/a(1).jpg")).toBe('url("https://x/a(1).jpg")')
+    expect(coverUrlValue('a"b')).toBe('url("a%22b")')
   })
 })
 
