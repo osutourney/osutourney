@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { readTournamentLanguage } from "@/features/settings/config"
+import { readTournamentLanguage } from "@osutourney/contracts"
 import { bbxMessages, resolveLabels } from "./bbx-sheet"
 
 const t = bbxMessages("es")

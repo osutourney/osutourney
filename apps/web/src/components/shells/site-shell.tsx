@@ -38,6 +38,7 @@ import {
   IconUsersGroup,
 } from "@tabler/icons-react"
 import Link from "next/link"
+import { PrefetchLink } from "@/components/prefetch-link"
 import { usePathname, useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo, useState, type ReactNode } from "react"
@@ -406,7 +407,7 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
                 <ul className="site-footer__col-list">
                   {productLinks.map((link) => (
                     <li key={link.href}>
-                      <Link href={link.href} className="site-footer__link">
+                      <PrefetchLink href={link.href} className="site-footer__link">
                         {link.href.includes("/pricing") ? (
                           <span className="site-footer__donations">
                             <IconHeart className="icon icon--sm" aria-hidden />
@@ -415,7 +416,7 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
                         ) : (
                           link.label
                         )}
-                      </Link>
+                      </PrefetchLink>
                     </li>
                   ))}
                 </ul>
@@ -425,9 +426,9 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
                 <ul className="site-footer__col-list">
                   {legalLinks.map((link) => (
                     <li key={link.href}>
-                      <Link href={link.href} className="site-footer__link">
+                      <PrefetchLink href={link.href} className="site-footer__link">
                         {link.label}
-                      </Link>
+                      </PrefetchLink>
                     </li>
                   ))}
                 </ul>

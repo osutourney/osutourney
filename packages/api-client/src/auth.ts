@@ -63,6 +63,12 @@ export async function refreshSession(client: ApiClient): Promise<void> {
   })
 }
 
+/** The API saw no session cookie at all: renewing it cannot work. */
+function isNoSession(error: ApiError): boolean {
+  const body = error.body
+  return typeof body === "object" && body !== null && "code" in body && body.code === "NO_SESSION"
+}
+
 export function createAuthedRequest(client: ApiClient) {
   return async function requestWithRefresh<T>(
     path: string,
@@ -72,7 +78,7 @@ export function createAuthedRequest(client: ApiClient) {
       return await client.request<T>(path, options)
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 401) throw error
-      if (path.includes("/auth/discord/refresh")) throw error
+      if (path.includes("/auth/discord/refresh") || isNoSession(error)) throw error
       await refreshSession(client)
       return client.request<T>(path, options)
     }

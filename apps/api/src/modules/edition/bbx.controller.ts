@@ -1,5 +1,5 @@
 import { BadRequestException, Controller, Get, Inject, NotFoundException, Param, Query, Req, Res, UseGuards } from '@nestjs/common';
-import { editionGenerationKey } from '@osutourney/audit';
+import { editionGenerationKey, tournamentGenerationKey } from '@osutourney/audit';
 import {
   BBX_CONTEXT_VERSION,
   BBX_SITE_ACTIONS,
@@ -25,6 +25,7 @@ import { DrizzleEditionRepository, getEditionViewer } from '@osutourney/edition'
 import { sheetMessages } from '@osutourney/i18n';
 import { LadderService } from '@osutourney/ladder';
 import { MappoolService } from '@osutourney/mappool';
+import { createCoalescer } from '@osutourney/coalesce';
 import { createLogger } from '@osutourney/observability';
 import type { RedisConnection } from '@osutourney/queue';
 import {
@@ -57,7 +58,7 @@ export const BBX_FRONTEND_URL = Symbol('BBX_FRONTEND_URL');
 const EDITION_TTL_SECONDS = 300;
 const TOURNAMENT_TTL_SECONDS = 120;
 /** Bump when the context gains or loses fields: a deploy must not serve cached old shapes. */
-const CONTEXT_SHAPE = 'v2';
+const CONTEXT_SHAPE = 'v3';
 /** Theme of the bbxlang line the context is checked against (`^0.3.0` → `0.3`). */
 const STYLESHEET_URL = `https://cdn.jsdelivr.net/npm/bbxlang@${BBX_SUPPORTED_BBXLANG.replace(/^\^(\d+\.\d+)\..*$/, '$1')}/dist/bbxlang.css`;
 
@@ -81,6 +82,8 @@ function parseQuery<T>(
  */
 @Controller('bbx')
 export class BbxController {
+  private readonly coalesce = createCoalescer<unknown>();
+
   constructor(
     @Inject(DB_READ) private readonly dbRead: Database,
     @Inject(DB_WRITE) private readonly dbWrite: Database,
@@ -116,18 +119,21 @@ export class BbxController {
     } catch (error) {
       logger.warn('bbx.cache.read_failed', { error: error instanceof Error ? error.message : String(error) });
     }
-    const value = await compute();
-    try {
-      await this.redis.set(key, JSON.stringify(value), 'EX', ttlSeconds);
-    } catch (error) {
-      logger.warn('bbx.cache.write_failed', { error: error instanceof Error ? error.message : String(error) });
-    }
-    return value;
+    // A realtime event makes every open page ask again at once: compute it once.
+    return this.coalesce(key, async () => {
+      const value = await compute();
+      try {
+        await this.redis.set(key, JSON.stringify(value), 'EX', ttlSeconds);
+      } catch (error) {
+        logger.warn('bbx.cache.write_failed', { error: error instanceof Error ? error.message : String(error) });
+      }
+      return value;
+    }) as Promise<T>;
   }
 
-  private async generation(editionId: number): Promise<string> {
+  private async generation(key: string): Promise<string> {
     try {
-      return (await this.redis.get(editionGenerationKey(editionId))) ?? '0';
+      return (await this.redis.get(key)) ?? '0';
     } catch (error) {
       logger.warn('bbx.cache.generation_failed', { error: error instanceof Error ? error.message : String(error) });
       return `nocache-${Date.now()}`;
@@ -135,7 +141,7 @@ export class BbxController {
   }
 
   private async editionContext(editionId: number, query: BbxEditionContextQuery): Promise<BbxEditionContext> {
-    const gen = await this.generation(editionId);
+    const gen = await this.generation(editionGenerationKey(editionId));
     const params = (BBX_EDITION_VIEWS[query.view].params ?? []).map((name) => query[name] ?? '-').join(':');
     const key = `ot:bbx:${CONTEXT_SHAPE}:ctx:${editionId}:${gen}:${query.view}:${query.lng}:${query.page}:${query.id ?? '-'}:${params}`;
     return this.cached(key, EDITION_TTL_SECONDS, () => buildBbxEditionContext(this.deps(), editionId, query));
@@ -148,7 +154,7 @@ export class BbxController {
   }
 
   /** Signed-in user's relation to the edition. Never with client tokens, never cached. */
-  private async me(request: AuthRequest, editionId: number, context: BbxEditionContext) {
+  private async me(request: AuthRequest, editionId: number, context: BbxEditionContext, urlLng: BbxEditionContextQuery['lng']) {
     if (request.auth?.kind !== 'jwt') return null;
     return buildBbxMe(
       { dbRead: this.dbRead, roster: this.roster, appeals: this.appeals },
@@ -156,7 +162,7 @@ export class BbxController {
       Number(request.auth.userId),
       {
         lng: context.lng,
-        base: editionBaseUrl(this.frontendUrl, context.lng, context.tournament.id, editionId),
+        base: editionBaseUrl(this.frontendUrl, urlLng, context.tournament.id, editionId),
         screening: context.view === 'screening',
       },
     );
@@ -218,7 +224,7 @@ export class BbxController {
     const context = preview
       ? await buildBbxEditionContext(this.deps(), editionId, query, new Date(), true)
       : await this.editionContext(editionId, query);
-    const me = await this.me(request, editionId, context);
+    const me = await this.me(request, editionId, context, query.lng);
     if (!me && !preview) {
       response.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
       return context;
@@ -236,8 +242,9 @@ export class BbxController {
     const query = parseQuery(bbxTournamentContextQuerySchema, raw);
     const tournamentId = requireEntityId(id, 'Tournament');
     response.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+    const gen = await this.generation(tournamentGenerationKey(tournamentId));
     return this.cached(
-      `ot:bbx:${CONTEXT_SHAPE}:tctx:${tournamentId}:${query.view}:${query.lng}`,
+      `ot:bbx:${CONTEXT_SHAPE}:tctx:${tournamentId}:${gen}:${query.view}:${query.lng}`,
       TOURNAMENT_TTL_SECONDS,
       () => buildBbxTournamentContext(this.deps(), tournamentId, query.lng),
     );

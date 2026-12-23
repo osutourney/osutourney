@@ -1,16 +1,15 @@
 # @osutourney/site-templates
 
-Default [bbxlang](https://lehenna.github.io/bbxlang/es/) sheets of the public site: one `.bbx`
+Factory [bbxlang](https://lehenna.github.io/bbxlang/es/) sheets of the public site: one `.bbx`
 per edition view (`src/edition/<view>.bbx`, keys of `editionViewKeySchema`), the tournament hub
 (`src/tournament/home.bbx`) and the `ot-*` component library they share (`src/components.bbx`).
-A sheet staff publish for a view replaces its default template.
+The API copies them to `site_templates` (what the site renders, edited in `/ops/site-templates`):
+rows nobody edited follow these files, edited rows are kept. There is no generate step.
 
 Templates read the `/bbx` context of their view ([docs/architecture/bbx-context.md](../../docs/architecture/bbx-context.md))
 plus `t` (site catalog). They never compute: values arrive formatted.
 
 ```bash
-pnpm --filter @osutourney/site-templates generate   # src/*.bbx → src/generated.ts (never hand-edit)
-pnpm --filter @osutourney/site-templates build      # fails when generated.ts is stale
 npx vitest run --root . packages/site-templates     # check(), roots, paths, actions, t.* keys
 ```
 

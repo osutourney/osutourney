@@ -15,6 +15,7 @@ import {
   extractClientTokenFromRequest,
   isClientTokenAllowed,
   resolveClientTokenAuth,
+  extractRefreshTokenFromRequest,
   extractTokenFromRequest,
   isApiKeyDeniedPath,
   isApiKeyToken,
@@ -69,7 +70,15 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     const token = extractTokenFromRequest(request);
-    if (!token) throw new UnauthorizedException('Authentication token required');
+    if (!token) {
+      throw new UnauthorizedException({
+        statusCode: 401,
+        message: 'Authentication token required',
+        error: 'Unauthorized',
+        // Nothing to renew either: the client skips the refresh call that would also answer 401.
+        ...(extractRefreshTokenFromRequest(request) ? {} : { code: 'NO_SESSION' }),
+      });
+    }
     if (isApiKeyToken(token)) {
       // Bearer ot_ without X-Api-Key already handled above; treat leftover as invalid JWT.
       throw new UnauthorizedException('Invalid authentication token');

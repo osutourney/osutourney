@@ -34,7 +34,7 @@ import {
   IconSearch,
   IconTrophy,
 } from "@tabler/icons-react"
-import Link from "next/link"
+import { PrefetchLink } from "@/components/prefetch-link"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { Fragment, useMemo, useState, type ReactNode } from "react"
 import { EntityThumb } from "@/components/entity-thumb"
@@ -97,7 +97,7 @@ function NavGroup({
                 <SidebarMenuButton
                   isActive={isActive(item, pathname)}
                   tooltip={label}
-                  render={<Link href={item.href} />}
+                  render={<PrefetchLink href={item.href} />}
                 >
                   <Icon className="sidebar__menu-icon" />
                   <span>{label}</span>
@@ -126,7 +126,7 @@ function EntityHeader({
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <SidebarMenuButton size="lg" tooltip={name} render={<Link href={href} />}>
+        <SidebarMenuButton size="lg" tooltip={name} render={<PrefetchLink href={href} />}>
           <EntityThumb kind="icon" src={icon} name={name} className="dash-shell__entity-thumb" />
           <span className="dash-shell__entity">
             <span className="dash-shell__entity-name">{name}</span>
@@ -247,7 +247,7 @@ export function DashboardShell({
           <SidebarHeader>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton size="lg" tooltip="OsuTourney" render={<Link href={root} />}>
+                <SidebarMenuButton size="lg" tooltip="OsuTourney" render={<PrefetchLink href={root} />}>
                   <span className="app-sidebar__logo">
                     <IconTrophy className="icon" />
                   </span>
@@ -326,7 +326,7 @@ export function DashboardShell({
                         {last || !crumb.href ? (
                           <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
                         ) : (
-                          <BreadcrumbLink render={<Link href={crumb.href} />}>
+                          <BreadcrumbLink render={<PrefetchLink href={crumb.href} />}>
                             {crumb.label}
                           </BreadcrumbLink>
                         )}

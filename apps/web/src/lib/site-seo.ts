@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
-import type { SitePageDto } from "@osutourney/contracts"
-import { locales } from "@osutourney/i18n"
+import { readTournamentLanguage, type SitePageDto } from "@osutourney/contracts"
+import { cache } from "react"
+import { locales, resolveLocale } from "@osutourney/i18n"
 import { env } from "./env"
 import { toEntityId } from "./public-id"
 import { serverApiGet, serverApiSend } from "./server-api"
@@ -50,6 +51,8 @@ export function publicPageMetadata(input: {
   icon?: string | null
   keywords?: string[] | null
   robots?: Metadata["robots"]
+  /** The page reads the same under every locale: only the one in `lng` is announced. */
+  singleLocale?: boolean
 }): Metadata {
   const path = `/${input.lng}${input.pathWithoutLng}`
   const imageUrl = resolveOgImageUrl(input.image)
@@ -89,7 +92,7 @@ export function publicPageMetadata(input: {
     },
     alternates: {
       canonical: path,
-      languages: localeLanguages(input.pathWithoutLng),
+      languages: input.singleLocale ? { [input.lng]: path } : localeLanguages(input.pathWithoutLng),
     },
     robots: input.robots,
   }
@@ -101,18 +104,32 @@ export const noIndexRobots: Metadata["robots"] = {
   googleBot: { index: false, follow: false },
 }
 
-export async function fetchSiteTournament(tournamentId: number) {
+/**
+ * Card of a tournament, once per request. Never kept between requests: it carries the settings
+ * (language, colors), and a saved change has to show on the next visit.
+ */
+export const fetchSiteTournament = cache(async (tournamentId: number) => {
   try {
     const cards = await serverApiSend<Record<string, unknown>[]>(
       "/site/tournament-cards",
       "POST",
       { tournament_ids: [tournamentId], edition_ids: [] },
-      { revalidate: 120 },
+      { revalidate: false },
     )
     return (Array.isArray(cards) ? cards[0] : undefined) ?? null
   } catch {
     return null
   }
+})
+
+/**
+ * Language of a tournament's public pages: the one chosen in its settings, else the visitor's.
+ * `fixed` says the tournament chose it, so the page is the same under every URL locale.
+ */
+export async function tournamentLanguage(tournamentId: string | number, urlLng: string) {
+  const card = await fetchSiteTournament(toEntityId(tournamentId))
+  const chosen = readTournamentLanguage(card?.settings)
+  return { lng: resolveLocale(chosen ?? urlLng), fixed: chosen !== null }
 }
 
 export async function fetchSiteEdition(editionId: string | number) {
@@ -122,6 +139,19 @@ export async function fetchSiteEdition(editionId: string | number) {
       revalidate: 60,
       tags: [`edition:${id}`],
     })
+  } catch {
+    return null
+  }
+}
+
+/** Public editions of a tournament, or null when they could not be read. */
+export async function fetchSiteTournamentEditions(tournamentId: string) {
+  try {
+    const rows = await serverApiGet<Record<string, unknown>[]>(
+      `/site/editions?tournamentId=${encodeURIComponent(tournamentId)}`,
+      { revalidate: 60 },
+    )
+    return Array.isArray(rows) ? rows : null
   } catch {
     return null
   }
@@ -140,7 +170,7 @@ export async function fetchSiteEditionPage(editionId: string | number, slug: str
   }
 }
 
-/** Published BBCode pages of an edition (custom pages and view overrides). */
+/** Published BBCode pages of an edition (custom pages and view overrides), or null on failure. */
 export async function fetchSiteEditionPages(editionId: string | number) {
   try {
     const id = toEntityId(editionId)
@@ -149,20 +179,7 @@ export async function fetchSiteEditionPages(editionId: string | number) {
       tags: [`edition:${id}`, `edition:${id}:pages`],
     })
   } catch {
-    return []
-  }
-}
-
-/** Published BBCode pages of a tournament hub. */
-export async function fetchSiteTournamentPages(tournamentId: string | number) {
-  try {
-    const id = toEntityId(tournamentId)
-    return await serverApiGet<SitePageDto[]>(`/site/tournaments/${id}/pages`, {
-      revalidate: 60,
-      tags: [`tournament:${id}`, `tournament:${id}:pages`],
-    })
-  } catch {
-    return []
+    return null
   }
 }
 
@@ -183,7 +200,10 @@ export async function tournamentPageMetadata(
   lng: string,
   extras?: { titleSuffix?: string; pathSuffix?: string },
 ): Promise<Metadata> {
-  const card = await fetchSiteTournament(toEntityId(tournamentId))
+  const [card, language] = await Promise.all([
+    fetchSiteTournament(toEntityId(tournamentId)),
+    tournamentLanguage(tournamentId, lng),
+  ])
   const name = String(card?.name ?? "Tournament")
   const title = extras?.titleSuffix ? `${extras.titleSuffix} · ${name}` : name
   const description =
@@ -195,7 +215,8 @@ export async function tournamentPageMetadata(
   const image = pickImage(card?.cover, card?.coverUrl, card?.banner, card?.icon)
   const icon = pickImage(card?.favicon, card?.icon, card?.logoUrl)
   return publicPageMetadata({
-    lng,
+    lng: language.lng,
+    singleLocale: language.fixed,
     pathWithoutLng,
     title,
     description,
@@ -217,9 +238,10 @@ export async function editionPageMetadata(
     keywords?: string[]
   },
 ): Promise<Metadata> {
-  const [edition, tournament] = await Promise.all([
+  const [edition, tournament, language] = await Promise.all([
     fetchSiteEdition(toEntityId(editionId)),
     fetchSiteTournament(toEntityId(tournamentId)),
+    tournamentLanguage(tournamentId, lng),
   ])
   const name = String(edition?.name ?? "Edition")
   const title =
@@ -254,7 +276,8 @@ export async function editionPageMetadata(
     tournament?.logoUrl,
   )
   return publicPageMetadata({
-    lng,
+    lng: language.lng,
+    singleLocale: language.fixed,
     pathWithoutLng,
     title,
     description,

@@ -91,6 +91,11 @@ export function editionGenerationKey(editionId: number | string): string {
   return `ot:edition-gen:${editionId}`;
 }
 
+/** Same counter for what a tournament page shows, bumped by `invalidateTournamentReads`. */
+export function tournamentGenerationKey(tournamentId: number | string): string {
+  return `ot:tournament-gen:${tournamentId}`;
+}
+
 function getPublisher(): Redis {
   if (!publisher) {
     publisher = new Redis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
@@ -102,14 +107,19 @@ function getPublisher(): Redis {
   return publisher;
 }
 
-async function bumpEditionGeneration(editionId: string): Promise<void> {
+async function bumpGenerations(keys: string[]): Promise<void> {
   const redis = getPublisher();
   try {
     if (redis.status === 'wait') await redis.connect();
-    await redis.incr(editionGenerationKey(editionId));
+    await Promise.all(keys.map((key) => redis.incr(key)));
   } catch (error) {
-    console.warn('Edition generation bump failed', error);
+    console.warn('Read cache generation bump failed', error);
   }
+}
+
+/** A tournament's settings (language, time zone, brand) show on its page and on every edition. */
+export function invalidateTournamentReads(tournamentId: number, editionIds: number[]): Promise<void> {
+  return bumpGenerations([tournamentGenerationKey(tournamentId), ...editionIds.map(editionGenerationKey)]);
 }
 
 export async function publishRealtime(envelope: RealtimeEnvelope): Promise<void> {
@@ -160,7 +170,7 @@ async function publishRealtimeFanout(input: {
     rooms.add(`edition:${editionId}`);
   }
   for (const room of rooms) {
-    if (room.startsWith('edition:')) await bumpEditionGeneration(room.slice('edition:'.length));
+    if (room.startsWith('edition:')) await bumpGenerations([editionGenerationKey(room.slice('edition:'.length))]);
     await publishRealtime({ room, event: input.event, data: input.data });
   }
 }

@@ -572,7 +572,31 @@
     "rundownProtect": "Protect",
     "rundownBan": "Ban",
     "rundownPick": "Pick",
-    "notFoundHint": "No existe o todavía no es pública. Revisa el enlace."
+    "notFoundHint": "No existe o todavía no es pública. Revisa el enlace.",
+    "resultsUnit": "resultados",
+    "playersUnit": "jugadores",
+    "mapsUnit": "mapas",
+    "bestOfPrefix": "Al mejor de",
+    "roundFormats": {
+      "team_match": "Match por equipos",
+      "qualifier": "Qualifier",
+      "play_all": "Todos contra todos"
+    },
+    "pooledBy": "Pool de",
+    "poolers": "Poolers",
+    "copyAllMp": "Copiar todos los !mp",
+    "mappack": "Mappack",
+    "noCover": "Sin portada",
+    "mapPreview": "Vista previa",
+    "beatmapsEmpty": "Aún no hay mapas en este Mappool.",
+    "backToMappools": "Volver a Mappools",
+    "rundownProtects": "Protects",
+    "winnerOf": "Ganador de",
+    "loserOf": "Perdedor de",
+    "winnerTo": "Gana →",
+    "loserTo": "Pierde →",
+    "filters": "Filtros",
+    "verified": "Verificado"
   },
   "ladderBoard": {
     "title": "Tablero de clasificación",

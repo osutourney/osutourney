@@ -38,6 +38,9 @@ export type RealtimeClientOptions = {
 export function createRealtimeClient(options: RealtimeClientOptions): Socket {
   return io(options.wsUrl, {
     autoConnect: false,
+    // Straight to WebSocket (one request, not seven); long polling only where it is blocked.
+    transports: ["websocket", "polling"],
+    tryAllTransports: true,
     withCredentials: options.withCredentials ?? true,
     auth: options.token ? { token: options.token } : undefined,
   })

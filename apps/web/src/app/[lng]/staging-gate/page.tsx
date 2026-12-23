@@ -1,5 +1,6 @@
 "use client"
 
+import "@osutourney/i18n/dashboard"
 import { LoadingState, PageHeader, Stack } from "@osutourney/ui"
 import { useQuery } from "@tanstack/react-query"
 import { RecordDetail } from "@/components/record-detail"

@@ -1,4 +1,5 @@
 import "@fontsource-variable/nunito-sans"
+import "@osutourney/i18n/dashboard"
 import "@osutourney/ui/styles.css"
 import "./styles/referee.css"
 

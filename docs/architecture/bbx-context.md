@@ -23,7 +23,7 @@ Controller: `apps/api/src/modules/edition/bbx.controller.ts`. Plan and status:
 | --- | --- |
 | `GET /bbx/manifest` | `contextVersion`, supported bbxlang range, page size, sources, and per view: `sources`, `paginated`, `entity`, `personal`, `realtime`, `roots`, `params`. `actions`: the site actions (`BBX_SITE_ACTIONS`). |
 | `GET /bbx/messages?lng=` | `{ lng, messages }`: the texts of the sheets (`es` default). `messages` is the `t` block of the default templates and resolves every `labelKey`. Cached 5 min. |
-| `GET /bbx/editions/:id/context?view=&lng=&page=&id=` | Edition context for `view` (`lng` `es` default, `page` for paginated views, `id` for detail views). |
+| `GET /bbx/editions/:id/context?view=&lng=&page=&id=` | Edition context for `view` (`lng` `es` default: the language of a tournament that chose none, and the locale segment of every `href`; the `lng` of the answer says which language its texts are in, `page` for paginated views, `id` for detail views). |
 | `GET /bbx/tournaments/:id/context?view=home&lng=` | Tournament hub: tournament block + public editions. |
 | `GET /bbx/editions/:id/schema?view=` | JSON Schema of the edition context, the view's `roots` and a real example. |
 | `GET /bbx/editions/:id/theme` | Branding as `--bbx-*` variables, banner/logo and the default bbxlang stylesheet URL. |
@@ -54,10 +54,11 @@ views; `query` (`{ q }`) on views with a search box; `me` only with a user sessi
 | `free_agents` | `players` without a team, paginated, `?q=`, `?division=` |
 | `match_detail` | `match` + `games` (maps played, home side first) + `rundown` (protects, bans, picks) |
 | `team_detail` | `team` (+ `players`) and `teamMatches` (paginated) |
-| `player_detail` · `mappool_detail` | the entity named by `?id=`, or `null` (`mappool.beatmaps` is paginated) |
+| `player_detail` | `player`, or `null`, and the matches of their team (`matchGroups`, paginated) |
+| `mappool_detail` | `mappool`, or `null` (`mappool.beatmaps` is paginated) |
 | `standings` | `standings` (per division, `[standings]` rows with `points`) |
 | `brackets`, `groups` | `brackets` (pickers), `bracket` (`?bracket=`, columns of matchups + W/L table for group stages), `groups` |
-| `stats` | `stats` (`?round=`, `?a=&b=` head to head): overview, wins, picks, MVPs, compare (rounds are named `Round · Division` when there are several divisions) |
+| `stats` | `stats` (`?round=`, `?a=&b=` head to head): overview, wins, players, picks, MVPs, `roundOptions`, compare (rounds are named `Round · Division` when there are several divisions) |
 | `register` | `registration` (`open` for players, `staffOpen` for staff applications (own dates in `scheduleOptions`), individual, form limits, staff roles without `host`) + `me` |
 | `screening` | `me.screening` (status, appeal, thread, `closedLabelKey`) |
 | `my_team` | `me.team` (+ `players`), `me.isCaptain`, `me.isEditor` |
@@ -82,7 +83,13 @@ Pure helpers in `apps/api/src/modules/edition/bbx-lists.ts`.
 
 Values arrive formatted so a template never computes:
 
-- Dates: `{ at: ISO, label: "21 dic 2026, 18:00 UTC" }` in `lng`, always UTC.
+- Dates: `{ at: ISO, label, dayLabel, timeLabel, zonedLabel }` in `lng`. `label` is always UTC
+  (`"21 dic 2026, 18:00 UTC"`); `dayLabel`, `timeLabel` and `zonedLabel` (`"21 dic 2026, 12:00 GMT-6"`) use the
+  `timezone` of the tournament settings, else of the edition, else UTC.
+- Groups: `matchGroups` (matches, schedule, team and player detail: by phase `live`/`upcoming`/`finished`,
+  then day), `lobbyGroups` (by day) and `staffGroups` hold the rows of the page, ready to print.
+- Drawing: bracket nodes carry their column/row classes (`placeClass`, `wireClass`), beatmaps and slot counts
+  their `slotColor`/`color`, and beatmaps, pools their `mpCommands` to copy.
 - Links: absolute `href` to the public site (`FRONTEND_URL`), pagination `prevHref`/`nextHref` and
   `pageHref` (`…?page={page}`, keeps the search, filters and `limit`) for `[pagination href=…]`.
 - Images: `logoUrl`, `avatarUrl`, `flagUrl` (flagcdn), `coverUrl`, `bannerUrl`.

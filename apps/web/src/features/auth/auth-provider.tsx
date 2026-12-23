@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react"
 import { auth } from "@/lib/api"
+import { takeEarlySession } from "./early-session"
 
 type AuthContextValue = {
   user: AuthUser | null
@@ -50,7 +51,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false
     void (async () => {
       try {
-        await refresh()
+        const early = await takeEarlySession()
+        if (early) setUser(early.user && normalizeAuthUser(early.user))
+        else await refresh()
       } finally {
         if (!cancelled) setLoading(false)
       }

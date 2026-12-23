@@ -1,5 +1,6 @@
 "use client"
 
+import "@osutourney/i18n/dashboard"
 import { EmptyState, PageHeader, Stack } from "@osutourney/ui"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 

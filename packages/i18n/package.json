@@ -4,10 +4,17 @@
   "license": "LicenseRef-Osutourney-Community-1.0",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "./src/dashboard.ts"
+  ],
   "exports": {
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./dashboard": {
+      "types": "./src/dashboard.ts",
+      "default": "./src/dashboard.ts"
     },
     "./locales/*": "./src/locales/*"
   },

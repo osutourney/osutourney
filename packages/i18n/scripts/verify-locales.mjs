@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const locales = ["en", "es"]
-const namespaces = ["common", "auth", "site", "dashboard"]
+const namespaces = ["common", "auth", "site", "dashboard", "dashboard-shared"]
 
 function keys(o, prefix = "") {
   const out = []

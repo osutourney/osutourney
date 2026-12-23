@@ -37,6 +37,7 @@ import {
   mapStaffGroups,
   mapStandings,
   matchesSearch,
+  contextTimeZone,
   editionBaseUrl,
   flagUrl,
   formatMods,
@@ -49,11 +50,14 @@ import {
   mapPlayer,
   mapRound,
   mapStaff,
+  mapEditionCard,
+  mapStatsPlayers,
   mapTeam,
+  mapTeamWithPlayers,
   sortStaff,
   type BbxMapContext,
 } from './build-bbx-context.js';
-import { paginate } from './bbx-lists.js';
+import { groupMatches, paginate } from './bbx-lists.js';
 
 const base = editionBaseUrl('https://osutourney.test/', 'es', 1, 2);
 const ctx: BbxMapContext = {
@@ -68,10 +72,21 @@ const ctx: BbxMapContext = {
 
 describe('formatting', () => {
   it('formats dates in the locale, in UTC', () => {
-    expect(formatWhen('2026-12-21T18:00:00Z', 'en')).toEqual({ at: '2026-12-21T18:00:00.000Z', label: expect.stringMatching(/Dec 21, 2026.*6:00.*PM UTC/) });
+    expect(formatWhen('2026-12-21T18:00:00Z', 'en')).toMatchObject({ at: '2026-12-21T18:00:00.000Z', label: expect.stringMatching(/Dec 21, 2026.*6:00.*PM UTC/) });
     expect(formatWhen('2026-12-21T18:00:00Z', 'es')?.label).toMatch(/21 dic 2026.*18:00 UTC/);
     expect(formatWhen(null, 'es')).toBeNull();
     expect(formatWhen('not a date', 'es')).toBeNull();
+  });
+
+  it('adds the day and time of the tournament time zone', () => {
+    expect(formatWhen('2026-12-22T03:00:00Z', 'es', 'America/Mexico_City')).toMatchObject({
+      dayLabel: 'lunes, 21 de diciembre de 2026',
+      timeLabel: '21:00',
+      zonedLabel: expect.stringMatching(/21 dic 2026.*21:00.*GMT-6/),
+    });
+    expect(contextTimeZone({ timezone: 'America/Lima' }, { timezone: 'Asia/Tokyo' })).toBe('America/Lima');
+    expect(contextTimeZone({}, { timezone: 'Asia/Tokyo' })).toBe('Asia/Tokyo');
+    expect(contextTimeZone(null, { timezone: 'Mars/Olympus' })).toBe('UTC');
   });
 
   it('formats ranks, mods and flags', () => {
@@ -316,10 +331,18 @@ describe('competition blocks', () => {
       { number: 2, slot: 'HD1', aScore: '800,000', bScore: '900,000', winner: 'b' },
     ]);
     const rundown = mapRundown({ statistics: { draft: { bans: [{ side: 'blue', slot: 'DT1' }], picks: [{ side: 'red', slot: 'NM2' }] } } }, 'Red', 'Blue');
-    expect(rundown).toEqual([
+    expect(rundown).toMatchObject([
       { kind: 'ban', labelKey: 'edition.rundownBan', label: null, side: 'b', team: 'Blue', slot: 'DT1' },
       { kind: 'pick', labelKey: 'edition.rundownPick', label: null, side: 'a', team: 'Red', slot: 'NM2' },
     ]);
+    // A pick takes the winner and cover of its map from the scores, or from its play in the draft.
+    const played = mapRundown(
+      { home_team_id: 10, away_team_id: 11, statistics: { draft: { picks: [{ side: 'red', slot: 'NM1' }, { side: 'blue', slot: 'HD1' }], phases: [{ type: 'play', status: 'done', side: 'red' }, { type: 'play', status: 'pending' }] } } },
+      'Red', 'Blue',
+      [{ index: 0, team_id: 11, score: 9, won: true, slot: 'NM1', metadata: { coverUrl: 'https://cdn.test/nm1.jpg' } }],
+    );
+    expect(played[0]).toMatchObject({ winner: 'b', winnerTeam: 'Blue', played: true, coverUrl: 'https://cdn.test/nm1.jpg' });
+    expect(played[1]).toMatchObject({ winner: null, played: false });
     expect(mapRundown({}, 'Red', 'Blue')).toEqual([]);
     const detail = { ...mapMatch({ id: 1, status: 'completed' }, ctx), games, rundown };
     expect(bbxMatchDetailSchema.parse(detail)).toBeTruthy();
@@ -360,5 +383,76 @@ describe('personal blocks', () => {
     ] }).messages;
     expect(thread).toMatchObject([{ fromStaff: false, body: 'pls', attachments: [{ name: 'a.png' }] }, { fromStaff: true, at: null }]);
     expect(mapScreening(null, 'en')).toBeNull();
+  });
+});
+
+describe('what the portal pages show', () => {
+  it('orders a pool by slot and sums it up', () => {
+    const pool = mapMappool({
+      id: 3, name: 'QF',
+      poolers: [{ name: 'Ana', avatarUrl: null }],
+      beatmaps: [
+        { id: 1, slot: 'TB', starRating: 6.5, osuBeatmapId: 300, metadata: { coverUrl: 'https://cdn.test/tb.jpg' } },
+        { id: 2, slot: 'HD1', starRating: 5.8, osuBeatmapId: 200 },
+        { id: 3, slot: 'NM1', starRating: 5.1, starRatingMods: 5.3, osuBeatmapId: 100, metadata: { bpm: 180, duration: 125, beatmapSetId: 9 } },
+      ],
+    }, { ...ctx, slotColors: { NM: '#112233' } });
+    expect(bbxMappoolSchema.parse(pool)).toBeTruthy();
+    expect(pool.beatmaps.map((map) => map.slot)).toEqual(['NM1', 'HD1', 'TB']);
+    expect(pool).toMatchObject({ starRangeLabel: '5.30 – 6.50', coverUrl: 'https://cdn.test/tb.jpg', beatmapCount: 3 });
+    expect(pool.slotCounts[0]).toEqual({ prefix: 'NM', count: 1, color: '#112233' });
+    expect(pool.beatmaps[0]).toMatchObject({
+      slotColor: '#112233', bpm: '180', lengthLabel: '2:05', previewUrl: 'https://b.ppy.sh/preview/9.mp3',
+      mpCommands: '# NM1\n!mp map 100\n!mp mods NF',
+    });
+    expect(pool.mpCommands).toContain('!mp map 200\n!mp mods HD');
+  });
+
+  it('puts reserves last in the roster of a team', () => {
+    const team = mapTeamWithPlayers({ id: 10, name: 'Red' }, [
+      { id: 1, team_id: 10, username: 'sub', rank: 1, isReserve: true },
+      { id: 2, team_id: 10, username: 'low', rank: 900 },
+      { id: 3, team_id: 10, username: 'unranked' },
+      { id: 4, team_id: 10, username: 'top', rank: 20 },
+      { id: 5, team_id: 11, username: 'other', rank: 5 },
+    ], ctx);
+    expect(team.players.map((player) => player.username)).toEqual(['top', 'low', 'unranked', 'sub']);
+    expect(team.playerCount).toBe(4);
+  });
+
+  it('averages the players over rounds by maps played', () => {
+    const rows = mapStatsPlayers([
+      { round_id: 1, standings: [{ player_id: 1, username: 'a', avgScore: 100, accuracy: 0.9, mapsPlayed: 1 }, { player_id: 2, username: 'b', avgScore: 300, accuracy: 0.99, mapsPlayed: 2 }] },
+      { round_id: 2, standings: [{ player_id: 1, username: 'a', avgScore: 400, accuracy: 1, mapsPlayed: 3 }] },
+    ], { ...ctx, lng: 'en' });
+    expect(rows.map((row) => [row.name, row.avgScoreLabel, row.accuracyLabel, row.mapsPlayed]))
+      .toEqual([['a', '325', '97.50%', 4], ['b', '300', '99.00%', 2]]);
+  });
+
+  it('groups matches by phase and local day, the played ones latest first', () => {
+    const match = (id: number, status: string, scheduledAt: string | null) =>
+      mapMatch({ id, status, scheduledAt }, { ...ctx, timeZone: 'America/Mexico_City' });
+    const groups = groupMatches([
+      match(1, 'completed', '2026-12-20T18:00:00Z'), match(2, 'completed', '2026-12-22T03:00:00Z'),
+      match(3, 'scheduled', null), match(4, 'scheduled', '2026-12-23T18:00:00Z'), match(5, 'in_progress', '2026-12-22T18:00:00Z'),
+    ], 'America/Mexico_City');
+    expect(groups.map((group) => [group.phase, group.days.map((day) => [day.key, day.matches.map((row) => row.id)])])).toEqual([
+      ['live', [['2026-12-22', [5]]]],
+      ['upcoming', [['2026-12-23', [4]], ['unscheduled', [3]]]],
+      ['finished', [['2026-12-21', [2]], ['2026-12-20', [1]]]],
+    ]);
+  });
+
+  it('sums up an edition card', () => {
+    expect(mapEditionCard({
+      gamemode: 'fruits', teamSize: 4, minRank: 100000, maxRank: 999000,
+      startsAt: '2027-02-02T12:00:00Z', endsAt: '2027-02-27T12:00:00Z',
+      staff: [{ name: 'Ana', avatar: null, role: 'host' }], staff_count: 3,
+    }, 'en', 'UTC')).toEqual({
+      facts: ['catch', '4v4', '#100K - #999K'],
+      datesLabel: 'Feb 2, 2027 - Feb 27, 2027',
+      staff: [{ name: 'Ana', avatarUrl: null, role: 'host' }],
+      staffMore: 2,
+    });
   });
 });

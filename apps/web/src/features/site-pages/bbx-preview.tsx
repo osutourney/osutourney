@@ -1,7 +1,6 @@
 "use client"
 
-import { BBX_SITE_ACTION_NAMES } from "@osutourney/contracts"
-import { siteComponents } from "@osutourney/site-templates"
+import { BBX_SITE_ACTION_NAMES, SITE_COMPONENTS_LIBRARY } from "@osutourney/contracts"
 import { Text } from "@osutourney/ui"
 import type { Diagnostic } from "bbxlang"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
@@ -41,11 +40,14 @@ export function useBbxlang(): Bbxlang | null | false {
  */
 export function BbxPreview({
   source,
+  components: library,
   data,
   origin,
   width,
 }: {
   source: string
+  /** Source of the `ot-*` library. */
+  components: string
   data: Record<string, unknown> | null
   origin: string | null
   width: number
@@ -57,7 +59,7 @@ export function BbxPreview({
 
   const result = useMemo(() => {
     if (!bbx) return null
-    const components = siteComponents()
+    const components = { [SITE_COMPONENTS_LIBRARY]: library }
     const diagnostics: Diagnostic[] = bbx.lint(deferred, {
       actions: BBX_SITE_ACTION_NAMES,
       components,
@@ -65,7 +67,7 @@ export function BbxPreview({
     })
     const html = localizeHrefs(bbx.render(deferred, data ?? {}, { components }), origin)
     return { html, diagnostics }
-  }, [bbx, data, deferred, origin])
+  }, [bbx, data, deferred, library, origin])
 
   const actions = useMemo(
     () =>

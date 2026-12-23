@@ -116,6 +116,8 @@ async function withEditionBrand<T extends { id?: unknown; status?: unknown; sett
   const staff = staffByEdition(await repo.listStaffByTournament(tournamentId));
   return rows.map((row) => ({
     ...row,
+    // Old rows still hold the retired page builder there (over 30 KB each): only the theme is read.
+    ...('portal' in row ? { portal: normalizePortal(row.portal) } : {}),
     staff: staff.get(Number(row.id))?.people ?? [],
     staff_count: staff.get(Number(row.id))?.total ?? 0,
     brand: {
@@ -654,3 +656,4 @@ function asObject(value: unknown): Record<string, unknown> {
   return isObject(value) ? value : {};
 }
 export * from './site-pages.js';
+export * from './site-templates.js';

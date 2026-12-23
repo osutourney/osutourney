@@ -2,6 +2,12 @@ import { headers } from "next/headers"
 import { env } from "./env"
 
 /**
+ * The API as this server reaches it. In production `API_INTERNAL_URL` names it inside the
+ * Swarm network: the public URL would leave through Cloudflare and come back on every read.
+ */
+const apiUrl = () => process.env.API_INTERNAL_URL?.replace(/\/$/, "") || env.NEXT_PUBLIC_API_URL
+
+/**
  * Identifies this server to the API rate limit (`apps/api/src/rate-limit.ts`). Uncached reads
  * also carry the visitor's proxy headers, so each visitor has their own limit; cached reads must
  * not, because headers are part of the cache key and the answer is shared by everyone.
@@ -43,7 +49,7 @@ export async function serverApiGet<T>(
   init?: { revalidate?: number | false; tags?: string[] },
 ): Promise<T> {
   const revalidate = init?.revalidate ?? 60
-  const res = await fetch(`${env.NEXT_PUBLIC_API_URL}${path}`, {
+  const res = await fetch(`${apiUrl()}${path}`, {
     headers: { Accept: "application/json", ...(await identityHeaders(revalidate)) },
     next:
       revalidate === false
@@ -63,7 +69,7 @@ export async function serverApiSend<T>(
   init?: { revalidate?: number | false },
 ): Promise<T> {
   const revalidate = init?.revalidate ?? 60
-  const res = await fetch(`${env.NEXT_PUBLIC_API_URL}${path}`, {
+  const res = await fetch(`${apiUrl()}${path}`, {
     method,
     headers: {
       Accept: "application/json",

@@ -1,11 +1,6 @@
 "use client"
 
-import {
-  createRealtimeClient,
-  subscribeRoom,
-  unsubscribeRoom,
-  type RoomSubscription,
-} from "@osutourney/api-client"
+import type { RoomSubscription } from "@osutourney/api-client"
 import {
   createContext,
   useCallback,
@@ -39,6 +34,8 @@ function subscriptionKey(subscription: RoomSubscription) {
   ].join("|")
 }
 
+type RealtimeModule = typeof import("./realtime-client")
+
 type RoomEntry = {
   subscription: RoomSubscription
   refs: number
@@ -54,6 +51,8 @@ type RoomEntry = {
  */
 export function RealtimeProvider({ children }: { children: ReactNode }) {
   const socketRef = useRef<Socket | null>(null)
+  const moduleRef = useRef<RealtimeModule | null>(null)
+  const loadingRef = useRef(false)
   const roomsRef = useRef(new Map<string, RoomEntry>())
   const disconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [status, setStatus] = useState<RealtimeContextValue["status"]>("off")
@@ -86,7 +85,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
   const resubscribeAll = useCallback((socket: Socket) => {
     for (const entry of roomsRef.current.values()) {
-      void subscribeRoom(socket, entry.subscription).then((ack) => {
+      void moduleRef.current?.subscribeRoom(socket, entry.subscription).then((ack) => {
         if (!ack.ok) {
           console.warn("realtime resubscribe failed", subscriptionKey(entry.subscription), ack.error)
         }
@@ -94,16 +93,30 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const ensureSocket = useCallback(() => {
+  /** Rooms joined before it connects are subscribed on `connect`. */
+  const ensureSocket = useCallback(async () => {
     clearDisconnectTimer()
-    if (socketRef.current) return socketRef.current
+    if (socketRef.current || loadingRef.current) return
     if (!env.NEXT_PUBLIC_WS_URL) {
       console.warn("realtime: NEXT_PUBLIC_WS_URL missing")
       setStatus("error")
-      return null
+      return
     }
 
-    const socket = createRealtimeClient({
+    loadingRef.current = true
+    try {
+      moduleRef.current ??= await import("./realtime-client")
+    } catch (error) {
+      console.warn("realtime client failed to load", error)
+      setStatus("error")
+      return
+    } finally {
+      loadingRef.current = false
+    }
+    // Everyone may have left while it loaded.
+    if (roomsRef.current.size === 0) return
+
+    const socket = moduleRef.current.createRealtimeClient({
       wsUrl: env.NEXT_PUBLIC_WS_URL,
       withCredentials: true,
     })
@@ -125,25 +138,25 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     })
 
     socket.connect()
-    return socket
   }, [clearDisconnectTimer, resubscribeAll])
 
   const subscribe = useCallback(
     (subscription: RoomSubscription, handler: RealtimeHandler) => {
       const key = subscriptionKey(subscription)
-      const socket = ensureSocket()
+      const socket = socketRef.current
       let entry = roomsRef.current.get(key)
       if (!entry) {
         entry = { subscription, refs: 0, handlers: new Set() }
         roomsRef.current.set(key, entry)
         if (socket?.connected) {
-          void subscribeRoom(socket, subscription).then((ack) => {
+          void moduleRef.current?.subscribeRoom(socket, subscription).then((ack) => {
             if (!ack.ok) console.warn("realtime subscribe failed", key, ack.error)
           })
         }
       }
       entry.refs += 1
       entry.handlers.add(handler)
+      void ensureSocket()
 
       return () => {
         const current = roomsRef.current.get(key)
@@ -154,7 +167,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         roomsRef.current.delete(key)
         const sock = socketRef.current
         if (sock?.connected) {
-          void unsubscribeRoom(sock, current.subscription).catch(() => undefined)
+          void moduleRef.current?.unsubscribeRoom(sock, current.subscription).catch(() => undefined)
         }
         scheduleDisconnectIfIdle()
       }

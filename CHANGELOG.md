@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.16.0
+
+- Public site: the language chosen in the tournament settings applies to all its pages, whatever the URL says; "each visitor's own" keeps following the visitor.
+- Public site: sheets are database records (`site_templates`, migration `0022_site_templates`): shared templates edited in `/ops/site-templates`, and a copy only for the editions that change theirs. They look like the previous portal.
+- Speed: tournament cards take 7 queries instead of 69, server reads stay inside the network, pages arrive with their data, and navigation keeps the shell in place.
+- Web: staff messages, realtime and the sheet renderer load only where they are used.
+- API: Discord guild lookups answer from cache while they refresh; visitors without a session skip the refresh request.
+- Deploy: `WEB_API_TOKEN` must be set in `usa.env`.
+- All server apps and the desktop referee share version 1.16.0.
+
 ## 1.15.0
 
 - Public site: edition and tournament pages render from bbxlang sheets (default templates or the ones staff publish) instead of the React portal; new `about` and `rules` pages, listed in the nav once published.

@@ -2,7 +2,7 @@
 
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { IconTrophy } from "@tabler/icons-react"
-import Link from "next/link"
+import { PrefetchLink } from "@/components/prefetch-link"
 import { useParams, usePathname } from "next/navigation"
 import type { ReactNode } from "react"
 import "./shell.css"
@@ -37,14 +37,14 @@ export function SectionShell({
     >
       {detailShell ? null : (
         <header className="section-shell__bar">
-          <Link href={homeHref} className="section-shell__brand" aria-label={t("common:brand")}>
+          <PrefetchLink href={homeHref} className="section-shell__brand" aria-label={t("common:brand")}>
             <IconTrophy className="icon section-shell__brand-icon" />
             <span className="section-shell__brand-text">{t("common:brand")}</span>
-          </Link>
+          </PrefetchLink>
           <span className="section-shell__sep">/</span>
-          <Link href={`/${lng}/my-teams`} className="section-shell__crumb">
+          <PrefetchLink href={`/${lng}/my-teams`} className="section-shell__crumb">
             {t("nav.myTeams")}
-          </Link>
+          </PrefetchLink>
         </header>
       )}
       <div className="section-shell__body">{children}</div>

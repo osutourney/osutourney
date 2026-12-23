@@ -2,6 +2,7 @@ import {
   BBX_PAGE_SIZE,
   BBX_PAGE_SIZES,
   type BbxDivision,
+  type BbxEditionContext,
   type BbxEditionContextQuery,
   type BbxFilters,
   type BbxListPhase,
@@ -76,7 +77,11 @@ export function buildFilters(
     ({ value: String(value), label, labelKey });
   const filter = (value: string | number | undefined, options: ReturnType<typeof option>[]) =>
     ({ value: value == null ? '' : String(value), options });
+  const value = (item: string | number | undefined) => (item == null || item === '' ? null : String(item));
   return {
+    values: {
+      q: value(query.q), status: value(query.status), round: value(query.round), division: value(query.division),
+    },
     active: Boolean(query.q || query.status || query.round != null || query.division != null),
     clearHref: viewUrl,
     status: params.includes('status')
@@ -122,10 +127,62 @@ export function paginate<T>(
       page: current,
       pages,
       total,
+      from: total ? (current - 1) * limit + 1 : 0,
+      to: Math.min(total, current * limit),
       limit,
       prevHref: current > 1 ? href(current - 1) : null,
       nextHref: current < pages ? href(current + 1) : null,
       pageHref: href('{page}'),
     },
   };
+}
+
+type Match = NonNullable<BbxEditionContext['matches']>[number];
+type Lobby = NonNullable<BbxEditionContext['lobbies']>[number];
+type Scheduled = { scheduledAt: Match['scheduledAt'] };
+
+const UNSCHEDULED = 'unscheduled';
+
+/** `YYYY-MM-DD` in the time zone. */
+const dayKey = (at: string, timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(at));
+
+/** Rows by calendar day; those without a date go last. */
+function groupByDay<T extends Scheduled>(rows: T[], timeZone: string, latestFirst: boolean) {
+  const days = new Map<string, { label: string | null; rows: T[] }>();
+  for (const row of rows) {
+    const key = row.scheduledAt ? dayKey(row.scheduledAt.at, timeZone) : UNSCHEDULED;
+    const day = days.get(key) ?? { label: row.scheduledAt?.dayLabel ?? null, rows: [] };
+    day.rows.push(row);
+    days.set(key, day);
+  }
+  const way = latestFirst ? -1 : 1;
+  return [...days.entries()]
+    .sort(([a], [b]) => (a === UNSCHEDULED ? 1 : b === UNSCHEDULED ? -1 : a.localeCompare(b) * way))
+    .map(([key, day]) => ({
+      key,
+      labelKey: key === UNSCHEDULED ? 'edition.scheduleTimeTbd' : null,
+      label: day.label,
+      rows: day.rows.sort((a, b) => (a.scheduledAt?.at ?? '').localeCompare(b.scheduledAt?.at ?? '') * way),
+    }));
+}
+
+const GROUP_LABEL_KEYS: Record<BbxListPhase, string> = { ...PHASE_LABEL_KEYS, finished: 'edition.schedulePlayed' };
+
+/** Matches by phase (live, upcoming, played) and day; the played ones latest first. */
+export function groupMatches(matches: Match[], timeZone: string) {
+  return (['live', 'upcoming', 'finished'] as const).flatMap((phase) => {
+    const rows = matches.filter((match) => phaseOf(match) === phase);
+    if (!rows.length) return [];
+    return [{
+      phase,
+      labelKey: GROUP_LABEL_KEYS[phase],
+      label: null,
+      count: rows.length,
+      days: groupByDay(rows, timeZone, phase === 'finished').map(({ rows: list, ...day }) => ({ ...day, matches: list })),
+    }];
+  });
+}
+
+export function groupLobbies(lobbies: Lobby[], timeZone: string) {
+  return groupByDay(lobbies, timeZone, false).map(({ rows, ...day }) => ({ ...day, lobbies: rows }));
 }

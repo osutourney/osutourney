@@ -1,6 +1,7 @@
 "use client"
 
 import { isApiError } from "@osutourney/api-client"
+import type { SiteSheetDto } from "@osutourney/contracts"
 import { Button, EmptyState, LoadingState } from "@osutourney/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
@@ -9,7 +10,7 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { apiGet } from "@/lib/api"
 import { useBbxSiteActions } from "./bbx-actions"
 import { BbxRuntime } from "./bbx-runtime"
-import { bbxMessages } from "./bbx-sheet"
+import { bbxMessages, contextLanguage } from "./bbx-sheet"
 
 type Realtime = { editionId: string; prefixes: string[] }
 
@@ -17,12 +18,15 @@ type Realtime = { editionId: string; prefixes: string[] }
 export function BbxServerView({
   html,
   lng,
+  locale,
   editionId,
   base,
   realtime,
 }: {
   html: string
   lng: string
+  /** Language the sheet was written in. */
+  locale: string
   editionId: string
   base: string
   realtime?: Realtime
@@ -32,10 +36,11 @@ export function BbxServerView({
   const actions = useBbxSiteActions({ lng, editionId, base, teamId: null, refresh })
   return (
     <BbxRuntime
+      navigate
       className="bbx-view"
       html={html}
       actions={actions}
-      locale={lng}
+      locale={locale}
       realtime={realtime}
       onRealtime={refresh}
     />
@@ -47,14 +52,14 @@ export function BbxServerView({
  * which only the browser sends to the API) and staff previews of draft editions.
  */
 export function BbxClientView({
-  source,
+  sheet,
   lng,
   editionId,
   base,
   query,
   realtime,
 }: {
-  source: string
+  sheet: SiteSheetDto
   lng: string
   editionId: string
   base: string
@@ -77,7 +82,8 @@ export function BbxClientView({
     teamId: me?.teamId != null ? String(me.teamId) : null,
     refresh,
   })
-  const messages = useMemo(() => bbxMessages(lng), [lng])
+  const locale = contextLanguage(context.data ?? {}, lng)
+  const messages = useMemo(() => bbxMessages(locale), [locale])
   const [html, setHtml] = useState<string | null>(null)
 
   // The renderer (WebAssembly) loads only on pages that render in the browser.
@@ -86,7 +92,7 @@ export function BbxClientView({
     let alive = true
     const data = context.data
     import("./bbx-render")
-      .then(({ renderSheet }) => alive && setHtml(renderSheet(source, data, messages)))
+      .then(({ renderSheet }) => alive && setHtml(renderSheet(sheet, data, messages)))
       .catch((error: unknown) => {
         console.error("bbxlang renderer failed to load", error)
         if (alive) setHtml("")
@@ -94,7 +100,7 @@ export function BbxClientView({
     return () => {
       alive = false
     }
-  }, [context.data, messages, source])
+  }, [context.data, messages, sheet])
 
   if (context.isLoading || (context.data && html === null)) {
     return <LoadingState>{t("common.loading")}</LoadingState>
@@ -113,10 +119,11 @@ export function BbxClientView({
   }
   return (
     <BbxRuntime
+      navigate
       className="bbx-view"
       html={html ?? ""}
       actions={actions}
-      locale={lng}
+      locale={locale}
       realtime={realtime}
       onRealtime={refresh}
     />

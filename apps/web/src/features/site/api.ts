@@ -27,14 +27,6 @@ export async function getTournamentCards(body: {
   })
 }
 
-/** Public tournament summary via cards (no GET /site/tournaments/:id). */
-export async function getSiteTournament(tournament_id: string) {
-  const cards = await getTournamentCards({ tournament_ids: [tournament_id] })
-  const card = Array.isArray(cards) ? cards[0] : undefined
-  if (card) return card as Record<string, unknown>
-  return { id: tournament_id, name: "Tournament" } as Record<string, unknown>
-}
-
 /** Published BBCode pages of an edition: custom pages feed the nav, view sheets override static views. */
 export async function listSiteEditionPages(edition_id: string) {
   return apiGet<SitePageDto[]>(`/site/editions/${edition_id}/pages`)

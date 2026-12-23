@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next"
 import { locales } from "@osutourney/i18n"
-import { resolveEditionModules } from "@osutourney/contracts"
+import { readTournamentLanguage, resolveEditionModules } from "@osutourney/contracts"
 import { env } from "@/lib/env"
 import { serverApiGet, serverApiSend } from "@/lib/server-api"
 import { editionNavItems } from "@/lib/site-nav"
@@ -74,7 +74,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         seenTournamentIds.add(tournamentId)
         const lastMod = card.updatedAt ? new Date(String(card.updatedAt)) : now
 
-        for (const lng of locales) {
+        // A tournament with its own language is one page, not one per locale.
+        const chosen = readTournamentLanguage(card.settings)
+        const tournamentLocales = chosen ? [chosen] : locales
+        for (const lng of tournamentLocales) {
           dynamic.push({
             url: `${base}/${lng}/tournaments/${tournamentId}`,
             lastModified: lastMod,
@@ -100,9 +103,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             ])
             if (!viewer) continue
             // Same list as the edition nav: enabled sections and published pages.
-            for (const lng of locales) {
+            for (const lng of tournamentLocales) {
               const root = `${base}/${lng}/tournaments/${tournamentId}/editions/${editionId}`
-              for (const item of editionNavItems(root, resolveEditionModules(viewer), sitePages)) {
+              for (const item of editionNavItems(root, resolveEditionModules(viewer), sitePages ?? [])) {
                 dynamic.push({
                   url: item.href,
                   lastModified: editionMod,

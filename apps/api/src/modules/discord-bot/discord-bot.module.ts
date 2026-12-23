@@ -254,21 +254,13 @@ class DiscordBotController {
       });
     }
 
-    const results: AccessibleGuildDto[] = [];
-    for (const guild of byId.values()) {
-      if (this.token) {
-        guild.bot_in_guild = await this.guilds.botInGuild(guild.id);
-      }
-      try {
-        const plan = await this.billing.getGuildPlanCode(guild.id);
-        guild.plan_code = plan;
-        guild.pro = plan !== 'free';
-      } catch {
-        guild.plan_code = 'free';
-        guild.pro = false;
-      }
-      results.push(guild);
-    }
+    const results = await Promise.all([...byId.values()].map(async (guild) => {
+      const [botInGuild, plan] = await Promise.all([
+        this.token ? this.guilds.botInGuild(guild.id) : false,
+        this.billing.getGuildPlanCode(guild.id).catch(() => 'free'),
+      ]);
+      return { ...guild, bot_in_guild: botInGuild, plan_code: plan, pro: plan !== 'free' };
+    }));
     results.sort((a, b) => Number(b.bot_in_guild) - Number(a.bot_in_guild));
     return respondList(results as unknown as Array<Record<string, unknown>>, query, { keys: ['name', 'id'] });
   }

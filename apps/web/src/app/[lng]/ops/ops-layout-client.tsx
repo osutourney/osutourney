@@ -1,5 +1,6 @@
 "use client"
 
+import "@osutourney/i18n/dashboard"
 import { OpsShell } from "@/components/shells/ops-shell"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { Text } from "@osutourney/ui"

@@ -31,7 +31,7 @@ OsuTourney web UI: BEM + `@base-ui/react` + Tabler icons. Shared look lives in p
 
 Page navigation lives only in `PortalShell`'s sidebar (no duplicate pill toolbar / page
 header chrome on the home page). The edition home, like every edition view, is a bbxlang sheet
-(`home.bbx` of `@osutourney/site-templates` unless staff publish their own): banner, dates, live
+(the shared `tournament:home` template unless staff publish their own): banner, dates, live
 matches, upcoming and recent results, overview counts and the MVPs of the latest round.
 
 Stats visibility: rounds are `private` (default) or `public`

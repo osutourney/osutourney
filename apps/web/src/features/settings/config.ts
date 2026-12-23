@@ -1,6 +1,7 @@
 import {
   DEFAULT_MODULE_VISIBILITY,
   EDITION_MODULE_KEYS,
+  readTournamentLanguage,
   type EditionModules,
 } from "@osutourney/contracts"
 import { locales, type Locale } from "@osutourney/i18n"
@@ -15,6 +16,7 @@ import {
 export {
   DEFAULT_MODULE_VISIBILITY,
   EDITION_MODULE_KEYS,
+  readTournamentLanguage,
   type EditionModuleKey,
 } from "@osutourney/contracts"
 export type ModuleVisibility = EditionModules
@@ -173,12 +175,6 @@ function readScheduleOptions(raw: unknown): EditionScheduleOptions {
       ) === true,
     defaultRoundDurationDays: Number.isFinite(duration) && duration > 0 ? duration : 7,
   }
-}
-
-/** Language chosen in the tournament settings, or null when nobody chose one. */
-export function readTournamentLanguage(raw: unknown): Locale | null {
-  const settings = asRecord(raw) ?? {}
-  return readLocale(settings.language) ?? readLocale(asRecord(settings.i18n)?.language)
 }
 
 export function readTournamentSettings(raw: unknown): TournamentSettings {

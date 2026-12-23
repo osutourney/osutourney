@@ -116,6 +116,9 @@ importers:
       '@osutourney/roster':
         specifier: workspace:*
         version: link:../../packages/features/roster
+      '@osutourney/site-templates':
+        specifier: workspace:*
+        version: link:../../packages/site-templates
       '@osutourney/staging-access':
         specifier: workspace:*
         version: link:../../packages/features/staging-access
@@ -299,9 +302,6 @@ importers:
       '@osutourney/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@osutourney/site-templates':
-        specifier: workspace:*
-        version: link:../../packages/site-templates
       '@osutourney/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
@@ -1137,6 +1137,9 @@ importers:
       '@osutourney/i18n':
         specifier: workspace:*
         version: link:../i18n
+      '@types/node':
+        specifier: ^22.15.21
+        version: 22.20.5
       bbxlang:
         specifier: ^0.3.0
         version: 0.3.0
@@ -1166,6 +1169,9 @@ importers:
       '@base-ui/react':
         specifier: ^1.6.0
         version: 1.9.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@osutourney/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@osutourney/tokens':
         specifier: workspace:*
         version: link:../tokens

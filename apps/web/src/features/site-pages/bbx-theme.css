@@ -35,19 +35,23 @@
   overflow-wrap: anywhere;
 }
 
-.bbx-view :is(h1, h2, h3, h4, h5, h6) {
+/*
+ * The looks below are for elements a sheet writes without a class. One with a class takes its look
+ * from that class: the default sheets reuse the BEM classes of the site.
+ */
+.bbx-view :is(h1, h2, h3, h4, h5, h6):not([class]) {
   margin: var(--space-3) 0 0;
   font-family: var(--font-heading, inherit);
   line-height: 1.25;
 }
 
-.bbx-view a {
+.bbx-view a:not([class]) {
   color: var(--primary);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-.bbx-view img {
+:where(.bbx-view img) {
   max-width: 100%;
   height: auto;
 }
@@ -63,7 +67,7 @@
  * the zero specificity of the bbxlang theme: give its buttons, and links drawn as buttons,
  * their look back.
  */
-.bbx-view .bbx-button {
+.bbx-view .bbx-button:not(.btn) {
   padding: var(--bbx-space-sm) var(--bbx-space-md);
   border: 1px solid var(--bbx-tone);
   background: var(--bbx-tone);
@@ -72,12 +76,12 @@
   text-decoration: none;
 }
 
-.bbx-view .bbx-button--ghost {
+.bbx-view .bbx-button--ghost:not(.btn) {
   background: transparent;
   color: var(--bbx-tone);
 }
 
-.bbx-view .bbx-button--link {
+.bbx-view .bbx-button--link:not(.btn) {
   padding: 0;
   border-color: transparent;
   background: none;
@@ -85,18 +89,75 @@
   text-decoration: underline;
 }
 
+/* Tabs and form fields look like the ones of the kit. */
+.bbx-view .bbx-tabs__list {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 var(--space-4);
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
 .bbx-view .bbx-tabs__tab {
-  padding: var(--bbx-space-sm) var(--bbx-space-md);
-  border-bottom: 2px solid transparent;
-  color: var(--bbx-muted);
+  flex-shrink: 0;
+  height: calc(var(--control-h-sm) - 0.25rem);
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .bbx-view .bbx-tabs__tab[aria-selected="true"] {
-  border-bottom-color: var(--bbx-primary);
-  color: var(--bbx-fg);
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: var(--shadow-sm);
 }
 
-.bbx-view .bbx-copy {
+.bbx-view .bbx-field__label {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.bbx-view .bbx-field :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-h-md);
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: var(--radius-inputs, var(--radius-md));
+  background-color: color-mix(in oklch, var(--foreground) 7%, transparent);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.bbx-view .bbx-field select option {
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.bbx-view .bbx-field textarea {
+  padding-block: 0.5rem;
+}
+
+.bbx-view .bbx-field :is(input, select, textarea):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--brand-vivid, var(--ring));
+}
+
+.bbx-view .bbx-copy:not(.btn) {
   padding: var(--bbx-space-xs) var(--bbx-space-sm);
   border: 1px solid var(--bbx-border);
   background: var(--bbx-surface);

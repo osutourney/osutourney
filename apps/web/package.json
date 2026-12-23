@@ -1,6 +1,6 @@
 {
   "name": "@osutourney/web",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "license": "LicenseRef-Osutourney-Community-1.0",
   "private": true,
   "type": "module",
@@ -17,7 +17,6 @@
     "@osutourney/api-client": "workspace:*",
     "@osutourney/config": "workspace:*",
     "@osutourney/contracts": "workspace:*",
-    "@osutourney/site-templates": "workspace:*",
     "@osutourney/i18n": "workspace:*",
     "@osutourney/tokens": "workspace:*",
     "@osutourney/ui": "workspace:*",

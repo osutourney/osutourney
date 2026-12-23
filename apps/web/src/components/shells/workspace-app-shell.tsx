@@ -27,7 +27,7 @@ import {
   IconSettings,
   IconTrophy,
 } from "@tabler/icons-react"
-import Link from "next/link"
+import { PrefetchLink } from "@/components/prefetch-link"
 import type { ReactNode } from "react"
 import "./shell.css"
 
@@ -75,7 +75,7 @@ export function WorkspaceAppShell({
               <SidebarMenuButton
                 size="lg"
                 tooltip={t("common:brand")}
-                render={<Link href={homeHref} />}
+                render={<PrefetchLink href={homeHref} />}
               >
                 <span className="app-sidebar__logo">
                   <IconTrophy className="icon" />
@@ -115,7 +115,7 @@ export function WorkspaceAppShell({
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     tooltip={t("nav.myTeams")}
-                    render={<Link href={listHref} />}
+                    render={<PrefetchLink href={listHref} />}
                   >
                     <IconArrowLeft />
                     <span>{t("nav.myTeams")}</span>

@@ -25,6 +25,7 @@ import {
   IconCreditCard,
   IconKey,
   IconLayoutDashboard,
+  IconFileText,
   IconServer,
   IconShield,
   IconTournament,
@@ -32,7 +33,7 @@ import {
   IconUserStar,
   IconUsers,
 } from "@tabler/icons-react"
-import Link from "next/link"
+import { PrefetchLink } from "@/components/prefetch-link"
 import { usePathname } from "next/navigation"
 import type { ComponentType, ReactNode } from "react"
 import "./shell.css"
@@ -53,6 +54,7 @@ const NAV: OpsNavItem[] = [
   { path: "members", labelKey: "dashboard:ops.navMembers", icon: IconUsers },
   { path: "staging", labelKey: "dashboard:ops.navStaging", icon: IconShield },
   { path: "client-tokens", labelKey: "dashboard:ops.navClientTokens", icon: IconKey },
+  { path: "site-templates", labelKey: "dashboard:ops.navSiteTemplates", icon: IconFileText },
   { path: "jobs", labelKey: "dashboard:ops.navJobs", icon: IconBriefcase },
   { path: "contributors", labelKey: "dashboard:ops.navContributors", icon: IconUserStar },
 ]
@@ -73,7 +75,7 @@ export function OpsShell({ lng, children }: { lng: string; children: ReactNode }
                 <SidebarMenuButton
                   size="lg"
                   tooltip={t("common:brand")}
-                  render={<Link href={homeHref} />}
+                  render={<PrefetchLink href={homeHref} />}
                 >
                   <span className="app-sidebar__logo">
                     <IconTrophy className="icon" />
@@ -100,7 +102,7 @@ export function OpsShell({ lng, children }: { lng: string; children: ReactNode }
                         <SidebarMenuButton
                           isActive={active}
                           tooltip={t(labelKey)}
-                          render={<Link href={href} />}
+                          render={<PrefetchLink href={href} />}
                         >
                           <Icon />
                           <span>{t(labelKey)}</span>

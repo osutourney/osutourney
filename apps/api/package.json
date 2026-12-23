@@ -1,6 +1,6 @@
 {
   "name": "@osutourney/api",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "license": "LicenseRef-Osutourney-Community-1.0",
   "private": true,
   "scripts": {
@@ -39,6 +39,7 @@
     "@osutourney/queue": "workspace:*",
     "@osutourney/reveal": "workspace:*",
     "@osutourney/roster": "workspace:*",
+    "@osutourney/site-templates": "workspace:*",
     "@osutourney/staging-access": "workspace:*",
     "@osutourney/stats": "workspace:*",
     "@osutourney/tournament": "workspace:*",

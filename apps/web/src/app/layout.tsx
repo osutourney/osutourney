@@ -5,6 +5,7 @@ import { ThemeProvider, themeInitScript } from "@/components/theme-provider"
 import { NotifyProvider } from "@/components/notify/toast"
 import { FeedbackDialogProvider } from "@/components/feedback/confirm-dialog"
 import { QueryProvider } from "@/components/providers/query-provider"
+import { earlySessionScript } from "@/features/auth/early-session"
 import { AuthProvider } from "@/features/auth/auth-provider"
 import { PreferencesSync } from "@/features/auth/preferences-sync"
 import { RealtimeProvider } from "@/features/realtime/realtime-provider"
@@ -53,7 +54,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>
+        {/* The first read of every page goes there: open the connection while the page loads. */}
+        <link rel="preconnect" href={new URL(env.NEXT_PUBLIC_API_URL).origin} crossOrigin="use-credentials" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: earlySessionScript }} />
       </head>
       <body>
         <QueryProvider>

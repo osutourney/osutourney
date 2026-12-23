@@ -4,6 +4,7 @@ import {
   pickTournamentBrandAssets,
   resolveEditionBrandColor,
   rankStaffForCard,
+  readTournamentLanguage,
   resolveEditionBrandMedia,
 } from '@osutourney/contracts';
 import {
@@ -155,25 +156,67 @@ export async function searchTournamentsPublic(db: Database, input: DirectorySear
   };
 }
 
-async function pickFeaturedEdition(
-  db: Database,
-  tournamentId: number,
-  preferredEditionId?: number,
-  options?: { includeDrafts?: boolean },
-) {
-  const includeDrafts = options?.includeDrafts ?? false;
-  if (preferredEditionId) {
-    const [row] = await db.select().from(editions).where(eq(editions.id, preferredEditionId)).limit(1);
-    if (row && (includeDrafts || row.status !== 'draft')) return row;
+type EditionRow = typeof editions.$inferSelect;
+
+function pickFeaturedEdition(rows: EditionRow[], preferredEditionId?: number): EditionRow | undefined {
+  return rows.find((row) => row.id === preferredEditionId)
+    ?? [...rows].sort((a, b) =>
+      (STATUS_PRIORITY[a.status] ?? 99) - (STATUS_PRIORITY[b.status] ?? 99)
+      || b.index - a.index)[0];
+}
+
+function groupBy<T>(rows: T[], key: (row: T) => number | null): Map<number, T[]> {
+  const out = new Map<number, T[]>();
+  for (const row of rows) {
+    const id = key(row);
+    if (id == null) continue;
+    const list = out.get(id);
+    if (list) list.push(row);
+    else out.set(id, [row]);
   }
-  const rows = await db.select().from(editions)
-    .where(eq(editions.tournament_id, tournamentId))
-    .orderBy(desc(editions.index));
-  const visible = includeDrafts ? rows : rows.filter((row) => row.status !== 'draft');
-  return visible.sort((a, b) =>
-    (STATUS_PRIORITY[a.status] ?? 99) - (STATUS_PRIORITY[b.status] ?? 99)
-    || b.index - a.index
-  )[0];
+  return out;
+}
+
+/** What the cards show of each edition: one query per kind for all of them, at the same time. */
+async function loadCardDetails(db: Database, editionIds: number[]) {
+  if (editionIds.length === 0) {
+    return { players: new Map<number, number>(), teams: new Map<number, number>(), matches: new Map<number, number>(), rounds: new Map<number, never[]>(), staff: new Map<number, never[]>() };
+  }
+  const countBy = async (table: typeof players | typeof teams | typeof matches) => {
+    const rows = await db.select({ edition_id: table.edition_id, total: count() }).from(table)
+      .where(inArray(table.edition_id, editionIds)).groupBy(table.edition_id);
+    return new Map(rows.map((row) => [Number(row.edition_id), Number(row.total)]));
+  };
+  const [playerCounts, teamCounts, matchCounts, roundRows, staffRows] = await Promise.all([
+    countBy(players),
+    countBy(teams),
+    countBy(matches),
+    db.select({
+      edition_id: sql<number>`coalesce(${divisions.edition_id}, ${phases.edition_id})`.mapWith(Number),
+      name: rounds.name,
+      settings: rounds.settings,
+    }).from(rounds)
+      .leftJoin(phases, eq(phases.id, rounds.phase_id))
+      .leftJoin(divisions, eq(divisions.id, rounds.division_id))
+      .where(or(inArray(divisions.edition_id, editionIds), inArray(phases.edition_id, editionIds)))
+      .orderBy(asc(rounds.index)),
+    db.select({
+      edition_id: staffMembers.edition_id,
+      user_id: staffMembers.user_id,
+      roles: staffMembers.roles,
+      username: users.username,
+      avatarUrl: users.avatarUrl,
+    }).from(staffMembers)
+      .innerJoin(users, eq(users.id, staffMembers.user_id))
+      .where(and(inArray(staffMembers.edition_id, editionIds), eq(staffMembers.active, true))),
+  ]);
+  return {
+    players: playerCounts,
+    teams: teamCounts,
+    matches: matchCounts,
+    rounds: groupBy(roundRows, (row) => row.edition_id),
+    staff: groupBy(staffRows, (row) => row.edition_id),
+  };
 }
 
 export async function buildTournamentCards(
@@ -190,7 +233,7 @@ export async function buildTournamentCards(
 
   const preferredByTournament = new Map<number, number>();
   if (editionIds.length > 0) {
-    const editionRows = await db.select().from(editions).where(inArray(editions.id, editionIds));
+    const editionRows = await db.select({ id: editions.id, tournament_id: editions.tournament_id }).from(editions).where(inArray(editions.id, editionIds));
     for (const row of editionRows) preferredByTournament.set(row.tournament_id, row.id);
     for (const row of editionRows) {
       if (!tournamentIds.includes(row.tournament_id)) tournamentIds.push(row.tournament_id);
@@ -198,27 +241,27 @@ export async function buildTournamentCards(
   }
 
   if (tournamentIds.length === 0) return [];
-  const tournamentRows = await db.select().from(tournaments).where(inArray(tournaments.id, tournamentIds));
-
-  // One grouped query instead of a count per tournament.
-  const editionCountRows = await db
-    .select({ tournament_id: editions.tournament_id, total: count() })
-    .from(editions)
-    .where(and(
+  const [tournamentRows, editionRows] = await Promise.all([
+    db.select().from(tournaments).where(inArray(tournaments.id, tournamentIds)),
+    db.select().from(editions).where(and(
       inArray(editions.tournament_id, tournamentIds),
       includeDrafts ? undefined : sql`${editions.status} <> 'draft'`,
-    ))
-    .groupBy(editions.tournament_id);
-  const editionCounts = new Map(editionCountRows.map((row) => [row.tournament_id, Number(row.total)]));
+    )),
+  ]);
+  const editionsByTournament = groupBy(editionRows, (row) => row.tournament_id);
+  const featured = new Map(tournamentRows.map((tournament) => [
+    tournament.id,
+    pickFeaturedEdition(editionsByTournament.get(tournament.id) ?? [], preferredByTournament.get(tournament.id)),
+  ]));
+  const details = await loadCardDetails(
+    db,
+    [...featured.values()].flatMap((edition) => (edition ? [edition.id] : [])),
+  );
 
   const cards = [];
   for (const tournament of tournamentRows) {
-    const edition = await pickFeaturedEdition(
-      db,
-      tournament.id,
-      preferredByTournament.get(tournament.id),
-      { includeDrafts },
-    );
+    const edition = featured.get(tournament.id);
+    const editionCount = editionsByTournament.get(tournament.id)?.length ?? 0;
     if (!edition) {
       if (!allowWithoutEdition) continue;
       const brand = pickTournamentBrandAssets(tournament);
@@ -227,7 +270,7 @@ export async function buildTournamentCards(
         id: tournament.id,
         tournament_id: tournament.id,
         edition_id: null,
-        edition_count: editionCounts.get(tournament.id) ?? 0,
+        edition_count: editionCount,
         name: tournament.name,
         short_name: tournament.shortName,
         edition_name: null,
@@ -256,6 +299,7 @@ export async function buildTournamentCards(
         staff_count: 0,
         active: tournament.active,
         settings: {
+          language: readTournamentLanguage(tournamentSettings),
           colors: asObject(tournamentSettings.colors),
           theme: asObject(tournamentSettings.theme),
           ...(tournamentSettings.background != null
@@ -266,37 +310,12 @@ export async function buildTournamentCards(
       continue;
     }
 
-    const [playerCount] = await db.select({ count: count() }).from(players)
-      .where(eq(players.edition_id, edition.id));
-    const [teamCount] = await db.select({ count: count() }).from(teams)
-      .where(eq(teams.edition_id, edition.id));
-    const [matchCount] = await db.select({ count: count() }).from(matches)
-      .where(eq(matches.edition_id, edition.id));
+    const roundRows = details.rounds.get(edition.id) ?? [];
+    const roundStatus = (round: { settings: unknown }) => String(asObject(round.settings).status ?? '');
+    const current = roundRows.find((round) => roundStatus(round) === 'ongoing')
+      ?? roundRows.find((round) => ['', 'upcoming', 'pending'].includes(roundStatus(round)));
 
-    const roundRows = await db.select({ round: rounds })
-      .from(rounds)
-      .leftJoin(phases, eq(phases.id, rounds.phase_id))
-      .leftJoin(divisions, eq(divisions.id, rounds.division_id))
-      .where(or(eq(divisions.edition_id, edition.id), eq(phases.edition_id, edition.id)))
-      .orderBy(asc(rounds.index));
-    const current = roundRows.map((r) => r.round).find((r) => {
-      const status = String(asObject(r.settings).status ?? '');
-      return status === 'ongoing';
-    }) ?? roundRows.map((r) => r.round).find((r) => {
-      const status = String(asObject(r.settings).status ?? '');
-      return status === 'upcoming' || status === 'pending' || !status;
-    });
-
-    const staff = await db.select({
-      user_id: staffMembers.user_id,
-      roles: staffMembers.roles,
-      username: users.username,
-      avatarUrl: users.avatarUrl,
-    }).from(staffMembers)
-      .innerJoin(users, eq(users.id, staffMembers.user_id))
-      .where(and(eq(staffMembers.edition_id, edition.id), eq(staffMembers.active, true)));
-
-    const rankedStaff = rankStaffForCard(staff);
+    const rankedStaff = rankStaffForCard(details.staff.get(edition.id) ?? []);
 
     const settings = asObject(tournament.settings);
     const editionSettings = asObject(edition.settings);
@@ -312,7 +331,7 @@ export async function buildTournamentCards(
       id: tournament.id,
       tournament_id: tournament.id,
       edition_id: edition.id,
-      edition_count: editionCounts.get(tournament.id) ?? 0,
+      edition_count: editionCount,
       name: tournament.name,
       short_name: tournament.shortName,
       edition_name: edition.name,
@@ -342,15 +361,16 @@ export async function buildTournamentCards(
       ends_at: edition.endsAt?.toISOString?.() ?? edition.endsAt ?? null,
       current_round: current?.name ?? '',
       current_round_status: current ? String(asObject(current.settings).status ?? '') : '',
-      players: Number(playerCount?.count ?? 0),
-      teams: Number(teamCount?.count ?? 0),
-      matches: Number(matchCount?.count ?? 0),
+      players: details.players.get(edition.id) ?? 0,
+      teams: details.teams.get(edition.id) ?? 0,
+      matches: details.matches.get(edition.id) ?? 0,
       guild_id: tournament.guild_id,
       staff: rankedStaff.people,
       staff_count: rankedStaff.total,
       active: tournament.active,
       // Hub/portal theme cascade reads tournament.settings.colors / theme from the card.
       settings: {
+        language: readTournamentLanguage(settings),
         colors: asObject(settings.colors),
         theme: asObject(settings.theme),
         ...(settings.background != null ? { background: settings.background } : {}),
@@ -443,13 +463,14 @@ export async function listMyTournamentCards(db: Database, userId: string) {
   if (editionIds.length === 0) return [];
 
   // One card per involved edition (buildTournamentCards prefers that edition for its tournament).
+  const built = await Promise.all(editionIds.map((editionId) => buildTournamentCards(
+    db,
+    { edition_ids: [editionId] },
+    { includeDrafts: true },
+  )));
   const cards = [];
-  for (const editionId of editionIds) {
-    const [card] = await buildTournamentCards(
-      db,
-      { edition_ids: [editionId] },
-      { includeDrafts: true },
-    );
+  for (const [index, editionId] of editionIds.entries()) {
+    const card = built[index]?.[0];
     if (!card || card.edition_id == null) continue;
     const isStaff = staffEditions.has(editionId);
     const isPlayer = playerEditions.has(editionId);

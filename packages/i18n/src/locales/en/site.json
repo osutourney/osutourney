@@ -572,7 +572,31 @@
     "rundownProtect": "Protect",
     "rundownBan": "Ban",
     "rundownPick": "Pick",
-    "notFoundHint": "It does not exist or is not public yet. Check the link."
+    "notFoundHint": "It does not exist or is not public yet. Check the link.",
+    "resultsUnit": "results",
+    "playersUnit": "players",
+    "mapsUnit": "maps",
+    "bestOfPrefix": "Best of",
+    "roundFormats": {
+      "team_match": "Team match",
+      "qualifier": "Qualifier",
+      "play_all": "Round robin"
+    },
+    "pooledBy": "Pooled by",
+    "poolers": "Poolers",
+    "copyAllMp": "Copy all !mp",
+    "mappack": "Mappack",
+    "noCover": "No cover",
+    "mapPreview": "Preview",
+    "beatmapsEmpty": "No maps in this Mappool yet.",
+    "backToMappools": "Back to Mappools",
+    "rundownProtects": "Protects",
+    "winnerOf": "Winner of",
+    "loserOf": "Loser of",
+    "winnerTo": "Winner →",
+    "loserTo": "Loser →",
+    "filters": "Filters",
+    "verified": "Verified"
   },
   "ladderBoard": {
     "title": "Standings board",

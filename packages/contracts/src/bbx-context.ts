@@ -34,7 +34,7 @@ export type BbxViewManifest = {
   sources: BbxSource[];
   /**
    * Source cut into pages by `?page=` (`pagination` block present). In detail views the
-   * long list of the entity: matches of a `team`, beatmaps of a `mappool`.
+   * long list of the entity: matches of a `team` or of a `player`'s team, beatmaps of a `mappool`.
    */
   paginated?: BbxSource;
   /** `?id=` names the entity of a detail view. */
@@ -63,7 +63,7 @@ export const BBX_EDITION_VIEWS: Record<BbxEditionView, BbxViewManifest> = {
   teams: { sources: ['teams'], paginated: 'teams', params: ['q', 'division', 'limit'], realtime: ['team'] },
   team_detail: { sources: ['team'], entity: 'team', paginated: 'team', realtime: ['team', 'player', 'match'] },
   players: { sources: ['players'], paginated: 'players', params: ['q', 'division', 'limit'], realtime: ['player'] },
-  player_detail: { sources: ['player'], entity: 'player', realtime: ['player'] },
+  player_detail: { sources: ['player'], entity: 'player', paginated: 'player', realtime: ['player', 'match'] },
   staff: { sources: ['staff'], paginated: 'staff', params: ['q', 'limit'] },
   mappools: { sources: ['mappools'], paginated: 'mappools', params: ['q', 'limit'], realtime: ['mappool'] },
   mappool_detail: { sources: ['mappool'], entity: 'mappool', paginated: 'mappool', realtime: ['mappool'] },
@@ -78,9 +78,9 @@ export const BBX_EDITION_VIEWS: Record<BbxEditionView, BbxViewManifest> = {
 
 /** Context roots each source fills (most sources fill the root of the same name). */
 export const BBX_SOURCE_ROOTS: Record<BbxSource, string[]> = {
-  rounds: ['rounds'], matches: ['matches'], teams: ['teams'], players: ['players'],
-  staff: ['staff', 'staffGroups'], mappools: ['mappools'], lobbies: ['lobbies'],
-  match: ['match'], team: ['team', 'teamMatches'], player: ['player'], mappool: ['mappool'],
+  rounds: ['rounds'], matches: ['matches', 'matchGroups'], teams: ['teams'], players: ['players'],
+  staff: ['staff', 'staffGroups'], mappools: ['mappools'], lobbies: ['lobbies', 'lobbyGroups'],
+  match: ['match'], team: ['team', 'teamMatches', 'matchGroups'], player: ['player', 'matchGroups'], mappool: ['mappool'],
   standings: ['standings'], brackets: ['brackets', 'bracket', 'groups'], stats: ['stats'],
   registration: ['registration'], highlights: ['highlights'],
 };
@@ -133,8 +133,20 @@ export const bbxSchemaQuerySchema = z.object({ view: bbxEditionViewSchema });
 
 /* ---------------------------------------------------------------- blocks */
 
-/** ISO date plus its label in the requested locale (UTC, e.g. "21 dic 2026, 18:00 UTC"). */
-const when = z.object({ at: z.string(), label: z.string() }).nullable();
+/**
+ * ISO date plus its label in the requested locale (UTC, e.g. "21 dic 2026, 18:00 UTC"), and the
+ * same instant on the tournament's calendar (its time zone): day, time, and both with the zone.
+ */
+const when = z.object({
+  at: z.string(),
+  label: z.string(),
+  /** "lunes, 21 de diciembre de 2026". */
+  dayLabel: z.string(),
+  /** "12:00". */
+  timeLabel: z.string(),
+  /** "21 dic 2026, 12:00 GMT-6". */
+  zonedLabel: z.string(),
+}).nullable();
 
 /** `[badge type=…]` of a status: `neutral`, `info`, `success`, `warning` or `error`. */
 export const bbxToneSchema = z.enum(['neutral', 'info', 'success', 'warning', 'error']);
@@ -160,6 +172,9 @@ export const bbxTeamRefSchema = z.object({
   href: z.string(),
 });
 
+/** Maps of a pool per slot kind (`NM` × 6), with the slot color of the edition. */
+export const bbxSlotCountSchema = z.object({ prefix: z.string(), count: z.number().int(), color: z.string() });
+
 export const bbxRoundSchema = z.object({
   id: z.number().int(),
   name: z.string(),
@@ -171,14 +186,27 @@ export const bbxRoundSchema = z.object({
   startsAt: when,
   endsAt: when,
   bestOfLabel: z.string().nullable(),
+  /** The best-of without "BO" ("9"), to write it in words. */
+  bestOfValue: z.string().nullable(),
+  /** Format of the round (`edition.roundFormats.<format>`), null when it has none. */
+  formatLabelKey: z.string().nullable(),
+  formatLabel: z.string().nullable(),
   /** The mappool played in this round, when one is linked and published. */
-  mappool: z.object({ id: z.number().int(), name: z.string(), href: z.string() }).nullable(),
+  mappool: z.object({
+    id: z.number().int(),
+    name: z.string(),
+    href: z.string(),
+    slotCounts: z.array(bbxSlotCountSchema),
+  }).nullable(),
   href: z.string(),
 });
 
 export const bbxMatchSideSchema = bbxTeamRefSchema.extend({
   score: z.number().int().nullable(),
   isWinner: z.boolean(),
+  /** Country of the side when all its players share one. */
+  countryCode: z.string().nullable(),
+  flagUrl: z.string().nullable(),
 });
 
 export const bbxMatchSchema = z.object({
@@ -192,6 +220,10 @@ export const bbxMatchSchema = z.object({
   bestOf: z.number().int().nullable(),
   /** "BO9", null when unknown. */
   bestOfLabel: z.string().nullable(),
+  /** The best-of without "BO" ("9"), to write it in words. */
+  bestOfValue: z.string().nullable(),
+  /** Name staff gave the match ("Showmatch"), shown when there is one. */
+  eventLabel: z.string().nullable(),
   scheduledAt: when,
   home: bbxMatchSideSchema.nullable(),
   away: bbxMatchSideSchema.nullable(),
@@ -202,6 +234,21 @@ export const bbxMatchSchema = z.object({
   streamUrl: z.string().nullable(),
   vodUrl: z.string().nullable(),
   href: z.string(),
+});
+
+/** Matches of a list by phase (live, upcoming, finished) and, inside, by day. */
+export const bbxMatchGroupSchema = z.object({
+  phase: bbxListPhaseSchema,
+  labelKey: z.string(),
+  label: z.string().nullable(),
+  count: z.number().int(),
+  days: z.array(z.object({
+    /** `YYYY-MM-DD` in the tournament's time zone, or `unscheduled`. */
+    key: z.string(),
+    labelKey: z.string().nullable(),
+    label: z.string().nullable(),
+    matches: z.array(bbxMatchSchema),
+  })),
 });
 
 /** Match page extras: maps played and the draft (protects, bans, picks). */
@@ -221,6 +268,11 @@ export const bbxMatchDetailSchema = bbxMatchSchema.extend({
     side: z.enum(['a', 'b']),
     team: z.string(),
     slot: z.string().nullable(),
+    /** Picks only: side that won the map, whether it was played, and the map's cover. */
+    winner: z.enum(['a', 'b']).nullable(),
+    winnerTeam: z.string().nullable(),
+    played: z.boolean(),
+    coverUrl: z.string().nullable(),
   })),
 });
 
@@ -233,6 +285,13 @@ export const bbxTeamSchema = bbxTeamRefSchema.extend({
   countries: z.array(z.string()),
   divisionId: z.number().int().nullable(),
   captain: z.object({ username: z.string(), avatarUrl: z.string().nullable() }).nullable(),
+});
+
+/** Someone shown next to an entity: pooler of a mappool, staff of an edition card. */
+export const bbxPersonSchema = z.object({
+  name: z.string(),
+  avatarUrl: z.string().nullable(),
+  role: z.string().nullable(),
 });
 
 export const bbxPlayerSchema = z.object({
@@ -251,6 +310,12 @@ export const bbxPlayerSchema = z.object({
   divisionId: z.number().int().nullable(),
   team: bbxTeamRefSchema.nullable(),
   href: z.string(),
+});
+
+/** A team with its roster: active players first, then reserves, each by rank. */
+export const bbxTeamWithPlayersSchema = bbxTeamSchema.extend({
+  playerCount: z.number().int(),
+  players: z.array(bbxPlayerSchema),
 });
 
 export const bbxStaffSchema = z.object({
@@ -279,6 +344,23 @@ export const bbxBeatmapSchema = z.object({
   starLabel: z.string().nullable(),
   osuUrl: z.string().nullable(),
   coverUrl: z.string().nullable(),
+  /** Color of the slot (`#RRGGBB`), from the edition settings. */
+  slotColor: z.string(),
+  bpm: z.string().nullable(),
+  /** "3:45". */
+  lengthLabel: z.string().nullable(),
+  maxCombo: z.string().nullable(),
+  cs: z.string().nullable(),
+  ar: z.string().nullable(),
+  od: z.string().nullable(),
+  hp: z.string().nullable(),
+  /** Staff member who picked the map. */
+  pooler: z.string().nullable(),
+  comment: z.string().nullable(),
+  /** Audio preview (mp3). */
+  previewUrl: z.string().nullable(),
+  /** `!mp map` and `!mp mods` for the lobby, ready to copy. */
+  mpCommands: z.string().nullable(),
 });
 
 export const bbxMappoolSchema = z.object({
@@ -286,7 +368,18 @@ export const bbxMappoolSchema = z.object({
   name: z.string(),
   roundId: z.number().int().nullable(),
   roundName: z.string().nullable(),
+  /** In slot order (NM, HD, HR…). */
   beatmaps: z.array(bbxBeatmapSchema),
+  /** Maps of the whole pool, also when `beatmaps` is one page of it. */
+  beatmapCount: z.number().int(),
+  /** "5.12 – 7.30". */
+  starRangeLabel: z.string().nullable(),
+  slotCounts: z.array(bbxSlotCountSchema),
+  coverUrl: z.string().nullable(),
+  mappackUrl: z.string().nullable(),
+  /** `!mp` commands of every map, ready to copy. */
+  mpCommands: z.string().nullable(),
+  poolers: z.array(bbxPersonSchema),
   href: z.string(),
 });
 
@@ -306,12 +399,23 @@ export const bbxLobbySchema = z.object({
   href: z.string(),
 });
 
+/** Lobbies of a list by day (tournament's time zone), those without a date last. */
+export const bbxLobbyGroupSchema = z.object({
+  key: z.string(),
+  labelKey: z.string().nullable(),
+  label: z.string().nullable(),
+  lobbies: z.array(bbxLobbySchema),
+});
+
 export const bbxStaffGroupSchema = z.object({
   role: z.string(),
   /** `edition.staffRoles.<role>` (`edition.staffRoleOther` for unknown roles). */
   labelKey: z.string(),
   label: z.string().nullable(),
-  people: z.array(bbxStaffSchema),
+  /** Each one with the other roles they have. */
+  people: z.array(bbxStaffSchema.extend({
+    otherRoles: z.array(z.object({ role: z.string(), labelKey: z.string(), label: z.string().nullable() })),
+  })),
 });
 
 /** Home page: what is on now, next and just played. */
@@ -319,6 +423,8 @@ export const bbxHighlightsSchema = z.object({
   live: z.array(bbxMatchSchema),
   upcoming: z.array(bbxMatchSchema),
   recent: z.array(bbxMatchSchema),
+  /** Teams and matches of the edition. */
+  counts: z.object({ teams: z.number().int(), matches: z.number().int() }),
 });
 
 export const bbxNavItemSchema = z.object({
@@ -334,6 +440,9 @@ export const bbxPaginationSchema = z.object({
   page: z.number().int(),
   pages: z.number().int(),
   total: z.number().int(),
+  /** First and last row of the page (0 when there are none). */
+  from: z.number().int(),
+  to: z.number().int(),
   limit: z.number().int(),
   prevHref: z.string().nullable(),
   nextHref: z.string().nullable(),
@@ -356,6 +465,13 @@ export const bbxFilterSchema = z.object({
 export const bbxFiltersSchema = z.object({
   /** A search or filter is on (the page size does not count). */
   active: z.boolean(),
+  /** Search and filters in use, for the page-size form to keep them. */
+  values: z.object({
+    q: z.string().nullable(),
+    status: z.string().nullable(),
+    round: z.string().nullable(),
+    division: z.string().nullable(),
+  }),
   /** The view without search or filters. */
   clearHref: z.string(),
   status: bbxFilterSchema.nullable(),
@@ -384,6 +500,13 @@ export const bbxEditionBlockSchema = z.object({
   teamSize: z.number().int().nullable(),
   /** Matches are played live (no availability / scheduling for teams). */
   livePace: z.boolean(),
+  /** "4v4 · OSU", null when neither is known. */
+  formatLabel: z.string().nullable(),
+  /** Players form their teams, or staff assigns them. */
+  teamFormation: z.enum(['players', 'staff']),
+  registrationOpen: z.boolean(),
+  /** Card art: cover, else banner, else icon. */
+  coverUrl: z.string().nullable(),
   registrationOpensAt: when,
   registrationClosesAt: when,
   startsAt: when,
@@ -416,6 +539,10 @@ export const bbxStandingsRowSchema = z.object({
 
 export const bbxStandingsGroupSchema = z.object({
   division: bbxDivisionSchema.nullable(),
+  /** 1 is the top division. */
+  level: z.number().int(),
+  /** Teams that fit in the division, null without a limit. */
+  capacity: z.number().int().nullable(),
   rows: z.array(bbxStandingsRowSchema),
 });
 
@@ -429,6 +556,11 @@ export const bbxGroupRowSchema = z.object({
   played: z.number().int(),
   wins: z.number().int(),
   losses: z.number().int(),
+});
+
+export const bbxBracketSourceSchema = z.object({
+  kind: z.enum(['winner', 'loser']),
+  index: z.number().int(),
 });
 
 /** One `[matchup]` of a `[bracket]`: props named like the component's. */
@@ -448,6 +580,17 @@ export const bbxBracketNodeSchema = z.object({
   bestOfLabel: z.string().nullable(),
   /** The match page, null while the node has no match. */
   href: z.string().nullable(),
+  /** Where the team of a side still to be decided comes from. */
+  aSource: bbxBracketSourceSchema.nullable(),
+  bSource: bbxBracketSourceSchema.nullable(),
+  /** Number (`index`) of the match the winner / loser goes to. */
+  winnerTo: z.number().int().nullable(),
+  loserTo: z.number().int().nullable(),
+  /** Row of the node in its column, in match heights from the top (can be a half or a quarter). */
+  slot: z.number(),
+  /** `bracket-tree` classes that place the node at `slot`, and draw the line to the next one. */
+  placeClass: z.string(),
+  wireClass: z.string().nullable(),
 });
 
 export const bbxBracketRoundSchema = z.object({ title: z.string(), nodes: z.array(bbxBracketNodeSchema) });
@@ -465,6 +608,8 @@ export const bbxBracketSummarySchema = z.object({
 export const bbxBracketSchema = bbxBracketSummarySchema.extend({
   /** Columns, first round to final. */
   rounds: z.array(bbxBracketRoundSchema),
+  /** `bracket-tree` classes with the height of the tree. */
+  canvasClass: z.string(),
   /** W/L table when it is a group stage. */
   groupStandings: z.array(bbxGroupRowSchema),
 });
@@ -481,9 +626,23 @@ export const bbxStatsSchema = z.object({
   roundUnavailable: z.boolean(),
   allRoundsHref: z.string(),
   rounds: z.array(z.object({ id: z.number().int(), name: z.string(), href: z.string(), active: z.boolean() })),
+  /** The same rounds, as `[field type=select]` options. */
+  roundOptions: z.array(z.object({ value: z.string(), label: z.string() })),
   overview: z.object({ teams: z.number().int(), players: z.number().int(), rounds: z.number().int(), matches: z.number().int() }),
   /** Wins per team, as `[standings]` rows (column `wins`). */
   teams: z.array(bbxStandingsRowSchema.omit({ points: true }).extend({ wins: z.number().int() })),
+  /** Players by average score over the rounds shown (the best ones of each round). */
+  players: z.array(z.object({
+    rank: z.number().int(),
+    name: z.string(),
+    team: z.string().nullable(),
+    href: z.string().nullable(),
+    avgScoreLabel: z.string(),
+    accuracyLabel: z.string(),
+    /** 0–100, for bars. */
+    accuracyPercent: z.number(),
+    mapsPlayed: z.number().int(),
+  })),
   winsChart: z.array(z.object({ label: z.string(), value: z.number() })),
   maps: z.array(z.object({ slot: z.string(), picks: z.number().int(), pickRateLabel: z.string() })),
   picksChart: z.array(z.object({ label: z.string(), value: z.number() })),
@@ -550,7 +709,10 @@ export const bbxScreeningSchema = z.object({
     fromStaff: z.boolean(),
     body: z.string(),
     at: when,
-    attachments: z.array(z.object({ name: z.string(), url: z.string() })),
+    /** Where it was written: `web` or `discord` (`screening.via.<via>`). */
+    viaLabelKey: z.string().nullable(),
+    viaLabel: z.string().nullable(),
+    attachments: z.array(z.object({ name: z.string(), url: z.string(), isImage: z.boolean(), sizeLabel: z.string().nullable() })),
   })),
 });
 
@@ -567,7 +729,7 @@ export const bbxMeSchema = z.object({
   /** Captain or an editor of the team sheet. */
   isEditor: z.boolean(),
   player: z.object({ id: z.number().int(), ...statusFields }).nullable(),
-  team: bbxTeamSchema.extend({ players: z.array(bbxPlayerSchema) }).nullable(),
+  team: bbxTeamWithPlayersSchema.nullable(),
   /** Only on the `screening` view. */
   screening: bbxScreeningSchema.nullable().optional(),
 });
@@ -587,13 +749,17 @@ export const bbxEditionContextSchema = z.object({
   me: bbxMeSchema.nullable().optional(),
   rounds: z.array(bbxRoundSchema).optional(),
   matches: z.array(bbxMatchSchema).optional(),
-  teams: z.array(bbxTeamSchema).optional(),
+  /** The same page of `matches` (or of `teamMatches`), grouped. */
+  matchGroups: z.array(bbxMatchGroupSchema).optional(),
+  teams: z.array(bbxTeamWithPlayersSchema).optional(),
   players: z.array(bbxPlayerSchema).optional(),
   staff: z.array(bbxStaffSchema).optional(),
   mappools: z.array(bbxMappoolSchema).optional(),
   lobbies: z.array(bbxLobbySchema).optional(),
+  /** The same page of `lobbies`, grouped. */
+  lobbyGroups: z.array(bbxLobbyGroupSchema).optional(),
   match: bbxMatchDetailSchema.nullable().optional(),
-  team: bbxTeamSchema.extend({ players: z.array(bbxPlayerSchema) }).nullable().optional(),
+  team: bbxTeamWithPlayersSchema.nullable().optional(),
   teamMatches: z.array(bbxMatchSchema).optional(),
   staffGroups: z.array(bbxStaffGroupSchema).optional(),
   highlights: bbxHighlightsSchema.optional(),
@@ -617,8 +783,20 @@ export const bbxTournamentContextSchema = z.object({
   view: bbxTournamentViewSchema,
   lng: bbxLngSchema,
   generatedAt: z.string(),
-  tournament: bbxTournamentBlockSchema.extend({ description: z.string().nullable() }),
-  editions: z.array(bbxEditionBlockSchema),
+  tournament: bbxTournamentBlockSchema.extend({
+    description: z.string().nullable(),
+    bannerUrl: z.string().nullable(),
+    isVerified: z.boolean(),
+  }),
+  editions: z.array(bbxEditionBlockSchema.extend({
+    /** Short facts of the card: game mode, team format, rank range. */
+    facts: z.array(z.string()),
+    /** "2 feb 2027 - 27 feb 2027". */
+    datesLabel: z.string().nullable(),
+    /** Most important first (host, co-host…); `staffMore` is how many are not listed. */
+    staff: z.array(bbxPersonSchema),
+    staffMore: z.number().int(),
+  })),
 });
 export type BbxTournamentContext = z.infer<typeof bbxTournamentContextSchema>;
 

@@ -17,8 +17,8 @@ export const RATE_LIMITS: Record<RateTier, number> = {
   jwt: 300,
   /** The web server reading for its shared cache: one bucket for all of it. */
   web: 6000,
-  /** The web server rendering a page for one visitor. */
-  visitor: 120,
+  /** The web server rendering pages for one visitor, those loaded on hover included. */
+  visitor: 300,
 };
 
 export const RATE_WINDOW_MS = 60_000;

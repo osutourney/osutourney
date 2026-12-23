@@ -3,10 +3,10 @@ import { BbxTournamentPage } from "@/features/site-pages/bbx-edition-page"
 import { JsonLd } from "@/components/seo/json-ld"
 import {
   breadcrumbJsonLd,
+  fetchSiteTournament,
   sportsEventJsonLd,
   tournamentPageMetadata,
 } from "@/lib/site-seo"
-import { serverApiSend } from "@/lib/server-api"
 
 type Params = { lng: string; tournament_id: string }
 
@@ -26,21 +26,7 @@ export default async function TournamentDetailPage({
 }) {
   const { lng, tournament_id } = await params
 
-  let initialTournament: Record<string, unknown> | null = null
-
-  try {
-    const cards = await serverApiSend<Record<string, unknown>[]>(
-      "/site/tournament-cards",
-      "POST",
-      { tournament_ids: [tournament_id], edition_ids: [] },
-      { revalidate: 60 },
-    )
-    initialTournament =
-      (Array.isArray(cards) ? cards[0] : undefined) ??
-      ({ id: tournament_id, name: "Tournament" } as Record<string, unknown>)
-  } catch {
-    initialTournament = { id: tournament_id, name: "Tournament" }
-  }
+  const initialTournament = await fetchSiteTournament(Number(tournament_id))
 
   const name = String(initialTournament?.name ?? "Tournament")
   const description =

@@ -21,6 +21,7 @@ import { GuildAdminModule } from './modules/discord-bot/guild-admin.module.js';
 import { StatsModule } from './modules/stats/stats.module.js';
 import { PlatformModule } from './modules/platform/platform.module.js';
 import { MediaModule } from './modules/media/media.module.js';
+import { SiteTemplatesModule } from './modules/site-templates/site-templates.module.js';
 import { DivisionModule } from './modules/division/division.module.js';
 
 @Module({
@@ -44,6 +45,7 @@ import { DivisionModule } from './modules/division/division.module.js';
     StatsModule,
     PlatformModule,
     MediaModule,
+    SiteTemplatesModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -115,6 +115,8 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: 3000
       HOSTNAME: 0.0.0.0
+      # Server-side reads stay inside the network instead of going out through Cloudflare.
+      API_INTERNAL_URL: ${API_INTERNAL_URL:-http://api:3000}
       WEB_API_TOKEN: ${WEB_API_TOKEN:-}
     networks:
       - osutourney_net

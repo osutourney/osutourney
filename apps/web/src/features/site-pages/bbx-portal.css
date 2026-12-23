@@ -1,0 +1,512 @@
+/*
+ * Default sheets of the portal (`packages/site-templates`). They write the same BEM classes as
+ * the rest of the site, so their look lives in the stylesheets of the kit and the portal; here is
+ * only what bbxlang markup needs on top: its wrappers without a look of their own, and the parts
+ * whose HTML differs (fields, tabs, pagination, copy buttons, the bracket's lines).
+ */
+.bbx-view .ot-page {
+  line-height: var(--line-height-base, 1.5);
+  overflow-wrap: break-word;
+}
+
+/* A box, list, table or form with a class of its own starts bare; its class dresses it. */
+:where(.bbx-view .bbx-box[class*=" "]) {
+  padding: 0;
+  border-radius: 0;
+}
+
+:where(.bbx-view .bbx-list[class*=" "]) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:where(.bbx-view .bbx-table-wrap:has(> [class~="bbx-table"][class*=" "])) {
+  margin: 0;
+}
+
+:where(.bbx-view .bbx-form[class*=" "]) {
+  max-width: none;
+}
+
+.bbx-view a:is(.list-row__title, .portal-roster-table__name) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.bbx-view a:is(.list-row__title, .portal-roster-table__name):hover {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+.bbx-view .status-chip__error {
+  border-color: color-mix(in oklch, var(--destructive) 55%, transparent);
+  background-color: color-mix(in oklch, var(--destructive) 10%, transparent);
+  color: var(--destructive);
+}
+
+.bbx-view .slot-chip {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 33%, transparent);
+}
+
+.bbx-view .ot-flag {
+  margin-inline-end: 0.25rem;
+  width: 1.25rem;
+  height: 0.9375rem;
+}
+
+.bbx-view .ot-strong {
+  font-weight: 600;
+}
+
+/* Avatars: the initials take the place of the kit's fallback. */
+.bbx-view .avatar .bbx-avatar__initials {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.bbx-view .avatar .bbx-avatar__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---- filters ---- */
+.bbx-view .list-filters {
+  position: relative;
+}
+
+.bbx-view .list-filters__top {
+  padding-inline-end: 7.5rem;
+}
+
+.bbx-view .list-filters__search > .ot-icon {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: var(--space-3);
+  pointer-events: none;
+}
+
+.bbx-view .list-filters__search .bbx-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.bbx-view .list-filters__search .bbx-field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bbx-view .list-filters__search .bbx-field input {
+  padding-inline-start: calc(var(--space-3) + 1rem + var(--space-2));
+}
+
+/* The summary sits next to the search box; the fields open below, across the panel. */
+.bbx-view .ot-filters-more {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.bbx-view .ot-filters-more > summary {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-end: var(--space-4);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-h-md);
+  padding: 0 0.875rem;
+  border-radius: var(--radius-buttons, var(--radius-md));
+  background: color-mix(in oklch, var(--foreground) 7%, transparent);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+
+.bbx-view .ot-filters-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bbx-view .ot-filters-more > summary:hover,
+.bbx-view .ot-filters-more[open] > summary {
+  background: color-mix(in oklch, var(--foreground) 11%, transparent);
+}
+
+.bbx-view .ot-filters-more > .bbx-details__body {
+  padding: 0;
+}
+
+.bbx-view .list-filters__row {
+  align-items: flex-end;
+}
+
+.bbx-view .list-filters__row .bbx-field {
+  gap: var(--space-1);
+  min-width: 10rem;
+}
+
+.bbx-view .list-filters__row .bbx-field__label {
+  font-size: var(--text-xs);
+}
+
+/* ---- pagination ---- */
+.bbx-view .list-pagination .bbx-pagination {
+  margin: 0;
+}
+
+.bbx-view .list-pagination .bbx-pagination__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bbx-view .list-pagination :is(.bbx-pagination__page, .bbx-pagination__prev, .bbx-pagination__next) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-buttons, var(--radius-md));
+  background: transparent;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.bbx-view .list-pagination a:is(.bbx-pagination__page, .bbx-pagination__prev, .bbx-pagination__next):hover {
+  background: color-mix(in oklch, var(--foreground) 8%, transparent);
+}
+
+.bbx-view .list-pagination .bbx-pagination__page--current {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-weight: 700;
+}
+
+/* ---- copy buttons: the text says "Copied" for a moment instead of an icon ---- */
+.bbx-view .btn .bbx-copy__icon,
+.bbx-view .btn[data-bbx-copied] .bbx-copy__text {
+  display: none;
+}
+
+.bbx-view .btn[data-bbx-copied]::after {
+  content: attr(data-bbx-done);
+}
+
+/* ---- mappools ---- */
+.bbx-view .ot-pool-maps {
+  margin: 0;
+  border: 0;
+}
+
+.bbx-view .ot-pool-maps > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  list-style: none;
+}
+
+.bbx-view .ot-pool-maps > summary::-webkit-details-marker {
+  display: none;
+}
+
+.bbx-view .ot-pool-maps > summary::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-block-end: 0.2rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.bbx-view .ot-pool-maps[open] > summary::after {
+  margin-block-end: -0.2rem;
+  transform: rotate(225deg);
+}
+
+.bbx-view .ot-pool-maps > .bbx-details__body {
+  padding: var(--space-2) 0 0;
+}
+
+.bbx-view .ot-pool-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.bbx-view .beatmap-card__audio {
+  width: 100%;
+  height: 2rem;
+}
+
+/* ---- standings: a division's color tops its column ---- */
+.bbx-view .ladder-board__column[style] {
+  border-top-color: currentColor;
+}
+
+.bbx-view .ladder-board__column[style] > * {
+  color: var(--foreground);
+}
+
+/* ---- stats: the bar's width comes as a max-width ---- */
+.bbx-view .site-stats-accuracy__fill {
+  width: 100%;
+}
+
+/* ---- registration: the first step (tabs) as option cards ---- */
+.bbx-view .ot-options > .bbx-tabs__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  width: 100%;
+  gap: var(--space-3);
+  padding: 0;
+  background: none;
+}
+
+.bbx-view .ot-options > .bbx-tabs__list > .bbx-tabs__tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: auto;
+  padding: var(--space-4);
+  border: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+  border-radius: var(--radius-lg, 0.75rem);
+  background: color-mix(in oklch, var(--foreground) 4%, transparent);
+  color: var(--foreground);
+  font-size: var(--text-base);
+  font-weight: 600;
+  white-space: normal;
+  text-align: start;
+  box-shadow: none;
+}
+
+.bbx-view .ot-options > .bbx-tabs__list > .bbx-tabs__tab:hover {
+  background: color-mix(in oklch, var(--foreground) 7%, transparent);
+}
+
+.bbx-view .ot-options > .bbx-tabs__list > .bbx-tabs__tab[aria-selected="true"] {
+  border-color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 12%, transparent);
+}
+
+.bbx-view .ot-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.bbx-view .ot-roles .bbx-field {
+  position: relative;
+  height: var(--control-h-sm);
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--foreground) 7%, transparent);
+  cursor: pointer;
+}
+
+.bbx-view .ot-roles .bbx-field input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.bbx-view .ot-roles .bbx-field__label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.bbx-view .ot-roles .bbx-field:has(input:checked) {
+  background: var(--primary);
+}
+
+.bbx-view .ot-roles .bbx-field:has(input:checked) .bbx-field__label {
+  color: var(--primary-foreground);
+}
+
+.bbx-view .ot-roles .bbx-field:has(input:focus-visible) {
+  outline: 2px solid var(--brand-vivid, var(--ring));
+  outline-offset: 1px;
+}
+
+/*
+ * ---- bracket tree ----
+ * Sheets cannot write inline positions: the context gives each row as digit classes (tens `bt-t`,
+ * units `bt-u`, eighths `bt-e`), and these rules turn them into heights of a match.
+ */
+.bbx-view .bracket-tree__canvas {
+  min-height: calc(2.5rem + var(--bt-rows) * var(--bracket-slot));
+}
+
+.bbx-view .bracket-tree :is(.bracket-tree__canvas, .bracket-tree__node, .bracket-tree__wire) {
+  --bt-rows: calc(var(--bt-t) * 10 + var(--bt-u) + var(--bt-e) / 8);
+}
+
+.bbx-view .bracket-tree__round {
+  align-self: stretch;
+}
+
+.bbx-view .bracket-tree__node {
+  top: calc(2.5rem + var(--bt-rows) * var(--bracket-slot));
+  color: inherit;
+  text-decoration: none;
+}
+
+.bbx-view div.bracket-tree__node {
+  cursor: default;
+}
+
+/* From the middle of a match (5.625rem down) to the middle of the next one. */
+.bbx-view .bracket-tree__wire {
+  --bt-drop: calc(var(--bt-rows) * var(--bracket-slot));
+  --bt-line: color-mix(in oklch, var(--primary) 55%, color-mix(in oklch, var(--muted-foreground) 55%, transparent));
+  position: absolute;
+  z-index: -1;
+  left: 100%;
+  top: calc(5.625rem - 5px);
+  box-sizing: border-box;
+  width: calc(2.5rem + (var(--bt-c) - 1) * (var(--bracket-round-width) + 2.5rem));
+  height: calc(var(--bt-drop) + 10px);
+  background: conic-gradient(from 240deg at 100% 50%, var(--bt-line) 60deg, transparent 0) right bottom / 8px 10px no-repeat;
+  pointer-events: none;
+}
+
+.bbx-view .bracket-tree__wire::before,
+.bbx-view .bracket-tree__wire::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 50%;
+  border: 0 solid var(--bt-line);
+}
+
+.bbx-view .bracket-tree__wire::before {
+  left: 0;
+  border-width: 2px 2px 0 0;
+}
+
+.bbx-view .bracket-tree__wire::after {
+  right: 4px;
+  width: calc(50% - 4px);
+  border-bottom-width: 2px;
+}
+
+.bbx-view .bracket-tree__wire--flat::before {
+  border-right-width: 0;
+}
+
+.bbx-view .bracket-tree__wire--up {
+  top: calc(5.625rem - 5px - var(--bt-drop));
+  background-position: right top;
+}
+
+.bbx-view .bracket-tree__wire--up::before {
+  border-width: 0 2px 2px 0;
+}
+
+.bbx-view .bracket-tree__wire--up::after {
+  border-width: 2px 0 0;
+}
+
+.bt-t0 { --bt-t: 0; }
+.bt-t1 { --bt-t: 1; }
+.bt-t2 { --bt-t: 2; }
+.bt-t3 { --bt-t: 3; }
+.bt-t4 { --bt-t: 4; }
+.bt-t5 { --bt-t: 5; }
+.bt-t6 { --bt-t: 6; }
+.bt-t7 { --bt-t: 7; }
+.bt-t8 { --bt-t: 8; }
+.bt-t9 { --bt-t: 9; }
+.bt-u0 { --bt-u: 0; }
+.bt-u1 { --bt-u: 1; }
+.bt-u2 { --bt-u: 2; }
+.bt-u3 { --bt-u: 3; }
+.bt-u4 { --bt-u: 4; }
+.bt-u5 { --bt-u: 5; }
+.bt-u6 { --bt-u: 6; }
+.bt-u7 { --bt-u: 7; }
+.bt-u8 { --bt-u: 8; }
+.bt-u9 { --bt-u: 9; }
+.bt-e0 { --bt-e: 0; }
+.bt-e1 { --bt-e: 1; }
+.bt-e2 { --bt-e: 2; }
+.bt-e3 { --bt-e: 3; }
+.bt-e4 { --bt-e: 4; }
+.bt-e5 { --bt-e: 5; }
+.bt-e6 { --bt-e: 6; }
+.bt-e7 { --bt-e: 7; }
+.bt-c1 { --bt-c: 1; }
+.bt-c2 { --bt-c: 2; }
+.bt-c3 { --bt-c: 3; }
+.bt-c4 { --bt-c: 4; }
+.bt-c5 { --bt-c: 5; }
+.bt-c6 { --bt-c: 6; }
+.bt-c7 { --bt-c: 7; }
+.bt-c8 { --bt-c: 8; }
+.bt-c9 { --bt-c: 9; }
+
+.bbx-view .list-filters:has(> .ot-filters-more:not([open])) {
+  gap: 0;
+}
+
+.bbx-view .list-filters__top {
+  min-height: var(--control-h-md);
+}
+
+/* Items of one line of text, parted by a dot. */
+.bbx-view .ot-dot + .ot-dot::before {
+  content: " · ";
+}
+
+.bbx-view .site-stats-toolbar {
+  display: flex;
+  flex-flow: row nowrap;
+  margin: 0;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bbx-view .site-stats-toolbar .bbx-field__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.bbx-view .bbx-form.toolbar {
+  flex-flow: row wrap;
+  align-items: flex-end;
+  justify-content: flex-start;
+}
+
+/* The next page is on its way: answer the click at once. */
+.bbx-view[aria-busy] {
+  opacity: 0.6;
+  transition: opacity 120ms ease 80ms;
+}

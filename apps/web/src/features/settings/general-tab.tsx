@@ -157,7 +157,6 @@ export function GeneralTab({
       setLocale(chosenLanguage)
       notify.success(t("dashboard:common.saved"))
       void qc.invalidateQueries({ queryKey: ["dash-tournament", tournamentId] })
-      void qc.invalidateQueries({ queryKey: ["tournament-locale", tournamentId] })
     },
     onError: (e) => notify.error(e),
   })

@@ -59,11 +59,20 @@ function writeValue(object, dotted, value) {
   cursor[parts[parts.length - 1]] = value
 }
 
+/** Part of `dashboard` lives in `dashboard-shared.json` (what public pages load). */
+function messagesFile(locale, namespace, dotted) {
+  if (namespace === "dashboard") {
+    const shared = path.join(localesDir, locale, "dashboard-shared.json")
+    if (readValue(JSON.parse(fs.readFileSync(shared, "utf8")), dotted) !== undefined) return shared
+  }
+  return path.join(localesDir, locale, `${namespace}.json`)
+}
+
 const enCache = new Map()
 function englishValue(namespace, dotted) {
   const cacheKey = `${namespace}:${dotted}`
   if (enCache.has(cacheKey)) return enCache.get(cacheKey)
-  const file = path.join(localesDir, "en", `${namespace}.json`)
+  const file = messagesFile("en", namespace, dotted)
   const value = fs.existsSync(file)
     ? readValue(JSON.parse(fs.readFileSync(file, "utf8")), dotted)
     : undefined
@@ -79,7 +88,7 @@ for (const locale of locales) {
     const separator = key.indexOf(":")
     const namespace = key.slice(0, separator)
     const dotted = key.slice(separator + 1)
-    const file = path.join(localesDir, locale, `${namespace}.json`)
+    const file = messagesFile(locale, namespace, dotted)
     if (!fs.existsSync(file)) {
       missing.push(`${locale} ${key} (missing namespace file)`)
       continue

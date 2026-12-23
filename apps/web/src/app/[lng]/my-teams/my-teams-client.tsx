@@ -1,5 +1,6 @@
 "use client"
 
+import "@osutourney/i18n/dashboard"
 import { Button, EmptyState, LoadingState, PageHeader, Stack } from "@osutourney/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import Link from "next/link"

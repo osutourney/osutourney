@@ -19,7 +19,7 @@ import {
   Text,
 } from "@osutourney/ui"
 import { IconHome, IconTrophy } from "@tabler/icons-react"
-import Link from "next/link"
+import { PrefetchLink } from "@/components/prefetch-link"
 import { usePathname } from "next/navigation"
 import type { CSSProperties, ReactNode } from "react"
 import { useMemo } from "react"
@@ -54,7 +54,7 @@ export function TournamentHubShell({
   children: ReactNode
 }) {
   const pathname = usePathname()
-  const { t } = useSiteI18n(lng)
+  const { t, lng: language } = useSiteI18n(lng)
   const homeHref = `/${lng}/tournaments/${tournamentId}`
   const siteHome = `/${lng}`
   const themeStyle = useMemo(
@@ -69,7 +69,7 @@ export function TournamentHubShell({
   // sidebar stacked next to the portal's.
   if (pathname.includes("/editions/")) {
     return (
-      <div className="tournament-hub tournament-hub--embedded" style={themeStyle}>
+      <div className="tournament-hub tournament-hub--embedded" lang={language} style={themeStyle}>
         {children}
       </div>
     )
@@ -79,6 +79,7 @@ export function TournamentHubShell({
     <SidebarProvider>
       <div
         ref={portalHost}
+        lang={language}
         className="dash-shell dash-shell--sidebar portal-shell tournament-hub"
         style={themeStyle}
       >
@@ -90,7 +91,7 @@ export function TournamentHubShell({
                 <SidebarMenuButton
                   size="lg"
                   tooltip={t("common:brand")}
-                  render={<Link href={siteHome} />}
+                  render={<PrefetchLink href={siteHome} />}
                 >
                   <span className="app-sidebar__logo">
                     <IconTrophy className="icon" />
@@ -105,7 +106,7 @@ export function TournamentHubShell({
                 <SidebarMenuButton
                   size="lg"
                   isActive={pathname === homeHref}
-                  render={<Link href={homeHref} />}
+                  render={<PrefetchLink href={homeHref} />}
                   tooltip={tournamentName ?? t("tournaments.title")}
                 >
                   <EntityThumb
@@ -128,7 +129,7 @@ export function TournamentHubShell({
                     <SidebarMenuButton
                       isActive={pathname === homeHref}
                       tooltip={t("tournaments.overview")}
-                      render={<Link href={homeHref} />}
+                      render={<PrefetchLink href={homeHref} />}
                     >
                       <IconHome />
                       <span>{t("tournaments.overview")}</span>
@@ -158,7 +159,7 @@ export function TournamentHubShell({
                           <SidebarMenuButton
                             isActive={active}
                             tooltip={labelOf(edition)}
-                            render={<Link href={href} />}
+                            render={<PrefetchLink href={href} />}
                           >
                             <IconTrophy />
                             <span>{labelOf(edition)}</span>

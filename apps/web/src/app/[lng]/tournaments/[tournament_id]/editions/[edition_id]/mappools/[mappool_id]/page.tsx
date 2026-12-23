@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { t } from "@osutourney/i18n"
-import { editionPageMetadata } from "@/lib/site-seo"
+import { editionPageMetadata, tournamentLanguage } from "@/lib/site-seo"
 import { serverApiGet } from "@/lib/server-api"
 import { BbxEditionPage, type BbxSearchParams } from "@/features/site-pages/bbx-edition-page"
 
@@ -18,11 +18,12 @@ export async function generateMetadata({
   params: Promise<Params>
 }): Promise<Metadata> {
   const { lng, tournament_id, edition_id, mappool_id } = await params
+  const language = await tournamentLanguage(tournament_id, lng)
   const pool = await fetchPool(mappool_id)
   return editionPageMetadata(tournament_id, edition_id, lng, {
-    titleSuffix: String(pool?.name ?? t(lng, "dashboard:nav.mappools")),
+    titleSuffix: String(pool?.name ?? t(language.lng, "dashboard:nav.mappools")),
     pathSuffix: `/mappools/${mappool_id}`,
-    description: t(lng, "dashboard:nav.mappools"),
+    description: t(language.lng, "dashboard:nav.mappools"),
   })
 }
 

@@ -14,10 +14,16 @@ import { resources, sheetMessages } from '@osutourney/i18n';
 import { check, deps } from 'bbxlang';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod/v4';
-import { EDITION_TEMPLATES, SITE_COMPONENTS, TOURNAMENT_TEMPLATES, siteComponents } from './index.js';
+import { readFactoryTemplates, siteComponents } from './index.js';
 
 type Json = Record<string, unknown>;
-const components = siteComponents();
+const factory = readFactoryTemplates();
+const SITE_COMPONENTS = factory.library;
+const TOURNAMENT_TEMPLATES = { home: factory['tournament:home'] };
+const EDITION_TEMPLATES = Object.fromEntries(
+  bbxEditionViewSchema.options.map((view) => [view, factory[`edition:${view}`]]),
+) as Record<(typeof bbxEditionViewSchema.options)[number], string>;
+const components = siteComponents(SITE_COMPONENTS);
 
 /** Follows `a.b[].c` through a JSON Schema (refs, nullable unions, arrays). */
 function hasPath(root: Json, path: string): boolean {
@@ -104,6 +110,17 @@ describe('tournament home', () => {
     expect(errorsOf(source)).toEqual([]);
     const missing = deps(source).values.filter((path) => !path.startsWith('t.') && path !== 't' && !hasPath(tournamentSchema, path));
     expect(missing).toEqual([]);
+  });
+});
+
+describe('tabs', () => {
+  it('hold only [tab]: bbxlang drops the tabs written inside an [if] or [each]', () => {
+    const sources = [SITE_COMPONENTS, ...Object.values(EDITION_TEMPLATES), ...Object.values(TOURNAMENT_TEMPLATES)];
+    const bodies = sources.flatMap((source) => [...source.matchAll(/\[tabs[^\]]*\]([\s\S]*?)\[\/tabs\]/g)].map((m) => m[1]!));
+    expect(bodies.length).toBeGreaterThan(0);
+    for (const body of bodies) {
+      expect(body.replace(/\[tab [\s\S]*?\[\/tab\]/g, '').trim()).toBe('');
+    }
   });
 });
 

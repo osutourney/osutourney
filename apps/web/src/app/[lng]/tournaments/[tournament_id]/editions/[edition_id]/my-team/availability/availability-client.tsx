@@ -1,5 +1,6 @@
 "use client"
 
+import "@osutourney/i18n/dashboard"
 import { Button, EmptyState, LoadingState, PageHeader, Stack, Toolbar } from "@osutourney/ui"
 import Link from "next/link"
 import { AvailabilitySchedulePanel } from "@/components/availability-schedule-panel"

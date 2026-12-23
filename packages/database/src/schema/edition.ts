@@ -141,4 +141,14 @@ export const sitePages = pgTable('site_pages', {
   index('site_pages_edition_id_idx').on(table.edition_id),
 ]);
 
-export const editionSchema = { editions, divisions, phases, eligibilityPolicies, compositionTemplates, sitePages };
+/** Shared default sheets of the public site: `library`, `tournament:home`, `edition:<view>`. */
+export const siteTemplates = pgTable('site_templates', {
+  id: idColumn(),
+  key: varchar('key', { length: 64 }).notNull(),
+  source: text('source').notNull(),
+  /** Changed from `/ops`: the factory sheet of a new release no longer replaces it. */
+  edited: boolean('edited').notNull().default(false),
+  ...timestamps(),
+}, (table) => [uniqueIndex('site_templates_key_idx').on(table.key)]);
+
+export const editionSchema = { editions, divisions, phases, eligibilityPolicies, compositionTemplates, sitePages, siteTemplates };

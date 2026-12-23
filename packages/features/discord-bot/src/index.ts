@@ -2,6 +2,10 @@ export * from './bot-commands.catalog.js';
 export * from './edition-role-sync.js';
 export { verifyDiscordInteractionRequest } from './verify-interaction.js';
 export { startDiscordPresence } from './presence.js';
+export { StaleCache, type StaleCacheOptions } from './stale-cache.js';
+
+import { createHash } from 'node:crypto';
+import { StaleCache } from './stale-cache.js';
 
 import { isEntitlementActive } from '@osutourney/billing';
 import { buildEditionBrandingSnapshot, parseEntityId, withBrandingSnapshot } from '@osutourney/contracts';
@@ -1174,7 +1178,36 @@ export type AccessibleGuildDto = {
   plan_code: string;
 };
 
+export type DiscordUserGuild = {
+  id: string;
+  name: string;
+  icon: string | null;
+  owner: boolean;
+  permissions: string;
+};
+
+/** Requests wait on these calls: better an error than a page that hangs. */
+const DISCORD_TIMEOUT_MS = 5_000;
+
+const discordStatus = (error: unknown): number | null => {
+  const match = /^discord_api_error:(\d+)$/.exec(error instanceof Error ? error.message : '');
+  return match ? Number(match[1]) : null;
+};
+
 export class DiscordGuildService {
+  /**
+   * Guilds of a user, by a digest of their OAuth token. Every guarded dashboard request of a
+   * guild admin asks for them and Discord allows about one call per second: without this each
+   * request waits for Discord. An admin removed in Discord keeps access for one minute, or for
+   * one more request when idle, five minutes at most.
+   */
+  private readonly guildsByToken = new StaleCache<DiscordUserGuild[]>({
+    freshMs: 60_000,
+    maxAgeMs: 5 * 60_000,
+    invalidates: (error) => [401, 403].includes(discordStatus(error) ?? 0),
+  });
+  private readonly botGuilds = new StaleCache<boolean>({ freshMs: 60_000, maxAgeMs: 10 * 60_000 });
+
   constructor(private readonly token: string) {}
 
   async roles(guildId: string, q = '') {
@@ -1203,8 +1236,15 @@ export class DiscordGuildService {
 
   async botInGuild(guildId: string): Promise<boolean> {
     try {
-      await this.guild(guildId);
-      return true;
+      return await this.botGuilds.get(guildId, async () => {
+        try {
+          await this.guild(guildId);
+          return true;
+        } catch (error) {
+          if ([403, 404].includes(discordStatus(error) ?? 0)) return false;
+          throw error;
+        }
+      });
     } catch {
       return false;
     }
@@ -1279,21 +1319,17 @@ export class DiscordGuildService {
     }
   }
 
-  /** Fetch user's guilds with a user OAuth bearer token. */
-  async userGuilds(userAccessToken: string): Promise<Array<{
-    id: string;
-    name: string;
-    icon: string | null;
-    owner: boolean;
-    permissions: string;
-  }>> {
-    const response = await fetch('https://discord.com/api/v10/users/@me/guilds', {
-      headers: { Authorization: `Bearer ${userAccessToken}` },
+  /** Guilds of the owner of a user OAuth token (cached, see `guildsByToken`). */
+  async userGuilds(userAccessToken: string): Promise<DiscordUserGuild[]> {
+    const key = createHash('sha256').update(userAccessToken).digest('hex');
+    return this.guildsByToken.get(key, async () => {
+      const response = await fetch('https://discord.com/api/v10/users/@me/guilds', {
+        headers: { Authorization: `Bearer ${userAccessToken}` },
+        signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
+      });
+      if (!response.ok) throw new Error(`discord_api_error:${response.status}`);
+      return response.json() as Promise<DiscordUserGuild[]>;
     });
-    if (!response.ok) throw new Error(`discord_api_error:${response.status}`);
-    return response.json() as Promise<Array<{
-      id: string; name: string; icon: string | null; owner: boolean; permissions: string;
-    }>>;
   }
 
   private search<T extends { name: string }>(rows: T[], q: string) {
@@ -1318,6 +1354,7 @@ export class DiscordGuildService {
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
     });
     if (!response.ok) throw new Error(`discord_api_error:${response.status}`);
     if (response.status === 204) return undefined as T;

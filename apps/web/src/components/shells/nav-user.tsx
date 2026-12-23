@@ -16,7 +16,7 @@ import {
   SidebarMenuItem,
 } from "@osutourney/ui"
 import { IconLogout, IconSelector, IconSettings } from "@tabler/icons-react"
-import Link from "next/link"
+import { PrefetchLink } from "@/components/prefetch-link"
 import { useParams } from "next/navigation"
 import { useAuth } from "@/features/auth/auth-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
@@ -79,7 +79,7 @@ export function NavUser() {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              render={<Link href={settingsHref} />}
+              render={<PrefetchLink href={settingsHref} />}
               closeOnClick
             >
               <IconSettings />

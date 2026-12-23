@@ -12,6 +12,11 @@ const isObj = (value: unknown): value is Obj =>
 /** The `t` block of a sheet; outside renderers get the same one from `GET /bbx/messages`. */
 export const bbxMessages = sheetMessages
 
+/** Language a context was written in: the tournament's when it chose one, else the requested one. */
+export function contextLanguage(context: Record<string, unknown>, fallback: string): string {
+  return typeof context.lng === "string" ? context.lng : fallback
+}
+
 /** `edition.staffRoles.host` → its text in `t`, or null. */
 export function lookupMessage(t: BbxMessages, key: string): string | null {
   let node: unknown = t

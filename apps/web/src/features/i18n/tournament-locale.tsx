@@ -3,10 +3,9 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { useParams, usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
+import { readTournamentLanguage } from "@osutourney/contracts"
 import { resolveLocale, type Locale } from "@osutourney/i18n"
 import { getTournament } from "@/features/dashboard/api"
-import { getSiteTournament } from "@/features/site/api"
-import { readTournamentLanguage } from "@/features/settings/config"
 import { asRecord } from "@/lib/format-record"
 
 type TournamentLocaleValue = {
@@ -38,23 +37,15 @@ export function TournamentLocaleProvider({ children }: { children: ReactNode }) 
   const [locale, setLocale] = useState<Locale | null>(null)
 
   const tournament = useQuery({
-    queryKey: ["tournament-locale", tournamentId, isDashboard ? "dash" : "site"],
-    queryFn: async () => {
-      if (!tournamentId) return null
-      try {
-        return isDashboard
-          ? await getTournament(tournamentId)
-          : await getSiteTournament(tournamentId)
-      } catch {
-        return null
-      }
-    },
-    enabled: Boolean(tournamentId),
-    retry: false,
+    // Same entry as the dashboard shell. Public pages get it from the server (`TournamentLanguage`).
+    queryKey: ["dash-tournament", tournamentId ?? ""],
+    queryFn: () => getTournament(String(tournamentId)),
+    enabled: Boolean(tournamentId) && isDashboard,
+    staleTime: 60_000,
   })
 
   useEffect(() => {
-    const data = tournament.data
+    const data = isDashboard ? tournament.data : undefined
     if (!data) {
       // This provider outlives the tournament routes: drop its language on the way out.
       if (!tournamentId) setLocale(null)
@@ -64,13 +55,24 @@ export function TournamentLocaleProvider({ children }: { children: ReactNode }) 
       (data as Record<string, unknown>).settings ??
       asRecord(asRecord((data as Record<string, unknown>).tournament)?.settings)
     setLocale(readTournamentLanguage(raw))
-  }, [tournament.data, tournamentId])
+  }, [tournament.data, tournamentId, isDashboard])
 
   const value = useMemo(
-    () => ({ locale, setLocale: (next: Locale | null) => setLocale(next) }),
+    () => ({ locale, setLocale }),
     [locale],
   )
 
+  return <TournamentLocaleContext.Provider value={value}>{children}</TournamentLocaleContext.Provider>
+}
+
+/**
+ * Language of a public tournament, known by the server: everything inside renders in it from the
+ * first paint, and the chrome outside (`<html lang>`, menus) follows. `null`: the visitor's own.
+ */
+export function TournamentLanguage({ locale, children }: { locale: Locale | null; children: ReactNode }) {
+  const { setLocale } = useTournamentLocale()
+  useEffect(() => setLocale(locale), [locale, setLocale])
+  const value = useMemo(() => ({ locale, setLocale }), [locale, setLocale])
   return <TournamentLocaleContext.Provider value={value}>{children}</TournamentLocaleContext.Provider>
 }
 

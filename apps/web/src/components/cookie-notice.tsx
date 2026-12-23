@@ -40,7 +40,7 @@ export function CookieNotice({ lng }: { lng: string }) {
           >
             {t("cookie.accept")}
           </Button>
-          <Button size="sm" variant="outline" render={<Link href={`/${lng}/cookies`} />}>
+          <Button size="sm" variant="outline" render={<Link prefetch={false} href={`/${lng}/cookies`} />}>
             {t("cookie.link")}
           </Button>
         </Stack>

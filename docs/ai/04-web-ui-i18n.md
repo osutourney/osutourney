@@ -221,8 +221,9 @@ One `RealtimeProvider` in the root layout. Subscribe with `useRealtimeRoom` or
 ## Portal and actions
 
 - Public site content = **bbxlang sheets** with the `/bbx` data context: every edition view renders
-  `BbxEditionPage` (default template from `@osutourney/site-templates`, or the sheet staff published
-  for that `view_key`); custom pages at `/pages/:slug`. No React portal views, block builder, HTML
+  `BbxEditionPage` (shared template from `site_templates`, or the sheet staff published
+  for that `view_key`). Default templates write the site's BEM classes and must keep the look of the
+  static views they replaced; custom pages at `/pages/:slug`. No React portal views, block builder, HTML
   CMS or theme-pack HTTP. Text in templates comes from `{{t.<namespace>.<key>}}` (site catalog) —
   add keys to both locales; `templates.test.ts` fails on a missing one. Sheet buttons and forms
   call the site actions of `BBX_SITE_ACTIONS`. Theme customization is limited to colors + images
@@ -244,3 +245,18 @@ legal content module, not in the locale catalogs. Voice, community glossary
 referee app (`apps/referee/src/lib/i18n.ts`) uses that **same loanword list**
 (Rules, Draft, Scores, Lobby, Mappool, Ban/Pick/Protect, …) — do not translate
 those labels to árbitro / partida / reglas / puntajes / Rojo·Azul.
+
+## Tournament language
+
+The language in the tournament settings rules its public pages and dashboard, never the URL; the
+URL only decides when the tournament is on "auto". Under `tournaments/[tournament_id]`, use
+`useSiteI18n(lng)` on the client and `t((await tournamentLanguage(id, lng)).lng, …)` on the server;
+keep `lng` for links.
+
+## Staff messages load separately
+
+`dashboard.json` (~120 KB per language) reaches the browser only where
+`@osutourney/i18n/dashboard` is imported: the dashboard, ops and sheets layouts, and the few pages
+that reuse their components. Keys public pages use live in `dashboard-shared.json`; both are read
+as `t("dashboard:…")`. `messages-coverage.test.ts` walks the imports of every route and fails when
+one uses a key it does not load: move the key to the shared file, or import the module there.

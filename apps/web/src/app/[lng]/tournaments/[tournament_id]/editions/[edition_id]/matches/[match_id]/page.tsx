@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { t } from "@osutourney/i18n"
-import { editionPageMetadata } from "@/lib/site-seo"
+import { editionPageMetadata, tournamentLanguage } from "@/lib/site-seo"
 import { BbxEditionPage, type BbxSearchParams } from "@/features/site-pages/bbx-edition-page"
 
 type Params = {
@@ -16,10 +16,11 @@ export async function generateMetadata({
   params: Promise<Params>
 }): Promise<Metadata> {
   const { lng, tournament_id, edition_id, match_id } = await params
+  const language = await tournamentLanguage(tournament_id, lng)
   return editionPageMetadata(tournament_id, edition_id, lng, {
-    titleSuffix: t(lng, "common.match"),
+    titleSuffix: t(language.lng, "common.match"),
     pathSuffix: `/matches/${match_id}`,
-    description: t(lng, "edition.matchDetailDescription"),
+    description: t(language.lng, "edition.matchDetailDescription"),
   })
 }
 

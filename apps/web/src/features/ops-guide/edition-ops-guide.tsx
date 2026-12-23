@@ -24,6 +24,7 @@ import {
   getDivisionPool,
   listEditionDivisions,
 } from "@/features/divisions/api"
+import { useAfterPage } from "@/hooks/use-after-page"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { toEntityId } from "@/lib/public-id"
 import {
@@ -51,7 +52,10 @@ function countOrphans(rows: Row[]): number {
 
 /** Shared ops checklist data for strip, panel, and page banners. */
 export function useEditionOpsReadiness(editionId: string | undefined, edition: Row | null | undefined) {
-  const enabled = Boolean(editionId) && shouldShowOpsGuide({ edition, canManage: true })
+  const shown = Boolean(editionId) && shouldShowOpsGuide({ edition, canManage: true })
+  // Six lists that only feed the checklist: they wait for what the page itself shows.
+  const afterPage = useAfterPage()
+  const enabled = shown && afterPage
 
   const screeningsQuery = useQuery({
     queryKey: ["screenings", editionId ?? ""],
@@ -91,8 +95,9 @@ export function useEditionOpsReadiness(editionId: string | undefined, edition: R
   })
 
   const loading =
-    enabled
-    && (screeningsQuery.isLoading
+    shown
+    && (!afterPage
+      || screeningsQuery.isLoading
       || divisionsQuery.isLoading
       || roundsQuery.isLoading
       || lobbiesQuery.isLoading
@@ -121,7 +126,7 @@ export function useEditionOpsReadiness(editionId: string | undefined, edition: R
     teamsQuery.data,
   ])
 
-  return { readiness, loading, enabled }
+  return { readiness, loading, enabled: shown }
 }
 
 function useOpsPrimaryAction(editionId: string, readiness: ReturnType<typeof evaluateEditionOps>) {
@@ -354,7 +359,7 @@ export function EditionOpsStrip({
   const { t } = useSiteI18n()
   const { readiness, loading } = useEditionOpsReadiness(editionId, edition)
   const { runPrimary, ctaLabel, busy, current } = useOpsPrimaryAction(editionId, readiness)
-  if (loading && readiness.totalCount === 0) return null
+  if (loading) return null
 
   const stepLabel = current
     ? t(`dashboard:edition.opsGuide.steps.${current.id}`)

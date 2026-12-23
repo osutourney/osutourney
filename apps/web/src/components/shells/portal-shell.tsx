@@ -36,13 +36,13 @@ import {
   IconUserSearch,
   IconUsers,
 } from "@tabler/icons-react"
-import Link from "next/link"
 import { usePathname } from "next/navigation"
 import type { CSSProperties, ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { EntityThumb } from "@/components/entity-thumb"
 import { statusLabelKey } from "@osutourney/contracts"
+import { PrefetchLink } from "@/components/prefetch-link"
 import { StatusChip } from "@/components/status-chip"
 import { labelOf } from "@/components/resource-list"
 import { ShellPoweredBy } from "@/components/shells/shell-powered-by"
@@ -52,6 +52,7 @@ import { useAuth } from "@/features/auth/auth-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useUiPortalHost } from "@/hooks/use-ui-portal-host"
 import { editionModules, editionThemeStyle } from "@/lib/edition-portal-theme"
+import type { SitePageDto } from "@osutourney/contracts"
 import { listSiteEditionPages } from "@/features/site/api"
 import { editionNavItems } from "@/lib/site-nav"
 import type { ThemeSources } from "@/lib/site-theme"
@@ -114,6 +115,7 @@ export function PortalShell({
   editions = [],
   themeSources,
   preview = false,
+  initialPages,
   children,
 }: {
   lng: string
@@ -127,6 +129,8 @@ export function PortalShell({
   editions?: Record<string, unknown>[]
   themeSources?: ThemeSources
   preview?: boolean
+  /** Published pages the server already read for the navigation. */
+  initialPages?: SitePageDto[] | null
   children: ReactNode
 }) {
   const pathname = usePathname()
@@ -147,6 +151,7 @@ export function PortalShell({
   const customPages = useQuery({
     queryKey: ["site-edition-pages", editionId],
     queryFn: () => listSiteEditionPages(editionId),
+    initialData: initialPages ?? undefined,
     staleTime: 60_000,
   })
   const navItems = useMemo(
@@ -212,7 +217,7 @@ export function PortalShell({
                 <SidebarMenuButton
                   size="lg"
                   tooltip={t("common:brand")}
-                  render={<Link href={siteHome} />}
+                  render={<PrefetchLink href={siteHome} />}
                 >
                   <span className="app-sidebar__logo">
                     <IconTrophy className="icon" />
@@ -227,7 +232,7 @@ export function PortalShell({
                 <SidebarMenuButton
                   size="lg"
                   isActive={pathname === base || pathname === `${base}/`}
-                  render={<Link href={withPortalPreview(base, preview)} />}
+                  render={<PrefetchLink href={withPortalPreview(base, preview)} />}
                   tooltip={editionName ?? tournamentName}
                 >
                   <EntityThumb
@@ -260,7 +265,7 @@ export function PortalShell({
                           <SidebarMenuButton
                             isActive={id === editionId}
                             tooltip={labelOf(row)}
-                            render={<Link href={href} />}
+                            render={<PrefetchLink href={href} />}
                           >
                             <IconTrophy />
                             <span>{labelOf(row)}</span>
@@ -287,7 +292,7 @@ export function PortalShell({
                         <SidebarMenuButton
                           isActive={active}
                           tooltip={label}
-                          render={<Link href={link} />}
+                          render={<PrefetchLink href={link} />}
                         >
                           <Icon />
                           <span>{label}</span>
@@ -312,7 +317,7 @@ export function PortalShell({
                           <SidebarMenuButton
                             isActive={active}
                             tooltip={label}
-                            render={<Link href={link} />}
+                            render={<PrefetchLink href={link} />}
                           >
                             <Icon />
                             <span>{label}</span>
@@ -331,7 +336,7 @@ export function PortalShell({
                   <SidebarMenuItem>
                     <SidebarMenuButton
                       tooltip={t("tournaments.title")}
-                      render={<Link href={tourneyHref} />}
+                      render={<PrefetchLink href={tourneyHref} />}
                     >
                       <IconTrophy />
                       <span>{t("tournaments.hubNav")}</span>

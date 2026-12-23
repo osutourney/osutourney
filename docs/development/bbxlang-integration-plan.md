@@ -92,6 +92,17 @@ Hecho con `bbxlang@0.3.0` (D, E y F de una vez, decisión del usuario, 2026-12-2
   guardar borrador, restaurar por defecto, preview con el contexto real a
   375/768/1280, diagnósticos con acciones + librería + datos y panel de referencia.
 
+Paridad visual (2026-12-22): las plantillas por defecto usaban el catálogo genérico de
+bbxlang y no se parecían a las vistas React. Se reescribieron las 24 con las mismas clases
+BEM (se restauraron sus hojas de estilo) y el contexto ganó los datos que faltaban; se
+compararon lado a lado con la versión anterior. Diferencias conocidas: la vista previa del
+mapa es un reproductor de audio (no un botón), los filtros y la ronda de estadísticas se
+aplican con un botón, y las opciones de registro no llevan icono ni descripción.
+
+Plantillas en la base (2026-12-22, decisión del usuario): las plantillas por defecto son filas
+compartidas de `site_templates`; cada edición guarda una hoja propia solo si personaliza la vista.
+Los `.bbx` quedan como contenido inicial; se retiró el generador (`generated.ts`).
+
 Desviaciones del plan:
 
 - **Sin `data_roots`** ni migración `source`/`format`: el servidor siempre pide el

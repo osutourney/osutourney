@@ -1,4 +1,11 @@
-import type { ClientTokenDto, CreateClientTokenDto, CreatedClientTokenDto } from "@osutourney/contracts"
+import type {
+  ClientTokenDto,
+  CreateClientTokenDto,
+  CreatedClientTokenDto,
+  SiteTemplateDto,
+  SiteTemplateKey,
+  SiteTemplateSummaryDto,
+} from "@osutourney/contracts"
 import { apiGet, apiSend } from "@/lib/api"
 
 export async function getOpsMe() {
@@ -128,4 +135,16 @@ export async function createClientToken(body: CreateClientTokenDto) {
 
 export async function revokeClientToken(id: string) {
   return apiSend<ClientTokenDto>(`/ops/client-tokens/${id}`, "DELETE")
+}
+
+export async function listSiteTemplates() {
+  return apiGet<SiteTemplateSummaryDto[]>("/ops/site-templates")
+}
+
+export async function saveSiteTemplate(key: SiteTemplateKey, source: string) {
+  return apiSend<SiteTemplateDto>(`/ops/site-templates/${key}`, "PUT", { source })
+}
+
+export async function restoreSiteTemplate(key: SiteTemplateKey) {
+  return apiSend<SiteTemplateDto>(`/ops/site-templates/${key}`, "DELETE")
 }

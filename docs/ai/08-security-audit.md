@@ -16,7 +16,7 @@ Canonical detail: [docs/operations/security.md](../operations/security.md),
   replica (one Lua INCR + PEXPIRE, key `ot:rl:<tier>:<id>:<window>`, tokens
   hashed), `RateLimit-*` headers and `Retry-After` on 429. Tiers: `/auth/*`
   30/min per IP, anonymous 60/min per IP, API key 60/min, client token 180/min,
-  JWT 300/min, web server 120/min per visitor (uncached page renders) and 6000/min for
+  JWT 300/min, web server 300/min per visitor (uncached page renders) and 6000/min for
   its shared cache. The IP is `CF-Connecting-IP` when the peer Traefik reports is a
   Cloudflare edge, else that peer (`apps/api/src/client-ip.ts`); headers sent by the client
   are never trusted. The web server identifies itself with `X-Web-Token` (`WEB_API_TOKEN`,

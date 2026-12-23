@@ -2,42 +2,30 @@
 
 import { isApiError } from "@osutourney/api-client"
 import {
-  BBX_EDITION_VIEWS,
-  BBX_SITE_ACTIONS,
-  SITE_PAGE_BBCODE_MAX,
+  SITE_TEMPLATE_LIBRARY,
   editionViewKeySchema,
   type SitePageDto,
+  type SiteTemplateKey,
   type SiteViewKey,
 } from "@osutourney/contracts"
 import {
-  SITE_COMPONENTS,
-  defaultEditionTemplate,
-  defaultTournamentTemplate,
-} from "@osutourney/site-templates"
-import {
   Badge,
   Button,
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
   EmptyState,
   Heading,
   Input,
   Stack,
   Switch,
   Text,
-  Textarea,
   Toolbar,
 } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { apiGet } from "@/lib/api"
-import { BbxPreview, useBbxlang } from "./bbx-preview"
-import { bbxMessages, contextOrigin, resolveLabels } from "./bbx-sheet"
+import { SheetWorkbench } from "./sheet-workbench"
 import {
   deleteSitePage,
   listSitePages,
@@ -46,17 +34,12 @@ import {
   type SitePagesScope,
 } from "./site-pages-api"
 import { refreshSitePages } from "./refresh-site-pages"
+import { useSiteTemplate } from "./use-site-template"
 import "./site-pages-editor.css"
 
 type Selection = { kind: "view"; key: SiteViewKey } | { kind: "page"; slug: string | null }
 
 type Draft = { slug: string; title: string; published: boolean; bbcode: string }
-
-const WIDTHS = [
-  { value: 375, label: "dashboard:sitePages.width375" },
-  { value: 768, label: "dashboard:sitePages.width768" },
-  { value: 1280, label: "dashboard:sitePages.width1280" },
-] as const
 
 function slugFromTitle(title: string) {
   return title
@@ -71,49 +54,21 @@ function slugFromTitle(title: string) {
 /** Slug of the page that stores a view's sheet (`match_detail` → `view-match-detail`). */
 const viewSlug = (key: SiteViewKey) => `view-${key.replace(/_/g, "-")}`
 
-function defaultSheet(scope: SitePagesScope, key: SiteViewKey): string {
-  if (scope.kind === "tournament") return defaultTournamentTemplate("home")
-  return defaultEditionTemplate(key as Parameters<typeof defaultEditionTemplate>[0])
-}
-
-/** Data the preview renders with: the real context of the view (drafts included, `me` of the editor). */
-function useSheetContext(scope: SitePagesScope, view: SiteViewKey | null, lng: string, entityId: string) {
-  const editionView = scope.kind === "edition" ? (view ?? "rules") : null
-  const id = entityId.trim()
-  const query = new URLSearchParams({ lng: lng === "en" ? "en" : "es", preview: "1" })
-  if (editionView) query.set("view", editionView)
-  if (editionView && BBX_EDITION_VIEWS[editionView as keyof typeof BBX_EDITION_VIEWS]?.entity && /^\d+$/.test(id)) {
-    query.set("id", id)
-  }
-  const path =
-    scope.kind === "edition"
-      ? `/bbx/editions/${encodeURIComponent(scope.id)}/context?${query}`
-      : `/bbx/tournaments/${encodeURIComponent(scope.id)}/context?view=home&lng=${query.get("lng")}`
-  return useQuery({
-    queryKey: ["bbx-editor-context", path],
-    queryFn: () => apiGet<Record<string, unknown>>(path),
-    staleTime: 30_000,
-  })
-}
-
 /**
- * Sheet editor for the public site: every view (default template until staff publish their
+ * Sheet editor for the public site: every view (shared template until staff publish their
  * own) and custom pages, with live diagnostics, the real data of the view and a preview at
  * phone, tablet and desktop widths.
  */
 export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
-  const { t, lng } = useSiteI18n()
+  const { t } = useSiteI18n()
   const notify = useNotify()
   const feedback = useFeedback()
   const qc = useQueryClient()
-  const bbx = useBbxlang()
   const pages = useQuery({ queryKey: sitePagesKey(scope), queryFn: () => listSitePages(scope) })
   const views: SiteViewKey[] = scope.kind === "edition" ? [...editionViewKeySchema.options] : ["home"]
   const [selection, setSelection] = useState<Selection>({ kind: "view", key: "home" })
   const [draft, setDraft] = useState<Draft>({ slug: viewSlug("home"), title: "", published: false, bbcode: "" })
   const [slugTouched, setSlugTouched] = useState(false)
-  const [width, setWidth] = useState<number>(1280)
-  const [entityId, setEntityId] = useState("")
 
   const all = pages.data ?? []
   const custom = all.filter((page) => !page.viewKey)
@@ -123,16 +78,20 @@ export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
   const viewKey = selection.kind === "view" ? selection.key : null
   const viewName = (key: SiteViewKey) => t(`dashboard:sitePages.viewNames.${key}`)
 
+  const library = useSiteTemplate(SITE_TEMPLATE_LIBRARY)
+  const shared = useSiteTemplate(viewKey ? (`${scope.kind}:${viewKey}` as SiteTemplateKey) : null)
+  const loading = pages.isLoading || (viewKey !== null && shared.isLoading)
+
   // Load the selected sheet into the draft whenever the selection or the saved pages change.
   const selectionKey = selection.kind === "view" ? `view:${selection.key}` : `page:${selection.slug ?? ""}`
   useEffect(() => {
-    if (pages.isLoading) return
+    if (loading) return
     if (selection.kind === "view") {
       setDraft({
         slug: selectedPage?.slug ?? viewSlug(selection.key),
         title: selectedPage?.title ?? viewName(selection.key),
         published: selectedPage?.published ?? false,
-        bbcode: selectedPage?.bbcode ?? defaultSheet(scope, selection.key),
+        bbcode: selectedPage?.bbcode ?? shared.data?.source ?? "",
       })
       return
     }
@@ -143,16 +102,7 @@ export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
         : { slug: "", title: "", published: false, bbcode: "" },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the selection or saved data change
-  }, [selectionKey, pages.isLoading, selectedPage?.updatedAt])
-
-  const context = useSheetContext(scope, viewKey, lng, entityId)
-  const messages = useMemo(() => bbxMessages(lng), [lng])
-  const data = useMemo(
-    () => (context.data ? { ...resolveLabels(context.data, messages), t: messages } : null),
-    [context.data, messages],
-  )
-  const origin = context.data ? contextOrigin(context.data as { edition?: { href?: string } }) : null
-  const components = useMemo(() => (bbx ? bbx.compile(SITE_COMPONENTS).components() : []), [bbx])
+  }, [selectionKey, loading, selectedPage?.updatedAt, shared.data?.source])
 
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: sitePagesKey(scope) })
@@ -204,7 +154,6 @@ export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
   const isView = selection.kind === "view"
   const canSave =
     draft.bbcode.trim().length > 0 && (isView || (draft.title.trim().length > 0 && draft.slug.length > 0))
-  const isDetail = viewKey && scope.kind === "edition" && BBX_EDITION_VIEWS[viewKey as keyof typeof BBX_EDITION_VIEWS]?.entity
 
   const status = (page: SitePageDto | undefined) =>
     !page ? (
@@ -216,7 +165,7 @@ export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
     )
 
   // Without the published pages the editor would show defaults over someone's real work.
-  if (pages.isError) {
+  if (pages.isError || library.isError || shared.isError) {
     const forbidden = isApiError(pages.error) && pages.error.status === 403
     return (
       <EmptyState
@@ -224,7 +173,11 @@ export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
         description={forbidden ? t(scope.kind === "edition" ? "dashboard:access.noAccessBody" : "dashboard:sitePages.tournamentNoAccess") : undefined}
       >
         {forbidden ? null : (
-          <Button variant="outline" onClick={() => void pages.refetch()}>
+          <Button variant="outline" onClick={() => {
+              void pages.refetch()
+              void library.refetch()
+              if (viewKey) void shared.refetch()
+            }}>
             {t("status.tryAgain")}
           </Button>
         )}
@@ -243,10 +196,7 @@ export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
                 type="button"
                 className="site-pages-editor__item"
                 data-active={selection.kind === "view" && selection.key === key}
-                onClick={() => {
-                  setSelection({ kind: "view", key })
-                  setEntityId("")
-                }}
+                onClick={() => setSelection({ kind: "view", key })}
               >
                 <span>{viewName(key)}</span>
                 {status(viewPage(key))}
@@ -314,44 +264,13 @@ export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
           </Stack>
         )}
 
-        <div className="site-pages-editor__panes">
-          <FormField
-            label={t("dashboard:sitePages.code")}
-            description={t("dashboard:sitePages.remaining", { count: SITE_PAGE_BBCODE_MAX - draft.bbcode.length })}
-          >
-            <Textarea
-              className="site-pages-editor__code"
-              spellCheck={false}
-              value={draft.bbcode}
-              maxLength={SITE_PAGE_BBCODE_MAX}
-              onChange={(e) => setDraft((d) => ({ ...d, bbcode: e.target.value }))}
-            />
-          </FormField>
-          <div className="site-pages-editor__preview">
-            <Toolbar>
-              <Text muted className="site-pages-editor__preview-label">
-                {t("dashboard:sitePages.preview")}
-              </Text>
-              {WIDTHS.map(({ value, label }) => (
-                <Button
-                  key={value}
-                  size="sm"
-                  variant={width === value ? "default" : "ghost"}
-                  onClick={() => setWidth(value)}
-                >
-                  {t(label)}
-                </Button>
-              ))}
-            </Toolbar>
-            {isDetail ? (
-              <FormField label={t("dashboard:sitePages.entityId")} description={t("dashboard:sitePages.entityIdHint")}>
-                <Input value={entityId} inputMode="numeric" maxLength={18} onChange={(e) => setEntityId(e.target.value)} />
-              </FormField>
-            ) : null}
-            {context.isError ? <Text muted>{t("dashboard:sitePages.contextFailed")}</Text> : null}
-            <BbxPreview source={draft.bbcode} data={data} origin={origin} width={width} />
-          </div>
-        </div>
+        <SheetWorkbench
+          code={draft.bbcode}
+          onCode={(bbcode) => setDraft((d) => ({ ...d, bbcode }))}
+          preview={{ source: draft.bbcode, components: library.data?.source ?? "" }}
+          scope={scope}
+          view={viewKey}
+        />
 
         <Toolbar>
           {isView ? (
@@ -381,47 +300,6 @@ export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
             </>
           )}
         </Toolbar>
-
-        <Collapsible>
-          <CollapsibleTrigger render={<Button variant="ghost" size="sm" />}>
-            {t("dashboard:sitePages.reference")}
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="site-pages-editor__reference">
-              <section>
-                <Heading level={4}>{t("dashboard:sitePages.components")}</Heading>
-                <ul>
-                  {components.map((component) => (
-                    <li key={component.name}>
-                      <code>
-                        [{component.name}
-                        {component.props.map((prop) => ` ${prop.name}${prop.required ? "" : "?"}`).join("")}]
-                      </code>
-                      {component.doc ? <small> — {component.doc}</small> : null}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-              <section>
-                <Heading level={4}>{t("dashboard:sitePages.actions")}</Heading>
-                <ul>
-                  {BBX_SITE_ACTIONS.map((action) => (
-                    <li key={action.name}>
-                      <code>
-                        [{action.type} action={action.name}]
-                      </code>
-                      <small> — {action.doc}</small>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-              <section>
-                <Heading level={4}>{t("dashboard:sitePages.context")}</Heading>
-                <pre className="site-pages-editor__json">{context.data ? JSON.stringify(context.data, null, 2) : "…"}</pre>
-              </section>
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
       </section>
     </div>
   )

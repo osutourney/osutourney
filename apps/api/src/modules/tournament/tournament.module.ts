@@ -6,7 +6,7 @@ import {
 import type { Request } from 'express';
 import { editions, type Database } from '@osutourney/database';
 import { desc, eq } from 'drizzle-orm';
-import { createAuditWriter } from '@osutourney/audit';
+import { createAuditWriter, invalidateTournamentReads } from '@osutourney/audit';
 import { StaffCapability } from '@osutourney/roster';
 import { ensureDivisionRounds, refreshEditionCompetition } from '@osutourney/competition';
 import { loadEnv } from '@osutourney/config';
@@ -188,7 +188,10 @@ class TournamentController {
   async updateTournament(@Param('id') id: string, @Body() body: unknown) {
     const resolved = await resolveTournamentId(this.dbRead, requireEntityId(id));
     if (!resolved) throw new NotFoundException('Tournament not found');
-    return updateTournament(this.tournaments(), this.audit(), resolved, updateTournamentSchema.parse(body));
+    const updated = await updateTournament(this.tournaments(), this.audit(), resolved, updateTournamentSchema.parse(body));
+    const rows = await this.dbRead.select({ id: editions.id }).from(editions).where(eq(editions.tournament_id, resolved));
+    await invalidateTournamentReads(resolved, rows.map((row) => row.id));
+    return updated;
   }
 
   private sitePages() { return new DrizzleSitePageRepository(this.dbRead, this.dbWrite); }
@@ -371,16 +374,11 @@ class SiteTournamentController {
   @Post('tournament-cards')
   async cards(@Body() body: unknown) {
     const parsed = parseBody(tournamentCardsBodySchema, body);
-    const tournament_ids: number[] = [];
-    for (const ref of parsed.tournament_ids ?? []) {
-      const id = await resolveTournamentId(this.dbRead, ref);
-      if (id) tournament_ids.push(id);
-    }
-    const edition_ids: number[] = [];
-    for (const ref of parsed.edition_ids ?? []) {
-      const id = await resolveEditionId(this.dbRead, ref);
-      if (id) edition_ids.push(id);
-    }
+    const known = (ids: Array<number | null | undefined>) => ids.filter((id): id is number => Boolean(id));
+    const [tournament_ids, edition_ids] = await Promise.all([
+      Promise.all((parsed.tournament_ids ?? []).map((ref) => resolveTournamentId(this.dbRead, ref))).then(known),
+      Promise.all((parsed.edition_ids ?? []).map((ref) => resolveEditionId(this.dbRead, ref))).then(known),
+    ]);
     return buildTournamentCards(this.dbRead, { tournament_ids, edition_ids });
   }
 

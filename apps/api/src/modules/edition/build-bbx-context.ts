@@ -1,22 +1,31 @@
 import {
   BBX_CONTEXT_VERSION,
   BBX_EDITION_VIEWS,
+  DEFAULT_SLOT_PREFIX_COLORS,
   STAFF_APPLY_ROLES,
+  beatmapPreviewUrl,
+  beatmapSlotSortKey,
   editionTeamFormation,
   editionTeamRoster,
   editionTeamSize,
   enabledEditionSections,
+  formatBeatmapDuration,
   formatBestOfForRound,
   humanizeOptionValue,
   isIndividualEdition,
   isRegistrationOpen,
   isStaffRegistrationOpen,
   layoutBracketTree,
+  mpCommandsForBeatmap,
   readMatchMeta,
   readNodeDraft,
   resolveEditionBrandColor,
   resolveEditionBrandMedia,
   resolveEditionModules,
+  resolveSlotColor,
+  resolveSlotSources,
+  slotPrefixOf,
+  sortBySlot,
   statusBadgeType,
   statusLabelKey,
   type BbxDivision,
@@ -28,6 +37,7 @@ import {
   type BbxTournamentContext,
   type BracketLayoutNode,
   type SiteBundleSource,
+  readTournamentLanguage,
 } from '@osutourney/contracts';
 import { deriveRoundStatus } from '@osutourney/competition';
 import { beatmaps, divisions, matchScores, tournaments, users, type Database } from '@osutourney/database';
@@ -43,13 +53,13 @@ import { DomainError } from '@osutourney/domain-kit';
 import { SiteStatsVisibilityError, type StatsService } from '@osutourney/stats';
 import { asc, eq } from 'drizzle-orm';
 import { buildSiteBracketsBundle } from '../competition/build-site-brackets-bundle.js';
-import { buildFilters, filterRows, listParams, paginate, sortByProximity } from './bbx-lists.js';
+import { buildFilters, filterRows, groupLobbies, groupMatches, listParams, paginate, sortByProximity } from './bbx-lists.js';
 import { buildSiteBundle, type SiteBundleDeps } from './build-site-bundle.js';
 
 /* ------------------------------------------------------------ pure formatting */
 
 type Row = Record<string, unknown>;
-type When = { at: string; label: string } | null;
+type When = { at: string; label: string; dayLabel: string; timeLabel: string; zonedLabel: string } | null;
 
 const LIVE_STATUSES = new Set(['live', 'in_progress', 'ongoing', 'playing', 'running', 'lobby_open', 'locked']);
 const FINISHED_STATUSES = new Set(['completed', 'finished', 'done', 'forfeit', 'closed', 'scores_locked', 'cancelled', 'canceled']);
@@ -70,14 +80,38 @@ const record = (value: unknown): Row =>
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item.length > 0) : [];
 
-/** ISO + "21 dic 2026, 18:00 UTC" in `lng`. Templates never format dates themselves. */
-export function formatWhen(value: unknown, lng: BbxLng): When {
+/** The tournament's time zone, else the edition's, else UTC; one the runtime does not know is UTC. */
+export function contextTimeZone(tournamentSettings: unknown, editionSettings?: unknown): string {
+  const zone = str(record(tournamentSettings).timezone) ?? str(record(editionSettings).timezone) ?? 'UTC';
+  try {
+    return new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone;
+  } catch (error) {
+    if (error instanceof RangeError) return 'UTC';
+    throw error;
+  }
+}
+
+/**
+ * ISO + "21 dic 2026, 18:00 UTC" in `lng`, plus the day and time on the tournament's calendar.
+ * Templates never format dates themselves.
+ */
+export function formatWhen(value: unknown, lng: BbxLng, timeZone = 'UTC'): When {
   if (value == null || value === '') return null;
   const date = value instanceof Date ? value : new Date(String(value));
   if (Number.isNaN(date.getTime())) return null;
   const label = new Intl.DateTimeFormat(lng, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
     .format(date);
-  return { at: date.toISOString(), label: `${label} UTC` };
+  const zoned = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(lng, { ...options, timeZone }).format(date);
+  return {
+    at: date.toISOString(),
+    label: `${label} UTC`,
+    dayLabel: zoned({ dateStyle: 'full' }),
+    timeLabel: zoned({ timeStyle: 'short' }),
+    zonedLabel: zoned({
+      day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+    }),
+  };
 }
 
 export function formatRank(rank: number | null, lng: BbxLng): string | null {
@@ -125,9 +159,15 @@ export type BbxMapContext = {
   now?: Date;
   /** Edition settings, for the best-of cascade. */
   editionSettings?: unknown;
+  /** IANA zone of the tournament's calendar; UTC when missing. */
+  timeZone?: string;
+  /** Slot colors of the edition, by prefix. */
+  slotColors?: Record<string, string>;
   /** Published mappools, to link each round to its pool. */
   mappools?: Row[];
 };
+
+const whenOf = (value: unknown, ctx: BbxMapContext) => formatWhen(value, ctx.lng, ctx.timeZone);
 
 /** First `http(s)` URL among `keys` of `row.result` and `row`. */
 function urlOf(row: Row, ...keys: string[]): string | null {
@@ -145,7 +185,47 @@ function roundMappool(roundId: number, settings: unknown, ctx: BbxMapContext) {
   const pool = pools.find((row) => int(row.id) === linked) ?? pools.find((row) => int(row.round_id) === roundId);
   if (!pool) return null;
   const id = int(pool.id) ?? 0;
-  return { id, name: str(pool.name) ?? `#${id}`, href: `${ctx.base}/mappools/${id}` };
+  return {
+    id,
+    name: str(pool.name) ?? `#${id}`,
+    href: `${ctx.base}/mappools/${id}`,
+    slotCounts: slotCounts(listOf(pool.beatmaps), ctx.slotColors),
+  };
+}
+
+const listOf = (value: unknown): Row[] => (Array.isArray(value) ? value as Row[] : []);
+
+/** Maps of a pool per slot kind, in slot order. */
+export function slotCounts(maps: Row[], colors?: Record<string, string>) {
+  const counts = new Map<string, number>();
+  for (const map of maps) {
+    const slot = str(map.slot);
+    if (!slot) continue;
+    const prefix = slotPrefixOf(slot);
+    counts.set(prefix, (counts.get(prefix) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([prefix, count]) => ({ prefix, count, color: resolveSlotColor(prefix, colors) }))
+    .sort((a, b) => beatmapSlotSortKey(a.prefix) - beatmapSlotSortKey(b.prefix));
+}
+
+/** Slot colors of an edition: the defaults with those chosen in its settings on top. */
+function editionSlotColors(settings: unknown): Record<string, string> {
+  const own = record(record(settings).slotColors ?? record(record(settings).appearance).slotColors);
+  const valid = Object.entries(own).filter((entry): entry is [string, string] =>
+    typeof entry[1] === 'string' && /^#[0-9a-f]{6}$/i.test(entry[1]));
+  return { ...DEFAULT_SLOT_PREFIX_COLORS, ...Object.fromEntries(valid) };
+}
+
+/** Formats with a text in the catalog (`edition.roundFormats.<format>`). */
+const ROUND_FORMATS = new Set(['team_match', 'qualifier', 'play_all']);
+
+function roundFormat(settings: unknown) {
+  const format = str(record(settings).format);
+  if (!format) return { formatLabelKey: null, formatLabel: null };
+  return ROUND_FORMATS.has(format)
+    ? { formatLabelKey: `edition.roundFormats.${format}`, formatLabel: null }
+    : { formatLabelKey: null, formatLabel: humanizeOptionValue(format) };
 }
 
 function bestOfLabel(ctx: BbxMapContext, roundId: number | null): string | null {
@@ -155,6 +235,9 @@ function bestOfLabel(ctx: BbxMapContext, roundId: number | null): string | null 
   // The shared helper writes "—" when no best-of is configured; here that is no label.
   return label === '—' ? null : label;
 }
+
+/** "BO9" → "9". */
+const bestOfValue = (label: string | null) => label?.replace(/^BO\s*/i, '') ?? null;
 
 export function editionBaseUrl(frontendUrl: string, lng: BbxLng, tournamentId: number, editionId: number) {
   return `${frontendUrl.replace(/\/+$/, '')}/${lng}/tournaments/${tournamentId}/editions/${editionId}`;
@@ -189,9 +272,11 @@ export function mapRound(row: Row, ctx: BbxMapContext) {
     ...statusBlock('round', status),
     isLive: LIVE_STATUSES.has(status),
     isFinished: FINISHED_STATUSES.has(status),
-    startsAt: formatWhen(row.startsAt, ctx.lng),
-    endsAt: formatWhen(row.endsAt, ctx.lng),
+    startsAt: whenOf(row.startsAt, ctx),
+    endsAt: whenOf(row.endsAt, ctx),
     bestOfLabel: bestOfLabel(ctx, id),
+    bestOfValue: bestOfValue(bestOfLabel(ctx, id)),
+    ...roundFormat(row.settings),
     mappool: roundMappool(id, row.settings, ctx),
     href: `${ctx.base}/rounds#round-${id}`,
   };
@@ -207,9 +292,13 @@ export function mapMatch(row: Row, ctx: BbxMapContext) {
   const awayScore = int(result.away_score);
   const status = str(row.status) ?? 'scheduled';
   const roundId = int(row.round_id);
+  const bestOf = int(row.bestOf) != null ? `BO${int(row.bestOf)}` : bestOfLabel(ctx, roundId);
   const side = (teamId: number | null, score: number | null) => {
     const ref = teamRef(ctx, teamId);
-    return ref ? { ...ref, score, isWinner: winnerId != null && winnerId === teamId } : null;
+    if (!ref || teamId == null) return null;
+    const countries = strings(ctx.teams.get(teamId)?.countries);
+    const countryCode = countries.length === 1 ? countries[0]! : null;
+    return { ...ref, score, isWinner: winnerId != null && winnerId === teamId, countryCode, flagUrl: flagUrl(countryCode) };
   };
   return {
     id,
@@ -220,8 +309,10 @@ export function mapMatch(row: Row, ctx: BbxMapContext) {
     isLive: LIVE_STATUSES.has(status),
     isFinished: FINISHED_STATUSES.has(status),
     bestOf: int(row.bestOf),
-    bestOfLabel: int(row.bestOf) != null ? `BO${int(row.bestOf)}` : bestOfLabel(ctx, roundId),
-    scheduledAt: formatWhen(row.scheduledAt, ctx.lng),
+    bestOfLabel: bestOf,
+    bestOfValue: bestOfValue(bestOf),
+    eventLabel: readMatchMeta(row.result).eventLabel ?? null,
+    scheduledAt: whenOf(row.scheduledAt, ctx),
     home: side(homeId, homeScore),
     away: side(awayId, awayScore),
     scoreLabel: homeScore != null && awayScore != null ? `${homeScore} - ${awayScore}` : 'vs',
@@ -276,6 +367,16 @@ export function mapPlayer(row: Row, ctx: BbxMapContext) {
   };
 }
 
+/** A team with its roster: active players first, then reserves, each by rank. */
+export function mapTeamWithPlayers(row: Row, players: Row[], ctx: BbxMapContext) {
+  const id = int(row.id);
+  const roster = players
+    .filter((player) => id != null && int(player.team_id) === id)
+    .map((player) => mapPlayer(player, ctx))
+    .sort((a, b) => Number(a.isReserve) - Number(b.isReserve) || (a.rank ?? Number.MAX_SAFE_INTEGER) - (b.rank ?? Number.MAX_SAFE_INTEGER));
+  return { ...mapTeam(row, ctx), playerCount: roster.length, players: roster };
+}
+
 export function mapStaff(row: Row) {
   const countryCode = str(row.countryCode);
   return {
@@ -288,15 +389,24 @@ export function mapStaff(row: Row) {
   };
 }
 
-export function mapBeatmap(row: Row) {
+export function mapBeatmap(row: Row, slotColors?: Record<string, string>) {
   const osuId = str(row.osuBeatmapId) ?? (int(row.osuBeatmapId) != null ? String(row.osuBeatmapId) : null);
   const meta = record(row.metadata);
   const mods = strings(row.mods);
-  const stars = num(row.starRating);
+  // The rating with the slot's mods wins over the base one.
+  const stars = num(row.starRatingMods) ?? num(row.starRating);
+  const slot = str(row.slot) ?? '';
+  const text = (...keys: string[]) => {
+    const value = keys.map((key) => meta[key]).find((item) => item != null && item !== '');
+    return typeof value === 'string' || typeof value === 'number' ? String(value) : null;
+  };
+  const length = num(meta.duration) ?? num(meta.totalLength) ?? num(meta.total_length);
+  const comment = str(meta.comment);
   return {
     id: int(row.id) ?? 0,
     osuBeatmapId: osuId,
-    slot: str(row.slot) ?? '',
+    slot,
+    slotColor: resolveSlotColor(slot, slotColors),
     title: str(row.title),
     artist: str(row.artist),
     difficulty: str(row.difficulty),
@@ -307,18 +417,45 @@ export function mapBeatmap(row: Row) {
     starLabel: stars == null ? null : `${stars.toFixed(2)}★`,
     osuUrl: osuId ? `https://osu.ppy.sh/b/${encodeURIComponent(osuId)}` : null,
     coverUrl: str(meta.coverUrl) ?? str(meta.cover_url),
+    bpm: text('bpm', 'BPM'),
+    lengthLabel: length ? formatBeatmapDuration(length) : null,
+    maxCombo: text('maxCombo', 'max_combo'),
+    cs: text('cs'),
+    ar: text('ar'),
+    od: text('od'),
+    hp: text('hp'),
+    pooler: str(record(row.pooler).name),
+    comment,
+    previewUrl: beatmapPreviewUrl(text('songUrl', 'song_url'), text('beatmapSetId', 'beatmapset_id', 'setId')) ?? null,
+    mpCommands: mpCommandsForBeatmap(osuId, slot, { slotMods: mods }) || null,
   };
 }
 
 export function mapMappool(row: Row, ctx: BbxMapContext) {
   const id = int(row.id) ?? 0;
   const roundId = int(row.round_id);
+  const maps = sortBySlot(listOf(row.beatmaps), (map) => str(map.slot) ?? '');
+  const beatmaps = maps.map((map) => mapBeatmap(map, ctx.slotColors));
+  const stars = beatmaps.map((map) => map.starRating).filter((value): value is number => value != null);
+  const rules = record(row.rules);
+  const meta = record(row.metadata);
+  const mappackUrl = str(rules.mappackUrl) ?? str(meta.mappackUrl) ?? str(row.mappackUrl);
   return {
     id,
     name: str(row.name) ?? `#${id}`,
     roundId,
     roundName: roundId == null ? null : str(ctx.rounds.get(roundId)?.name),
-    beatmaps: (Array.isArray(row.beatmaps) ? row.beatmaps as Row[] : []).map(mapBeatmap),
+    beatmaps,
+    beatmapCount: beatmaps.length,
+    starRangeLabel: stars.length ? `${Math.min(...stars).toFixed(2)} – ${Math.max(...stars).toFixed(2)}` : null,
+    slotCounts: slotCounts(maps, ctx.slotColors),
+    coverUrl: str(rules.coverUrl) ?? str(row.coverUrl)
+      ?? (beatmaps.find((map) => map.slot.toUpperCase().startsWith('TB')) ?? beatmaps[0])?.coverUrl ?? null,
+    mappackUrl: mappackUrl && /^https?:\/\//i.test(mappackUrl) ? mappackUrl : null,
+    mpCommands: beatmaps.map((map) => map.mpCommands).filter(Boolean).join('\n') || null,
+    poolers: listOf(row.poolers).map((person) => ({
+      name: str(person.name) ?? '', avatarUrl: str(person.avatarUrl), role: null,
+    })).filter((person) => person.name),
     href: `${ctx.base}/mappools/${id}`,
   };
 }
@@ -344,7 +481,7 @@ export function mapLobby(row: Row, ctx: BbxMapContext) {
     ...statusBlock('lobby', status),
     isLive: LIVE_STATUSES.has(status),
     isFinished: FINISHED_STATUSES.has(status),
-    scheduledAt: formatWhen(row.scheduledAt, ctx.lng),
+    scheduledAt: whenOf(row.scheduledAt, ctx),
     href: `${ctx.base}/lobbies#lobby-${id}`,
   };
 }
@@ -368,7 +505,7 @@ export function bundleSourcesFor(sources: BbxSource[]): SiteBundleSource[] {
       need.add('teams');
     }
     if (source === 'teams' || source === 'team' || source === 'players' || source === 'player') need.add('teams');
-    if (source === 'team' || source === 'highlights') {
+    if (source === 'team' || source === 'player' || source === 'highlights') {
       need.add('matches');
       need.add('rounds');
       need.add('teams');
@@ -396,10 +533,12 @@ export function sortStaff(staff: ReturnType<typeof mapStaff>[]) {
 /** Staff by role, hosts first, as the static staff page grouped them. */
 export function mapStaffGroups(staff: ReturnType<typeof mapStaff>[]) {
   const order = STAFF_APPLY_ROLES as readonly string[];
+  const roleKey = (role: string) => (role === 'admin' ? 'co_host' : role);
+  const labelKey = (role: string) => (order.includes(role) ? `edition.staffRoles.${role}` : 'edition.staffRoleOther');
   const groups = new Map<string, ReturnType<typeof mapStaff>[]>();
   for (const person of staff) {
     for (const role of person.roles.length ? person.roles : ['other']) {
-      const key = role === 'admin' ? 'co_host' : role;
+      const key = roleKey(role);
       groups.set(key, [...(groups.get(key) ?? []), person]);
     }
   }
@@ -407,21 +546,27 @@ export function mapStaffGroups(staff: ReturnType<typeof mapStaff>[]) {
     .sort(([a], [b]) => staffRoleRank(a) - staffRoleRank(b) || a.localeCompare(b))
     .map(([role, people]) => ({
       role,
-      labelKey: order.includes(role) ? `edition.staffRoles.${role}` : 'edition.staffRoleOther',
+      labelKey: labelKey(role),
       label: null,
-      people,
+      people: people.map((person) => ({
+        ...person,
+        otherRoles: [...new Set(person.roles.map(roleKey))]
+          .filter((other) => other !== role)
+          .map((other) => ({ role: other, labelKey: labelKey(other), label: null })),
+      })),
     }));
 }
 
 type MatchBlock = ReturnType<typeof mapMatch>;
 
 /** Live now, the next six and the last six results (home page). */
-export function mapHighlights(matches: MatchBlock[], now: Date = new Date()) {
+export function mapHighlights(matches: MatchBlock[], now: Date = new Date(), teams = 0) {
   const sorted = sortByProximity(matches, (match) => match.scheduledAt?.at, now);
   return {
     live: sorted.filter((match) => match.isLive),
     upcoming: sorted.filter((match) => !match.isLive && !match.isFinished).slice(0, 6),
     recent: sorted.filter((match) => match.isFinished).slice(0, 6),
+    counts: { teams, matches: matches.length },
   };
 }
 
@@ -432,7 +577,9 @@ export function matchesSearch(q: string | undefined, ...names: Array<string | nu
   return names.some((name) => name?.toLocaleLowerCase().includes(needle));
 }
 
-type MatchScoreRow = { index: number; team_id: number | null; score: number; won: boolean; slot: string | null };
+type MatchScoreRow = {
+  index: number; team_id: number | null; score: number; won: boolean; slot: string | null; metadata?: unknown;
+};
 
 /** Maps played in a match, one row per map, home side first. */
 export function mapGames(rows: MatchScoreRow[], homeId: number | null, awayId: number | null) {
@@ -452,11 +599,32 @@ export function mapGames(rows: MatchScoreRow[], homeId: number | null, awayId: n
 }
 
 /** Protects, bans and picks of the match draft, in that order. */
-export function mapRundown(match: Row, homeName: string, awayName: string) {
+export function mapRundown(match: Row, homeName: string, awayName: string, scores: MatchScoreRow[] = []) {
   const draft = readNodeDraft(match.statistics) ?? readNodeDraft(match) ?? readNodeDraft(match.result);
   if (!draft) return [];
+  // Each pick is played once, so its slot finds the map's scores.
+  const homeId = int(match.home_team_id);
+  const awayId = int(match.away_team_id);
+  const plays = draft.phases.filter((phase) => phase.type === 'play' || phase.type === 'tiebreaker');
+  const outcome = (slot: string | null, index: number) => {
+    const rows = slot ? scores.filter((row) => row.slot === slot) : [];
+    const winnerId = rows.find((row) => row.won)?.team_id ?? null;
+    const play = plays[index];
+    const phaseSide = play?.status === 'done' ? play.side : undefined;
+    const winner = winnerId != null && winnerId === homeId ? 'a' as const
+      : winnerId != null && winnerId === awayId ? 'b' as const
+        : phaseSide === 'red' ? 'a' as const : phaseSide === 'blue' ? 'b' as const : null;
+    const meta = record(rows[0]?.metadata);
+    return {
+      winner,
+      winnerTeam: winner === 'a' ? homeName : winner === 'b' ? awayName : null,
+      played: winner != null || play?.status === 'done' || rows.length > 0,
+      coverUrl: str(meta.coverUrl) ?? str(meta.cover_url),
+    };
+  };
+  const pending = { winner: null, winnerTeam: null, played: false, coverUrl: null };
   const entries = (kind: 'protect' | 'ban' | 'pick', list: Array<{ side?: unknown; slot?: unknown }>) =>
-    list.map((entry) => {
+    list.map((entry, index) => {
       const side = entry.side === 'blue' ? 'b' as const : 'a' as const;
       return {
         kind,
@@ -465,6 +633,7 @@ export function mapRundown(match: Row, homeName: string, awayName: string) {
         side,
         team: side === 'a' ? homeName : awayName,
         slot: str(entry.slot),
+        ...(kind === 'pick' ? outcome(str(entry.slot), index) : pending),
       };
     });
   return [...entries('protect', draft.protects), ...entries('ban', draft.bans), ...entries('pick', draft.picks)];
@@ -477,13 +646,15 @@ type LadderBoardLike = { divisions?: Array<Row & { teams?: Row[] }> };
 /** Ladder board → `[standings]` groups. Single-division editions show only the first one. */
 export function mapStandings(board: unknown, ctx: BbxMapContext, multiDivision: boolean) {
   const list = (record(board) as LadderBoardLike).divisions ?? [];
-  return (multiDivision ? list : list.slice(0, 1)).map((division) => ({
+  return (multiDivision ? list : list.slice(0, 1)).map((division, position) => ({
     division: {
       id: int(division.id) ?? 0,
       name: str(division.name) ?? '',
       slug: str(division.code),
       color: str(division.color),
     },
+    level: int(division.level) ?? position + 1,
+    capacity: int(division.capacity),
     rows: (division.teams ?? []).map((team, index) => {
       const id = int(team.id) ?? 0;
       return {
@@ -538,6 +709,16 @@ export function groupStandings(nodes: Row[], ctx: BbxMapContext) {
     }));
 }
 
+/**
+ * `slot` (rows from the top, in quarters or eighths) as the digit classes of `bracket-tree`:
+ * a sheet cannot write inline positions.
+ */
+function slotClasses(slot: number): string {
+  const eighths = Math.round(slot * 8);
+  const whole = Math.floor(eighths / 8);
+  return `bt-t${Math.floor(whole / 10)} bt-u${whole % 10} bt-e${eighths % 8}`;
+}
+
 type BracketsBundleLike = { brackets?: unknown; nodesByBracketId?: Record<string, unknown[]>; matches?: unknown };
 
 /** Brackets of the edition: the list, the selected one laid out in columns and the group tables. */
@@ -579,13 +760,25 @@ export function mapBrackets(bundle: BracketsBundleLike, ctx: BbxMapContext, view
     row: node,
   }));
   const layout = layoutBracketTree(layoutNodes);
+  const indexOf = new Map(layoutNodes.map((node) => [node.id, node.index ?? 0]));
+  const columns = layout.rounds.filter((round) => round.nodes.length);
+  const place = new Map(columns.flatMap((round, column) => round.nodes.map((node) => [node.id, { column, slot: node.slot }] as const)));
+  const nextOf = new Map(layout.edges.map((edge) => [edge.from, edge.to]));
+  const wire = (id: string) => {
+    const from = place.get(id);
+    const to = place.get(nextOf.get(id) ?? '');
+    if (!from || !to || to.column <= from.column) return null;
+    const drop = to.slot - from.slot;
+    const way = drop > 0 ? 'down' : drop < 0 ? 'up' : 'flat';
+    return `bracket-tree__wire bracket-tree__wire--${way} bt-c${Math.min(9, to.column - from.column)} ${slotClasses(Math.abs(drop))}`;
+  };
   const side = (teamId: number | null) => ({
     name: teamId == null ? 'TBD' : str(ctx.teams.get(teamId)?.name) ?? `#${teamId}`,
     image: teamId == null ? null : str(ctx.teams.get(teamId)?.logoUrl),
   });
-  const rounds = layout.rounds.filter((round) => round.nodes.length).map((round) => ({
+  const rounds = columns.map((round) => ({
     title: round.label,
-    nodes: round.nodes.map(({ row }) => {
+    nodes: round.nodes.map(({ row, slot, ...node }) => {
       const id = int(row.id) ?? 0;
       const state = record(row.state);
       const match = matchByNode.get(id);
@@ -595,6 +788,9 @@ export function mapBrackets(bundle: BracketsBundleLike, ctx: BbxMapContext, view
       const winnerId = int(state.winner_team_id) ?? int(match?.winner_team_id);
       const aScore = int(result.home_score) ?? int(state.home_score);
       const bScore = int(result.away_score) ?? int(state.away_score);
+      const sources = resolveSlotSources(node.id, layoutNodes);
+      const source = (from: typeof sources.home) =>
+        (from?.index == null ? null : { kind: from.kind, index: from.index });
       const status = str(match?.status) ?? str(row.status) ?? (winnerId == null ? 'pending' : 'completed');
       return {
         id,
@@ -611,12 +807,19 @@ export function mapBrackets(bundle: BracketsBundleLike, ctx: BbxMapContext, view
         isFinished: FINISHED_STATUSES.has(status) || winnerId != null,
         bestOfLabel: bestOfLabel(ctx, int(row.round_id)),
         href: match ? `${ctx.base}/matches/${int(match.id)}` : null,
+        aSource: homeId == null ? source(sources.home) : null,
+        bSource: awayId == null ? source(sources.away) : null,
+        winnerTo: indexOf.get(node.next_node_id ?? '') ?? null,
+        loserTo: indexOf.get(node.loser_next_node_id ?? '') ?? null,
+        slot,
+        placeClass: slotClasses(slot),
+        wireClass: wire(node.id),
       };
     }),
   }));
   return {
     brackets: summaries,
-    bracket: { ...active, rounds, groupStandings: active.isGroups ? groupStandings(nodes, ctx) : [] },
+    bracket: { ...active, rounds, canvasClass: slotClasses(layout.maxSlot + 1), groupStandings: active.isGroups ? groupStandings(nodes, ctx) : [] },
     groups,
   };
 }
@@ -642,6 +845,46 @@ export function mapMvpRounds(rounds: MvpRoundLike[], ctx: BbxMapContext) {
       };
     }),
   }));
+}
+
+/**
+ * Players of the rounds shown, by average score. The API ranks the best ones of each round, so
+ * a player's rounds are averaged weighing the maps played in each.
+ */
+export function mapStatsPlayers(rounds: MvpRoundLike[], ctx: BbxMapContext) {
+  type Tally = { id: number; name: string; team: string | null; maps: number; score: number; accuracy: number; rated: number };
+  const byPlayer = new Map<number, Tally>();
+  for (const row of rounds.flatMap((round) => round.standings ?? [])) {
+    const id = int(row.player_id);
+    const score = num(row.avgScore);
+    if (id == null || score == null) continue;
+    const maps = Math.max(1, int(row.mapsPlayed) ?? 1);
+    const tally = byPlayer.get(id)
+      ?? { id, name: str(row.username) ?? `#${id}`, team: str(row.team_name), maps: 0, score: 0, accuracy: 0, rated: 0 };
+    tally.maps += maps;
+    tally.score += score * maps;
+    const accuracy = num(row.accuracy);
+    if (accuracy != null) {
+      tally.accuracy += (accuracy <= 1 ? accuracy * 100 : accuracy) * maps;
+      tally.rated += maps;
+    }
+    byPlayer.set(id, tally);
+  }
+  return [...byPlayer.values()]
+    .sort((a, b) => b.score / b.maps - a.score / a.maps || a.name.localeCompare(b.name))
+    .map((tally, index) => {
+      const accuracy = tally.rated ? tally.accuracy / tally.rated : null;
+      return {
+        rank: index + 1,
+        name: tally.name,
+        team: tally.team,
+        href: `${ctx.base}/players/${tally.id}`,
+        avgScoreLabel: formatNumber(Math.round(tally.score / tally.maps), ctx.lng),
+        accuracyLabel: accuracy == null ? '—' : `${accuracy.toFixed(2)}%`,
+        accuracyPercent: accuracy == null ? 0 : Math.max(0, Math.min(100, Math.round(accuracy))),
+        mapsPlayed: tally.maps,
+      };
+    });
 }
 
 export type BbxStatsQuery = { round?: number; a?: number; b?: number };
@@ -718,6 +961,10 @@ export async function buildStats(
       href: `${viewUrl}?round=${round.id}`,
       active: round.id === roundId,
     })),
+    roundOptions: visible.map((round) => ({
+      value: String(round.id),
+      label: [round.name, divisionName.get(round.divisionId ?? -1)].filter(Boolean).join(' · '),
+    })),
     overview: {
       teams: int(overview.teams) ?? 0,
       players: int(overview.players) ?? 0,
@@ -725,6 +972,7 @@ export async function buildStats(
       matches: int(overview.matches) ?? 0,
     },
     teams: teamRows,
+    players: mapStatsPlayers((record(loaded.mvp).rounds ?? []) as MvpRoundLike[], ctx),
     winsChart: teamRows.slice(0, 10).map((row) => ({ label: row.name, value: row.wins })),
     maps,
     picksChart: maps.slice(0, 16).map((row) => ({ label: row.slot, value: row.picks })),
@@ -775,22 +1023,62 @@ function editionLivePace(edition: Row): boolean {
   return record(record(edition.settings).structure).pace === 'live';
 }
 
-function editionBlock(edition: Row, tournament: Row, base: string, lng: BbxLng) {
+const GAMEMODE_LABELS: Record<string, string> = { osu: 'osu!', taiko: 'taiko', fruits: 'catch', mania: 'mania' };
+
+function compactRank(value: number): string {
+  return value >= 1000 ? `#${Math.round(value / 1000)}K` : `#${value}`;
+}
+
+/** "#100K - #999K", "#100K+", "≤ #999K" or null when the edition has no rank limit. */
+function rankRange(min: number | null, max: number | null): string | null {
+  if (min != null && max != null) return `${compactRank(min)} - ${compactRank(max)}`;
+  if (min != null) return `${compactRank(min)}+`;
+  return max == null ? null : `≤ ${compactRank(max)}`;
+}
+
+/** Extras of an edition card on the tournament page: short facts, dates and staff. */
+export function mapEditionCard(edition: Row, lng: BbxLng, timeZone: string) {
+  const mode = str(edition.gamemode);
+  const size = int(edition.teamSize);
+  const day = (value: unknown) => {
+    const date = value == null ? null : new Date(value as string | Date);
+    if (!date || Number.isNaN(date.getTime())) return null;
+    return new Intl.DateTimeFormat(lng, { dateStyle: 'medium', timeZone }).format(date);
+  };
+  const staff = listOf(edition.staff).map((person) => ({
+    name: str(person.name) ?? '', avatarUrl: str(person.avatar), role: str(person.role),
+  })).filter((person) => person.name);
+  return {
+    facts: [mode ? GAMEMODE_LABELS[mode] ?? mode : null, size ? `${size}v${size}` : null, rankRange(int(edition.minRank), int(edition.maxRank))]
+      .filter((fact): fact is string => fact != null),
+    datesLabel: [day(edition.startsAt), day(edition.endsAt)].filter(Boolean).join(' - ') || null,
+    staff,
+    staffMore: Math.max(0, (int(edition.staff_count) ?? 0) - staff.length),
+  };
+}
+
+function editionBlock(edition: Row, tournament: Row, base: string, lng: BbxLng, timeZone: string, now: Date) {
   const media = resolveEditionBrandMedia({ status: edition.status, editionSettings: edition.settings, tournament });
   const color = resolveEditionBrandColor({ status: edition.status, editionSettings: edition.settings, tournament });
+  const teamSize = editionTeamSize(edition);
+  const gamemode = str(edition.gamemode);
   return {
     id: int(edition.id) ?? 0,
     name: str(edition.name) ?? '',
     shortName: str(edition.shortName),
     description: str(edition.description),
     ...statusBlock('edition', str(edition.status) ?? 'draft'),
-    gamemode: str(edition.gamemode),
+    gamemode,
     teamSize: int(edition.teamSize),
     livePace: editionLivePace(edition),
-    registrationOpensAt: formatWhen(edition.registrationOpensAt, lng),
-    registrationClosesAt: formatWhen(edition.registrationClosesAt, lng),
-    startsAt: formatWhen(edition.startsAt, lng),
-    endsAt: formatWhen(edition.endsAt, lng),
+    formatLabel: [teamSize ? `${teamSize}v${teamSize}` : null, gamemode?.toUpperCase()].filter(Boolean).join(' · ') || null,
+    teamFormation: editionTeamFormation(edition),
+    registrationOpen: isRegistrationOpen(edition, now.getTime()),
+    coverUrl: media.cover ?? media.banner ?? media.icon,
+    registrationOpensAt: formatWhen(edition.registrationOpensAt, lng, timeZone),
+    registrationClosesAt: formatWhen(edition.registrationClosesAt, lng, timeZone),
+    startsAt: formatWhen(edition.startsAt, lng, timeZone),
+    endsAt: formatWhen(edition.endsAt, lng, timeZone),
     bannerUrl: media.banner ?? media.cover,
     logoUrl: media.icon,
     color: typeof color === 'string' ? color : null,
@@ -821,7 +1109,7 @@ export async function buildBbxEditionContext(
   now: Date = new Date(),
   drafts = false,
 ): Promise<BbxEditionContext> {
-  const { view, lng } = query;
+  const { view } = query;
   const manifest = BBX_EDITION_VIEWS[view];
   const viewer = await getEditionViewer(new DrizzleEditionRepository(deps.dbRead, deps.dbWrite), editionId, {
     includeDrafts: drafts,
@@ -829,10 +1117,14 @@ export async function buildBbxEditionContext(
   }) as Row & { tournament: Row };
   const tournament = viewer.tournament;
   const tournamentId = int(tournament.id) ?? 0;
-  const base = editionBaseUrl(deps.frontendUrl, lng, tournamentId, editionId);
+  // The tournament language writes the page; links keep the locale segment the visitor is on.
+  const lng = readTournamentLanguage(tournament.settings) ?? query.lng;
+  const base = editionBaseUrl(deps.frontendUrl, query.lng, tournamentId, editionId);
+
+  const timeZone = contextTimeZone(tournament.settings, viewer.settings);
 
   const bundleSources = bundleSourcesFor(manifest.sources);
-  const wantsPlayers = manifest.sources.some((s) => s === 'players' || s === 'player' || s === 'team');
+  const wantsPlayers = manifest.sources.some((s) => s === 'players' || s === 'player' || s === 'team' || s === 'teams');
   const sources = new Set(manifest.sources);
   const modules = resolveEditionModules(viewer);
   const wantsStats = sources.has('stats') && (view === 'stats' || modules.stats !== false);
@@ -859,6 +1151,8 @@ export async function buildBbxEditionContext(
     editionStatus: str(viewer.status) ?? 'draft',
     now,
     editionSettings: viewer.settings,
+    timeZone,
+    slotColors: editionSlotColors(viewer.settings),
     mappools: rows(bundle?.mappools),
   };
 
@@ -885,8 +1179,8 @@ export async function buildBbxEditionContext(
     view,
     lng,
     generatedAt: now.toISOString(),
-    tournament: tournamentBlock(tournament, deps.frontendUrl, lng),
-    edition: editionBlock(viewer, tournament, base, lng),
+    tournament: tournamentBlock(tournament, deps.frontendUrl, query.lng),
+    edition: editionBlock(viewer, tournament, base, lng, timeZone, now),
     divisions: divisionRows.map((row) => ({ id: row.id, name: row.name, slug: row.slug ?? null, color: row.color ?? null })),
     nav,
   };
@@ -912,9 +1206,11 @@ export async function buildBbxEditionContext(
     lists.matches = visibleMatches()
       .filter((match) => matchesSearch(q, match.home?.name, match.away?.name, match.roundName));
   }
-  if (sources.has('highlights')) context.highlights = mapHighlights(visibleMatches(), now);
+  if (sources.has('highlights')) context.highlights = mapHighlights(visibleMatches(), now, teamRows.length);
   if (sources.has('teams')) {
-    lists.teams = rows(bundle?.teams).map((row) => mapTeam(row, ctx)).filter((team) => matchesSearch(q, team.name));
+    lists.teams = rows(bundle?.teams)
+      .map((row) => mapTeamWithPlayers(row, playerRows as Row[], ctx))
+      .filter((team) => matchesSearch(q, team.name));
   }
   if (sources.has('players')) {
     const all = (playerRows as Row[]).map((row) => mapPlayer(row, ctx));
@@ -973,6 +1269,8 @@ export async function buildBbxEditionContext(
     context.pagination = pagination;
   }
   Object.assign(context, lists);
+  if (sources.has('matches')) context.matchGroups = groupMatches(lists.matches as MatchBlock[], timeZone);
+  if (sources.has('lobbies')) context.lobbyGroups = groupLobbies(lists.lobbies as ReturnType<typeof mapLobby>[], timeZone);
   if (sources.has('staff')) context.staffGroups = mapStaffGroups(lists.staff as ReturnType<typeof mapStaff>[]);
 
   if (manifest.entity) {
@@ -988,22 +1286,20 @@ export async function buildBbxEditionContext(
           score: matchScores.score,
           won: matchScores.won,
           slot: beatmaps.slot,
+          metadata: beatmaps.metadata,
         }).from(matchScores)
           .leftJoin(beatmaps, eq(beatmaps.id, matchScores.beatmap_id))
           .where(eq(matchScores.match_id, match.id));
         context.match = {
           ...match,
           games: mapGames(scores, match.home?.id ?? null, match.away?.id ?? null),
-          rundown: mapRundown(row, match.home?.name ?? 'TBD', match.away?.name ?? 'TBD'),
+          rundown: mapRundown(row, match.home?.name ?? 'TBD', match.away?.name ?? 'TBD', scores),
         };
       }
     } else if (manifest.entity === 'team') {
       const row = id == null ? undefined : ctx.teams.get(id);
       context.team = row
-        ? {
-          ...mapTeam(row, ctx),
-          players: (playerRows as Row[]).filter((p) => int(p.team_id) === id).map((p) => mapPlayer(p, ctx)),
-        }
+        ? mapTeamWithPlayers(row, playerRows as Row[], ctx)
         : null;
       const { items, pagination } = paginate(
         row ? visibleMatches().filter((match) => match.home?.id === id || match.away?.id === id) : [],
@@ -1011,10 +1307,20 @@ export async function buildBbxEditionContext(
         `${base}/teams/${id}`,
       );
       context.teamMatches = items;
+      context.matchGroups = groupMatches(items, timeZone);
       context.pagination = pagination;
     } else if (manifest.entity === 'player') {
       const row = (playerRows as Row[]).find((p) => Number(p.id) === id);
-      context.player = row ? mapPlayer(row, ctx) : null;
+      const player = row ? mapPlayer(row, ctx) : null;
+      context.player = player;
+      const teamId = player?.team?.id;
+      const { items, pagination } = paginate(
+        teamId == null ? [] : visibleMatches().filter((match) => match.home?.id === teamId || match.away?.id === teamId),
+        query.page,
+        `${base}/players/${id}`,
+      );
+      context.matchGroups = groupMatches(items, timeZone);
+      context.pagination = pagination;
     } else {
       const row = rows(bundle?.mappools).find((m) => Number(m.id) === id);
       const pool = row ? mapMappool(row, ctx) : null;
@@ -1034,7 +1340,10 @@ type ScreeningView = {
   appealStatus?: unknown;
   canAppeal?: unknown;
   appealsOpen?: unknown;
-  messages?: Array<{ authorRole?: unknown; message?: unknown; createdAt?: unknown; attachments?: Array<{ name?: unknown; url?: unknown }> }>;
+  messages?: Array<{
+    authorRole?: unknown; message?: unknown; createdAt?: unknown; via?: unknown;
+    attachments?: Array<{ name?: unknown; url?: unknown; contentType?: unknown; size?: unknown }>;
+  }>;
 };
 
 export type BbxMeDeps = {
@@ -1050,6 +1359,11 @@ export function screeningClosedKey(screening: { canAppeal: boolean; appealable: 
   if (screening.appealable && !screening.appealsOpen && screening.appealStatus !== 'denied') return 'screening.appealsClosed';
   if (screening.appealStatus) return 'screening.closed';
   return 'screening.notAppealable';
+}
+
+function fileSize(bytes: number | null): string | null {
+  if (bytes == null) return null;
+  return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
 export function mapScreening(raw: unknown, lng: BbxLng) {
@@ -1075,8 +1389,15 @@ export function mapScreening(raw: unknown, lng: BbxLng) {
       fromStaff: message.authorRole !== 'player',
       body: str(message.message) ?? '',
       at: formatWhen(message.createdAt, lng),
+      viaLabelKey: message.via === 'web' || message.via === 'dashboard' ? `screening.via.${message.via}` : null,
+      viaLabel: null,
       attachments: (message.attachments ?? [])
-        .map((file) => ({ name: str(file.name) ?? '', url: str(file.url) ?? '' }))
+        .map((file) => ({
+          name: str(file.name) ?? '',
+          url: str(file.url) ?? '',
+          isImage: str(file.contentType)?.startsWith('image/') === true,
+          sizeLabel: fileSize(int(file.size)),
+        }))
         .filter((file) => file.url),
     })),
   };
@@ -1108,9 +1429,7 @@ export async function buildBbxMe(
     teams: new Map(team && teamId != null ? [[teamId, team]] : []),
     rounds: new Map(),
   };
-  const roster = teamId == null
-    ? []
-    : (await listSitePlayers(deps.dbRead, editionId) as Row[]).filter((row) => int(row.team_id) === teamId);
+  const roster = teamId == null ? [] : await listSitePlayers(deps.dbRead, editionId) as Row[];
   const playerStatus = str(player?.status) ?? 'registered';
   return {
     userId,
@@ -1123,7 +1442,7 @@ export async function buildBbxMe(
     isCaptain: mine.isCaptain === true,
     isEditor: mine.isEditor === true,
     player: player ? { id: int(player.id) ?? 0, ...statusBlock('player', playerStatus) } : null,
-    team: team ? { ...mapTeam(team, ctx), players: roster.map((row) => mapPlayer(row, ctx)) } : null,
+    team: team ? mapTeamWithPlayers(team, roster, ctx) : null,
     ...(options.screening ? { screening: mapScreening(screening, options.lng) } : {}),
   };
 }
@@ -1132,7 +1451,7 @@ export async function buildBbxMe(
 export async function buildBbxTournamentContext(
   deps: BbxContextDeps,
   tournamentId: number,
-  lng: BbxLng,
+  urlLng: BbxLng,
   now: Date = new Date(),
 ): Promise<BbxTournamentContext> {
   const repo = new DrizzleEditionRepository(deps.dbRead, deps.dbWrite);
@@ -1143,13 +1462,27 @@ export async function buildBbxTournamentContext(
   const [tournament] = await deps.dbRead.select().from(tournaments)
     .where(eq(tournaments.id, tournamentId)).limit(1);
   if (!tournament) throw DomainError.notFound('Tournament not found');
+  const settings = record(tournament.settings);
+  const lng = readTournamentLanguage(settings) ?? urlLng;
+  const media = resolveEditionBrandMedia({ status: 'active', tournament });
   return {
     contextVersion: BBX_CONTEXT_VERSION,
     view: 'home',
     lng,
     generatedAt: now.toISOString(),
-    tournament: { ...tournamentBlock(tournament as Row, deps.frontendUrl, lng), description: str(tournament.description) },
-    editions: list.map((edition) =>
-      editionBlock(edition, tournament as Row, editionBaseUrl(deps.frontendUrl, lng, tournamentId, Number(edition.id)), lng)),
+    tournament: {
+      ...tournamentBlock(tournament as Row, deps.frontendUrl, urlLng),
+      description: str(tournament.description),
+      bannerUrl: media.banner ?? media.cover,
+      isVerified: [settings.verified, settings.is_verified, settings.isVerified].includes(true),
+    },
+    editions: list.map((edition) => {
+      const timeZone = contextTimeZone(tournament.settings, edition.settings);
+      const base = editionBaseUrl(deps.frontendUrl, urlLng, tournamentId, Number(edition.id));
+      return {
+        ...editionBlock(edition, tournament as Row, base, lng, timeZone, now),
+        ...mapEditionCard(edition, lng, timeZone),
+      };
+    }),
   };
 }
