@@ -1,3 +1,4 @@
+import type { FinalizeGroupStageInput, GroupStageView } from "@osutourney/contracts"
 import { apiGet, apiSend } from "@/lib/api"
 
 const base = "/dashboard/competition"
@@ -17,6 +18,26 @@ export async function patchRound(round_id: string, body: unknown) {
 
 export async function deleteRound(round_id: string) {
   return apiSend(`${base}/rounds/${round_id}`, "DELETE")
+}
+
+/** Makes the seeds final with the teams that played, or waits for the rest again. */
+export async function finalizeQualifierRound(round_id: number, closed: boolean) {
+  return apiSend(`${base}/rounds/${round_id}/finalize-qualifier`, "POST", { closed })
+}
+
+/** Draw, tables and qualified teams of a group stage round. */
+export async function getGroupStage(round_id: number) {
+  return apiGet<GroupStageView>(`${base}/rounds/${round_id}/groups`)
+}
+
+/** Draws the groups again, or saves the ones given. */
+export async function drawGroupStage(round_id: number, groups?: number[][]) {
+  return apiSend<GroupStageView>(`${base}/rounds/${round_id}/groups/draw`, "POST", groups ? { groups } : {})
+}
+
+/** Closes the group stage and seeds the bracket, or opens it again. */
+export async function finalizeGroupStage(round_id: number, input: Partial<FinalizeGroupStageInput>) {
+  return apiSend<GroupStageView>(`${base}/rounds/${round_id}/groups/finalize`, "POST", input)
 }
 
 export async function listBrackets(divisionId: number) {
@@ -94,7 +115,7 @@ export async function scheduleLobby(lobby_id: string, scheduledAt: string) {
 
 export async function closeLobby(lobby_id: string, advance = false) {
   const qs = advance ? "?advance=true" : ""
-  return apiSend(`${base}/lobbies/${lobby_id}/close${qs}`, "POST", {})
+  return apiSend<{ waitingForWinner?: boolean }>(`${base}/lobbies/${lobby_id}/close${qs}`, "POST", {})
 }
 
 export async function assignLobbyRole(

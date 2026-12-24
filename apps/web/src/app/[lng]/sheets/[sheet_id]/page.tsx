@@ -195,11 +195,13 @@ export default function SheetDetailPage() {
   const workspaceName = String(
     workspace.data?.name ?? sheet.data?.name ?? t("dashboard:sheets.title"),
   )
-  const workspaceMembers = asRecordArray(asRecord(workspace.data?.settings)?.members)
-    .map((member) => String(member.user_id ?? member.userId ?? member.id ?? ""))
-    .filter(Boolean)
-  const canManageWorkspace =
-    !workspaceMembers.length || (Boolean(user?.id) && workspaceMembers.includes(String(user!.id)))
+  const userId = user?.id != null ? String(user.id) : ""
+  const workspaceMembers = asRecordArray(workspace.data?.members).map((member) => String(member.user_id ?? ""))
+  const workspaceSettings = asRecord(workspace.data?.settings)
+  // Staff open sheets without being in them; the server has the last word.
+  const leadsWorkspace = !workspaceMembers.includes(userId) || [
+    workspace.data?.captain_id, workspaceSettings?.captain_user_id, workspaceSettings?.owner_user_id,
+  ].some((id) => id != null && String(id) === userId)
 
   // Edits answer the bare row: keep the name, members and sheets read with the page.
   const acceptWorkspace = (next: Record<string, unknown>) => {
@@ -218,7 +220,6 @@ export default function SheetDetailPage() {
         <WorkspaceRoundsPanel
           workspace={workspace.data ?? undefined}
           editionId={editionId || undefined}
-          canManage={canManageWorkspace}
           activeRoundId={activeRoundId}
           onActiveRoundChange={setActiveRoundId}
           onWorkspaceChange={acceptWorkspace}
@@ -227,6 +228,7 @@ export default function SheetDetailPage() {
         {roundWithoutMaps ? null : (
         <WorkspaceScoresGrid
           sheet={sheet.data}
+          gamemode={workspace.data?.gamemode}
           userId={user?.id != null ? String(user.id) : undefined}
           allowedBeatmapIds={activeRoundId ? roundBeatmapIds : null}
           roundBeatmaps={activeRoundId ? roundBeatmaps : undefined}
@@ -296,7 +298,7 @@ export default function SheetDetailPage() {
         <SheetSettingsPanel
           sheet={sheet.data}
           workspace={workspace.data}
-          canManage={canManageWorkspace}
+          canManage={leadsWorkspace}
           editionId={editionId || undefined}
           saving={saveMeta.isPending}
           editionSaving={saveEdition.isPending}
@@ -308,7 +310,7 @@ export default function SheetDetailPage() {
               workspace={workspace.data ?? undefined}
               teamId={teamId}
               lng={lng}
-              canManage={canManageWorkspace}
+              canManage={leadsWorkspace}
               onWorkspaceChange={acceptWorkspace}
             />
           }

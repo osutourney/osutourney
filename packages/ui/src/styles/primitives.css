@@ -884,6 +884,7 @@
 /* ---------- Slider ---------- */
 
 .slider {
+  width: 100%;
   user-select: none;
 }
 
@@ -897,11 +898,14 @@
   display: flex;
   align-items: center;
   width: 100%;
+  min-height: 1.25rem;
   touch-action: none;
   user-select: none;
+  cursor: pointer;
 }
 
 .slider__control[data-disabled] {
+  cursor: default;
   opacity: 0.5;
 }
 
@@ -914,7 +918,9 @@
 
 .slider__track {
   flex-grow: 1;
-  overflow: hidden;
+  height: 0.25rem;
+  border-radius: var(--radius-full, 999px);
+  background: color-mix(in oklab, var(--foreground) 18%, transparent);
   user-select: none;
 }
 
@@ -928,6 +934,8 @@
 }
 
 .slider__range {
+  border-radius: inherit;
+  background: var(--primary);
   user-select: none;
 }
 
@@ -937,6 +945,11 @@
 
 .slider__thumb {
   flex-shrink: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  background: var(--background);
   user-select: none;
   transition: box-shadow var(--duration-fast);
 }
@@ -1378,14 +1391,44 @@
   padding: var(--space-3);
 }
 
-.hex-color__picker {
+.color-area {
+  display: grid;
+  gap: var(--space-2);
   width: 100%;
+}
+
+.color-area__square {
+  position: relative;
   height: 7rem;
-  padding: var(--space-1);
-  border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: transparent;
-  cursor: pointer;
+  background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.color-area__square:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.color-area__dot {
+  position: absolute;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 45%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.color-area__hue .slider__track {
+  height: 0.5rem;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+
+.color-area__hue .slider__range {
+  background: none;
 }
 
 .hex-color__input {

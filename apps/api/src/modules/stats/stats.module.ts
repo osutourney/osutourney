@@ -9,7 +9,7 @@ import {
   StaffPermissionService,
 } from '@osutourney/roster';
 import {
-  exportEditionPlayers, exportEditionStats, exportEditionTeams,
+  exportEditionPlayers, exportEditionSeeds, exportEditionStats, exportEditionTeams,
   SiteStatsVisibilityError, StatsService,
 } from '@osutourney/stats';
 import type { Request, Response } from 'express';
@@ -167,7 +167,7 @@ class SiteStatsController {
 
   @Get('h2h')
   h2h(@Query('teamA') teamA: string, @Query('teamB') teamB: string) {
-    return this.stats.h2h(requireEntityId(teamA), requireEntityId(teamB));
+    return this.stats.siteH2h(requireEntityId(teamA), requireEntityId(teamB));
   }
 
   @Get('mappools/:mappoolId/picks')
@@ -275,6 +275,7 @@ class EditionExportController {
   ) {
     const fmt = exportFormatSchema.parse(format ?? 'csv');
     if (fmt === 'json' || typeof payload !== 'string') {
+      res.setHeader('Content-Disposition', `attachment; filename="${filename.replace(/\.csv$/, '.json')}"`);
       return res.json(payload);
     }
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -304,6 +305,22 @@ class EditionExportController {
     const fmt = exportFormatSchema.parse(format ?? 'csv');
     const payload = await exportEditionTeams(this.dbRead, requireEntityId(editionId), fmt);
     return this.send(res, editionId, format, payload, `edition-${editionId}-teams.csv`);
+  }
+
+  /** Seeds of the teams with their scores per map; `round_id` narrows it to one qualifier round. */
+  @Get('seeds')
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  async seeds(
+    @Param('editionId') editionId: string,
+    @Query('format') format: string | undefined,
+    @Query('round_id') round_id: string | undefined,
+    @Res() res: Response,
+  ) {
+    const fmt = exportFormatSchema.parse(format ?? 'csv');
+    const payload = await exportEditionSeeds(
+      this.dbRead, requireEntityId(editionId), fmt, round_id ? requireEntityId(round_id, 'Round') : undefined,
+    );
+    return this.send(res, editionId, format, payload, `edition-${editionId}-seeds.csv`);
   }
 
   @Get('stats')

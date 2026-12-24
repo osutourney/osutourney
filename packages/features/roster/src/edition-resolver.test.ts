@@ -62,7 +62,6 @@ describe('resourceKindFromRoute', () => {
 
   it('does not classify external or token-based routes as edition resources', () => {
     expect(resourceKindFromRoute('/mappools/osu/beatmaps/:id')).toBeUndefined();
-    expect(resourceKindFromRoute('/site/reveals/present/:token')).toBeUndefined();
   });
 });
 

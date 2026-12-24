@@ -164,15 +164,32 @@ export async function patchPlayerStatus(player_id: string, status: string) {
   return apiSend(`/dashboard/players/${player_id}/status`, "PATCH", { status })
 }
 
+/** Staff can exceed the roster size with a reason (kept in the audit log). */
+export type RosterOverride = { force?: boolean; reason?: string }
+
 export async function assignPlayerTeam(
   player_id: string,
-  body: { team_id: string; isReserve?: boolean },
+  body: { team_id: string; isReserve?: boolean } & RosterOverride,
 ) {
   return apiSend(`/dashboard/players/${player_id}/assign-team`, "POST", body)
 }
 
 export async function refreshPlayerOsu(player_id: string) {
   return apiSend(`/dashboard/players/${player_id}/refresh-osu`, "POST", {})
+}
+
+/** Rating and tier set by staff; `tier: null` goes back to the one that the edition rules give. */
+export async function patchPlayer(player_id: string, body: { rating?: number | null; tier?: string | null }) {
+  return apiSend(`/dashboard/players/${player_id}`, "PATCH", body)
+}
+
+/** Reads rank and badges of every player from osu! again, in the worker. Poll with `getJobRun`. */
+export async function enqueueRefreshPlayerStats(edition_id: string) {
+  return apiSend<{ id: number | string; status: string }>(`/dashboard/editions/${edition_id}/players/refresh-stats`, "POST", {})
+}
+
+export async function importPlayerRatings(edition_id: string, rows: Array<{ player: string; rating: number }>) {
+  return apiSend<{ updated: number; notFound: string[] }>(`/dashboard/editions/${edition_id}/players/ratings`, "POST", { rows })
 }
 
 export async function releasePlayer(player_id: string) {
@@ -196,7 +213,7 @@ export async function transferPlayer(body: {
   player_id: string
   to_team_id: string
   as_reserve?: boolean
-}) {
+} & RosterOverride) {
   return apiSend("/dashboard/rosters/transfer", "POST", body)
 }
 

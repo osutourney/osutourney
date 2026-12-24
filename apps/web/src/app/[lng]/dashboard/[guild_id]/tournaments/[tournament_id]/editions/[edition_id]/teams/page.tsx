@@ -1,5 +1,6 @@
 "use client"
 
+import { isApiError } from "@osutourney/api-client"
 import {
   Button,
   Dialog,
@@ -13,6 +14,7 @@ import {
   Toolbar,
 } from "@osutourney/ui"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { editionTeamFormation } from "@osutourney/contracts"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useMemo, useState } from "react"
@@ -36,16 +38,19 @@ import {
 } from "@/components/roster-card"
 import {
   assignPlayerTeam,
+  getEdition,
   getTeamRecords,
   listPlayers,
   listTeams,
   transferPlayer,
+  type RosterOverride,
 } from "@/features/dashboard/api"
 import { useEditionModules } from "@/features/dashboard/use-edition-modules"
 import { listEditionDivisions } from "@/features/divisions/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
-import { UNASSIGNED, optionValues } from "@/lib/list-filters"
+import { UNASSIGNED, facetValues } from "@/lib/list-filters"
+import { statusText } from "@/components/status-chip"
 import { useUrlFilters } from "@/lib/use-url-filters"
 import { formatDateTime } from "@/lib/format-date"
 
@@ -56,6 +61,12 @@ const FILTER_KEYS = ["q", "division", "status"] as const
 function divisionIdOf(row: Row): string | null {
   const id = row.division_id ?? row.divisionId
   return id == null ? null : String(id)
+}
+
+/** The roster, or the tier of the player in it, is at its maximum. */
+function fullCode(error: unknown): "TEAM_FULL" | "TIER_FULL" | null {
+  const code = isApiError(error) ? (error.body as { code?: string } | null)?.code : null
+  return code === "TEAM_FULL" || code === "TIER_FULL" ? code : null
 }
 
 function teamIdOf(row: Row): string | null {
@@ -111,6 +122,8 @@ export default function TeamsPage() {
     enabled: modules.multiDivision,
   })
 
+  const edition = useQuery({ queryKey: ["dash-edition", edition_id], queryFn: () => getEdition(edition_id) })
+
   const page = useMemo(() => asPagedList<Row>(query.data, paging.limit), [query.data, paging.limit])
   const all = page.items
   const recordByTeam = useMemo(
@@ -130,9 +143,9 @@ export default function TeamsPage() {
 
   const rows = all
 
-  const statusOptions = optionValues(all, (row) => String(row.status ?? "")).map((value) => ({
+  const statusOptions = facetValues(page.meta.facets?.statuses, all, (row) => String(row.status ?? "")).map((value) => ({
     value,
-    label: value,
+    label: statusText(t, "team", value),
   }))
   const divisionOptions = [
     { value: UNASSIGNED, label: t("dashboard:rows.unassigned") },
@@ -143,6 +156,11 @@ export default function TeamsPage() {
     <EditionPageChrome
       title={t("dashboard:teams.title")}
       description={t("dashboard:teams.descriptionAssignOnly")}
+      actions={edition.data && editionTeamFormation(edition.data) === "staff" ? (
+        <Button variant="outline" render={<Link href={`${teamBase}/draft`} />}>
+          {t("dashboard:teamDraft.title")}
+        </Button>
+      ) : undefined}
     >
       <Stack spacing="loose">
         <ListFilters
@@ -363,15 +381,31 @@ function AssignOrMovePlayerDialog({
       if (!ok) return
     }
 
+    const place = (override: RosterOverride = {}) =>
+      isMove
+        ? transferPlayer({ player_id: playerId, to_team_id: teamId, ...override })
+        : assignPlayerTeam(playerId, { team_id: teamId, ...override })
+
     setBusy(true)
     try {
-      if (isMove) {
-        await transferPlayer({ player_id: playerId, to_team_id: teamId })
-        notify.success(t("dashboard:teams.playerMoved"))
-      } else {
-        await assignPlayerTeam(playerId, { team_id: teamId })
-        notify.success(t("dashboard:teams.playerAdded"))
+      try {
+        await place()
+      } catch (error) {
+        const code = fullCode(error)
+        if (!code) throw error
+        const reason = await feedback.prompt({
+          title: t("dashboard:teams.teamFullTitle", { team: teamLabel }),
+          description: t(code === "TIER_FULL" ? "dashboard:teams.tierFullBody" : "dashboard:teams.teamFullBody", {
+            name: rowUserDisplayName(selected),
+            tier: String(selected?.tier ?? ""),
+          }),
+          placeholder: t("dashboard:teams.teamFullReason"),
+          confirmLabel: t("dashboard:teams.teamFullConfirm"),
+        })
+        if (!reason?.trim()) return
+        await place({ force: true, reason: reason.trim() })
       }
+      notify.success(t(isMove ? "dashboard:teams.playerMoved" : "dashboard:teams.playerAdded"))
       setPlayerId(null)
       void freeAgents.refetch()
       void allPlayers.refetch()

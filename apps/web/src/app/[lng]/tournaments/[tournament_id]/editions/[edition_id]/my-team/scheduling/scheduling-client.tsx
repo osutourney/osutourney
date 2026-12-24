@@ -4,7 +4,6 @@ import "@osutourney/i18n/dashboard"
 import {
   Button,
   EmptyState,
-  Input,
   LoadingState,
   PageHeader,
   Panel,
@@ -23,6 +22,7 @@ import { useNotify } from "@/components/notify/toast"
 import {
   createUserScheduleRequest,
   joinQualifierLobby,
+  listOpenQualifierLobbies,
   listUserScheduleRequests,
   peerAcceptUserScheduleRequest,
   switchQualifierLobby,
@@ -31,6 +31,19 @@ import { StatusChip } from "@/components/status-chip"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { EntitySelect } from "@/components/entity-select"
 import { formatCell } from "@/lib/format-record"
+import { formatDateTime } from "@/lib/format-date"
+
+const KIND_LABELS: Record<string, string> = {
+  qualifier_join: "kindQualifierJoin",
+  qualifier_propose_lobby: "kindProposeLobby",
+  qualifier_switch_lobby: "kindSwitchLobby",
+  bracket_propose_time: "kindBracketTime",
+}
+
+const proposedTime = (row: Record<string, unknown>) => {
+  const payload = row.payload && typeof row.payload === "object" ? (row.payload as Record<string, unknown>) : {}
+  return payload.schedule_at ?? payload.proposedScheduleAt
+}
 
 export function EditionMyTeamSchedulingClient({
   lng,
@@ -67,12 +80,18 @@ export function EditionMyTeamSchedulingClient({
   const [reqKind, setReqKind] = useState("qualifier_join")
   const [proposedAt, setProposedAt] = useState("")
   const [lobbyId, setLobbyId] = useState("")
-  const [roundId, setRoundId] = useState("")
+  const picksLobby = reqKind === "qualifier_join" || reqKind === "qualifier_switch_lobby"
 
   const requests = useQuery({
     queryKey: ["user-schedule-requests", editionId],
     queryFn: () => listUserScheduleRequests(editionId),
     enabled: Boolean(user),
+  })
+
+  const lobbies = useQuery({
+    queryKey: ["open-qualifier-lobbies", editionId],
+    queryFn: () => listOpenQualifierLobbies(editionId),
+    enabled: Boolean(user) && picksLobby,
   })
 
   const createReq = useMutation({
@@ -87,6 +106,7 @@ export function EditionMyTeamSchedulingClient({
         if (!targetLobby) throw new Error(t("dashboard:availability.lobbyIdRequired"))
         return switchQualifierLobby(editionId, targetLobby)
       }
+      if (!proposedAt) throw new Error(t("dashboard:availability.timeRequired"))
       return createUserScheduleRequest({
         edition_id: editionId,
         team_id: null,
@@ -94,9 +114,6 @@ export function EditionMyTeamSchedulingClient({
         kind: reqKind,
         payload: {
           schedule_at: proposedAt || undefined,
-          proposedScheduleAt: proposedAt || undefined,
-          lobby_id: targetLobby || undefined,
-          round_id: roundId.trim() || undefined,
         },
       })
     },
@@ -110,9 +127,8 @@ export function EditionMyTeamSchedulingClient({
       notify.success(msg)
       setProposedAt("")
       setLobbyId("")
-      setRoundId("")
       void qc.invalidateQueries({ queryKey: ["user-schedule-requests", editionId] })
-      void qc.invalidateQueries({ queryKey: ["site-bundle", editionId] })
+      void qc.invalidateQueries({ queryKey: ["open-qualifier-lobbies", editionId] })
     },
     onError: (e) => notify.error(e),
   })
@@ -190,31 +206,37 @@ export function EditionMyTeamSchedulingClient({
                   { value: "bracket_propose_time", label: t("dashboard:availability.kindBracketTime") },
                 ]}
               />
-              <DateTimeField
-                value={proposedAt}
-                onChange={setProposedAt}
-                aria-label={t("dashboard:availability.proposedTime")}
-                empty={t("common.pickDateTime")}
-              />
-              <Input
-                value={lobbyId}
-                onChange={(event) => setLobbyId(event.target.value)}
-                placeholder={t("dashboard:portal.defaults.inputLobbyId")}
-                aria-label={t("dashboard:portal.defaults.inputLobbyId")}
-              />
-              <Input
-                value={roundId}
-                onChange={(event) => setRoundId(event.target.value)}
-                placeholder="round_id"
-                aria-label="round_id"
-              />
+              {picksLobby ? (
+                <EntitySelect
+                  value={lobbyId || null}
+                  onValueChange={(next) => setLobbyId(next ?? "")}
+                  placeholder={
+                    lobbies.data?.length === 0
+                      ? t("dashboard:availability.noOpenLobbies")
+                      : t("dashboard:availability.pickLobby")
+                  }
+                  options={(lobbies.data ?? []).map((lobby) => ({
+                    value: String(lobby.id),
+                    label: [
+                      String(lobby.name ?? lobby.id),
+                      typeof lobby.scheduledAt === "string" ? formatDateTime(lobby.scheduledAt, { locale: lng }) : null,
+                    ].filter(Boolean).join(" · "),
+                  }))}
+                />
+              ) : (
+                <DateTimeField
+                  value={proposedAt}
+                  onChange={setProposedAt}
+                  aria-label={t("dashboard:availability.proposedTime")}
+                  empty={t("common.pickDateTime")}
+                />
+              )}
               <Button onClick={() => createReq.mutate()} loading={createReq.isPending}>
                 {t("dashboard:common.create")}
               </Button>
             </Toolbar>
             <Text muted style={{ marginTop: "0.5rem", display: "block" }}>
-              {t("dashboard:scheduling.consensusHint")
-                || "Match-time proposals need the other captain to accept, then staff confirmation. Qualifier joins go to staff directly."}
+              {t("dashboard:scheduling.consensusHint")}
             </Text>
           </Panel.Body>
         </Panel>
@@ -240,12 +262,12 @@ export function EditionMyTeamSchedulingClient({
               return (
                 <ListRow
                   key={id || `${kind}-${String(row.created_at)}`}
-                  title={kind}
+                  title={KIND_LABELS[kind] ? t(`dashboard:availability.${KIND_LABELS[kind]}`) : kind}
                   status={<StatusChip kind="generic" status={status} />}
                   meta={
                     <span className="list-row__meta-item">
                       <strong>{t("dashboard:common.colWhen")}</strong>{" "}
-                      {formatCell(row.proposed_at ?? row.proposedAt ?? row.created_at)}
+                      {formatCell(proposedTime(row) ?? row.createdAt)}
                     </span>
                   }
                   menu={

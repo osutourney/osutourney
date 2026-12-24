@@ -77,7 +77,6 @@ describe("surfaceForSegment", () => {
   })
 
   it("does not know removed or hidden surfaces", () => {
-    expect(surfaceForSegment("reveals")).toBeUndefined()
     expect(surfaceForSegment("ladder")).toBeUndefined()
     expect(surfaceForSegment(undefined)).toBeUndefined()
   })

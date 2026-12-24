@@ -136,9 +136,9 @@ export class FakeBanchoIrcClient implements BanchoIrcClient {
     this.commands.push(`!mp addref ${target}`);
   }
 
-  async setMap(channel: string, beatmapId: string, mods: string[] = []) {
+  async setMap(channel: string, beatmapId: string, mods: string[] = [], mode?: number) {
     this.maps.push({ channel, beatmapId, mods });
-    this.commands.push(`!mp map ${beatmapId}`);
+    this.commands.push(mode ? `!mp map ${beatmapId} ${mode}` : `!mp map ${beatmapId}`);
     const normalized = mods.map((mod) => mod.replace(/^\+/, '').trim()).filter(Boolean);
     const freemod = normalized.some((mod) => /^freemod$/i.test(mod) || /^fm$/i.test(mod));
     if (freemod) this.commands.push('!mp mods Freemod');

@@ -124,7 +124,6 @@ export async function importOsuScores(
   const lobbySettings = lobby.settings && typeof lobby.settings === 'object'
     ? lobby.settings as Record<string, unknown>
     : {};
-  const multipliers = resolveModMultipliers(lobbySettings);
   // Staff may set `settings.skip_mod_multipliers: true` to import raw (then patch manually).
   const skipMultipliers = lobbySettings.skip_mod_multipliers === true;
 
@@ -136,6 +135,7 @@ export async function importOsuScores(
     const gameMods = Array.isArray(game.mods)
       ? game.mods.map(String)
       : [];
+    const multipliers = resolveModMultipliers(lobbySettings, game.beatmap_id);
     const adjustedScores = game.scores.map((score) => {
       const mods = Array.isArray(score.mods) && score.mods.length
         ? score.mods.map(String)

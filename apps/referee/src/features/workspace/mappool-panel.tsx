@@ -1,4 +1,4 @@
-import { modsForSlot, mpCommands, mpMapBlock, type NodeDraft } from "@osutourney/contracts"
+import { gamemodeIndex, modsForSlot, mpCommands, mpMapBlock, type NodeDraft } from "@osutourney/contracts"
 import {
   Badge,
   Button,
@@ -61,6 +61,7 @@ export function MappoolPanel({
       beatmapId: osuMapId,
       slot: bm.slot,
       timerSeconds: pickTimerSeconds,
+      mode: gamemodeIndex(bm.gamemode),
     }).split("\n")
     for (const line of lines) {
       await onSendCommand(ircChannel, line)
@@ -97,8 +98,7 @@ export function MappoolPanel({
               const isPicked = pickedIds.has(osuId)
               const mods = modsForSlot(bm.slot)
               const modsCmd = mods === "freemod" ? "!mp mods Freemod" : mpCommands.mods(mods)
-              const modsLabel = mods === "freemod" ? "Freemod" : mods.join(" ")
-              const mapCmd = osuId ? mpCommands.map(osuId) : ""
+              const mapCmd = osuId ? mpCommands.map(osuId, gamemodeIndex(bm.gamemode)) : ""
               const cardKey = String(bm.id)
 
               return (
@@ -116,7 +116,9 @@ export function MappoolPanel({
                   <div className="ref-mappool-card__body">
                     <div className="ref-mappool-card__head">
                       {bm.slot ? <SlotChip slot={bm.slot} /> : <Badge>MAP</Badge>}
-                      <Badge variant="outline">{modsLabel}</Badge>
+                      {(mods === "freemod" ? ["FM"] : mods).map((mod) => (
+                        <SlotChip key={mod} slot={mod} size="xs" />
+                      ))}
                       {isProtected ? (
                         <Badge variant="secondary">{t("statusProtected")}</Badge>
                       ) : null}

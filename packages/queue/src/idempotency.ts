@@ -3,6 +3,7 @@ import {
   wasEventProcessed,
   type Database,
 } from '@osutourney/database';
+import { createHash } from 'node:crypto';
 import type { Redis } from 'ioredis';
 
 export type IdempotentJobData = {
@@ -10,9 +11,19 @@ export type IdempotentJobData = {
   [key: string]: unknown;
 };
 
+/** `processed_events.event_id` is a varchar(128). */
+const MAX_KEY_LENGTH = 128;
+
+/** One mark per consumer: the same event may go through several queues in a row. */
+export function processedKey(jobName: string, event_id: string): string {
+  const key = `${jobName}:${event_id}`;
+  return key.length <= MAX_KEY_LENGTH ? key : createHash('sha256').update(key).digest('hex');
+}
+
 /**
  * Acquire a short Redis lock; combine with Postgres processed_events for durability.
  * Releases the lock in `finally` so failures do not block peers for the full TTL.
+ * A held lock throws, so the queue retries: its owner may have died halfway.
  */
 export async function withIdempotency<T>(
   redis: Redis,
@@ -29,24 +40,25 @@ export async function withIdempotency<T>(
     throw new Error('event_id is required');
   }
 
-  if (await wasEventProcessed(db, input.event_id)) {
+  const key = processedKey(input.jobName, input.event_id);
+  if (await wasEventProcessed(db, key)) {
     return { skipped: true };
   }
 
   const lockKey = `idempotency:${input.jobName}:${input.event_id}`;
   const locked = await redis.set(lockKey, '1', 'PX', input.lockTtlMs ?? 60_000, 'NX');
   if (locked !== 'OK') {
-    return { skipped: true };
+    throw new Error('event_in_progress');
   }
 
   try {
-    if (await wasEventProcessed(db, input.event_id)) {
+    if (await wasEventProcessed(db, key)) {
       return { skipped: true };
     }
 
     const result = await input.run();
     const inserted = await markEventProcessed(db, {
-      event_id: input.event_id,
+      event_id: key,
       jobName: input.jobName,
       region: input.region,
     });

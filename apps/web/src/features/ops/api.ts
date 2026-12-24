@@ -77,21 +77,19 @@ export async function getOpsRequest(request_id: string) {
 
 export async function approveOpsRequest(
   request_id: string,
-  body: { reviewed_by: string; resolution?: Record<string, unknown> },
+  resolution?: Record<string, unknown>,
 ) {
   return apiSend(`/ops/requests/${request_id}/approve`, "POST", {
-    reviewed_by: body.reviewed_by,
-    resolution: body.resolution ?? { decision: "approved" },
+    resolution: resolution ?? { decision: "approved" },
   })
 }
 
 export async function rejectOpsRequest(
   request_id: string,
-  body: { reviewed_by: string; resolution?: Record<string, unknown> },
+  resolution?: Record<string, unknown>,
 ) {
   return apiSend(`/ops/requests/${request_id}/reject`, "POST", {
-    reviewed_by: body.reviewed_by,
-    resolution: body.resolution ?? { decision: "rejected" },
+    resolution: resolution ?? { decision: "rejected" },
   })
 }
 

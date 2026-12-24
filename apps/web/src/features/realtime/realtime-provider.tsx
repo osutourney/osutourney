@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react"
 import type { Socket } from "socket.io-client"
+import { auth } from "@/lib/api"
 import { env } from "@/lib/env"
 
 export type RealtimeHandler = (event: string, data: unknown) => void
@@ -25,6 +26,9 @@ const RealtimeContext = createContext<RealtimeContextValue | null>(null)
 
 /** Keep the socket briefly when room refs hit 0 during client navigations. */
 const DISCONNECT_DEBOUNCE_MS = 3000
+
+/** At most one session renewal per minute, so a room the user cannot join does not loop. */
+const RENEW_EVERY_MS = 60_000
 
 function subscriptionKey(subscription: RoomSubscription) {
   return [
@@ -53,6 +57,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const socketRef = useRef<Socket | null>(null)
   const moduleRef = useRef<RealtimeModule | null>(null)
   const loadingRef = useRef(false)
+  const renewedAtRef = useRef(0)
   const roomsRef = useRef(new Map<string, RoomEntry>())
   const disconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [status, setStatus] = useState<RealtimeContextValue["status"]>("off")
@@ -83,15 +88,22 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     }, DISCONNECT_DEBOUNCE_MS)
   }, [clearDisconnectTimer, tearDownSocket])
 
-  const resubscribeAll = useCallback((socket: Socket) => {
-    for (const entry of roomsRef.current.values()) {
-      void moduleRef.current?.subscribeRoom(socket, entry.subscription).then((ack) => {
-        if (!ack.ok) {
-          console.warn("realtime resubscribe failed", subscriptionKey(entry.subscription), ack.error)
-        }
-      })
-    }
+  /** The session cookie is short-lived: a tab that reconnects later has to renew it first. */
+  const renewSession = useCallback(async (socket: Socket) => {
+    if (Date.now() - renewedAtRef.current < RENEW_EVERY_MS) return
+    renewedAtRef.current = Date.now()
+    const renewed = await auth.refresh().then(() => true, () => false)
+    // Signed out: a live connection keeps its public rooms, a closed one comes back as a visitor.
+    if (socketRef.current === socket && (renewed || !socket.connected)) socket.disconnect().connect()
   }, [])
+
+  const joinRoom = useCallback((socket: Socket, subscription: RoomSubscription) => {
+    void moduleRef.current?.subscribeRoom(socket, subscription).then((ack) => {
+      if (ack.ok) return
+      console.warn("realtime subscribe failed", subscriptionKey(subscription), ack.error)
+      if (ack.error === "unauthorized") void renewSession(socket)
+    })
+  }, [renewSession])
 
   /** Rooms joined before it connects are subscribed on `connect`. */
   const ensureSocket = useCallback(async () => {
@@ -125,10 +137,12 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
     socket.on("connect", () => {
       setStatus("connected")
-      resubscribeAll(socket)
+      for (const entry of roomsRef.current.values()) joinRoom(socket, entry.subscription)
     })
-    socket.on("disconnect", () => {
+    socket.on("disconnect", (reason) => {
       setStatus(roomsRef.current.size > 0 ? "connecting" : "off")
+      // The server closed it (expired session): socket.io does not come back on its own.
+      if (reason === "io server disconnect") void renewSession(socket)
     })
     socket.on("connect_error", () => setStatus("error"))
     socket.onAny((event: string, data: unknown) => {
@@ -138,7 +152,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     })
 
     socket.connect()
-  }, [clearDisconnectTimer, resubscribeAll])
+  }, [clearDisconnectTimer, joinRoom, renewSession])
 
   const subscribe = useCallback(
     (subscription: RoomSubscription, handler: RealtimeHandler) => {
@@ -148,11 +162,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       if (!entry) {
         entry = { subscription, refs: 0, handlers: new Set() }
         roomsRef.current.set(key, entry)
-        if (socket?.connected) {
-          void moduleRef.current?.subscribeRoom(socket, subscription).then((ack) => {
-            if (!ack.ok) console.warn("realtime subscribe failed", key, ack.error)
-          })
-        }
+        if (socket?.connected) joinRoom(socket, subscription)
       }
       entry.refs += 1
       entry.handlers.add(handler)
@@ -172,7 +182,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         scheduleDisconnectIfIdle()
       }
     },
-    [ensureSocket, scheduleDisconnectIfIdle],
+    [ensureSocket, joinRoom, scheduleDisconnectIfIdle],
   )
 
   useEffect(() => {

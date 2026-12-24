@@ -65,7 +65,6 @@ Both use breadcrumb + `PageHeader` from `@osutourney/ui`. In the dashboard the *
 - `lib/edition-surfaces.ts` is the single table of edition surfaces (segment, capabilities that unlock it, optional edition module). The sidebar, the route gate and the tests all read it.
 - `dashboard/.../editions/[edition_id]/layout.tsx` is the gate: loading, "not staff" (403), retry, "no permission" for a surface the role does not use, and landing redirect to the first allowed surface (a role with none sees a welcome screen). The API guards stay the authority.
 - Views not in the table (legacy or secondary) are host-only until replaced.
-- Reveals are hidden through `lib/hidden-surfaces.ts` (routes `notFound()`), not deleted.
 - Lists keep filters in the URL (`useUrlFilters`) and render them with `ListFilters` / `FilterSelect` / `ListCount`.
 - Long lists request a server page and render `ListPagination` (range, numbered pages, previous/next, go-to-page, page size 10/20/50). Page and page size stay in the query string (`page`, or `wpage` / `tpage` / `epage` / `upage` / `mpage` when a screen has more than one list); a filter change starts again on page 1. Pickers and working sheets can still omit `page` and receive the full array.
 

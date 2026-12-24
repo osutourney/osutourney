@@ -21,6 +21,7 @@ export * from './draft-phase-order.js';
 export * from './match-draft-domain.js';
 export * from './divisions.js';
 export * from './mod-score.js';
+export * from './beatmap-stats.js';
 export * from './fm-rules-inheritance.js';
 export * from './features.js';
 export * from './platform-features.js';
@@ -29,6 +30,9 @@ export * from './staff-card.js';
 export * from './tickets.js';
 export * from './round-templates.js';
 export * from './qualifier-advancement.js';
+export * from './group-stage.js';
+export * from './format-summary.js';
+export * from './format-presets.js';
 export * from './site-view-bundles.js';
 export * from './seasonal-skin.js';
 export * from './pagination.js';
@@ -39,6 +43,9 @@ export * from './bbx-actions.js';
 export * from './bracket-layout.js';
 export * from './status-tone.js';
 export * from './edition-registration.js';
+export * from './roster-draft.js';
+export * from './roster-rules.js';
+export * from './team-draft.js';
 
 import { idSchema } from './ids.js';
 import { seasonHemisphereSchema, seasonSkinPreferenceSchema } from './seasonal-skin.js';
@@ -58,13 +65,17 @@ export const QUEUE_NAMES = {
   health: 'health',
   competitionImportOsuScores: 'competition.import-osu-scores',
   mappoolGeneratePack: 'mappool.generate-pack',
+  /** Cron: star ratings still unknown, asked to osu! with the slot's mods */
+  mappoolRefreshStarRatings: 'mappool.refresh-star-ratings',
   notifyDeliver: 'notify.deliver',
   editionLifecycle: 'edition.lifecycle',
   billingReconcile: 'billing.reconcile',
   /** Cron: top_n qualifier standings → bracket when delay elapsed */
-  competitionApplyAdvancement: 'competition.apply-advancement',
   /** Bulk approve players that pass edition eligibility during screening */
   rosterAutoScreen: 'roster.auto-screen',
+  rosterRefreshStats: 'roster.refresh-stats',
+  /** Ends the turns of captain drafts whose time ran out */
+  rosterDraftTurn: 'roster.draft-turn',
   banchoIrcCommands: 'bancho.irc.commands',
   /** Session broker: lazy connect/reuse/idle-close and config tests */
   banchoIrcAccount: 'bancho.irc.account',
@@ -113,7 +124,7 @@ export type PresenceSnapshot = z.infer<typeof presenceSnapshotSchema>;
 export const wsRoomSubscriptionSchema = z.object({
   edition_id: idSchema.optional(),
   lobby_id: idSchema.optional(),
-  room: z.string().regex(/^(edition|lobby|bracket-node|match|team-workspace|team-sheet|team|user|round|mappool|reveal):\d+$/i).optional(),
+  room: z.string().regex(/^(edition|lobby|bracket-node|match|team-workspace|team-sheet|team|user|round|mappool):\d+$/i).optional(),
   presence: presenceAvatarInputSchema.optional(),
 }).refine((value) => [value.edition_id, value.lobby_id, value.room].filter(Boolean).length === 1, {
   message: 'exactly one room id is required',
@@ -130,7 +141,6 @@ export const lifecycleJobSchema = z.object({
   job_run_id: idSchema.optional(),
 });
 export const billingReconcileJobSchema = lifecycleJobSchema;
-export const applyAdvancementJobSchema = lifecycleJobSchema;
 
 export const registerPlayerSchema = z.object({
   edition_id: idSchema,
@@ -139,7 +149,7 @@ export const registerPlayerSchema = z.object({
   timezone: z.string().min(1).max(64).nullish(),
   rank: z.number().int().positive().nullish(),
 });
-/** Public portal self-registration (player / free agent). Optional team join. */
+/** Public portal self-registration (player / free agent). `teamId` asks its captain to join. */
 export const selfRegisterPlayerSchema = z.object({
   teamId: idSchema.optional(),
   country: z.string().min(1).max(8).nullish(),
@@ -155,7 +165,7 @@ export const selfCreateTeamSchema = z.object({
   bannerUrl: z.string().url().nullish(),
   /**
    * Other members (excluding the captain). Resolved by osu! id or username among
-   * users already on the platform; they are registered + assigned when needed.
+   * users already on the platform; each one gets an invite and joins by accepting it.
    */
   memberOsuIds: z.array(z.string().min(1).max(32)).max(16).optional(),
   memberNames: z.array(z.string().min(1).max(64)).max(16).optional(),
@@ -167,15 +177,26 @@ export const updatePlayerSchema = z.object({
   country: z.string().min(1).max(8).nullish(),
   timezone: z.string().min(1).max(64).nullish(),
   rank: z.number().int().positive().nullish(),
+  rating: z.number().min(0).max(1_000_000).nullish(),
+  /** Fixes the tier by hand; `null` goes back to the one that the edition rules give. */
+  tier: z.string().trim().min(1).max(12).nullish(),
   badge: z.string().min(1).max(64).nullish(),
   isReserve: z.boolean().optional(),
   team_id: idSchema.nullish(),
   profile: z.record(z.unknown()).optional(),
 });
+/** Staff may exceed the roster cap, but has to say why (kept in the audit log). */
+const forceRosterFields = {
+  force: z.boolean().optional(),
+  reason: z.string().trim().min(3).max(500).optional(),
+};
+const forceHasReason = (value: { force?: boolean; reason?: string }) => !value.force || Boolean(value.reason);
+const forceReasonMessage = { message: 'A reason is required to exceed the roster size', path: ['reason'] };
 export const assignPlayerTeamSchema = z.object({
   team_id: idSchema,
   isReserve: z.boolean().optional(),
-});
+  ...forceRosterFields,
+}).refine(forceHasReason, forceReasonMessage);
 
 /** Go repairRoster (replace only). */
 export const repairRosterSchema = z.object({
@@ -191,7 +212,9 @@ export const transferRosterSchema = z.object({
   toTeamId: idSchema.optional(),
   as_reserve: z.boolean().optional(),
   asReserve: z.boolean().optional(),
-}).refine((v) => Boolean(v.to_team_id || v.toTeamId), { message: 'to_team_id is required' });
+  ...forceRosterFields,
+}).refine((v) => Boolean(v.to_team_id || v.toTeamId), { message: 'to_team_id is required' })
+  .refine(forceHasReason, forceReasonMessage);
 export const balanceFreeAgentsSchema = z.object({
   edition_id: idSchema,
   include_existing_teams: z.boolean().optional(),
@@ -264,7 +287,7 @@ export const searchTournamentsBodySchema = z.object({
 export const exportFormatSchema = z.enum(['csv', 'json']).default('csv');
 export const exportStatsKindSchema = z.enum(['players', 'teams']);
 
-export const teamSourceSchema = z.enum(['manual', 'player', 'auto', 'tryout']);
+export const teamSourceSchema = z.enum(['manual', 'player', 'auto', 'draft', 'tryout']);
 export const createTeamSchema = z.object({
   edition_id: idSchema,
   franchise_id: idSchema.optional(),
@@ -318,6 +341,11 @@ export const createInviteSchema = z.object({
   expiresAt: z.coerce.date().nullish(),
 });
 export const inviteActionSchema = z.object({ user_id: idSchema.optional() });
+/** Captain invites one player by osu! id or username. */
+export const invitePlayerSchema = z.object({ member: z.string().trim().min(1).max(64) });
+/** What a player or captain can do with a pending invite or join request. */
+export const inviteResponseSchema = z.enum(['accept', 'reject', 'cancel']);
+export type InviteResponse = z.infer<typeof inviteResponseSchema>;
 
 export const screenPlayerSchema = z.object({
   edition_id: idSchema,
@@ -344,6 +372,13 @@ export const rosterAutoScreenJobSchema = z.object({
   mode: z.enum(['approve_passers']).default('approve_passers'),
 });
 export type RosterAutoScreenJob = z.infer<typeof rosterAutoScreenJobSchema>;
+/** Reads rank, PP and badges of every player from osu! again. */
+export const rosterRefreshStatsJobSchema = z.object({
+  event_id: z.string().uuid(),
+  edition_id: idSchema,
+  job_run_id: idSchema,
+});
+export type RosterRefreshStatsJob = z.infer<typeof rosterRefreshStatsJobSchema>;
 export const rosterAutoScreenProgressSchema = z.object({
   total: z.number().int().nonnegative(),
   done: z.number().int().nonnegative(),

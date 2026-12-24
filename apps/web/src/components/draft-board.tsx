@@ -185,6 +185,7 @@ export function DraftBoard({
 
       {onPlayWinner && mapsReady ? (
         <DraftPickRundown
+          slotColors={slotColors}
           draft={draft}
           redLabel={redLabel}
           blueLabel={blueLabel}

@@ -11,10 +11,8 @@ import { IconBolt, IconCalendarTime } from "@tabler/icons-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react"
 import { DateTimeField, DateTimeRangeField } from "@/components/datetime-range-field"
-import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
-import { ROUND_CODE_OPTIONS, roundCodeLabel, type RoundCode } from "@/features/competition/round-options"
 import { patchEdition, patchEditionMatchRules, patchTournament } from "@/features/dashboard/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { readEditionSettings, readTournamentSettings } from "@/features/settings/config"
@@ -32,7 +30,7 @@ import {
 
 type Row = Record<string, unknown>
 
-const DEFAULT_TIMERS = {
+export const DEFAULT_TIMERS = {
   joinSec: 600,
   warmupVoteSec: 180,
   warmupPickSec: 120,
@@ -47,23 +45,19 @@ const DEFAULT_TIMERS = {
   timeoutSec: 120,
 } as const
 
-const BYPASS_ROUND_CODES = ROUND_CODE_OPTIONS.filter(
-  (code) => code !== "qualifiers" && code !== "groups",
-)
-
 /** `form` id the wizard footer submits ("Save and continue" is the footer's only primary). */
 export const WIZARD_STEP_FORM_ID = "setup-wizard-step"
 
 export type WizardStepState = { saving: boolean; canSubmit: boolean }
 
 /** Props every form step shares: the footer drives submit, the step reports its state. */
-type FormStepProps = {
+export type FormStepProps = {
   onSaved: () => void
   onStateChange: (state: WizardStepState) => void
 }
 
 /** Step body as a form the footer button submits (`form={WIZARD_STEP_FORM_ID}`). */
-function StepForm({
+export function StepForm({
   saving,
   canSubmit,
   onSubmit,
@@ -92,7 +86,7 @@ function StepForm({
   )
 }
 
-/** Step 1: edition identity, team sizing and time zone. */
+/** Step 2: edition identity, team sizing and time zone. */
 export function FormatStep({
   edition,
   tournament,
@@ -120,6 +114,7 @@ export function FormatStep({
   const [winCondition, setWinCondition] = useState("score_v2")
   const [teamSize, setTeamSize] = useState("4")
   const [teamRoster, setTeamRoster] = useState("8")
+  const [teamRosterMin, setTeamRosterMin] = useState("0")
   const [teamFormationMode, setTeamFormationMode] = useState("players")
   const [timezone, setTimezone] = useState("UTC")
 
@@ -130,6 +125,7 @@ export function FormatStep({
     setWinCondition(String(edition.winCondition ?? edition.win_condition ?? "score_v2"))
     setTeamSize(String(edition.teamSize ?? edition.team_size ?? "4"))
     setTeamRoster(String(edition.teamRoster ?? edition.team_roster ?? "8"))
+    setTeamRosterMin(String(edition.teamRosterMin ?? edition.team_roster_min ?? "0"))
     setTeamFormationMode(normalizeTeamFormationMode(edition.teamFormationMode ?? edition.team_formation_mode))
     setTimezone(parsedEdition.timezone ?? tournamentSettings.timezone ?? detectDeviceTimezone())
   }, [edition, parsedEdition.timezone, tournamentSettings.timezone])
@@ -157,6 +153,7 @@ export function FormatStep({
         winCondition,
         teamSize: nextTeamSize,
         teamRoster: nextTeamRoster,
+        teamRosterMin: Number(teamRosterMin) || null,
         teamFormationMode,
         settings: {
           ...editionSettingsWithoutTz,
@@ -201,6 +198,9 @@ export function FormatStep({
         <FormField label={t("dashboard:edition.teamRoster")} description={t("dashboard:edition.teamRosterHint")}>
           <NumberStepper min={1} max={32} aria-label={t("dashboard:edition.teamRoster")} value={teamRoster} onChange={setTeamRoster} />
         </FormField>
+        <FormField label={t("dashboard:edition.teamRosterMin")} description={t("dashboard:edition.teamRosterMinHint")}>
+          <NumberStepper min={0} max={32} aria-label={t("dashboard:edition.teamRosterMin")} value={teamRosterMin} onChange={setTeamRosterMin} />
+        </FormField>
         <TeamFormationField className="prop-field--span-2" value={teamFormationMode} onChange={setTeamFormationMode} />
         <FormField
           className="prop-field--span-2"
@@ -220,7 +220,7 @@ export function FormatStep({
   )
 }
 
-/** Step 2: Match rules defaults. */
+/** Step 3: Match rules defaults. */
 export function RulesStep({
   edition,
   editionId,
@@ -304,7 +304,7 @@ export function RulesStep({
           protectsPerTeam: Math.max(0, Number(protects) || 0),
         },
         timers: { ...DEFAULT_TIMERS, ...storedTimers },
-        advancement: { ...adv, type: "top_n", autoApplyAfterSec: Number(adv.autoApplyAfterSec) || 3600 },
+        advancement: { ...adv, type: "top_n" },
       })
     },
     onSuccess: () => {
@@ -402,7 +402,7 @@ export function RulesStep({
   )
 }
 
-/** Step 3: Schedule, dates, pace, and optional seed bypass. */
+/** Step 4: Schedule, dates, pace, and optional seed bypass. */
 export function ScheduleStep({
   edition,
   tournament,
@@ -429,7 +429,6 @@ export function ScheduleStep({
   const [bypassEnabled, setBypassEnabled] = useState(false)
   const [seedFrom, setSeedFrom] = useState("1")
   const [seedTo, setSeedTo] = useState("8")
-  const [targetRoundCode, setTargetRoundCode] = useState("ro32")
 
   useEffect(() => {
     const toInput = (value: unknown) =>
@@ -453,8 +452,6 @@ export function ScheduleStep({
     setBypassEnabled(bypass.enabled === true)
     setSeedFrom(String(typeof bypass.seedFrom === "number" ? bypass.seedFrom : 1))
     setSeedTo(String(typeof bypass.seedTo === "number" ? bypass.seedTo : 8))
-    const target = typeof bypass.targetRoundCode === "string" ? bypass.targetRoundCode : "ro32"
-    setTargetRoundCode(BYPASS_ROUND_CODES.includes(target as (typeof BYPASS_ROUND_CODES)[number]) ? target : "ro32")
   }, [edition, editionSettings, parsed, clockTz])
 
   const save = useMutation({
@@ -473,7 +470,6 @@ export function ScheduleStep({
                   enabled: true,
                   seedFrom: Math.max(1, Number(seedFrom) || 1),
                   seedTo: Math.max(1, Number(seedTo) || 1),
-                  targetRoundCode,
                 }
               : { enabled: false },
           },
@@ -556,26 +552,12 @@ export function ScheduleStep({
         />
       </PropGrid>
       {bypassEnabled ? (
-        <PropGrid columns={4}>
+        <PropGrid columns={2}>
           <FormField label={t("dashboard:structure.seedFrom")}>
             <NumberStepper min={1} aria-label={t("dashboard:structure.seedFrom")} value={seedFrom} onChange={setSeedFrom} />
           </FormField>
           <FormField label={t("dashboard:structure.seedTo")}>
             <NumberStepper min={1} aria-label={t("dashboard:structure.seedTo")} value={seedTo} onChange={setSeedTo} />
-          </FormField>
-          <FormField
-            className="prop-field--span-2"
-            label={t("dashboard:structure.targetRoundCode")}
-            description={t("dashboard:structure.groupBypassTargetHint")}
-          >
-            <EntitySelect
-              value={targetRoundCode}
-              onValueChange={(next) => next && setTargetRoundCode(next)}
-              options={BYPASS_ROUND_CODES.map((code) => ({
-                value: code,
-                label: roundCodeLabel(code as RoundCode),
-              }))}
-            />
           </FormField>
         </PropGrid>
       ) : null}
@@ -589,7 +571,7 @@ function numberOrNull(value: string): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
-/** Step 4: Optional eligibility (open ranks allowed — empty fields mean no limit). */
+/** Step 5: Optional eligibility (open ranks allowed — empty fields mean no limit). */
 export function EligibilityStep({
   edition,
   editionId,

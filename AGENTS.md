@@ -62,7 +62,7 @@ packages/
                     referee helpers, site-pages schema). Types via z.infer.
   database/         Drizzle schema (src/schema/*.ts) + forward-only migrations (drizzle/)
   features/<name>/  DDD bounded contexts: domain/ application/ infrastructure/
-                    (tournament, edition, roster, competition, mappool, reveal,
+                    (tournament, edition, roster, competition, mappool,
                     identity, billing, bancho-bot, discord-bot, notify, stats,
                     media, operations, product, catalogs, audit, ladder,
                     contributor, staging-access)

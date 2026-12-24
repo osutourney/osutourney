@@ -32,6 +32,7 @@ export type OpsStepHref =
   | "settings"
   | "divisions"
   | "matches"
+  | "rounds"
   | "bracket"
 
 /** What the primary button should do for the current step. */
@@ -81,7 +82,6 @@ export type EvaluateEditionOpsInput = {
 }
 
 const POST_SETUP_STATUSES = new Set(["screening", "assignment", "active"])
-const FINISHED_LOBBY = new Set(["finished", "closed", "forfeit"])
 
 function statusOf(edition: Row | null | undefined): string {
   return String(edition?.status ?? "").toLowerCase()
@@ -116,12 +116,9 @@ function isQualifierLobby(lobby: Row, qualRoundIds: ReadonlySet<string>): boolea
   return roundId != null && qualRoundIds.has(String(roundId))
 }
 
-function lobbyHasAdvancement(lobby: Row): boolean {
-  const settings = asRecord(lobby.settings) ?? {}
-  if (Array.isArray(settings.advanced_team_ids) && settings.advanced_team_ids.length > 0) return true
-  if (Array.isArray(settings.advancedTeamIds) && settings.advancedTeamIds.length > 0) return true
-  if (Array.isArray(settings.standings) && settings.standings.length > 0) return true
-  return false
+/** Seeds of the whole round are settled and fill the bracket. */
+function qualifierIsFinal(round: Row): boolean {
+  return asRecord(asRecord(round.settings)?.qualifier)?.final === true
 }
 
 function divisionStarted(division: Row): boolean {
@@ -187,9 +184,7 @@ export function evaluateEditionOps(input: EvaluateEditionOpsInput): EditionOpsRe
   const qualRoundIds = new Set(qualRounds.map((round) => String(round.id)))
   const qualLobbies = lobbies.filter((lobby) => isQualifierLobby(lobby, qualRoundIds))
   const hasQualLobbies = qualLobbies.length > 0
-  const hasQualAdvancement = qualLobbies.some(
-    (lobby) => FINISHED_LOBBY.has(String(lobby.status ?? "").toLowerCase()) && lobbyHasAdvancement(lobby),
-  )
+  const hasQualAdvancement = hasQualifiers && qualRounds.every(qualifierIsFinal)
   const allDivisionsStarted =
     divisions.length > 0 && divisions.every(divisionStarted)
   const singleDivision = divisions.length === 1
@@ -274,7 +269,8 @@ export function evaluateEditionOps(input: EvaluateEditionOpsInput): EditionOpsRe
       applicable: isActiveOrBeyond && hasQualifiers,
       complete: hasQualAdvancement,
       optional: false,
-      href: "matches",
+      // The round page shows the seeds and the button that closes the round.
+      href: "rounds",
       primaryAction: "open",
     },
     {
@@ -315,6 +311,7 @@ export function opsStepPath(
   editionBase: string,
   href: OpsStepHref,
   stepId?: OpsStepId,
+  roundId?: string | number | null,
 ): string {
   switch (href) {
     case "screenings":
@@ -327,6 +324,8 @@ export function opsStepPath(
       return stepId === "qualLobbies"
         ? `${editionBase}/matches?generateQuals=1`
         : `${editionBase}/matches`
+    case "rounds":
+      return `${editionBase}/rounds${roundId != null ? `/${roundId}` : ""}`
     case "bracket":
       return `${editionBase}/bracket`
   }

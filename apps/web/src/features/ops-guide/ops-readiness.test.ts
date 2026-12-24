@@ -112,14 +112,10 @@ describe("evaluateEditionOps", () => {
       screeningInput({
         edition: { id: 1006, status: "active", settings: { screening_results_sent_at: "x" } },
         divisions: [{ id: 1, name: "Main", status: "running", settings: { isDefault: true } }],
-        lobbies: [
-          {
-            id: 1,
-            round_id: 10,
-            status: "finished",
-            settings: { kind: "qualifier", advanced_team_ids: [1, 2, 3] },
-          },
+        rounds: [
+          { id: 10, name: "Qualifiers", settings: { code: "qualifiers", qualifier: { final: true } } },
         ],
+        lobbies: [{ id: 1, round_id: 10, status: "finished", settings: { kind: "qualifier" } }],
         unassignedCount: 0,
       }),
     )

@@ -8,8 +8,10 @@ import {
   players,
   screenings,
   teams,
+  tournaments,
   type Database,
 } from '@osutourney/database';
+import { buildEditionBrandingSnapshot, withBrandingSnapshot } from '@osutourney/contracts';
 import type {
   DivisionAssignmentPlan,
   DivisionPoolEntry,
@@ -124,7 +126,9 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
       membersByTeam.set(player.team_id, members);
     }
     return teamRows.map((team) => {
-      const members = membersByTeam.get(team.id) ?? [];
+      // A rejected member does not play, so the rest of the team decides.
+      const members = (membersByTeam.get(team.id) ?? []).filter((player) =>
+        screeningByPlayer.get(player.id)?.status !== 'rejected' && player.status !== 'rejected');
       const screened = members.some((player) => {
         const screening = screeningByPlayer.get(player.id);
         return screening != null && screening.status !== 'pending';
@@ -154,6 +158,13 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
     });
   }
 
+  async isDivisionTeam(editionId: number, divisionId: number, teamId: number): Promise<boolean> {
+    const [row] = await this.dbRead.select({ id: teams.id }).from(teams).where(and(
+      eq(teams.id, teamId), eq(teams.edition_id, editionId), eq(teams.division_id, divisionId),
+    )).limit(1);
+    return row != null;
+  }
+
   async countAssigned(divisionId: number, type?: DivisionPoolEntryType): Promise<number> {
     const table = type === 'player' ? players : teams;
     const [row] = await this.dbRead.select({ count: sql<number>`count(*)::int` })
@@ -175,15 +186,23 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
     plan: DivisionAssignmentPlan;
     actorId?: string;
   }): Promise<void> {
-    const table = params.type === 'player' ? players : teams;
-    await this.dbWrite.update(table).set({
+    const values = {
       division_id: params.plan.division_id,
       division_assigned_by: numericActor(params.actorId),
       division_assigned_at: new Date(),
       division_assignment_reason: params.plan.reasons.filter(Boolean).join('; ') || null,
       division_assignment_source: params.plan.mode,
       updatedAt: new Date(),
-    }).where(eq(table.id, params.entryId));
+    };
+    if (params.type === 'player') {
+      await this.dbWrite.update(players).set(values).where(eq(players.id, params.entryId));
+      return;
+    }
+    // The players of a team play in its division.
+    await this.dbWrite.transaction(async (tx) => {
+      await tx.update(teams).set(values).where(eq(teams.id, params.entryId));
+      await tx.update(players).set(values).where(eq(players.team_id, params.entryId));
+    });
   }
 
   async listBracketData(divisionId: number): Promise<{
@@ -205,6 +224,8 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
     return {
       brackets: bracketRows.map((bracket) => ({
         id: bracket.id,
+        name: bracket.name,
+        type: bracket.type,
         division_id: bracket.division_id ?? null,
         state: isObject(bracket.state) ? bracket.state : null,
       })),
@@ -259,9 +280,23 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
     return row?.total ?? 0;
   }
 
+  /** A finished edition keeps the look it had, also when it closes with its last division. */
+  private async completedBranding(editionId: number) {
+    const [row] = await this.dbRead.select({ status: editions.status, settings: editions.settings, tournament: tournaments })
+      .from(editions).innerJoin(tournaments, eq(tournaments.id, editions.tournament_id))
+      .where(eq(editions.id, editionId)).limit(1);
+    if (!row || row.status === 'completed') return {};
+    const snapshot = buildEditionBrandingSnapshot(row.tournament);
+    return {
+      colors: snapshot.colors,
+      settings: withBrandingSnapshot(isObject(row.settings) ? row.settings : {}, snapshot),
+    };
+  }
+
   async setEditionStatus(editionId: number, status: string): Promise<void> {
     await this.dbWrite.update(editions).set({
       status,
+      ...(status === 'completed' ? await this.completedBranding(editionId) : {}),
       version: sql`${editions.version} + 1`,
       updatedAt: new Date(),
     }).where(eq(editions.id, editionId));

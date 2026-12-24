@@ -12,6 +12,7 @@ export const ROLL_OUTCOMES = [
   "winner_first_pick",
   "winner_first_ban",
   "winner_first_protect_ban",
+  "higher_seed_chooses",
 ] as const
 
 export type RollOutcome = (typeof ROLL_OUTCOMES)[number]
@@ -26,8 +27,8 @@ export function rollOutcomesForDraft(bansPerTeam: number, protectsPerTeam: numbe
   const bans = Number.isFinite(bansPerTeam) ? Math.max(0, Math.floor(bansPerTeam)) : 0
   const protects = Number.isFinite(protectsPerTeam) ? Math.max(0, Math.floor(protectsPerTeam)) : 0
   if (protects <= 0 && bans <= 0) return []
-  if (protects > 0) return ["winner_chooses", "winner_first_pick", "winner_first_protect_ban"]
-  return ["winner_chooses", "winner_first_pick", "winner_first_ban"]
+  if (protects > 0) return ["winner_chooses", "winner_first_pick", "winner_first_protect_ban", "higher_seed_chooses"]
+  return ["winner_chooses", "winner_first_pick", "winner_first_ban", "higher_seed_chooses"]
 }
 
 /** Keep a stored outcome if still valid; otherwise fall back to winner_chooses / first allowed. */
@@ -62,6 +63,11 @@ export type RuleExtras = {
   doublePick: boolean
   /** Same map may be banned by both teams (sheet-style double ban). */
   doubleBan: boolean
+  /** Teams send their protects in private; they are shown together. */
+  blindProtects: boolean
+  /** Tier whose players can be banned from a map (empty = no tier ban). */
+  tierBan: string
+  tierBansPerTeam: string
   /** What the roll winner gets after `!roll`. */
   rollOutcome: RollOutcome
   /** Max consecutive picks of the same mod family (empty = unlimited). */
@@ -86,6 +92,9 @@ export const EMPTY_RULE_EXTRAS: RuleExtras = {
   banOrder: DEFAULT_RULE_ORDER,
   doublePick: false,
   doubleBan: false,
+  blindProtects: false,
+  tierBan: "",
+  tierBansPerTeam: "1",
   rollOutcome: DEFAULT_ROLL_OUTCOME,
   maxSameModPickStreak: "",
   maxSameModBanStreak: "",
@@ -126,12 +135,17 @@ export function readRuleExtras(primary: unknown, fallback?: unknown): RuleExtras
   const flag = (source: Rec) => (typeof source.warmups === "boolean" ? source.warmups : undefined)
   const boolFlag = (source: Rec, key: string) =>
     typeof draft(source)[key] === "boolean" ? (draft(source)[key] as boolean) : undefined
+  // A round stores `null` to drop the tier ban of the edition.
+  const tierBan = rec(draft(first).tierBan !== undefined ? draft(first).tierBan : draft(second).tierBan)
   return {
     warmups: flag(first) ?? flag(second) ?? true,
     protectOrder: pick((s) => text(draft(s).protectOrder), (v) => !v) || DEFAULT_RULE_ORDER,
     banOrder: pick((s) => text(draft(s).banOrder), (v) => !v) || DEFAULT_RULE_ORDER,
     doublePick: pick((s) => boolFlag(s, "doublePick"), (v) => v === undefined) ?? false,
     doubleBan: pick((s) => boolFlag(s, "doubleBan"), (v) => v === undefined) ?? false,
+    blindProtects: boolFlag(first, "blindProtects") ?? boolFlag(second, "blindProtects") ?? false,
+    tierBan: text(tierBan.tier),
+    tierBansPerTeam: text(tierBan.perTeam) || "1",
     rollOutcome:
       pick((s) => asRollOutcome(s.rollOutcome ?? draft(s).rollOutcome), (v) => !v)
       || DEFAULT_ROLL_OUTCOME,
@@ -187,6 +201,11 @@ export function applyRuleExtras(previous: unknown, extras: RuleExtras): RuleExtr
   setOrDelete(draft, "banOrder", extras.banOrder)
   setOrDelete(draft, "doublePick", extras.doublePick || undefined)
   setOrDelete(draft, "doubleBan", extras.doubleBan || undefined)
+  // Always written: a round has to be able to turn off what the edition turned on.
+  draft.blindProtects = extras.blindProtects
+  draft.tierBan = extras.tierBan
+    ? { tier: extras.tierBan, perTeam: streakLimit(extras.tierBansPerTeam) ?? 1 }
+    : null
   setOrDelete(draft, "maxSameModPickStreak", streakLimit(extras.maxSameModPickStreak))
   setOrDelete(draft, "maxSameModBanStreak", streakLimit(extras.maxSameModBanStreak))
   setOrDelete(timers, "lineupLockSec", seconds(extras.lineupLockMin))

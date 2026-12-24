@@ -37,14 +37,19 @@ import {
 } from '@osutourney/discord-bot';
 import { DrizzleUserRepository, getDiscordAccessToken } from '@osutourney/identity';
 import { createQueue } from '@osutourney/queue';
+import { RosterService, StaffPermissionService } from '@osutourney/roster';
 import { eq } from 'drizzle-orm';
 import type { Request, Response } from 'express';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { IdentityModule, JwtAuthGuard } from '../identity/identity.module.js';
+import { resolveFrontendRedirect } from '../identity/redirects.js';
 import { PlatformModule } from '../platform/platform.module.js';
 import { PlatformAdminOnly } from '../platform/platform-admin.decorator.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 import { respondList } from '../../list-page.js';
+import { RosterModule } from '../roster/roster.module.js';
+import { createDiscordBotActions } from './discord-bot-actions.js';
+import { GuildAccessGuard } from './guild-access.guard.js';
 import { GuildAdminModule } from './guild-admin.module.js';
 import { DiscordCommandSyncService } from './discord-command-sync.service.js';
 
@@ -123,49 +128,49 @@ class DiscordBotController {
   }
 
   @Get('discord/guilds/:guildId/roles')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, GuildAccessGuard)
   roles(@Param('guildId') guildId: string, @Query('q') q = '') {
     this.requireToken();
     return this.guilds.roles(guildId, q);
   }
 
   @Get('discord/guilds/:guildId/roles/:id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, GuildAccessGuard)
   async role(@Param('guildId') guildId: string, @Param('id') id: string) {
     this.requireToken();
     return (await this.guilds.roles(guildId)).find((row) => row.id === id) ?? null;
   }
 
   @Get('discord/guilds/:guildId/channels')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, GuildAccessGuard)
   channels(@Param('guildId') guildId: string, @Query('q') q = '') {
     this.requireToken();
     return this.guilds.channels(guildId, q);
   }
 
   @Get('discord/guilds/:guildId/channels/:id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, GuildAccessGuard)
   async channel(@Param('guildId') guildId: string, @Param('id') id: string) {
     this.requireToken();
     return (await this.guilds.channels(guildId)).find((row) => row.id === id) ?? null;
   }
 
   @Get('discord/guilds/:guildId/categories')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, GuildAccessGuard)
   categories(@Param('guildId') guildId: string, @Query('q') q = '') {
     this.requireToken();
     return this.guilds.categories(guildId, q);
   }
 
   @Get('discord/guilds/:guildId')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, GuildAccessGuard)
   guild(@Param('guildId') guildId: string) {
     this.requireToken();
     return this.guilds.guild(guildId);
   }
 
   @Get('discord/guilds/:guildId/members/search')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, GuildAccessGuard)
   membersSearchGet(
     @Param('guildId') guildId: string,
     @Query('q') q?: string,
@@ -176,7 +181,7 @@ class DiscordBotController {
   }
 
   @Post('discord/guilds/:guildId/members/search')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, GuildAccessGuard)
   membersSearchPost(
     @Param('guildId') guildId: string,
     @Body() body: { query?: string } | undefined,
@@ -308,9 +313,7 @@ class DiscordBotController {
     if (state) {
       try {
         const parsed = JSON.parse(Buffer.from(state, 'base64url').toString('utf8')) as { returnTo?: string };
-        if (typeof parsed.returnTo === 'string' && parsed.returnTo.startsWith(this.env.FRONTEND_URL)) {
-          returnTo = parsed.returnTo;
-        }
+        returnTo = resolveFrontendRedirect(parsed.returnTo);
       } catch {
         /* ignore */
       }
@@ -327,17 +330,18 @@ class DiscordBotController {
 }
 
 @Module({
-  imports: [forwardRef(() => IdentityModule), PlatformModule, GuildAdminModule],
+  imports: [forwardRef(() => IdentityModule), PlatformModule, GuildAdminModule, forwardRef(() => RosterModule)],
   controllers: [DiscordBotController],
   providers: [
     {
       provide: DiscordBotService,
-      inject: [DB_WRITE],
-      useFactory: (db: Database) => {
-        const redisUrl = loadEnv().REDIS_URL;
+      inject: [DB_READ, DB_WRITE, RosterService, StaffPermissionService],
+      useFactory: (dbRead: Database, dbWrite: Database, roster: RosterService, permissions: StaffPermissionService) => {
+        const { REDIS_URL: redisUrl, FRONTEND_URL } = loadEnv();
         return new DiscordBotService(
-          db,
-          '/verify',
+          dbWrite,
+          createDiscordBotActions({ dbRead, dbWrite, roster, permissions }),
+          (language) => `${FRONTEND_URL.replace(/\/+$/, '')}/${language}/settings`,
           createQueue(QUEUE_NAMES.competitionImportOsuScores, redisUrl),
           createQueue(QUEUE_NAMES.mappoolGeneratePack, redisUrl),
         );

@@ -44,25 +44,29 @@ views; `query` (`{ q }`) on views with a search box; `me` only with a user sessi
 
 | Views | Sources |
 | --- | --- |
+| `home`, `rules` | `format`: per division `steps` (path of a team, one sentence per line) and `rounds` (dates, best-of, bans, protects, mappool), plus `requirements` and `match` rules |
 | `home` | `highlights` (`live`, `upcoming` ×6, `recent` ×6), `stats` (MVPs of the latest round, top 5) |
 | `schedule`, `matches` | `matches` (paginated; `?q=` team or round name, `?status=`, `?round=`, `?division=`), `rounds` |
-| `teams` · `players` | that list, paginated (`?q=`, `?division=`) |
+| `teams` · `players` | that list, paginated (`?q=`, `?division=`; `players` also `?tier=`). Players carry `tier` and `bwsLabel`, `null` when the edition does not use them |
 | `lobbies` | `lobbies`, paginated (`?q=` lobby, round or participant, `?status=`, `?round=`, `?division=`) |
 | `mappools` | `mappools`, paginated (`?q=` pool, round, map title or artist) |
 | `staff`, `about` | `staff` + `staffGroups` (`staff` is paginated, `?q=` name or role; by role, hosts first, `labelKey` `edition.staffRoles.<role>`) |
 | `rounds` | `rounds`, paginated (`?status=`, `?division=`; with `bestOfLabel` and linked `mappool`), `mappools` |
-| `free_agents` | `players` without a team, paginated, `?q=`, `?division=` |
+| `free_agents` | `players` without a team, paginated, `?q=`, `?division=`, `?tier=` |
 | `match_detail` | `match` + `games` (maps played, home side first) + `rundown` (protects, bans, picks) |
 | `team_detail` | `team` (+ `players`) and `teamMatches` (paginated) |
 | `player_detail` | `player`, or `null`, and the matches of their team (`matchGroups`, paginated) |
 | `mappool_detail` | `mappool`, or `null` (`mappool.beatmaps` is paginated) |
 | `standings` | `standings` (per division, `[standings]` rows with `points`) |
-| `brackets`, `groups` | `brackets` (pickers), `bracket` (`?bracket=`, columns of matchups + W/L table for group stages), `groups` |
+| `brackets`, `groups` | `brackets` (pickers), `bracket` (`?bracket=`, columns of matchups; for a group, one per matchday + its table), `groups` (rows: `played`, `wins`, `losses`, `maps`, `mapDiff`, `destination`) |
 | `stats` | `stats` (`?round=`, `?a=&b=` head to head): overview, wins, players, picks, MVPs, `roundOptions`, compare (rounds are named `Round · Division` when there are several divisions) |
-| `register` | `registration` (`open` for players, `staffOpen` for staff applications (own dates in `scheduleOptions`), individual, form limits, staff roles without `host`) + `me` |
+| `register` | `registration` (`open` for players, `staffOpen` for staff applications (own dates in `scheduleOptions`), individual, form limits, staff roles without `host`, `requirements`: the same lines as `format.requirements`) + `me` |
 | `screening` | `me.screening` (status, appeal, thread, `closedLabelKey`) |
-| `my_team` | `me.team` (+ `players`), `me.isCaptain`, `me.isEditor` |
-| `rules` | common blocks only (also the context of custom pages). `/rules` and `/about` always work; the nav lists them once staff publish their sheet |
+| `my_team` | `me.next` (next match and what a win or a loss means), `me.tasks` (what the visitor still has to do), `me.composition` (players of each tier and how many are missing; empty without tiers), `me.team` (+ `players`), `me.isCaptain`, `me.isEditor`, `me.invites` (`canInvite`, `received`, `requests`, `sent`; answered with the `team.acceptInvite` / `rejectInvite` / `cancelInvite` buttons and the `team.invite` form) |
+| `rules` | `format` (also the context of custom pages). `/about` always works, but the nav lists it only once staff publish its sheet |
+
+`nav` also lists `draft` (the captain draft room, a page of the app and not a sheet) once a
+draft of the edition has started.
 
 ### Order, filters and pages of lists
 
@@ -76,7 +80,7 @@ Pure helpers in `apps/api/src/modules/edition/bbx-lists.ts`.
   Unknown filter values, and a `page`, `id`, `bracket`, `a` or `b` that is not valid, are ignored; `q` is cut to
   64 characters. Only an unknown `view` or `lng` answers 400.
 - **`?limit=`** rows per page, 1–100 (20 by default) on every list view; not on detail views.
-- **`filters`**: `status`, `round`, `division` (each `{ value, options }`, or `null` when the view lacks it or
+- **`filters`**: `status`, `round`, `division`, `tier` (each `{ value, options }`, or `null` when the view lacks it or
   there is nothing to choose), `limit`, `active` and `clearHref`. Status options carry `labelKey`.
   `[ot-filters]` renders them as one plain GET form. The site itself still needs JavaScript to show a page:
   Next streams it behind the loading state of the route.
@@ -89,7 +93,7 @@ Values arrive formatted so a template never computes:
 - Groups: `matchGroups` (matches, schedule, team and player detail: by phase `live`/`upcoming`/`finished`,
   then day), `lobbyGroups` (by day) and `staffGroups` hold the rows of the page, ready to print.
 - Drawing: bracket nodes carry their column/row classes (`placeClass`, `wireClass`), beatmaps and slot counts
-  their `slotColor`/`color`, and beatmaps, pools their `mpCommands` to copy.
+  (also in `games`, `rundown` and `stats.maps`) their `slotColor`/`color`, and beatmaps, pools their `mpCommands` to copy.
 - Links: absolute `href` to the public site (`FRONTEND_URL`), pagination `prevHref`/`nextHref` and
   `pageHref` (`…?page={page}`, keeps the search, filters and `limit`) for `[pagination href=…]`.
 - Images: `logoUrl`, `avatarUrl`, `flagUrl` (flagcdn), `coverUrl`, `bannerUrl`.
@@ -100,7 +104,8 @@ Values arrive formatted so a template never computes:
   `me.screening.appealStatusLabelKey`) is a path inside `messages` of
   `GET /bbx/messages` (`edition.staffRoles.host`); the renderer fills the `label` / `…Label` next to it
   and passes `messages` to the templates as `t`. Texts used by the templates have no `{placeholders}`:
-  nothing fills them. Custom pages carry `label` already.
+  nothing fills them. A text named by a `labelKey` may have them: the `labelVars` (`…LabelVars`) next to it
+  hold the values (`format`, `me.next`, `me.tasks`). Custom pages carry `label` already.
 - Statuses come with `statusTone` (`neutral`, `info`, `success`, `warning`, `error`) for `[badge type=…]`
   and `statusLabelKey` (`edition.statuses.<kind>.<status>`, from `STATUS_LABELS` in contracts). Templates print
   `statusLabel`, never the raw `status`; a status without a text arrives with `statusLabel` already readable.

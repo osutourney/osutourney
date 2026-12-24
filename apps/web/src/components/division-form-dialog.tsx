@@ -9,6 +9,7 @@ import {
   DialogTitle,
   HexColorField,
   Input,
+  PropSwitch,
   Stack,
   Toolbar,
 } from "@osutourney/ui"
@@ -16,15 +17,23 @@ import {
   capacityFromEnabledCodes,
   DEFAULT_ENABLED_ROUND_CODES,
   DIVISION_ROUND_CODE_OPTIONS,
+  groupStageConfigSchema,
+  groupStageTotals,
   normalizeEnabledRoundCodes,
+  readGroupStageConfig,
+  type GroupBypassLike,
+  type GroupStageConfig,
   type RoundCode,
 } from "@osutourney/contracts"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useMemo, useState } from "react"
 import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
+import { FormatPreview } from "@/components/format-preview"
+import { DEFAULT_GROUP_STAGE, GroupStageFields } from "@/components/group-stage-fields"
 import { useNotify } from "@/components/notify/toast"
 import { roundCodeLabel } from "@/features/competition/round-options"
+import { getEdition } from "@/features/dashboard/api"
 import { createEditionDivision, patchEditionDivision } from "@/features/divisions/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { SettingsGrid } from "@/features/settings/settings-card"
@@ -36,8 +45,12 @@ type FormState = {
   name: string
   color: string
   bracketType: "single" | "double"
+  grandFinalReset: boolean
   enabledCodes: RoundCode[]
-  /** Teams that enter groups; only used when the Groups stage is enabled. */
+  /** The app draws the groups and seeds the bracket; off for groups staff run by hand. */
+  groupsAuto: boolean
+  groupStage: GroupStageConfig
+  /** Teams that enter groups when staff run them by hand. */
   groupTeams: string
 }
 
@@ -45,18 +58,26 @@ const EMPTY_FORM: FormState = {
   name: "",
   color: "#5b8def",
   bracketType: "single",
+  grandFinalReset: false,
   enabledCodes: [...DEFAULT_ENABLED_ROUND_CODES],
+  groupsAuto: true,
+  groupStage: DEFAULT_GROUP_STAGE,
   groupTeams: "",
 }
 
 function formFromRow(row: Row): FormState {
   const settings = asRecord(row.settings) ?? {}
   const stored = normalizeEnabledRoundCodes(settings.enabledRoundCodes)
+  const groupStage = readGroupStageConfig(settings)
   return {
     name: String(row.name ?? ""),
     color: typeof row.color === "string" && row.color ? row.color : "#5b8def",
     bracketType: settings.bracketType === "double" ? "double" : "single",
+    grandFinalReset: settings.grandFinalReset === true,
     enabledCodes: stored.length > 0 ? stored : [...DEFAULT_ENABLED_ROUND_CODES],
+    // A division that already had groups by hand keeps them until staff turn this on.
+    groupsAuto: groupStage != null || !stored.includes("groups"),
+    groupStage: groupStage ?? DEFAULT_GROUP_STAGE,
     groupTeams: typeof settings.groupTeams === "number" ? String(settings.groupTeams) : "",
   }
 }
@@ -102,11 +123,33 @@ export function DivisionFormDialog({
     if (open) setForm(division ? formFromRow(division) : EMPTY_FORM)
   }, [open, division])
 
+  const edition = useQuery({
+    queryKey: ["dash-edition", editionId],
+    queryFn: () => getEdition(editionId),
+    enabled: open,
+  })
+  const hasGroups = form.enabledCodes.includes("groups")
+  const preview = useMemo(() => {
+    const structure = asRecord(asRecord(edition.data?.settings)?.structure)
+    return {
+      enabledCodes: form.enabledCodes.length > 0 ? form.enabledCodes : DEFAULT_ENABLED_ROUND_CODES,
+      bracketType: form.bracketType,
+      grandFinalReset: form.grandFinalReset,
+      groupStage: form.groupsAuto ? form.groupStage : null,
+      groupTeams: Math.floor(Number(form.groupTeams)) || null,
+      groupBypass: structure?.groupBypass as GroupBypassLike | undefined,
+    }
+  }, [edition.data, form])
+  const groupsInvalid = hasGroups && form.groupsAuto && !groupStageConfigSchema.safeParse(form.groupStage).success
+
   const save = useMutation({
     mutationFn: () => {
       const enabledCodes = form.enabledCodes.length > 0 ? form.enabledCodes : [...DEFAULT_ENABLED_ROUND_CODES]
       const capacity = capacityFromEnabledCodes(enabledCodes)
-      const groupTeams = Math.floor(Number(form.groupTeams))
+      const groupStage = enabledCodes.includes("groups") && form.groupsAuto ? form.groupStage : null
+      const groupTeams = groupStage
+        ? groupStageTotals(groupStage, form.bracketType === "double").teams
+        : Math.floor(Number(form.groupTeams))
       const body: Record<string, unknown> = {
         name: form.name.trim(),
         color: form.color.trim() || null,
@@ -114,6 +157,8 @@ export function DivisionFormDialog({
         settings: {
           enabledRoundCodes: enabledCodes,
           bracketType: form.bracketType,
+          grandFinalReset: form.bracketType === "double" && form.grandFinalReset,
+          groupStage,
           groupTeams: enabledCodes.includes("groups") && groupTeams >= 1 ? groupTeams : null,
         },
       }
@@ -135,7 +180,7 @@ export function DivisionFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>
             {division ? t("dashboard:tournament.editDivision") : t("dashboard:tournament.createDivision")}
@@ -183,6 +228,14 @@ export function DivisionFormDialog({
               ]}
             />
           </FormField>
+          {form.bracketType === "double" ? (
+            <PropSwitch
+              label={t("dashboard:structure.grandFinalReset")}
+              hint={t("dashboard:structure.grandFinalResetHint")}
+              checked={form.grandFinalReset}
+              onCheckedChange={(next) => setForm((current) => ({ ...current, grandFinalReset: next }))}
+            />
+          ) : null}
           <FormField
             label={t("dashboard:divisions.enabledRounds")}
             description={t("dashboard:divisions.enabledRoundsHint")}
@@ -209,7 +262,22 @@ export function DivisionFormDialog({
               })}
             </SettingsGrid>
           </FormField>
-          {form.enabledCodes.includes("groups") ? (
+          {hasGroups ? (
+            <PropSwitch
+              label={t("dashboard:groups.auto")}
+              hint={t("dashboard:groups.autoHint")}
+              checked={form.groupsAuto}
+              onCheckedChange={(next) => setForm((current) => ({ ...current, groupsAuto: next }))}
+            />
+          ) : null}
+          {hasGroups && form.groupsAuto ? (
+            <GroupStageFields
+              value={form.groupStage}
+              onChange={(groupStage) => setForm((current) => ({ ...current, groupStage }))}
+              double={form.bracketType === "double"}
+            />
+          ) : null}
+          {hasGroups && !form.groupsAuto ? (
             <FormField
               label={t("dashboard:divisions.groupTeams")}
               description={t("dashboard:divisions.groupTeamsHint")}
@@ -222,11 +290,12 @@ export function DivisionFormDialog({
               />
             </FormField>
           ) : null}
+          <FormatPreview input={preview} />
           <Toolbar>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               {t("dashboard:common.cancel")}
             </Button>
-            <Button disabled={!form.name.trim()} loading={save.isPending} onClick={() => save.mutate()}>
+            <Button disabled={!form.name.trim() || groupsInvalid} loading={save.isPending} onClick={() => save.mutate()}>
               {division ? t("dashboard:common.save") : t("dashboard:common.create")}
             </Button>
           </Toolbar>

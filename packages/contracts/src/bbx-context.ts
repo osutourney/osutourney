@@ -21,7 +21,7 @@ export const BBX_SUPPORTED_BBXLANG = '^0.3.0';
 export const bbxSourceSchema = z.enum([
   'rounds', 'matches', 'teams', 'players', 'staff', 'mappools', 'lobbies',
   'match', 'team', 'player', 'mappool',
-  'standings', 'brackets', 'stats', 'registration', 'highlights',
+  'standings', 'brackets', 'stats', 'registration', 'highlights', 'format',
 ]);
 export type BbxSource = z.infer<typeof bbxSourceSchema>;
 
@@ -44,15 +44,15 @@ export type BbxViewManifest = {
   /** Needs the `me` block: the site renders it with the visitor's session, never cached. */
   personal?: boolean;
   /** Query parameters besides `lng`, `page` and `id` (`?bracket=`, `?round=`, `?q=`…). */
-  params?: Array<'bracket' | 'round' | 'a' | 'b' | 'q' | 'status' | 'division' | 'limit'>;
+  params?: Array<'bracket' | 'round' | 'a' | 'b' | 'q' | 'status' | 'division' | 'tier' | 'limit'>;
   /** Realtime event prefixes after which the site renders the view again. */
   realtime?: string[];
 };
 
 /** Edition views → the sources each one gets. Same keys as `editionViewKeySchema`. */
 export const BBX_EDITION_VIEWS: Record<BbxEditionView, BbxViewManifest> = {
-  home: { sources: ['highlights', 'stats'], realtime: ['match', 'lobby', 'score'] },
-  rules: { sources: [] },
+  home: { sources: ['highlights', 'stats', 'format'], realtime: ['match', 'lobby', 'score'] },
+  rules: { sources: ['format'], realtime: ['round'] },
   about: { sources: ['staff'] },
   schedule: { sources: ['matches', 'rounds'], paginated: 'matches', params: ['q', 'status', 'round', 'division', 'limit'], realtime: ['match', 'lobby'] },
   matches: { sources: ['matches', 'rounds'], paginated: 'matches', params: ['q', 'status', 'round', 'division', 'limit'], realtime: ['match', 'lobby', 'score'] },
@@ -62,7 +62,7 @@ export const BBX_EDITION_VIEWS: Record<BbxEditionView, BbxViewManifest> = {
   groups: { sources: ['brackets'], params: ['bracket'], realtime: ['bracket', 'match'] },
   teams: { sources: ['teams'], paginated: 'teams', params: ['q', 'division', 'limit'], realtime: ['team'] },
   team_detail: { sources: ['team'], entity: 'team', paginated: 'team', realtime: ['team', 'player', 'match'] },
-  players: { sources: ['players'], paginated: 'players', params: ['q', 'division', 'limit'], realtime: ['player'] },
+  players: { sources: ['players'], paginated: 'players', params: ['q', 'division', 'tier', 'limit'], realtime: ['player'] },
   player_detail: { sources: ['player'], entity: 'player', paginated: 'player', realtime: ['player', 'match'] },
   staff: { sources: ['staff'], paginated: 'staff', params: ['q', 'limit'] },
   mappools: { sources: ['mappools'], paginated: 'mappools', params: ['q', 'limit'], realtime: ['mappool'] },
@@ -70,10 +70,10 @@ export const BBX_EDITION_VIEWS: Record<BbxEditionView, BbxViewManifest> = {
   rounds: { sources: ['rounds', 'mappools'], paginated: 'rounds', params: ['status', 'division', 'limit'], realtime: ['round', 'mappool'] },
   lobbies: { sources: ['lobbies'], paginated: 'lobbies', params: ['q', 'status', 'round', 'division', 'limit'], realtime: ['lobby'] },
   stats: { sources: ['stats'], params: ['round', 'a', 'b'], realtime: ['match', 'round', 'score'] },
-  free_agents: { sources: ['players'], paginated: 'players', freeAgentsOnly: true, params: ['q', 'division', 'limit'], realtime: ['player'] },
+  free_agents: { sources: ['players'], paginated: 'players', freeAgentsOnly: true, params: ['q', 'division', 'tier', 'limit'], realtime: ['player'] },
   register: { sources: ['registration'], personal: true, realtime: ['player', 'team'] },
   screening: { sources: [], personal: true, realtime: ['screening'] },
-  my_team: { sources: [], personal: true, realtime: ['team', 'player'] },
+  my_team: { sources: [], personal: true, realtime: ['team', 'player', 'match'] },
 };
 
 /** Context roots each source fills (most sources fill the root of the same name). */
@@ -82,7 +82,7 @@ export const BBX_SOURCE_ROOTS: Record<BbxSource, string[]> = {
   staff: ['staff', 'staffGroups'], mappools: ['mappools'], lobbies: ['lobbies', 'lobbyGroups'],
   match: ['match'], team: ['team', 'teamMatches', 'matchGroups'], player: ['player', 'matchGroups'], mappool: ['mappool'],
   standings: ['standings'], brackets: ['brackets', 'bracket', 'groups'], stats: ['stats'],
-  registration: ['registration'], highlights: ['highlights'],
+  registration: ['registration'], highlights: ['highlights'], format: ['format'],
 };
 
 /** Tournament hub views. */
@@ -110,6 +110,8 @@ export const bbxEditionContextQuerySchema = z.object({
   /** List filters. */
   status: bbxListPhaseSchema.optional().catch(undefined),
   division: z.coerce.number().int().positive().optional().catch(undefined),
+  /** Name of a tier of the edition (`settings.rosterRules`). */
+  tier: z.string().trim().max(12).optional().catch(undefined).transform((value) => value || undefined),
   /** Rows per page of list views (`BBX_PAGE_SIZE` by default). */
   limit: z.coerce.number().int().min(1).max(100).optional().catch(undefined),
   /** Teams compared head to head in `stats`. */
@@ -256,6 +258,7 @@ export const bbxMatchDetailSchema = bbxMatchSchema.extend({
   games: z.array(z.object({
     number: z.number().int(),
     slot: z.string().nullable(),
+    slotColor: z.string().nullable(),
     aScore: z.string().nullable(),
     bScore: z.string().nullable(),
     winner: z.enum(['a', 'b']).nullable(),
@@ -268,6 +271,7 @@ export const bbxMatchDetailSchema = bbxMatchSchema.extend({
     side: z.enum(['a', 'b']),
     team: z.string(),
     slot: z.string().nullable(),
+    slotColor: z.string().nullable(),
     /** Picks only: side that won the map, whether it was played, and the map's cover. */
     winner: z.enum(['a', 'b']).nullable(),
     winnerTeam: z.string().nullable(),
@@ -304,6 +308,10 @@ export const bbxPlayerSchema = z.object({
   rank: z.number().int().nullable(),
   /** "#1,234" with locale grouping. */
   rankLabel: z.string().nullable(),
+  /** Rank weighted by badges, "#1,234"; null when the edition does not use BWS. */
+  bwsLabel: z.string().nullable(),
+  /** Tier of the player; null without tiers or when none fits. */
+  tier: z.string().nullable(),
   ...statusFields,
   isReserve: z.boolean(),
   isCaptain: z.boolean(),
@@ -350,6 +358,8 @@ export const bbxBeatmapSchema = z.object({
   /** "3:45". */
   lengthLabel: z.string().nullable(),
   maxCombo: z.string().nullable(),
+  /** Mania: keys of the map ("4"). A stat the mode of the edition does not have is null. */
+  keys: z.string().nullable(),
   cs: z.string().nullable(),
   ar: z.string().nullable(),
   od: z.string().nullable(),
@@ -471,12 +481,14 @@ export const bbxFiltersSchema = z.object({
     status: z.string().nullable(),
     round: z.string().nullable(),
     division: z.string().nullable(),
+    tier: z.string().nullable(),
   }),
   /** The view without search or filters. */
   clearHref: z.string(),
   status: bbxFilterSchema.nullable(),
   round: bbxFilterSchema.nullable(),
   division: bbxFilterSchema.nullable(),
+  tier: bbxFilterSchema.nullable(),
   /** Rows per page; always has a value. */
   limit: bbxFilterSchema,
 });
@@ -556,6 +568,12 @@ export const bbxGroupRowSchema = z.object({
   played: z.number().int(),
   wins: z.number().int(),
   losses: z.number().int(),
+  /** Maps won and lost, as `12-7`. */
+  maps: z.string(),
+  /** Map difference with its sign (`+5`). */
+  mapDiff: z.string(),
+  /** Side of the bracket this place goes to; null when it is eliminated or not set up. */
+  destination: z.enum(['winners', 'losers']).nullable(),
 });
 
 export const bbxBracketSourceSchema = z.object({
@@ -644,7 +662,7 @@ export const bbxStatsSchema = z.object({
     mapsPlayed: z.number().int(),
   })),
   winsChart: z.array(z.object({ label: z.string(), value: z.number() })),
-  maps: z.array(z.object({ slot: z.string(), picks: z.number().int(), pickRateLabel: z.string() })),
+  maps: z.array(z.object({ slot: z.string(), slotColor: z.string(), picks: z.number().int(), pickRateLabel: z.string() })),
   picksChart: z.array(z.object({ label: z.string(), value: z.number() })),
   mvp: z.array(z.object({
     roundId: z.number().int(),
@@ -675,6 +693,17 @@ export const bbxStatsSchema = z.object({
   }),
 });
 
+/**
+ * A sentence with values: `labelKey` names a text of the site catalog and `labelVars` fills
+ * its `{placeholders}`. The renderer writes the result in `label`.
+ */
+export const bbxLineSchema = z.object({
+  labelKey: z.string(),
+  labelVars: z.record(z.string(), z.union([z.string(), z.number()])),
+  label: z.string().nullable(),
+});
+export type BbxLine = z.infer<typeof bbxLineSchema>;
+
 export const bbxRegistrationSchema = z.object({
   open: z.boolean(),
   /** Staff applications have their own window. */
@@ -689,6 +718,42 @@ export const bbxRegistrationSchema = z.object({
   memberMin: z.number().int(),
   memberMax: z.number().int(),
   staffRoles: z.array(bbxOptionSchema),
+  /** Who can play and what a team is made of, the same lines as `format.requirements`. */
+  requirements: z.array(bbxLineSchema),
+});
+
+/** How the tournament is played, explained from its setup. */
+export const bbxFormatSchema = z.object({
+  /** One per division, or only one without a name when there is a single division. */
+  divisions: z.array(z.object({
+    id: z.number().int(),
+    name: z.string().nullable(),
+    /** Path of a team: qualifiers or direct entry, groups, bracket. */
+    steps: z.array(z.object({
+      kind: z.enum(['direct', 'qualifiers', 'groups', 'bracket']),
+      titleLabelKey: z.string(),
+      titleLabel: z.string().nullable(),
+      lines: z.array(bbxLineSchema),
+      tiebreakers: z.array(z.object({ labelKey: z.string(), label: z.string().nullable() })),
+    })),
+    /** Rounds in playing order. */
+    rounds: z.array(z.object({
+      id: z.number().int(),
+      name: z.string(),
+      href: z.string(),
+      startsAt: when,
+      endsAt: when,
+      bestOfValue: z.string().nullable(),
+      /** Per team; `null` in rounds without a draft. */
+      bansLabel: z.string().nullable(),
+      protectsLabel: z.string().nullable(),
+      mappool: z.object({ name: z.string(), href: z.string() }).nullable(),
+    })),
+  })),
+  /** Who can play: team size, roster, rank and countries. */
+  requirements: z.array(bbxLineSchema),
+  /** Rules every match shares. */
+  match: z.array(bbxLineSchema),
 });
 
 /* ------------------------------------------------------------------- me */
@@ -717,6 +782,14 @@ export const bbxScreeningSchema = z.object({
 });
 
 /** Signed-in user's relation to the edition. Only with a user session, never cached. */
+/** A pending invite: the team, and the player who was invited or asks to join. */
+const bbxInviteSchema = z.object({
+  id: z.number().int(),
+  team: bbxTeamRefSchema,
+  username: z.string(),
+  avatarUrl: z.string().nullable(),
+});
+
 export const bbxMeSchema = z.object({
   userId: z.number().int(),
   username: z.string(),
@@ -730,6 +803,34 @@ export const bbxMeSchema = z.object({
   isEditor: z.boolean(),
   player: z.object({ id: z.number().int(), ...statusFields }).nullable(),
   team: bbxTeamWithPlayersSchema.nullable(),
+  /** Pending invites, only on the `my_team` view. */
+  invites: z.object({
+    /** The captain can still invite: registration is open and the roster has room. */
+    canInvite: z.boolean(),
+    /** Teams that invited the visitor. */
+    received: z.array(bbxInviteSchema),
+    /** Players asking to join the visitor's team (captain). */
+    requests: z.array(bbxInviteSchema),
+    /** Players the captain invited, waiting for their answer. */
+    sent: z.array(bbxInviteSchema),
+  }).optional(),
+  /** Next match of the team and what is at stake, only on the `my_team` view. */
+  next: z.object({
+    match: bbxMatchSchema,
+    /** What a win and a loss mean; empty for matches outside a bracket. */
+    outcomes: z.array(bbxLineSchema),
+  }).nullable().optional(),
+  /** How the team fills each tier, only on the `my_team` view; empty without tiers. */
+  composition: z.array(z.object({
+    name: z.string(),
+    count: z.number().int(),
+    /** "1/2", "0/1+" or "3": players of the tier over what the rules ask. */
+    countLabel: z.string(),
+    /** Players of the tier the team still needs. */
+    missing: z.number().int(),
+  })).optional(),
+  /** What the visitor still has to do, only on the `my_team` view. */
+  tasks: z.array(bbxLineSchema.extend({ href: z.string().nullable() })).optional(),
   /** Only on the `screening` view. */
   screening: bbxScreeningSchema.nullable().optional(),
 });
@@ -773,6 +874,7 @@ export const bbxEditionContextSchema = z.object({
   groups: z.array(bbxGroupSchema).optional(),
   stats: bbxStatsSchema.optional(),
   registration: bbxRegistrationSchema.optional(),
+  format: bbxFormatSchema.optional(),
 });
 export type BbxEditionContext = z.infer<typeof bbxEditionContextSchema>;
 export type BbxMe = z.infer<typeof bbxMeSchema>;

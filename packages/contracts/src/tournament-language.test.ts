@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readTournamentLanguage } from './tournament-language.js';
+import { noticeLanguage, readTournamentLanguage } from './tournament-language.js';
 
 describe('readTournamentLanguage', () => {
   it('reads the language chosen in settings, also from the old nested place', () => {
@@ -12,5 +12,12 @@ describe('readTournamentLanguage', () => {
     for (const settings of [null, undefined, {}, { language: null }, { language: 'auto' }, { language: 'fr' }]) {
       expect(readTournamentLanguage(settings)).toBeNull();
     }
+  });
+});
+
+describe('noticeLanguage', () => {
+  it('falls back to the default language of the platform', () => {
+    expect([noticeLanguage({ language: 'en' }), noticeLanguage({ language: null }), noticeLanguage(undefined)])
+      .toEqual(['en', 'es', 'es']);
   });
 });

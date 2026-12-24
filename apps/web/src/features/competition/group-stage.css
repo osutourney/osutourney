@@ -1,0 +1,46 @@
+.group-stage__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 24rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.group-stage__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.group-stage__rank {
+  min-width: 1.75rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.group-stage__team {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.group-stage__check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.group-stage__sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-4);
+}
+
+.group-stage__seeds {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+}

@@ -19,11 +19,12 @@ import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
 import { AdvancedTab } from "@/features/settings/advanced-tab"
 import { ColorsTab } from "@/features/settings/colors-tab"
 import { GeneralTab } from "@/features/settings/general-tab"
+import { RosterTab } from "@/features/settings/roster-tab"
 import { RulesTab } from "@/features/settings/rules-tab"
 import { ScheduleTab } from "@/features/settings/schedule-tab"
 import { canAny } from "@/lib/staff-access"
 
-/** Edition settings: General, Schedule, Rules, Colors, IRC and Advanced (one component per tab). */
+/** Edition settings: General, Schedule, Rules, Tiers and BWS, Colors, IRC and Advanced (one component per tab). */
 export default function EditionSettingsPage() {
   const { t } = useSiteI18n()
   const { lng, guild_id, tournament_id, edition_id } = useParams<{
@@ -59,6 +60,7 @@ export default function EditionSettingsPage() {
               <TabsTrigger value="general">{t("dashboard:settings.general")}</TabsTrigger>
               <TabsTrigger value="schedule">{t("dashboard:settings.schedule")}</TabsTrigger>
               <TabsTrigger value="rules">{t("dashboard:settings.rules")}</TabsTrigger>
+              <TabsTrigger value="roster">{t("dashboard:settings.roster")}</TabsTrigger>
             </>
           ) : null}
           <TabsTrigger value="colors">{t("dashboard:settings.colors")}</TabsTrigger>
@@ -86,6 +88,10 @@ export default function EditionSettingsPage() {
 
         <TabsContent value="rules">
           <RulesTab edition={edition.data} editionId={edition_id} />
+        </TabsContent>
+
+        <TabsContent value="roster">
+          <RosterTab edition={edition.data} tournament={tournament.data} editionId={edition_id} />
         </TabsContent>
 
         <TabsContent value="colors">

@@ -5,6 +5,7 @@ import {
   banOrdinalWord,
   draftChatPrompt,
   formatBanchoLobbyName,
+  mapWinnersFromScores,
   matchLiveStateText,
   modsForSlot,
   mpCommands,
@@ -173,5 +174,20 @@ describe('schedule text', () => {
 
   it('returns an empty string without matches', () => {
     expect(scheduleText({ footer: 'x', groups: [] })).toBe('');
+  });
+});
+describe('mapWinnersFromScores', () => {
+  const map = (index: number, team_id: number, osuBeatmapId: number, won: boolean) => ({ index, team_id, osuBeatmapId, won });
+  it('gives each map to its winner and keeps the last play', () => {
+    const winners = mapWinnersFromScores([
+      map(0, 1, 100, true), map(0, 2, 100, false), map(1, 1, 200, false), map(1, 2, 200, true),
+      map(2, 1, 100, false), map(2, 2, 100, true),
+    ], 1, '2');
+    expect([...winners]).toEqual([[100, 'blue'], [200, 'blue']]);
+  });
+  it('leaves out ties and maps without an id', () => {
+    expect(mapWinnersFromScores([
+      map(0, 1, 100, true), map(0, 2, 100, true), { index: 1, team_id: 1, won: true }, null,
+    ], 1, 2).size).toBe(0);
   });
 });

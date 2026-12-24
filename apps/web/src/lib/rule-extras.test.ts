@@ -41,6 +41,8 @@ describe("rule-extras", () => {
       protectOrder: "abab",
       banOrder: "abab",
       doublePick: true,
+      blindProtects: false,
+      tierBan: null,
       maxSameModBanStreak: 1,
     })
     expect(patch.draft.doubleBan).toBeUndefined()
@@ -49,17 +51,27 @@ describe("rule-extras", () => {
     expect(patch.mp.extraSlots).toBe(3)
   })
 
+  it("lets a round turn off the tier ban and blind protects of the edition", () => {
+    const edition = { draft: { blindProtects: true, tierBan: { tier: "T1", perTeam: 2 } } }
+    expect(readRuleExtras({ draft: {} }, edition)).toMatchObject({ blindProtects: true, tierBan: "T1", tierBansPerTeam: "2" })
+
+    const off = applyRuleExtras({}, { ...readRuleExtras({}, edition), blindProtects: false, tierBan: "" })
+    expect(readRuleExtras(off, edition)).toMatchObject({ blindProtects: false, tierBan: "" })
+  })
+
   it("filters roll outcomes by bans and protects", () => {
     expect(rollOutcomesForDraft(0, 0)).toEqual([])
     expect(rollOutcomesForDraft(2, 0)).toEqual([
       "winner_chooses",
       "winner_first_pick",
       "winner_first_ban",
+      "higher_seed_chooses",
     ])
     expect(rollOutcomesForDraft(2, 1)).toEqual([
       "winner_chooses",
       "winner_first_pick",
       "winner_first_protect_ban",
+      "higher_seed_chooses",
     ])
     expect(rollChoosesContext(2, 0)).toBe("bans")
     expect(rollChoosesContext(2, 1)).toBe("protects")

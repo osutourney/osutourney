@@ -1,6 +1,6 @@
 "use client"
 
-import { Input, Stack, Switch, Text } from "@osutourney/ui"
+import { Input, NumberStepper, Stack, Switch, Text } from "@osutourney/ui"
 import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
 import { SettingsGrid, SettingsSwitchRow } from "@/features/settings/settings-card"
@@ -9,6 +9,7 @@ import { RollOutcomeField } from "@/components/roll-outcome-field"
 import { type RuleExtras } from "@/lib/rule-extras"
 
 const ORDERS = ["abba", "abab", "winner_first", "loser_first", "fixed"] as const
+const NO_TIER_BAN = "none"
 const TEAM_MODES = ["HeadToHead", "TagCoop", "TeamVs", "TagTeamVs"] as const
 const WIN_CONDITIONS = ["Score", "Accuracy", "Combo", "ScoreV2"] as const
 
@@ -35,6 +36,8 @@ export function MatchRuleExtras({
   showSoftTimers = true,
   showMp = true,
   showSameModStreaks = true,
+  showSpecialRules = true,
+  tiers = [],
   headings = true,
   bansPerTeam = 0,
   protectsPerTeam = 0,
@@ -55,6 +58,10 @@ export function MatchRuleExtras({
   showMp?: boolean
   /** Same-mod streak limits (advanced; Spodai sheets rarely expose these). */
   showSameModStreaks?: boolean
+  /** Blind protects and tier bans. */
+  showSpecialRules?: boolean
+  /** Tiers of the edition: without them there is no tier ban to offer. */
+  tiers?: readonly string[]
   /** Section headings inside this block (turn off when the parent already titles the section). */
   headings?: boolean
   /** Used to filter roll outcomes when `withRollOutcome` is true. */
@@ -69,6 +76,7 @@ export function MatchRuleExtras({
     description: t(`dashboard:ruleExtras.orderHelp.${order}`),
   }))
   const named = (items: readonly string[]) => items.map((item) => ({ value: item, label: item }))
+  const tierNames = value.tierBan && !tiers.includes(value.tierBan) ? [...tiers, value.tierBan] : tiers
 
   return (
     <Stack spacing="loose">
@@ -122,6 +130,47 @@ export function MatchRuleExtras({
                 />
               }
             />
+            {showSpecialRules ? (
+              <>
+                <SettingsSwitchRow
+                  title={t("dashboard:ruleExtras.blindProtects")}
+                  description={t("dashboard:ruleExtras.blindProtectsHint")}
+                  control={
+                    <Switch
+                      checked={value.blindProtects}
+                      onCheckedChange={(blindProtects) => patch({ blindProtects })}
+                      aria-label={t("dashboard:ruleExtras.blindProtects")}
+                    />
+                  }
+                />
+                {tierNames.length > 0 ? (
+                  <FormField
+                    label={t("dashboard:ruleExtras.tierBan")}
+                    description={t("dashboard:ruleExtras.tierBanHint")}
+                  >
+                    <EntitySelect
+                      value={value.tierBan || NO_TIER_BAN}
+                      onValueChange={(next) => patch({ tierBan: !next || next === NO_TIER_BAN ? "" : next })}
+                      options={[
+                        { value: NO_TIER_BAN, label: t("dashboard:ruleExtras.tierBanNone") },
+                        ...named(tierNames),
+                      ]}
+                    />
+                  </FormField>
+                ) : null}
+                {value.tierBan ? (
+                  <FormField label={t("dashboard:ruleExtras.tierBansPerTeam")}>
+                    <NumberStepper
+                      min={1}
+                      max={4}
+                      aria-label={t("dashboard:ruleExtras.tierBansPerTeam")}
+                      value={value.tierBansPerTeam}
+                      onChange={(tierBansPerTeam) => patch({ tierBansPerTeam })}
+                    />
+                  </FormField>
+                ) : null}
+              </>
+            ) : null}
             {showSameModStreaks ? (
               <>
                 <FormField

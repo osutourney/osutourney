@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
+import { boolean, doublePrecision, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { fkColumn, idColumn, timestamps } from './common.js';
 import { divisions, editions } from './edition.js';
 import { users } from './identity.js';
@@ -28,7 +28,7 @@ export const teams = pgTable('teams', {
   shortName: varchar('short_name', { length: 16 }),
   logoUrl: text('logo_url'),
   status: varchar('status', { length: 32 }).notNull().default('forming'),
-  /** manual | player | auto | tryout | workspace | legacy-workspace */
+  /** manual | player | auto | draft | tryout | workspace | legacy-workspace */
   source: varchar('source', { length: 32 }).notNull().default('manual'),
   seed: integer('seed'),
   averageRank: integer('average_rank'),
@@ -50,6 +50,12 @@ export const players = pgTable('players', {
   team_id: fkColumn('team_id').references(() => teams.id, { onDelete: 'set null' }),
   status: varchar('status', { length: 32 }).notNull().default('registered'),
   rank: integer('rank'),
+  /** Rank weighted by badges, when the edition uses BWS (`settings.rosterRules.bws`). */
+  bws: integer('bws'),
+  /** External skill rating, loaded by staff. */
+  rating: doublePrecision('rating'),
+  /** Tier of `settings.rosterRules.tiers` that the player falls in. */
+  tier: varchar('tier', { length: 12 }),
   badge: varchar('badge', { length: 64 }),
   country: varchar('country', { length: 8 }),
   timezone: varchar('timezone', { length: 64 }),
@@ -104,4 +110,45 @@ export const screenings = pgTable('screenings', {
   ...timestamps(),
 }, (table) => [uniqueIndex('screenings_edition_player_idx').on(table.edition_id, table.player_id)]);
 
-export const rosterSchema = { teams, players, staffMembers, teamInvites, screenings };
+/** Captain draft. The picks stay here until staff confirm it; only then are the teams created. */
+export const teamDrafts = pgTable('team_drafts', {
+  id: idColumn(),
+  edition_id: fkColumn('edition_id').notNull().references(() => editions.id, { onDelete: 'cascade' }),
+  /** Division the new teams go to. */
+  division_id: fkColumn('division_id').references(() => divisions.id, { onDelete: 'set null' }),
+  name: varchar('name', { length: 80 }).notNull(),
+  /** setup | live | paused | review | completed */
+  status: varchar('status', { length: 16 }).notNull().default('setup'),
+  settings: jsonb('settings').notNull().default({}),
+  /** Captains in picking order. */
+  seats: jsonb('seats').notNull().default([]),
+  turnEndsAt: timestamp('turn_ends_at', { withTimezone: true }),
+  /** Time the turn had left when it was paused. */
+  remainingMs: integer('remaining_ms'),
+  startedAt: timestamp('started_at', { withTimezone: true }),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  ...timestamps(),
+}, (table) => [
+  index('team_drafts_edition_idx').on(table.edition_id),
+  // Two open drafts would offer the same players.
+  uniqueIndex('team_drafts_open_idx').on(table.edition_id).where(sql`"status" in ('live', 'paused', 'review')`),
+  index('team_drafts_turn_idx').on(table.turnEndsAt).where(sql`"status" = 'live'`),
+]);
+
+export const teamDraftPicks = pgTable('team_draft_picks', {
+  id: idColumn(),
+  draft_id: fkColumn('draft_id').notNull().references(() => teamDrafts.id, { onDelete: 'cascade' }),
+  /** Position in the whole draft, from 0. */
+  number: integer('number').notNull(),
+  seat: integer('seat').notNull(),
+  /** NULL: the turn was skipped. */
+  player_id: fkColumn('player_id').references(() => players.id, { onDelete: 'set null' }),
+  auto: boolean('auto').notNull().default(false),
+  picked_by: fkColumn('picked_by').references(() => users.id, { onDelete: 'set null' }),
+  ...timestamps(),
+}, (table) => [
+  uniqueIndex('team_draft_picks_number_idx').on(table.draft_id, table.number),
+  uniqueIndex('team_draft_picks_player_idx').on(table.draft_id, table.player_id),
+]);
+
+export const rosterSchema = { teams, players, staffMembers, teamInvites, screenings, teamDrafts, teamDraftPicks };

@@ -16,6 +16,8 @@ import {
   APPEAL_MAX_FILES,
   APPEAL_MAX_FILE_BYTES,
   applyStaffMemberSchema,
+  invitePlayerSchema,
+  inviteResponseSchema,
   playerScreeningAppealSchema,
   selfCreateTeamSchema,
   selfRegisterPlayerSchema,
@@ -32,6 +34,7 @@ import { GuildAdminAccessService } from '../discord-bot/guild-admin-access.servi
 import { DiscordLinkedGuard } from '../identity/discord-linked.guard.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
+import { DiscordRoleSyncService } from './discord-role-sync.service.js';
 
 type AuthRequest = Request & { userId?: string };
 type Upload = { buffer: Buffer; originalname: string };
@@ -49,6 +52,7 @@ export class UserRosterController {
     private readonly editions: EditionResolverService,
     private readonly guildAdmin: GuildAdminAccessService,
     private readonly appeals: ScreeningAppealService,
+    private readonly discordRoles: DiscordRoleSyncService,
   ) {}
 
   @Get('editions/:editionId/me')
@@ -130,7 +134,7 @@ export class UserRosterController {
     );
   }
 
-  /** Public portal: create a team when players form teams; caller becomes captain. */
+  /** Public portal: create a team when players form teams; caller becomes captain and the members get invites. */
   @Post('editions/:editionId/teams')
   @UseGuards(JwtAuthGuard, DiscordLinkedGuard)
   createTeam(
@@ -144,6 +148,40 @@ export class UserRosterController {
       requireUserId(authUserId(request)),
       input,
     );
+  }
+
+  /** Captain invites one more player. */
+  @Post('editions/:editionId/invites')
+  @UseGuards(JwtAuthGuard, DiscordLinkedGuard)
+  invitePlayer(
+    @Req() request: AuthRequest,
+    @Param('editionId') editionId: string,
+    @Body() body: unknown,
+  ) {
+    return this.roster.invitePlayer(
+      requireEntityId(editionId, 'Edition'),
+      requireUserId(authUserId(request)),
+      invitePlayerSchema.parse(body).member,
+    );
+  }
+
+  /** `response`: accept or reject an invite (or join request), or cancel the one you sent. */
+  @Post('team-invites/:id/:response')
+  @UseGuards(JwtAuthGuard, DiscordLinkedGuard)
+  async respondInvite(
+    @Req() request: AuthRequest,
+    @Param('id') id: string,
+    @Param('response') response: string,
+  ) {
+    const invite = await this.roster.respondInvite(
+      requireEntityId(id, 'Invite'),
+      requireUserId(authUserId(request)),
+      inviteResponseSchema.parse(response),
+    );
+    if (invite?.status === 'accepted') {
+      void this.discordRoles.assignTeamRoleToUser(invite.team_id, invite.user_id);
+    }
+    return invite;
   }
 
   @Get('editions/:editionId/capabilities')

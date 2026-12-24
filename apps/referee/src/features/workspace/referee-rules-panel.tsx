@@ -1,4 +1,5 @@
 import {
+  fmMinModsLabel,
   formatBestOfLabel,
   refereeRulesFacts,
   type FmRules,
@@ -12,6 +13,7 @@ function FreemodValue({ rules, summary }: { rules?: FmRules; summary: string }) 
   if (!rules?.requiredGroups.length) return <>{summary || "—"}</>
   return (
     <span className="ref-rules-fm">
+      {rules.minMods ? <span className="ref-rules-fm__group">{fmMinModsLabel(rules)}</span> : null}
       {rules.requiredGroups.map((group, groupIndex) => (
         <span key={groupIndex} className="ref-rules-fm__group">
           <span className="ref-rules-fm__count">{group.count}×</span>
@@ -102,6 +104,7 @@ export function RefereeRulesPanel({
     if (key === "winner_first_pick") return t("rollWinnerFirstPick")
     if (key === "winner_first_ban") return t("rollWinnerFirstBan")
     if (key === "winner_first_protect_ban") return t("rollWinnerFirstProtectBan")
+    if (key === "higher_seed_chooses") return t("rollHigherSeedChooses")
     return value!
   }
 
@@ -116,6 +119,13 @@ export function RefereeRulesPanel({
     { key: "scoreMode", label: t("ruleScoreMode"), value: facts.scoreModeLabel },
     { key: "bans", label: t("ruleBans"), value: String(facts.bansPerTeam ?? "—") },
     { key: "protects", label: t("ruleProtects"), value: String(facts.protectsPerTeam ?? "—") },
+    ...(facts.lineupTiers ? [{ key: "lineupTiers", label: t("ruleLineupTiers"), value: facts.lineupTiers }] : []),
+    ...(showDraft && facts.tierBan
+      ? [{ key: "tierBan", label: t("ruleTierBan"), value: `${facts.tierBan.perTeam}×${facts.tierBan.tier}` }]
+      : []),
+    ...(showDraft && facts.blindProtects
+      ? [{ key: "blindProtects", label: t("ruleBlindProtects"), value: t("yes") }]
+      : []),
     ...(showDraft
       ? [
           { key: "firstPick", label: t("ruleFirstPick"), value: firstPickLabel(facts.firstPick) },

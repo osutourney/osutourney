@@ -1,5 +1,12 @@
-import { players, staffMembers, users, type Database } from '@osutourney/database';
-import { and, asc, eq } from 'drizzle-orm';
+import { players, staffMembers, teamDrafts, users, type Database } from '@osutourney/database';
+import { and, asc, eq, ne } from 'drizzle-orm';
+
+/** Whether the public site has a captain draft to show. */
+export async function hasPublicDraft(db: Database, editionId: number): Promise<boolean> {
+  const rows = await db.select({ id: teamDrafts.id }).from(teamDrafts)
+    .where(and(eq(teamDrafts.edition_id, editionId), ne(teamDrafts.status, 'setup'))).limit(1);
+  return rows.length > 0;
+}
 
 export function listSitePlayers(db: Database, editionId: number) {
   return db
@@ -11,6 +18,9 @@ export function listSitePlayers(db: Database, editionId: number) {
       division_id: players.division_id,
       status: players.status,
       rank: players.rank,
+      bws: players.bws,
+      rating: players.rating,
+      tier: players.tier,
       badge: players.badge,
       isReserve: players.isReserve,
       country: players.country,

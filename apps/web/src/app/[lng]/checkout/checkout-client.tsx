@@ -21,7 +21,8 @@ import { useSearchParams } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
-import { checkoutUrlFrom, subscribeBilling } from "@/features/billing/api"
+import { subscribeBilling } from "@/features/billing/api"
+import { openPaddleCheckout } from "@/features/billing/paddle-checkout"
 import { searchDiscordGuilds } from "@/features/discord/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { DONATION_MONTHLY_USD, formatUsd } from "@/lib/plan-pricing"
@@ -73,24 +74,15 @@ export function CheckoutClient({ lng }: { lng: string }) {
 
   const donate = useMutation({
     mutationFn: async () => {
-      if (!guildId) throw new Error(t("checkout.pickGuild"))
-      return subscribeBilling({
+      const { paddle } = await subscribeBilling({
         guild_id: guildId,
         months: 1,
         planCode: "donor",
         successPath: `/${lng}/billing?guild=${encodeURIComponent(guildId)}&donated=1`,
-        cancelPath: `/${lng}/pricing?canceled=1`,
       })
+      await openPaddleCheckout(paddle, lng)
     },
-    onSuccess: (res) => {
-      const url = checkoutUrlFrom(res)
-      if (!url) {
-        notify.error(t("checkout.error"))
-        return
-      }
-      window.location.assign(url)
-    },
-    onError: (error) => notify.error(error instanceof Error && error.message ? error.message : t("checkout.error")),
+    onError: () => notify.error(t("checkout.error")),
   })
 
   if (authLoading || guildsQuery.isLoading) return <LoadingState>{t("billing.loading")}</LoadingState>

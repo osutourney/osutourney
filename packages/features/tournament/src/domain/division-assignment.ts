@@ -1,5 +1,6 @@
 import {
   divisionEligibilityRulesSchema,
+  isGroupBracket,
   type DivisionAssignmentMode,
   type DivisionAssignmentPlan,
   type DivisionEligibilityRules,
@@ -215,22 +216,27 @@ export function buildAutoAssignmentPlans(
   recommendations: DivisionRecommendation[],
   divisions: DivisionRecord[],
   existingCounts: Map<number, number> = new Map(),
+  /** What the capacity of a division counts: teams, or players when the edition has no teams. */
+  capacityType?: DivisionPoolEntryType,
 ): DivisionAssignmentPlan[] {
   const plans: DivisionAssignmentPlan[] = [];
   const used = new Map(existingCounts);
-  const resolver = new DivisionResolver(divisions);
   const capacityOf = (divisionId: number) =>
     divisions.find((division) => division.id === divisionId)?.capacity ?? null;
 
   for (const recommendation of recommendations) {
+    const takesSpot = capacityType == null || recommendation.entry.type === capacityType;
+    const take = (divisionId: number) => {
+      if (takesSpot) used.set(divisionId, (used.get(divisionId) ?? 0) + 1);
+    };
     if (recommendation.entry.division_id != null) continue;
     const chosen = recommendation.recommended_division_id;
     const division = assertDivisionInEdition(chosen, divisions);
     if (!division) continue;
     const capacity = division.capacity ?? null;
     const current = used.get(division.id) ?? 0;
-    if (capacity != null && current >= capacity) {
-      const fallback = resolver.recommend(recommendation.entry).fits.find(
+    if (takesSpot && capacity != null && current >= capacity) {
+      const fallback = recommendation.fits.find(
         (fit) => fit.eligible
           && fit.division_id !== division.id
           && (() => {
@@ -246,7 +252,7 @@ export function buildAutoAssignmentPlans(
         mode: 'auto',
         reasons: [...fallback.reasons, 'preferred division is full'],
       });
-      used.set(fallback.division_id, (used.get(fallback.division_id) ?? 0) + 1);
+      take(fallback.division_id);
       continue;
     }
     const fit = recommendation.fits.find((candidate) => candidate.division_id === division.id);
@@ -257,7 +263,7 @@ export function buildAutoAssignmentPlans(
       mode: 'auto',
       reasons: fit?.reasons.length ? fit.reasons : ['default division'],
     });
-    used.set(division.id, current + 1);
+    take(division.id);
   }
   return plans;
 }
@@ -286,6 +292,8 @@ export function buildManualAssignmentPlans(
 
 export type BracketWinnerRecord = {
   id: number;
+  name?: string;
+  type?: string;
   division_id: number | null;
   state?: Record<string, unknown> | null;
 };
@@ -310,7 +318,8 @@ export function detectBracketWinner(
   matches: BracketMatchRecord[],
 ): { winner_team_id: number; bracket_id: number; node_id: number } | null {
   const divisionBrackets = brackets
-    .filter((bracket) => bracket.division_id === divisionId)
+    // Winning a group match is not winning the division.
+    .filter((bracket) => bracket.division_id === divisionId && !isGroupBracket(bracket))
     .sort((a, b) => b.id - a.id);
   for (const bracket of divisionBrackets) {
     const bracketNodes = nodes.filter((node) => node.bracket_id === bracket.id);

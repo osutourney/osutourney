@@ -11,6 +11,7 @@ import {
   type LobbyCapacityGate,
   type MatchReferee,
   type RefereeDispatch,
+  type RefereeEventMap,
 } from '@osutourney/autoreferee';
 import type { AuditWriter } from '@osutourney/audit';
 import {
@@ -22,11 +23,12 @@ import {
   persistAutorefMapScores,
   startLobbyDraft,
   readDraftFromResult,
+  settleLobbyResult,
+  type BracketRepository,
   type CompetitionRepository,
   type OsuMatchFetcher,
 } from '@osutourney/competition';
 import {
-  advancementSettingsSchema,
   type BanchoIrcCommand,
   type BanchoLobbyCommand,
 } from '@osutourney/contracts';
@@ -37,6 +39,9 @@ import { buildMatchRefereeOptions } from './build-match-options.js';
 
 const log = createLogger('bancho:autoref');
 
+/** osu! may take some seconds to publish a finished game; the engine waits longer than all of these. */
+const SCORE_RETRY_MS = [0, 2_000, 3_000, 5_000, 8_000, 12_000];
+
 /** Runs a non-critical persistence step; a failure is logged, never silent, and never aborts the FSM. */
 async function bestEffort(step: string, lobbyId: number, run: () => Promise<unknown>): Promise<void> {
   try {
@@ -44,6 +49,23 @@ async function bestEffort(step: string, lobbyId: number, run: () => Promise<unkn
   } catch (error) {
     log.warn(`best_effort.${step}.failed`, { lobbyId, error: String(error) });
   }
+}
+
+/** Scores of the game that just ended, asking again until osu! publishes them. */
+async function fetchPublishedScores(...args: Parameters<typeof fetchLatestMapScores>) {
+  let failure: unknown;
+  for (const delay of SCORE_RETRY_MS) {
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+    try {
+      failure = undefined;
+      const rows = await fetchLatestMapScores(...args);
+      if (rows.length) return rows;
+    } catch (error) {
+      failure = error;
+    }
+  }
+  if (failure) throw failure;
+  return [];
 }
 
 function recordOf(value: unknown): Record<string, unknown> {
@@ -76,11 +98,13 @@ export type AutorefereeHost = {
     lobbyId: number;
     options?: CreateMatchRefereeOptions;
     payload?: Record<string, unknown>;
+    accountKey?: string;
   }): Promise<MatchReferee>;
   dispatch(lobbyId: number, action: RefereeDispatch): Promise<void>;
   handleIrcCommand(command: BanchoIrcCommand): Promise<Record<string, unknown>>;
   handleLobbyCommand(command: BanchoLobbyCommand): Promise<Record<string, unknown>>;
-  close(): Promise<void>;
+  /** Lets go of every match without closing its room, and returns them for another worker. */
+  close(): Promise<number[]>;
 };
 
 export async function createAutorefereeHost(input: {
@@ -94,6 +118,7 @@ export async function createAutorefereeHost(input: {
   accountId: string;
   db: Database;
   repo: CompetitionRepository;
+  brackets: BracketRepository;
   audit: AuditWriter;
   affinity: BanchoAffinityStore;
   /** osu! API fetcher — required for live score enrichment after each map. */
@@ -108,16 +133,26 @@ export async function createAutorefereeHost(input: {
   }
 
   const capacity = createLobbyCapacityGate(input.maxConcurrent ?? 4);
+  /** Bancho limits the rooms of each account, so every edition account has its own places. */
+  const accountGates = new Map<string, LobbyCapacityGate>();
   const live = new Map<number, MatchReferee>();
+  const starting = new Map<number, Promise<MatchReferee>>();
   const mpToLobby = new Map<string, number>();
   const lobbyAccounts = new Map<number, string | undefined>();
 
-  async function releaseLobby(lobbyId: number, mpId?: string) {
+  function gateFor(accountKey: string | undefined) {
+    if (!accountKey) return capacity;
+    const gate = accountGates.get(accountKey) ?? createLobbyCapacityGate(input.maxConcurrent ?? 4);
+    accountGates.set(accountKey, gate);
+    return gate;
+  }
+
+  async function releaseLobby(lobbyId: number, mpId?: string, commandAccountKey?: string) {
     live.delete(lobbyId);
     if (mpId) mpToLobby.delete(mpId);
     // Dispatch assigns affinity under `accountKey` when an edition session owns
     // the lobby; release with the same key or capacity never comes down.
-    const accountKey = lobbyAccounts.get(lobbyId);
+    const accountKey = lobbyAccounts.get(lobbyId) ?? commandAccountKey;
     await input.affinity.releaseLobby(lobbyId, accountKey ?? input.accountId, mpId);
     await input.onRelease?.(accountKey ?? input.accountKey, lobbyId);
     lobbyAccounts.delete(lobbyId);
@@ -135,18 +170,32 @@ export async function createAutorefereeHost(input: {
     });
   }
 
-  async function startMatch(args: {
+  type StartArgs = {
     lobbyId: number;
     options?: CreateMatchRefereeOptions;
     payload?: Record<string, unknown>;
+    accountKey?: string;
     resume?: CreateMatchRefereeOptions['resume'];
-  }): Promise<MatchReferee> {
+  };
+
+  /** One referee per lobby, even when it is asked for twice at the same time. */
+  async function startMatch(args: StartArgs): Promise<MatchReferee> {
+    const pending = starting.get(args.lobbyId);
+    if (pending) return pending;
     const existing = live.get(args.lobbyId);
     if (existing) return existing;
+    const start = openMatch(args).catch(async (error: unknown) => {
+      // A room that never opened must not keep its place nor look alive to the next attempt.
+      await live.get(args.lobbyId)?.detach();
+      await bestEffort('release_failed_start', args.lobbyId, () => releaseLobby(args.lobbyId, undefined, args.accountKey));
+      throw error;
+    }).finally(() => starting.delete(args.lobbyId));
+    starting.set(args.lobbyId, start);
+    return start;
+  }
 
-    const accountKey = typeof args.payload?.accountKey === 'string'
-      ? args.payload.accountKey
-      : input.accountKey;
+  async function openMatch(args: StartArgs): Promise<MatchReferee> {
+    const accountKey = args.accountKey ?? input.accountKey;
     lobbyAccounts.set(args.lobbyId, accountKey);
     const built = args.options ?? await buildMatchRefereeOptions({
       db: input.db,
@@ -158,9 +207,17 @@ export async function createAutorefereeHost(input: {
       ? { ...built, resume: args.resume }
       : built;
 
+    const gate = gateFor(accountKey);
+    // Waiting for a place would block every other command of this worker.
+    if (gate.activeCount() >= (input.maxConcurrent ?? 4)) throw new Error('bancho_capacity_exceeded');
     const irc = await clientFor(accountKey, args.lobbyId);
-    const match = createMatchReferee(irc, options, { capacity });
+    const match = createMatchReferee(irc, options, { capacity: gate });
     live.set(args.lobbyId, match);
+    const countedGameIds = new Set<string>();
+
+    match.on('error', ({ message, cause }) => {
+      log.warn('referee.error', { lobbyId: args.lobbyId, message, error: String(cause) });
+    });
 
     match.on('lobby_created', async (event) => {
       mpToLobby.set(event.mpId, args.lobbyId);
@@ -192,17 +249,6 @@ export async function createAutorefereeHost(input: {
         return;
       }
 
-      const riskTimer = setTimeout(() => {
-        const snap = match.getSnapshot();
-        if (snap.awaitingScoreApply) {
-          log.warn('score.apply.timeout_risk', {
-            ...base,
-            awaitingScoreSince: snap.awaitingScoreSince,
-            ageMs: 15_000,
-          });
-        }
-      }, 15_000);
-
       try {
         // Ranking metric (edition / slot) is independent of Bancho MP scoremode.
         const slot = options.mappool.slots.find((row) =>
@@ -211,12 +257,15 @@ export async function createAutorefereeHost(input: {
         const rankingMetric = slot?.rankingMetric
           ?? options.rankingMetric
           ?? 'score';
-        const fetched = await fetchLatestMapScores(input.osuFetcher, event.mpId, {
+        const fetched = await fetchPublishedScores(input.osuFetcher, event.mpId, {
           beatmapId: event.beatmapId,
           winCondition: rankingMetric,
+          countedGameIds,
         });
+        if (!fetched.length) log.warn('score.apply.not_published', base);
+        for (const row of fetched) countedGameIds.add(row.gameId);
         // Any WC: missing metric already 0 from fetch; DC / absent player → 0.
-        const byId = new Map(fetched.map((row) => [row.osuId, row]));
+        const byId = new Map(fetched.map(({ gameId: _gameId, ...row }) => [row.osuId, row]));
         for (const osuId of event.disconnectedOsuIds) {
           if (!byId.has(osuId)) {
             byId.set(osuId, { osuId, score: 0, mods: [] });
@@ -237,14 +286,19 @@ export async function createAutorefereeHost(input: {
         log.info('score.apply.applied', { ...base, scores: byId.size });
         await persistAutorefSnapshot(args.lobbyId, match);
       } catch (error) {
+        // The engine goes on by itself when no score arrives.
         log.error('score.apply.fetch_failed', { ...base, error: String(error) });
-        // Lib 20s timeout applies empty/DC zeros if fetch fails
-      } finally {
-        clearTimeout(riskTimer);
       }
     });
 
-    match.on('score', async (score) => {
+    // Scores are saved in order, and `finished` waits for them: the standings need the last map.
+    let savingScores: Promise<void> = Promise.resolve();
+    match.on('score', (score) => {
+      savingScores = savingScores.then(() => saveScore(score));
+      return savingScores;
+    });
+
+    const saveScore = async (score: RefereeEventMap['score']): Promise<void> => {
       // The draft may not exist yet on pure qualifier paths.
       await bestEffort('draft_score', args.lobbyId, () =>
         patchLobbyDraftScore(input.repo, input.audit, args.lobbyId, {
@@ -262,48 +316,47 @@ export async function createAutorefereeHost(input: {
         }),
       );
       await persistAutorefSnapshot(args.lobbyId, match);
-    });
+    };
 
-    match.on('forfeit', async (event) => {
-      // The FSM already closed the lobby; persisting the outcome must not throw.
-      await bestEffort('forfeit', args.lobbyId, async () => {
+    let forfeited = false;
+    match.on('forfeit', (event) => {
+      forfeited = true;
+      // In the same queue as the scores: `finished` comes right after and must see the outcome.
+      savingScores = savingScores.then(() => bestEffort('forfeit', args.lobbyId, async () => {
         const settings = recordOf((await input.repo.getLobby(args.lobbyId))?.settings);
         const forfeit = (outcome: Parameters<typeof forfeitLobby>[3]) =>
-          forfeitLobby(input.repo, input.audit, args.lobbyId, outcome);
-        if (event.both) return forfeit({ side: 'home' });
-        if (event.side === 'red') {
+          forfeitLobby(input.repo, input.audit, args.lobbyId, outcome, undefined, input.brackets);
+        // Nobody came: the better seed goes through, as the referee announces in the room.
+        const seeds = options.teams;
+        const loser = event.both
+          ? (seeds.red?.seed ?? 999) <= (seeds.blue?.seed ?? 999) ? 'blue' : 'red'
+          : event.side;
+        if (loser === 'red') {
           const blue = settings.blue_team_id;
           return typeof blue === 'number' ? forfeit({ winner_team_id: blue }) : forfeit({ side: 'home' });
         }
-        if (event.side === 'blue') {
+        if (loser === 'blue') {
           const red = settings.red_team_id;
           return typeof red === 'number' ? forfeit({ winner_team_id: red }) : forfeit({ side: 'away' });
         }
-      });
+      }));
+      return savingScores;
     });
 
     match.on('finished', async () => {
+      await savingScores;
       await bestEffort('finish_status', args.lobbyId, async () => {
-        await input.repo.patchLobby(args.lobbyId, { status: 'finished', endedAt: new Date() });
+        if (!forfeited) await input.repo.patchLobby(args.lobbyId, { status: 'finished', endedAt: new Date() });
         await input.repo.patchLobbySettings(args.lobbyId, { finished_at: new Date().toISOString() });
       });
       if (options.rules.format === 'qualifier' || options.rules.format === 'play_all') {
         await bestEffort('standings', args.lobbyId, async () => {
-          const seedsByOsuId: Record<string, number> = {};
-          for (const team of [options.teams.red, options.teams.blue]) {
-            const seed = team?.seed ?? Number.MAX_SAFE_INTEGER;
-            for (const player of team?.players ?? []) {
-              seedsByOsuId[player.osuId] = seed;
-            }
-          }
-          const settings = recordOf((await input.repo.getLobby(args.lobbyId))?.settings);
-          const editionAdvancement = advancementSettingsSchema.safeParse(
-            settings.advancement ?? recordOf(settings.match_rules).advancement,
-          );
-          await finalizeQualifierStandings(input.repo, input.audit, args.lobbyId, {
-            advancement: editionAdvancement.success ? editionAdvancement.data : undefined,
-            seedsByOsuId,
-          });
+          await finalizeQualifierStandings(input.repo, input.audit, args.lobbyId);
+        });
+      } else if (!forfeited) {
+        await bestEffort('result', args.lobbyId, async () => {
+          const outcome = await settleLobbyResult(input.repo, input.brackets, input.audit, args.lobbyId);
+          log.info('result', { lobbyId: args.lobbyId, advanced: outcome.advanced });
         });
       }
       await persistAutorefSnapshot(args.lobbyId, match);
@@ -315,7 +368,19 @@ export async function createAutorefereeHost(input: {
     return match;
   }
 
+  /** A single order for a room nobody referees must not keep the connection open. */
   async function handleIrcCommand(command: BanchoIrcCommand): Promise<Record<string, unknown>> {
+    try {
+      return await runIrcCommand(command);
+    } finally {
+      if (!live.has(command.lobby_id) && !starting.has(command.lobby_id)) {
+        await bestEffort('release', command.lobby_id, async () =>
+          input.onRelease?.(command.accountKey ?? input.accountKey, command.lobby_id));
+      }
+    }
+  }
+
+  async function runIrcCommand(command: BanchoIrcCommand): Promise<Record<string, unknown>> {
     const irc = await clientFor(command.accountKey, command.lobby_id);
     const lobby = await input.repo.getLobby(command.lobby_id);
     const channel = typeof command.payload.channel === 'string'
@@ -349,7 +414,7 @@ export async function createAutorefereeHost(input: {
         const liveMatch = live.get(command.lobby_id);
         if (liveMatch) await liveMatch.close();
         else await irc.closeLobby(channel);
-        await releaseLobby(command.lobby_id);
+        await releaseLobby(command.lobby_id, undefined, command.accountKey);
         return { ok: true, channel };
       }
       case 'inspect_ready': {
@@ -359,8 +424,12 @@ export async function createAutorefereeHost(input: {
       }
       case 'set_map': {
         if (!channel) throw new Error('Lobby has no Bancho channel');
-        await irc.setMap(channel, String(command.payload.beatmap_id ?? ''), 
-          Array.isArray(command.payload.mods) ? command.payload.mods.map(String) : undefined);
+        await irc.setMap(
+          channel,
+          String(command.payload.beatmap_id ?? ''),
+          Array.isArray(command.payload.mods) ? command.payload.mods.map(String) : undefined,
+          typeof command.payload.mode === 'number' ? command.payload.mode : undefined,
+        );
         return { ok: true, channel };
       }
       case 'start_match': {
@@ -389,6 +458,7 @@ export async function createAutorefereeHost(input: {
           ? lobbyRow.settings as Record<string, unknown>
           : {};
         if (lobbySettings.autorefereeEnabled !== true) {
+          await releaseLobby(command.lobby_id, undefined, command.accountKey);
           return { skipped: true, reason: 'autoreferee_disabled' };
         }
         const existing = await input.repo.getMatchByLobby(command.lobby_id);
@@ -403,7 +473,7 @@ export async function createAutorefereeHost(input: {
             allowAuto: true,
           });
         }
-        const match = await startMatch({ lobbyId: command.lobby_id, payload });
+        const match = await startMatch({ lobbyId: command.lobby_id, payload, accountKey: command.accountKey });
         return { ok: true, referee_id: match.id, state: match.getState() };
       }
       case 'stop_auto_ref': {
@@ -414,7 +484,7 @@ export async function createAutorefereeHost(input: {
           await releaseLobby(command.lobby_id, state.mpId);
           await persistAutorefSnapshot(command.lobby_id, match);
         } else {
-          await releaseLobby(command.lobby_id);
+          await releaseLobby(command.lobby_id, undefined, command.accountKey);
         }
         return { ok: true, stopped: Boolean(match) };
       }
@@ -458,8 +528,10 @@ export async function createAutorefereeHost(input: {
           settings.autorefereeEnabled !== true ||
           draft?.mode !== 'auto' ||
           lobby.status === 'closed' ||
+          lobby.status === 'finished' ||
           lobby.status === 'forfeit'
         ) {
+          await releaseLobby(command.lobby_id, undefined, command.accountKey);
           return { ok: true, resumed: false, reason: 'not_auto_or_closed' };
         }
         const mpId = typeof lobby.externalId === 'string' && lobby.externalId
@@ -491,6 +563,7 @@ export async function createAutorefereeHost(input: {
 
         const match = await startMatch({
           lobbyId: command.lobby_id,
+          accountKey: command.accountKey,
           resume,
         });
         return {
@@ -523,12 +596,16 @@ export async function createAutorefereeHost(input: {
     handleIrcCommand,
     handleLobbyCommand,
     async close() {
+      await Promise.allSettled(starting.values());
+      const handedOver = [...live.keys()];
       for (const [lobbyId, match] of live) {
-        await bestEffort('close', lobbyId, () => match.close());
-        live.delete(lobbyId);
+        await persistAutorefSnapshot(lobbyId, match);
+        await bestEffort('detach', lobbyId, () => match.detach());
       }
+      live.clear();
       // Shared broker sockets are closed by the broker, not by a single match host.
       if (input.irc) await input.irc.disconnect();
+      return handedOver;
     },
   };
 }

@@ -16,7 +16,7 @@ const wsRoomSubscriptionSchema = z
     room: z
       .string()
       .regex(
-        /^(edition|lobby|bracket-node|match|team-workspace|team-sheet|team|user|round|mappool|reveal):\d+$/i,
+        /^(edition|lobby|bracket-node|match|team-workspace|team-sheet|team|user|round|mappool):\d+$/i,
       )
       .optional(),
     presence: presenceAvatarInputSchema.optional(),

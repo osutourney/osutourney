@@ -1,4 +1,4 @@
-import { normalizeModsFromUnknown } from '@osutourney/contracts';
+import { isConvertedBeatmap, readGamemode, type Gamemode } from '@osutourney/contracts';
 import { DomainError } from '@osutourney/domain-kit';
 
 export type OsuApiEnv = {
@@ -12,17 +12,22 @@ type TokenCache = {
 };
 
 export type OsuBeatmapSnapshot = {
+  /** Mode the map was made for. */
+  mode?: Gamemode;
   title?: string;
   artist?: string;
   difficulty?: string;
   mapper?: string;
   starRating?: number;
+  /** Missing when osu! could not rate the map with these mods. */
   starRatingMods?: number;
 };
 
 /** Full beatmap details used by the dashboard "Fetch" autocomplete. */
 export type OsuBeatmapLookup = {
   id: number;
+  /** Mode the map was made for. */
+  mode?: Gamemode;
   beatmapSetId?: number;
   title?: string;
   artist?: string;
@@ -46,6 +51,7 @@ export type OsuBeatmapLookup = {
 
 type BeatmapJson = {
   id?: number;
+  mode?: string;
   beatmapset_id?: number;
   difficulty_rating?: number;
   version?: string;
@@ -100,22 +106,30 @@ export class OsuBeatmapClient {
     private readonly fetchImpl: typeof fetch = fetch,
   ) {}
 
-  async resolveBeatmap(osuBeatmapId: number, modAcronyms: string[] = []): Promise<OsuBeatmapSnapshot> {
+  /** `gamemode` is the one the map will be played in: osu! maps are rated as converted to it. */
+  async resolveBeatmap(
+    osuBeatmapId: number,
+    modAcronyms: string[] = [],
+    gamemode?: string,
+  ): Promise<OsuBeatmapSnapshot> {
     const token = await this.getAccessToken();
     const beatmap = await this.getBeatmap(osuBeatmapId, token);
-    const starRating = typeof beatmap.difficulty_rating === 'number'
-      ? beatmap.difficulty_rating
-      : undefined;
+    const ruleset = isConvertedBeatmap(beatmap.mode, gamemode) ? gamemode : undefined;
+    // `difficulty_rating` is the one of the map's own mode.
+    const starRating = ruleset
+      ? await this.getAttributesStarRating(osuBeatmapId, [], token, ruleset)
+      : num(beatmap.difficulty_rating);
     const modStars = modAcronyms.length
-      ? await this.getAttributesStarRating(osuBeatmapId, modAcronyms, token)
+      ? await this.getAttributesStarRating(osuBeatmapId, modAcronyms, token, ruleset)
       : starRating;
     return {
+      mode: readGamemode(beatmap.mode) ?? undefined,
       title: beatmap.beatmapset?.title,
       artist: beatmap.beatmapset?.artist,
       difficulty: beatmap.version,
       mapper: beatmap.beatmapset?.creator,
       starRating,
-      starRatingMods: modStars ?? starRating,
+      starRatingMods: modStars,
     };
   }
 
@@ -131,6 +145,7 @@ export class OsuBeatmapClient {
     const setId = num(json.beatmapset_id);
     return {
       id: beatmapId,
+      mode: readGamemode(json.mode) ?? undefined,
       beatmapSetId: setId,
       title: set?.title,
       artist: set?.artist,
@@ -149,7 +164,7 @@ export class OsuBeatmapClient {
       coverUrl: absoluteUrl(set?.covers?.['cover@2x'] ?? set?.covers?.cover ?? set?.covers?.list),
       songUrl: absoluteUrl(set?.preview_url),
       downloadLink: beatmapId && setId
-        ? `https://osu.ppy.sh/beatmapsets/${setId}#osu/${beatmapId}`
+        ? `https://osu.ppy.sh/beatmapsets/${setId}#${json.mode ?? 'osu'}/${beatmapId}`
         : undefined,
       downloadDirectLink: beatmapId ? `https://osu.ppy.sh/beatmaps/${beatmapId}` : undefined,
     };
@@ -173,6 +188,7 @@ export class OsuBeatmapClient {
     osuBeatmapId: number,
     modAcronyms: string[],
     token: string,
+    ruleset?: string,
   ): Promise<number | undefined> {
     const response = await this.fetchImpl(
       `https://osu.ppy.sh/api/v2/beatmaps/${encodeURIComponent(String(osuBeatmapId))}/attributes`,
@@ -185,10 +201,22 @@ export class OsuBeatmapClient {
         },
         body: JSON.stringify({
           mods: modAcronyms.map((acronym) => ({ acronym })),
+          ...(ruleset ? { ruleset } : {}),
         }),
       },
     );
-    if (!response.ok) return undefined;
+    if (!response.ok) {
+      console.warn(JSON.stringify({
+        service: 'mappool',
+        level: 'warn',
+        message: 'osu beatmap attributes failed',
+        beatmapId: osuBeatmapId,
+        mods: modAcronyms,
+        ruleset,
+        status: response.status,
+      }));
+      return undefined;
+    }
     const json = await response.json() as { attributes?: { star_rating?: number } };
     const rating = json.attributes?.star_rating;
     return typeof rating === 'number' ? rating : undefined;
@@ -222,8 +250,4 @@ export class OsuBeatmapClient {
     };
     return json.access_token;
   }
-}
-
-export function modAcronymsFromUnknown(mods: unknown[] | undefined): string[] {
-  return normalizeModsFromUnknown(mods);
 }

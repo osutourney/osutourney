@@ -19,6 +19,7 @@ import {
   selectableEditionStatuses,
   type EditionStatus,
 } from "@/lib/edition-status"
+import { isApiError } from "@osutourney/api-client"
 import { asRecord } from "@/lib/format-record"
 
 /**
@@ -73,7 +74,8 @@ export function EditionStatusSelect({
     },
     onError: (error, _status, dismiss) => {
       dismiss?.()
-      notify.error(error)
+      const code = isApiError(error) ? (error.body as { code?: string } | null)?.code : null
+      notify.error(code === "REGISTRATION_DATES_PAST" ? t("dashboard:editionStatus.datesPast") : error)
     },
   })
 

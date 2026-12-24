@@ -59,6 +59,24 @@ describe("tournament and edition share one theme", () => {
     expect(style["--accent"]).toBe("#00ff00")
   })
 
+  it("does not mix the cards of the tournament with the background of the edition", () => {
+    const blue = {
+      settings: { colors: { primary: "#38BDF8", accent: "#22D3EE", background: "#082F49", surface: "#0F3B54", secondary: "#0C4A6E", border: "#1E5A78", link: "#7DD3FC", danger: "#ff0000" } },
+    }
+    const green = { ...draftEdition, colors: { primary: "#4ADE80", background: "#052E16" } }
+    const style = siteThemeStyle({ tournament: blue, edition: green }) as Record<string, string>
+    for (const key of ["--card", "--popover", "--muted", "--border"]) {
+      expect(style[key]).toMatch(/#4ADE80 \d+%, #052E16/)
+    }
+    expect(style["--link"]).toBe("#4ADE80")
+    expect(style["--destructive"]).toBe("#ff0000")
+  })
+
+  it("writes dark text on a light background when the theme has no text color", () => {
+    const style = siteThemeStyle({ tournament: { settings: { colors: { background: "#ffffff" } } } }) as Record<string, string>
+    expect(style["--foreground"]).toBe("#0b1220")
+  })
+
   it("ignores legacy empty overrides left in an old portal theme", () => {
     const legacy = { ...draftEdition, portal: { theme: { primaryColor: "", backgroundColor: " ", colors: {} } } }
     const style = siteThemeStyle({ tournament: live, edition: legacy }) as Record<string, string>

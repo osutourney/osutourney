@@ -1,7 +1,4 @@
-import {
-  readMatchMeta,
-  type BracketsBundleResponse,
-} from '@osutourney/contracts';
+import type { BracketsBundleResponse } from '@osutourney/contracts';
 import {
   brackets as bracketsTable,
   bracketNodes,
@@ -12,9 +9,11 @@ import {
   DrizzleRoundRepository,
   listMatches,
   listRoundsByEdition,
+  loadGroupTables,
 } from '@osutourney/competition';
 import type { RosterService } from '@osutourney/roster';
 import { asc, inArray } from 'drizzle-orm';
+import { inActiveRounds, publicMatches, publicRounds } from './site-rounds.js';
 
 export type BracketsBundleDeps = {
   dbRead: Database;
@@ -33,12 +32,13 @@ export async function buildSiteBracketsBundle(
   const roundsRepo = new DrizzleRoundRepository(deps.dbRead, deps.dbWrite);
   const competition = new DrizzleCompetitionRepository(deps.dbRead, deps.dbWrite);
 
-  const [rounds, teams, matches] = await Promise.all([
+  const [allRounds, teams, allMatches] = await Promise.all([
     listRoundsByEdition(roundsRepo, editionId),
     deps.roster.listTeamsByEdition(editionId),
-    listMatches(competition, editionId).then((rows) =>
-      rows.filter((row) => !readMatchMeta((row as { result?: unknown }).result).hidden)),
+    listMatches(competition, editionId),
   ]);
+  const rounds = publicRounds(allRounds);
+  const matches = publicMatches(allMatches, allRounds);
 
   const divisionIds = [
     ...new Set(
@@ -49,7 +49,7 @@ export async function buildSiteBracketsBundle(
     ),
   ];
 
-  const brackets = divisionIds.length
+  const allBrackets = divisionIds.length
     ? await deps.dbRead
       .select()
       .from(bracketsTable)
@@ -57,14 +57,22 @@ export async function buildSiteBracketsBundle(
       .orderBy(asc(bracketsTable.createdAt))
     : [];
 
-  const bracketIds = brackets.map((row) => row.id);
-  const nodes = bracketIds.length
+  const groupTables = await loadGroupTables(deps.dbRead, allBrackets);
+  const allIds = allBrackets.map((row) => row.id);
+  const allNodes = allIds.length
     ? await deps.dbRead
       .select()
       .from(bracketNodes)
-      .where(inArray(bracketNodes.bracket_id, bracketIds))
+      .where(inArray(bracketNodes.bracket_id, allIds))
       .orderBy(asc(bracketNodes.index))
     : [];
+
+  const nodes = inActiveRounds(allNodes, allRounds);
+  // A bracket played only in rounds that are off is not public yet; an empty one still shows.
+  const shown = new Set(nodes.map((node) => node.bracket_id));
+  const withNodes = new Set(allNodes.map((node) => node.bracket_id));
+  const brackets = allBrackets.filter((row) => shown.has(row.id) || !withNodes.has(row.id));
+  const bracketIds = brackets.map((row) => row.id);
 
   const nodesByBracketId: Record<string, unknown[]> = {};
   for (const id of bracketIds) nodesByBracketId[String(id)] = [];
@@ -81,5 +89,6 @@ export async function buildSiteBracketsBundle(
     matches,
     brackets,
     nodesByBracketId,
+    groupTables: groupTables.filter((table) => bracketIds.includes(table.bracket_id!)),
   };
 }

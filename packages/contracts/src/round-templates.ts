@@ -58,7 +58,6 @@ export function roundTypeForCode(code: string): 'qualifiers' | 'groups' | 'brack
 
 export function roundFormatForCode(code: string): string {
   if (code === 'qualifiers') return 'qualifier';
-  if (code === 'groups') return 'play_all';
   return 'team_match';
 }
 
@@ -91,6 +90,8 @@ export type DivisionRoundPlanInput = {
   /** Explicit codes staff enabled for this division (order does not matter). */
   enabledCodes: readonly RoundCode[];
   bracketType: 'single' | 'double';
+  /** Teams the group stage sends straight to the losers bracket. */
+  losersEntrants?: number;
 };
 
 function isRoundCode(value: string): value is RoundCode {
@@ -111,10 +112,105 @@ export function normalizeEnabledRoundCodes(raw: unknown): RoundCode[] {
   return DIVISION_ROUND_CODE_OPTIONS.filter((code) => seen.has(code));
 }
 
+export type LosersRoundLayout = {
+  /**
+   * - `entry`: direct entrants, or the first winners losers, play each other.
+   * - `drop`: survivors meet the losers of winners round `dropFrom`.
+   * - `internal`: survivors of the previous drop play each other.
+   */
+  kind: 'entry' | 'drop' | 'internal';
+  matches: number;
+  /** Winners round (0-based) whose losers arrive here. */
+  dropFrom: number | null;
+  /**
+   * Winners round (0-based) played on the same dates and mappool. A value equal to
+   * the number of winners rounds means the grand final stage.
+   */
+  stage: number;
+};
+
+/**
+ * Shape of the losers bracket for `2 ** winnersRounds` teams on the winners side and
+ * `directEntrants` teams that start in losers. Every round leaves exactly as many
+ * survivors as the next winners round drops, so no match ever gets a third team.
+ */
+export function losersBracketLayout(winnersRounds: number, directEntrants = 0): LosersRoundLayout[] {
+  const field = 2 ** winnersRounds;
+  const layout: LosersRoundLayout[] = [];
+  let firstDrop = 0;
+  if (directEntrants > 0) {
+    const entrants = Math.max(field / 2, 2 ** Math.ceil(Math.log2(directEntrants)));
+    for (let count = entrants; count > field / 2; count /= 2) {
+      layout.push({ kind: 'entry', matches: count / 2, dropFrom: null, stage: 0 });
+    }
+  } else {
+    // Two teams: the loser of the only winners match goes straight to the grand final.
+    if (winnersRounds < 2) return layout;
+    layout.push({ kind: 'entry', matches: field / 4, dropFrom: 0, stage: 1 });
+    firstDrop = 1;
+  }
+  for (let r = firstDrop; r < winnersRounds; r += 1) {
+    const matches = field / 2 ** (r + 1);
+    layout.push({ kind: 'drop', matches, dropFrom: r, stage: r + 1 });
+    if (matches > 1) layout.push({ kind: 'internal', matches: matches / 2, dropFrom: null, stage: r + 1 });
+  }
+  return layout;
+}
+
+/**
+ * Losers rounds (`lr1`, `lr2`…) for the given winner codes. `stageCode` is the
+ * winners round each one shares mappool, best of and dates with.
+ */
+function planLosersRounds(
+  winner: readonly RoundCode[],
+  hasGrandFinal: boolean,
+  losersEntrants: number,
+): PlannedRound[] {
+  const stages: RoundCode[] = hasGrandFinal ? [...winner, 'gf'] : [...winner];
+  const layout = losersBracketLayout(winner.length, losersEntrants);
+  const stageOf = (round: LosersRoundLayout) => stages[Math.min(round.stage, stages.length - 1)]!;
+  return layout.map((round, i) => {
+    const stageCode = stageOf(round);
+    const siblings = layout.filter((other) => stageOf(other) === stageCode);
+    const suffix = siblings.length > 1 ? ` ${siblings.indexOf(round) + 1}` : '';
+    return {
+      name: `${roundCodeLabel(stageCode)} · Losers${suffix}`,
+      settings: {
+        code: `lr${i + 1}`,
+        stageCode,
+        type: 'bracket',
+        side: 'losers',
+        enabled: true,
+        format: 'team_match',
+      },
+    };
+  });
+}
+
+/** Settings that identify a losers round; everything else comes from its stage. */
+const LOSERS_IDENTITY_KEYS = ['code', 'stageCode', 'stageOverride', 'type', 'side', 'enabled', 'status'] as const;
+
+/**
+ * Settings of a losers round that follows its winners stage: same mappool, best of
+ * and rules. Returns `null` when the round has no stage or staff customized it.
+ */
+export function inheritStageSettings(
+  losers: Record<string, unknown>,
+  stage: Record<string, unknown>,
+): Record<string, unknown> | null {
+  if (typeof losers.stageCode !== 'string' || losers.stageOverride === true) return null;
+  const next: Record<string, unknown> = { ...stage };
+  for (const key of LOSERS_IDENTITY_KEYS) {
+    if (losers[key] === undefined) delete next[key];
+    else next[key] = losers[key];
+  }
+  return next;
+}
+
 /**
  * Ordered rounds a division starts with: stages first, then the selected winner
- * bracket codes and, for double elimination, one loser round per winner round
- * after the first.
+ * bracket codes and, for double elimination, the `2 * (winner rounds - 1)` losers rounds
+ * (more when teams start in losers).
  */
 export function planDivisionRounds(input: DivisionRoundPlanInput): PlannedRound[] {
   const enabled = new Set(normalizeEnabledRoundCodes([...input.enabledCodes]));
@@ -136,18 +232,7 @@ export function planDivisionRounds(input: DivisionRoundPlanInput): PlannedRound[
   if (enabled.has('gf')) planned.push(stage('gf'));
 
   if (input.bracketType === 'double') {
-    for (let i = 1; i < winner.length; i += 1) {
-      planned.push({
-        name: `Losers round ${i}`,
-        settings: {
-          code: `lr${i}`,
-          type: 'bracket',
-          side: 'losers',
-          enabled: true,
-          format: 'team_match',
-        },
-      });
-    }
+    planned.push(...planLosersRounds(winner, enabled.has('gf'), input.losersEntrants ?? 0));
   }
   return planned;
 }

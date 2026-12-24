@@ -20,6 +20,7 @@ import {
   SheetTitle,
   SheetTrigger,
   Stack,
+  ThemedPortal,
   ThemeMenu,
   useCommandPaletteShortcut,
   type CommandItem,
@@ -450,7 +451,9 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
         placeholder={t("dashboard:nav.searchPlaceholder")}
         emptyLabel={t("dashboard:nav.searchEmpty")}
       />
-      <CookieNotice lng={lng} />
+      <ThemedPortal>
+        <CookieNotice lng={lng} />
+      </ThemedPortal>
     </div>
   )
 }

@@ -69,7 +69,14 @@ export async function advanceBracketNode(
   if (node.next_node_id) {
     const target = await repo.getNode(node.next_node_id);
     if (!target) throw DomainError.notFound('Winner target bracket node not found');
-    await repo.updateNodeState(target.id, propagatedState(node, target, winnerTeamId));
+    const next = propagatedState(node, target, winnerTeamId);
+    if (target.state.side === 'grand_reset') {
+      // The winners-side team (home) had no loss yet: if it wins, the second final is not played.
+      const skipped = winnerTeamId === node.state.home_team_id;
+      next.skipped = skipped;
+      next.winner_team_id = skipped ? winnerTeamId : null;
+    }
+    await repo.updateNodeState(target.id, next);
   }
   if (node.loser_next_node_id) {
     const target = await repo.getNode(node.loser_next_node_id);

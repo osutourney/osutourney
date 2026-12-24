@@ -15,7 +15,6 @@ import { useParams } from "next/navigation"
 import { JsonBlock } from "@/components/json-block"
 import { OpsPageChrome } from "@/components/ops-page-chrome"
 import { StatusChip } from "@/components/status-chip"
-import { useAuth } from "@/features/auth/auth-provider"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import {
@@ -29,7 +28,6 @@ import { formatCell } from "@/lib/format-record"
 export default function OpsRequestDetailPage() {
   const { lng, request_id } = useParams<{ lng: string; request_id: string }>()
   const { t } = useSiteI18n(lng)
-  const { user } = useAuth()
   const notify = useNotify()
   const qc = useQueryClient()
   const query = useQuery({
@@ -71,9 +69,8 @@ export default function OpsRequestDetailPage() {
           {pending ? (
             <>
               <Button
-                disabled={!user?.id}
                 onClick={() =>
-                  void approveOpsRequest(request_id, { reviewed_by: user!.id })
+                  void approveOpsRequest(request_id)
                     .then(() => {
                       notify.success(t("dashboard:ops.approve"))
                       void qc.invalidateQueries({ queryKey: ["ops-request", request_id] })
@@ -86,9 +83,8 @@ export default function OpsRequestDetailPage() {
               </Button>
               <Button
                 variant="destructive"
-                disabled={!user?.id}
                 onClick={() =>
-                  void rejectOpsRequest(request_id, { reviewed_by: user!.id })
+                  void rejectOpsRequest(request_id)
                     .then(() => {
                       notify.success(t("dashboard:ops.reject"))
                       void qc.invalidateQueries({ queryKey: ["ops-request", request_id] })

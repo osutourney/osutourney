@@ -5,7 +5,7 @@ import {
   type EditionModules,
 } from "@osutourney/contracts"
 import { locales, type Locale } from "@osutourney/i18n"
-import { DEFAULT_SLOT_PREFIX_COLORS } from "@osutourney/ui"
+import { withDefaultSlotColors } from "@osutourney/ui"
 import { asRecord } from "@/lib/format-record"
 import {
   normalizeScoreStops,
@@ -237,5 +237,5 @@ export function snapshotModulesOnLeaveDraft(
 
 /** Full slot color map (custom values over the shared defaults). */
 export function resolveSlotColors(settings: EditionSettings): Record<string, string> {
-  return { ...DEFAULT_SLOT_PREFIX_COLORS, ...settings.appearance.slotColors }
+  return withDefaultSlotColors(settings.appearance.slotColors)
 }

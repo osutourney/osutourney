@@ -18,13 +18,15 @@ import type { IrcSessionStats } from '@osutourney/contracts';
 
 const log = createLogger('bancho:irc-broker');
 const HEARTBEAT_MS = 15_000;
+/** How long a connection opened ahead of a match waits for it past its warmup. */
+const RESERVATION_GRACE_MS = 30 * 60_000;
 /** V1 has one free mode; plan/entitlement rows never change IRC capacity. */
 const FREE_MODE_LOBBIES = loadEnv().BANCHO_MAX_CONCURRENT_LOBBIES;
 
 type Session = {
   client: BanchoIrcClient;
   refs: Set<number>;
-  reservations: Set<number>;
+  reservations: Map<number, ReturnType<typeof setTimeout>>;
   ownerWorkerId: string;
   idleTimer?: ReturnType<typeof setTimeout>;
   idleUntil?: string;
@@ -54,6 +56,8 @@ export function createIrcSessionBroker(input: {
   fake?: boolean;
 }): IrcSessionBroker {
   const sessions = new Map<string, Session>();
+  /** Two lobbies of the same account asking at once share the connection being opened. */
+  const opening = new Map<string, Promise<Session>>();
   const editionRepo = new DrizzleEditionRepository(input.dbRead, input.dbRead);
   let closed = false;
 
@@ -99,17 +103,49 @@ export function createIrcSessionBroker(input: {
       host: credentials.host,
       port: credentials.port,
       fake: input.fake,
+    }).catch(async (error: unknown) => {
+      await input.affinity.releaseIrcAccount(accountKey, input.workerId);
+      throw error;
     });
     const session: Session = {
       client,
       refs: new Set(),
-      reservations: new Set(),
+      reservations: new Map(),
       ownerWorkerId: input.workerId,
       lastConnectAt: new Date().toISOString(),
     };
     sessions.set(accountKey, session);
     log.info('session.opened', { accountKey, workerId: input.workerId });
     return session;
+  }
+
+  function openOnce(accountKey: string, credentials: Awaited<ReturnType<typeof credentialsFor>>) {
+    const pending = opening.get(accountKey)
+      ?? open(accountKey, credentials).finally(() => opening.delete(accountKey));
+    opening.set(accountKey, pending);
+    return pending;
+  }
+
+  function keepOpen(session: Session) {
+    clearTimeout(session.idleTimer);
+    session.idleTimer = undefined;
+    session.idleUntil = undefined;
+  }
+
+  function dropReservation(session: Session, lobbyId: number) {
+    clearTimeout(session.reservations.get(lobbyId));
+    session.reservations.delete(lobbyId);
+  }
+
+  async function release(accountKey: string, lobbyId: number) {
+    const session = sessions.get(accountKey);
+    if (!session) return;
+    session.refs.delete(lobbyId);
+    dropReservation(session, lobbyId);
+    const credentials = await credentialsFor(accountKey).catch(() => undefined);
+    if (session.refs.size === 0 && session.reservations.size === 0) {
+      scheduleIdleClose(accountKey, session, credentials?.idleCloseMinutes ?? 3);
+    }
   }
 
   function scheduleIdleClose(accountKey: string, session: Session, idleCloseMinutes: number) {
@@ -119,13 +155,12 @@ export function createIrcSessionBroker(input: {
       session.idleTimer = undefined;
       const current = sessions.get(accountKey);
       if (current !== session || session.refs.size > 0 || session.reservations.size > 0) return;
+      // Out of the map first: nobody may be handed a connection that is closing.
+      sessions.delete(accountKey);
       void session.client.disconnect()
-        .catch((error) => log.warn('session.close_failed', { accountKey, error: String(error) }))
-        .finally(() => {
-          if (sessions.get(accountKey) === session) sessions.delete(accountKey);
-          void input.affinity.releaseIrcAccount(accountKey, input.workerId);
-          log.info('session.idle_closed', { accountKey });
-        });
+        .then(() => input.affinity.releaseIrcAccount(accountKey, input.workerId))
+        .then(() => log.info('session.idle_closed', { accountKey }))
+        .catch((error) => log.warn('session.close_failed', { accountKey, error: String(error) }));
     }, idleCloseMinutes * 60_000);
   }
 
@@ -133,9 +168,12 @@ export function createIrcSessionBroker(input: {
     if (closed) return;
     for (const [accountKey, session] of sessions) {
       void input.affinity.heartbeatIrcAccount(accountKey, session.ownerWorkerId)
+        // The lease expires if Redis was away for a while: take it back when nobody else did.
+        .then(async (ok) => ok || input.affinity.claimIrcAccount(accountKey, session.ownerWorkerId))
         .then((ok) => {
           if (!ok) log.warn('session.lease_lost', { accountKey, workerId: session.ownerWorkerId });
-        });
+        })
+        .catch((error) => log.warn('session.heartbeat_failed', { accountKey, error: String(error) }));
     }
   }, HEARTBEAT_MS);
 
@@ -143,44 +181,29 @@ export function createIrcSessionBroker(input: {
     async ensure(accountKey, lobbyId, warmupMinutes) {
       if (closed) throw new Error('broker_closed');
       const credentials = await credentialsFor(accountKey);
-      let session = sessions.get(accountKey);
-      if (!session || !session.client.connected) {
-        if (session) await session.client.disconnect().catch(() => undefined);
-        session = await open(accountKey, credentials);
-      }
-      if (session.idleTimer) {
-        clearTimeout(session.idleTimer);
-        session.idleTimer = undefined;
-        session.idleUntil = undefined;
-      }
+      // A dropped connection comes back by itself, and live matches keep using that same client.
+      const current = sessions.get(accountKey);
+      const session = current && !current.client.closed ? current : await openOnce(accountKey, credentials);
+      keepOpen(session);
       if (warmupMinutes === undefined || warmupMinutes <= 0) session.refs.add(lobbyId);
-      else session.reservations.add(lobbyId);
-      void credentials.idleCloseMinutes;
+      else {
+        dropReservation(session, lobbyId);
+        session.reservations.set(lobbyId, setTimeout(() => {
+          void release(accountKey, lobbyId);
+        }, warmupMinutes * 60_000 + RESERVATION_GRACE_MS));
+      }
       return session.client;
     },
 
     async activate(accountKey, lobbyId) {
       const session = sessions.get(accountKey);
       if (!session) return;
-      session.reservations.delete(lobbyId);
+      dropReservation(session, lobbyId);
       session.refs.add(lobbyId);
-      if (session.idleTimer) {
-        clearTimeout(session.idleTimer);
-        session.idleTimer = undefined;
-        session.idleUntil = undefined;
-      }
+      keepOpen(session);
     },
 
-    async release(accountKey, lobbyId) {
-      const session = sessions.get(accountKey);
-      if (!session) return;
-      session.refs.delete(lobbyId);
-      session.reservations.delete(lobbyId);
-      const credentials = await credentialsFor(accountKey).catch(() => undefined);
-      if (session.refs.size === 0 && session.reservations.size === 0) {
-        scheduleIdleClose(accountKey, session, credentials?.idleCloseMinutes ?? 3);
-      }
-    },
+    release,
 
     async test(accountKey) {
       const session = sessions.get(accountKey);
@@ -190,6 +213,8 @@ export function createIrcSessionBroker(input: {
         const probe = await createBanchoIrcClient({
           username: credentials.username,
           password: credentials.password,
+          host: credentials.host,
+          port: credentials.port,
           fake: input.fake,
         });
         await probe.disconnect();
@@ -222,7 +247,8 @@ export function createIrcSessionBroker(input: {
       closed = true;
       clearInterval(heartbeat);
       for (const [accountKey, session] of sessions) {
-        if (session.idleTimer) clearTimeout(session.idleTimer);
+        clearTimeout(session.idleTimer);
+        for (const lobbyId of [...session.reservations.keys()]) dropReservation(session, lobbyId);
         await session.client.disconnect().catch(() => undefined);
         await input.affinity.releaseIrcAccount(accountKey, input.workerId);
       }

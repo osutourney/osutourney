@@ -18,7 +18,7 @@ function csvEscape(value: unknown): string {
   return safe;
 }
 
-function toCsv(headers: string[], rows: Array<Record<string, unknown>>): string {
+export function toCsv(headers: string[], rows: Array<Record<string, unknown>>): string {
   const lines = [
     headers.join(','),
     ...rows.map((row) => headers.map((h) => csvEscape(row[h])).join(',')),

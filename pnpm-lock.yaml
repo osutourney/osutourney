@@ -110,9 +110,6 @@ importers:
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../packages/queue
-      '@osutourney/reveal':
-        specifier: workspace:*
-        version: link:../../packages/features/reveal
       '@osutourney/roster':
         specifier: workspace:*
         version: link:../../packages/features/roster
@@ -378,6 +375,9 @@ importers:
       '@osutourney/edition':
         specifier: workspace:*
         version: link:../../packages/features/edition
+      '@osutourney/mappool':
+        specifier: workspace:*
+        version: link:../../packages/features/mappool
       '@osutourney/notify':
         specifier: workspace:*
         version: link:../../packages/features/notify
@@ -752,6 +752,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../domain-kit
       '@osutourney/edition':
         specifier: workspace:*
         version: link:../edition
@@ -975,31 +978,6 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
-  packages/features/reveal:
-    dependencies:
-      '@osutourney/audit':
-        specifier: workspace:*
-        version: link:../audit
-      '@osutourney/contracts':
-        specifier: workspace:*
-        version: link:../../contracts
-      '@osutourney/database':
-        specifier: workspace:*
-        version: link:../../database
-      '@osutourney/domain-kit':
-        specifier: workspace:*
-        version: link:../../domain-kit
-      drizzle-orm:
-        specifier: ^0.45.2
-        version: 0.45.4(postgres@3.4.9)
-    devDependencies:
-      typescript:
-        specifier: ^5.8.3
-        version: 5.9.3
-      vitest:
-        specifier: ^3.2.4
-        version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-
   packages/features/roster:
     dependencies:
       '@osutourney/audit':
@@ -1033,6 +1011,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../domain-kit
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -1046,6 +1027,9 @@ importers:
 
   packages/features/stats:
     dependencies:
+      '@osutourney/competition':
+        specifier: workspace:*
+        version: link:../competition
       '@osutourney/contracts':
         specifier: workspace:*
         version: link:../../contracts
@@ -1197,6 +1181,9 @@ importers:
       typescript:
         specifier: ^5.8.3
         version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
 packages:
 

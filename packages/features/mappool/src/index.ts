@@ -2,20 +2,18 @@ import { randomUUID } from 'node:crypto';
 import type { AuditRecorder } from '@osutourney/audit';
 import {
   QUEUE_NAMES,
+  canPlayBeatmap,
   type CreateBeatmapDto,
   type CreateMappoolDto,
   type MappoolPackJob,
   type UpdateBeatmapDto,
   type UpdateMappoolDto,
 } from '@osutourney/contracts';
-import { beatmaps, jobRuns, mappools, staffMembers, users, type DbPair } from '@osutourney/database';
+import { beatmaps, editions, jobRuns, mappools, staffMembers, users, type DbPair } from '@osutourney/database';
 import { createQueue } from '@osutourney/queue';
 import { and, asc, eq, inArray } from 'drizzle-orm';
-import {
-  modAcronymsFromUnknown,
-  type OsuBeatmapClient,
-  type OsuBeatmapLookup,
-} from './osu-beatmap-fetcher.js';
+import type { OsuBeatmapClient, OsuBeatmapLookup } from './osu-beatmap-fetcher.js';
+import { ratingMods } from './star-ratings.js';
 import {
   InvalidPoolerError,
   attachPooler,
@@ -56,6 +54,7 @@ export class MappoolService {
       .where(inArray(beatmaps.mappool_id, pools.map((pool) => pool.id)))
       .orderBy(asc(beatmaps.index));
     const poolersById = await this.loadPoolers(maps);
+    const gamemode = await this.gamemodeOfEdition(edition_id);
     const byPool = new Map<number, typeof maps>();
     for (const map of maps) {
       const list = byPool.get(map.mappool_id) ?? [];
@@ -67,12 +66,13 @@ export class MappoolService {
       const coverUrl = readStoredCover(pool) ?? coverFromBeatmaps(poolMaps);
       return {
         ...pool,
+        gamemode,
         coverUrl,
         beatmapCount: poolMaps.length,
         slotTallies: slotTalliesFromBeatmaps(poolMaps),
         poolers: distinctPoolers(poolMaps, poolersById),
         ...(options.includeBeatmaps
-          ? { beatmaps: poolMaps.map((map) => attachPooler(map, poolersById)) }
+          ? { beatmaps: poolMaps.map((map) => ({ ...attachPooler(map, poolersById), gamemode })) }
           : {}),
       };
     });
@@ -83,16 +83,36 @@ export class MappoolService {
     if (!mappool) throw DomainError.notFound('Mappool not found');
     const maps = await this.listBeatmaps(id);
     const coverUrl = readStoredCover(mappool) ?? coverFromBeatmaps(maps.beatmaps);
-    return { ...mappool, coverUrl, beatmaps: maps.beatmaps, poolers: maps.poolers };
+    return { ...mappool, gamemode: maps.gamemode, coverUrl, beatmaps: maps.beatmaps, poolers: maps.poolers };
   }
 
-  /** Beatmaps in pool order, each with its `pooler`, plus the pool's distinct pooler list. */
+  private async gamemodeOfEdition(edition_id: number): Promise<string> {
+    const [edition] = await this.db.dbRead.select({ gamemode: editions.gamemode }).from(editions)
+      .where(eq(editions.id, edition_id)).limit(1);
+    return edition?.gamemode ?? 'osu';
+  }
+
+  private async gamemodeOfMappool(mappool_id: number): Promise<string> {
+    const [edition] = await this.db.dbRead.select({ gamemode: editions.gamemode }).from(mappools)
+      .innerJoin(editions, eq(editions.id, mappools.edition_id))
+      .where(eq(mappools.id, mappool_id)).limit(1);
+    return edition?.gamemode ?? 'osu';
+  }
+
+  /**
+   * Beatmaps in pool order, each with its `pooler` and the `gamemode` of the edition (the mode of the
+   * map itself is `metadata.mode`), plus the pool's distinct pooler list.
+   */
   async listBeatmaps(mappool_id: number) {
-    const maps = await this.db.dbRead.select().from(beatmaps)
-      .where(eq(beatmaps.mappool_id, mappool_id)).orderBy(asc(beatmaps.index));
+    const [maps, gamemode] = await Promise.all([
+      this.db.dbRead.select().from(beatmaps)
+        .where(eq(beatmaps.mappool_id, mappool_id)).orderBy(asc(beatmaps.index)),
+      this.gamemodeOfMappool(mappool_id),
+    ]);
     const poolersById = await this.loadPoolers(maps);
     return {
-      beatmaps: maps.map((map) => attachPooler(map, poolersById)),
+      gamemode,
+      beatmaps: maps.map((map) => ({ ...attachPooler(map, poolersById), gamemode })),
       poolers: distinctPoolers(maps, poolersById),
     };
   }
@@ -163,21 +183,26 @@ export class MappoolService {
     artist?: string | null;
     difficulty?: string | null;
     mapper?: string | null;
-    mods?: unknown[];
-  }) {
-    if (!this.osuBeatmaps) return {};
+    slot: string;
+    mods?: unknown;
+  }, gamemode: string) {
+    if (!this.osuBeatmaps) return { fields: {} };
     try {
       const snap = await this.osuBeatmaps.resolveBeatmap(
         input.osuBeatmapId,
-        modAcronymsFromUnknown(input.mods),
+        ratingMods(input.slot, input.mods),
+        gamemode,
       );
       return {
-        title: input.title ?? snap.title ?? null,
-        artist: input.artist ?? snap.artist ?? null,
-        difficulty: input.difficulty ?? snap.difficulty ?? null,
-        mapper: input.mapper ?? snap.mapper ?? null,
-        starRating: snap.starRating ?? null,
-        starRatingMods: snap.starRatingMods ?? snap.starRating ?? null,
+        mode: snap.mode,
+        fields: {
+          title: input.title ?? snap.title ?? null,
+          artist: input.artist ?? snap.artist ?? null,
+          difficulty: input.difficulty ?? snap.difficulty ?? null,
+          mapper: input.mapper ?? snap.mapper ?? null,
+          starRating: snap.starRating ?? null,
+          starRatingMods: snap.starRatingMods ?? null,
+        },
       };
     } catch (error) {
       console.warn(JSON.stringify({
@@ -187,7 +212,7 @@ export class MappoolService {
         beatmapId: input.osuBeatmapId,
         error: error instanceof Error ? error.message : String(error),
       }));
-      return {};
+      return { fields: {} };
     }
   }
 
@@ -200,10 +225,13 @@ export class MappoolService {
       if (!(error instanceof InvalidPoolerError)) throw error;
       pooler_id = null;
     }
-    const osuFields = await this.enrichFromOsu(input);
+    const gamemode = await this.gamemodeOfMappool(input.mappool_id);
+    const { fields, mode } = await this.enrichFromOsu(input, gamemode);
+    assertPlayable(mode, gamemode);
     const [created] = await this.db.dbWrite.insert(beatmaps).values({
       ...input,
-      ...osuFields,
+      ...fields,
+      metadata: withMapMode(input.metadata, mode),
       pooler_id,
     }).returning();
     if (!created) throw new Error('Beatmap could not be created');
@@ -223,11 +251,22 @@ export class MappoolService {
     if (input.pooler_id != null && input.pooler_id !== before.pooler_id) {
       await this.assertPooler(before.mappool_id, input.pooler_id);
     }
-    const osuBeatmapId = input.osuBeatmapId ?? before.osuBeatmapId;
-    const mods = input.mods ?? (Array.isArray(before.mods) ? before.mods : []);
-    const osuFields = input.osuBeatmapId != null || input.mods != null
-      ? await this.enrichFromOsu({ ...before, osuBeatmapId, mods })
-      : {};
+    const next = { ...before, ...input };
+    const mapChanged = next.osuBeatmapId !== before.osuBeatmapId;
+    const modsChanged = ratingMods(next.slot, next.mods).join() !== ratingMods(before.slot, before.mods).join();
+    // The saved rating is of the old map or mods: drop it, so the worker retries if osu! fails now.
+    let osuFields = {};
+    if (mapChanged || modsChanged) {
+      const gamemode = await this.gamemodeOfMappool(before.mappool_id);
+      const { fields, mode } = await this.enrichFromOsu(next, gamemode);
+      if (mapChanged) assertPlayable(mode, gamemode);
+      osuFields = {
+        ...(mapChanged ? { starRating: null } : {}),
+        starRatingMods: null,
+        ...fields,
+        ...(mapChanged || mode ? { metadata: withMapMode(next.metadata, mode) } : {}),
+      };
+    }
     const [updated] = await this.db.dbWrite.update(beatmaps)
       .set({ ...input, ...osuFields, updatedAt: new Date() }).where(eq(beatmaps.id, id)).returning();
     await this.audit({ action: 'beatmap.update', entityType: 'beatmap', entityId: String(id), before, after: updated });
@@ -256,6 +295,17 @@ export class MappoolService {
     await this.audit({ action: 'mappool.generate_pack.enqueue', entityType: 'mappool', entityId: String(mappool_id), after: payload });
     return { ...run, jobId: String(job.id) };
   }
+}
+
+/** Only osu! maps can be converted: a taiko one has no use in a mania edition. */
+function assertPlayable(mapMode: string | undefined, gamemode: string) {
+  if (canPlayBeatmap(mapMode, gamemode)) return;
+  throw DomainError.invalid(`This is a ${mapMode} map and the edition is ${gamemode}`, 'BEATMAP_MODE_MISMATCH');
+}
+
+function withMapMode(metadata: unknown, mode: string | undefined): Record<string, unknown> {
+  const { mode: _previous, ...rest } = asRecord(metadata);
+  return mode ? { ...rest, mode } : rest;
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -299,5 +349,6 @@ function readStoredCover(pool: { rules?: unknown }): string | null {
 
 export { InvalidPoolerError, POOLER_ROLE } from './poolers.js';
 export type { PoolerView } from './poolers.js';
-export { createOsuBeatmapFetcher, modAcronymsFromUnknown } from './osu-beatmap-fetcher.js';
+export { ratingMods, refreshPendingStarRatings } from './star-ratings.js';
+export { createOsuBeatmapFetcher } from './osu-beatmap-fetcher.js';
 export type { OsuBeatmapClient, OsuBeatmapLookup, OsuBeatmapSnapshot } from './osu-beatmap-fetcher.js';

@@ -23,29 +23,32 @@ import {
   TabsList,
   TabsTrigger,
   Text,
+  Textarea,
   Toolbar,
   sortBySlot,
 } from "@osutourney/ui"
-import { IconDots, IconPlus, IconSettings, IconTrash } from "@tabler/icons-react"
+import { IconDots, IconPencil, IconPlus, IconSettings, IconTrash } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { type CSSProperties, useEffect, useMemo, useState } from "react"
 import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
+import { SlotFilter } from "@/components/slot-filter"
 import { useNotify } from "@/components/notify/toast"
-import { listRounds } from "@/features/competition/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { getMappool, listMappools } from "@/features/mappool/api"
+import { BeatmapFormDialog, type BeatmapFormResult } from "@/features/mappool/beatmap-form-dialog"
+import { getSiteCompetition, getSiteMappool, listSiteEditionMappools } from "@/features/site/api"
 import {
+  addWorkspaceOsuBeatmap,
   bulkAddWorkspaceRoundBeatmaps,
   deleteWorkspaceRound,
   deleteWorkspaceRoundBeatmap,
   updateWorkspaceRoundBeatmap,
   upsertWorkspaceRound,
 } from "@/features/sheets/api"
-import { OsuMapDialog } from "@/features/sheets/osu-map-dialog"
 import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
 import { asRecord, asRecordArray } from "@/lib/format-record"
-import { coverUrlValue } from "@/lib/osu-beatmap"
+import { playedBeatmapStats } from "@osutourney/contracts"
+import { coverUrlValue, nextSlot } from "@/lib/osu-beatmap"
 import { asPagedList } from "@/lib/paged-list"
 import {
   matchWorkspaceRoundByEditionId,
@@ -116,24 +119,64 @@ export function roundBeatmapSummaries(
   cover: string
   setId: string
   osuId: string
+  songUrl: string
+  bpm: string
+  /** Seconds. */
+  length: number | null
+  mods: unknown
+  rankingMetric: string
 }> {
   const known = asRecord(workspace?.round_maps) ?? {}
   return beatmapIdsForRound(workspace, round_id).map((id) => {
     const details = beatmapDetails(workspace, round_id, id)
     const prep = asRecord(details.prep) ?? {}
     const map = asRecord(known[id]) ?? {}
+    const metadata = asRecord(details.metadata) ?? {}
+    const slot = String(details.slot ?? prep.slot ?? "")
+    const played = playedBeatmapStats(
+      { bpm: metadata.bpm ?? map.bpm, duration: metadata.duration ?? map.duration },
+      slot,
+      details.mods,
+    )
     return {
       id,
       title: String(details.title ?? prep.title ?? id),
       artist: String(details.artist ?? prep.artist ?? ""),
       difficulty: String(details.difficulty ?? prep.difficulty ?? ""),
-      slot: String(details.slot ?? prep.slot ?? ""),
+      slot,
       cover: String(details.cover ?? prep.cover ?? map.cover ?? ""),
       setId: String(details.beatmapSetId ?? map.beatmapSetId ?? ""),
       // Independent sheets have no mappool: their maps are known by the osu! id itself.
       osuId: String(map.osu_beatmap_id ?? (workspace?.edition_id == null ? id : "")),
+      songUrl: String(metadata.songUrl ?? map.songUrl ?? ""),
+      bpm: String(played.bpm ?? ""),
+      length: played.duration || null,
+      mods: details.mods,
+      rankingMetric: String(details.rankingMetric ?? prep.rankingMetric ?? ""),
     }
   })
+}
+
+/** A map saved in an independent sheet, as the beatmap form reads one of a mappool. */
+function formBeatmap(workspace: Record<string, unknown> | undefined, round_id: string, id: string) {
+  const details = beatmapDetails(workspace, round_id, id)
+  return {
+    id,
+    osuBeatmapId: id,
+    slot: details.slot,
+    title: details.title,
+    artist: details.artist,
+    difficulty: details.difficulty,
+    mapper: details.mapper,
+    mods: details.mods,
+    metadata: {
+      ...asRecord(details.metadata),
+      beatmapSetId: details.beatmapSetId,
+      coverUrl: details.cover,
+      rankingMetric: details.rankingMetric,
+      enableFreeMod: details.enableFreeMod,
+    },
+  }
 }
 
 function beatmapDetails(
@@ -196,9 +239,12 @@ export function WorkspaceRoundsPanel({
     setInternalActiveRound(next)
     onActiveRoundChange?.(next)
   }
-  const [createOpen, setCreateOpen] = useState(false)
+  const [roundForm, setRoundForm] = useState<"create" | "edit" | null>(null)
   const [newRoundId, setNewRoundId] = useState("")
   const [newRoundName, setNewRoundName] = useState("")
+  const [newRoundNotes, setNewRoundNotes] = useState("")
+  /** Map open in the beatmap form of an independent sheet; null while adding one. */
+  const [editedMap, setEditedMap] = useState<ReturnType<typeof formBeatmap> | null>(null)
   const [deleteRoundOpen, setDeleteRoundOpen] = useState(false)
   const [addMapsOpen, setAddMapsOpen] = useState(false)
   const [manageOpen, setManageOpen] = useState(false)
@@ -211,12 +257,15 @@ export function WorkspaceRoundsPanel({
 
   const currentRound = rounds.find((row) => row.round_id === activeRound) ?? rounds[0] ?? null
   const workspaceId = roundId(workspace?.id)
-  const canCreateRound = Boolean(editionId ? newRoundId : newRoundName.trim())
+  const canSaveRound = Boolean(
+    editionId ? roundForm === "edit" || newRoundId : newRoundName.trim(),
+  )
   const slotColors = resolveSlotColors(readEditionSettings(workspace?.settings))
 
   const editionRounds = useQuery({
-    queryKey: ["competition-rounds", editionId],
-    queryFn: () => listRounds(Number(editionId)),
+    // Public endpoints: a team only picks what its edition already shows.
+    queryKey: ["site-rounds", editionId],
+    queryFn: () => getSiteCompetition(editionId!, "rounds"),
     enabled: Boolean(editionId),
   })
 
@@ -247,14 +296,14 @@ export function WorkspaceRoundsPanel({
   }, [rounds, editionRounds.data, activeRound])
 
   const mappools = useQuery({
-    queryKey: ["mappools", editionId],
-    queryFn: () => listMappools(editionId!),
+    queryKey: ["site-mappools", editionId],
+    queryFn: () => listSiteEditionMappools(editionId!),
     enabled: Boolean(editionId),
   })
 
   const mappool = useQuery({
-    queryKey: ["mappool", selectedMappool],
-    queryFn: () => getMappool(selectedMappool),
+    queryKey: ["site-mappool", selectedMappool],
+    queryFn: () => getSiteMappool(selectedMappool),
     enabled: Boolean(selectedMappool),
   })
 
@@ -267,6 +316,9 @@ export function WorkspaceRoundsPanel({
   const addableIds = availableBeatmaps
     .map((map) => map.id)
     .filter((id) => id && !currentBeatmaps.includes(id))
+  const lastSlot = currentRound && currentBeatmaps.length
+    ? String(beatmapDetails(workspace, currentRound.round_id, currentBeatmaps.at(-1)!).slot ?? "")
+    : ""
   const allSelected = addableIds.length > 0 && selectedBeatmaps.length === addableIds.length
 
   const modGroups = useMemo(() => {
@@ -316,9 +368,46 @@ export function WorkspaceRoundsPanel({
   function openAddMaps() {
     // Its list of maps was read when it opened and would miss the new ones.
     if (!editionId) setManageOpen(false)
+    setEditedMap(null)
     setSelectedMappool(mappoolOptions[0]?.value ?? "")
     setSelectedBeatmaps([])
     setAddMapsOpen(true)
+  }
+
+  function openEditMap(id: string) {
+    if (!currentRound) return
+    setManageOpen(false)
+    setEditedMap(formBeatmap(workspace, currentRound.round_id, id))
+    setAddMapsOpen(true)
+  }
+
+  async function saveOsuMap(map: BeatmapFormResult) {
+    if (!workspaceId || !currentRound) return
+    const { beatmapSetId, coverUrl, rankingMetric, enableFreeMod, ...metadata } = map.metadata
+    acceptWorkspace(
+      await addWorkspaceOsuBeatmap(workspaceId, currentRound.round_id, {
+        osu_beatmap_id: map.osuBeatmapId,
+        replaces_beatmap_id: editedMap ? Number(editedMap.id) : undefined,
+        slot: map.slot,
+        title: map.title || undefined,
+        artist: map.artist || undefined,
+        difficulty: map.difficulty || undefined,
+        mapper: map.mapper || undefined,
+        mods: map.mods,
+        cover: coverUrl ? String(coverUrl) : undefined,
+        beatmapSetId: Number(beatmapSetId) || undefined,
+        rankingMetric: rankingMetric ? readMetric(rankingMetric) : undefined,
+        enableFreeMod: enableFreeMod === true || slotGroup(map.slot) === "FM",
+        metadata,
+      }),
+    )
+  }
+
+  function openRoundForm(mode: "create" | "edit") {
+    setNewRoundId("")
+    setNewRoundName(mode === "edit" ? (currentRound?.name ?? "") : "")
+    setNewRoundNotes(mode === "edit" ? (currentRound?.notes ?? "") : "")
+    setRoundForm(mode)
   }
 
   function openManageMaps() {
@@ -329,21 +418,24 @@ export function WorkspaceRoundsPanel({
     setManageOpen(true)
   }
 
-  async function createRound() {
-    if (!workspaceId || !canCreateRound) return
+  async function saveRound() {
+    if (!workspaceId || !canSaveRound) return
+    const edited = roundForm === "edit" ? currentRound?.round_id : undefined
     try {
       const next = await upsertWorkspaceRound(workspaceId, {
-        round_id: editionId ? Number(newRoundId) : undefined,
+        round_id: edited ? Number(edited) : editionId ? Number(newRoundId) : undefined,
         name: newRoundName.trim() || undefined,
-        notes: undefined,
+        notes: newRoundNotes.trim(),
       })
       acceptWorkspace(next)
+      setRoundForm(null)
+      if (edited) {
+        notify.success(t("dashboard:common.saved"))
+        return
+      }
       // Without an edition the server numbers the round, and saves it last.
       const createdId = newRoundId || readRounds(asRecord(next) ?? undefined).at(-1)?.round_id
       setActiveRound(createdId ?? "")
-      setCreateOpen(false)
-      setNewRoundId("")
-      setNewRoundName("")
       notify.success(t("dashboard:sheets.roundCreated"))
     } catch (error) {
       reportError(error)
@@ -486,7 +578,7 @@ export function WorkspaceRoundsPanel({
         )}
         {canManage ? (
           <div className="sheets-workspace-rounds__actions">
-            <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
+            <Button size="sm" variant="outline" onClick={() => openRoundForm("create")}>
               <IconPlus className="icon icon--sm" />
               {t("dashboard:sheets.roundCreate")}
             </Button>
@@ -500,6 +592,10 @@ export function WorkspaceRoundsPanel({
                   <IconDots className="icon icon--sm" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => openRoundForm("edit")}>
+                    <IconPencil />
+                    {t("dashboard:sheets.roundEdit")}
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={openAddMaps}>
                     <IconPlus />
                     {t("dashboard:sheets.roundAddMaps")}
@@ -528,13 +624,15 @@ export function WorkspaceRoundsPanel({
         </EmptyState>
       ) : null}
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <Dialog open={roundForm !== null} onOpenChange={(open) => !open && setRoundForm(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("dashboard:sheets.roundCreate")}</DialogTitle>
+            <DialogTitle>
+              {t(roundForm === "edit" ? "dashboard:sheets.roundEdit" : "dashboard:sheets.roundCreate")}
+            </DialogTitle>
           </DialogHeader>
           <Stack spacing="tight">
-            {editionId ? (
+            {editionId && roundForm !== "edit" ? (
               <FormField
                 label={t("dashboard:sheets.roundColumn")}
                 description={t("dashboard:sheets.roundEditionHint")}
@@ -557,11 +655,22 @@ export function WorkspaceRoundsPanel({
                 onChange={(event) => setNewRoundName(event.target.value)}
               />
             </FormField>
+            <FormField
+              label={t("dashboard:sheets.notes")}
+              description={t("dashboard:sheets.roundNotesHint")}
+            >
+              <Textarea
+                value={newRoundNotes}
+                maxLength={4000}
+                rows={3}
+                onChange={(event) => setNewRoundNotes(event.target.value)}
+              />
+            </FormField>
             <Toolbar>
-              <Button onClick={() => createRound()} disabled={!canCreateRound}>
+              <Button onClick={() => saveRound()} disabled={!canSaveRound}>
                 {t("dashboard:common.save")}
               </Button>
-              <Button variant="outline" onClick={() => setCreateOpen(false)}>
+              <Button variant="outline" onClick={() => setRoundForm(null)}>
                 {t("dashboard:common.cancel")}
               </Button>
             </Toolbar>
@@ -587,12 +696,14 @@ export function WorkspaceRoundsPanel({
       </Dialog>
 
       {!editionId && currentRound ? (
-        <OsuMapDialog
+        <BeatmapFormDialog
+          mode={editedMap ? "edit" : "create"}
           open={addMapsOpen}
           onOpenChange={setAddMapsOpen}
-          workspaceId={workspaceId}
-          roundId={currentRound.round_id}
-          onWorkspaceChange={acceptWorkspace}
+          beatmap={editedMap}
+          initialSlot={nextSlot(lastSlot || "NM0")}
+          slotColors={slotColors}
+          save={saveOsuMap}
         />
       ) : null}
       <Dialog open={addMapsOpen && Boolean(editionId)} onOpenChange={setAddMapsOpen}>
@@ -710,25 +821,13 @@ export function WorkspaceRoundsPanel({
             <DialogTitle>{t("dashboard:sheets.mapSettings")}</DialogTitle>
           </DialogHeader>
           <div className="sheets-workspace-rounds__map-settings">
-            <div className="sheets-workspace-rounds__mod-rail">
-              <Button
-                size="sm"
-                variant={modTab === "" ? "default" : "ghost"}
-                onClick={() => setModTab("")}
-              >
-                {t("dashboard:sheets.filterModsAll")}
-              </Button>
-              {modGroups.map((group) => (
-                <Button
-                  key={group}
-                  size="sm"
-                  variant={modTab === group ? "default" : "ghost"}
-                  onClick={() => setModTab(group)}
-                >
-                  {group}
-                </Button>
-              ))}
-            </div>
+            <SlotFilter
+              className="sheets-workspace-rounds__mod-rail"
+              groups={modGroups}
+              value={modTab}
+              colors={slotColors}
+              onChange={setModTab}
+            />
             <div>
               {filteredDrafts.length === 0 ? (
                 <EmptyState title={t("dashboard:sheets.roundNoMaps")} />
@@ -786,13 +885,26 @@ export function WorkspaceRoundsPanel({
                         />
                         <Badge variant="outline">FM</Badge>
                       </label>
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => setDeleteBeatmapId(draft.id)}
-                      >
-                        <IconTrash className="icon icon--sm" />
-                      </Button>
+                      <Toolbar>
+                        {editionId ? null : (
+                          <IconButton
+                            variant="outline"
+                            aria-label={t("dashboard:mappools.editBeatmap")}
+                            title={t("dashboard:mappools.editBeatmap")}
+                            onClick={() => openEditMap(draft.id)}
+                          >
+                            <IconPencil className="icon icon--sm" />
+                          </IconButton>
+                        )}
+                        <IconButton
+                          variant="destructive"
+                          aria-label={t("dashboard:sheets.roundDeleteMap")}
+                          title={t("dashboard:sheets.roundDeleteMap")}
+                          onClick={() => setDeleteBeatmapId(draft.id)}
+                        >
+                          <IconTrash className="icon icon--sm" />
+                        </IconButton>
+                      </Toolbar>
                     </div>
                   ))}
                 </div>

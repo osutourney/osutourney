@@ -23,6 +23,7 @@ describe('draft slots + classic preset', () => {
       actionsDoneInPhase: 0,
       protects: [],
       bans: [{ side: 'red', slot: 'NM1', beatmapId: '1', kind: 'ban' }],
+      playerBans: [],
       picks: [],
       score: { red: 0, blue: 0 },
       mapsPlayed: 0,

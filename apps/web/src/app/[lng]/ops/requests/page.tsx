@@ -16,7 +16,6 @@ import { DataTable } from "@/components/data-table"
 import { EntitySelect } from "@/components/entity-select"
 import { OpsPageChrome } from "@/components/ops-page-chrome"
 import { StatusChip } from "@/components/status-chip"
-import { useAuth } from "@/features/auth/auth-provider"
 import { useNotify } from "@/components/notify/toast"
 import { labelOf } from "@/components/resource-list"
 import { ListPagination } from "@/components/list-pagination"
@@ -29,7 +28,6 @@ import { formatCell } from "@/lib/format-record"
 
 export default function OpsRequestsPage() {
   const { lng, t } = useSiteI18n()
-  const { user } = useAuth()
   const notify = useNotify()
   const qc = useQueryClient()
   const paging = useListPage()
@@ -184,11 +182,8 @@ export default function OpsRequestsPage() {
             <Toolbar>
               <Button
                 size="sm"
-                disabled={!user?.id}
                 onClick={() =>
-                  void approveOpsRequest(String(row.id), {
-                    reviewed_by: user!.id,
-                  })
+                  void approveOpsRequest(String(row.id))
                     .then(() => {
                       notify.success(t("dashboard:ops.approve"))
                       void qc.invalidateQueries({ queryKey: ["ops-requests"] })
@@ -201,11 +196,8 @@ export default function OpsRequestsPage() {
               <Button
                 size="sm"
                 variant="destructive"
-                disabled={!user?.id}
                 onClick={() =>
-                  void rejectOpsRequest(String(row.id), {
-                    reviewed_by: user!.id,
-                  })
+                  void rejectOpsRequest(String(row.id))
                     .then(() => {
                       notify.success(t("dashboard:ops.reject"))
                       void qc.invalidateQueries({ queryKey: ["ops-requests"] })

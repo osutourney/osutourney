@@ -167,6 +167,23 @@ function useOpsPrimaryAction(editionId: string, readiness: ReturnType<typeof eva
   return { runPrimary, ctaLabel, busy, current }
 }
 
+function readDismissed(key: string): boolean {
+  try {
+    return window.localStorage.getItem(key) === "1"
+  } catch (error) {
+    console.warn("Ops guide preference not readable", error)
+    return false
+  }
+}
+
+function saveDismissed(key: string) {
+  try {
+    window.localStorage.setItem(key, "1")
+  } catch (error) {
+    console.warn("Ops guide preference not saved", error)
+  }
+}
+
 /**
  * Auto-opens once per edition when status is screening; reopenable from the
  * Ops topbar button / checklist strip.
@@ -181,7 +198,8 @@ export function useEditionOpsGuide({
   canManage: boolean
 }) {
   const [open, setOpen] = useState(false)
-  const [dismissedEditionId, setDismissedEditionId] = useState<string | null>(null)
+  // "Later" holds for this edition until it moves to another status.
+  const dismissKey = editionId ? `osutourney.ops-guide.${editionId}.${String(edition?.status ?? "")}` : null
   const visible = shouldShowOpsGuide({ edition, canManage })
   const shouldAuto = shouldAutoOpenOpsGuide({ edition, canManage })
   const { readiness } = useEditionOpsReadiness(
@@ -194,14 +212,12 @@ export function useEditionOpsGuide({
       setOpen(false)
       return
     }
-    if (shouldAuto && dismissedEditionId !== editionId) {
-      setOpen(true)
-    }
-  }, [editionId, visible, shouldAuto, dismissedEditionId])
+    if (shouldAuto && dismissKey && !readDismissed(dismissKey)) setOpen(true)
+  }, [editionId, visible, shouldAuto, dismissKey])
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next)
-    if (!next && editionId) setDismissedEditionId(editionId)
+    if (!next && dismissKey) saveDismissed(dismissKey)
   }
 
   return {
@@ -314,7 +330,7 @@ export function EditionOpsGuide({
                   </Button>
                 ) : (
                   <Button
-                    render={<Link href={opsStepPath(editionBase, activeStep.href, activeStep.id)} />}
+                    render={<Link href={opsStepPath(editionBase, activeStep.href, activeStep.id, readiness.qualifierRoundId)} />}
                     onClick={() => onOpenChange(false)}
                   >
                     {t(`dashboard:edition.opsGuide.ctaByStep.${activeStep.id}`)}
@@ -396,7 +412,7 @@ export function EditionOpsStrip({
               {ctaLabel}
             </Button>
           ) : (
-            <Button size="sm" render={<Link href={opsStepPath(editionBase, current.href, current.id)} />}>
+            <Button size="sm" render={<Link href={opsStepPath(editionBase, current.href, current.id, readiness.qualifierRoundId)} />}>
               {ctaLabel}
             </Button>
           )
@@ -444,7 +460,7 @@ export function EditionOpsNextBanner({
           {ctaLabel}
         </Button>
       ) : (
-        <Button size="sm" render={<Link href={opsStepPath(editionBase, current.href, current.id)} />}>
+        <Button size="sm" render={<Link href={opsStepPath(editionBase, current.href, current.id, readiness.qualifierRoundId)} />}>
           {ctaLabel}
         </Button>
       )}

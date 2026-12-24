@@ -14,9 +14,20 @@ pool configured for the node being played (`apps/bancho/src/build-match-options.
 
 **Dashboard UI:** Edition **Structure** (`…/editions/[edition_id]/structure`) — edition-level match rules template, per-round match/draft overrides (incl. mappool bind, schedule, stats visibility), and edition lifecycle status. Summary hub is analytics-only.
 
-**Qualifier / FM:** lib runs lobby + validates freemod + emits adjusted scores; host ranks by seed and writes `advanced_team_ids`. Bracket seed via staff `apply-advancement` or cron after `autoApplyAfterSec`. Shared helpers: `@osutourney/contracts` `applyModMultipliers` / `fmRules` (generated as an internal copy in `packages/autoreferee/src/score/from-contracts.ts` via `pnpm autoreferee:codegen-helpers`).
+**Qualifier / FM:** lib runs lobby + validates freemod + emits adjusted scores; host saves them and writes the standings of the lobby. Who advances is decided by the whole round (see [bancho.md](../operations/bancho.md#qualifier--bracket)). Shared helpers: `@osutourney/contracts` `applyModMultipliers` / `fmRules` (generated as an internal copy in `packages/autoreferee/src/score/from-contracts.ts` via `pnpm autoreferee:codegen-helpers`).
 
 Persisted snapshot: `matches.result.draft` + `matches.result.autoref` (FSM snapshot) for dashboard / failover; live FSM is `@osutourney/autoreferee`.
+
+**Draft order:** `protectOrder` / `banOrder` (`abab` by default, `abba`, `winner_first`, `loser_first`, `fixed`) resolve match draft → round → edition and drive the autoreferee's script. An explicit `0` in `timeoutsPerTeam`, `maxAbortsPerMap`, `mp.extraSlots` or the grace timers means "none", not "default".
+
+**Special rules** (edition or round; the autoreferee enforces them, a draft run by hand only shows them):
+
+- `draft.tierBan` = `{ tier, perTeam }`: a `player_ban` phase before the map bans, in ban order. Each team names a map that rival players of that tier cannot play; that map can no longer be banned. A round stores `null` to drop the one of the edition.
+- `draft.blindProtects`: captains send their protects to the bot by private message and they are announced together.
+- `rollOutcome: higher_seed_chooses`: no roll, the better seed chooses. Without both seeds the bot asks for `!roll`.
+- Lineup: `rosterRules.tiers[].perMap` is checked before each map starts, tiebreaker included.
+- Free Mod: `fmRules.minMods` is the total of mods of a team (a player with mods counts 1), and `fmRules.modWeights` (`{ "EZHD": 2 }`) changes what a combination counts.
+- Multipliers: a key can be a combination (`EZHD`), which replaces the ones of its mods. `beatmaps.metadata.modMultipliers` goes over the ones of the match on that map. The bot mirrors them in the lobby (`match_rules.mapMultipliers`), so an import of scores uses them only if the bot prepared the lobby.
 
 **Warmups:** on/off per edition or round (`warmups` in match rules, default on; off skips the vote and goes straight to the roll). When on, one host at a time (red → blue). **Rolls:** tie → silent internal re-roll (no announce until unequal).
 
@@ -46,8 +57,7 @@ Persisted snapshot: `matches.result.draft` + `matches.result.autoref` (FSM snaps
 | `GET` | `lobbies/:id/standings` | Qual standings |
 | `GET` | `lobbies/:id/autoref` | Snapshot / `enabled` / replay queue |
 | `PATCH` | `lobbies/:id/autoref` | Toggle `autorefereeEnabled` (+ optional `start_auto_ref`) |
-| `POST` | `lobbies/:id/apply-advancement` | top_n → bracket |
-| `PATCH` | `lobbies/:id/advancement` | Target / delay |
+| `POST` | `rounds/:id/finalize-qualifier` | Close (or reopen with `closed: false`) a qualifier round and seed the bracket |
 | `POST` | `lobbies/:id/referee_dispatch` | Live dispatch |
 | `PATCH` | `player-scores/:matchScoreId/:playerId` | Staff override |
 
@@ -87,7 +97,7 @@ Package: `packages/features/competition` (`domain/match-draft`, `application/mat
 
 - After the roll the winner chooses (`POST …/draft/choice`): `first_pick`, `second_pick`, `first_protect_ban` or `second_protect_ban`; the loser takes the rest. Without a choice the winner leads every phase. Tied rolls only increment `rollTies`.
 - Manual referee UI (web + app): mark the roll winner, then when `rollOutcome` is `winner_chooses` show **first pick** vs **first ban/protect** (sheet-style). Forced outcomes auto-apply `choice` after roll. Map actions stay gated until a choice is set when the winner must choose. Skip turn / undo stay available.
-- `rules.rollOutcome` can skip that prompt: `winner_chooses` (default), `winner_first_pick`, `winner_first_ban`, or `winner_first_protect_ban` (when protects are enabled). Legacy free-text `rollRules` is ignored.
+- `rules.rollOutcome` can skip that prompt: `winner_chooses` (default), `winner_first_pick`, `winner_first_ban`, `winner_first_protect_ban` (when protects are enabled), or `higher_seed_chooses` (the better seed chooses, without a roll). Legacy free-text `rollRules` is ignored.
 - Autoreferee adapts when bans/protects are zero: no draft phases → auto first pick; bans only → first ban vs first pick; protects → first protect+ban vs first pick.
 - Settings UI (`RollOutcomeField`) sits next to bans/protects and **filters** outcomes the same way; labels for `winner_chooses` switch between bans-only and protects contexts. See `apps/web/src/lib/rule-extras.ts` (`rollOutcomesForDraft`).
 - `rules.protectOrder` / `rules.banOrder`: `abba`, `abab`, `winner_first`, `loser_first`, `fixed`. Defaults are **abab** (sheet-style). `expandSideOrder` mirrors the second half for `abba` (documented deviation from a plain alternation).
@@ -96,7 +106,10 @@ Package: `packages/features/competition` (`domain/match-draft`, `application/mat
 - `draft.locks` = `{ unbannable, unprotectable, tiebreaker }`, loaded server-side from the pool (`beatmaps.unbannable` / `unprotectable`, migration `0016`; the tiebreaker slot is always locked). The web `DraftBoard` disables locked maps via the slot `Select`.
 
 **Dashboard referee UI (sync):** `RefereeMatchSheet` uses a stepped flow (Setup → Draft → Scores → Finish). Draft actions use a single **slot selector** plus one mappool list showing status (no duplicate pick grids). Pick winners are marked inline on the rundown (`POST …/draft/play`). Qualifier / `play_all` formats skip the Draft step.
+- In a room with the Autoreferee, only the captain whose turn it is can protect, ban or pick. A tied map is played again.
 - The tiebreaker is only played when both teams reach `firstTo - 1`; otherwise its step is skipped.
+
+Group matches are ordinary bracket nodes (`state.side = 'group'`, `state.matchday`) without a next node: same draft, Bo and mappool rules, taken from the Groups round.
 
 ## Sync and async series
 

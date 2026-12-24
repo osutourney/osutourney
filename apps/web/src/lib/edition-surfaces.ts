@@ -49,8 +49,6 @@ const HOST_ONLY: readonly StaffCapabilityName[] = ["manageAll"]
 
 /**
  * Edition sidebar, in display order. Each role only sees the surfaces it uses.
- * Reveals and the portal block editor are intentionally absent (see
- * `hidden-surfaces.ts`).
  */
 export const EDITION_SURFACES: readonly EditionSurface[] = [
   { key: "matches", segment: "matches", anyOf: COMPETITION },

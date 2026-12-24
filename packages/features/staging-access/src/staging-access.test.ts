@@ -26,7 +26,7 @@ describe('StagingAccessService.resolveUserId', () => {
     const service = new StagingAccessService({
       dbRead: { select } as never,
       dbWrite: {} as never,
-    }, true);
+    }, true, vi.fn());
     await expect(service.resolveUserId({ discord_id: '123' })).resolves.toBe('user-1');
     expect(where).toHaveBeenCalled();
   });
@@ -35,7 +35,7 @@ describe('StagingAccessService.resolveUserId', () => {
     const service = new StagingAccessService({
       dbRead: {} as never,
       dbWrite: {} as never,
-    }, true);
+    }, true, vi.fn());
     await expect(service.resolveUserId({ user_id: 9, discord_id: 'ignored' }))
       .resolves.toBe(9);
   });

@@ -1,0 +1,201 @@
+.draft-room__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+/* On a phone, whoever has to pick sees the players before the teams. */
+@media (max-width: 63.99rem) {
+  .draft-room__layout--picking > :last-child {
+    order: -1;
+  }
+
+  .draft-pool {
+    max-height: 24rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .draft-room__layout {
+    grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+    align-items: start;
+  }
+
+  .draft-pool {
+    max-height: 40rem;
+  }
+}
+
+.draft-turn--mine {
+  border-color: var(--primary);
+}
+
+.draft-turn__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.draft-turn__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.draft-turn__who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.draft-turn__label,
+.draft-turn__next,
+.draft-player__facts,
+.draft-team__note {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.draft-turn__team {
+  overflow-wrap: anywhere;
+  font-size: var(--text-xl);
+}
+
+.draft-turn__next {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.draft-turn__clock {
+  flex-shrink: 0;
+  font-size: 2.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.draft-turn__clock--hurry {
+  color: var(--destructive);
+}
+
+.draft-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.draft-team {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.draft-team--turn {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.draft-team__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.draft-team__order {
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.draft-team__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.draft-team__roster,
+.draft-pool,
+.draft-captains {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.draft-team__slot,
+.draft-pool__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.draft-team__slot--new .draft-player__name {
+  color: var(--primary);
+}
+
+.draft-team__note {
+  flex-shrink: 0;
+  max-width: 50%;
+  text-align: end;
+}
+
+.draft-pool {
+  margin: 0;
+  overflow-y: auto;
+}
+
+.draft-pool__row--blocked .draft-player {
+  opacity: 0.6;
+}
+
+.draft-pool__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.draft-player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.draft-player__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.draft-player__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.draft-captains__row {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+@media (max-width: 40rem) {
+  .draft-captains__row {
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+  }
+
+  .draft-captains__team {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}

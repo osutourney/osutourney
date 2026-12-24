@@ -1,5 +1,5 @@
 import {
-  beatmaps, editions, mappools, players, teams, teamSheets, teamWorkspaces, type DbPair,
+  beatmaps, editions, mappools, players, rounds, teams, teamSheets, teamWorkspaces, type DbPair,
 } from '@osutourney/database';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -7,7 +7,9 @@ vi.mock('@osutourney/audit', () => ({ emitDomainEvent: vi.fn(async () => undefin
 import { ProductService } from './index.js';
 
 /** Tables as lists; conditions are not evaluated, so each holds just the rows the case needs. */
-function setup(input: { roundBeatmaps?: Record<string, number[]>; roster?: unknown[] }) {
+function setup(input: {
+  roundBeatmaps?: Record<string, number[]>; roster?: unknown[]; rounds?: unknown[]; mappools?: unknown[];
+}) {
   const sheet = {
     id: 1, team_id: 2, name: 'default', version: 1,
     content: { comforts: [
@@ -19,7 +21,8 @@ function setup(input: { roundBeatmaps?: Record<string, number[]>; roster?: unkno
     [teamSheets, [sheet]],
     [teams, [{ id: 2, edition_id: 3 }]],
     [teamWorkspaces, [{ id: 4, team_id: 2, settings: { roundBeatmaps: input.roundBeatmaps ?? {} } }]],
-    [mappools, [{ id: 7 }]],
+    [mappools, input.mappools ?? []],
+    [rounds, input.rounds ?? []],
     [beatmaps, [{ id: 50, slot: 'NM1', index: 0, title: 'Song', artist: null, osuBeatmapId: 900, metadata: { coverUrl: 'https://x/c.jpg' } }]],
     [players, input.roster ?? [
       { player_id: 100, user_id: 10, name: 'Ana' },
@@ -28,7 +31,7 @@ function setup(input: { roundBeatmaps?: Record<string, number[]>; roster?: unkno
     [editions, [{ teamSize: 1 }]],
   ]);
   const query = (found: unknown[]): unknown => Object.assign(Promise.resolve(found), {
-    innerJoin: () => query(found), where: () => query(found), orderBy: () => query(found), limit: () => query(found),
+    innerJoin: () => query(found), leftJoin: () => query(found), where: () => query(found), orderBy: () => query(found), limit: () => query(found),
   });
   const dbRead = { select: () => ({ from: (table: unknown) => query(rows.get(table) ?? []) }) };
   const update = vi.fn(() => ({ set: (values: Record<string, unknown>) => {
@@ -43,8 +46,30 @@ describe('getWorkspaceByTeam', () => {
   it('gives the osu! id and cover of the edition maps in the rounds', async () => {
     const { service } = setup({ roundBeatmaps: { 1: [50] } });
     expect((await service.getWorkspaceByTeam(2))?.round_maps).toEqual({
-      50: { osu_beatmap_id: 900, beatmapSetId: null, cover: 'https://x/c.jpg' },
+      50: {
+        osu_beatmap_id: 900, beatmapSetId: null, cover: 'https://x/c.jpg', songUrl: null, bpm: null, duration: null,
+      },
     });
+  });
+});
+
+describe('what the edition keeps private', () => {
+  it('leaves out rounds that are off and maps of unpublished pools', async () => {
+    const { service } = setup({
+      roundBeatmaps: { 1: [50, 60], 2: [60] },
+      rounds: [{ id: 1, settings: {} }, { id: 2, settings: { enabled: false } }],
+      mappools: [{ mappool_id: 7, beatmap_id: 50, published: false }],
+    });
+    const workspace = await service.getWorkspaceByTeam(2);
+    expect(workspace?.settings).toEqual({ roundBeatmaps: { 1: [60] } });
+    expect((await service.viewTeamSheet(1)).content).toEqual({ comforts: [] });
+    await expect(service.upsertRound(4, { round_id: 2, name: 'Final' })).rejects.toThrow('Round not found');
+  });
+
+  it('does not open the sheet of an unpublished pool', async () => {
+    const { service, sheet } = setup({ mappools: [{ published: false }] });
+    sheet.name = '7';
+    await expect(service.viewTeamSheet(1)).rejects.toThrow('Team sheet not found');
   });
 });
 

@@ -62,6 +62,8 @@ export const envSchema = z.object({
   OSU_REDIRECT_URI: z.string().default('http://localhost:3000/auth/osu/callback'),
   PADDLE_API_KEY: z.string().default(''),
   PADDLE_WEBHOOK_SECRET: z.string().default(''),
+  /** Public client-side token of the same Paddle account (`live_…` or `test_…`). */
+  PADDLE_CLIENT_TOKEN: z.string().default(''),
   PADDLE_API_URL: z.string().default('https://sandbox-api.paddle.com'),
   /** Paddle catalog: 1 / 3 / 6 / 12 month Pro price ids. */
   BILLING_PRICE_DONATION: z.string().default(''),

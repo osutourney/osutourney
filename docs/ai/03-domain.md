@@ -12,7 +12,7 @@ Tournament (brand / guild)
     └── Division[]            # per-edition competitive tier
         ├── Team / Player / Staff assignment state
         ├── Match / Round / Lobby
-        └── Mappool / Bracket / Reveal
+        └── Mappool / Bracket
 ```
 
 - **Edition is the only periodicity concept.** Its lifecycle is
@@ -26,6 +26,11 @@ Tournament (brand / guild)
   `division_id = NULL`; there is no `preferred_division_id`. Assignment happens
   after screening and before `active`. Eligibility rules recommend a division
   fit; manual override/force requires an explicit reason and an audit record.
+- **Assigning divisions.** Only accepted entries are pending. A team takes its players with it, and a
+  player with a team follows the team. Capacity counts teams (players only when the edition has none).
+  The winner must be a team of that division.
+- **Edition status** moves only along valid steps, also through the generic `PATCH`. Opening
+  registration with dates that already passed is refused (`REGISTRATION_DATES_PAST`).
 - **No phases, tryouts, promotions, relegations, cross-division movement,
   repechage, playoff-materialization flows, or ladder movements.** Do not add
   these to V1 docs or new V1 domain code. Team formation is only
@@ -41,6 +46,16 @@ Tournament (brand / guild)
 - **Screening appeals gate the start.** An edition cannot leave `assignment`
   for `active` while any screening appeal is `pending`
   ([screening appeals](../architecture/screening-appeals.md)).
+- **One explanation of the format.** `summarizeFormat` / `describeFormat`
+  (`@osutourney/contracts`) are the only source of match counts, warnings and the
+  text players read. Presets live in `format-presets.ts`; a preset only fills
+  existing settings, no other code may branch on its id.
+- **Groups seed the bracket.** With `division.settings.groupStage` the app draws the
+  groups (`brackets.type = 'group'`, nodes without next), `rankGroup`
+  (`@osutourney/contracts`) is the only standings function, and the bracket is TBD
+  until staff close the stage. Never rank groups anywhere else, and never treat a
+  group bracket as the elimination tree (`isGroupBracket`). Details:
+  [domain](../architecture/domain.md).
 - **All map scores count for stats; not all count for the match.** Maps that
   do not count for the series (e.g. a tiebreaker after the series is decided in
   an async match) carry `match_scores.details.countsForMatch = false`; stats
@@ -57,7 +72,11 @@ Tournament (brand / guild)
   Capacity comes from winner-round codes / division capacity (losers rounds never
   inflate `2 ** roundCount`; double-elim losers get read-only auto codes `lr1`,
   `lr2`, … plus `side: losers`); division `bracketType` wins over edition structure;
-  with `leftoverMode: qualifiers`, seeds stay empty until qualifier advancement.
+  with `leftoverMode: qualifiers`, seeds stay empty until the **qualifier round** is
+  final (every team of the division played, the round finished, or staff closed it).
+  Seeding is per round and per team, never per lobby. A losers round inherits its
+  mappool, Bo and dates from the winners round in `settings.stageCode` unless
+  `stageOverride` is set.
   Hosts adjust dates to postpone or advance a round. The server owns this logic
   (`refreshEditionCompetition` on round/division/edition changes plus the
   worker's per-minute pass), idempotently. Only donation-gated automations
@@ -69,6 +88,21 @@ Tournament (brand / guild)
   `teams.short_name` column is legacy, nullable and has no unique index.
 - **Core hosting is free**; donations only unlock automation
   ([06 — Billing](./06-billing.md)).
+- **Joining a team takes both sides.** In `players` formation, a captain invites or a
+  player asks to join (`team_invites`; `invited_by = user_id` marks a request) and the
+  other side accepts, only while registration is open. Nobody is registered or placed on
+  a team by another player. The roster cap (`rosterCap`) holds everywhere; staff may
+  exceed it only with a `reason`, which goes to the audit log.
+- **Tiers, BWS and roster composition** live in `editions.settings.rosterRules`
+  (`rosterRulesSchema`, `packages/contracts/src/roster-rules.ts`) and only there: read them
+  with `readRosterRules`, and use `rosterBlock`, `teamComposition` and `rosterMin` instead
+  of counting players again. `players.tier` and `players.bws` are derived
+  (`derivePlayerStats`); a tier set by staff carries `profile.tierManual`. A skill tier is
+  not a Division.
+- **Captain drafts** (`team_drafts`, `TeamDraftService`) exist only in `staff` formation and
+  are a tool, not a phase of the Edition. The draft row holds the turn and is locked on every
+  change; the worker (`roster.draft-turn`) only ends turns that ran out, and `apps/ws` only
+  announces. Teams do not exist until staff finish the draft.
 - **One roster:** a player's team link lives on the player assignment, not a
   second membership table.
 
@@ -78,9 +112,52 @@ Tournament (brand / guild)
   and `packages/features/edition`.
 - Roster/assignment state lives in `packages/features/roster`; staff capability
   checks use `@RequireStaffCapability` with country/region/division scopes.
+- **Only active and published reaches the public site and team sheets.** A round turned off
+  (`isRoundActive`, contracts) takes its matches, lobbies, bracket nodes, scores and stats with it
+  (`site-rounds.ts` in the API, `site*` readers in `features/stats`); a mappool counts once published,
+  and stats follow the visibility of their round. Team sheets linked to an edition filter on read and only
+  sync published pools (`sheet-visibility.ts` in `features/product`); their UI reads the `/site`
+  endpoints, never the dashboard ones. Stored team notes stay and come back with the pool. A sheet
+  with no edition adds its own rounds and maps freely, with the beatmap form of mappools.
+- **Star ratings follow the slot.** `beatmaps.star_rating_mods` is what osu! gives for the
+  mods of the slot (`modsFromSlot`; the chosen ones in SP/HP, none in NM/FM/TB). It is null
+  while unknown: views fall back to `star_rating` and the worker job
+  `mappool.refresh-star-ratings` (every 5 min, needs `OSU_CLIENT_*`) retries it hourly.
+  `metadata` keeps the base BPM, length, CS, AR, OD and HP; show them with
+  `playedBeatmapStats` (contracts).
+- **Maps are played in the mode of the edition.** Mappool rows carry `gamemode` (the edition's);
+  `metadata.mode` is the one the map was made for. An osu! map in another mode is a convert:
+  osu! rates it with that `ruleset` and `!mp map <id> <mode>` loads it. Maps of any other mode are
+  refused (`canPlayBeatmap`). Changing the `gamemode` clears `star_rating_mods` so the worker
+  asks again. Stats a mode lacks are null (`difficultyStatsOf`); mania shows keys instead of CS.
 - Public site content is bbxlang sheets (default templates + `site_pages`) — see
   [04 — Web](./04-web-ui-i18n.md) and
   [site-pages-bbcode.md](../architecture/site-pages-bbcode.md).
 
 Do not reintroduce Season, `Edition.kind`, Phase, tryout, or movement flows
 when porting behavior from older projects.
+
+## Match results
+
+- A match ends in one place, `settleLobbyResult` (`competition/application/match-result.ts`):
+  the draft score that reached first-to, else the maps won. It writes the winner on the node and
+  on its matches and advances the bracket. The Autoreferee calls it when it finishes; staff call it
+  with "Finish match". Without a clear winner the lobby closes and staff pick it on the bracket.
+- A forfeit in a lobby or on the node, and a winner picked by hand, also update both.
+- Node lobbies exist before their teams are known: `updateNodeState` copies the teams to the lobbies
+  and matches of the node (`syncNodeTeams`). Never write `bracket_nodes.state` past the repository.
+
+- `match_scores.beatmap_id` is our beatmap, found by osu! id in the pool of the match. A map that is
+  not in the pool is a warmup: it has no beatmap and gives no point. A tie gives no point either.
+  Changing a player score recounts the team score and the winner of the map (`recountMap`).
+
+## Match times and team links
+
+- A schedule request belongs to the team's next match, or to a qualifier lobby. Only the captain of
+  the **other** team of that match (or staff) accepts it; approval moves the match and its lobbies.
+- Players of the edition team cannot be taken off its team sheet (`TEAM_MEMBER`): they come and go with
+  the roster. Only guests are removed there, and a settings edit never changes who is in the sheet.
+- A workspace open link joins the edition team only while registration is open, players form the
+  teams, and there is room under the roster size and tier rules. A personal workspace invite follows the
+  same rules and is answered at `/sheets/workspace-invites/<workspaceId>`; the sender is always the
+  signed-in user.

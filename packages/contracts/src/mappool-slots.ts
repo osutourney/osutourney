@@ -27,9 +27,9 @@ export const SLOT_PREFIXES = [
 
 export type SlotPrefix = (typeof SLOT_PREFIXES)[number]
 
-/** Original manager palette, kept so old and new UIs share one vocabulary. */
+/** Default palette of the slots: one recognizable color per prefix, NoMod in green. */
 export const DEFAULT_SLOT_PREFIX_COLORS: Record<string, string> = {
-  NM: "#71717A",
+  NM: "#22C55E",
   HD: "#F59E0B",
   HR: "#F43F5E",
   DT: "#8B5CF6",
@@ -42,12 +42,29 @@ export const DEFAULT_SLOT_PREFIX_COLORS: Record<string, string> = {
   HRDT: "#EF4444",
   HDHT: "#38BDF8",
   EZHT: "#34D399",
-  EZDT: "#22C55E",
+  EZDT: "#84CC16",
   HDFL: "#64748B",
   FM: "#0EA5E9",
   SP: "#14B8A6",
   HP: "#EC4899",
   TB: "#F97316",
+}
+
+/** NoMod used to be grey, and saving any slot color stored the whole palette with it. */
+const LEGACY_NM_COLOR = "#71717a"
+
+function ownSlotColor(prefix: string, colors?: Record<string, string> | null): string | undefined {
+  const color = colors?.[prefix]
+  return prefix === "NM" && color?.toLowerCase() === LEGACY_NM_COLOR ? undefined : color
+}
+
+/** The default palette with the colors someone chose on top. */
+export function withDefaultSlotColors(
+  colors?: Record<string, string> | null,
+): Record<string, string> {
+  const merged = { ...DEFAULT_SLOT_PREFIX_COLORS, ...colors }
+  merged.NM = ownSlotColor("NM", colors) ?? DEFAULT_SLOT_PREFIX_COLORS.NM!
+  return merged
 }
 
 const PREFIX_RANK: Record<string, number> = Object.fromEntries(
@@ -71,7 +88,7 @@ export function resolveSlotColor(
   colors?: Record<string, string> | null,
 ): string {
   const prefix = slotPrefixOf(slot)
-  return colors?.[prefix] ?? DEFAULT_SLOT_PREFIX_COLORS[prefix] ?? "#71717a"
+  return ownSlotColor(prefix, colors) ?? DEFAULT_SLOT_PREFIX_COLORS[prefix] ?? "#71717a"
 }
 
 export function beatmapSlotSortKey(slot: string): number {
@@ -147,9 +164,10 @@ export function modsFromSlot(slot?: string | null, slotMods?: unknown): string[]
   return SLOT_MODS[prefix] ?? []
 }
 
-export function mpMapCommand(beatmapId?: string | number | null): string {
+/** `mode`: 0 osu!, 1 taiko, 2 catch, 3 mania; osu! maps are converted to it. */
+export function mpMapCommand(beatmapId?: string | number | null, mode?: number): string {
   if (beatmapId == null || beatmapId === "") return ""
-  return `!mp map ${beatmapId}`
+  return mode ? `!mp map ${beatmapId} ${mode}` : `!mp map ${beatmapId}`
 }
 
 export function mpModsCommand(mods: string[], options: { freemod?: boolean; nf?: boolean } = {}) {
@@ -164,9 +182,9 @@ export function mpModsCommand(mods: string[], options: { freemod?: boolean; nf?:
 export function mpCommandsForBeatmap(
   beatmapId: string | number | null | undefined,
   slot: string | null | undefined,
-  options: { slotMods?: unknown; freemod?: boolean; nf?: boolean; header?: boolean } = {},
+  options: { slotMods?: unknown; freemod?: boolean; nf?: boolean; header?: boolean; mode?: number } = {},
 ): string {
-  const mapCommand = mpMapCommand(beatmapId)
+  const mapCommand = mpMapCommand(beatmapId, options.mode)
   if (!mapCommand) return ""
   const mods = modsFromSlot(slot, options.slotMods)
   const lines: string[] = []
@@ -179,10 +197,10 @@ export function mpCommandsForBeatmap(
 
 export function mpCommandsForMappool(
   maps: Array<{ beatmapId?: string | number | null; slot?: string | null; mods?: unknown }>,
-  options: { nf?: boolean } = {},
+  options: { nf?: boolean; mode?: number } = {},
 ): string {
   return maps
-    .map((map) => mpCommandsForBeatmap(map.beatmapId, map.slot, { slotMods: map.mods, nf: options.nf }))
+    .map((map) => mpCommandsForBeatmap(map.beatmapId, map.slot, { slotMods: map.mods, nf: options.nf, mode: options.mode }))
     .filter(Boolean)
     .join("\n")
 }

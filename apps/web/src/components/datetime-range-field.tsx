@@ -16,7 +16,7 @@ export function formatWallClock(value: string): string {
 
 type RangeLabels = { start: string; end: string; empty: string }
 
-function pickerLabels(empty: string, t: (key: string) => string) {
+export function pickerLabels(empty: string, t: (key: string) => string) {
   return {
     empty,
     today: t("common.today"),

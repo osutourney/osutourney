@@ -214,7 +214,6 @@ function realtimeRoom(
     team: 'team',
     match: 'match',
     round: 'round',
-    reveal: 'reveal',
     mappool: 'mappool',
     team_sheet: 'team-sheet',
     team_workspace: 'team-workspace',

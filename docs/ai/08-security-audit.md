@@ -70,7 +70,8 @@ Canonical detail: [docs/operations/security.md](../operations/security.md),
   owners/admins (and platform members) may bootstrap tournament/edition
   create when no staff row exists yet. First edition create seeds `host`
   staff for the actor. When a request names an edition, its guild is read from
-  that edition, never from a `guild_id` sent by the client. `ReadDashboard` on a
+  that edition, never from a `guild_id` sent by the client. A write that names
+  resources of two editions (path, query or body) is rejected, also with an API key. `ReadDashboard` on a
   tournament or guild is granted to active staff of any of its editions.
 
 - Sign-in is osu!; a linked Discord is required to register or organize
@@ -82,6 +83,9 @@ Canonical detail: [docs/operations/security.md](../operations/security.md),
 General audit/observer/worker/LWW rules: [02 — Development](./02-development.md#mutations-jobs-concurrency).
 Security-specific additions:
 
+- Platform members, requests, staging access and contributors are audited with their actor. The last
+  active owner cannot be removed or demoted, and a request is decided once.
+- Messages to Discord built from user text send `allowed_mentions: { parse: [] }`.
 - Never put OAuth tokens or secrets into audit payloads or logs.
 - Redis leases (heartbeat) protect single-owner resources such as the Bancho
   IRC session ([07 — Bancho](./07-bancho-autoreferee.md)).

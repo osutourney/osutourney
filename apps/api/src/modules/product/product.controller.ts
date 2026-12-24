@@ -23,7 +23,6 @@ import {
   patchTeamSheetFieldSchema,
   patchTeamWorkspaceSchema,
   patchWorkspacePrepSchema,
-  linkWorkspaceEditionSchema,
   resolveScheduleRequestSchema,
   setTeamSheetReadersSchema,
   syncTeamSheetsSchema,
@@ -214,8 +213,11 @@ export class ProductController {
   listInvites(@Param('id') id: string) { return this.service.listInvites(requireEntityId(id)); }
   @TeamAccess({ from: 'workspace', source: { param: 'id' }, level: 'captain', staff: StaffCapability.ManageScopedRoster })
   @Post('team-workspaces/:id/invites')
-  invite(@Param('id') id: string, @Body() body: unknown) {
-    return this.service.createInvite(requireEntityId(id), workspaceInviteSchema.parse(body));
+  invite(@Req() request: AuthRequest, @Param('id') id: string, @Body() body: unknown) {
+    return this.service.createInvite(requireEntityId(id), {
+      ...workspaceInviteSchema.parse(body),
+      invited_by: actingUserId(request),
+    });
   }
   @Post('team-workspaces/:id/invites/accept')
   acceptInvite(@Req() request: AuthRequest, @Param('id') id: string, @Body() body: unknown) {
@@ -271,11 +273,6 @@ export class ProductController {
   @Post('team-workspaces/:id/members/remove')
   removeMember(@Param('id') id: string, @Body() body: unknown) {
     return this.service.removeMember(requireEntityId(id), teamUserSchema.parse(body).user_id);
-  }
-  @TeamAccess({ from: 'workspace', source: { param: 'id' }, level: 'captain', staff: StaffCapability.ManageScopedRoster })
-  @Patch('team-workspaces/:id/edition')
-  linkEdition(@Param('id') id: string, @Body() body: unknown) {
-    return this.service.linkEdition(requireEntityId(id), linkWorkspaceEditionSchema.parse(body).edition_id);
   }
   @TeamAccess({ from: 'workspace', source: { param: 'id' }, level: 'member', staff: StaffCapability.ManageScopedRoster })
   @Patch('team-workspaces/:id/prep')

@@ -1,6 +1,6 @@
 "use client"
 
-import { modsForSlot, mpMapBlock, mpCommands } from "@osutourney/contracts"
+import { gamemodeIndex, modsForSlot, mpMapBlock, mpCommands } from "@osutourney/contracts"
 import { Panel, SlotChip, Text } from "@osutourney/ui"
 import { CopyActionButton } from "@/components/copy-action-button"
 import { buildDraftUsage } from "@/features/competition/draft-ui-helpers"
@@ -74,7 +74,12 @@ export function DraftMappoolStatus({
                       variant="ghost"
                       text={
                         osuId > 0
-                          ? mpMapBlock({ beatmapId: osuId, slot, timerSeconds: timerSec })
+                          ? mpMapBlock({
+                              beatmapId: osuId,
+                              slot,
+                              timerSeconds: timerSec,
+                              mode: gamemodeIndex(beatmap.gamemode),
+                            })
                           : ""
                       }
                       label={t("dashboard:referee.actionLoad")}

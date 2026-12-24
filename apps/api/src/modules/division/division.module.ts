@@ -100,9 +100,11 @@ class DivisionAssignmentController {
 
   @Post('finalize')
   @RequireStaffCapability(StaffCapability.ManageAll)
-  finalize(@Body() body: unknown, @Req() request: AuthRequest) {
+  async finalize(@Body() body: unknown, @Req() request: AuthRequest) {
     const input = parseBody(finalizeAssignmentSchema, body);
-    return finalizeAssignment(this.repo(), this.audit(), input, request.userId);
+    const result = await finalizeAssignment(this.repo(), this.audit(), input, request.userId);
+    await refreshEditionCompetition(this.dbRead, this.dbWrite, this.audit(), input.edition_id);
+    return result;
   }
 
   @Post('begin-competition')
@@ -123,9 +125,11 @@ class DivisionAssignmentController {
 
   @Post('complete/:id')
   @RequireStaffCapability(StaffCapability.ManageAll)
-  complete(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
+  async complete(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
     const input = parseBody(completeDivisionSchema, { ...(body as object), division_id: id });
-    return completeDivision(this.repo(), this.audit(), input, request.userId);
+    const result = await completeDivision(this.repo(), this.audit(), input, request.userId);
+    await refreshEditionCompetition(this.dbRead, this.dbWrite, this.audit(), input.edition_id);
+    return result;
   }
 
   @Post('confirm-winner/:id')

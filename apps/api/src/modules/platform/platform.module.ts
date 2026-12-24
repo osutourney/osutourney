@@ -11,6 +11,7 @@ import { OperationsService, TicketService } from '@osutourney/operations';
 import { createQueue } from '@osutourney/queue';
 import { StagingAccessService } from '@osutourney/staging-access';
 import { DB_READ, DB_WRITE } from '../data.module.js';
+import { GuildAdminModule } from '../discord-bot/guild-admin.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import {
   DashboardBillingController, DashboardContributorController, DashboardOpsController, DashboardTicketsController,
@@ -22,7 +23,7 @@ import {
 const env = loadEnv();
 
 @Module({
-  imports: [IdentityModule],
+  imports: [IdentityModule, GuildAdminModule],
   controllers: [
     UserBillingController, DashboardBillingController, PaddleWebhookController, NotificationController,
     OperationsController, DashboardOpsController, StagingAccessController, DashboardContributorController,
@@ -41,6 +42,8 @@ const env = loadEnv();
         {
           PADDLE_API_KEY: env.PADDLE_API_KEY,
           PADDLE_WEBHOOK_SECRET: env.PADDLE_WEBHOOK_SECRET,
+          allowUnsignedWebhooks: env.NODE_ENV !== 'production',
+          PADDLE_CLIENT_TOKEN: env.PADDLE_CLIENT_TOKEN,
           PADDLE_API_URL: env.PADDLE_API_URL,
           FRONTEND_URL: env.FRONTEND_URL,
           BILLING_PRICE_DONATION: env.BILLING_PRICE_DONATION,
@@ -64,7 +67,8 @@ const env = loadEnv();
     },
     {
       provide: OperationsService, inject: [DB_READ, DB_WRITE],
-      useFactory: (dbRead: Database, dbWrite: Database) => new OperationsService({ dbRead, dbWrite }),
+      useFactory: (dbRead: Database, dbWrite: Database) =>
+        new OperationsService({ dbRead, dbWrite }, createAuditWriter(dbWrite)),
     },
     {
       provide: TicketService, inject: [DB_READ, DB_WRITE],
@@ -74,11 +78,12 @@ const env = loadEnv();
     {
       provide: StagingAccessService, inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
-        new StagingAccessService({ dbRead, dbWrite }, env.STAGING_ACCESS_ENABLED),
+        new StagingAccessService({ dbRead, dbWrite }, env.STAGING_ACCESS_ENABLED, createAuditWriter(dbWrite)),
     },
     {
       provide: ContributorService, inject: [DB_READ, DB_WRITE],
-      useFactory: (dbRead: Database, dbWrite: Database) => new ContributorService({ dbRead, dbWrite }),
+      useFactory: (dbRead: Database, dbWrite: Database) =>
+        new ContributorService({ dbRead, dbWrite }, createAuditWriter(dbWrite)),
     },
     PlatformMemberGuard,
     PlatformRoleGuard,

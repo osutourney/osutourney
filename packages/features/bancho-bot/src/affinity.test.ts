@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMemoryBanchoAffinityStore } from './affinity.js';
 import { reclaimLobbyToDispatch, sweepDeadWorkerAffinities } from './failover.js';
+import { enqueueRefereeDispatch } from './queueing.js';
 import type { Queue } from 'bullmq';
 
 describe('bancho affinity', () => {
@@ -23,6 +24,33 @@ describe('bancho affinity', () => {
       accountId: 'default',
       maxConcurrent: 2,
     })).rejects.toThrow('bancho_capacity_exceeded');
+  });
+
+  it('takes a lobby back at full capacity, and forgets the ones a crash left behind', async () => {
+    const store = createMemoryBanchoAffinityStore();
+    await store.registerWorker('w1');
+    const assign = (lobbyId: number) => store.assignLobby({ lobbyId, accountId: 'default', maxConcurrent: 1 });
+    await assign(1);
+    store.killWorker('w1');
+    await store.registerWorker('w2');
+    await store.clearAffinity(1);
+    expect((await assign(1)).workerId).toBe('w2');
+    await expect(assign(2)).rejects.toThrow('bancho_capacity_exceeded');
+    await store.clearAffinity(1);
+    expect((await assign(2)).workerId).toBe('w2');
+  });
+
+  it('sends referee actions only to a lobby with a live referee', async () => {
+    const store = createMemoryBanchoAffinityStore();
+    await store.registerWorker('w1');
+    const jobs: Array<{ name: string; data: unknown }> = [];
+    const queue = () => ({ add: async (name: string, data: unknown) => { jobs.push({ name, data }); } }) as unknown as Queue;
+    expect(await enqueueRefereeDispatch(queue, store, 5, { type: 'start' })).toEqual({ workerId: null });
+    expect(await store.activeLobbyCount('default')).toBe(0);
+    await store.assignLobby({ lobbyId: 5, accountId: 'default', maxConcurrent: 1 });
+    expect(await enqueueRefereeDispatch(queue, store, 5, { type: 'start' })).toEqual({ workerId: 'w1' });
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ data: { type: 'referee_dispatch', lobby_id: 5 } });
   });
 
   it('claims one IRC account per worker and routes lobbies to its owner', async () => {

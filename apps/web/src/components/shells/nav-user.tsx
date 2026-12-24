@@ -14,6 +14,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useIsMobile,
 } from "@osutourney/ui"
 import { IconLogout, IconSelector, IconSettings } from "@tabler/icons-react"
 import { PrefetchLink } from "@/components/prefetch-link"
@@ -21,7 +22,9 @@ import { useParams } from "next/navigation"
 import { useAuth } from "@/features/auth/auth-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
-export function NavUser() {
+/** `side`: where the menu opens. By default beside the sidebar, or above it when it covers the screen. */
+export function NavUser({ side }: { side?: "top" | "right" | "bottom" }) {
+  const isMobile = useIsMobile()
   const { lng } = useParams<{ lng: string }>()
   const { t } = useSiteI18n(lng)
   const { user, logout } = useAuth()
@@ -59,7 +62,7 @@ export function NavUser() {
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="nav-user__dropdown"
-            side="right"
+            side={side ?? (isMobile ? "top" : "right")}
             align="end"
             sideOffset={4}
           >

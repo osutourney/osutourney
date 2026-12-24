@@ -1,4 +1,4 @@
-import { and, asc, eq, or, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 import { emitDomainEvent } from '@osutourney/audit';
 import type {
   CreateBracketDto, CreateBracketNodeDto, CreateLobbyDto, CreateRefereeReleaseDto, CreateRoundDto,
@@ -6,12 +6,13 @@ import type {
   UpdateRoundDto, UpsertMatchScoreDto, UpsertPlayerScoreDto, UpsertTeamScoreDto,
 } from '@osutourney/contracts';
 import {
-  bracketNodes, brackets, divisions, lobbies, matches, matchScores, phases, players, playerScores,
+  beatmaps, bracketNodes, brackets, divisions, lobbies, mappools, matches, matchScores, phases, players, playerScores,
   refereeReleases, rounds, teamScores, users, type Database,
 } from '@osutourney/database';
 import type {
   BracketNode, BracketRepository, CompetitionRepository, Entity, RoundRepository,
 } from '../domain/index.js';
+import { syncNodeTeams } from './node-teams.js';
 
 async function one<T>(query: Promise<T[]>): Promise<T | undefined> {
   return (await query)[0];
@@ -76,8 +77,10 @@ export class DrizzleBracketRepository implements BracketRepository {
       .where(eq(bracketNodes.bracket_id, bracketId))
       .orderBy(asc(bracketNodes.index)) as Promise<BracketNode[]>;
   }
-  updateNodeState(id: number, state: Record<string, unknown>) {
-    return one(this.dbWrite.update(bracketNodes).set({ state }).where(eq(bracketNodes.id, id)).returning()) as Promise<BracketNode | undefined>;
+  async updateNodeState(id: number, state: Record<string, unknown>) {
+    const node = await one(this.dbWrite.update(bracketNodes).set({ state }).where(eq(bracketNodes.id, id)).returning());
+    await syncNodeTeams(this.dbWrite, id);
+    return node as BracketNode | undefined;
   }
 }
 
@@ -93,14 +96,6 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
     return this.dbRead.select().from(lobbies).where(
       sql`coalesce(${lobbies.settings}->>'bracket_node_id', '') = ${nodeId}`,
     ).orderBy(asc(lobbies.scheduledAt));
-  }
-  listLobbiesPendingAdvancement() {
-    return this.dbRead.select().from(lobbies).where(sql`
-      ${lobbies.status} in ('finished', 'closed')
-      and coalesce(${lobbies.settings}->>'advancement_applied_at', '') = ''
-      and jsonb_typeof(${lobbies.settings}->'advanced_team_ids') = 'array'
-      and jsonb_array_length(${lobbies.settings}->'advanced_team_ids') > 0
-    `).orderBy(asc(lobbies.endedAt));
   }
   updateLobby(id: number, input: UpdateLobbyDto) {
     return one(this.dbWrite.update(lobbies).set(input).where(eq(lobbies.id, id)).returning());
@@ -154,7 +149,36 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
   listTeamScores(matchId: number) {
     return this.dbRead.select().from(teamScores).where(eq(teamScores.match_id, matchId));
   }
-  async upsertMatchScore(input: UpsertMatchScoreDto): Promise<Entity> {
+  /**
+   * The map of the pool with this osu! id. The pool of the lobby or of the round goes first; when one
+   * is set, a map of another pool was a warmup and has none.
+   */
+  private async poolBeatmapId(matchId: number, osuBeatmapId: unknown): Promise<number | null> {
+    const osuId = Number(osuBeatmapId);
+    if (!Number.isSafeInteger(osuId) || osuId <= 0) return null;
+    const bound = sql`coalesce(${lobbies.settings}->>'mappool_id', ${rounds.settings}->>'mappool_id')`;
+    const [row] = await this.dbRead.select({ id: beatmaps.id }).from(matches)
+      .innerJoin(mappools, eq(mappools.edition_id, matches.edition_id))
+      .innerJoin(beatmaps, and(eq(beatmaps.mappool_id, mappools.id), eq(beatmaps.osuBeatmapId, osuId)))
+      .leftJoin(rounds, eq(rounds.id, matches.round_id))
+      .leftJoin(lobbies, eq(lobbies.id, matches.lobby_id))
+      .where(and(
+        eq(matches.id, matchId),
+        or(sql`${bound} is null`, sql`${bound} = ${mappools.id}::text`, eq(mappools.round_id, matches.round_id)),
+      ))
+      .orderBy(
+        sql`coalesce(${bound} = ${mappools.id}::text, false) desc`,
+        sql`coalesce(${mappools.round_id} = ${matches.round_id}, false) desc`,
+        asc(beatmaps.id),
+      ).limit(1);
+    return row?.id ?? null;
+  }
+
+  async upsertMatchScore(score: UpsertMatchScoreDto): Promise<Entity> {
+    const input = {
+      ...score,
+      beatmap_id: score.beatmap_id ?? await this.poolBeatmapId(score.match_id, score.details.osuBeatmapId),
+    };
     const result = await one(this.dbWrite.insert(matchScores).values(input).onConflictDoUpdate({
       target: [matchScores.match_id, matchScores.index, matchScores.team_id],
       set: {
@@ -166,7 +190,24 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
     return result;
   }
   listMatchScores(matchId: number) {
-    return this.dbRead.select().from(matchScores).where(eq(matchScores.match_id, matchId)).orderBy(asc(matchScores.index));
+    return this.dbRead.select({ ...getTableColumns(matchScores), osuBeatmapId: beatmaps.osuBeatmapId }).from(matchScores)
+      .leftJoin(beatmaps, eq(beatmaps.id, matchScores.beatmap_id))
+      .where(eq(matchScores.match_id, matchId)).orderBy(asc(matchScores.index), asc(matchScores.id));
+  }
+  async recountMap(matchScoreId: number) {
+    const [total] = await this.dbWrite.select({ score: sql<number>`sum(${playerScores.score})::int` })
+      .from(playerScores).where(eq(playerScores.match_score_id, matchScoreId));
+    if (total?.score == null) return;
+    const [row] = await this.dbWrite.update(matchScores).set({ score: total.score, updatedAt: new Date() })
+      .where(eq(matchScores.id, matchScoreId)).returning();
+    if (!row) return;
+    const sides = await this.dbWrite.select({ id: matchScores.id, score: matchScores.score, won: matchScores.won })
+      .from(matchScores).where(and(eq(matchScores.match_id, row.match_id), eq(matchScores.index, row.index)));
+    const best = Math.max(...sides.map((side) => side.score));
+    for (const side of sides) {
+      const won = best > 0 && side.score === best;
+      if (won !== side.won) await this.dbWrite.update(matchScores).set({ won }).where(eq(matchScores.id, side.id));
+    }
   }
   upsertPlayerScore(input: UpsertPlayerScoreDto) {
     return one(this.dbWrite.insert(playerScores).values(input).onConflictDoUpdate({

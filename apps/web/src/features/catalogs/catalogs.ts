@@ -14,7 +14,6 @@ export type CatalogResource =
   | "brackets"
   | "lobbies"
   | "matches"
-  | "reveals"
   | "schedule-requests"
 
 export type CatalogItem = {

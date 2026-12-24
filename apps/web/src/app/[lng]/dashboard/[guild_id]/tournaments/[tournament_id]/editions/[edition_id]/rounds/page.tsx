@@ -58,7 +58,7 @@ import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
 import { formatDate } from "@/lib/format-date"
 import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
 import { formatStarRange } from "@/lib/star-summary"
-import { UNASSIGNED, optionValues } from "@/lib/list-filters"
+import { UNASSIGNED, facetValues } from "@/lib/list-filters"
 import { toEntityId } from "@/lib/public-id"
 import { useUrlFilters } from "@/lib/use-url-filters"
 
@@ -259,7 +259,7 @@ export default function RoundsPage() {
     { value: UNASSIGNED, label: t("dashboard:rows.unassigned") },
     ...[...divisionName.entries()].map(([value, label]) => ({ value, label })),
   ]
-  const statusOptions = optionValues(all, statusOf).map((value) => ({
+  const statusOptions = facetValues(page.meta.facets?.statuses, all, statusOf).map((value) => ({
     value,
     label: statusText(t, "round", value),
   }))
@@ -439,7 +439,7 @@ export default function RoundsPage() {
         editionId={edition_id}
         divisions={divisionRows}
         defaultDivisionId={filters.values.division}
-        nextIndex={all.length}
+        nextIndex={Math.max(page.meta.total, ...all.map((row) => Number(row.index ?? 0) + 1))}
         showDivision={showDivision}
       />
     </EditionPageChrome>

@@ -1,8 +1,10 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import { IconDownload } from "@tabler/icons-react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import {
+  Button,
   Panel,
   Stack,
   Stat,
@@ -12,14 +14,16 @@ import {
 import { DataTable } from "@/components/data-table"
 import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
+import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
 import { StatusChip } from "@/components/status-chip"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { getQualifierSeeds } from "@/features/stats/api"
+import { finalizeQualifierRound } from "@/features/competition/api"
+import { editionSeedsExportUrl, getQualifierSeeds } from "@/features/stats/api"
 import { toEntityId } from "@/lib/public-id"
 import "./qualifier-seeds-panel.css"
 
-/** Staff leaderboard built from qualifier standings stored on lobbies. */
+/** Staff leaderboard with the seeds of the whole qualifier round, one row per team. */
 export function QualifierSeedsPanel({
   editionId,
   fixedRoundId,
@@ -30,6 +34,8 @@ export function QualifierSeedsPanel({
 }) {
   const { t } = useSiteI18n()
   const notify = useNotify()
+  const feedback = useFeedback()
+  const qc = useQueryClient()
   const [pickedRoundId, setRoundId] = useState("")
   const roundId = fixedRoundId == null ? pickedRoundId : String(fixedRoundId)
 
@@ -57,6 +63,24 @@ export function QualifierSeedsPanel({
   const qualified = rows.filter((row) => row.advances).length
   const provisional = rows.some((row) => row.provisional)
   const topN = rows.find((row) => row.top_n != null)?.top_n ?? null
+  const round = (seeds.data?.rounds ?? []).find((entry) => String(entry.id) === roundId)
+
+  const finalize = useMutation({
+    mutationFn: (closed: boolean) => finalizeQualifierRound(Number(roundId), closed),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["qualifier-seeds", editionId] })
+      void qc.invalidateQueries({ queryKey: ["rounds"] })
+      void qc.invalidateQueries({ queryKey: ["brackets"] })
+    },
+    onError: (error) => notify.error(error),
+  })
+  const close = async () => {
+    const ok = await feedback.confirm({
+      title: t("dashboard:stats.closeQualifierTitle"),
+      description: t("dashboard:stats.closeQualifierBody"),
+    })
+    if (ok) finalize.mutate(true)
+  }
 
   return (
     <Stack spacing="loose">
@@ -98,6 +122,26 @@ export function QualifierSeedsPanel({
                   label={`${t("dashboard:stats.advancementTopN")}: ${topN}`}
                 />
               ) : null}
+              {rows.length > 0 ? (["csv", "json"] as const).map((format) => (
+                <Button
+                  key={format}
+                  variant="ghost"
+                  render={<a href={editionSeedsExportUrl(editionId, format, roundId || undefined)} />}
+                >
+                  <IconDownload size={16} aria-hidden />
+                  {format.toUpperCase()}
+                </Button>
+              )) : null}
+              {round?.has_results && !round.final ? (
+                <Button variant="outline" loading={finalize.isPending} onClick={() => void close()}>
+                  {t("dashboard:stats.closeQualifier")}
+                </Button>
+              ) : null}
+              {round?.closed ? (
+                <Button variant="outline" loading={finalize.isPending} onClick={() => finalize.mutate(false)}>
+                  {t("dashboard:stats.reopenQualifier")}
+                </Button>
+              ) : null}
             </Toolbar>
             <div className="qualifier-seeds__summary">
               <Stat
@@ -127,12 +171,7 @@ export function QualifierSeedsPanel({
                 {
                   key: "team",
                   header: t("dashboard:stats.colTeam"),
-                  cell: (row) => row.team_name ?? "—",
-                },
-                {
-                  key: "player",
-                  header: t("dashboard:stats.colPlayer"),
-                  cell: (row) => row.username ?? row.osu_id ?? "—",
+                  cell: (row) => row.team_name ?? row.username ?? row.osu_id ?? "—",
                 },
                 {
                   key: "seed",
@@ -142,7 +181,8 @@ export function QualifierSeedsPanel({
                 {
                   key: "score",
                   header: t("dashboard:stats.colScore"),
-                  cell: (row) => row.score.toLocaleString(),
+                  // Zipf and z-score seeds differ in the third or fourth decimal.
+                  cell: (row) => row.score.toLocaleString(undefined, { maximumFractionDigits: 4 }),
                 },
                 {
                   key: "maps",
@@ -152,12 +192,7 @@ export function QualifierSeedsPanel({
                 {
                   key: "round",
                   header: t("dashboard:stats.colRound"),
-                  cell: (row) => row.round_name ?? "—",
-                },
-                {
-                  key: "lobby",
-                  header: t("dashboard:stats.colLobby"),
-                  cell: (row) => row.lobby_name,
+                  cell: (row) => row.round_name,
                 },
                 {
                   key: "advances",

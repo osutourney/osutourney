@@ -4,10 +4,12 @@ import {
   type OpsTournamentsQuery, type PlatformRole, type UpdatePlatformMemberDto,
 } from '@osutourney/contracts';
 import {
-  billingActions, editions, entitlements, platformMembers, platformRequests, tournaments, users, type DbPair,
+  billingActions, editions, entitlements, isUniqueViolation, platformMembers, platformRequests, tournaments, users, type DbPair,
 } from '@osutourney/database';
-import { and, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import { DomainError } from '@osutourney/domain-kit';
+
+import type { TicketAuditPort } from './tickets.js';
 
 export * from './tickets.js';
 
@@ -99,7 +101,11 @@ export function mapOpsDirectoryUser(row: typeof users.$inferSelect) {
 }
 
 export class OperationsService {
-  constructor(private readonly db: DbPair) {}
+  constructor(private readonly db: DbPair, private readonly audit: TicketAuditPort) {}
+
+  private log(actor_id: number, action: string, entityType: string, row: { id: number }) {
+    return this.audit({ actor_id, action, entityType, entityId: String(row.id), after: row });
+  }
 
   async listMembers(query: Record<string, string> = {}) {
     const rows = await this.db.dbRead.select({
@@ -131,16 +137,42 @@ export class OperationsService {
       },
     };
   }
-  async createMember(input: CreatePlatformMemberDto) {
-    const [row] = await this.db.dbWrite.insert(platformMembers).values(input).returning();
-    return row;
+  async createMember(input: CreatePlatformMemberDto, actor_id: number) {
+    try {
+      const [row] = await this.db.dbWrite.insert(platformMembers).values(input).returning();
+      if (row) await this.log(actor_id, 'platform-member.create', 'platform_member', row);
+      return row;
+    } catch (error) {
+      if (isUniqueViolation(error)) throw DomainError.conflict('This user is already a platform member');
+      throw error;
+    }
   }
-  async updateMember(id: number, input: UpdatePlatformMemberDto) {
+  async updateMember(id: number, input: UpdatePlatformMemberDto, actor_id: number) {
+    if (input.active === false || (input.role && input.role !== 'owner')) await this.assertOtherOwner(id);
     const [row] = await this.db.dbWrite.update(platformMembers).set({ ...input, updatedAt: new Date() })
       .where(eq(platformMembers.id, id)).returning();
+    if (!row) throw DomainError.notFound('Platform member not found');
+    await this.log(actor_id, 'platform-member.update', 'platform_member', row);
     return row;
   }
-  deleteMember(id: number) { return this.db.dbWrite.delete(platformMembers).where(eq(platformMembers.id, id)).returning(); }
+  async deleteMember(id: number, actor_id: number) {
+    await this.assertOtherOwner(id);
+    const [row] = await this.db.dbWrite.delete(platformMembers).where(eq(platformMembers.id, id)).returning();
+    if (!row) throw DomainError.notFound('Platform member not found');
+    await this.log(actor_id, 'platform-member.delete', 'platform_member', row);
+    return row;
+  }
+
+  /** Without an active owner nobody could manage the members again. */
+  private async assertOtherOwner(id: number) {
+    const [member] = await this.db.dbWrite.select().from(platformMembers).where(eq(platformMembers.id, id)).limit(1);
+    if (!member) throw DomainError.notFound('Platform member not found');
+    if (member.role !== 'owner' || !member.active) return;
+    const [other] = await this.db.dbWrite.select({ id: platformMembers.id }).from(platformMembers).where(and(
+      eq(platformMembers.role, 'owner'), eq(platformMembers.active, true), ne(platformMembers.id, id),
+    )).limit(1);
+    if (!other) throw DomainError.conflict('The platform needs at least one active owner');
+  }
 
   async listRequests(query: Record<string, string> = {}) {
     const rows = await this.db.dbRead.select().from(platformRequests).orderBy(desc(platformRequests.createdAt));
@@ -184,10 +216,13 @@ export class OperationsService {
     return row;
   }
   deleteRequest(id: number) { return this.db.dbWrite.delete(platformRequests).where(eq(platformRequests.id, id)).returning(); }
-  resolveRequest(id: number, status: 'approved' | 'rejected', reviewed_by: number, resolution: Record<string, unknown>) {
-    return this.db.dbWrite.update(platformRequests).set({
+  async resolveRequest(id: number, status: 'approved' | 'rejected', reviewed_by: number, resolution: Record<string, unknown>) {
+    const [row] = await this.db.dbWrite.update(platformRequests).set({
       status, reviewed_by, resolution, reviewedAt: new Date(), updatedAt: new Date(),
-    }).where(eq(platformRequests.id, id)).returning();
+    }).where(and(eq(platformRequests.id, id), eq(platformRequests.status, 'pending'))).returning();
+    if (!row) throw DomainError.conflict('This request does not exist or already has a decision');
+    await this.log(reviewed_by, `platform-request.${status}`, 'platform_request', row);
+    return row;
   }
 
   async listOverview() {
@@ -236,8 +271,8 @@ export class OperationsService {
         sql`${users.id}::text ilike ${pattern}`,
       ));
     }
-    if (query.osu === 'linked') filters.push(sql`${users.osuId} is not null and ${users.osuId} <> ''`);
-    if (query.osu === 'unlinked') filters.push(sql`${users.osuId} is null or ${users.osuId} = ''`);
+    if (query.osu === 'linked') filters.push(sql`(${users.osuId} is not null and ${users.osuId} <> '')`);
+    if (query.osu === 'unlinked') filters.push(sql`(${users.osuId} is null or ${users.osuId} = '')`);
     const where = filters.length === 0 ? undefined : filters.length === 1 ? filters[0] : and(...filters);
     const limit = Math.min(Math.max(Number(query.limit) || 20, 1), 100);
     const requested = Math.max(Number(query.page) || 1, 1);

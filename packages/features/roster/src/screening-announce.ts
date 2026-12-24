@@ -1,3 +1,5 @@
+import type { TournamentLanguage } from '@osutourney/contracts'
+
 /** One rejected screening row ready for Discord announce copy. */
 export type ScreeningAnnounceRow = {
   player_id: number
@@ -39,21 +41,25 @@ export type ScreeningAnnounceBuildInput = {
   freeAgentLabel?: string
 }
 
-const DEFAULT_SCREENING_TEMPLATE = [
-  '**{edition.name}** — screening results',
-  'Accepted: {accepted.count}',
-  '',
-  '**Appealable**',
-  '{appealable.mentions}',
-  '',
-  '**Non-appealable**',
-  '{non_appealable.mentions}',
-  '',
-  'Portal: {edition.link}',
-].join('\n')
+const HEADINGS: Record<TournamentLanguage, { title: string; accepted: string; appealable: string; final: string }> = {
+  en: { title: 'screening results', accepted: 'Accepted', appealable: 'Appealable', final: 'Non-appealable' },
+  es: { title: 'resultados del screening', accepted: 'Aceptados', appealable: 'Pueden apelar', final: 'Sin apelación' },
+}
 
-export function defaultScreeningAnnounceTemplate(): string {
-  return DEFAULT_SCREENING_TEMPLATE
+export function defaultScreeningAnnounceTemplate(language: TournamentLanguage = 'en'): string {
+  const text = HEADINGS[language]
+  return [
+    `**{edition.name}** — ${text.title}`,
+    `${text.accepted}: {accepted.count}`,
+    '',
+    `**${text.appealable}**`,
+    '{appealable.mentions}',
+    '',
+    `**${text.final}**`,
+    '{non_appealable.mentions}',
+    '',
+    'Portal: {edition.link}',
+  ].join('\n')
 }
 
 /** Resolve Discord channel id from flat keys or nested setup.channels[]. */
@@ -183,7 +189,7 @@ export function buildDefaultScreeningAnnouncePreview(
 ): { summary: ScreeningAnnounceSummary; preview: string } {
   const summary = buildScreeningAnnounceSummary(input)
   const preview = expandScreeningAnnounceTemplate(
-    template?.trim() ? template : DEFAULT_SCREENING_TEMPLATE,
+    template?.trim() ? template : defaultScreeningAnnounceTemplate(),
     summary,
     { editionName: input.editionName, editionLink: input.editionLink },
   )

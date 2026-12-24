@@ -4,7 +4,7 @@ import type {
   UpdateEditionDto,
   UpdatePhaseDto,
 } from '@osutourney/contracts';
-import { isEditionBrandFrozen, rankStaffForCard, sanitizeSiteTheme, type StaffCardPerson } from '@osutourney/contracts';
+import { isEditionBrandFrozen, isRoundActive, rankStaffForCard, sanitizeSiteTheme, type StaffCardPerson } from '@osutourney/contracts';
 import { DomainError } from '@osutourney/domain-kit';
 
 export type EditionStatus =
@@ -194,7 +194,7 @@ export type LifecyclePlan = {
 };
 
 export function isRoundEnabled(round: LifecycleRound): boolean {
-  return round.settings?.enabled !== false;
+  return isRoundActive(round.settings);
 }
 
 export function isRoundFinished(round: LifecycleRound, now = new Date()): boolean {

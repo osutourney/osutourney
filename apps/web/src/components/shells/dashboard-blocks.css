@@ -4,8 +4,7 @@
 .dash-player-list,
 .dash-team-list,
 .dash-screening-list,
-.dash-staff-list,
-.dash-reveal-list {
+.dash-staff-list {
   display: grid;
   gap: var(--space-4);
 }
@@ -292,10 +291,6 @@
   gap: var(--space-2);
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--border);
-}
-
-.draft-pick-rundown__slot {
-  font-weight: 700;
 }
 
 .draft-slot-select {
@@ -1189,36 +1184,6 @@
 
 @media (min-width: 40rem) {
   .dash-screening-list__table-head-3 {
-    display: table-cell;
-  }
-}
-
-/* dash-reveal-list */
-.dash-reveal-list__box {
-  border-radius: calc(var(--radius) * 1.4);
-  background: color-mix(in oklch, var(--foreground) 5%, transparent);
-}
-
-.dash-reveal-list__table-head {
-  display: none;
-}
-@media (min-width: 40rem) {
-  .dash-reveal-list__table-head {
-    display: table-cell;
-  }
-}
-
-.dash-reveal-list__table-head-2 {
-  display: none;
-}
-@media (min-width: 48rem) {
-  .dash-reveal-list__table-head-2 {
-    display: table-cell;
-  }
-}
-
-@media (min-width: 48rem) {
-  .dash-reveal-list__table-cell {
     display: table-cell;
   }
 }

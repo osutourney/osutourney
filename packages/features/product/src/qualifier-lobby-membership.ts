@@ -109,8 +109,11 @@ export async function updateLobbyTeams(
   lobbyId: number,
   teamId: number,
   operation: 'add' | 'remove',
+  editionId: number,
 ): Promise<void> {
-  const [lobby] = await tx.select().from(lobbies).where(eq(lobbies.id, lobbyId)).limit(1);
+  // Locked: two teams joining at once must not overwrite each other or share the last spot.
+  const [lobby] = await tx.select().from(lobbies)
+    .where(and(eq(lobbies.id, lobbyId), eq(lobbies.edition_id, editionId))).limit(1).for('update');
   if (!lobby) throw DomainError.notFound('Linked lobby not found');
   const settings = asObject(lobby.settings);
   const teamIds = lobbyTeamIds(settings);
@@ -142,7 +145,7 @@ export async function joinQualifierLobbyMembership(
     const [lobby] = await tx.select().from(lobbies).where(eq(lobbies.id, input.lobby_id)).limit(1);
     const settings = asObject(lobby?.settings);
     if (lobbyTeamIds(settings).includes(input.team_id)) return lobby!;
-    await updateLobbyTeams(tx, input.lobby_id, input.team_id, 'add');
+    await updateLobbyTeams(tx, input.lobby_id, input.team_id, 'add', input.edition_id);
     const [updated] = await tx.select().from(lobbies).where(eq(lobbies.id, input.lobby_id)).limit(1);
     if (!updated) throw DomainError.notFound('Lobby not found');
     return updated;
@@ -166,13 +169,11 @@ export async function switchQualifierLobbyMembership(
       return same;
     }
     if (fromId != null) {
-      const [fromLobby] = await tx.select().from(lobbies).where(eq(lobbies.id, fromId)).limit(1);
-      if (!fromLobby || fromLobby.edition_id !== input.edition_id) {
-        throw DomainError.notFound('Source lobby not found');
-      }
-      await updateLobbyTeams(tx, fromId, input.team_id, 'remove');
+      // Only an open qualifier lobby can be left: not a bracket match, nor one already played.
+      await loadJoinableLobby(tx, input.edition_id, fromId);
+      await updateLobbyTeams(tx, fromId, input.team_id, 'remove', input.edition_id);
     }
-    await updateLobbyTeams(tx, input.lobby_id, input.team_id, 'add');
+    await updateLobbyTeams(tx, input.lobby_id, input.team_id, 'add', input.edition_id);
     const [updated] = await tx.select().from(lobbies).where(eq(lobbies.id, input.lobby_id)).limit(1);
     if (!updated) throw DomainError.notFound('Lobby not found');
     return updated;

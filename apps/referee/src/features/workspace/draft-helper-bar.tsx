@@ -1,6 +1,7 @@
 import {
   activeDraftStep,
   mpCommands,
+  gamemodeIndex,
   mpMapBlock,
   refereeRulesFacts,
   timerSecondsForDraftStep,
@@ -73,6 +74,7 @@ export function DraftHelperBar({
       beatmapId: beatmapOsuId(nextMap),
       slot: nextMap.slot,
       timerSeconds: timerSec,
+      mode: gamemodeIndex(nextMap.gamemode),
     }).split("\n")
     for (const line of lines) await onSendCommand(ircChannel, line)
   }

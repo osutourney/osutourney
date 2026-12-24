@@ -77,19 +77,31 @@ export function normalizeModsFromUnknown(mods: unknown): string[] {
 export const modMultipliersSchema = z.record(z.number().positive());
 export type ModMultipliers = z.infer<typeof modMultipliersSchema>;
 
+/** Mods of a rule key: `HD`, `Hidden`, `EZHD`, `EZ+HD`. */
+export function modCombination(key: string): string[] {
+  if (/[^A-Za-z]/.test(key.trim())) return normalizeModList(key.split(/[^A-Za-z]+/));
+  const code = normalizeModCode(key);
+  return normalizeModList(MOD_CODE_ALIASES[code] || code.length % 2 ? [code] : code.match(/../g) ?? []);
+}
+
 /**
- * Apply configured multipliers to a raw score (product of per-mod factors).
- * Unknown mods use factor 1. Empty mods (NM) → raw unchanged.
+ * Apply configured multipliers to a raw score (product of per-mod factors). A combination
+ * (`EZHD`) counts instead of its mods. Unknown mods use factor 1. Empty mods (NM) → raw unchanged.
  */
 export function applyModMultipliers(
   rawScore: number,
   mods: string[],
   multipliers: ModMultipliers = DEFAULT_MOD_MULTIPLIERS,
 ): number {
-  const normalized = normalizeModList(mods);
+  let pending = normalizeModList(mods);
   let factor = 1;
-  for (const mod of normalized) {
-    factor *= multipliers[mod] ?? 1;
+  const rules = Object.entries(multipliers)
+    .map(([key, value]) => ({ mods: modCombination(key), value }))
+    .sort((a, b) => b.mods.length - a.mods.length);
+  for (const rule of rules) {
+    if (!rule.mods.length || !rule.mods.every((mod) => pending.includes(mod))) continue;
+    factor *= rule.value;
+    pending = pending.filter((mod) => !rule.mods.includes(mod));
   }
   return Math.round(rawScore * factor);
 }
@@ -172,13 +184,26 @@ export const fmRuleGroupSchema = z.object({
 export const fmRulesSchema = z.object({
   requiredGroups: z.array(fmRuleGroupSchema).default([]),
   scope: z.enum(['lobby', 'per_team']).default('per_team'),
+  /** Mods that the players have to add up to. A player with mods counts 1, whatever the mods. */
+  minMods: z.number().int().min(0).max(32).optional(),
+  /** Combinations that count something else: `{ "HDHR": 2 }`. */
+  modWeights: z.record(z.number().min(0).max(8)).optional(),
 });
 export type FmRules = z.infer<typeof fmRulesSchema>;
 export type FmRuleGroup = z.infer<typeof fmRuleGroupSchema>;
 
+const KNOWN_MODS = new Set(Object.values(MOD_CODE_ALIASES));
+/** Mods that do not say what a player plays: a forced NF never breaks "one HD". */
+const NEUTRAL_MODS = ['NF', 'SD', 'SO'];
+
+function playedMods(mods: string[], keep: readonly string[] = []): string[] {
+  return normalizeModList(mods)
+    .filter((mod) => KNOWN_MODS.has(mod) && (keep.includes(mod) || !NEUTRAL_MODS.includes(mod)));
+}
+
 function modsMatchSet(playerMods: string[], required: string[]): boolean {
-  const a = normalizeModList(playerMods);
   const b = normalizeModList(required);
+  const a = playedMods(playerMods, b);
   if (a.length !== b.length) return false;
   return a.every((mod, i) => mod === b[i]);
 }
@@ -223,12 +248,27 @@ function validateGroups(
   return { ok: true };
 }
 
+/** How much the mods of a player count towards `minMods`. */
+export function fmModCount(mods: string[], weights: Record<string, number> = {}): number {
+  const played = playedMods(mods);
+  if (!played.length) return 0;
+  const key = played.join('+');
+  return Object.entries(weights).find(([combo]) => modCombination(combo).join('+') === key)?.[1] ?? 1;
+}
+
+function validateRoster(players: FmPlayer[], rules: FmRules): FmValidationResult {
+  const min = rules.minMods ?? 0;
+  const total = players.reduce((sum, player) => sum + fmModCount(player.mods, rules.modWeights), 0);
+  if (total < min) return { ok: false, detail: `FM need ${min} mods, have ${total}` };
+  return validateGroups(players, rules.requiredGroups);
+}
+
 /** Validate freemod composition against configured groups. */
 export function validateFmRules(
   players: FmPlayer[],
   rules: FmRules,
 ): FmValidationResult {
-  if (!rules.requiredGroups.length) return { ok: true };
+  if (!rules.requiredGroups.length && !rules.minMods) return { ok: true };
   if (rules.scope === 'per_team') {
     const teams = new Map<string, FmPlayer[]>();
     for (const player of players) {
@@ -238,12 +278,12 @@ export function validateFmRules(
       teams.set(key, list);
     }
     for (const [team, roster] of teams) {
-      const result = validateGroups(roster, rules.requiredGroups);
+      const result = validateRoster(roster, rules);
       if (!result.ok) {
         return { ok: false, detail: `team ${team}: ${result.detail}` };
       }
     }
     return { ok: true };
   }
-  return validateGroups(players, rules.requiredGroups);
+  return validateRoster(players, rules);
 }

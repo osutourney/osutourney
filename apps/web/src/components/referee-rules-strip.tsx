@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  fmMinModsLabel,
   formatBestOfLabel,
   refereeRulesFacts,
   type FmRules,
@@ -45,6 +46,7 @@ function FreemodValue({
   if (!rules?.requiredGroups.length) return <>{summary || "—"}</>
   return (
     <span className="referee-rules-strip__fm">
+      {rules.minMods ? <span className="referee-rules-strip__fm-group">{fmMinModsLabel(rules)}</span> : null}
       {rules.requiredGroups.map((group, groupIndex) => (
         <span key={groupIndex} className="referee-rules-strip__fm-group">
           <span className="referee-rules-strip__fm-count">{group.count}×</span>
@@ -159,6 +161,9 @@ export function RefereeRulesStrip({
       : []),
     { label: t("dashboard:referee.rules.teamSize"), value: facts.teamSizeLabel },
     { label: t("dashboard:referee.rules.lineup"), value: lineupLabel(facts.lineupMode) },
+    ...(facts.lineupTiers
+      ? [{ label: t("dashboard:referee.rules.lineupTiers"), value: facts.lineupTiers }]
+      : []),
     { label: t("dashboard:referee.rules.scoreMode"), value: facts.scoreModeLabel },
     { label: t("dashboard:referee.rules.teamMode"), value: facts.teamModeLabel },
     { label: t("dashboard:referee.rules.winCondition"), value: facts.winConditionLabel },
@@ -189,6 +194,15 @@ export function RefereeRulesStrip({
           label: t("dashboard:referee.rules.rollOutcome"),
           value: rollOutcomeLabel(facts.rollOutcome),
         },
+        ...(facts.blindProtects
+          ? [{ label: t("dashboard:referee.rules.blindProtects"), value: yn(true) }]
+          : []),
+        ...(facts.tierBan
+          ? [{
+              label: t("dashboard:referee.rules.tierBan"),
+              value: `${facts.tierBan.perTeam}×${facts.tierBan.tier}`,
+            }]
+          : []),
         ...(facts.doublePick != null
           ? [{ label: t("dashboard:referee.rules.doublePick"), value: yn(facts.doublePick) }]
           : []),
@@ -213,7 +227,7 @@ export function RefereeRulesStrip({
           label: t("dashboard:referee.rules.timeouts"),
           value: facts.timeoutsPerTeam ?? "—",
         },
-        ...(facts.fmRules?.requiredGroups.length
+        ...(facts.fmRules && facts.fmSummary !== "—"
           ? [
               {
                 label: t("dashboard:referee.rules.fm"),
@@ -239,7 +253,7 @@ export function RefereeRulesStrip({
           label: t("dashboard:referee.rules.timeouts"),
           value: facts.timeoutsPerTeam ?? "—",
         },
-        ...(facts.fmRules?.requiredGroups.length
+        ...(facts.fmRules && facts.fmSummary !== "—"
           ? [
               {
                 label: t("dashboard:referee.rules.fm"),

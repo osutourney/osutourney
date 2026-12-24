@@ -4,6 +4,7 @@ export {
   DEFAULT_SLOT_PREFIX_COLORS,
   slotPrefixOf,
   resolveSlotColor,
+  withDefaultSlotColors,
   beatmapSlotSortKey,
   sortBySlot,
   slotTextColor,

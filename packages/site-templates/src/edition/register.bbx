@@ -2,6 +2,8 @@
 [ot-header title={{t.edition.register}} lead={{t.edition.registerDescription}}][ot-link href={{edition.href}}]{{t.edition.portal}}[/ot-link][/ot-header]
 [if {{!registration.open && !registration.staffOpen}}]
 [ot-empty title={{t.edition.registrationClosed}}][/ot-empty]
+[else][ot-panel title={{t.edition.formatGuide.requirementsTitle}}][ot-lines lines={{registration.requirements}}][/ot-lines][/ot-panel][/if]
+[if {{!registration.open && !registration.staffOpen}}]
 [elseif {{!me}}]
 [if {{!registration.open}}][ot-note]{{t.edition.registrationClosedHint}}[/ot-note][/if]
 [ot-sign-in title={{t.edition.registerSignIn}} hint={{t.edition.registerSignInHint}} t={{t}}][/ot-sign-in]

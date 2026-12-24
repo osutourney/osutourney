@@ -50,6 +50,7 @@ export function MappoolBeatmapsPanel({
   beatmaps: rawBeatmaps,
   loading,
   slotColors,
+  gamemode,
   inheritedFmRules,
   canEdit = true,
 }: {
@@ -58,6 +59,7 @@ export function MappoolBeatmapsPanel({
   beatmaps: Row[]
   loading?: boolean
   slotColors?: Record<string, string> | null
+  gamemode?: unknown
   /** What a beatmap inherits when it has no Free Mod rules of its own. */
   inheritedFmRules?: { rules: FmRules | undefined; source: FmRulesSource }
   /** Hides add / edit / delete for roles that can only read the pool. */
@@ -282,6 +284,7 @@ export function MappoolBeatmapsPanel({
         nextIndex={nextIndex}
         inheritedFmRules={inheritedFmRules}
         slotColors={slotColors}
+        gamemode={gamemode}
         onSaved={refresh}
       />
     </Panel>

@@ -1,7 +1,7 @@
-import { and, asc, count, desc, eq, or } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, or } from 'drizzle-orm';
 import {
-  compositionTemplates, divisions, domainEvents, editionPlacements, editions, eligibilityPolicies,
-  jobRuns, phases, players, rounds, screenings, staffMembers, tournaments, users, type Database,
+  beatmaps, compositionTemplates, divisions, domainEvents, editionPlacements, editions, eligibilityPolicies,
+  jobRuns, mappools, phases, players, rounds, screenings, staffMembers, tournaments, users, type Database,
 } from '@osutourney/database';
 import type { CreateEditionDto, CreatePhaseDto, UpdateEditionDto, UpdatePhaseDto } from '@osutourney/contracts';
 import type { EditionRepository } from '../domain/index.js';
@@ -60,8 +60,24 @@ export class DrizzleEditionRepository implements EditionRepository {
     }));
   }
   async update(id: number, input: UpdateEditionDto) {
-    const [row] = await this.dbWrite.update(editions).set({ ...input, version: editions.version }).where(eq(editions.id, id)).returning();
-    return row;
+    const save = async (db: Pick<Database, 'update'>) => {
+      const [row] = await db.update(editions).set({ ...input, version: editions.version }).where(eq(editions.id, id)).returning();
+      return row;
+    };
+    if (input.gamemode === undefined) return save(this.dbWrite);
+    return this.dbWrite.transaction(async (tx) => {
+      const [before] = await tx.select({ gamemode: editions.gamemode }).from(editions)
+        .where(eq(editions.id, id)).for('update');
+      const row = await save(tx);
+      if (before && before.gamemode !== input.gamemode) {
+        // The ratings are of the old mode: the worker (`mappool.refresh-star-ratings`) asks for the new ones.
+        await tx.update(beatmaps).set({ starRatingMods: null }).where(inArray(
+          beatmaps.mappool_id,
+          tx.select({ id: mappools.id }).from(mappools).where(eq(mappools.edition_id, id)),
+        ));
+      }
+      return row;
+    });
   }
   async delete(id: number) { const [row] = await this.dbWrite.delete(editions).where(eq(editions.id, id)).returning(); return row; }
   async createPhase(input: CreatePhaseDto) { const [row] = await this.dbWrite.insert(phases).values(input).returning(); return row; }

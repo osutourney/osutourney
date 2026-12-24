@@ -44,13 +44,14 @@ Canonical detail lives under [docs/web/](../web/) — start with
 - Route map and per-role visibility: [route-map.md](../web/architecture/route-map.md).
   Edition surfaces come from `lib/edition-surfaces.ts` (each staff role only sees
   what it uses); gate individual actions with `useEditionCan`, never by hiding
-  alone. Reveals stay hidden via `lib/hidden-surfaces.ts` (do not delete them).
+  alone.
 - Control heights come from `--control-h-xs/sm/md/lg` and `--chip-h` in
   `@osutourney/tokens`; buttons, selects, inputs, tabs and chips share them, and
   `control-size.css` aligns toolbar rows that mix sizes. Do not hand-set heights.
 - Portaled content (`Dialog`, `Select`, `Popover`, `Sheet`, tooltips) renders inside
   the shell root through `uiPortalContainer()` (registered by `useUiPortalHost`), so
-  dialogs inherit the tournament/edition theme.
+  dialogs inherit the tournament/edition theme. Notices mounted above the shells (cookies, toasts)
+  go through `ThemedPortal` for the same reason.
   `Select` lists open beside the trigger. They do not cover the control or shift when
   the current value is first, middle, or last.
 - `ListFilters` shows search plus an inline "All filters" accordion, not a drawer.
@@ -107,7 +108,7 @@ Canonical detail lives under [docs/web/](../web/) — start with
 - **Bracket tree:** `layoutBracketTree` places each node on a vertical slot so
   feeder pairs center on their `next_node_id` target; cards label winner/loser
   destinations (`winnerTo` / `loserTo`) and empty sides show provenance
-  (`winnerOf` / `loserOf`). Double-elim first-round losers feed `l-0-*` so the
+  (`winnerOf` / `loserOf`). Double-elim losers drop in mirrored order to delay rematches; first-round losers feed `l-0-*` so the
   losers half starts under Ro32 (etc.); regenerate existing brackets after that
   planner change. Upper/lower halves stay split via `splitBracketNodes`.
 - User preferences (theme, time zone) are persisted server-side; `localStorage`
@@ -146,6 +147,9 @@ Canonical detail lives under [docs/web/](../web/) — start with
     `OptionCards` (icon, title, one line) and show only the picked path's form, with
     one primary button. Wizard steps are forms submitted from the footer
     (`WIZARD_STEP_FORM_ID`), never a second Save inside the step.
+  - Map previews use `AudioPlayer` (`components/audio-player`; one song at a time, volume kept in the
+    browser), never `<audio controls>`. Slots and mods use `SlotChip`/`SlotFilter`: the color comes
+    from `resolveSlotColor` (NM is green by default).
   - Image uploads use `ImagePicker` (`square` icon / `wide` banner preview), not a raw
     file input. Role lists use `ChipToggles` (`StaffRoleChecklist`).
   - Reference implementation: `features/settings/*-tab.tsx`, `register-client.tsx`.
@@ -225,7 +229,9 @@ One `RealtimeProvider` in the root layout. Subscribe with `useRealtimeRoom` or
   for that `view_key`). Default templates write the site's BEM classes and must keep the look of the
   static views they replaced; custom pages at `/pages/:slug`. No React portal views, block builder, HTML
   CMS or theme-pack HTTP. Text in templates comes from `{{t.<namespace>.<key>}}` (site catalog) —
-  add keys to both locales; `templates.test.ts` fails on a missing one. Sheet buttons and forms
+  add keys to both locales; `templates.test.ts` fails on a missing one. `BbxControls` replaces the
+  browser's audio player, lists, date/time/color pickers, numbers and ranges of the rendered HTML with
+  ours; the native field stays hidden and holds the form value. Sheet buttons and forms
   call the site actions of `BBX_SITE_ACTIONS`. Theme customization is limited to colors + images
   (`PATCH .../theme`). Views re-render on edition realtime events. See
   `docs/architecture/site-pages-bbcode.md`.

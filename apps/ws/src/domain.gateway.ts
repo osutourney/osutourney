@@ -29,7 +29,7 @@ import type { Server, Socket } from 'socket.io';
 const editionRoom = (id: number | string) => `edition:${id}`;
 const lobbyRoom = (id: number | string) => `lobby:${id}`;
 
-const TRACKED_ROOM = /^(edition|lobby|bracket-node|match|team-workspace|team-sheet|team|user|round|mappool|reveal):\d+$/i;
+const TRACKED_ROOM = /^(edition|lobby|bracket-node|match|team-workspace|team-sheet|team|user|round|mappool):\d+$/i;
 
 const env = loadEnv();
 
@@ -55,7 +55,13 @@ export class DomainGateway implements OnGatewayConnection {
   @WebSocketServer()
   server!: Server;
 
-  async handleConnection(client: Socket) {
+  handleConnection(client: Socket) {
+    client.data.identified = this.identify(client);
+    return client.data.identified as Promise<void>;
+  }
+
+  /** Who is connecting. Messages wait for it: the first one can arrive while this is running. */
+  private async identify(client: Socket): Promise<void> {
     try {
       const headerAuth = client.handshake.headers.authorization;
       const cookie = client.handshake.headers.cookie;
@@ -122,6 +128,7 @@ export class DomainGateway implements OnGatewayConnection {
 
   @SubscribeMessage('room.subscribe')
   async subscribe(@MessageBody() body: unknown, @ConnectedSocket() client: Socket) {
+    await client.data.identified;
     const parsed = wsRoomSubscriptionSchema.safeParse(body);
     if (!parsed.success) return { ok: false, error: 'invalid_payload' };
     const room = parsed.data.room ?? (parsed.data.edition_id
@@ -159,6 +166,7 @@ export class DomainGateway implements OnGatewayConnection {
 
   @SubscribeMessage('room.unsubscribe')
   async unsubscribe(@MessageBody() body: unknown, @ConnectedSocket() client: Socket) {
+    await client.data.identified;
     const parsed = wsRoomSubscriptionSchema.safeParse(body);
     if (!parsed.success) return { ok: false, error: 'invalid_payload' };
     const room = parsed.data.room ?? (parsed.data.edition_id

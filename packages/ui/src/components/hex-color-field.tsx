@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { cn, type ClassValue } from "../lib/cn"
+import { ColorArea } from "./color-area"
 import { Input } from "./input"
 import { Popover, PopoverContent, PopoverTrigger } from "./popover"
 
@@ -47,14 +48,7 @@ export function HexColorField({
           style={{ background: safe }}
         />
         <PopoverContent className="hex-color__popover">
-          <input
-            type="color"
-            className="hex-color__picker"
-            value={safe}
-            disabled={disabled}
-            aria-label={ariaLabel ?? "Color picker"}
-            onChange={(event) => commit(event.target.value)}
-          />
+          <ColorArea value={safe} disabled={disabled} label={ariaLabel ?? "Color picker"} onChange={onChange} />
           <Input
             className="hex-color__input"
             value={draft}

@@ -741,65 +741,6 @@
   padding-top: 0.25rem;
 }
 
-.reveal-present {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: grid;
-  place-items: center;
-  background: #0b0b0f;
-  color: #f5f5f7;
-}
-
-.reveal-present__slide {
-  width: min(100vw, calc(100vh * 16 / 9));
-  height: min(100vh, calc(100vw * 9 / 16));
-  display: grid;
-  place-items: center;
-  padding: var(--space-8);
-  text-align: center;
-  background:
-    radial-gradient(ellipse at top, color-mix(in oklab, var(--primary) 14%, transparent), transparent 50%),
-    #0b0b0f;
-}
-
-.reveal-present__title {
-  font-size: clamp(1.75rem, 4vw, 3.5rem);
-  font-weight: 700;
-  margin: 0 0 var(--space-3);
-}
-
-.reveal-present__subtitle {
-  font-size: clamp(1rem, 2vw, 1.5rem);
-  opacity: 0.8;
-  margin: 0;
-}
-
-.reveal-present__media {
-  max-width: 100%;
-  max-height: 70%;
-  object-fit: contain;
-  border-radius: var(--radius-md);
-}
-
-.reveal-present__chrome {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  background: linear-gradient(transparent, rgb(0 0 0 / 55%));
-  transition: opacity 0.2s ease;
-}
-
-.reveal-present__chrome.is-hidden {
-  opacity: 0;
-  pointer-events: none;
-}
-
 .discord-setup-editor {
   display: grid;
   gap: var(--space-4);
@@ -994,7 +935,8 @@
   opacity: var(--site-background-overlay-opacity, 0);
 }
 
-.portal-shell > * {
+/* The notices that come in through `ThemedPortal` keep their own place on the screen. */
+.portal-shell > :where(:not(.cookie-notice, .toast-stack)) {
   position: relative;
   z-index: 1;
 }
@@ -1019,6 +961,28 @@
 .portal-shell__header-user {
   flex-shrink: 0;
   margin-inline-start: auto;
+}
+
+/* Phone: one line for the name of the edition; the menu of the avatar says whose account it is. */
+@media (max-width: 40rem) {
+  .portal-shell__header-meta {
+    flex-wrap: nowrap;
+  }
+
+  .portal-shell__header-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .portal-shell__header-meta > :not(.portal-shell__header-title) {
+    flex-shrink: 0;
+  }
+
+  .portal-shell__header-user :is(.nav-user__box, .nav-user__icon) {
+    display: none;
+  }
 }
 
 .portal-draft-banner {
@@ -1295,6 +1259,11 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+}
+
+.section-shell:not(.section-shell--flush) .section-shell__body {
+  overflow-y: auto;
+  padding: var(--space-5) var(--space-4);
 }
 
 .section-shell--flush {

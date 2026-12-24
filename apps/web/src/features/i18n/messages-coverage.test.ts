@@ -90,7 +90,8 @@ describe("dashboard messages", () => {
     /[\\/](page|layout|error|not-found|loading)\.tsx$/.test(file),
   )
 
-  it("are loaded by every route that uses them", () => {
+  // Reads hundreds of files: quick alone, slow while the whole workspace builds.
+  it("are loaded by every route that uses them", { timeout: 60_000 }, () => {
     const missing: string[] = []
     for (const route of routes) {
       for (const side of ["server", "client"] as const) {

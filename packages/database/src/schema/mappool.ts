@@ -34,7 +34,7 @@ export const beatmaps = pgTable('beatmaps', {
   unprotectable: boolean('unprotectable').notNull().default(false),
   /** Base star rating from osu! API (no mods). */
   starRating: doublePrecision('star_rating'),
-  /** Star rating with slot mods applied (osu attributes). */
+  /** Star rating with slot mods applied (osu attributes); null until known, the worker retries. */
   starRatingMods: doublePrecision('star_rating_mods'),
   metadata: jsonb('metadata').notNull().default({}),
   ...timestamps(),

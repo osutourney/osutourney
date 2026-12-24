@@ -5,6 +5,8 @@ import {
   formatBanchoLobbyName,
   mpCommands,
   mpLinkFor,
+  gamemodeIndex,
+  mapWinnersFromScores,
   mpMapBlock,
   readMatchMeta,
   readNodeDraft,
@@ -129,20 +131,14 @@ export function MatchWorkspace({
     enabled: matchId != null,
   })
 
-  const mapWinners = useMemo(() => {
-    const winners = new Map<number, DraftSide>()
-    const rows = Array.isArray(mapScoresQuery.data) ? mapScoresQuery.data : []
-    for (const row of rows) {
-      if (!row || typeof row !== "object") continue
-      const rec = row as Record<string, unknown>
-      const bmId = Number(rec.beatmap_id ?? rec.beatmapId ?? 0)
-      const winnerTeam = String(rec.winner_team_id ?? rec.winnerTeamId ?? "")
-      if (!bmId || !winnerTeam) continue
-      if (homeTeamId != null && winnerTeam === String(homeTeamId)) winners.set(bmId, "red")
-      if (awayTeamId != null && winnerTeam === String(awayTeamId)) winners.set(bmId, "blue")
-    }
-    return winners
-  }, [mapScoresQuery.data, homeTeamId, awayTeamId])
+  const mapWinners = useMemo(
+    () => mapWinnersFromScores(
+      Array.isArray(mapScoresQuery.data) ? mapScoresQuery.data : [],
+      homeTeamId,
+      awayTeamId,
+    ),
+    [mapScoresQuery.data, homeTeamId, awayTeamId],
+  )
 
   async function runDraftAction(
     job: () => Promise<unknown>,
@@ -212,13 +208,22 @@ export function MatchWorkspace({
       }
     }
 
+    let retry: ReturnType<typeof setTimeout> | undefined
     socket.on("connect", () => {
-      void remote.subscribeLobbyRoom(socket, numericId)
+      // Whatever happened while disconnected was not received.
+      void remote.subscribeLobbyRoom(socket, numericId).then(invalidate)
+    })
+    socket.on("disconnect", (reason) => {
+      if (reason !== "io server disconnect") return
+      // Expired token: reading again renews it, which opens a new connection. Otherwise retry this one.
+      invalidate()
+      retry = setTimeout(() => socket.connect(), 5_000)
     })
     socket.onAny(() => invalidate())
     socket.connect()
 
     return () => {
+      clearTimeout(retry)
       void remote.unsubscribeLobbyRoom(socket, numericId).catch(() => undefined)
       socket.removeAllListeners()
       socket.disconnect()
@@ -475,6 +480,7 @@ export function MatchWorkspace({
         beatmapId: beatmapOsuId(bm),
         slot: bm.slot,
         timerSeconds: timerSec,
+        mode: gamemodeIndex(bm.gamemode),
       }).split("\n")
       for (const line of lines) await sendCommand(ircChannel, line)
     }

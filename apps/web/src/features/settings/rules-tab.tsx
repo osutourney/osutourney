@@ -3,6 +3,7 @@
 import {
   computeQualifierTopN,
   normalizeEnabledRoundCodes,
+  readRosterRules,
   withFmRules,
   type GroupBypassLike,
 } from "@osutourney/contracts"
@@ -276,12 +277,7 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
         ...(broadcast ? { broadcast } : {}),
         // Qualifiers always advance by seed ranking (top N) — no staff-pick mode.
         // topN is computed from each division's structure, so any stored value is dropped.
-        // Qualifier → bracket seeds as soon as the lobby finishes (no delay UI).
-        advancement: {
-          ...advancementWithoutTopN(stored.advancement),
-          type: "top_n",
-          autoApplyAfterSec: 0,
-        },
+        advancement: { ...advancementWithoutTopN(stored.advancement), type: "top_n" },
       })
     },
     onSuccess: () => {
@@ -311,6 +307,7 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
 
   const fmEnabled = fm.mode === "custom"
   const teamSize = Number(edition.teamSize ?? edition.team_size) || 1
+  const tiers = (readRosterRules(editionSettings)?.tiers ?? []).map((tier) => tier.name)
   const bestOf = Math.max(1, Number(draft.bestOf) || 1)
 
   return (
@@ -441,6 +438,7 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
           showSoftTimers={false}
           showMp={false}
           showSameModStreaks={false}
+          tiers={tiers}
           headings={false}
         />
       </SettingsCard>
@@ -535,6 +533,7 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
           showSoftTimers={false}
           showMp={false}
           showSameModStreaks
+          showSpecialRules={false}
           headings={false}
         />
       </SettingsCard>

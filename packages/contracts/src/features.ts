@@ -79,40 +79,7 @@ export const mappoolPackJobSchema = z.object({
   mappool_id: idSchema,
   job_run_id: idSchema,
 });
-
-export const createRevealSchema = z.object({
-  edition_id: uuid,
-  mappool_id: uuid.nullish(),
-  name: z.string().min(1).max(128),
-  scheduledAt: z.coerce.date().nullish(),
-  settings: json.optional(),
-});
-export const updateRevealSchema = createRevealSchema.omit({ edition_id: true }).partial();
-export const slideSeedSchema = z.object({
-  type: z.string().min(1).max(32).default('custom'),
-  title: z.string().nullish(),
-  content: json.default({}),
-  durationSeconds: z.number().int().positive().nullish(),
-});
-export const generateSlidesSchema = z.object({ slides: z.array(slideSeedSchema).optional() });
-export const revealTemplateSchema = z.enum([
-  'Title', 'SeedCard', 'TeamRoster', 'SeedBreakdown', 'MapPool', 'Schedule',
-]);
-export const generateTemplateSlidesSchema = z.object({ template: revealTemplateSchema });
-export const reorderSlidesSchema = z.object({ ids: z.array(uuid).min(1) });
-export const updateRevealSlideSchema = z.object({
-  title: z.string().nullish(),
-  content: json.optional(),
-  durationSeconds: z.number().int().positive().nullish(),
-  type: z.string().min(1).max(32).optional(),
-});
-export const searchRevealsSchema = z.object({
-  edition_id: uuid.optional(),
-  q: z.string().max(128).optional(),
-  status: z.string().max(24).optional(),
-  page: z.coerce.number().int().min(1).optional(),
-  limit: z.coerce.number().int().min(1).max(100).optional(),
-});
+export const refreshStarRatingsJobSchema = z.object({ event_id: z.string().min(1) });
 
 export const ensureTeamSheetSchema = z.object({
   team_id: uuid,
@@ -240,7 +207,6 @@ export const updateWorkspaceIconSchema = z.object({ iconUrl: imageUrlSchema.null
 export const workspaceInviteSchema = z.object({
   user_id: uuid.optional(),
   discord_id: z.string().min(1).max(32).optional(),
-  invited_by: uuid.nullish(),
   expiresAt: z.coerce.date().nullish(),
 }).refine((value) => Boolean(value.user_id || value.discord_id), {
   message: 'user_id or discord_id is required',
@@ -253,6 +219,23 @@ export const upsertWorkspaceRoundSchema = z.object({
   notes: z.string().max(4000).optional(),
 });
 export const workspaceBeatmapSchema = z.object({ beatmap_id: uuid });
+/** Data of a map as the osu! lookup gives it, kept in the sheet when there is no mappool. */
+export const workspaceBeatmapMetadataSchema = z.object({
+  bpm: z.number().finite().nonnegative(),
+  /** Seconds. */
+  duration: z.number().finite().nonnegative(),
+  starRating: z.number().finite().nonnegative(),
+  cs: z.number().finite(),
+  ar: z.number().finite(),
+  od: z.number().finite(),
+  hp: z.number().finite(),
+  circles: z.number().finite().nonnegative(),
+  sliders: z.number().finite().nonnegative(),
+  maxCombo: z.number().finite().nonnegative(),
+  songUrl: z.string().url().max(512),
+  downloadLink: z.string().url().max(512),
+  downloadDirectLink: z.string().url().max(512),
+}).partial();
 export const updateWorkspaceRoundBeatmapSchema = z.object({
   notes: z.string().max(4000).optional(),
   prep: json.optional(),
@@ -268,18 +251,24 @@ export const updateWorkspaceRoundBeatmapSchema = z.object({
 /** A map straight from osu!, for sheets without an edition (and so without mappools). */
 export const addWorkspaceOsuBeatmapSchema = z.object({
   osu_beatmap_id: uuid,
+  /** Map of the round this one takes the place of: the same id edits its data. */
+  replaces_beatmap_id: uuid.optional(),
   slot: z.string().trim().min(1).max(32),
   title: z.string().max(256).optional(),
   artist: z.string().max(256).optional(),
   difficulty: z.string().max(128).optional(),
   cover: z.string().max(512).optional(),
   beatmapSetId: uuid.optional(),
+  mapper: z.string().max(128).optional(),
+  mods: z.array(z.string().max(8)).max(12).optional(),
+  rankingMetric: beatmapRankingMetricSchema.optional(),
+  enableFreeMod: z.boolean().optional(),
+  metadata: workspaceBeatmapMetadataSchema.optional(),
 });
 export const upsertWorkspaceSheetSchema = z.object({
   title: z.string().min(1).max(128).optional(),
   beatmap_ids: z.array(uuid).optional(),
 });
-export const linkWorkspaceEditionSchema = z.object({ edition_id: uuid });
 
 export const dateOverridesSchema = z.object({ overrides: json });
 export const weeklySlotSchema = z.object({
@@ -358,12 +347,6 @@ export type UpdateMappoolDto = z.infer<typeof updateMappoolSchema>;
 export type CreateBeatmapDto = z.infer<typeof createBeatmapSchema>;
 export type UpdateBeatmapDto = z.infer<typeof updateBeatmapSchema>;
 export type MappoolPackJob = z.infer<typeof mappoolPackJobSchema>;
-export type CreateRevealDto = z.infer<typeof createRevealSchema>;
-export type UpdateRevealDto = z.infer<typeof updateRevealSchema>;
-export type SlideSeed = z.infer<typeof slideSeedSchema>;
-export type RevealTemplate = z.infer<typeof revealTemplateSchema>;
-export type UpdateRevealSlideDto = z.infer<typeof updateRevealSlideSchema>;
-export type SearchRevealsDto = z.infer<typeof searchRevealsSchema>;
 export type UpsertTeamSheetDto = z.infer<typeof upsertTeamSheetSchema>;
 export type UpsertWeeklyAvailabilityDto = z.infer<typeof upsertWeeklyAvailabilitySchema>;
 export type UpsertDayOverrideDto = z.infer<typeof upsertDayOverrideSchema>;

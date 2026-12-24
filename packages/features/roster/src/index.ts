@@ -2,6 +2,7 @@ export * from './capabilities.js';
 export * from './edition-resolver.js';
 export * from './osu-user-fetcher.js';
 export * from './roster-service.js';
+export * from './team-draft-service.js';
 export * from './site-roster.js';
 export * from './staff-capabilities.js';
 export * from './staff-permission-service.js';

@@ -15,6 +15,7 @@ import {
   Stack,
   Text,
   Toolbar,
+  withDefaultSlotColors,
 } from "@osutourney/ui"
 import { IconPlus } from "@tabler/icons-react"
 import { useMemo, useState } from "react"
@@ -40,7 +41,7 @@ export function SlotColorsEditor({
   showHint?: boolean
 }) {
   const { t } = useSiteI18n()
-  const colors = useMemo(() => ({ ...DEFAULT_SLOT_PREFIX_COLORS, ...value }), [value])
+  const colors = useMemo(() => withDefaultSlotColors(value), [value])
   const prefixes = useMemo(() => {
     const known = new Set<string>(SLOT_PREFIXES)
     return [...SLOT_PREFIXES, ...Object.keys(colors).filter((key) => !known.has(key)).sort()]
@@ -114,7 +115,7 @@ export function SlotColorsEditor({
 
 /** Read-only summary used in places where the palette is configured elsewhere. */
 export function SlotColorsSummary({ value }: { value: Record<string, string> }) {
-  const colors = useMemo(() => ({ ...DEFAULT_SLOT_PREFIX_COLORS, ...value }), [value])
+  const colors = useMemo(() => withDefaultSlotColors(value), [value])
   return (
     <Panel variant="muted" tight>
       <Panel.Body>

@@ -3,6 +3,10 @@ import { fkColumn, idColumn, timestamps } from './common.js';
 import { editions } from './edition.js';
 import { mappools } from './mappool.js';
 
+/**
+ * The reveals module was removed; nothing reads or writes these tables. They stay declared
+ * so `db:generate` does not drop what hosts had saved.
+ */
 export const reveals = pgTable('reveals', {
   id: idColumn(),
   edition_id: fkColumn('edition_id').notNull().references(() => editions.id, { onDelete: 'cascade' }),

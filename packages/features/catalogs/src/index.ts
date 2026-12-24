@@ -7,7 +7,6 @@ import {
   mappools,
   matches,
   players,
-  reveals,
   rounds,
   scheduleRequests,
   staffMembers,
@@ -20,7 +19,7 @@ import { eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 
 export const catalogResources = [
   'tournaments', 'editions', 'divisions', 'teams', 'players', 'users', 'staff-members', 'rounds',
-  'mappools', 'beatmaps', 'brackets', 'lobbies', 'matches', 'reveals', 'schedule-requests',
+  'mappools', 'beatmaps', 'brackets', 'lobbies', 'matches', 'schedule-requests',
 ] as const;
 export type CatalogResource = typeof catalogResources[number];
 
@@ -38,7 +37,6 @@ const tables = {
   brackets,
   lobbies,
   matches,
-  reveals,
   'schedule-requests': scheduleRequests,
 } as const;
 

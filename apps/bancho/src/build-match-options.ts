@@ -9,13 +9,20 @@ import {
 import {
   banchoMpWinCondition,
   computeQualifierTopN,
+  draftOrderSchema,
   editionMatchRulesSchema,
   formatBanchoLobbyName,
   roundDraftSettingsSchema,
+  gamemodeIndex,
+  modMultipliersSchema,
+  readRosterRules,
   resolveFmRules,
+  rollOutcomeSchema,
   roundMatchSettingsSchema,
+  type DraftOrder,
   type EditionMatchRules,
   type GroupBypassLike,
+  type RosterRules,
   type RoundDraftSettings,
   type RoundMatchSettings,
 } from '@osutourney/contracts';
@@ -57,6 +64,7 @@ async function loadTeamRef(
     username: users.username,
     userId: users.id,
     playerId: players.id,
+    tier: players.tier,
   }).from(players)
     .innerJoin(users, whereEq(players.user_id, users.id))
     .where(and(
@@ -71,6 +79,7 @@ async function loadTeamRef(
       osuId: String(row.osuId),
       username: row.username ?? undefined,
       isCaptain: Boolean(captainUserId && row.userId === captainUserId),
+      tier: row.tier ?? undefined,
     }));
 
   return {
@@ -78,6 +87,22 @@ async function loadTeamRef(
     seed: team.seed ?? undefined,
     players: roster,
   };
+}
+
+/** Configured number, keeping an explicit 0 (`|| fallback` would turn "no timeouts" into one). */
+function numberOr(value: unknown, fallback: number): number {
+  if (value == null || value === '') return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+/** First valid order among the match draft, the round and the edition defaults. */
+function draftOrder(...values: unknown[]): DraftOrder | undefined {
+  for (const value of values) {
+    const parsed = draftOrderSchema.safeParse(value);
+    if (parsed.success) return parsed.data;
+  }
+  return undefined;
 }
 
 function mergeRules(input: {
@@ -90,6 +115,8 @@ function mergeRules(input: {
   editionWinCondition?: string;
   /** Column `editions.team_size` — edition default for lobby cupo when match_rules omit it. */
   editionTeamSize?: number;
+  /** `settings.rosterRules`: who may be on the field in each map. */
+  rosterRules?: RosterRules | null;
 }): MatchRules {
   const edition = input.editionRules;
   const roundSettings = input.roundSettings;
@@ -125,6 +152,10 @@ function mergeRules(input: {
     bansPerTeam,
     firstTo,
     bestOf,
+    protectOrder: draftOrder(draft.protectOrder, round?.protectOrder, edition?.draft?.protectOrder),
+    banOrder: draftOrder(draft.banOrder, round?.banOrder, edition?.draft?.banOrder),
+    blindProtects: round?.blindProtects ?? edition?.draft?.blindProtects,
+    tierBan: round?.tierBan !== undefined ? round.tierBan : edition?.draft?.tierBan,
   });
 
   const customScript = round?.preset === 'custom' && Array.isArray(round.draftScript)
@@ -143,16 +174,16 @@ function mergeRules(input: {
     downloadGraceSec: Number(timersRaw.download_grace_sec ?? timersRaw.downloadGraceSec ?? 120) || 120,
     draftActionSec: Number(timersRaw.draft_action_sec ?? timersRaw.draftActionSec ?? 120) || 120,
     rollChoiceSec: Number(timersRaw.roll_choice_sec ?? timersRaw.rollChoiceSec ?? 120) || 120,
-    abortGraceSec: Number(timersRaw.abort_grace_sec ?? timersRaw.abortGraceSec ?? 30) || 30,
-    playerLagAbortSec: Number(timersRaw.player_lag_abort_sec ?? timersRaw.playerLagAbortSec ?? 120) || 120,
+    abortGraceSec: numberOr(timersRaw.abort_grace_sec ?? timersRaw.abortGraceSec, 30),
+    playerLagAbortSec: numberOr(timersRaw.player_lag_abort_sec ?? timersRaw.playerLagAbortSec, 120),
     abortReadySec: Number(timersRaw.abort_ready_sec ?? timersRaw.abortReadySec ?? 90) || 90,
-    qualCloseSec: Number(
+    qualCloseSec: numberOr(
       timersRaw.qual_close_sec
         ?? timersRaw.qualCloseSec
         ?? roundSettings?.qualCloseSec
-        ?? edition?.qualCloseSec
-        ?? 60,
-    ) || 60,
+        ?? edition?.qualCloseSec,
+      60,
+    ),
     timeoutSec: Number(timersRaw.timeout_sec ?? timersRaw.timeoutSec ?? 120) || 120,
   };
 
@@ -179,20 +210,21 @@ function mergeRules(input: {
     bestOf,
     protectsPerTeam,
     bansPerTeam,
-    maxAbortsPerMap: Number(
+    maxAbortsPerMap: numberOr(
       lobby.max_aborts_per_map
         ?? lobby.maxAbortsPerMap
         ?? roundSettings?.maxAbortsPerMap
-        ?? edition?.maxAbortsPerMap
-        ?? 2,
-    ) || 2,
-    timeoutsPerTeam: Number(
+        ?? edition?.maxAbortsPerMap,
+      2,
+    ),
+    // The engine accepts up to 5.
+    timeoutsPerTeam: Math.min(5, numberOr(
       lobby.timeouts_per_team
         ?? lobby.timeoutsPerTeam
         ?? asRecord(roundSettings).timeoutsPerTeam
-        ?? asRecord(edition).timeoutsPerTeam
-        ?? 1,
-    ) || 1,
+        ?? edition?.timeoutsPerTeam,
+      1,
+    )),
     qualPoolRuns: Number(
       lobby.qual_pool_runs
         ?? lobby.qualPoolRuns
@@ -204,7 +236,7 @@ function mergeRules(input: {
     draftScript: customScript,
     timers,
     mp: {
-      extraSlots: Number(mpRaw.extraSlots ?? mpRaw.extra_slots ?? 2) || 2,
+      extraSlots: numberOr(mpRaw.extraSlots ?? mpRaw.extra_slots, 2),
       teamMode: String(mpRaw.teamMode ?? mpRaw.team_mode ?? defaultTeamMode),
       winCondition: String(
         mpRaw.winCondition
@@ -217,19 +249,12 @@ function mergeRules(input: {
     },
     optionalTb: roundSettings?.optionalTb ?? edition?.optionalTb ?? true,
     warmups: roundSettings?.warmups ?? edition?.warmups ?? true,
-    rollOutcome: (() => {
-      const raw = String(
-        asRecord(roundSettings).rollOutcome
-          ?? asRecord(edition).rollOutcome
-          ?? 'winner_chooses',
-      );
-      return (
-        raw === 'winner_first_pick'
-        || raw === 'winner_first_ban'
-        || raw === 'winner_first_protect_ban'
-        || raw === 'winner_chooses'
-      ) ? raw : 'winner_chooses';
-    })(),
+    rollOutcome: rollOutcomeSchema.catch('winner_chooses').parse(
+      asRecord(roundSettings).rollOutcome ?? asRecord(edition).rollOutcome,
+    ),
+    lineupTiers: (input.rosterRules?.tiers ?? [])
+      .filter((tier) => tier.perMap.min > 0 || tier.perMap.max != null)
+      .map((tier) => ({ name: tier.name, ...tier.perMap })),
     maxSameModPickStreak: Number(
       draft.maxSameModPickStreak ?? asRecord(round).maxSameModPickStreak ?? 0,
     ) || undefined,
@@ -352,7 +377,9 @@ export async function buildMatchRefereeOptions(input: {
     : [];
 
   const slots = mappoolId
-    ? (await input.db.select().from(beatmaps).where(whereEq(beatmaps.mappool_id, mappoolId)))
+    ? (await input.db.select().from(beatmaps).where(whereEq(beatmaps.mappool_id, mappoolId))
+      // Qualifiers are played in this order.
+      .orderBy(beatmaps.index as never))
       .map((row) => {
         const mods = Array.isArray(row.mods) ? row.mods.map(String) : [];
         const meta = asRecord(row.metadata);
@@ -379,10 +406,12 @@ export async function buildMatchRefereeOptions(input: {
         return {
           slot: row.slot,
           beatmapId: String(row.osuBeatmapId),
+          mode: gamemodeIndex(editionRow?.edition.gamemode),
           mods,
           freemod,
           fmRules,
           rankingMetric,
+          modMultipliers: modMultipliersSchema.optional().catch(undefined).parse(meta.modMultipliers),
           // The tiebreaker can never be banned or protected, whatever the pool says.
           unbannable: row.unbannable || row.slot.toUpperCase().startsWith('TB'),
           unprotectable: row.unprotectable || row.slot.toUpperCase().startsWith('TB'),
@@ -409,6 +438,7 @@ export async function buildMatchRefereeOptions(input: {
     editionTeamSize: Number.isFinite(editionTeamSize) && editionTeamSize > 0
       ? editionTeamSize
       : undefined,
+    rosterRules: readRosterRules(editionSettings),
   });
 
   const redName = red?.name ?? 'Red';
@@ -426,6 +456,9 @@ export async function buildMatchRefereeOptions(input: {
       match_rules: {
         format: rules.format,
         modMultipliers: rules.modMultipliers,
+        mapMultipliers: Object.fromEntries(
+          slots.flatMap((slot) => (slot.modMultipliers ? [[slot.beatmapId, slot.modMultipliers]] : [])),
+        ),
         qualPoolRuns: rules.qualPoolRuns,
         qualCloseSec: rules.timers.qualCloseSec,
         seedingMethod: roundMatchSettings?.seedingMethod,

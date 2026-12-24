@@ -1,6 +1,11 @@
 "use client"
 
-import { APPEAL_FILE_TYPES, APPEAL_MAX_FILE_BYTES, APPEAL_MAX_FILES } from "@osutourney/contracts"
+import {
+  APPEAL_FILE_TYPES,
+  APPEAL_MAX_FILE_BYTES,
+  APPEAL_MAX_FILES,
+  type InviteResponse,
+} from "@osutourney/contracts"
 import type { Action } from "bbxlang/runtime"
 import { useRouter } from "next/navigation"
 import { useMemo } from "react"
@@ -12,7 +17,9 @@ import { mergeAppealFiles, type AppealFileIssue } from "@/features/screening/app
 import { ensureEditionTeamWorkspace } from "@/features/sheets/api"
 import {
   createEditionTeamAsPlayer,
+  inviteTeamPlayer,
   registerAsPlayer,
+  respondTeamInvite,
   submitMyAppeal,
   uploadTeamBanner,
   uploadTeamIcon,
@@ -87,6 +94,10 @@ export function useBbxSiteActions({
       await upload(team, file)
       done(t("common.save"))
     }
+    const respond = async (id: unknown, response: InviteResponse) => {
+      await respondTeamInvite(String(id), response)
+      done(t(`edition.inviteDone.${response}`))
+    }
     const sendAppeal = async (message: string, files: File[]) => {
       if (!message) {
         notify.error(t("screening.messageLabel"))
@@ -127,6 +138,13 @@ export function useBbxSiteActions({
         await applyStaffMember(editionId, roles)
         done(t("edition.registerStaffDone"))
       },
+      "team.invite": async (value) => {
+        await inviteTeamPlayer(editionId, text(values(value).member))
+        done(t("edition.inviteSentDone"))
+      },
+      "team.acceptInvite": (id) => respond(id, "accept"),
+      "team.rejectInvite": (id) => respond(id, "reject"),
+      "team.cancelInvite": (id) => respond(id, "cancel"),
       "team.sheet": async () => {
         const sheetId = sheetIdFromEnsureResult(
           (await ensureEditionTeamWorkspace(editionId)) as Record<string, unknown>,

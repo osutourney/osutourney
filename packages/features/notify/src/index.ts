@@ -1,13 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import {
+  noticeLanguage,
   QUEUE_NAMES,
   type EnqueueNotificationDto,
   type NotificationJob,
   type NotificationTemplateKind,
+  type TournamentLanguage,
 } from '@osutourney/contracts';
-import { jobRuns, notifications, type DbPair } from '@osutourney/database';
+import { editions, jobRuns, notifications, tournaments, type DbPair } from '@osutourney/database';
 import { desc, eq } from 'drizzle-orm';
 import { DomainError } from '@osutourney/domain-kit';
+import { buildNotificationTemplate } from './templates.js';
+
+export { buildNotificationTemplate } from './templates.js';
 
 type JobQueue = { add(name: string, data: NotificationJob, options?: { jobId?: string }): Promise<unknown> };
 
@@ -44,110 +49,6 @@ export function parseDeliveryTarget(channel: string): DeliveryTarget {
   return { mode: 'channel', channelId: channel };
 }
 
-function str(vars: Record<string, unknown>, key: string, fallback = ''): string {
-  const value = vars[key];
-  return typeof value === 'string' ? value : fallback;
-}
-
-/** Nest-aligned channel/DM content templates. */
-export function buildNotificationTemplate(
-  kind: NotificationTemplateKind,
-  vars: Record<string, unknown> = {},
-): Record<string, unknown> {
-  const edition = str(vars, 'editionName', str(vars, 'edition', 'Edition'));
-  const team = str(vars, 'teamName', 'team');
-  const name = str(vars, 'name', str(vars, 'staffName', str(vars, 'playerName', 'someone')));
-
-  switch (kind) {
-    case 'staff_apply':
-      return { type: kind, content: `**${edition}** — new staff application: ${name}` };
-    case 'staff_decision': {
-      const accepted = vars.accepted === true || vars.accepted === 'true';
-      return {
-        type: kind,
-        content: `Your staff application for **${edition}** was ${accepted ? 'accepted' : 'rejected'}.`,
-      };
-    }
-    case 'team_invite':
-      return {
-        type: kind,
-        content: `You were invited to **${team}** in **${edition}**. Open the edition portal to accept or decline.`,
-      };
-    case 'team_member_added':
-      return { type: kind, content: `You are now on team **${team}** in **${edition}**.` };
-    case 'team_member_verify': {
-      const url = str(vars, 'verifyUrl', '');
-      return {
-        type: kind,
-        content: `You were added to **${team}** in **${edition}**. Link your osu! account to finish verification${url ? `: ${url}` : '.'}`,
-      };
-    }
-    case 'registrations_closed': {
-      const label = str(vars, 'kind', 'players') === 'staff' ? 'staff registrations' : 'player registrations';
-      return { type: kind, content: `**${edition}** — ${label} are now closed.` };
-    }
-    case 'lifecycle':
-      return {
-        type: kind,
-        content: `**${edition}** status is now **${str(vars, 'statusLabel', str(vars, 'status', 'updated'))}**.`,
-      };
-    case 'scores_locked':
-      return {
-        type: kind,
-        content: `**${edition}** — scores locked for lobby #${str(vars, 'lobbyIndex', '?')}.`,
-      };
-    case 'lobby_reminder': {
-      const when = str(vars, 'when', 'soon');
-      const matchup = str(vars, 'matchup', 'match');
-      const minutes = str(vars, 'minutes', '15');
-      return {
-        type: kind,
-        content: `**${edition}** — ${matchup} starts in ~${minutes} min (${when} UTC).`,
-        embeds: [{
-          title: `${edition} — starting soon`,
-          description: `${matchup} starts in ~${minutes} min.\n**When (UTC):** ${when}`,
-          footer: { text: `Lobby #${str(vars, 'lobbyIndex', '')}` },
-        }],
-      };
-    }
-    case 'lobby_reschedule': {
-      const when = str(vars, 'when', 'TBD');
-      const matchup = str(vars, 'matchup', 'match');
-      return { type: kind, content: `**${edition}** — ${matchup} rescheduled to ${when} (UTC).` };
-    }
-    case 'rounds_omitted': {
-      const list = Array.isArray(vars.roundLabels) ? vars.roundLabels.map(String).join(', ') : str(vars, 'rounds');
-      return { type: kind, content: `**${edition}** — rounds omitted by structure update: ${list}` };
-    }
-    case 'billing_renew_reminder':
-      return {
-        type: kind,
-        content: `Your OsuTourney Pro for guild \`${str(vars, 'guild_id', '?')}\` ends ${str(vars, 'expiresAt', 'soon')}. Renew to keep auto-referee and Pro features.`,
-      };
-    case 'billing_grace':
-      return {
-        type: kind,
-        content: `Your OsuTourney Pro for guild \`${str(vars, 'guild_id', '?')}\` is in a short grace period until ${str(vars, 'graceUntil', 'soon')}. Renew now to avoid losing Pro.`,
-      };
-    case 'billing_expired':
-      return {
-        type: kind,
-        content: `OsuTourney Pro for guild \`${str(vars, 'guild_id', '?')}\` has expired. Purchase more prepaid months to restore Pro features.`,
-      };
-    case 'screening_results': {
-      const content = str(vars, 'message', str(vars, 'preview', `**${edition}** — screening results are ready.`));
-      return { type: kind, content };
-    }
-    default:
-      return {
-        type: kind,
-        content: typeof vars.content === 'string'
-          ? vars.content
-          : (typeof vars.summary === 'string' ? vars.summary : `Notification: ${kind}`),
-      };
-  }
-}
-
 /** Map stored notification.payload into a Discord channel message body. */
 export function buildDiscordMessageBody(payload: Record<string, unknown>): Record<string, unknown> {
   if (typeof payload.content === 'string' || payload.embeds || payload.components) {
@@ -156,6 +57,8 @@ export function buildDiscordMessageBody(payload: Record<string, unknown>): Recor
     if (payload.embeds) body.embeds = payload.embeds;
     if (payload.components) body.components = payload.components;
     if (typeof payload.flags === 'number') body.flags = payload.flags;
+    // Templates carry names that players choose: they never ping anyone.
+    if (typeof payload.type === 'string') body.allowed_mentions = { parse: [] };
     return body;
   }
   if (typeof payload.message === 'string') return { content: payload.message };
@@ -170,9 +73,10 @@ export function mergeTemplatePayload(
   payload: Record<string, unknown>,
   template?: NotificationTemplateKind,
   vars?: Record<string, unknown>,
+  language?: TournamentLanguage,
 ): Record<string, unknown> {
   if (!template) return payload;
-  const rendered = buildNotificationTemplate(template, { ...payload, ...(vars ?? {}) });
+  const rendered = buildNotificationTemplate(template, { ...payload, ...(vars ?? {}) }, language);
   return { ...payload, ...rendered, type: template };
 }
 
@@ -235,9 +139,23 @@ export class NotifyService {
     return { ...notification, status: 'queued', job };
   }
 
-  enqueue(input: EnqueueNotificationDto) {
-    const payload = mergeTemplatePayload(input.payload, input.template, input.vars);
+  async enqueue(input: EnqueueNotificationDto) {
+    const language = input.template ? await this.language(input) : undefined;
+    const payload = mergeTemplatePayload(input.payload, input.template, input.vars, language);
     return this.enqueueNotification(input.channel, payload, input.edition_id, input.user_id);
+  }
+
+  /** Language of the edition's tournament, or of the server's one for notices without edition. */
+  private async language(input: EnqueueNotificationDto): Promise<TournamentLanguage> {
+    const guildId = input.vars?.guild_id;
+    if (input.edition_id == null && typeof guildId !== 'string') return noticeLanguage(null);
+    const [row] = input.edition_id != null
+      ? await this.db.dbRead.select({ settings: tournaments.settings }).from(editions)
+        .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
+        .where(eq(editions.id, input.edition_id)).limit(1)
+      : await this.db.dbRead.select({ settings: tournaments.settings }).from(tournaments)
+        .where(eq(tournaments.guild_id, String(guildId))).limit(1);
+    return noticeLanguage(row?.settings);
   }
 
   listNotifications() {

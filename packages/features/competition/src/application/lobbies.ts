@@ -6,11 +6,11 @@ import type {
   UpsertPlayerScoreDto, UpsertTeamScoreDto,
 } from '@osutourney/contracts';
 import {
-  asLobbySettings, assertNotScreened, canAdvanceDualLobbyGroup, lobbyBracketNodeId, lobbyStaffPatch,
+  asLobbySettings, assertNotScreened, lobbyStaffPatch,
   resolveForfeitWinner,
   type BanchoInvitePort, type BracketRepository, type CompetitionRepository, type ScreeningGate,
 } from '../domain/index.js';
-import { advanceBracketNode } from './rounds-brackets.js';
+import { forfeitLobbyNode, settleLobbyResult } from './match-result.js';
 import { DomainError } from '@osutourney/domain-kit';
 
 async function mutate(
@@ -201,6 +201,8 @@ export async function forfeitLobby(
   lobbyId: number,
   input: LobbyForfeitDto | string,
   actor?: string,
+  /** With it, the forfeit also decides the bracket node of the lobby. */
+  brackets?: BracketRepository,
 ) {
   const dto: LobbyForfeitDto = typeof input === 'string'
     ? { winner_team_id: parseEntityId(input) ?? undefined }
@@ -208,12 +210,16 @@ export async function forfeitLobby(
   const winnerTeamId = await resolveLobbyForfeitWinner(repo, lobbyId, dto);
   const match = await repo.ensureMatch(lobbyId);
   if (!match.id) throw DomainError.conflict('Match has no id');
+  if (brackets) {
+    const lobby = await repo.getLobby(lobbyId);
+    if (lobby) await forfeitLobbyNode(repo, brackets, audit, lobby, match, winnerTeamId, actor);
+  }
   await repo.patchLobby(lobbyId, { status: 'forfeit', endedAt: new Date() });
   return mutate(audit, 'lobby.forfeit', 'match', () => repo.patchMatch(match.id!, {
     status: 'completed',
     winner_team_id: winnerTeamId,
     endedAt: new Date(),
-    result: { forfeit: true, side: dto.side ?? null },
+    result: { ...asLobbySettings(match.result), forfeit: true, side: dto.side ?? null },
   }), actor);
 }
 
@@ -230,52 +236,15 @@ export async function closeLobbyAndAdvance(
   const closed = await competition.patchLobby(lobbyId, { status: 'closed', endedAt: new Date() });
   await competition.patchLobbySettings(lobbyId, { scoresLocked: true });
 
-  const editionLobbies = await competition.listLobbies(lobby.edition_id);
-  const gate = canAdvanceDualLobbyGroup(
-    editionLobbies.flatMap((row) => (typeof row.id === 'number'
-      ? [{
-          id: row.id,
-          status: String(row.status ?? 'scheduled'),
-          settings: asLobbySettings(row.settings),
-        }]
-      : [])),
-    lobbyId,
-  );
-  if (!gate.ok) {
-    await audit({
-      actor_id: actor, action: 'lobby.close', entityType: 'lobby', entityId: String(lobbyId),
-      after: { lobby: closed, dualLobbyWaiting: gate.waitingFor, group: gate.group },
-    });
-    return {
-      lobby: closed,
-      advanced: false,
-      waitingForLobbies: gate.waitingFor,
-      waitingForAsync: gate.waitingForAsync ?? false,
-      dualLobbyGroup: gate.group,
-    };
-  }
-
-  const match = await competition.getMatchByLobby(lobbyId);
-  const nodeId = lobbyBracketNodeId(lobby, match);
-  if (!nodeId) {
-    // Qualifier / non-bracket lobby: standings → bracket is applied by cron /
-    // apply-advancement once `advanced_team_ids` exist — no manual target form.
-    await audit({ actor_id: actor, action: 'lobby.close', entityType: 'lobby', entityId: String(lobbyId), after: closed });
-    return { lobby: closed, advanced: false, qualifier: true };
-  }
-
-  const node = await brackets.getNode(nodeId);
-  const winnerTeamId = typeof node?.state.winner_team_id === 'number' ? node.state.winner_team_id : undefined;
-  if (!node || !winnerTeamId) {
-    await audit({ actor_id: actor, action: 'lobby.close', entityType: 'lobby', entityId: String(lobbyId), after: closed });
-    return { lobby: closed, advanced: false, waitingForWinner: true, node };
-  }
-
-  const advanced = await advanceBracketNode(brackets, audit, nodeId, winnerTeamId, actor);
-  await audit({ actor_id: actor, action: 'lobby.close-and-advance', entityType: 'lobby', entityId: String(lobbyId), after: {
-    lobby: closed, node: advanced,
-  } });
-  return { lobby: closed, advanced: true, node: advanced };
+  const outcome = await settleLobbyResult(competition, brackets, audit, lobbyId, actor);
+  await audit({
+    actor_id: actor,
+    action: outcome.advanced ? 'lobby.close-and-advance' : 'lobby.close',
+    entityType: 'lobby',
+    entityId: String(lobbyId),
+    after: { lobby: closed, ...outcome },
+  });
+  return { lobby: closed, ...outcome };
 }
 
 /**
@@ -446,7 +415,14 @@ export const upsertMatchScore = (repo: CompetitionRepository, audit: AuditWriter
   mutate(audit, 'match-score.upsert', 'match-score', () => repo.upsertMatchScore(input), actor);
 export const listMatchScores = (repo: CompetitionRepository, matchId: number) => repo.listMatchScores(matchId);
 export const upsertPlayerScore = (repo: CompetitionRepository, audit: AuditWriter, input: UpsertPlayerScoreDto, actor?: string) =>
-  mutate(audit, 'player-score.upsert', 'player-score', () => repo.upsertPlayerScore(input), actor);
+  mutate(audit, 'player-score.upsert', 'player-score', () => savePlayerScore(repo, input), actor);
+
+/** A score written by staff also changes the team score and who won the map. */
+async function savePlayerScore(repo: CompetitionRepository, input: UpsertPlayerScoreDto) {
+  const saved = await repo.upsertPlayerScore(input);
+  await repo.recountMap(input.match_score_id);
+  return saved;
+}
 
 /**
  * Staff score override — persists raw score and flags `statistics.staffOverride: true`
@@ -474,7 +450,7 @@ export async function patchPlayerScoreOverride(
     ...(input.statistics ?? {}),
     staffOverride: true,
   };
-  return mutate(audit, 'player-score.staff-override', 'player-score', () => repo.upsertPlayerScore({
+  return mutate(audit, 'player-score.staff-override', 'player-score', () => savePlayerScore(repo, {
     match_score_id: matchScoreId,
     player_id: playerId,
     score: input.score,
@@ -484,43 +460,12 @@ export async function patchPlayerScoreOverride(
   }), actor);
 }
 
-export async function patchLobbyAdvancementTarget(
-  repo: CompetitionRepository,
-  audit: AuditWriter,
-  lobbyId: number,
-  target: {
-    bracket_id: number;
-    round_id?: number;
-    autoApplyAfterSec?: number;
-  },
-  actor?: string,
-) {
-  const lobby = await repo.getLobby(lobbyId);
-  if (!lobby) throw DomainError.notFound('Lobby not found');
-  const updated = await repo.patchLobbySettings(lobbyId, { advancement_target: target });
-  await audit({
-    actor_id: actor,
-    action: 'lobby.advancement-target',
-    entityType: 'lobby',
-    entityId: String(lobbyId),
-    after: { advancement_target: target },
-    metadata: { edition_id: lobby.edition_id },
-  });
-  return updated;
-}
-
 export function getLobbyStandings(lobby: Record<string, unknown> | { settings?: unknown }) {
   const settings = lobby.settings && typeof lobby.settings === 'object'
     ? lobby.settings as Record<string, unknown>
     : {};
   return {
     standings: settings.standings ?? [],
-    advanced_team_ids: settings.advanced_team_ids ?? [],
-    advancement: settings.advancement ?? null,
-    advancement_result: settings.advancement_result ?? null,
-    advancement_applied_at: settings.advancement_applied_at ?? null,
-    advancement_target: settings.advancement_target ?? null,
-    advancement_placements: settings.advancement_placements ?? null,
   };
 }
 

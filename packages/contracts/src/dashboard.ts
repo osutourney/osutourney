@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { groupStageConfigSchema } from './group-stage.js';
+import { rosterRulesSchema } from './roster-rules.js';
 import { idSchema, optionalDate } from './ids.js';
 
 const jsonRecord = z.record(z.unknown());
@@ -29,6 +31,11 @@ export const divisionLadderSchema = z.object({
   repechageRelegateCount: z.number().int().nonnegative().default(0),
   repechageMode: z.enum(['none', 'single', 'double']).default('none'),
 });
+/** Free-form division settings; the group setup is checked because it creates matches. */
+const divisionSettingsSchema = jsonRecord.refine(
+  (settings) => settings.groupStage == null || groupStageConfigSchema.safeParse(settings.groupStage).success,
+  { message: 'Invalid group stage setup', path: ['groupStage'] },
+);
 export const createDivisionSchema = z.object({
   edition_id: publicIdRef,
   name: z.string().min(1).max(96),
@@ -46,7 +53,7 @@ export const createDivisionSchema = z.object({
   theme: jsonRecord.optional(),
   ladder: divisionLadderSchema.optional(),
   isDefault: z.boolean().optional(),
-  settings: jsonRecord.default({}),
+  settings: divisionSettingsSchema.default({}),
   active: z.boolean().default(true),
 });
 export const updateDivisionSchema = createDivisionSchema.omit({ edition_id: true }).partial();
@@ -118,6 +125,13 @@ export const editionSettingsExtrasSchema = z.object({
 }).passthrough();
 export type EditionSettingsExtras = z.infer<typeof editionSettingsExtrasSchema>;
 
+/** Only the roster rules are checked here: what is wrong in them would silently turn tiers off. */
+const editionSettingsInput = jsonRecord.superRefine((settings, ctx) => {
+  if (settings.rosterRules == null) return;
+  const parsed = rosterRulesSchema.safeParse(settings.rosterRules);
+  for (const issue of parsed.error?.issues ?? []) ctx.addIssue({ ...issue, path: ['rosterRules', ...issue.path] });
+});
+
 export const createEditionSchema = z.object({
   tournament_id: publicIdRef,
   /** Omitted → server assigns max(index)+1 for the tournament. */
@@ -130,6 +144,8 @@ export const createEditionSchema = z.object({
   winCondition: editionWinConditionSchema.default('score'),
   teamSize: z.number().int().positive().default(4),
   teamRoster: z.number().int().positive().default(8),
+  /** Fewest players of a team; `null` = the team on the field. */
+  teamRosterMin: z.number().int().positive().nullable().optional(),
   teamFormationMode: teamFormationModeSchema.default('players'),
   minRank: z.number().int().positive().nullable().optional(),
   maxRank: z.number().int().positive().nullable().optional(),
@@ -140,7 +156,7 @@ export const createEditionSchema = z.object({
   startsAt: optionalDate,
   endsAt: optionalDate,
   colors: jsonRecord.default({}),
-  settings: jsonRecord.default({}),
+  settings: editionSettingsInput.default({}),
 });
 export const updateEditionSchema = createEditionSchema.omit({ tournament_id: true }).partial();
 export const updateEditionStatusSchema = z.object({ status: editionStatusSchema });

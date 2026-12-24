@@ -27,9 +27,16 @@ export function lookupMessage(t: BbxMessages, key: string): string | null {
   return typeof node === "string" ? node : null
 }
 
+/** `{teams}` → the value of `teams` in the `labelVars` next to the key. */
+function fillVars(text: string, vars: unknown): string {
+  if (!isObj(vars)) return text
+  return text.replace(/\{(\w+)\}/g, (placeholder, name: string) => (name in vars ? String(vars[name]) : placeholder))
+}
+
 /**
  * Fills every empty `label` / `…Label` next to its `labelKey` / `…LabelKey` (nav items, staff
- * roles, statuses, screening notes) with its text, so templates only read the label.
+ * roles, statuses, screening notes) with its text, so templates only read the label. The
+ * `{placeholders}` of a text take their values from `labelVars` / `…LabelVars`.
  */
 export function resolveLabels<T>(value: T, t: BbxMessages): T {
   if (Array.isArray(value)) return value.map((item) => resolveLabels(item, t)) as T
@@ -40,7 +47,8 @@ export function resolveLabels<T>(value: T, t: BbxMessages): T {
     if (typeof key !== "string" || !/^(labelKey|.+LabelKey)$/.test(name)) continue
     const target = name.slice(0, -"Key".length)
     if (out[target] != null && out[target] !== "") continue
-    out[target] = lookupMessage(t, key) ?? (key.split(".").pop() ?? key).replace(/_/g, " ")
+    const text = lookupMessage(t, key) ?? (key.split(".").pop() ?? key).replace(/_/g, " ")
+    out[target] = fillVars(text, value[`${target}Vars`])
   }
   return out as T
 }

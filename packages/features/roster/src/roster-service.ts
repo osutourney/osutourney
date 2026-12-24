@@ -13,7 +13,11 @@ import type {
   UpdateTeamDto,
 } from '@osutourney/contracts';
 import { publishRealtime } from '@osutourney/audit';
-import { QUEUE_NAMES, normalizeTeamFormationMode } from '@osutourney/contracts';
+import {
+  QUEUE_NAMES, completeTeams, derivePlayerStats, eligibilityRank, normalizeTeamFormationMode, noticeLanguage, readBadgeDates,
+  readRosterRules, rosterBlock, rosterCap, rosterMin, snakeOrder, teamComposition,
+  type InviteResponse, type RatingRow, type RosterRules, type TournamentLanguage,
+} from '@osutourney/contracts';
 import {
   editions,
   jobRuns,
@@ -26,7 +30,7 @@ import {
   users,
   type DbPair,
 } from '@osutourney/database';
-import { and, asc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from 'drizzle-orm';
 import {
   StaffCapability,
   StaffRole,
@@ -39,6 +43,7 @@ import {
   resolveAnnounceChannelId,
   type ScreeningAnnounceBuildInput,
 } from './screening-announce.js';
+import { bestFirst } from './domain/team-draft.js';
 import type { OsuUserFetcher, OsuUserSnapshot } from './osu-user-fetcher.js';
 
 function asJson(value: unknown): Record<string, unknown> {
@@ -96,14 +101,20 @@ export function buildPlayerUpdatePatch(
   const patch: Record<string, unknown> = {};
   if (input.status !== undefined) patch.status = input.status;
   if (input.rank !== undefined) patch.rank = input.rank;
+  if (input.rating !== undefined) patch.rating = input.rating;
   if (input.badge !== undefined) patch.badge = input.badge;
   if (input.country !== undefined) patch.country = input.country;
   if (input.timezone !== undefined) patch.timezone = input.timezone;
   if (input.isReserve !== undefined) patch.isReserve = input.isReserve;
   if (input.team_id !== undefined) patch.team_id = input.team_id;
-  if (input.profile) {
-    patch.profile = { ...(beforeProfile as object), ...input.profile };
+  if (input.profile || input.tier !== undefined) {
+    patch.profile = {
+      ...(beforeProfile as object),
+      ...input.profile,
+      ...(input.tier !== undefined ? { tierManual: input.tier != null } : {}),
+    };
   }
+  if (input.tier !== undefined) patch.tier = input.tier;
   return patch;
 }
 
@@ -114,6 +125,15 @@ const ROSTER_KIND_BY_CODE: Record<string, DomainErrorKind> = {
   DUPLICATE: 'conflict',
   REGISTRATIONS_CLOSED: 'conflict',
   INVALID_STATE: 'conflict',
+  TEAM_FULL: 'conflict',
+  TIER_FULL: 'conflict',
+  STATS_FROZEN: 'conflict',
+  TIER_NEEDED: 'conflict',
+  NOT_YOUR_TURN: 'forbidden',
+  TURN_OVER: 'conflict',
+  PLAYER_TAKEN: 'conflict',
+  CAPTAIN_TAKEN: 'conflict',
+  DRAFT_OPEN: 'conflict',
   UPSTREAM: 'upstream',
 };
 
@@ -134,10 +154,14 @@ export function checkEditionEligibility(
     settings?: unknown
     maxPerformance?: number | null
   },
-  player: { rank?: number | null; country?: string | null; pp?: number | null; profile?: unknown },
+  player: {
+    rank?: number | null; bws?: number | null; tier?: string | null;
+    country?: string | null; pp?: number | null; profile?: unknown;
+  },
 ): { ok: boolean; reasons: string[] } {
   const reasons: string[] = [];
-  const rank = typeof player.rank === 'number' ? player.rank : null;
+  const rules = readRosterRules(edition.settings);
+  const rank = eligibilityRank(rules, player);
   const minRank = typeof edition.minRank === 'number' ? edition.minRank : null;
   const maxRank = typeof edition.maxRank === 'number' ? edition.maxRank : null;
   if (rank == null && (minRank != null || maxRank != null)) reasons.push('rank_missing');
@@ -157,14 +181,38 @@ export function checkEditionEligibility(
     if (pp == null) reasons.push('pp_missing');
     else if (pp > maxPp) reasons.push('pp_too_high');
   }
+  if (rules?.tiers.length && !player.tier) reasons.push('tier_missing');
   return { ok: reasons.length === 0, reasons };
 }
+
+const statsFrozen = (rules: RosterRules | null, now = Date.now()) =>
+  rules?.statsFrozenAt != null && Date.parse(rules.statsFrozenAt) <= now;
+
+/** Lets staff exceed the roster cap; the reason goes to the audit log. */
+export type RosterOverride = { force?: boolean; reason?: string };
+
+export type TeamInviteNotice = {
+  user_id: number;
+  discord_id: string;
+  teamName: string;
+  edition: { id: number; name: string; tournament_id: number };
+  /** Language of the tournament, for the link. */
+  language: TournamentLanguage;
+};
+
+type Tx = Parameters<Parameters<DbPair['dbWrite']['transaction']>[0]>[0];
+type TeamInvite = typeof teamInvites.$inferSelect;
+
+/** The player asked to join (the captain answers) instead of being invited (the player answers). */
+const isJoinRequest = (invite: Pick<TeamInvite, 'invited_by' | 'user_id'>) => invite.invited_by === invite.user_id;
 
 export class RosterService {
   constructor(
     private readonly db: DbPair,
     private readonly audit: AuditRecorder,
     private readonly osuUsers: OsuUserFetcher | null = null,
+    /** Tells a player that a team invited them. */
+    private readonly inviteNotifier: ((notice: TeamInviteNotice) => Promise<void>) | null = null,
   ) {}
 
   /** Staff/manual refresh of live osu! stats (rank, PP, cover, country). */
@@ -173,29 +221,139 @@ export class RosterService {
     if (!player) throw new RosterError('Player not found', 'NOT_FOUND');
     const [user] = await this.db.dbRead.select().from(users).where(eq(users.id, player.user_id)).limit(1);
     if (!user?.osuId) throw new RosterError('Player has no linked osu! account', 'INVALID');
-    const [edition] = await this.db.dbRead.select({ gamemode: editions.gamemode })
+    const [edition] = await this.db.dbRead.select({ gamemode: editions.gamemode, settings: editions.settings })
       .from(editions).where(eq(editions.id, player.edition_id)).limit(1);
-    const updated = await this.enrichPlayerFromOsu(
-      player.id,
-      player.user_id,
-      user.osuId,
-      edition?.gamemode,
-    );
+    const updated = await this.enrichPlayerFromOsu(player.id, player.user_id, user.osuId, edition);
     if (!updated) throw new RosterError('osu! profile could not be refreshed', 'UPSTREAM');
     return updated;
   }
 
-  /** Pull live osu! stats into the player row (+ user cover/avatar when possible). */
+  /** Registers the job that reads every player of the edition from osu! again. */
+  async enqueueRefreshStats(
+    edition_id: number,
+    queue: { add: (name: string, data: unknown, options?: { jobId?: string }) => Promise<{ id?: string }> },
+  ) {
+    const [edition] = await this.db.dbRead.select({ settings: editions.settings })
+      .from(editions).where(eq(editions.id, edition_id)).limit(1);
+    if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
+    if (statsFrozen(readRosterRules(edition.settings))) {
+      throw new RosterError('The stats of this edition are frozen', 'STATS_FROZEN');
+    }
+    const event_id = randomUUID();
+    const [run] = await this.db.dbWrite.insert(jobRuns).values({
+      jobName: QUEUE_NAMES.rosterRefreshStats,
+      status: 'queued',
+      input: { edition_id, event_id },
+      output: { total: 0, done: 0, failed: 0 },
+    }).returning();
+    if (!run) throw new RosterError('Job run could not be created');
+    const payload = { event_id, edition_id, job_run_id: run.id };
+    await queue.add(QUEUE_NAMES.rosterRefreshStats, payload, { jobId: event_id });
+    await this.audit({
+      action: 'player.refresh_stats.enqueue', entityType: 'edition', entityId: String(edition_id), after: payload,
+    });
+    return run;
+  }
+
+  /** Worker entry: one player at a time, slowly enough for the osu! API limit. */
+  async runRefreshStats(edition_id: number, options: { job_run_id: number; delayMs?: number }) {
+    const [edition] = await this.db.dbRead.select({ gamemode: editions.gamemode, settings: editions.settings })
+      .from(editions).where(eq(editions.id, edition_id)).limit(1);
+    if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
+    if (!this.osuUsers) throw new RosterError('The osu! API is not configured', 'UPSTREAM');
+    const rows = await this.db.dbRead.select({ id: players.id, user_id: players.user_id, osuId: users.osuId })
+      .from(players).innerJoin(users, eq(players.user_id, users.id))
+      .where(eq(players.edition_id, edition_id)).orderBy(asc(players.id));
+    const progress = { total: rows.length, done: 0, failed: 0 };
+    for (const row of rows) {
+      const updated = await this.enrichPlayerFromOsu(row.id, row.user_id, row.osuId, edition);
+      if (!updated) progress.failed += 1;
+      progress.done += 1;
+      if (progress.done % 25 === 0) {
+        await this.db.dbWrite.update(jobRuns).set({ output: progress, updatedAt: new Date() })
+          .where(eq(jobRuns.id, options.job_run_id));
+      }
+      if (progress.done < rows.length) await new Promise((resolve) => setTimeout(resolve, options.delayMs ?? 1_000));
+    }
+    await this.audit({
+      action: 'player.refresh_stats.complete', entityType: 'edition', entityId: String(edition_id),
+      after: progress, metadata: { edition_id },
+    });
+    return progress;
+  }
+
+  /** Works out BWS and tier of every player again, from what is stored, after the rules change. */
+  async recalculateStats(edition_id: number): Promise<{ changed: number }> {
+    const [edition] = await this.db.dbRead.select({ settings: editions.settings })
+      .from(editions).where(eq(editions.id, edition_id)).limit(1);
+    if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
+    const rules = readRosterRules(edition.settings);
+    const rows = await this.db.dbRead.select().from(players).where(eq(players.edition_id, edition_id));
+    let changed = 0;
+    await this.db.dbWrite.transaction(async (tx) => {
+      for (const row of rows) {
+        const next = derivePlayerStats(rules, row);
+        if (next.bws === row.bws && next.tier === row.tier) continue;
+        await tx.update(players).set({ ...next, updatedAt: new Date() }).where(eq(players.id, row.id));
+        changed += 1;
+      }
+    });
+    if (changed > 0) {
+      await this.audit({
+        action: 'player.recalculate_stats', entityType: 'edition', entityId: String(edition_id),
+        after: { changed }, metadata: { edition_id },
+      });
+    }
+    return { changed };
+  }
+
+  /** Loads external ratings by osu! id or username; returns the names that nobody has here. */
+  async importRatings(edition_id: number, rows: readonly RatingRow[]): Promise<{ updated: number; notFound: string[] }> {
+    const [edition] = await this.db.dbRead.select({ settings: editions.settings })
+      .from(editions).where(eq(editions.id, edition_id)).limit(1);
+    if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
+    const rules = readRosterRules(edition.settings);
+    const list = await this.listPlayers(edition_id);
+    const byKey = new Map<string, (typeof list)[number]>();
+    // osu! ids go last: a name made of digits never hides the id of another player.
+    for (const row of list) if (row.username) byKey.set(row.username.toLowerCase(), row);
+    for (const row of list) if (row.osuUsername) byKey.set(row.osuUsername.toLowerCase(), row);
+    for (const row of list) if (row.osuId) byKey.set(row.osuId, row);
+    const notFound: string[] = [];
+    const ratings = new Map<number, { row: (typeof list)[number]; rating: number }>();
+    for (const { player, rating } of rows) {
+      const row = byKey.get(player.toLowerCase());
+      if (row) ratings.set(row.id, { row, rating });
+      else notFound.push(player);
+    }
+    await this.db.dbWrite.transaction(async (tx) => {
+      for (const { row, rating } of ratings.values()) {
+        await tx.update(players)
+          .set({ rating, ...derivePlayerStats(rules, { ...row, rating }), updatedAt: new Date() })
+          .where(eq(players.id, row.id));
+      }
+    });
+    await this.audit({
+      action: 'player.import_ratings', entityType: 'edition', entityId: String(edition_id),
+      after: { updated: ratings.size, notFound: notFound.length }, metadata: { edition_id },
+    });
+    return { updated: ratings.size, notFound };
+  }
+
+  /**
+   * Pull live osu! stats into the player row (+ user cover/avatar when possible). Once the
+   * edition freezes them, rank, PP and badges stay as they are for players who have a rank.
+   */
   private async enrichPlayerFromOsu(
     playerId: number,
     userId: number,
     osuId: string | null | undefined,
-    gamemode: string | null | undefined,
+    edition: { gamemode: string | null; settings: unknown } | undefined,
   ) {
     if (!this.osuUsers || !osuId) return null;
     let snap: OsuUserSnapshot | null = null;
     try {
-      snap = await this.osuUsers.lookupUser(osuId, gamemode ?? 'osu');
+      snap = await this.osuUsers.lookupUser(osuId, edition?.gamemode ?? 'osu');
     } catch {
       return null;
     }
@@ -203,17 +361,22 @@ export class RosterService {
 
     const [player] = await this.db.dbRead.select().from(players).where(eq(players.id, playerId)).limit(1);
     if (!player) return null;
+    const rules = readRosterRules(edition?.settings);
+    const frozen = statsFrozen(rules) && player.rank != null;
+    const rank = frozen ? player.rank : snap.globalRank ?? player.rank;
     const profile = {
       ...asJson(player.profile),
-      pp: snap.pp,
-      performance: snap.pp,
+      ...(frozen ? {} : { pp: snap.pp, performance: snap.pp }),
+      // Players from before badges were read still get them: only the rank is a snapshot.
+      ...(frozen && readBadgeDates(player.profile) ? {} : { badges: snap.badges }),
       coverUrl: snap.coverUrl,
       osuUsername: snap.username,
     };
     const [updated] = await this.db.dbWrite.update(players).set({
-      rank: snap.globalRank ?? player.rank,
+      rank,
       country: snap.countryCode ?? player.country,
       profile,
+      ...derivePlayerStats(rules, { rank, rating: player.rating, tier: player.tier, profile }),
       updatedAt: new Date(),
     }).where(eq(players.id, playerId)).returning();
 
@@ -229,7 +392,8 @@ export class RosterService {
       await this.db.dbWrite.update(users).set({
         avatarUrl: snap.avatarUrl ?? user.avatarUrl,
         countryCode: snap.countryCode ?? user.countryCode,
-        profile: { ...userProfile, osuIdentity },
+        // Merged in the database: the rest of the profile holds sign-in tokens that rotate.
+        profile: sql`coalesce(${users.profile}, '{}'::jsonb) || ${JSON.stringify({ osuIdentity })}::jsonb`,
         updatedAt: new Date(),
       }).where(eq(users.id, userId));
     }
@@ -264,19 +428,14 @@ export class RosterService {
     }).returning();
     if (!created) throw new RosterError('Player could not be created');
 
-    const enriched = await this.enrichPlayerFromOsu(
-      created.id,
-      user_id,
-      user?.osuId,
-      edition.gamemode,
-    );
+    const enriched = await this.enrichPlayerFromOsu(created.id, user_id, user?.osuId, edition);
     const after = enriched ?? created;
     await this.audit({ action: 'player.register', entityType: 'player', entityId: String(created.id), after });
     return after;
   }
 
   /**
-   * Public portal self-registration. Optionally joins an existing team when `teamId` is set
+   * Public portal self-registration. With `teamId` it also asks that team's captain to join
    * (player-formed editions only). For `teamSize === 1`, creates a solo team from the
    * player's osu! profile (name / avatar / cover).
    */
@@ -285,18 +444,20 @@ export class RosterService {
     user_id: number,
     extras: { teamId?: number; country?: string | null; timezone?: string | null } = {},
   ) {
+    if (extras.teamId != null) {
+      const team = await this.requireTeam(extras.teamId);
+      if (team.edition_id !== edition_id) {
+        throw new RosterError('Player and team belong to different editions', 'EDITION_MISMATCH');
+      }
+      await this.assertPlayersFormTeams(edition_id);
+    }
     const player = await this.registerPlayer(edition_id, user_id, {
       country: extras.country,
       timezone: extras.timezone,
     });
     if (extras.teamId != null) {
-      const [edition] = await this.db.dbRead.select({
-        teamFormationMode: editions.teamFormationMode,
-      }).from(editions).where(eq(editions.id, edition_id)).limit(1);
-      if (normalizeTeamFormationMode(edition?.teamFormationMode) !== 'players') {
-        throw new RosterError('Teams are staff-managed in this edition', 'FORBIDDEN');
-      }
-      return this.assignToTeam(player.id, extras.teamId, false);
+      await this.openInvite({ team_id: extras.teamId, user_id, invited_by: user_id });
+      return player;
     }
 
     const [edition] = await this.db.dbRead.select({
@@ -347,7 +508,7 @@ export class RosterService {
     return this.assignToTeam(player_id, team.id, false);
   }
 
-  /** Public portal: create a team and become captain (player-formed editions). */
+  /** Public portal: create a team, become captain and invite the members (player-formed editions). */
   async selfCreateTeam(
     edition_id: number,
     user_id: number,
@@ -361,14 +522,7 @@ export class RosterService {
       memberNames?: string[]
     },
   ) {
-    const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, edition_id)).limit(1);
-    if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
-    if (edition.status !== 'registration') {
-      throw new RosterError('Edition registrations are closed', 'REGISTRATIONS_CLOSED');
-    }
-    if (normalizeTeamFormationMode(edition.teamFormationMode) !== 'players') {
-      throw new RosterError('Teams are staff-managed in this edition', 'FORBIDDEN');
-    }
+    const edition = await this.assertPlayersFormTeams(edition_id);
     if (edition.teamSize <= 1) {
       throw new RosterError('Use player registration for individual editions', 'INVALID');
     }
@@ -379,31 +533,30 @@ export class RosterService {
         ...(input.memberNames ?? []).map((value) => value.trim()).filter(Boolean),
       ]),
     ];
-    const rosterCap = Math.max(edition.teamSize, edition.teamRoster);
+    const cap = rosterCap(edition);
     const totalSize = 1 + memberKeys.length;
-    if (totalSize < edition.teamSize) {
+    const min = rosterMin(edition);
+    if (totalSize < min) {
       throw new RosterError(
-        `Team needs at least ${edition.teamSize} members (including captain)`,
+        `Team needs at least ${min} members (including captain)`,
         'INVALID',
       );
     }
-    if (totalSize > rosterCap) {
+    if (totalSize > cap) {
       throw new RosterError(
-        `Team can have at most ${rosterCap} members (including captain)`,
+        `Team can have at most ${cap} members (including captain)`,
         'INVALID',
       );
     }
 
-    let [player] = await this.db.dbRead.select().from(players)
-      .where(and(eq(players.edition_id, edition_id), eq(players.user_id, user_id))).limit(1);
-    if (!player) {
-      player = await this.registerPlayer(edition_id, user_id);
-    }
-    if (player.team_id != null) {
+    let player = await this.playerOf(edition_id, user_id);
+    if (player?.team_id != null) {
       throw new RosterError('You already belong to a team', 'DUPLICATE');
     }
-
+    // Every member is checked before anything is written: a bad name leaves no half-made team.
     const memberUserIds = await this.resolveMemberUserIds(memberKeys, user_id);
+    for (const memberUserId of memberUserIds) await this.assertWithoutTeam(edition_id, memberUserId);
+    player ??= await this.registerPlayer(edition_id, user_id);
     const banner = input.banner ?? input.bannerUrl ?? null;
 
     const team = await this.createTeam({
@@ -419,19 +572,40 @@ export class RosterService {
     await this.assignToTeam(player.id, team.id, false);
 
     for (const memberUserId of memberUserIds) {
-      let [member] = await this.db.dbRead.select().from(players)
-        .where(and(eq(players.edition_id, edition_id), eq(players.user_id, memberUserId))).limit(1);
-      if (!member) {
-        member = await this.registerPlayer(edition_id, memberUserId);
-      }
-      if (member.team_id != null && member.team_id !== team.id) {
-        throw new RosterError('A listed member already belongs to another team', 'DUPLICATE');
-      }
-      if (member.team_id == null) {
-        await this.assignToTeam(member.id, team.id, false);
-      }
+      await this.openInvite({ team_id: team.id, user_id: memberUserId, invited_by: user_id });
     }
     return team;
+  }
+
+  private async requireTeam(id: number) {
+    const [team] = await this.db.dbRead.select().from(teams).where(eq(teams.id, id)).limit(1);
+    if (!team) throw new RosterError('Team not found', 'NOT_FOUND');
+    return team;
+  }
+
+  private async playerOf(edition_id: number, user_id: number) {
+    const [player] = await this.db.dbRead.select().from(players)
+      .where(and(eq(players.edition_id, edition_id), eq(players.user_id, user_id))).limit(1);
+    return player;
+  }
+
+  private async assertWithoutTeam(edition_id: number, user_id: number) {
+    if ((await this.playerOf(edition_id, user_id))?.team_id != null) {
+      throw new RosterError('That player already belongs to a team', 'DUPLICATE');
+    }
+  }
+
+  /** Players manage their own teams only while registration is open and the edition lets them. */
+  private async assertPlayersFormTeams(edition_id: number) {
+    const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, edition_id)).limit(1);
+    if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
+    if (edition.status !== 'registration') {
+      throw new RosterError('Edition registrations are closed', 'REGISTRATIONS_CLOSED');
+    }
+    if (normalizeTeamFormationMode(edition.teamFormationMode) !== 'players') {
+      throw new RosterError('Teams are staff-managed in this edition', 'FORBIDDEN');
+    }
+    return edition;
   }
 
   /** Resolve osu! ids / usernames to platform user ids (excluding the captain). */
@@ -496,11 +670,26 @@ export class RosterService {
         throw new RosterError('Player and team belong to different editions', 'EDITION_MISMATCH');
       }
     }
-    const patch = {
+    const patch: Record<string, unknown> = {
       ...buildPlayerUpdatePatch(input, (before.profile as object) ?? {}),
       updatedAt: new Date(),
     };
-    const [updated] = await this.db.dbWrite.update(players).set(patch).where(eq(players.id, id)).returning();
+    if (input.rank !== undefined || input.rating !== undefined || input.tier !== undefined) {
+      const [edition] = await this.db.dbRead.select({ settings: editions.settings })
+        .from(editions).where(eq(editions.id, before.edition_id)).limit(1);
+      const rules = readRosterRules(edition?.settings);
+      if (input.tier != null && !rules?.tiers.some((tier) => tier.name === input.tier)) {
+        throw new RosterError(`This edition has no tier ${input.tier}`, 'INVALID');
+      }
+      const next = { ...before, ...patch };
+      Object.assign(patch, derivePlayerStats(rules, next));
+    }
+    const [updated] = await this.db.dbWrite.transaction(async (tx) => {
+      if (input.team_id && input.team_id !== before.team_id) {
+        await this.assertTeamHasRoom(tx, input.team_id, id, ('tier' in patch ? patch.tier : before.tier) as string | null);
+      }
+      return tx.update(players).set(patch).where(eq(players.id, id)).returning();
+    });
     await this.audit({ action: 'player.update', entityType: 'player', entityId: String(id), before, after: updated });
     return updated;
   }
@@ -562,6 +751,9 @@ export class RosterService {
         division_assignment_source: players.division_assignment_source,
         status: players.status,
         rank: players.rank,
+        bws: players.bws,
+        rating: players.rating,
+        tier: players.tier,
         badge: players.badge,
         isReserve: players.isReserve,
         country: players.country,
@@ -612,7 +804,26 @@ export class RosterService {
     });
   }
 
-  async assignToTeam(playerId: number, teamId: number, isReserve = false) {
+  private async rosterSize(teamId: number): Promise<number> {
+    const [row] = await this.db.dbRead.select({ total: count() }).from(players).where(eq(players.team_id, teamId));
+    return Number(row?.total ?? 0);
+  }
+
+  /** Locks the team, so two players cannot take the last spot at once. */
+  private async assertTeamHasRoom(tx: Tx, teamId: number, playerId: number, tier: string | null | undefined) {
+    const [row] = await tx.select({
+      teamSize: editions.teamSize, teamRoster: editions.teamRoster, settings: editions.settings,
+    })
+      .from(teams).innerJoin(editions, eq(teams.edition_id, editions.id))
+      .where(eq(teams.id, teamId)).limit(1).for('update', { of: teams });
+    if (!row) return;
+    const members = await tx.select({ tier: players.tier }).from(players)
+      .where(and(eq(players.team_id, teamId), ne(players.id, playerId)));
+    const block = rosterBlock(row, members.map((member) => member.tier), tier);
+    if (block) throw new RosterError(block.message, block.code);
+  }
+
+  async assignToTeam(playerId: number, teamId: number, isReserve = false, override: RosterOverride = {}) {
     const [player] = await this.db.dbRead.select().from(players).where(eq(players.id, playerId)).limit(1);
     if (!player) throw new RosterError('Player not found', 'NOT_FOUND');
     const [team] = await this.db.dbRead.select().from(teams).where(eq(teams.id, teamId)).limit(1);
@@ -622,10 +833,23 @@ export class RosterService {
     }
     if (player.edition_id !== team.edition_id) throw new RosterError('Player and team belong to different editions', 'EDITION_MISMATCH');
     if (player.team_id === teamId && player.isReserve === isReserve) return player;
-    const [updated] = await this.db.dbWrite.update(players)
-      .set({ team_id: teamId, isReserve, updatedAt: new Date() })
-      .where(eq(players.id, playerId)).returning();
-    await this.audit({ action: 'player.assign', entityType: 'player', entityId: String(playerId), before: player, after: updated });
+    if (override.force && !override.reason) {
+      throw new RosterError('A reason is required to exceed the roster size', 'INVALID');
+    }
+    const [updated] = await this.db.dbWrite.transaction(async (tx) => {
+      if (!override.force && player.team_id !== teamId) await this.assertTeamHasRoom(tx, teamId, playerId, player.tier);
+      return tx.update(players)
+        .set({ team_id: teamId, isReserve, updatedAt: new Date() })
+        .where(eq(players.id, playerId)).returning();
+    });
+    await this.audit({
+      action: 'player.assign',
+      entityType: 'player',
+      entityId: String(playerId),
+      before: player,
+      after: updated,
+      ...(override.force ? { metadata: { edition_id: team.edition_id, forced: true, reason: override.reason } } : {}),
+    });
     return updated;
   }
 
@@ -788,6 +1012,28 @@ export class RosterService {
     return updated;
   }
 
+  /** Adds, changes or removes the staff row of a user, with the same limits as editing it. */
+  async setStaffByUser(
+    edition_id: number,
+    user_id: number,
+    input: { roles?: string[]; active: boolean },
+    actor_user_id: number,
+  ) {
+    const known = new Set<string>(Object.values(StaffRole));
+    const unknown = input.roles?.find((role) => !known.has(role));
+    if (unknown) throw new RosterError(`Unknown role: ${unknown}`, 'INVALID');
+    const [existing] = await this.db.dbRead.select().from(staffMembers)
+      .where(and(eq(staffMembers.edition_id, edition_id), eq(staffMembers.user_id, user_id))).limit(1);
+    if (existing) return this.updateStaffMember(existing.id, input, actor_user_id);
+    if (!input.active) throw new RosterError('Staff member not found', 'NOT_FOUND');
+    if (this.isManageAllRoles(input.roles ?? [])) {
+      throw new RosterError('Hosts and co-hosts are added on the website', 'FORBIDDEN');
+    }
+    return this.createStaffMember({
+      edition_id, user_id, roles: input.roles ?? [], permissions: [], regionCodes: [], active: true,
+    });
+  }
+
   private staffRolesOf(row: { roles?: unknown }): string[] {
     return (Array.isArray(row.roles) ? row.roles : []).map(String);
   }
@@ -941,18 +1187,156 @@ export class RosterService {
     return invite;
   }
 
-  async acceptInvite(id: number, user_id?: number) {
+  /**
+   * Opens an invite, or a join request when the player is the one asking. When the other
+   * side was already waiting for exactly this, both agree and the player joins at once.
+   */
+  private async openInvite(input: { team_id: number; user_id: number; invited_by: number }) {
+    const [existing] = await this.db.dbRead.select().from(teamInvites)
+      .where(and(eq(teamInvites.team_id, input.team_id), eq(teamInvites.user_id, input.user_id))).limit(1);
+    if (existing?.status === 'pending' && isJoinRequest(existing) !== isJoinRequest(input)) {
+      return this.completeInvite(existing, true);
+    }
+    const invite = await this.createInvite(input);
+    if (!isJoinRequest(input) && existing?.status !== 'pending') await this.notifyInvite(invite);
+    return invite;
+  }
+
+  private async notifyInvite(invite: TeamInvite) {
+    if (!this.inviteNotifier) return;
+    const [row] = await this.db.dbRead.select({
+      discord_id: users.discordId,
+      teamName: teams.name,
+      edition_id: editions.id,
+      editionName: editions.name,
+      tournament_id: editions.tournament_id,
+      settings: tournaments.settings,
+    }).from(teams)
+      .innerJoin(editions, eq(teams.edition_id, editions.id))
+      .innerJoin(tournaments, eq(tournaments.id, editions.tournament_id))
+      .innerJoin(users, eq(users.id, invite.user_id))
+      .where(eq(teams.id, invite.team_id)).limit(1);
+    if (!row?.discord_id) return;
+    try {
+      await this.inviteNotifier({
+        user_id: invite.user_id,
+        discord_id: row.discord_id,
+        teamName: row.teamName,
+        edition: { id: row.edition_id, name: row.editionName, tournament_id: row.tournament_id },
+        language: noticeLanguage(row.settings),
+      });
+    } catch (error) {
+      // The invite is already on the player's My team page: a failed DM must not undo it.
+      console.warn(JSON.stringify({
+        service: 'roster',
+        level: 'warn',
+        message: 'team invite notification failed',
+        inviteId: invite.id,
+        error: error instanceof Error ? error.message : String(error),
+      }));
+    }
+  }
+
+  /** Captain invites one player by osu! id or username. */
+  async invitePlayer(edition_id: number, captain_id: number, member: string) {
+    const edition = await this.assertPlayersFormTeams(edition_id);
+    const team_id = (await this.playerOf(edition_id, captain_id))?.team_id;
+    if (team_id == null || (await this.requireTeam(team_id)).captain_id !== captain_id) {
+      throw new RosterError('Only the captain can invite players', 'FORBIDDEN');
+    }
+    const [user_id] = await this.resolveMemberUserIds([member.trim()], captain_id);
+    if (user_id == null) throw new RosterError('You are already on the team', 'INVALID');
+    await this.assertWithoutTeam(edition_id, user_id);
+    const cap = rosterCap(edition);
+    if (await this.rosterSize(team_id) >= cap) {
+      throw new RosterError(`Team is full (${cap} players)`, 'TEAM_FULL');
+    }
+    return this.openInvite({ team_id, user_id, invited_by: captain_id });
+  }
+
+  /**
+   * A player or captain answers a pending invite. The invited player accepts or rejects an
+   * invite and the captain cancels it; for a join request it is the other way around.
+   */
+  async respondInvite(id: number, actor_id: number, response: InviteResponse) {
     const invite = await this.getPendingInvite(id);
-    if (user_id && invite.user_id !== user_id) throw new RosterError('Invite belongs to another user', 'FORBIDDEN');
-    if (invite.expiresAt && invite.expiresAt <= new Date()) throw new RosterError('Invite has expired', 'EXPIRED');
-    const [team] = await this.db.dbRead.select().from(teams).where(eq(teams.id, invite.team_id)).limit(1);
-    if (!team) throw new RosterError('Team not found', 'NOT_FOUND');
+    const team = await this.requireTeam(invite.team_id);
+    const isPlayer = invite.user_id === actor_id;
+    const isCaptain = team.captain_id === actor_id;
+    const [answers, withdraws] = isJoinRequest(invite) ? [isCaptain, isPlayer] : [isPlayer, isCaptain];
+    if (response === 'cancel' ? !withdraws : !answers) {
+      throw new RosterError('Invite belongs to another user', 'FORBIDDEN');
+    }
+    if (response !== 'accept') {
+      return this.setInviteStatus(invite, response === 'cancel' ? 'cancelled' : 'rejected');
+    }
     if (team.edition_id == null) {
       throw new RosterError('Standalone practice teams cannot accept competition invites', 'INVALID');
     }
-    const [player] = await this.db.dbRead.select().from(players)
-      .where(and(eq(players.edition_id, team.edition_id), eq(players.user_id, invite.user_id))).limit(1);
-    if (!player) throw new RosterError('Invited user is not registered', 'NOT_FOUND');
+    await this.assertPlayersFormTeams(team.edition_id);
+    return this.completeInvite(invite, true);
+  }
+
+  /** Pending invites a visitor can act on: received, plus those of the team they lead. */
+  async listMyInvites(edition_id: number, user_id: number) {
+    const mine = await this.playerOf(edition_id, user_id);
+    const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, edition_id)).limit(1);
+    const open = edition?.status === 'registration'
+      && normalizeTeamFormationMode(edition.teamFormationMode) === 'players';
+    if (!edition || !open) return { canInvite: false, received: [], requests: [], sent: [] };
+
+    const rows = await this.db.dbRead.select({
+      id: teamInvites.id,
+      user_id: teamInvites.user_id,
+      invited_by: teamInvites.invited_by,
+      team_id: teams.id,
+      teamName: teams.name,
+      teamLogoUrl: teams.logoUrl,
+      captain_id: teams.captain_id,
+      username: users.username,
+      avatarUrl: users.avatarUrl,
+    }).from(teamInvites)
+      .innerJoin(teams, eq(teamInvites.team_id, teams.id))
+      .innerJoin(users, eq(teamInvites.user_id, users.id))
+      .where(and(
+        eq(teams.edition_id, edition_id),
+        eq(teamInvites.status, 'pending'),
+        or(isNull(teamInvites.expiresAt), gt(teamInvites.expiresAt, new Date())),
+        or(eq(teamInvites.user_id, user_id), eq(teams.captain_id, user_id)),
+      ))
+      .orderBy(asc(teamInvites.createdAt));
+    const team = mine?.team_id != null ? await this.getTeam(mine.team_id) : null;
+    const leads = team?.captain_id === user_id;
+    const ofTeam = rows.filter((row) => leads && row.team_id === team?.id);
+    return {
+      canInvite: leads && await this.rosterSize(team!.id) < rosterCap(edition),
+      received: mine?.team_id == null ? rows.filter((row) => row.user_id === user_id && !isJoinRequest(row)) : [],
+      requests: ofTeam.filter(isJoinRequest),
+      sent: ofTeam.filter((row) => !isJoinRequest(row)),
+    };
+  }
+
+  async acceptInvite(id: number, user_id?: number) {
+    const invite = await this.getPendingInvite(id);
+    if (user_id && invite.user_id !== user_id) throw new RosterError('Invite belongs to another user', 'FORBIDDEN');
+    return this.completeInvite(invite, false);
+  }
+
+  /** `register`: the player agreed themselves, so accepting also signs them up. */
+  private async completeInvite(invite: TeamInvite, register: boolean) {
+    if (invite.expiresAt && invite.expiresAt <= new Date()) throw new RosterError('Invite has expired', 'EXPIRED');
+    const team = await this.requireTeam(invite.team_id);
+    if (team.edition_id == null) {
+      throw new RosterError('Standalone practice teams cannot accept competition invites', 'INVALID');
+    }
+    let player = await this.playerOf(team.edition_id, invite.user_id);
+    if (player?.team_id != null && player.team_id !== team.id) {
+      throw new RosterError('That player already belongs to a team', 'DUPLICATE');
+    }
+    if (!player) {
+      if (!register) throw new RosterError('Invited user is not registered', 'NOT_FOUND');
+      player = await this.registerPlayer(team.edition_id, invite.user_id);
+    }
     await this.assignToTeam(player.id, team.id);
     return this.setInviteStatus(invite, 'accepted');
   }
@@ -1150,6 +1534,8 @@ export class RosterService {
       try {
         const check = checkEditionEligibility(edition, {
           rank: player.rank,
+          bws: player.bws,
+          tier: player.tier,
           country: player.country,
           profile: player.profile,
         });
@@ -1219,7 +1605,11 @@ export class RosterService {
       throw new RosterError('Player and team belong to different editions', 'EDITION_MISMATCH');
     }
     await this.releaseFromTeam(outgoing.id);
-    const updatedIncoming = await this.assignToTeam(incoming.id, team.id, outgoing.isReserve);
+    // A swap keeps the size, also on a team that staff let grow past the cap.
+    const updatedIncoming = await this.assignToTeam(incoming.id, team.id, outgoing.isReserve, {
+      force: true,
+      reason: `Replaces player ${outgoing.id}`,
+    });
     await this.audit({
       action: 'roster.repair',
       entityType: 'team',
@@ -1234,23 +1624,27 @@ export class RosterService {
     player_id: number;
     to_team_id: number;
     as_reserve?: boolean;
-  }) {
+  } & RosterOverride) {
     const [player] = await this.db.dbRead.select().from(players).where(eq(players.id, input.player_id)).limit(1);
     if (!player) throw new RosterError('Player not found', 'NOT_FOUND');
     if (player.status !== 'accepted' && player.status !== 'registered') {
       throw new RosterError('Player must be accepted to transfer', 'INVALID_STATE');
     }
-    return this.assignToTeam(input.player_id, input.to_team_id, input.as_reserve ?? false);
+    return this.assignToTeam(input.player_id, input.to_team_id, input.as_reserve ?? false, input);
   }
 
-  /** Snake-draft free agents into auto teams (Go balanceFreeAgents). */
+  /**
+   * Snake-draft free agents, best rank first, into auto teams. Open spots of existing teams
+   * are filled together with the new teams, and whoever is left becomes a reserve. With tiers,
+   * every team gets its share of each one.
+   */
   async balanceFreeAgents(edition_id: number, includeExistingTeams = false) {
     const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, edition_id)).limit(1);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
     const teamSize = Math.max(1, edition.teamSize);
-    const rosterCap = Math.max(teamSize, edition.teamRoster);
+    const cap = rosterCap(edition);
 
-    let pool = await this.db.dbRead.select().from(players).where(and(
+    const pool = await this.db.dbRead.select().from(players).where(and(
       eq(players.edition_id, edition_id),
       eq(players.status, 'accepted'),
       isNull(players.team_id),
@@ -1263,73 +1657,122 @@ export class RosterService {
     let playersAssigned = 0;
     let teamsCreated = 0;
 
-    const starterCount = async (teamId: number) => {
-      const rows = await this.db.dbRead.select().from(players).where(and(
-        eq(players.team_id, teamId),
-        eq(players.isReserve, false),
-      ));
-      return rows.length;
-    };
-    const totalCount = async (teamId: number) => {
-      const rows = await this.db.dbRead.select().from(players).where(eq(players.team_id, teamId));
-      return rows.length;
+    const deal = async (targets: { id: number; open: number }[], isReserve: boolean) => {
+      for (const index of snakeOrder(targets.map((target) => target.open), pool.length)) {
+        await this.assignToTeam(pool.shift()!.id, targets[index]!.id, isReserve);
+        playersAssigned += 1;
+      }
     };
 
-    // Phase 1: top up existing auto teams (emptiest first).
-    const withCounts = await Promise.all(teamRows.map(async (team) => ({
-      team,
-      starters: await starterCount(team.id),
-    })));
-    withCounts.sort((a, b) => a.starters - b.starters);
-    for (const { team } of withCounts) {
-      let starters = await starterCount(team.id);
-      while (starters < teamSize && pool.length > 0) {
-        const next = pool.shift()!;
-        await this.assignToTeam(next.id, team.id, false);
-        playersAssigned += 1;
-        starters += 1;
-      }
+    const members = teamRows.length
+      ? await this.db.dbRead.select().from(players).where(inArray(players.team_id, teamRows.map((team) => team.id)))
+      : [];
+    const sizes = new Map(teamRows.map((team) => [team.id, { starters: 0, total: 0 }]));
+    for (const member of members) {
+      const size = sizes.get(member.team_id!);
+      if (!size) continue;
+      size.total += 1;
+      if (!member.isReserve) size.starters += 1;
     }
 
-    // Phase 2: snake-draft new auto teams.
-    while (pool.length >= teamSize) {
+    const rules = readRosterRules(edition.settings);
+    if (rules?.tiers.length) {
+      const dealt = await this.dealByTier({
+        edition_id, cap, rules, pool, members,
+        teamIds: teamRows.map((team) => team.id),
+        newTeamName: (created) => nextAutoTeamName(allTeamNames, created),
+      });
+      return this.recordBalance(edition_id, dealt);
+    }
+
+    // Emptiest teams first; with too few players, complete some teams instead of none.
+    const targets: { id: number; open: number }[] = [];
+    let available = pool.length;
+    for (const [id, size] of [...sizes].sort(([, a], [, b]) => a.starters - b.starters)) {
+      const open = Math.min(teamSize - size.starters, cap - size.total, available);
+      if (open <= 0) continue;
+      targets.push({ id, open });
+      size.total += open;
+      available -= open;
+    }
+    for (; available >= teamSize; available -= teamSize) {
       const name = nextAutoTeamName(allTeamNames, teamsCreated);
       teamsCreated += 1;
+      const team = await this.createTeam({ edition_id, name, source: 'auto', status: 'active' });
+      targets.push({ id: team.id, open: teamSize });
+      sizes.set(team.id, { starters: teamSize, total: teamSize });
+    }
+    await deal(targets, false);
+    await deal([...sizes].map(([id, size]) => ({ id, open: cap - size.total })), true);
+
+    return this.recordBalance(edition_id, { teamsCreated, playersAssigned, remaining: pool.length });
+  }
+
+  /**
+   * One snake per tier, best value first: existing teams get what they lack, then as many
+   * complete teams as the scarcest tier allows. Players left over stay free.
+   */
+  private async dealByTier(input: {
+    edition_id: number;
+    cap: number;
+    rules: RosterRules;
+    pool: Array<typeof players.$inferSelect>;
+    members: Array<typeof players.$inferSelect>;
+    teamIds: number[];
+    newTeamName: (created: number) => string;
+  }) {
+    const { rules, cap } = input;
+    const free = new Map(rules.tiers.map((tier) => [
+      tier.name,
+      input.pool.filter((player) => player.tier === tier.name).sort(bestFirst(rules)),
+    ]));
+    const targets = input.teamIds.map((id) => {
+      const roster = input.members.filter((member) => member.team_id === id);
+      return { id, room: cap - roster.length, tiers: teamComposition(rules, roster.map((member) => member.tier)) };
+    });
+    // Without a maximum, a tier gives each team its minimum.
+    const share = (tier: { min: number; max: number | null }) => tier.max ?? tier.min;
+    const spare = rules.tiers.map((tier) => ({
+      name: tier.name,
+      perTeam: share(tier.perTeam),
+      free: Math.max(0, free.get(tier.name)!.length - targets.reduce((sum, target) => {
+        const slot = target.tiers.find((entry) => entry.name === tier.name)!;
+        return sum + Math.max(0, share(slot) - slot.count);
+      }, 0)),
+    }));
+    const teamsCreated = completeTeams(spare);
+    for (let created = 0; created < teamsCreated; created += 1) {
       const team = await this.createTeam({
-        edition_id,
-        name,
-        source: 'auto',
-        status: 'active',
+        edition_id: input.edition_id, name: input.newTeamName(created), source: 'auto', status: 'active',
       });
-      allTeamNames.push(name);
-      for (let i = 0; i < teamSize && pool.length > 0; i += 1) {
-        const next = pool.shift()!;
-        await this.assignToTeam(next.id, team.id, false);
+      targets.push({ id: team.id, room: cap, tiers: teamComposition(rules, []) });
+    }
+    let playersAssigned = 0;
+    for (const [turn, tier] of rules.tiers.entries()) {
+      const list = free.get(tier.name)!;
+      // Alternating the first team keeps one from getting the best player of every tier.
+      const order = turn % 2 === 0 ? targets : [...targets].reverse();
+      const open = order.map((target) => {
+        const slot = target.tiers.find((entry) => entry.name === tier.name)!;
+        return Math.min(target.room, Math.max(0, share(slot) - slot.count));
+      });
+      for (const index of snakeOrder(open, list.length)) {
+        await this.assignToTeam(list.shift()!.id, order[index]!.id, false);
+        order[index]!.room -= 1;
         playersAssigned += 1;
       }
-      teamRows.push({
-        ...team,
-        captainUsername: null,
-        captainAvatarUrl: null,
-        captainOsuId: null,
-      });
     }
+    return { teamsCreated, playersAssigned, remaining: input.pool.length - playersAssigned };
+  }
 
-    // Phase 3: leftovers as reserves.
-    for (const team of teamRows) {
-      let total = await totalCount(team.id);
-      while (total < rosterCap && pool.length > 0) {
-        const next = pool.shift()!;
-        await this.assignToTeam(next.id, team.id, true);
-        playersAssigned += 1;
-        total += 1;
-      }
-    }
-
+  private async recordBalance(
+    edition_id: number,
+    { teamsCreated, playersAssigned, remaining }: { teamsCreated: number; playersAssigned: number; remaining: number },
+  ) {
     const result = {
       teams_created: teamsCreated,
       players_assigned: playersAssigned,
-      remaining: pool.length,
+      remaining,
       teamsCreated,
       playersAssigned,
       edition_id,
@@ -1358,17 +1801,19 @@ export class RosterService {
     const [row] = await this.db.dbRead.select({
       edition: editions,
       tournament_short: tournaments.shortName,
+      tournamentSettings: tournaments.settings,
     }).from(editions)
       .innerJoin(tournaments, eq(tournaments.id, editions.tournament_id))
       .where(eq(editions.id, edition_id))
       .limit(1);
     if (!row) throw new RosterError('Edition not found', 'NOT_FOUND');
 
+    const language = noticeLanguage(row.tournamentSettings);
     const settings = asJson(row.edition.settings);
     const notifyMessages = asJson(settings.notify_messages);
     const template = typeof notifyMessages.screening_results === 'string'
       ? notifyMessages.screening_results
-      : defaultScreeningAnnounceTemplate();
+      : defaultScreeningAnnounceTemplate(language);
 
     const playerRows = await this.listPlayers(edition_id);
     const teamRows = await this.listTeamsByEdition(edition_id);
@@ -1382,7 +1827,7 @@ export class RosterService {
       discordId: u.discordId,
     }]));
 
-    const link = `${frontendBaseUrl.replace(/\/$/, '')}/en/tournaments/${row.tournament_short}/editions/${row.edition.index}/players`;
+    const link = `${frontendBaseUrl.replace(/\/$/, '')}/${language}/tournaments/${row.edition.tournament_id}/editions/${row.edition.id}/players`;
     const buildInput: ScreeningAnnounceBuildInput = {
       editionName: row.edition.name,
       editionLink: link,
@@ -1400,7 +1845,7 @@ export class RosterService {
         appealable: s.appealable,
       })),
       usersById,
-      freeAgentLabel: 'Free Agent',
+      freeAgentLabel: language === 'es' ? 'Agente libre' : 'Free Agent',
     };
 
     return {

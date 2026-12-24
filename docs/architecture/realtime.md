@@ -35,6 +35,5 @@ Process: `apps/ws` (separate from API).
 - `bracket.node_advanced`
 - `team_sheet.updated`
 - `invite.created` / `invite.accepted`
-- `reveal.published`
 
 Multi-instance: Redis adapter. Sticky sessions at LB when required.

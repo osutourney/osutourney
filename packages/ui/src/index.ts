@@ -1,5 +1,5 @@
 export { cn, type ClassValue } from "./lib/cn"
-export { setUiPortalContainer, uiPortalContainer } from "./lib/portal-container"
+export { PortalContainerContext, setUiPortalContainer, ThemedPortal, uiPortalContainer } from "./lib/portal-container"
 export { useIsMobile } from "./hooks/use-mobile"
 
 export {
@@ -90,6 +90,7 @@ export {
 export {
   DateField,
   DateTimeField,
+  TimeField,
   formatDisplayDate,
   formatDisplayDateTime,
   type DateFieldProps,
@@ -100,6 +101,7 @@ export {
   SLOT_PREFIXES,
   DEFAULT_SLOT_PREFIX_COLORS,
   resolveSlotColor,
+  withDefaultSlotColors,
   slotPrefixOf,
   slotTextColor,
   beatmapSlotSortKey,

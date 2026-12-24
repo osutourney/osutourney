@@ -17,8 +17,6 @@ import {
   IconButton,
   Input,
   SlotChip,
-  resolveSlotColor,
-  slotTextColor,
   sortBySlot,
   Stack,
   Tabs,
@@ -29,11 +27,14 @@ import {
   Toolbar,
   useIsMobile,
 } from "@osutourney/ui"
+import { gamemodeIndex, playedBeatmapStats } from "@osutourney/contracts"
 import { IconCopy, IconDots, IconDownload, IconPlus } from "@tabler/icons-react"
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react"
+import { AudioPlayer } from "@/components/audio-player/audio-player"
 import { EntityThumb } from "@/components/entity"
 import { FormField } from "@/components/form-field"
 import { ListCount } from "@/components/list-filters"
+import { SlotFilter } from "@/components/slot-filter"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { parseLineupEntries } from "@/features/sheets/lineup-utils"
 import { teamSheetView } from "@/features/sheets/sheet-view"
@@ -77,6 +78,7 @@ type RichBeatmap = {
   setId: string
   /** osu! beatmap id; `id` is ours when the map comes from a mappool. */
   osuId: string
+  songUrl?: string
   bpm: string
   duration: string
   mods: unknown
@@ -163,21 +165,21 @@ function readRankingMetric(raw: unknown): WinCondition | undefined {
 
 function readBeatmap(row: Record<string, unknown>): RichBeatmap {
   const meta = asRecord(row.metadata) ?? {}
+  const slot = str(row, "beatmapSlot", "slot", "index")
+  const played = playedBeatmapStats(meta, slot, row.mods ?? meta.mods)
   return {
     id: str(row, "beatmap_id", "beatmapId", "id"),
     title: str(row, "title", "beatmapTitle") || str(meta, "title"),
     artist: str(row, "artist", "beatmapArtistName") || str(meta, "artist"),
     difficulty: str(row, "difficulty", "version") || str(meta, "difficulty", "version"),
-    slot: str(row, "beatmapSlot", "slot", "index"),
+    slot,
     cover: str(row, "coverUrl", "cover_url") || str(meta, "coverUrl", "cover_url"),
     setId: str(row, "beatmapSetId", "beatmap_set_id") || str(meta, "beatmapSetId"),
     osuId: str(row, "osuBeatmapId", "osu_beatmap_id"),
-    bpm: str(row, "bpm") || str(meta, "bpm"),
+    bpm: str(row, "bpm") || String(played.bpm ?? ""),
     duration:
       str(row, "totalLength", "length") ||
-      (scoreNumber(meta.totalLength ?? meta.duration) != null
-        ? formatBeatmapDuration(scoreNumber(meta.totalLength ?? meta.duration))
-        : ""),
+      (played.duration != null ? formatBeatmapDuration(played.duration) : ""),
     mods: row.mods ?? meta.mods,
     rankingMetric: readRankingMetric(
       row.rankingMetric ?? row.ranking_metric ?? meta.rankingMetric ?? meta.ranking_metric,
@@ -209,6 +211,7 @@ function formatMetric(value: number | null, winCondition: WinCondition): string 
 
 export function WorkspaceScoresGrid({
   sheet,
+  gamemode,
   userId,
   disabled,
   /** When set, only these beatmap ids render (active workspace round pool). */
@@ -225,6 +228,8 @@ export function WorkspaceScoresGrid({
   onNotify,
 }: {
   sheet: Record<string, unknown> | undefined
+  /** Mode of the edition, for the `!mp map` of converted maps. */
+  gamemode?: unknown
   /** Auth / roster ids may arrive as number from JSON bigint serialization. */
   userId?: string | number
   disabled?: boolean
@@ -238,6 +243,11 @@ export function WorkspaceScoresGrid({
     cover: string
     setId: string
     osuId: string
+    songUrl: string
+    bpm: string
+    length: number | null
+    mods: unknown
+    rankingMetric: string
   }>
   onComfort: (beatmapId: string, comfort: number) => void
   onVote: (beatmapId: string, vote: VotePref) => void
@@ -301,8 +311,13 @@ export function WorkspaceScoresGrid({
               cover: saved.cover || row.cover,
               setId: saved.setId || row.setId,
               osuId: saved.osuId || row.osuId,
+              songUrl: saved.songUrl || row.songUrl,
             }
-          : { ...row, bpm: "", duration: "", mods: undefined },
+          : {
+              ...row,
+              duration: row.length == null ? "" : formatBeatmapDuration(row.length),
+              rankingMetric: readRankingMetric(row.rankingMetric),
+            },
       )
     }
     for (const entry of parseLineupEntries(view.lineup)) {
@@ -609,18 +624,10 @@ export function WorkspaceScoresGrid({
     </div>
   )
 
-  const modFilterStyle = (group: string) => {
-    const color = resolveSlotColor(group, slotColors)
-    return {
-      ["--sheet-mod-color" as string]: color,
-      ["--sheet-mod-ink" as string]: slotTextColor(color),
-    } as CSSProperties
-  }
-
   const renderMap = (bm: RichBeatmap) => {
     const mark = markMap.get(bm.id) ?? null
     const avg = averageComfort(bm.id)
-    const preview = beatmapPreviewUrl(null, bm.setId)
+    const preview = beatmapPreviewUrl(bm.songUrl, bm.setId)
     return (
       <div
         className="sheet-grid__map"
@@ -648,17 +655,10 @@ export function WorkspaceScoresGrid({
               <IconDots className="icon icon--sm" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {preview ? (
-                <DropdownMenuItem
-                  onClick={() => window.open(preview, "_blank", "noopener,noreferrer")}
-                >
-                  {t("dashboard:sheets.preview")}
-                </DropdownMenuItem>
-              ) : null}
               <DropdownMenuItem
                 disabled={!bm.osuId}
                 onClick={() =>
-                  copyText(mpCommandsForBeatmap(bm.osuId, bm.slot, { slotMods: bm.mods }))
+                  copyText(mpCommandsForBeatmap(bm.osuId, bm.slot, { slotMods: bm.mods, mode: gamemodeIndex(gamemode) }))
                 }
               >
                 {t("dashboard:sheets.copyMp")}
@@ -674,6 +674,7 @@ export function WorkspaceScoresGrid({
             .filter(Boolean)
             .join(" · ")}
         </span>
+        {preview ? <AudioPlayer compact url={preview} /> : null}
         <div className="sheet-grid__map-foot">
           {renderChoices(t("dashboard:sheets.teamDecision"), mark, (key) =>
             onMark(bm.id, mark === key ? null : key),
@@ -966,7 +967,7 @@ export function WorkspaceScoresGrid({
               onClick={() =>
                 copyText(
                   allBeatmaps
-                    .map((bm) => mpCommandsForBeatmap(bm.osuId, bm.slot, { slotMods: bm.mods }))
+                    .map((bm) => mpCommandsForBeatmap(bm.osuId, bm.slot, { slotMods: bm.mods, mode: gamemodeIndex(gamemode) }))
                     .filter(Boolean)
                     .join("\n"),
                 )
@@ -985,21 +986,9 @@ export function WorkspaceScoresGrid({
         </div>
 
         <div className="sheet-grid__filters">
-          {modGroups.length > 1
-            ? ["", ...modGroups].map((group) => (
-                <Button
-                  key={group || "all"}
-                  size="xs"
-                  variant={modGroup === group ? "default" : "outline"}
-                  aria-pressed={modGroup === group}
-                  className={group ? "sheet-grid__mod" : undefined}
-                  style={group ? modFilterStyle(group) : undefined}
-                  onClick={() => setModGroup(group)}
-                >
-                  {group || t("dashboard:sheets.filterModsAll")}
-                </Button>
-              ))
-            : null}
+          {modGroups.length > 1 ? (
+            <SlotFilter groups={modGroups} value={modGroup} colors={slotColors} onChange={setModGroup} />
+          ) : null}
           <ListCount shown={beatmaps.length} total={allBeatmaps.length} />
         </div>
 

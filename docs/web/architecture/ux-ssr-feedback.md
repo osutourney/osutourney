@@ -8,7 +8,7 @@ Conventions for the Next app (`apps/web`). See [AGENTS.md](../../../AGENTS.md) a
 |---------|---------|
 | Public tournament site (`/tournaments/**`) | Server `page.tsx` + `generateMetadata` (`lib/site-seo.ts`) + `server-api`; client island with `initialData` (directory, detail, portal, brackets, stats, free-agents, divisions, portal pages). Edition home SSR-fetches `site-bundle` so embeds/collections appear in the first HTML. |
 | Landing / commands / tournaments directory | RSC + `publicPageMetadata` (canonical, hreflang `alternates.languages`, OG/Twitter images) + `JsonLd` (Organization/WebSite, FAQPage, ItemList) |
-| Legal / donation info / contributors / reveal present | RSC + metadata; legal copy in `features/legal`; Donaciones checkout on `/checkout` (see `legal-billing.md`) |
+| Legal / donation info / contributors | RSC + metadata; legal copy in `features/legal`; Donaciones checkout on `/checkout` (see `legal-billing.md`) |
 | Dashboard / ops / sheets | Client pages OK (session cookies); route `loading.tsx` required for navigations; **`robots: noindex`** via layout metadata |
 | Auth-bound site pages (`my-tourneys`, settings, billing, …) | `export const dynamic = "force-dynamic"` where needed; **`robots: noindex`** — never set a public canonical |
 | Global | `metadataBase` / sitemap / robots from `NEXT_PUBLIC_APP_URL`; `<html lang>` from middleware `x-osutourney-locale` |

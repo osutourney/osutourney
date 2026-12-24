@@ -56,6 +56,7 @@ import { respondList } from '../../list-page.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';
 import { actingUserId } from '../../acting-user.js';
 import { DB_READ, DB_WRITE } from '../data.module.js';
+import { GuildAccessGuard } from '../discord-bot/guild-access.guard.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 
 type PlatformRequest = Request & {
@@ -196,10 +197,8 @@ export class DashboardBillingController {
   constructor(private readonly billing: BillingService) {}
 
   @Get('guilds/:guildId')
-  async guildStatus(@Req() request: PlatformRequest, @Param('guildId') guildId: string) {
-    if (!request.userId) throw new UnauthorizedException('Authentication required');
-    const allowed = await this.billing.assertGuildAccess(request.userId, guildId);
-    if (!allowed) throw new ForbiddenException('Guild access denied');
+  @UseGuards(GuildAccessGuard)
+  async guildStatus(@Param('guildId') guildId: string) {
     const entitlement = await this.billing.getGuildEntitlement(guildId);
     const planCode = await this.billing.getGuildPlanCode(guildId);
     const donorActive = await this.billing.guildHasDonorAccess(guildId);
@@ -215,10 +214,8 @@ export class DashboardBillingController {
   }
 
   @Get('guilds/:guildId/history')
-  async guildHistory(@Req() request: PlatformRequest, @Param('guildId') guildId: string) {
-    if (!request.userId) throw new UnauthorizedException('Authentication required');
-    const allowed = await this.billing.assertGuildAccess(request.userId, guildId);
-    if (!allowed) throw new ForbiddenException('Guild access denied');
+  @UseGuards(GuildAccessGuard)
+  guildHistory(@Param('guildId') guildId: string) {
     return this.billing.listGuildHistory(guildId);
   }
 
@@ -231,42 +228,27 @@ export class DashboardBillingController {
   }
 }
 
-/** Support tickets of a community; any staff of the guild (or platform support) may use them. */
+/** Support tickets of a community; its staff, its Discord admins and platform support may use them. */
 @Controller('dashboard/guilds/:guildId/tickets')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, GuildAccessGuard)
 export class DashboardTicketsController {
   constructor(
     private readonly tickets: TicketService,
-    private readonly billing: BillingService,
     private readonly operations: OperationsService,
   ) {}
 
-  private async actor(request: PlatformRequest, guildId: string) {
-    if (!request.userId) throw new UnauthorizedException('Authentication required');
-    const allowed = await this.billing.assertGuildAccess(request.userId, guildId);
-    if (!allowed) throw new ForbiddenException('Guild access denied');
-    return requireUserId(request.userId);
-  }
-
   @Get()
-  async list(@Req() request: PlatformRequest, @Param('guildId') guildId: string, @Query() query: unknown) {
-    await this.actor(request, guildId);
+  list(@Param('guildId') guildId: string, @Query() query: unknown) {
     return this.tickets.list(guildId, ticketListQuerySchema.parse(query));
   }
 
   @Post()
-  async create(@Req() request: PlatformRequest, @Param('guildId') guildId: string, @Body() body: unknown) {
-    const userId = await this.actor(request, guildId);
-    return this.tickets.create(guildId, userId, createTicketSchema.parse(body));
+  create(@Req() request: PlatformRequest, @Param('guildId') guildId: string, @Body() body: unknown) {
+    return this.tickets.create(guildId, actingUserId(request), createTicketSchema.parse(body));
   }
 
   @Get(':ticketId')
-  async detail(
-    @Req() request: PlatformRequest,
-    @Param('guildId') guildId: string,
-    @Param('ticketId') ticketId: string,
-  ) {
-    await this.actor(request, guildId);
+  async detail(@Param('guildId') guildId: string, @Param('ticketId') ticketId: string) {
     const found = await this.tickets.get(guildId, requireEntityId(ticketId));
     if (!found) throw new NotFoundException('Ticket not found');
     return found;
@@ -279,7 +261,7 @@ export class DashboardTicketsController {
     @Param('ticketId') ticketId: string,
     @Body() body: unknown,
   ) {
-    const userId = await this.actor(request, guildId);
+    const userId = actingUserId(request);
     const input = replyTicketSchema.parse(body);
     const fromSupport = Boolean(await this.operations.getMember(userId));
     const message = await this.tickets.reply(guildId, requireEntityId(ticketId), userId, input.body, fromSupport);
@@ -294,7 +276,7 @@ export class DashboardTicketsController {
     @Param('ticketId') ticketId: string,
     @Body() body: unknown,
   ) {
-    const userId = await this.actor(request, guildId);
+    const userId = actingUserId(request);
     const { status } = updateTicketStatusSchema.parse(body);
     const ticket = await this.tickets.setStatus(guildId, requireEntityId(ticketId), userId, status);
     if (!ticket) throw new NotFoundException('Ticket not found');
@@ -346,11 +328,15 @@ export class OperationsController {
   @Get('members') @PlatformRoles('owner', 'operations') members(@Query() query: Record<string, string>) {
     return this.operations.listMembers(query);
   }
-  @Post('members') @PlatformRoles('owner') createMember(@Body() body: unknown) { return this.operations.createMember(createPlatformMemberSchema.parse(body)); }
-  @Patch('members/:id') @PlatformRoles('owner') updateMember(@Param('id') id: string, @Body() body: unknown) {
-    return this.operations.updateMember(requireEntityId(id), updatePlatformMemberSchema.parse(body));
+  @Post('members') @PlatformRoles('owner') createMember(@Req() request: PlatformRequest, @Body() body: unknown) {
+    return this.operations.createMember(createPlatformMemberSchema.parse(body), actingUserId(request));
   }
-  @Delete('members/:id') @PlatformRoles('owner') deleteMember(@Param('id') id: string) { return this.operations.deleteMember(requireEntityId(id)); }
+  @Patch('members/:id') @PlatformRoles('owner') updateMember(@Req() request: PlatformRequest, @Param('id') id: string, @Body() body: unknown) {
+    return this.operations.updateMember(requireEntityId(id), updatePlatformMemberSchema.parse(body), actingUserId(request));
+  }
+  @Delete('members/:id') @PlatformRoles('owner') deleteMember(@Req() request: PlatformRequest, @Param('id') id: string) {
+    return this.operations.deleteMember(requireEntityId(id), actingUserId(request));
+  }
   @Get('requests') requests(@Query() query: Record<string, string>) { return this.operations.listRequests(query); }
   @Get('requests/:id')
   async request(@Param('id') id: string) {
@@ -364,13 +350,13 @@ export class OperationsController {
     return this.operations.updateRequest(requireEntityId(id), payload);
   }
   @Delete('requests/:id') deleteRequest(@Param('id') id: string) { return this.operations.deleteRequest(requireEntityId(id)); }
-  @Post('requests/:id/approve') approve(@Param('id') id: string, @Body() body: unknown) {
+  @Post('requests/:id/approve') approve(@Req() request: PlatformRequest, @Param('id') id: string, @Body() body: unknown) {
     const input = resolvePlatformRequestSchema.parse(body);
-    return this.operations.resolveRequest(requireEntityId(id), 'approved', input.reviewed_by, input.resolution);
+    return this.operations.resolveRequest(requireEntityId(id), 'approved', actingUserId(request), input.resolution);
   }
-  @Post('requests/:id/reject') reject(@Param('id') id: string, @Body() body: unknown) {
+  @Post('requests/:id/reject') reject(@Req() request: PlatformRequest, @Param('id') id: string, @Body() body: unknown) {
     const input = resolvePlatformRequestSchema.parse(body);
-    return this.operations.resolveRequest(requireEntityId(id), 'rejected', input.reviewed_by, input.resolution);
+    return this.operations.resolveRequest(requireEntityId(id), 'rejected', actingUserId(request), input.resolution);
   }
   @Get('users') users(@Query() query: Record<string, string>) { return this.operations.listUsersAdmin(query); }
   @Get('payments') payments(@Query() query: Record<string, string>) { return this.operations.listPayments(query); }

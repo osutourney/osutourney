@@ -1,5 +1,5 @@
 import { type DraftSide, type NodeDraft } from "@osutourney/contracts"
-import { Badge, Button, Stack, Text, Toolbar } from "@osutourney/ui"
+import { Badge, Button, SlotChip, Stack, Text, Toolbar } from "@osutourney/ui"
 import type { RefereeMessageKey } from "../../lib/i18n"
 
 function playPhasesForPicks(draft: NodeDraft) {
@@ -59,7 +59,7 @@ export function DraftPickRundown({
         return (
           <div key={`${slot}-${index}`} className="ref-pick-rundown__row">
             <Text>
-              {slot}
+              <SlotChip slot={slot} size="xs" />
               <Text muted> · {sideName(pick.side)}</Text>
             </Text>
             {isActive ? (

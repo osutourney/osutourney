@@ -1,6 +1,8 @@
 import type { DbPair } from '@osutourney/database';
 import { describe, expect, it, vi } from 'vitest';
 import { ProductService } from './index.js';
+import { nextMatchOf } from './match-proposal.js';
+import { selectQueue } from './select-queue.fixture.js';
 
 describe('schedule approval', () => {
   it('creates and seats the team in a proposed qualifier lobby', async () => {
@@ -69,11 +71,7 @@ describe('schedule approval', () => {
     ];
     const settings: unknown[] = [];
     const tx = {
-      select: vi.fn(() => ({
-        from: vi.fn(() => ({
-          where: vi.fn(() => ({ limit: vi.fn(async () => [lobbies.shift()]) })),
-        })),
-      })),
+      select: selectQueue(lobbies.map((lobby) => [lobby])).select,
       update: vi.fn(() => ({
         set: vi.fn((values: Record<string, unknown>) => {
           if ('settings' in values) settings.push(values.settings);
@@ -98,25 +96,76 @@ describe('schedule approval', () => {
   });
 });
 
-describe('peer accept', () => {
-  function serviceWith(selects: Array<unknown[]>) {
-    const queue = [...selects];
-    const dbRead = {
-      select: vi.fn(() => ({
-        from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => queue.shift() ?? []) })) })),
-      })),
-    };
-    return new ProductService({ dbRead, dbWrite: {} } as unknown as DbPair, vi.fn(async () => undefined));
-  }
-  const proposal = { id: 1, edition_id: 2, requested_by: 10, status: 'pending', type: 'bracket_propose_time', resolution: {} };
+describe('match-time proposals', () => {
+  const node = { id: 7, state: { home_team_id: 3, away_team_id: 4 } };
+  const proposal = {
+    id: 1, edition_id: 2, team_id: 3, requested_by: 10, status: 'pending', type: 'bracket_propose_time',
+    resolution: {}, payload: { bracket_node_id: 7, schedule_at: '2026-11-14T20:00:00.000Z' },
+  };
 
-  it('rejects users who captain no team in the edition', async () => {
-    const service = serviceWith([[proposal], []]);
+  function serviceWith(selects: unknown[][]) {
+    const written: Array<Record<string, unknown>> = [];
+    const write = (values: Record<string, unknown>) => {
+      written.push(values);
+      return { returning: async () => [values], where: () => ({ returning: async () => [values] }) };
+    };
+    const reader = selectQueue(selects);
+    const dbWrite = {
+      insert: () => ({ values: write }),
+      update: () => ({ set: write }),
+      transaction: async (run: (tx: unknown) => Promise<unknown>) => run({ select: reader.select, update: () => ({ set: write }) }),
+    };
+    const service = new ProductService({ dbRead: { select: reader.select }, dbWrite } as unknown as DbPair, vi.fn(async () => undefined));
+    return { service, written };
+  }
+
+  it.each([
+    ['someone who captains no team', []],
+    ['the captain of another match', [{ id: 99 }]],
+    ['the captain of the team that asked', [{ id: 3 }]],
+  ])('rejects %s', async (_name, captained) => {
+    const { service } = serviceWith([[proposal], captained, [node]]);
     await expect(service.peerAcceptScheduleRequest(1, 20)).rejects.toMatchObject({ domainKind: 'forbidden' });
   });
 
+  it('accepts the captain of the other team', async () => {
+    const { service, written } = serviceWith([[proposal], [{ id: 4 }], [node]]);
+    await service.peerAcceptScheduleRequest(1, 20);
+    expect(written[0]).toMatchObject({ status: 'peer_accepted' });
+  });
+
   it('still rejects the requester accepting their own proposal', async () => {
-    const service = serviceWith([[proposal]]);
+    const { service } = serviceWith([[proposal]]);
     await expect(service.peerAcceptScheduleRequest(1, 10)).rejects.toMatchObject({ domainKind: 'invalid' });
+  });
+
+  it('is about the next match of the team when none is named', async () => {
+    const team = { id: 3, edition_id: 2 };
+    const { service, written } = serviceWith([[team], [node]]);
+    await service.createScheduleRequest({
+      edition_id: 2, team_id: 3, requested_by: 10, kind: 'bracket_propose_time',
+      payload: { schedule_at: '2026-11-14T20:00:00.000Z' },
+    });
+    expect(written[0]).toMatchObject({ team_id: 3, payload: { bracket_node_id: 7 } });
+  });
+
+  it('skips decided matches and the ones still waiting for a rival', () => {
+    const nodes = [
+      { id: 1, teamIds: [3, 4], decided: true },
+      { id: 2, teamIds: [3], decided: false },
+      { id: 3, teamIds: [5, 6], decided: false },
+      { id: 4, teamIds: [6, 3], decided: false },
+    ];
+    expect(nextMatchOf(nodes, 3)?.id).toBe(4);
+    expect(nextMatchOf(nodes, 9)).toBeUndefined();
+  });
+
+  it('approving moves the lobbies of the match that were not played', async () => {
+    const accepted = { ...proposal, status: 'peer_accepted' };
+    const lobbies = [{ id: 20, status: 'scheduled' }, { id: 21, status: 'closed' }];
+    const { service, written } = serviceWith([[accepted], [node], lobbies]);
+    await service.approveScheduleRequest(1, {});
+    expect(written[0]).toMatchObject({ scheduledAt: new Date('2026-11-14T20:00:00.000Z') });
+    expect(written.at(-1)).toMatchObject({ status: 'approved' });
   });
 });

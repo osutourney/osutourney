@@ -10,11 +10,10 @@ export type CreateCheckoutTransactionInput = {
   months?: number;
   user_id: number;
   actionId: number;
-  successUrl?: string;
-  cancelUrl?: string;
-  quantity?: number;
-  customUnitCents?: number;
-  customDescription?: string;
+  /** How many units of the price are charged. */
+  quantity: number;
+  /** Our page that opens the payment form; its domain must be approved in Paddle. */
+  checkoutPageUrl: string;
 };
 
 export type CreateCheckoutTransactionResult = {
@@ -43,31 +42,17 @@ export class PaddleBillingClient {
   ): Promise<CreateCheckoutTransactionResult> {
     if (!input.priceId) throw new Error('Paddle priceId is required');
     const guildIds = input.guild_ids?.length ? input.guild_ids : [input.guild_id];
-    const item: Record<string, unknown> = {
-      price_id: input.priceId,
-      quantity: input.quantity ?? 1,
-    };
-    if (typeof input.customUnitCents === 'number') {
-      // Paddle custom totals: use price override when catalog qty would be wrong.
-      item.quantity = 1;
-    }
     const body: Record<string, unknown> = {
-      items: [item],
+      items: [{ price_id: input.priceId, quantity: input.quantity }],
+      checkout: { url: input.checkoutPageUrl },
       custom_data: {
         guild_id: guildIds[0],
         guild_ids: guildIds,
         months: input.months ?? 1,
         billing_action_id: String(input.actionId),
         user_id: String(input.user_id),
-        custom_unit_cents: input.customUnitCents,
-        custom_description: input.customDescription,
       },
     };
-    if (input.successUrl || input.cancelUrl) {
-      body.checkout = {
-        url: input.successUrl || undefined,
-      };
-    }
 
     const response = await this.fetchImpl(`${this.apiUrl}/transactions`, {
       method: 'POST',
@@ -84,7 +69,7 @@ export class PaddleBillingClient {
     }
     const json = await response.json() as {
       data?: {
-        id?: number;
+        id?: string;
         checkout?: { url?: string };
       };
     };

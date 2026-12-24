@@ -1,10 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import { createAuditWriter } from '@osutourney/audit';
 import {
   createBanchoAffinityStore,
+  reclaimLobbyToDispatch,
   resolveBanchoWorkerId,
   sweepDeadWorkerAffinities,
 } from '@osutourney/bancho-bot';
-import { createOsuMatchFetcher, DrizzleCompetitionRepository } from '@osutourney/competition';
+import { createOsuMatchFetcher, DrizzleBracketRepository, DrizzleCompetitionRepository } from '@osutourney/competition';
 import {
   accountKeyForEdition,
   DrizzleEditionRepository,
@@ -22,9 +24,9 @@ import {
   type BanchoLobbyCommand,
 } from '@osutourney/contracts';
 import { createDbPair, jobRuns } from '@osutourney/database';
-import { createLogger } from '@osutourney/observability';
+import { createLogger, logUnhandledRejections } from '@osutourney/observability';
 import {
-  createQueue,
+  createQueuePool,
   createRedisConnection,
   createWorker,
   withIdempotency,
@@ -34,13 +36,19 @@ import { createAutorefereeHost } from './autoreferee-host.js';
 import { createIrcSessionBroker } from './irc-session-broker.js';
 import { startBanchoHealthServer } from './health-server.js';
 
+/** Orders that make this account referee the lobby; the rest only need whoever has the connection. */
+const REFEREE_COMMANDS: ReadonlySet<BanchoLobbyCommand['type']> = new Set(['start_auto_ref', 'failover_resume']);
+
 async function main() {
   const env = loadEnv();
   const role = env.BANCHO_ROLE;
   const resolved = resolveBanchoWorkerId(process.env);
-  const workerId = resolved.workerId;
+  // Each run has its own id: a restart (or the overlap of a deploy) is another worker, so the
+  // matches of the previous one are seen as orphans and taken over.
+  const workerId = `${resolved.workerId}-${randomUUID().slice(0, 8)}`;
   const accountId = env.BANCHO_ACCOUNT_ID;
   const logger = createLogger(`bancho:${role}`, env.LOG_LEVEL);
+  logUnhandledRejections(logger);
   const liveIrc = !env.BANCHO_FAKE && Boolean(env.BANCHO_USERNAME);
   if (role === 'worker' || role === 'all') {
     if (resolved.source === 'random') {
@@ -84,6 +92,7 @@ async function main() {
       accountId,
       db: dbRead,
       repo,
+      brackets: new DrizzleBracketRepository(dbRead, dbWrite),
       audit,
       affinity,
       osuFetcher,
@@ -139,9 +148,9 @@ async function main() {
     }
   }
 
-  const closers: Array<() => Promise<void>> = [];
-  if (host) closers.push(async () => host.close());
-  closers.push(async () => broker.close());
+  const queues = createQueuePool(env.REDIS_URL);
+  const timers: Array<ReturnType<typeof setInterval>> = [];
+  const workers: Array<{ close(): Promise<void> }> = [];
 
   const healthPort = env.BANCHO_HEALTH_PORT;
   const healthServer = startBanchoHealthServer({
@@ -156,14 +165,10 @@ async function main() {
       osuFetcher: Boolean(osuFetcher),
     }),
   });
-  closers.push(async () => new Promise<void>((resolve, reject) => {
-    healthServer.close((err) => (err ? reject(err) : resolve()));
-  }));
   logger.info('bancho health listening', { port: healthPort });
 
   if (role === 'gateway' || role === 'all') {
-    const gatewayRouter = createQueue(QUEUE_NAMES.banchoLobbyDispatch, env.REDIS_URL);
-    closers.push(async () => gatewayRouter.close());
+    const gatewayRouter = queues.get(QUEUE_NAMES.banchoLobbyDispatch);
     const gatewayWorker = createWorker<BanchoIrcCommand>(
       QUEUE_NAMES.banchoIrcCommands,
       env.REDIS_URL,
@@ -184,7 +189,7 @@ async function main() {
               accountKey,
             };
             await gatewayRouter.add(QUEUE_NAMES.banchoLobbyDispatch, command, {
-              jobId: `irc-route:${parsed.data.event_id}`,
+              jobId: parsed.data.event_id,
               attempts: 3,
               removeOnComplete: true,
             });
@@ -197,16 +202,17 @@ async function main() {
     gatewayWorker.on('failed', (job, error) => {
       logger.error('irc job failed', { jobId: job?.id, error: String(error) });
     });
-    closers.push(async () => gatewayWorker.close());
+    workers.push(gatewayWorker);
     logger.info('bancho gateway ready', { queue: QUEUE_NAMES.banchoIrcCommands, engine: '@osutourney/autoreferee' });
   }
 
   if (role === 'worker' || role === 'all') {
     await affinity.registerWorker(workerId);
-    const heartbeat = setInterval(() => {
-      void affinity.heartbeatWorker(workerId);
-    }, 15_000);
-    closers.push(async () => clearInterval(heartbeat));
+    timers.push(setInterval(() => {
+      void affinity.heartbeatWorker(workerId).catch((error) => {
+        logger.warn('worker heartbeat failed', { error: String(error) });
+      });
+    }, 15_000));
 
     const processLobbyJob = async (data: BanchoLobbyCommand) => {
       if (!host) throw new Error('bancho_host_unavailable');
@@ -236,12 +242,11 @@ async function main() {
     lobbyWorker.on('failed', (job, error) => {
       logger.error('lobby job failed', { jobId: job?.id, error: String(error) });
     });
-    closers.push(async () => lobbyWorker.close());
+    workers.push(lobbyWorker);
 
-    const dispatchQueue = createQueue(QUEUE_NAMES.banchoLobbyDispatch, env.REDIS_URL);
-    closers.push(async () => dispatchQueue.close());
+    const dispatchQueue = queues.get(QUEUE_NAMES.banchoLobbyDispatch);
 
-    const failoverSweep = setInterval(() => {
+    timers.push(setInterval(() => {
       void sweepDeadWorkerAffinities(affinity, dispatchQueue)
         .then((reclaimed) => {
           if (reclaimed.length) {
@@ -254,8 +259,7 @@ async function main() {
         .catch((error) => {
           logger.warn('failover sweep failed', { error: String(error) });
         });
-    }, 20_000);
-    closers.push(async () => clearInterval(failoverSweep));
+    }, 20_000));
 
     const dispatchWorker = createWorker<BanchoLobbyCommand>(
       QUEUE_NAMES.banchoLobbyDispatch,
@@ -272,15 +276,21 @@ async function main() {
           region: env.REGION,
           run: async () => {
             const accountKey = parsed.data.accountKey ?? await accountKeyForLobby(parsed.data.lobby_id);
-            const capacity = await broker.capacity(accountKey);
-            await affinity.assignLobby({
-              lobbyId: parsed.data.lobby_id,
-              accountId: accountKey,
-              maxConcurrent: capacity.limit,
-              preferredWorkerId: workerId,
-              accountKey,
-            });
-            return processLobbyJob({ ...parsed.data, accountKey });
+            const command: BanchoLobbyCommand = { ...parsed.data, accountKey };
+            const target = REFEREE_COMMANDS.has(command.type)
+              ? (await affinity.assignLobby({
+                lobbyId: command.lobby_id,
+                accountId: accountKey,
+                maxConcurrent: (await broker.capacity(accountKey)).limit,
+                preferredWorkerId: workerId,
+                accountKey,
+              })).workerId
+              : await affinity.findWorker(command.lobby_id, accountKey) ?? workerId;
+            if (target === workerId) return processLobbyJob(command);
+            // The connection of the account, or the match, lives in another worker.
+            const queueName = banchoLobbyQueueName(target);
+            await queues.get(queueName).add(queueName, command, { jobId: command.event_id });
+            return { routed: true, workerId: target };
           },
         }));
       },
@@ -288,11 +298,9 @@ async function main() {
     dispatchWorker.on('failed', (job, error) => {
       logger.error('dispatch job failed', { jobId: job?.id, error: String(error) });
     });
-    closers.push(async () => dispatchWorker.close());
+    workers.push(dispatchWorker);
 
     const editionRepo = new DrizzleEditionRepository(dbRead, dbWrite);
-    const ownedAccountQueue = createQueue(banchoIrcAccountQueueName(workerId), env.REDIS_URL);
-    closers.push(async () => ownedAccountQueue.close());
 
     const processAccountCommand = async (data: unknown, routed: boolean) => {
       const parsed = banchoIrcAccountCommandSchema.safeParse(data);
@@ -301,13 +309,11 @@ async function main() {
       if (!routed) {
         const owner = await affinity.getIrcAccountOwner(accountKey);
         if (owner && owner !== workerId) {
-          const target = createQueue(banchoIrcAccountQueueName(owner), env.REDIS_URL);
-          await target.add(banchoIrcAccountQueueName(owner), parsed.data, {
-            jobId: `${parsed.data.event_id}:route:${owner}`,
+          const queueName = banchoIrcAccountQueueName(owner);
+          await queues.get(queueName).add(queueName, parsed.data, {
             attempts: 1,
             removeOnComplete: true,
           });
-          await target.close();
           return { routed: true, owner, accountKey };
         }
       }
@@ -336,8 +342,12 @@ async function main() {
       env.REDIS_URL,
       async (job) => processAccountCommand(job.data, true),
     );
-    closers.push(async () => accountWorker.close());
-    closers.push(async () => ownedAccountWorker.close());
+    for (const worker of [accountWorker, ownedAccountWorker]) {
+      worker.on('failed', (job, error) => {
+        logger.error('irc account job failed', { jobId: job?.id, error: String(error) });
+      });
+      workers.push(worker);
+    }
 
     logger.info('bancho lobby worker ready', {
       workerId,
@@ -348,14 +358,34 @@ async function main() {
     });
   }
 
+  let stopping = false;
   const shutdown = async () => {
+    if (stopping) return;
+    stopping = true;
     logger.info('bancho shutting down');
-    for (const close of closers.reverse()) await close();
+    for (const timer of timers) clearInterval(timer);
+    await Promise.allSettled(workers.map((worker) => worker.close()));
+    // Matches go on in another worker: the connection is freed before asking anyone to take them.
+    const orphans = await host?.close() ?? [];
+    await broker.close();
+    await affinity.unregisterWorker(workerId);
+    for (const lobbyId of orphans) {
+      await reclaimLobbyToDispatch(affinity, queues.get(QUEUE_NAMES.banchoLobbyDispatch), lobbyId, 'auto');
+    }
+    if (orphans.length) logger.info('matches handed over', { lobbyIds: orphans });
+    await queues.close();
+    healthServer.close();
     await redis.quit();
     process.exit(0);
   };
-  process.on('SIGINT', () => void shutdown());
-  process.on('SIGTERM', () => void shutdown());
+  const stop = () => {
+    shutdown().catch((error) => {
+      logger.error('bancho shutdown failed', { error: String(error) });
+      process.exit(1);
+    });
+  };
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
 }
 
 main().catch((error) => {

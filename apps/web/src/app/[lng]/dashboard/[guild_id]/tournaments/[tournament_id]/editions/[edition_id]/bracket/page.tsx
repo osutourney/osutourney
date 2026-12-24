@@ -1,6 +1,6 @@
 "use client"
 
-import { formatBestOfForRound } from "@osutourney/contracts"
+import { formatBestOfForRound, isGroupBracket } from "@osutourney/contracts"
 import { Button, EmptyState, LoadingState, Stack, Text, Toolbar } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams, useSearchParams } from "next/navigation"
@@ -73,17 +73,17 @@ export default function BracketPage() {
   })
 
   const divisionRows = (divisions.data ?? []) as Row[]
-  // Filter when more than one non-completed division exists; otherwise use default.
-  const selectableDivisions = divisionRows.filter((row) => String(row.status ?? "") !== "completed")
-  const showDivision = selectableDivisions.length > 1
+  // Finished divisions can still be opened; one still being played opens first.
+  const showDivision = divisionRows.length > 1
+  const openDivisions = divisionRows.filter((row) => String(row.status ?? "") !== "completed")
   const defaultDivision =
-    selectableDivisions.find((row) => row.isDefault || row.is_default) ??
-    selectableDivisions[0] ??
+    openDivisions.find((row) => row.isDefault || row.is_default) ??
+    openDivisions[0] ??
     divisionRows.find((row) => row.isDefault || row.is_default) ??
     divisionRows[0] ??
     null
   const activeDivision = showDivision
-    ? (selectableDivisions.find((row) => String(row.id) === divisionId) ?? defaultDivision)
+    ? (divisionRows.find((row) => String(row.id) === divisionId) ?? defaultDivision)
     : defaultDivision
   const activeDivisionId = activeDivision ? String(activeDivision.id) : ""
 
@@ -103,7 +103,12 @@ export default function BracketPage() {
     enabled: Boolean(toEntityIdOrUndefined(activeDivisionId)),
   })
   const bracketRows = (brackets.data ?? []) as Row[]
-  const activeBracket = bracketRows.find((row) => String(row.id) === bracketId) ?? bracketRows[0] ?? null
+  // Groups have their own page: open the elimination tree first when both exist.
+  const activeBracket =
+    bracketRows.find((row) => String(row.id) === bracketId)
+    ?? bracketRows.find((row) => !isGroupBracket(row))
+    ?? bracketRows[0]
+    ?? null
   const activeBracketId = activeBracket ? String(activeBracket.id) : ""
   const nodes = useQuery({
     queryKey: ["bracket-nodes", activeBracketId],
@@ -224,7 +229,7 @@ export default function BracketPage() {
               size="sm"
               value={activeDivisionId || null}
               placeholder={t("dashboard:divisions.chooseDivision")}
-              options={selectableDivisions.map((row) => ({ value: String(row.id), label: labelOf(row) }))}
+              options={divisionRows.map((row) => ({ value: String(row.id), label: labelOf(row) }))}
               onValueChange={(next) => setDivisionId(next ?? "")}
             />
           ) : null}
@@ -237,7 +242,7 @@ export default function BracketPage() {
               options={bracketRows.map((row) => ({ value: String(row.id), label: labelOf(row) }))}
             />
           ) : null}
-          {activeDivision && bracketRows.length > 0 ? (
+          {activeDivision && activeBracket && !isGroupBracket(activeBracket) ? (
             <Button variant="outline" loading={regenerate.isPending} onClick={() => regenerate.mutate()}>
               {t("dashboard:competitionFlow.regenerateBracket")}
             </Button>

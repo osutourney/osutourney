@@ -160,7 +160,6 @@
     "ladder": "Ladder",
     "screenings": "Screenings",
     "assignment": "Assignment",
-    "reveals": "Reveals",
     "stats": "Statistics",
     "audit": "Audit",
     "scheduling": "Scheduling",
@@ -184,6 +183,7 @@
     "pages": "Pages"
   },
   "editionStatus": {
+    "datesPast": "The close date or the start date has passed. Change it before opening registration.",
     "draft": "Draft",
     "registration": "Registration",
     "screening": "Screening",
@@ -203,5 +203,15 @@
       "rank": "Rank",
       "rankPlaceholder": "Rank in range"
     }
+  },
+  "audioPlayer": {
+    "preview": "Preview",
+    "play": "Play preview",
+    "pause": "Pause preview",
+    "seek": "Position in the song",
+    "unavailable": "Preview unavailable",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "volume": "Volume"
   }
 }

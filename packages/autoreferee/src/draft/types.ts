@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fmRulesSchema, modMultipliersSchema } from '../score/mod-score.js';
 
 export const draftSideSchema = z.enum(['red', 'blue']);
 export type DraftSide = z.infer<typeof draftSideSchema>;
@@ -10,6 +11,16 @@ export const draftScriptPhaseSchema = z.discriminatedUnion('type', [
   z.object({
     id: z.string().min(1),
     type: z.literal('protect'),
+    countPerSide: z.number().int().min(0).max(8).default(1),
+    order: draftPhaseOrderSchema.default('abab'),
+    /** Captains send them in private at the same time; `order` does not matter. */
+    blind: z.boolean().default(false),
+  }),
+  z.object({
+    id: z.string().min(1),
+    /** Each side names maps that the rival's players of `tier` cannot play. */
+    type: z.literal('player_ban'),
+    tier: z.string().min(1),
     countPerSide: z.number().int().min(0).max(8).default(1),
     order: draftPhaseOrderSchema.default('abab'),
   }),
@@ -31,25 +42,17 @@ export const draftScriptPhaseSchema = z.discriminatedUnion('type', [
 
 export type DraftScriptPhase = z.infer<typeof draftScriptPhaseSchema>;
 
-export const fmRuleGroupSchema = z.object({
-  anyOf: z.array(z.array(z.string())).min(1),
-  count: z.number().int().min(0).default(1),
-  max: z.number().int().min(0).optional(),
-});
-
-export const fmRulesSchema = z.object({
-  requiredGroups: z.array(fmRuleGroupSchema).default([]),
-  scope: z.enum(['lobby', 'per_team']).default('per_team'),
-});
-export type FmRules = z.infer<typeof fmRulesSchema>;
-
 export const mappoolSlotSchema = z.object({
   slot: z.string().min(1),
   beatmapId: z.string().min(1),
+  /** Mode argument of `!mp map`: 0 osu!, 1 taiko, 2 catch, 3 mania. */
+  mode: z.number().int().min(0).max(3).optional(),
   mods: z.array(z.string()).default([]),
   /** When true (or mods includes FM), lobby uses `!mp mods Freemod`. */
   freemod: z.boolean().default(false),
   fmRules: fmRulesSchema.optional(),
+  /** Score multipliers of this map, over the ones of the match. */
+  modMultipliers: modMultipliersSchema.optional(),
   /**
    * Ranking metric for this slot (score / accuracy / combo / score_v2).
    * Independent of Bancho `!mp set` scoremode (`rules.mp.winCondition`).
@@ -71,12 +74,29 @@ export const mappoolSlotSchema = z.object({
 
 export type MappoolSlot = z.infer<typeof mappoolSlotSchema>;
 
-export type DraftEntry = {
-  side: DraftSide;
-  slot: string;
-  beatmapId: string;
-  kind: 'protect' | 'ban' | 'pick';
-};
+const draftEntrySchema = z.object({
+  side: draftSideSchema,
+  slot: z.string(),
+  beatmapId: z.string(),
+  kind: z.enum(['protect', 'ban', 'player_ban', 'pick']),
+});
+export type DraftEntry = z.infer<typeof draftEntrySchema>;
+
+const draftChoiceSchema = z.enum(['first_protect_ban', 'first_ban', 'first_pick']);
+
+/** Draft progress kept by the host. Private protects are left out: captains send them again. */
+export const draftSnapshotSchema = z.object({
+  scriptIndex: z.number().int().min(0),
+  actionsDoneInPhase: z.number().int().min(0),
+  protects: z.array(draftEntrySchema),
+  bans: z.array(draftEntrySchema),
+  playerBans: z.array(draftEntrySchema),
+  picks: z.array(draftEntrySchema),
+  log: z.array(z.enum(['protect', 'ban', 'player_ban'])),
+  firstPickSide: draftSideSchema.optional(),
+  rollWinner: draftSideSchema.optional(),
+  choice: draftChoiceSchema.optional(),
+});
 
 export type DraftRuntime = {
   script: DraftScriptPhase[];
@@ -84,10 +104,15 @@ export type DraftRuntime = {
   actionsDoneInPhase: number;
   protects: DraftEntry[];
   bans: DraftEntry[];
+  playerBans: DraftEntry[];
   picks: DraftEntry[];
+  /** Protects and bans in the order they happened, for `!undo`. */
+  log: Exclude<DraftEntry['kind'], 'pick'>[];
+  /** Private protects of the current phase, until both sides are in. */
+  blind: Record<DraftSide, MappoolSlot[]>;
   score: { red: number; blue: number };
   firstPickSide?: DraftSide;
   rollWinner?: DraftSide;
-  choice?: 'first_protect_ban' | 'first_ban' | 'first_pick';
+  choice?: z.infer<typeof draftChoiceSchema>;
   mapsPlayed: number;
 };

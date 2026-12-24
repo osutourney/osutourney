@@ -2,7 +2,10 @@ import type { CSSProperties } from "react"
 import type { SiteThemeColors } from "@osutourney/contracts"
 import {
   asRecord,
+  completeThemeColors,
   isEditionBrandFrozen,
+  layerThemeColors,
+  onSolidColor,
   pickThemeColors,
   readEditionBrandingTheme,
   SITE_THEME_COLOR_KEYS,
@@ -29,10 +32,6 @@ export function resolveThemeColors(theme: unknown): SiteThemeColors {
   return pickThemeColors({ ...merged, ...grouped })
 }
 
-function mergeLayer(base: SiteThemeColors, layer: SiteThemeColors): SiteThemeColors {
-  return { ...base, ...layer }
-}
-
 function collectThemes(levels: unknown[]): SiteThemeColors {
   return levels.reduce<SiteThemeColors>((acc, level) => {
     const source = asObject(level)
@@ -41,11 +40,11 @@ function collectThemes(levels: unknown[]): SiteThemeColors {
     const theme = source.theme ?? portal.theme ?? settings.theme
     // `settings.colors` is the tournament palette (Branding page); `colors` is the viewer-resolved
     // edition palette. An explicit `theme.colors` override beats both.
-    const palette = mergeLayer(
+    const palette = layerThemeColors(
       resolveThemeColors({ colors: settings.colors }),
       resolveThemeColors({ colors: source.colors }),
     )
-    return mergeLayer(mergeLayer(acc, palette), resolveThemeColors(theme))
+    return layerThemeColors(layerThemeColors(acc, palette), resolveThemeColors(theme))
   }, {})
 }
 
@@ -67,37 +66,6 @@ export function resolveSiteTheme(sources: ThemeSources): SiteThemeColors {
 
 export function hasThemeColors(colors: SiteThemeColors | null | undefined): boolean {
   return Boolean(colors && Object.values(colors).some((value) => typeof value === "string" && value.trim()))
-}
-
-function hexChannel(hex: string): number | null {
-  const raw = hex.trim().replace(/^#/, "")
-  if (!/^[0-9a-fA-F]{6}$/.test(raw) && !/^[0-9a-fA-F]{3}$/.test(raw)) return null
-  const full = raw.length === 3
-    ? raw.split("").map((ch) => `${ch}${ch}`).join("")
-    : raw
-  return Number.parseInt(full, 16)
-}
-
-function hexRelativeLuminance(hex: string): number {
-  const n = hexChannel(hex)
-  if (n == null) return 0
-  const r8 = (n >> 16) & 255
-  const g8 = (n >> 8) & 255
-  const b8 = n & 255
-  const lin = [r8, g8, b8].map((channel) => {
-    const v = channel / 255
-    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * lin[0]! + 0.7152 * lin[1]! + 0.0722 * lin[2]!
-}
-
-/** Readable foreground for a solid brand color. */
-export function onSolidColor(
-  background: string,
-  light = "#F5F5F7",
-  dark = "#0B1220",
-): string {
-  return hexRelativeLuminance(background) > 0.45 ? dark : light
 }
 
 export type ThemeCascade = { tournament?: unknown; edition?: unknown; divisions?: unknown[] | unknown }
@@ -162,15 +130,8 @@ export function siteThemeStyle(sources: ThemeSources): CSSProperties {
 
   if (!hasThemeColors(colors)) return style as CSSProperties
 
-  const primary = colors.primary ?? "#3e9ad6"
-  const accent = colors.accent ?? primary
-  const secondary = colors.secondary ?? "#1e293b"
-  const background = colors.background ?? "#0b0f14"
-  const text = colors.text ?? "#f8fafc"
-  const surface = colors.surface ?? "#151b23"
-  const muted = colors.muted ?? "#94a3b8"
-  const border = colors.border ?? "#273244"
-  const link = colors.link ?? accent
+  const { primary, accent, secondary, background, text, surface, muted, border, link } =
+    completeThemeColors(colors)
   const onPrimary = onSolidColor(primary, text, background)
   const onAccent = onSolidColor(accent, text, background)
 

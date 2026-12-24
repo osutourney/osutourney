@@ -120,7 +120,6 @@ export const createPlatformRequestSchema = z.object({
   payload: json.default({}),
 });
 export const resolvePlatformRequestSchema = z.object({
-  reviewed_by: uuid,
   resolution: json.default({}),
 });
 

@@ -19,7 +19,7 @@ import {
 import { appealsOpenForEdition } from "@osutourney/contracts"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import {
   EntityThumb,
@@ -43,6 +43,7 @@ import { parseEntityId } from "@osutourney/contracts"
 import {
   createScreening,
   enqueueAutoApproveScreenings,
+  getJobRun,
   finalizeScreening,
   getEdition,
   listScreeningQueue,
@@ -162,6 +163,28 @@ export default function ScreeningsPage() {
     },
   )
 
+  // The live channel says how it goes; the job itself says how it ended if that message never came.
+  const bulkRun = useQuery({
+    queryKey: ["job-run", bulkJobId],
+    queryFn: () => getJobRun(bulkJobId!, edition_id),
+    enabled: bulkJobId !== null,
+    refetchInterval: 5_000,
+  })
+  const bulkRunStatus = bulkJobId === null ? null : bulkRun.data?.status
+  const bulkRunApproved = bulkRun.data?.output?.approved ?? 0
+  useEffect(() => {
+    if (bulkRunStatus !== "completed" && bulkRunStatus !== "failed") return
+    if (bulkDoneRef.current) return
+    bulkDoneRef.current = true
+    setBulkBusy(false)
+    setBulkJobId(null)
+    setBulkProgress(null)
+    if (bulkRunStatus === "failed") notify.error(new Error(t("dashboard:screenings.bulkFailed")))
+    else notify.success(t("dashboard:screenings.bulkDone", { count: bulkRunApproved }))
+    void qc.invalidateQueries({ queryKey: ["screenings-queue", edition_id] })
+    void qc.invalidateQueries({ queryKey: ["players", edition_id] })
+  }, [bulkRunStatus, bulkRunApproved, notify, t, qc, edition_id])
+
   const editionRules = useMemo(() => {
     const settings = asRecord(edition.data?.settings)
     const eligibility = asRecord(settings?.eligibility) ?? {}
@@ -177,6 +200,7 @@ export default function ScreeningsPage() {
           ? edition.data.maxRank
           : (edition.data?.max_rank as number | null | undefined),
       countries: edition.data?.countries,
+      settings: edition.data?.settings,
       maxPerformance: Number.isFinite(maxPp) && maxPp > 0 ? maxPp : null,
     }
   }, [edition.data])
@@ -200,6 +224,8 @@ export default function ScreeningsPage() {
           const n = typeof raw === "number" ? raw : Number(String(raw).replace(/[#,\s]/g, ""))
           return Number.isFinite(n) ? n : null
         })(),
+        bws: typeof player.bws === "number" ? player.bws : null,
+        tier: typeof player.tier === "string" ? player.tier : null,
         country: rowUserCountry(player),
         status: String(player.status ?? ""),
         pp: typeof player.pp === "number" ? player.pp : null,
@@ -505,6 +531,8 @@ export default function ScreeningsPage() {
                       <StatusChip kind="screening" status={selected.status} />
                       <Text muted>
                         {t("dashboard:rows.rank")}: {rowUserRank(selected.player) ?? "—"}
+                        {typeof selected.player.bws === "number" ? ` · BWS #${selected.player.bws.toLocaleString("en-US")}` : null}
+                        {typeof selected.player.tier === "string" ? ` · ${selected.player.tier}` : null}
                       </Text>
                     </Toolbar>
                   </div>

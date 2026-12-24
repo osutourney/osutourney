@@ -1,3 +1,5 @@
+import { eligibilityRank, readRosterRules } from "@osutourney/contracts"
+
 export type EligibilityCheckResult = {
   ok: boolean
   reasons: string[]
@@ -10,10 +12,14 @@ export type EditionEligibilityRules = {
   maxPerformance?: number | null
   maxPp?: number | null
   countries?: unknown
+  /** Edition settings: with BWS the rank limits look at it, and tiers need every player in one. */
+  settings?: unknown
 }
 
 export type PlayerEligibilitySubject = {
   rank?: number | null
+  bws?: number | null
+  tier?: string | null
   country?: string | null
   status?: string | null
   pp?: number | null
@@ -47,7 +53,8 @@ export function checkPlayerAgainstEdition(
   player: PlayerEligibilitySubject,
 ): EligibilityCheckResult {
   const reasons: string[] = []
-  const rank = typeof player.rank === "number" ? player.rank : null
+  const rules = readRosterRules(edition.settings)
+  const rank = eligibilityRank(rules, player)
   const minRank = typeof edition.minRank === "number" ? edition.minRank : null
   const maxRank = typeof edition.maxRank === "number" ? edition.maxRank : null
 
@@ -79,6 +86,8 @@ export function checkPlayerAgainstEdition(
     else if (pp > maxPp) reasons.push("pp_too_high")
   }
 
+  if (rules?.tiers.length && !player.tier) reasons.push("tier_missing")
+
   return {
     ok: reasons.length === 0,
     reasons,
@@ -95,6 +104,7 @@ export function reasonLabelKey(reason: string): string {
     "country_not_allowed",
     "pp_missing",
     "pp_too_high",
+    "tier_missing",
   ])
   return known.has(reason) ? `dashboard:screenings.reason.${reason}` : "dashboard:screenings.reason.unknown"
 }

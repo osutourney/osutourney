@@ -77,7 +77,7 @@ export const botCommandCatalog: BotCommandGroup[] = [
       command('list', 'List editions'),
       command('get', 'Show an edition', undefined, [opt('id', 'Edition id')]),
       command('set-status', 'Set edition status', 'edition.manage', [
-        opt('status', 'draft|registration|active|completed|archived', true),
+        opt('status', 'registration|screening|assignment|active|completed|archived', true),
       ]),
       command('create', 'Create an edition', 'edition.manage', [opt('name', 'Edition name', true)]),
       command('open', 'Open an edition', 'edition.manage'),
@@ -91,10 +91,10 @@ export const botCommandCatalog: BotCommandGroup[] = [
       command('get', 'Show a team', undefined, [opt('id', 'Team id', true)]),
       command('create', 'Create a team', undefined, [
         opt('name', 'Team name', true),
+        opt('members', 'osu! usernames separated by commas'),
       ]),
-      command('invite', 'Invite a player', undefined, [
-        opt('team_id', 'Team id', true),
-        opt('user_id', 'Invitee user id', true),
+      command('invite', 'Invite a player to the team you lead', undefined, [
+        opt('player', 'osu! username or id', true),
       ]),
     ],
   },
@@ -112,7 +112,7 @@ export const botCommandCatalog: BotCommandGroup[] = [
       command('list', 'List staff'),
       command('add', 'Add staff', 'staff.manage', [
         opt('user_id', 'User id', true),
-        opt('role', 'Staff role'),
+        opt('role', 'Staff role', true),
       ]),
       command('remove', 'Remove staff', 'staff.manage', [opt('user_id', 'User id', true)]),
     ],
@@ -122,11 +122,6 @@ export const botCommandCatalog: BotCommandGroup[] = [
     commands: [
       command('list', 'List rounds'),
       command('get', 'Show a round', undefined, [opt('id', 'Round id', true)]),
-      command('create', 'Create a round', 'competition.manage', [
-        opt('phase_id', 'Phase id', true),
-        opt('name', 'Round name', true),
-        opt('index', 'Round index', false, 'integer'),
-      ]),
     ],
   },
   {
@@ -143,11 +138,6 @@ export const botCommandCatalog: BotCommandGroup[] = [
     commands: [
       command('list', 'List brackets'),
       command('get', 'Show a bracket', undefined, [opt('id', 'Bracket id', true)]),
-      command('create', 'Create a bracket', 'competition.manage', [
-        opt('phase_id', 'Phase id', true),
-        opt('name', 'Bracket name', true),
-        opt('type', 'Bracket type'),
-      ]),
     ],
   },
   {
@@ -228,10 +218,9 @@ export const botCommandCatalog: BotCommandGroup[] = [
         opt('from_lobby_id', 'Source lobby id (optional)'),
         opt('team_id', 'Team id (defaults to your edition team)'),
       ]),
-      command('request', 'Request a schedule change', undefined, [
-        opt('type', 'Request type'),
-        opt('match_id', 'Match id'),
-        opt('schedule_at', 'ISO datetime'),
+      command('request', 'Propose a time for your match', undefined, [
+        opt('schedule_at', 'ISO datetime', true),
+        opt('match_id', 'Match id (defaults to your next match)'),
       ]),
       command('confirm', 'Confirm a schedule', 'competition.manage', [opt('id', 'Request id', true)]),
     ],

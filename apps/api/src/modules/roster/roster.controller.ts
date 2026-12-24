@@ -18,6 +18,7 @@ import {
   createStaffMemberSchema,
   createTeamSchema,
   finalizeScreeningSchema,
+  importRatingsSchema,
   inviteActionSchema,
   QUEUE_NAMES,
   registerPlayerSchema,
@@ -60,6 +61,7 @@ type AuthRequest = { userId?: string };
 @Controller('dashboard')
 export class RosterController {
   private readonly autoScreenQueue = createQueue(QUEUE_NAMES.rosterAutoScreen, loadEnv().REDIS_URL);
+  private readonly refreshStatsQueue = createQueue(QUEUE_NAMES.rosterRefreshStats, loadEnv().REDIS_URL);
 
   constructor(
     private readonly roster: RosterService,
@@ -94,6 +96,7 @@ export class RosterController {
       filter: playerListFilter,
       facets: (all) => ({
         statuses: uniqueValues(all, 'status'),
+        tiers: uniqueValues(all, 'tier'),
         teams: teams.map((team) => ({ id: String(team.id), name: String(team.name ?? team.id) })),
         divisions: uniqueValues(all, 'division_id'),
       }),
@@ -124,11 +127,25 @@ export class RosterController {
     const input = assignPlayerTeamSchema.parse(body);
     const playerId = requireEntityId(id, 'Player');
     const teamId = requireEntityId(input.team_id, 'Team');
-    const updated = await this.roster.assignToTeam(playerId, teamId, input.isReserve ?? false);
+    const updated = await this.roster.assignToTeam(playerId, teamId, input.isReserve ?? false, input);
     if (updated?.user_id != null) {
       void this.discordRoles.assignTeamRoleToUser(teamId, Number(updated.user_id));
     }
     return updated;
+  }
+
+  /** Reads rank, PP and badges of every player from osu! again (worker job). */
+  @Post('editions/:editionId/players/refresh-stats')
+  @RequireStaffCapability(StaffCapability.ManageScreenings)
+  refreshStats(@Param('editionId') editionId: string) {
+    return this.roster.enqueueRefreshStats(requireEntityId(editionId, 'Edition'), this.refreshStatsQueue);
+  }
+
+  /** External ratings, by osu! id or username. */
+  @Post('editions/:editionId/players/ratings')
+  @RequireStaffCapability(StaffCapability.ManageScreenings)
+  importRatings(@Param('editionId') editionId: string, @Body() body: unknown) {
+    return this.roster.importRatings(requireEntityId(editionId, 'Edition'), importRatingsSchema.parse(body).rows);
   }
 
   @Post('players/:id/refresh-osu')
@@ -488,6 +505,8 @@ export class RosterController {
       player_id: input.player_id,
       to_team_id: (input.to_team_id ?? input.toTeamId)!,
       as_reserve: input.as_reserve ?? input.asReserve,
+      force: input.force,
+      reason: input.reason,
     });
   }
 

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   bracketRoundCodes,
   capacityFromEnabledCodes,
+  inheritStageSettings,
+  losersBracketLayout,
   planDivisionRounds,
 } from './round-templates.js';
 
@@ -32,6 +34,35 @@ describe('capacityFromEnabledCodes', () => {
   });
 });
 
+describe('losersBracketLayout', () => {
+  it('leaves as many survivors as the next winners round drops', () => {
+    expect(losersBracketLayout(4).map((round) => round.matches)).toEqual([4, 4, 2, 2, 1, 1]);
+    expect(losersBracketLayout(1)).toEqual([]);
+  });
+
+  it('reduces direct losers entrants before the first drop', () => {
+    expect(losersBracketLayout(4, 16).map((round) => round.matches)).toEqual([8, 8, 4, 4, 2, 2, 1, 1]);
+    expect(losersBracketLayout(1, 4).map((round) => [round.kind, round.matches]))
+      .toEqual([['entry', 2], ['entry', 1], ['drop', 1]]);
+  });
+});
+
+describe('inheritStageSettings', () => {
+  const losers = { code: 'lr2', stageCode: 'sf', side: 'losers', type: 'bracket', enabled: true, mappool_id: 1 };
+  const stage = { code: 'sf', type: 'bracket', enabled: false, status: 'ongoing', mappool_id: 9, draft: { bestOf: 11 } };
+
+  it('takes mappool and rules from the stage but keeps its own identity', () => {
+    expect(inheritStageSettings(losers, stage)).toEqual({
+      code: 'lr2', stageCode: 'sf', side: 'losers', type: 'bracket', enabled: true, mappool_id: 9, draft: { bestOf: 11 },
+    });
+  });
+
+  it('respects rounds staff customized', () => {
+    expect(inheritStageSettings({ ...losers, stageOverride: true }, stage)).toBeNull();
+    expect(inheritStageSettings({ code: 'lr2' }, stage)).toBeNull();
+  });
+});
+
 describe('planDivisionRounds', () => {
   it('orders stages before the selected bracket codes', () => {
     const plan = planDivisionRounds({
@@ -42,18 +73,27 @@ describe('planDivisionRounds', () => {
     expect(plan[0]?.settings).toMatchObject({ type: 'qualifiers', format: 'qualifier', enabled: true });
   });
 
-  it('adds one loser round per winner round after the first for double elimination', () => {
+  it('adds two losers rounds per winner round after the first, tied to a winners stage', () => {
     const plan = planDivisionRounds({
-      enabledCodes: ['qf', 'sf', 'f'],
+      enabledCodes: ['ro16', 'qf', 'sf', 'f', 'gf'],
       bracketType: 'double',
     });
-    expect(plan.map((round) => round.name)).toEqual([
-      'Quarterfinals', 'Semifinals', 'Finals', 'Losers round 1', 'Losers round 2',
+    expect(plan.slice(5).map((round) => [round.settings.code, round.settings.stageCode, round.name])).toEqual([
+      ['lr1', 'qf', 'Quarterfinals · Losers'],
+      ['lr2', 'sf', 'Semifinals · Losers 1'],
+      ['lr3', 'sf', 'Semifinals · Losers 2'],
+      ['lr4', 'f', 'Finals · Losers 1'],
+      ['lr5', 'f', 'Finals · Losers 2'],
+      ['lr6', 'gf', 'Grand finals · Losers'],
     ]);
-    expect(plan.slice(3).map((round) => round.settings)).toEqual([
-      { code: 'lr1', type: 'bracket', side: 'losers', enabled: true, format: 'team_match' },
-      { code: 'lr2', type: 'bracket', side: 'losers', enabled: true, format: 'team_match' },
-    ]);
+    expect(plan[5]?.settings).toEqual({
+      code: 'lr1', stageCode: 'qf', type: 'bracket', side: 'losers', enabled: true, format: 'team_match',
+    });
+  });
+
+  it('ends the losers bracket on the final when there is no grand final round', () => {
+    const plan = planDivisionRounds({ enabledCodes: ['qf', 'sf', 'f'], bracketType: 'double' });
+    expect(plan.slice(3).map((round) => round.settings.stageCode)).toEqual(['sf', 'f', 'f', 'f']);
   });
 
   it('falls back to the default bracket when no codes are selected', () => {

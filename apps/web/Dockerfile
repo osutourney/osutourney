@@ -48,7 +48,6 @@ COPY packages/features/media/package.json packages/features/media/
 COPY packages/features/notify/package.json packages/features/notify/
 COPY packages/features/operations/package.json packages/features/operations/
 COPY packages/features/product/package.json packages/features/product/
-COPY packages/features/reveal/package.json packages/features/reveal/
 COPY packages/features/roster/package.json packages/features/roster/
 COPY packages/features/staging-access/package.json packages/features/staging-access/
 COPY packages/features/stats/package.json packages/features/stats/

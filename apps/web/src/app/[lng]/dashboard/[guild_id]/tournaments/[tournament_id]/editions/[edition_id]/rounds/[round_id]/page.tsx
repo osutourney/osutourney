@@ -1,6 +1,6 @@
 "use client"
 
-import { formatBestOfForRound } from "@osutourney/contracts"
+import { formatBestOfForRound, readRosterRules } from "@osutourney/contracts"
 import {
   EmptyState,
   Input,
@@ -157,6 +157,7 @@ export default function RoundDetailPage() {
     protects,
     extras,
     broadcast,
+    followsStage,
   } = form
   const setDraftCount = (partial: Partial<Pick<RoundDraft, "bans" | "protects">>) =>
     setForm((current) => {
@@ -178,6 +179,9 @@ export default function RoundDetailPage() {
   const roundSide = String((asRecord(round?.settings) ?? {}).side ?? "")
   const isLosersRound =
     roundSide === "losers" || roundSide === "loser" || isLosersRoundCode(code)
+  const stageCode = text(asRecord(round?.settings)?.stageCode)
+  /** Mappool, dates and rules are copied from the winners stage by the server. */
+  const inheritsStage = stageCode !== "" && followsStage
 
   const save = useMutation({
     mutationFn: async () => {
@@ -194,6 +198,7 @@ export default function RoundDetailPage() {
         ...(code ? { code } : {}),
         ...(type ? { type } : {}),
         ...(mappoolId ? { mappool_id: Number(mappoolId) } : {}),
+        ...(stageCode ? { stageOverride: !followsStage } : {}),
       }
       const extraPatch = applyRuleExtras(previous, extras)
       const broadcastOverride = broadcastPatchFrom(broadcast)
@@ -303,9 +308,18 @@ export default function RoundDetailPage() {
                     />
                   )}
                 </FormField>
+                {stageCode ? (
+                  <PropSwitch
+                    label={t("dashboard:structure.followsStage", { stage: roundCodeLabel(stageCode as RoundCode) })}
+                    hint={t("dashboard:structure.followsStageHint")}
+                    checked={followsStage}
+                    onCheckedChange={(next) => patch({ followsStage: next })}
+                  />
+                ) : null}
                 <FormField label={t("dashboard:structure.mappool")}>
                   <EntitySelect
                     value={mappoolId}
+                    disabled={inheritsStage}
                     onValueChange={(next) => patch({ mappoolId: next })}
                     placeholder={t("dashboard:structure.bindMappool")}
                     options={((mappools.data ?? []) as Row[]).map((row) => ({
@@ -391,14 +405,14 @@ export default function RoundDetailPage() {
                 <DateTimeField
                   label={t("dashboard:structure.startsAt")}
                   value={startsAt}
-                  disabled={isLive}
+                  disabled={isLive || inheritsStage}
                   onChange={(next) => patch({ startsAt: next })}
                   empty={t("common.pickDateTime")}
                 />
                 <DateTimeField
                   label={t("dashboard:structure.endsAt")}
                   value={endsAt}
-                  disabled={isLive}
+                  disabled={isLive || inheritsStage}
                   onChange={(next) => patch({ endsAt: next })}
                   empty={t("common.pickDateTime")}
                 />
@@ -620,6 +634,7 @@ export default function RoundDetailPage() {
                     value={extras}
                     onChange={(next) => patch({ extras: next })}
                     withRollOutcome={false}
+                    tiers={(readRosterRules(editionSettings)?.tiers ?? []).map((tier) => tier.name)}
                   />
                 </Section>
 
@@ -671,6 +686,8 @@ type RoundDraft = {
   protects: string
   extras: RuleExtras
   broadcast: BroadcastTemplatesDraft
+  /** Losers rounds: same mappool, dates and rules as their winners stage. */
+  followsStage: boolean
 }
 
 const EMPTY_ROUND_DRAFT: RoundDraft = {
@@ -697,6 +714,7 @@ const EMPTY_ROUND_DRAFT: RoundDraft = {
   protects: "",
   extras: EMPTY_RULE_EXTRAS,
   broadcast: EMPTY_BROADCAST_TEMPLATES,
+  followsStage: false,
 }
 
 /** Editable draft of a round: its own settings, falling back to the edition defaults. */
@@ -735,5 +753,6 @@ function roundDraftFrom(round: Row, defaults: Row): RoundDraft {
     protects: text(draft.protectsPerTeam ?? template.protectsPerTeam),
     extras: readRuleExtras(settings, defaults),
     broadcast: broadcastDraftFrom(settings),
+    followsStage: settings.stageCode != null && settings.stageOverride !== true,
   }
 }

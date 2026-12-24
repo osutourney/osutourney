@@ -1,6 +1,6 @@
 "use client"
 
-import { readFmRules, type FmRules, type FmRulesSource } from "@osutourney/contracts"
+import { fmMinModsLabel, readFmRules, type FmRules, type FmRulesSource } from "@osutourney/contracts"
 import { Stack, Text } from "@osutourney/ui"
 import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
@@ -37,9 +37,10 @@ export function fmRulesFromDraft(
 }
 
 function summarize(rules: FmRules): string {
-  return rules.requiredGroups
-    .map((group) => `${group.count} × ${variantsFromAnyOf(group.anyOf).join(" / ")}`)
-    .join(" · ")
+  return [
+    ...(rules.minMods ? [fmMinModsLabel(rules)] : []),
+    ...rules.requiredGroups.map((group) => `${group.count} × ${variantsFromAnyOf(group.anyOf).join(" / ")}`),
+  ].join(" · ")
 }
 
 export function useFmRulesLabels() {
@@ -56,6 +57,10 @@ export function useFmRulesLabels() {
     addRule: t("dashboard:mappools.fmRuleAdd"),
     removeRule: t("dashboard:mappools.fmRuleRemove"),
     hint: t("dashboard:mappools.fmRuleHint"),
+    minMods: t("dashboard:mappools.fmMinMods"),
+    minModsHint: t("dashboard:mappools.fmMinModsHint"),
+    weights: t("dashboard:mappools.fmWeights"),
+    weightsHint: t("dashboard:mappools.fmWeightsHint"),
   }
 }
 

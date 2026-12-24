@@ -48,7 +48,7 @@ export function IrcConfigDialog({
           setPassword(creds.password)
         }
       })
-      .catch(() => {})
+      .catch((error: unknown) => console.warn("irc credentials could not be read", error))
   }, [open])
 
   async function handleConnect() {

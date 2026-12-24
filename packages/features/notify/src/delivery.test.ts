@@ -1,7 +1,9 @@
+import { notificationTemplateKindSchema } from '@osutourney/contracts';
+import type { DbPair } from '@osutourney/database';
 import { describe, expect, it } from 'vitest';
 import {
   buildDiscordMessageBody, buildNotificationTemplate, buildNotifyJobPayload,
-  deliveryPatch, jobRunPatch, mergeTemplatePayload, parseDeliveryTarget,
+  deliveryPatch, jobRunPatch, mergeTemplatePayload, parseDeliveryTarget, NotifyService,
 } from './index.js';
 
 describe('notify delivery helpers', () => {
@@ -75,5 +77,49 @@ describe('notify delivery helpers', () => {
     expect(deliveryPatch('failed', 'boom', at)).toMatchObject({ status: 'failed', deliveryNote: 'boom' });
     expect(jobRunPatch('completed', 'discord', at)).toMatchObject({ status: 'completed' });
     expect(jobRunPatch('failed', 'boom', at)).toMatchObject({ status: 'failed', error: 'boom' });
+  });
+});
+
+describe('language of the notices', () => {
+  const kinds = notificationTemplateKindSchema.options;
+  const vars = { editionName: 'OWC', teamName: 'Alpha', name: 'Bob', status: 'active', guild_id: '1' };
+
+  it('writes every template in both languages', () => {
+    for (const kind of kinds) {
+      const [en, es] = (['en', 'es'] as const).map((language) => buildNotificationTemplate(kind, vars, language).content);
+      expect(es, kind).toBeTruthy();
+      expect(es, kind).not.toBe(en);
+    }
+  });
+
+  it('shows dates as Discord timestamps', () => {
+    const when = '2026-01-02T03:04:05.000Z';
+    expect(buildNotificationTemplate('lobby_reschedule', { ...vars, matchup: 'A vs B', when }, 'es').content)
+      .toBe('**OWC** — A vs B se reprogramó: <t:1767323045:f>.');
+    expect(buildNotificationTemplate('billing_grace', { guild_id: '1', graceUntil: when }, 'en').content)
+      .toContain('<t:1767323045:f>');
+    expect(buildNotificationTemplate('lobby_reschedule', { ...vars, when: '18:00' }, 'en').content).toContain('18:00 UTC');
+  });
+
+  it.each([
+    [{ edition_id: 5 }, [{ settings: { language: 'en' } }], 'You were invited'],
+    [{ edition_id: 5 }, [{ settings: { language: null } }], 'Te invitaron'],
+    [{ edition_id: 5 }, [], 'Te invitaron'],
+    [{ vars: { guild_id: '9' } }, [{ settings: { language: 'en' } }], 'You were invited'],
+    [{}, [{ settings: { language: 'en' } }], 'Te invitaron'],
+  ])('uses the one of the tournament (%#)', async (input, rows, expected) => {
+    const inserted: Array<Record<string, unknown>> = [];
+    const query = { innerJoin: () => query, where: () => query, limit: async () => rows };
+    const db = {
+      select: () => ({ from: () => query }),
+      insert: () => ({ values: (values: Record<string, unknown>) => {
+        inserted.push(values);
+        return { returning: async () => [{ id: 1, ...values }] };
+      } }),
+      update: () => ({ set: () => ({ where: async () => undefined }) }),
+    };
+    const service = new NotifyService({ dbRead: db, dbWrite: db } as unknown as DbPair, { add: async () => undefined });
+    await service.enqueue({ channel: 'dm:1', payload: {}, template: 'team_invite', ...input });
+    expect((inserted[0]!.payload as { content: string }).content).toContain(expected);
   });
 });

@@ -1,5 +1,11 @@
 import type { AuditWriter } from '@osutourney/audit';
-import { capacityFromEnabledCodes } from '@osutourney/contracts';
+import {
+  capacityFromEnabledCodes,
+  groupStageTotals,
+  losersBracketLayout,
+  readGroupStageConfig,
+  readGroupStageResult,
+} from '@osutourney/contracts';
 import {
   bracketNodes,
   brackets,
@@ -14,6 +20,9 @@ import {
 } from '@osutourney/database';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { resolveBracketEditionId, roundEditionScope } from './edition-scope.js';
+import { readQualifierResult } from './qualifier-round.js';
+import { isGroupsRound, isQualifierRound } from './round-helpers.js';
+import { lobbyNeedsTeams, nodeLobbyName, syncNodeTeams } from '../infrastructure/node-teams.js';
 import { DomainError } from '@osutourney/domain-kit';
 
 export type BracketLobbyMode = 'sync' | 'async';
@@ -65,7 +74,8 @@ export type BracketRoundRef = {
 export type BracketNodePlan = {
   key: string;
   round_id: number;
-  side: 'winner' | 'loser' | 'grand' | 'play_in';
+  /** `grand_reset` is only played when the losers-side team wins the grand final. */
+  side: 'winner' | 'loser' | 'grand' | 'grand_reset' | 'play_in';
   home_team_id: number | null;
   away_team_id: number | null;
   winner_team_id: number | null;
@@ -88,7 +98,6 @@ export type BracketPlan = {
 };
 
 const BRACKET_CODES = new Set(['ro64', 'ro32', 'ro16', 'qf', 'sf', 'f', 'gf']);
-const FINISHED_LOBBY_STATUSES = new Set(['finished', 'closed', 'forfeit']);
 
 function asObject(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -121,13 +130,7 @@ export function isBracketRound(round: { name?: string; settings?: unknown }): bo
   return BRACKET_CODES.has(code);
 }
 
-export function isQualifierRound(round: { name?: string; settings?: unknown }): boolean {
-  const settings = asObject(round.settings);
-  const type = String(settings.type ?? '').toLowerCase();
-  const code = String(settings.code ?? '').toLowerCase();
-  if (type === 'qualifiers' || code === 'qualifiers') return true;
-  return String(round.name ?? '').toLowerCase().includes('qual');
-}
+export { isQualifierRound };
 
 export function isStartedRound(round: { settings?: unknown }): boolean {
   const status = String(asObject(round.settings).status ?? '').toLowerCase();
@@ -179,6 +182,88 @@ function splitBracketSides(rounds: BracketRoundRef[]): {
   return { winners, losers };
 }
 
+/** Bump when the planned tree changes shape, so untouched brackets are rebuilt. */
+const PLANNER_VERSION = 2;
+
+/**
+ * Where each winners loser lands in a drop round. Positions are tried as XOR masks
+ * (full reversal first) and the one that puts the fewest possible rematches together
+ * wins. `occupants[j]` are the first-round slots whose team may sit on match `j`.
+ */
+function dropMask(occupants: Array<Set<number>>, dropFrom: number): number {
+  const count = occupants.length;
+  const regionSize = 2 ** (dropFrom + 1);
+  let best = 0;
+  let bestOverlap = Number.POSITIVE_INFINITY;
+  for (let mask = count - 1; mask >= 0; mask -= 1) {
+    let overlap = 0;
+    occupants.forEach((slots, j) => {
+      for (const slot of slots) if (Math.floor(slot / regionSize) === (j ^ mask)) overlap += 1;
+    });
+    if (overlap < bestOverlap) {
+      best = mask;
+      bestOverlap = overlap;
+    }
+  }
+  return best;
+}
+
+/**
+ * Second pass over a planned tree (nodes in playing order): settles byes and removes
+ * losers matches that can never have two teams, linking their only team to the next one.
+ */
+function resolveByes(nodes: BracketNodePlan[]): BracketNodePlan[] {
+  const byKey = new Map(nodes.map((node) => [node.key, node]));
+  const fed = new Set<string>();
+  const slotKey = (key: string, slot: 'home' | 'away') => `${key}:${slot}`;
+  const isLive = (node: BracketNodePlan, slot: 'home' | 'away') =>
+    node[`${slot}_team_id`] != null || fed.has(slotKey(node.key, slot));
+  const place = (key: string | null, slot: 'home' | 'away' | null | undefined, teamId: number | null) => {
+    if (!key || !slot) return;
+    const target = byKey.get(key);
+    if (target && teamId != null) target[`${slot}_team_id`] = teamId;
+    else fed.add(slotKey(key, slot));
+  };
+
+  const kept: BracketNodePlan[] = [];
+  for (const node of nodes) {
+    const home = isLive(node, 'home');
+    const away = isLive(node, 'away');
+    if (home && away) {
+      place(node.next_key, node.next_slot, null);
+      place(node.loser_next_key, node.loser_next_slot, null);
+      kept.push(node);
+      continue;
+    }
+    const slot = home ? 'home' : 'away';
+    const teamId = node[`${slot}_team_id`];
+    if (node.side !== 'loser') {
+      // Bye: the only team moves on and nobody drops to losers.
+      node.winner_team_id = teamId;
+      node.loser_next_key = null;
+      node.loser_next_slot = null;
+      if (home || away) place(node.next_key, node.next_slot, teamId);
+      kept.push(node);
+      continue;
+    }
+    if (home || away) {
+      for (const feeder of kept) {
+        if (feeder.next_key === node.key && feeder.next_slot === slot) {
+          feeder.next_key = node.next_key;
+          feeder.next_slot = node.next_slot;
+        }
+        if (feeder.loser_next_key === node.key && feeder.loser_next_slot === slot) {
+          feeder.loser_next_key = node.next_key;
+          feeder.loser_next_slot = node.next_slot;
+        }
+      }
+      place(node.next_key, node.next_slot, teamId);
+    }
+    byKey.delete(node.key);
+  }
+  return kept;
+}
+
 /**
  * Pure planner: builds a linked single/double elimination node tree from seeds.
  * Winners feed the next round via `next_slot`; losers feed the loser round via
@@ -191,12 +276,20 @@ export function planEditionBracket(input: {
   leftoverMode?: 'qualifiers' | 'bracket_nodes';
   /** Division capacity when round codes do not imply a size. */
   capacityHint?: number | null;
+  /** Teams that start directly in the losers bracket, best seed first (double only). */
+  losersSeeds?: number[];
+  /** How many teams will start in losers while they are not known yet. */
+  losersEntrants?: number;
+  /** Adds the second grand final, played when the losers-side team wins the first. */
+  grandFinalReset?: boolean;
 }): BracketPlan {
   const rounds = [...input.rounds].sort((a, b) => a.index - b.index);
   if (rounds.length === 0) throw DomainError.invalid('No bracket rounds configured');
 
   const double = input.bracketType === 'double' || input.bracketType === 'double_elim';
   const seeds = input.seeds.slice();
+  const losersSeeds = double ? (input.losersSeeds ?? []) : [];
+  const losersEntrants = double ? losersSeeds.length || (input.losersEntrants ?? 0) : 0;
   const split = splitBracketSides(rounds);
   const hasExplicitLosers = split.losers.length > 0;
   // Prefer explicit `side: losers` rounds; otherwise keep the historical
@@ -214,34 +307,24 @@ export function planEditionBracket(input: {
   // GF is a separate grand-final node in double elim, not an extra ladder step
   // (otherwise Ro32 + … + GF would create a half-node at 2^-1).
   const grandRound = rawWinners.find((round) => isGrandFinalRound(round));
-  const winnerRoundList = double && grandRound
+  const withoutGrand = double && grandRound
     ? rawWinners.filter((round) => !isGrandFinalRound(round))
     : rawWinners;
+  const winnerRoundList = withoutGrand.length > 0 ? withoutGrand : rawWinners;
   const capacity = resolveBracketCapacity({
-    winnerRounds: winnerRoundList.length > 0 ? winnerRoundList : rawWinners,
+    winnerRounds: winnerRoundList,
     capacityHint: input.capacityHint,
   });
   const maxLadderRounds = Math.max(1, Math.round(Math.log2(capacity)));
   const ladderRounds = winnerRoundList.slice(0, maxLadderRounds);
-  const winnerRounds = Math.max(1, ladderRounds.length);
-  // Include l-0 so first-round (Ro32…) losers enter the losers bracket; need up to
-  // one loser round per winner ladder step (not winnerRounds-1).
-  const loserRounds = double
-    ? Math.min(loserRoundList.length, Math.max(0, winnerRounds))
-    : 0;
+  if (ladderRounds.length === 0) throw DomainError.invalid('No winners bracket rounds configured');
+  // A losers bracket only works under a complete winners ladder, even when staff
+  // skipped a round: the missing steps reuse the last configured one.
+  const winnerRounds = double ? maxLadderRounds : ladderRounds.length;
+  const roundAt = (index: number) => ladderRounds[Math.min(index, ladderRounds.length - 1)]!;
+  const grand = grandRound ?? roundAt(ladderRounds.length - 1);
+  const losersLayout = double ? losersBracketLayout(winnerRounds, losersEntrants) : [];
   const nodes: BracketNodePlan[] = [];
-  const winnerByKey = new Map<string, number | null>();
-  const orderedRounds = [...ladderRounds, ...loserRoundList];
-  const roundAt = (index: number) => orderedRounds[Math.min(Math.max(index, 0), orderedRounds.length - 1)]!;
-  const loserRoundAt = (l: number) =>
-    loserRoundList[l] ?? roundAt(winnerRounds + l);
-  const loserCountAt = (l: number) => capacity / 2 ** (Math.max(l, 1) + 1);
-
-  const byeWinner = (home: number | null, away: number | null): number | null => {
-    if (home && !away) return home;
-    if (!home && away) return away;
-    return null;
-  };
 
   /**
    * Extra teams play a play-in node feeding the real first round instead of
@@ -254,8 +337,6 @@ export function planEditionBracket(input: {
   const order = seedingOrder(capacity);
   let mainSeeds = seeds;
   let playInSeeds: number[] = [];
-  /** First-round slot index → play-in node key that feeds that slot. */
-  const playInFeeders = new Map<number, string>();
   if (input.leftoverMode === 'bracket_nodes' && seeds.length > capacity) {
     const overflow = seeds.length - capacity;
     if (seeds.length > 2 * capacity) {
@@ -264,125 +345,138 @@ export function planEditionBracket(input: {
     const directCount = capacity - overflow;
     mainSeeds = seeds.slice(0, directCount);
     playInSeeds = seeds.slice(directCount);
-    const firstRound = roundAt(0);
     // Slots reserved for the lower seeds, ordered left-to-right on the bracket.
     const targetSlots = Array.from({ length: overflow }, (_, i) =>
       order.indexOf(directCount + i + 1),
     ).sort((a, b) => a - b);
 
     for (let i = 0; i < overflow; i += 1) {
-      const key = `play-in-${i}`;
-      const home = idOf(playInSeeds[2 * i]) ?? null;
-      const away = idOf(playInSeeds[2 * i + 1]) ?? null;
       const slotIndex = targetSlots[i] ?? 0;
       nodes.push({
-        key,
-        round_id: firstRound.id,
+        key: `play-in-${i}`,
+        round_id: roundAt(0).id,
         side: 'play_in',
-        home_team_id: home,
-        away_team_id: away,
-        winner_team_id: byeWinner(home, away),
+        home_team_id: idOf(playInSeeds[2 * i]),
+        away_team_id: idOf(playInSeeds[2 * i + 1]),
+        winner_team_id: null,
         next_key: `w-0-${Math.floor(slotIndex / 2)}`,
         loser_next_key: null,
         next_slot: slotIndex % 2 === 0 ? 'home' : 'away',
         play_in: true,
       });
-      playInFeeders.set(slotIndex, key);
-      winnerByKey.set(key, byeWinner(home, away));
     }
   }
 
+  const winnerByKey = new Map<string, BracketNodePlan>();
   for (let r = 0; r < winnerRounds; r += 1) {
     const count = capacity / 2 ** (r + 1);
     for (let i = 0; i < count; i += 1) {
-      const key = `w-${r}-${i}`;
-      let home: number | null = null;
-      let away: number | null = null;
-      if (r === 0) {
-        const homeSlot = 2 * i;
-        const awaySlot = homeSlot + 1;
-        home = idOf(mainSeeds[(order[homeSlot] ?? 1) - 1]);
-        away = idOf(mainSeeds[(order[awaySlot] ?? 1) - 1]);
-        const homeFeeder = playInFeeders.get(homeSlot);
-        const awayFeeder = playInFeeders.get(awaySlot);
-        if (homeFeeder) home = winnerByKey.get(homeFeeder) ?? null;
-        if (awayFeeder) away = winnerByKey.get(awayFeeder) ?? null;
-      } else {
-        const previous = winnerByKey;
-        home = previous.get(`w-${r - 1}-${i * 2}`) ?? null;
-        away = previous.get(`w-${r - 1}-${i * 2 + 1}`) ?? null;
-      }
-      const hasNext = r < winnerRounds - 1 || loserRounds > 0 || double;
-      let loser_next_key: string | null = null;
-      let loser_next_slot: 'home' | 'away' | null = null;
-      if (loserRounds > 0) {
-        if (r === 0) {
-          // Pair adjacent Ro32 (etc.) losers into the first losers column.
-          loser_next_key = `l-0-${Math.floor(i / 2)}`;
-          loser_next_slot = i % 2 === 0 ? 'home' : 'away';
-        } else if (r < loserRounds) {
-          loser_next_key = `l-${r}-${i}`;
-        } else if (r === winnerRounds - 1) {
-          const last = loserRounds - 1;
-          loser_next_key = `l-${last}-${loserCountAt(last) - 1}`;
-          loser_next_slot = 'away';
-        }
-      }
-      nodes.push({
-        key,
+      const node: BracketNodePlan = {
+        key: `w-${r}-${i}`,
         round_id: roundAt(r).id,
         side: 'winner',
-        home_team_id: home,
-        away_team_id: away,
-        winner_team_id: byeWinner(home, away),
-        next_key: hasNext ? (r < winnerRounds - 1 ? `w-${r + 1}-${Math.floor(i / 2)}` : 'grand-0') : null,
-        loser_next_key,
-        loser_next_slot,
+        home_team_id: r === 0 ? idOf(mainSeeds[order[2 * i]! - 1]) : null,
+        away_team_id: r === 0 ? idOf(mainSeeds[order[2 * i + 1]! - 1]) : null,
+        winner_team_id: null,
+        next_key: r < winnerRounds - 1
+          ? `w-${r + 1}-${Math.floor(i / 2)}`
+          : double ? 'grand-0' : null,
         next_slot: i % 2 === 0 ? 'home' : 'away',
-      });
-      winnerByKey.set(key, byeWinner(home, away));
+        loser_next_key: null,
+        loser_next_slot: null,
+      };
+      nodes.push(node);
+      winnerByKey.set(node.key, node);
     }
   }
 
-  for (let l = 0; l < loserRounds; l += 1) {
-    const count = loserCountAt(l);
-    for (let i = 0; i < count; i += 1) {
+  /** First-round winners slots whose team may reach each match of the previous losers round. */
+  let occupants: Array<Set<number>> = [];
+  const entrantOrder = losersEntrants
+    ? seedingOrder(Math.max(capacity / 2, 2 ** Math.ceil(Math.log2(losersEntrants))))
+    : [];
+  losersLayout.forEach((round, l) => {
+    // Without its own round the match belongs to the winners stage it is played with.
+    const roundRef = loserRoundList[l] ?? (round.stage < winnerRounds ? roundAt(round.stage) : grand);
+    const last = l === losersLayout.length - 1;
+    const nextIsDrop = losersLayout[l + 1]?.kind === 'drop';
+    const entrant = (slot: number) => idOf(losersSeeds[(entrantOrder[slot] ?? 0) - 1]);
+    for (let i = 0; i < round.matches; i += 1) {
+      const takesEntrants = l === 0 && losersEntrants > 0;
       nodes.push({
         key: `l-${l}-${i}`,
-        round_id: loserRoundAt(l).id,
+        round_id: roundRef.id,
         side: 'loser',
-        home_team_id: null,
-        away_team_id: null,
+        home_team_id: takesEntrants ? entrant(round.kind === 'drop' ? i : 2 * i) : null,
+        away_team_id: takesEntrants && round.kind === 'entry' ? entrant(2 * i + 1) : null,
         winner_team_id: null,
-        // l-0 is the same width as l-1 (drop-ins from the next winners round), so advance 1:1.
-        next_key: l < loserRounds - 1
-          ? (l === 0 ? `l-1-${i}` : `l-${l + 1}-${Math.floor(i / 2)}`)
-          : 'grand-0',
+        next_key: last ? 'grand-0' : `l-${l + 1}-${nextIsDrop ? i : Math.floor(i / 2)}`,
+        next_slot: last ? 'away' : nextIsDrop || i % 2 === 0 ? 'home' : 'away',
         loser_next_key: null,
-        next_slot: l === 0 ? (i % 2 === 0 ? 'home' : 'away') : null,
       });
     }
-  }
+
+    if (round.kind === 'drop') {
+      const from = round.dropFrom!;
+      const seated = occupants.length
+        ? occupants
+        : Array.from({ length: round.matches }, () => new Set<number>());
+      const mask = dropMask(seated, from);
+      for (let i = 0; i < round.matches; i += 1) {
+        const source = winnerByKey.get(`w-${from}-${i}`)!;
+        source.loser_next_key = `l-${l}-${i ^ mask}`;
+        source.loser_next_slot = 'away';
+      }
+      const regionSize = 2 ** (from + 1);
+      occupants = seated.map((slots, j) => new Set([
+        ...slots,
+        ...Array.from({ length: regionSize }, (_, k) => (j ^ mask) * regionSize + k),
+      ]));
+    } else if (round.dropFrom != null) {
+      for (let i = 0; i < round.matches * 2; i += 1) {
+        const source = winnerByKey.get(`w-${round.dropFrom}-${i}`)!;
+        source.loser_next_key = `l-${l}-${Math.floor(i / 2)}`;
+        source.loser_next_slot = i % 2 === 0 ? 'home' : 'away';
+      }
+      occupants = Array.from({ length: round.matches }, (_, j) =>
+        new Set([0, 1, 2, 3].map((k) => 4 * j + k)));
+    } else if (occupants.length) {
+      occupants = Array.from({ length: round.matches }, (_, j) =>
+        new Set([...occupants[2 * j]!, ...occupants[2 * j + 1]!]));
+    }
+  });
 
   if (double) {
-    const grand = grandRound
-      ?? ladderRounds[ladderRounds.length - 1]
-      ?? roundAt(orderedRounds.length - 1);
-    nodes.push({
-      key: 'grand-0',
+    if (losersLayout.length === 0) {
+      const final = winnerByKey.get('w-0-0')!;
+      final.loser_next_key = 'grand-0';
+      final.loser_next_slot = 'away';
+    }
+    const grandNode = (index: number, reset: boolean): BracketNodePlan => ({
+      key: `grand-${index}`,
       round_id: grand.id,
-      side: 'grand',
+      side: reset ? 'grand_reset' : 'grand',
       home_team_id: null,
       away_team_id: null,
       winner_team_id: null,
       next_key: null,
-      loser_next_key: null,
       next_slot: null,
+      loser_next_key: null,
     });
+    const first = grandNode(0, false);
+    nodes.push(first);
+    if (input.grandFinalReset) {
+      first.next_key = 'grand-1';
+      first.next_slot = 'home';
+      first.loser_next_key = 'grand-1';
+      first.loser_next_slot = 'away';
+      nodes.push(grandNode(1, true));
+    }
   }
 
   return {
-    nodes,
+    // With fewer than two teams there is nothing to settle yet: keep the full TBD tree.
+    nodes: seeds.length + losersSeeds.length >= 2 ? resolveByes(nodes) : nodes,
     capacity,
     bracket_type: double ? 'double_elim' : 'single_elim',
     seeds: playInSeeds.length > 0 ? seeds : mainSeeds.slice(0, capacity),
@@ -391,9 +485,9 @@ export function planEditionBracket(input: {
 }
 
 type TeamRef = { id: number; name: string; seed: number | null };
-type LobbyRef = { id: number; round_id: number | null; settings: unknown };
+type LobbyRef = { id: number; round_id: number | null; status?: string; settings: unknown };
 type RoundRef = { id: number; name: string };
-type LobbyContext = {
+export type LobbyContext = {
   dbRead: Database;
   dbWrite: Database;
   editionId: number;
@@ -409,7 +503,7 @@ function teamLabel(map: Map<number, TeamRef>, id: number | null): string {
   return team ? team.name : `#${id}`;
 }
 
-async function ensureLobbiesForNode(
+export async function ensureLobbiesForNode(
   ctx: LobbyContext,
   node: { id: number; index: number; round_id: number | null; state: unknown },
   fallbackMode: BracketLobbyMode,
@@ -420,6 +514,8 @@ async function ensureLobbiesForNode(
     : fallbackMode;
   const home = idOf(state.home_team_id);
   const away = idOf(state.away_team_id);
+  // The second grand final only gets a lobby once it is known that it will be played.
+  if (state.side === 'grand_reset' && (state.skipped === true || !home || !away)) return 0;
   const nodeLobbies = ctx.lobbies.filter(
     (lobby) => idOf(asObject(lobby.settings).bracket_node_id) === node.id,
   );
@@ -449,15 +545,15 @@ async function ensureLobbiesForNode(
     }
   }
 
+  // Lobbies are created before the teams are known.
+  if (nodeLobbies.some((lobby) => lobbyNeedsTeams(lobby.status ?? 'scheduled', lobby.settings, state))) {
+    await syncNodeTeams(ctx.dbWrite, node.id);
+  }
+
   for (const side of sides) {
     if (side && nodeLobbies.some((lobby) => asObject(lobby.settings).playing_side === side)) continue;
     if (!side && nodeLobbies.length > 0) continue;
 
-    const label = side === 'home'
-      ? homeLabel
-      : side === 'away'
-        ? awayLabel
-        : `${homeLabel} vs ${awayLabel}`;
     const settings: Record<string, unknown> = {
       bracket_node_id: node.id,
       bracket_id: ctx.bracketId,
@@ -471,7 +567,7 @@ async function ensureLobbiesForNode(
     const inserted = await ctx.dbWrite.insert(lobbies).values({
       edition_id: ctx.editionId,
       round_id: node.round_id ?? null,
-      name: `${roundName} · ${label}`.slice(0, 96),
+      name: nodeLobbyName({ round: roundName, home: homeLabel, away: awayLabel, side }),
       status: 'scheduled',
       settings,
     }).returning();
@@ -494,7 +590,7 @@ async function ensureLobbiesForNode(
   return created;
 }
 
-async function lobbyContext(
+export async function lobbyContext(
   dbRead: Database,
   dbWrite: Database,
   editionId: number,
@@ -508,7 +604,7 @@ async function lobbyContext(
     dbRead.select({
       id: teams.id, name: teams.name, seed: teams.seed,
     }).from(teams).where(eq(teams.edition_id, editionId)),
-    dbRead.select({ id: lobbies.id, round_id: lobbies.round_id, settings: lobbies.settings })
+    dbRead.select({ id: lobbies.id, round_id: lobbies.round_id, status: lobbies.status, settings: lobbies.settings })
       .from(lobbies).where(eq(lobbies.edition_id, editionId)),
   ]);
   return {
@@ -556,8 +652,8 @@ export async function ensureBracketNodeLobbies(
 
 /**
  * Generate the automatic bracket for an edition once a bracket round starts.
- * Seeds come from qualifier advancement/standings when available, otherwise
- * from the registered teams' manual seed. Nodes are linked so the existing
+ * Seeds come from the closed group stage, else from the final qualifier round
+ * standings, otherwise from the registered teams' manual seed. Nodes are linked so the existing
  * advance/forfeit flow works unchanged.
  */
 export async function generateEditionBracket(
@@ -581,7 +677,6 @@ export async function generateEditionBracket(
     .where(roundEditionScope(editionId))
     .orderBy(asc(phases.index), asc(rounds.index));
   const allRounds = roundRows.map((row) => row.round);
-  const roundMap = new Map(allRounds.map((round) => [round.id, round]));
   // `round_id` is only the trigger; build the whole tree once so every later
   // bracket round already has its nodes and lobbies (old workflow parity).
   const bracketRounds = allRounds
@@ -603,6 +698,7 @@ export async function generateEditionBracket(
   const bracketType = divSettings.bracketType === 'double' || structure.bracketType === 'double'
     ? 'double'
     : 'single';
+  const grandFinalReset = bracketType === 'double' && divSettings.grandFinalReset === true;
   const leftoverMode: 'qualifiers' | 'bracket_nodes' =
     divSettings.leftoverMode === 'bracket_nodes' || structure.leftoverMode === 'bracket_nodes'
       ? 'bracket_nodes'
@@ -630,59 +726,40 @@ export async function generateEditionBracket(
     scheduledAt: lobbies.scheduledAt,
   }).from(lobbies).where(eq(lobbies.edition_id, editionId));
 
-  const rankByTeam = new Map<number, number>();
-  const advanced: number[] = [];
-  for (const lobby of lobbyRows) {
-    if (!FINISHED_LOBBY_STATUSES.has(String(lobby.status ?? ''))) continue;
-    const round = lobby.round_id ? roundMap.get(lobby.round_id) : undefined;
-    if (!round || !isQualifierRound(round)) continue;
-    const settings = asObject(lobby.settings);
-    if (Array.isArray(settings.advanced_team_ids)) {
-      for (const value of settings.advanced_team_ids) {
-        const id = idOf(value);
-        if (id && teamIds.has(id)) advanced.push(id);
-      }
-    }
-    if (Array.isArray(settings.standings)) {
-      settings.standings.forEach((entry, index) => {
-        const rec = asObject(entry);
-        const id = idOf(rec.team_id ?? rec.teamId);
-        if (!id || !teamIds.has(id)) return;
-        const rawRank = typeof rec.rank === 'number'
-          ? rec.rank
-          : typeof rec.seed === 'number'
-            ? rec.seed
-            : typeof rec.score === 'number'
-              ? -rec.score
-              : index;
-        rankByTeam.set(id, Math.min(rankByTeam.get(id) ?? Number.MAX_SAFE_INTEGER, rawRank));
-      });
-    }
-  }
-
-  const byRank = (a: number, b: number) =>
-    (rankByTeam.get(a) ?? Number.MAX_SAFE_INTEGER) - (rankByTeam.get(b) ?? Number.MAX_SAFE_INTEGER);
-  const hasQualifierRound = allRounds.some((round) =>
+  const qualifierRounds = allRounds.filter((round) =>
     (options.divisionId == null || round.division_id === options.divisionId)
     && asObject(round.settings).enabled !== false
     && isQualifierRound(round));
-  const hasQualAdvancement = advanced.length > 0 || rankByTeam.size > 0;
+  // Seeds exist only once the whole round is final, never lobby by lobby.
+  const qualifier = qualifierRounds
+    .map((round) => readQualifierResult(round.settings))
+    .filter((result) => result?.final)
+    .at(-1);
+  const ranked = (qualifier?.standings ?? [])
+    .flatMap((row) => row.teamId != null && teamIds.has(row.teamId) ? [row] : []);
+  const advancing = ranked.filter((row) => row.advances);
+  // A configured group stage is the only way into the bracket: TBD until staff close it.
+  const groupRound = allRounds.find((round) =>
+    divisionId != null && round.division_id === divisionId
+    && asObject(round.settings).enabled !== false
+    && isGroupsRound(round));
+  const groupConfig = groupRound ? readGroupStageConfig(divSettings) : null;
+  const groups = groupConfig ? readGroupStageResult(groupRound!.settings) : null;
+  const stillHere = (ids: number[] | undefined) => (ids ?? []).filter((id) => teamIds.has(id));
+  const losersSeeds = groups?.closed ? stillHere(groups.losers) : [];
+  const losersEntrants = groupConfig ? groupStageTotals(groupConfig, bracketType === 'double').losers : 0;
   // With leftoverMode=qualifiers, standings are the source of truth — keep a TBD
-  // skeleton until advancement exists instead of planting the full roster.
-  const seeds = hasQualAdvancement
-    ? (advanced.length
-      ? [...new Set(advanced)].sort(byRank)
-      : [...rankByTeam.keys()].sort(byRank))
-    : (leftoverMode === 'qualifiers' && hasQualifierRound)
-      ? []
-      : [...teamRows].sort((a, b) =>
-          (a.seed ?? Number.MAX_SAFE_INTEGER) - (b.seed ?? Number.MAX_SAFE_INTEGER)
-          || a.name.localeCompare(b.name)
-          || a.id - b.id,
-        ).map((team) => team.id);
+  // skeleton until the round is final instead of planting the full roster.
+  const seeds = groupConfig
+    ? (groups?.closed ? stillHere(groups.winners) : [])
+    : ranked.length > 0
+      ? (advancing.length > 0 ? advancing : ranked).map((row) => row.teamId!)
+      : (leftoverMode === 'qualifiers' && qualifierRounds.length > 0)
+        ? []
+        : [...teamRows].sort(bySeed).map((team) => team.id);
   // The tree is a skeleton while teams are missing: empty slots read as TBD.
   const planRounds = options.auto && started
-    ? trimBracketRounds(bracketRounds, seeds.length, bracketType)
+    ? trimBracketRounds(bracketRounds, seeds.length, bracketType, losersSeeds.length || losersEntrants)
     : bracketRounds;
   const plan = planEditionBracket({
     rounds: planRounds,
@@ -690,6 +767,9 @@ export async function generateEditionBracket(
     bracketType,
     leftoverMode,
     capacityHint,
+    losersSeeds,
+    losersEntrants,
+    grandFinalReset,
   });
   const signature = JSON.stringify({
     rounds: planRounds.map((round) => round.id),
@@ -698,6 +778,10 @@ export async function generateEditionBracket(
     bracketType,
     leftoverMode,
     capacity: plan.capacity,
+    ...(grandFinalReset ? { grandFinalReset } : {}),
+    ...(groupConfig ? { losersSeeds, losersEntrants } : {}),
+    // Full single-elimination trees did not change, so they keep their old signature.
+    ...(bracketType === 'double' || plan.seeds.length < plan.capacity ? { planner: PLANNER_VERSION } : {}),
   });
   const bracketScope = firstRound.division_id != null
     ? eq(brackets.division_id, firstRound.division_id)
@@ -717,20 +801,7 @@ export async function generateEditionBracket(
   }
 
   if (force && existing) {
-    const staleNodes = await dbRead.select().from(bracketNodes)
-      .where(eq(bracketNodes.bracket_id, existing.id));
-    const staleIds = new Set(staleNodes.map((node) => node.id));
-    const staleLobbies = lobbyRows.filter((lobby) =>
-      idOf(asObject(lobby.settings).bracket_node_id) != null
-      && staleIds.has(idOf(asObject(lobby.settings).bracket_node_id)!));
-    if (staleLobbies.length) {
-      await dbWrite.delete(lobbies).where(inArray(lobbies.id, staleLobbies.map((lobby) => lobby.id)));
-    }
-    if (options.auto && staleIds.size) {
-      // Untouched auto matches would otherwise be left orphaned once their nodes are gone.
-      await dbWrite.delete(matches).where(inArray(matches.bracket_node_id, [...staleIds]));
-    }
-    await dbWrite.delete(brackets).where(eq(brackets.id, existing.id));
+    await removeBracket(dbWrite, existing.id, lobbyRows, { matches: options.auto === true });
   }
 
   let bracket = existing && !force ? existing : undefined;
@@ -833,6 +904,8 @@ export function trimBracketRounds<T extends { index: number; name?: string; sett
   rounds: T[],
   teamCount: number,
   bracketType: string,
+  /** Teams that start in losers: they add rounds before the first drop. */
+  losersEntrants = 0,
 ): T[] {
   const sorted = [...rounds].sort((a, b) => a.index - b.index);
   if (teamCount < 2) return sorted;
@@ -850,8 +923,9 @@ export function trimBracketRounds<T extends { index: number; name?: string; sett
       winnerList = winnerList.slice(1);
     }
     const ladderCount = winnerList.filter((round) => !isGrandFinalRound(round)).length || winnerList.length;
-    // Keep one losers round per winners ladder step (includes first-round drops).
-    const loserKeep = double ? losers.slice(0, Math.max(0, ladderCount)) : [];
+    // Trimming removes the first winners stages, so the losers rounds that remain are the last ones.
+    const needed = losersBracketLayout(ladderCount, losersEntrants).length;
+    const loserKeep = double && needed > 0 ? losers.slice(-needed) : [];
     return [...winnerList, ...loserKeep];
   }
   // Undifferentiated lists (no `side: losers`): keep the historical half-split for double.
@@ -861,8 +935,40 @@ export function trimBracketRounds<T extends { index: number; name?: string; sett
   return list;
 }
 
+/** Registered teams in seed order; the ones without a seed go last, by name. */
+export function bySeed(
+  a: { id: number; name: string; seed: number | null },
+  b: { id: number; name: string; seed: number | null },
+): number {
+  return (a.seed ?? Number.MAX_SAFE_INTEGER) - (b.seed ?? Number.MAX_SAFE_INTEGER)
+    || a.name.localeCompare(b.name)
+    || a.id - b.id;
+}
+
+/** Deletes a generated bracket with its lobbies and, optionally, its untouched matches. */
+export async function removeBracket(
+  db: Database,
+  bracketId: number,
+  lobbyRows: ReadonlyArray<{ id: number; settings: unknown }>,
+  options: { matches: boolean },
+): Promise<void> {
+  const nodeIds = (await db.select({ id: bracketNodes.id }).from(bracketNodes)
+    .where(eq(bracketNodes.bracket_id, bracketId))).map((node) => node.id);
+  const own = new Set(nodeIds);
+  const stale = lobbyRows.filter((lobby) => {
+    const nodeId = idOf(asObject(lobby.settings).bracket_node_id);
+    return nodeId != null && own.has(nodeId);
+  });
+  if (stale.length) await db.delete(lobbies).where(inArray(lobbies.id, stale.map((lobby) => lobby.id)));
+  // Untouched auto matches would otherwise be left orphaned once their nodes are gone.
+  if (options.matches && nodeIds.length) {
+    await db.delete(matches).where(inArray(matches.bracket_node_id, nodeIds));
+  }
+  await db.delete(brackets).where(eq(brackets.id, bracketId));
+}
+
 /** True once anything on the bracket was played, scheduled or scored: it is no longer safe to re-seed. */
-async function bracketHasProgress(
+export async function bracketHasProgress(
   dbRead: Database,
   bracketId: number,
   lobbyRows: Array<{ settings: unknown; status: string; scheduledAt: Date | null }>,

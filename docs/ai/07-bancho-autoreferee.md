@@ -44,6 +44,9 @@ edition cascade, and always-visible broadcast copy. Finishing closes the lobby
 and advances the bracket. The web **copies** Bancho commands; the desktop app
 **sends** them over its local IRC session. Neither hosts the FSM.
 
+When the Autoreferee ends a match (or a forfeit) the host records the winner and advances the
+bracket by itself ([03 — Domain](./03-domain.md#match-results)).
+
 **Shared rules**
 
 - Manual draft: the referee marks the roll winner (no random-roll UI), then
@@ -110,6 +113,15 @@ and advances the bracket. The web **copies** Bancho commands; the desktop app
 - Captains may `!undo` / `!repick` before the map starts to clear a wrong pick
   (and last ban/protect while drafting). Dashboard `draft/undo` also dispatches
   `draft.undo` when the lobby is in auto mode.
+
+## Special draft rules
+
+- `draft.tierBan`, `draft.blindProtects`, `rollOutcome: higher_seed_chooses` and the
+  tier limits per map (`rosterRules.tiers[].perMap`) are enforced only by the
+  autoreferee. In a draft run by hand the rules strip shows them and the referee applies
+  them: do not write that the app does.
+- The start of a map is blocked while the lineup breaks a tier limit or includes a banned
+  player; the bot says what is missing. Staff can still start it.
 
 ## Scores and generated helpers
 

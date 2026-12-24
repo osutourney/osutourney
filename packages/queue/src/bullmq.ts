@@ -13,6 +13,22 @@ export function createQueue(name: string, redisUrl: string) {
   });
 }
 
+/** Reuses one queue (and its Redis connection) per name; `createQueue` opens a new one on every call. */
+export function createQueuePool(redisUrl: string) {
+  const queues = new Map<string, Queue>();
+  return {
+    get(name: string): Queue {
+      const queue = queues.get(name) ?? createQueue(name, redisUrl);
+      queues.set(name, queue);
+      return queue;
+    },
+    async close(): Promise<void> {
+      await Promise.allSettled([...queues.values()].map((queue) => queue.close()));
+      queues.clear();
+    },
+  };
+}
+
 export function createWorker<T = unknown>(
   name: string,
   redisUrl: string,

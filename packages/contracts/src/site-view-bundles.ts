@@ -77,6 +77,8 @@ export const bracketsBundleResponseSchema = z.object({
   brackets: z.array(z.unknown()),
   /** Nodes for every bracket in the edition (keyed by bracket id string). */
   nodesByBracketId: z.record(z.string(), z.array(z.unknown())),
+  /** Ranked table of every group bracket (`GroupTable[]`). */
+  groupTables: z.array(z.unknown()).default([]),
 });
 export type BracketsBundleResponse = z.infer<typeof bracketsBundleResponseSchema>;
 

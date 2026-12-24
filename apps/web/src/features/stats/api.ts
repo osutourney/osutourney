@@ -1,4 +1,11 @@
 import { apiGet } from "@/lib/api"
+import { env } from "@/lib/env"
+
+/** Team seeds with their scores per map; the JSON also has every player. */
+export function editionSeedsExportUrl(editionId: string | number, format: "csv" | "json", roundId?: string) {
+  const round = roundId ? `&round_id=${encodeURIComponent(roundId)}` : ""
+  return `${env.NEXT_PUBLIC_API_URL}/dashboard/editions/${editionId}/export/seeds?format=${format}${round}`
+}
 
 export type QualifierSeedRow = {
   id: string
@@ -13,18 +20,15 @@ export type QualifierSeedRow = {
   osu_id: string | null
   username: string | null
   maps_played: number
-  lobby_id: number
-  lobby_name: string
-  round_id: number | null
-  round_name: string | null
+  round_id: number
+  round_name: string
   top_n: number | null
-  applied_at: string | null
 }
 
 export type QualifierSeedsResponse = {
   edition_id: number
   round_id: number | null
-  rounds: Array<{ id: number; name: string; has_results: boolean }>
+  rounds: Array<{ id: number; name: string; has_results: boolean; final: boolean; closed: boolean }>
   rows: QualifierSeedRow[]
 }
 

@@ -58,11 +58,6 @@
   align-items: end;
 }
 
-.beatmap-form__preview-bar {
-  display: flex;
-  flex-wrap: wrap;
-}
-
 .beatmap-form__preview-meta {
   display: grid;
   min-width: 0;

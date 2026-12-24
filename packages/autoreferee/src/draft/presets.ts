@@ -1,12 +1,17 @@
-import type { DraftScriptPhase } from './types.js';
+import type { DraftPhaseOrder, DraftScriptPhase } from './types.js';
 import type { MatchRules } from '../referee/types.js';
 
-/** Classic protect → ban (ABAB) → pick/play until firstTo. */
+/** Classic protect → (tier ban) → ban → pick/play until firstTo. Orders default to ABAB. */
 export function classicDraftPreset(partial?: {
   protectsPerTeam?: number;
   bansPerTeam?: number;
   firstTo?: number;
   bestOf?: number;
+  protectOrder?: DraftPhaseOrder;
+  banOrder?: DraftPhaseOrder;
+  blindProtects?: boolean;
+  /** Maps each side closes to the rival's players of a tier; it follows the ban order. */
+  tierBan?: { tier: string; perTeam: number } | null;
 }): Pick<MatchRules, 'draftScript' | 'firstTo' | 'bestOf' | 'protectsPerTeam' | 'bansPerTeam'> {
   const protectsPerTeam = partial?.protectsPerTeam ?? 1;
   const bansPerTeam = partial?.bansPerTeam ?? 2;
@@ -19,7 +24,17 @@ export function classicDraftPreset(partial?: {
       id: 'protect',
       type: 'protect',
       countPerSide: protectsPerTeam,
-      order: 'abab',
+      order: partial?.protectOrder ?? 'abab',
+      blind: partial?.blindProtects ?? false,
+    });
+  }
+  if (partial?.tierBan) {
+    script.push({
+      id: 'player_ban',
+      type: 'player_ban',
+      tier: partial.tierBan.tier,
+      countPerSide: partial.tierBan.perTeam,
+      order: partial?.banOrder ?? 'abab',
     });
   }
   if (bansPerTeam > 0) {
@@ -27,7 +42,7 @@ export function classicDraftPreset(partial?: {
       id: 'ban',
       type: 'ban',
       countPerSide: bansPerTeam,
-      order: 'abab',
+      order: partial?.banOrder ?? 'abab',
     });
   }
   script.push({

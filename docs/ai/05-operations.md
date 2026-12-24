@@ -69,10 +69,18 @@ pnpm --filter @osutourney/referee build  # Vite only; Tauri is the manual workfl
   client-tokens (`otc_` read tokens for partner editors; owner/operations).
   `/ops/servers` is the same surface as `/ops/guilds`. Gate with
   `@PlatformRoles` / `requirePlatformRole`.
+- Discord notices (`packages/features/notify/src/templates.ts`, screening announcement, invite
+  links) go out in the language of the tournament of the edition (`noticeLanguage`), `es` when it
+  has none. Every template needs both languages; dates are Discord timestamps.
+- Slash command answers (`packages/features/discord-bot/src/replies.ts`, both languages) use the language
+  of the tournament too; without one, the Discord language of who asks. A command returns a `Reply`
+  (`say((t) => …)`), never a finished text. The rules of other packages speak English: add the Spanish of a
+  new one that a command can hit to `domain-errors.ts`. Command names and descriptions stay in English.
 - Discord slash commands: `GET /bot-commands` is the implemented catalog;
   API auto-syncs on boot when the catalog hash changes (`DISCORD_SYNC_COMMANDS_ON_START`);
-  `POST /bot-commands/registration` is the manual override (platform owner/operations only). Enforce minRole and
-  requiresActiveEdition; lobby import/schedule/staff handlers are real.
+  `POST /bot-commands/registration` is the manual override (platform owner/operations only). Commands act only on
+  the current edition of the server and ask for the same staff capability as the dashboard. They go
+  through the web use cases (`DiscordBotActions`, wired in `apps/api/src/modules/discord-bot`).
 - osu! match import uses **client_credentials** (`OSU_CLIENT_ID` / `SECRET`)
   through `createOsuMatchFetcher`; never reuse a user identify token. Without
   credentials the import is link-only.

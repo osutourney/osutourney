@@ -86,18 +86,15 @@
   min-height: 18rem;
 }
 
-.sheets-workspace-rounds__mod-rail {
-  display: flex;
+.sheets-workspace-rounds__mod-rail.slot-filter {
   flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
   gap: var(--space-1);
   padding: var(--space-2);
   border-radius: var(--radius-lg);
   background: color-mix(in oklab, var(--muted) 45%, transparent);
   border: 1px solid var(--surface-glass-border, var(--border));
-}
-
-.sheets-workspace-rounds__mod-rail .button {
-  justify-content: center;
 }
 
 .sheets-workspace-rounds__settings-list {
@@ -150,7 +147,7 @@
     grid-template-columns: 1fr;
   }
 
-  .sheets-workspace-rounds__mod-rail {
+  .sheets-workspace-rounds__mod-rail.slot-filter {
     flex-direction: row;
     flex-wrap: wrap;
   }

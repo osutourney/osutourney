@@ -4,7 +4,7 @@ import * as React from "react"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { IconSelector, IconCheck, IconChevronUp, IconChevronDown } from "@tabler/icons-react"
 import { cn, type ClassValue } from "../lib/cn"
-import { uiPortalContainer } from "../lib/portal-container"
+import { usePortalContainer } from "../lib/portal-container"
 
 const Select = SelectPrimitive.Root
 
@@ -57,9 +57,11 @@ function SelectContent({
     /** Rendered below the option list (outside Base UI List) — e.g. “Add…” actions. */
     footer?: React.ReactNode
   }) {
+  const { container, positionMethod } = usePortalContainer()
   return (
-    <SelectPrimitive.Portal container={uiPortalContainer()}>
+    <SelectPrimitive.Portal container={container}>
       <SelectPrimitive.Positioner
+        positionMethod={positionMethod}
         side={side}
         sideOffset={sideOffset}
         align={align}

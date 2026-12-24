@@ -28,6 +28,7 @@ import {
   IconLogout,
   IconPlug,
 } from "@tabler/icons-react"
+import { ApiError } from "@osutourney/api-client"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
@@ -209,8 +210,11 @@ export function App() {
         return pair.accessToken
       } catch (error) {
         console.warn("Referee session refresh failed:", error)
-        await clearRefreshToken()
-        setAccessToken("")
+        // Only a refused token ends the session: losing the network mid-match must not sign out.
+        if (error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 429) {
+          await clearRefreshToken()
+          setAccessToken("")
+        }
         return null
       } finally {
         refreshInFlightRef.current = null

@@ -8,6 +8,8 @@ import {
 } from "./schema"
 
 export const LOCAL_STORE_KEY = "osutourney.referee.local.v1"
+/** Copy of a store this version could not read, so the next save does not lose it. */
+export const LOCAL_STORE_BACKUP_KEY = `${LOCAL_STORE_KEY}.unreadable`
 
 type StoreListener = () => void
 
@@ -17,20 +19,36 @@ function emptyDoc(): LocalStoreDocument {
   return { version: 1, editions: {} }
 }
 
+/**
+ * Keeps the editions that are fine when one is not, and sets the original text aside.
+ */
+function recoverDoc(raw: string, parsed: unknown): LocalStoreDocument {
+  localStorage.setItem(LOCAL_STORE_BACKUP_KEY, raw)
+  const doc = emptyDoc()
+  const editions = parsed && typeof parsed === "object" ? (parsed as { editions?: unknown }).editions : null
+  if (!editions || typeof editions !== "object") return doc
+  for (const [id, value] of Object.entries(editions)) {
+    const bundle = localEditionBundleSchema.safeParse(value)
+    if (bundle.success) doc.editions[id] = bundle.data
+  }
+  return doc
+}
+
 function readRaw(): LocalStoreDocument {
+  let raw: string | null = null
   try {
-    const raw = localStorage.getItem(LOCAL_STORE_KEY)
+    raw = localStorage.getItem(LOCAL_STORE_KEY)
     if (!raw) return emptyDoc()
     const parsed = JSON.parse(raw) as unknown
     const result = localStoreDocumentSchema.safeParse(parsed)
     if (!result.success) {
-      console.warn("Referee local store parse failed; starting empty", result.error.flatten())
-      return emptyDoc()
+      console.warn("Referee local store parse failed; keeping the readable editions", result.error.flatten())
+      return recoverDoc(raw, parsed)
     }
     return result.data
   } catch (error) {
     console.warn("Referee local store read failed:", error)
-    return emptyDoc()
+    return raw ? recoverDoc(raw, null) : emptyDoc()
   }
 }
 

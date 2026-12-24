@@ -9,7 +9,7 @@ import {
   loadEnv,
   type AppEnv,
 } from '@osutourney/config';
-import { createLogger } from '@osutourney/observability';
+import { createLogger, logUnhandledRejections } from '@osutourney/observability';
 import { Redis } from 'ioredis';
 import type { IncomingMessage } from 'node:http';
 import type { ServerOptions } from 'socket.io';
@@ -58,6 +58,7 @@ class RedisIoAdapter extends IoAdapter {
 async function bootstrap() {
   const env = loadEnv();
   const logger = createLogger('ws', env.LOG_LEVEL);
+  logUnhandledRejections(logger);
   const app = await NestFactory.create(AppModule, { logger: false });
   app.useWebSocketAdapter(new RedisIoAdapter(app, env.REDIS_URL, env));
   await app.listen(env.WS_PORT);

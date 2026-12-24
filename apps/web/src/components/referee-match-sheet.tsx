@@ -9,6 +9,8 @@ import {
   matchLiveStateText,
   mpCommands,
   mpLinkFor,
+  gamemodeIndex,
+  mapWinnersFromScores,
   mpMapBlock,
   mpSetupBlock,
   readMatchMeta,
@@ -285,21 +287,15 @@ export function RefereeMatchSheet({
     queryFn: () => listMatchScores(matchId),
     enabled: Boolean(matchId),
   })
-  const mapWinners = useMemo(() => {
-    const out = new Map<number, DraftSide>()
-    for (const row of asRecordArray(mapScoresQuery.data)) {
-      const bmId = Number(row.beatmap_id ?? row.beatmapId ?? 0)
-      const winnerTeam = String(row.winner_team_id ?? row.winnerTeamId ?? "")
-      if (!bmId || !winnerTeam) continue
-      if (winnerTeam === homeId) out.set(bmId, "red")
-      if (winnerTeam === awayId) out.set(bmId, "blue")
-    }
-    return out
-  }, [mapScoresQuery.data, homeId, awayId])
+  const mapWinners = useMemo(
+    () => mapWinnersFromScores(asRecordArray(mapScoresQuery.data), homeId, awayId),
+    [mapScoresQuery.data, homeId, awayId],
+  )
   const closeAdvance = useMutation({
     mutationFn: () => closeLobby(lobbyId, true),
-    onSuccess: () => {
-      notify.success(t("dashboard:lobby.closedAndAdvanced"))
+    onSuccess: (outcome) => {
+      if (outcome.waitingForWinner) notify.error(t("dashboard:lobby.closedWithoutWinner"))
+      else notify.success(t("dashboard:lobby.closedAndAdvanced"))
       void qc.invalidateQueries({ queryKey: ["lobby", lobbyId] })
       onChanged?.()
     },
@@ -1022,6 +1018,7 @@ export function RefereeMatchSheet({
                           beatmapId: lastPick.beatmap_id,
                           slot: lastPick.slot,
                           timerSeconds: timerSec,
+                          mode: gamemodeIndex(beatmaps[0]?.gamemode),
                         })}
                         label={t("dashboard:referee.actionLoad")}
                         title={t("dashboard:referee.nextMap", { slot: slotOf(lastPick) })}

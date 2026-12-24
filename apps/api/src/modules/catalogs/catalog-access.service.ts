@@ -19,7 +19,6 @@ const KIND_BY_RESOURCE: Partial<Record<CatalogResource, EditionResourceKind>> = 
   brackets: 'bracket',
   lobbies: 'lobby',
   matches: 'match',
-  reveals: 'reveal',
   'schedule-requests': 'scheduleRequest',
 };
 

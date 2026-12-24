@@ -9,6 +9,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SlotChip,
   Stack,
   Text,
   Toolbar,
@@ -149,19 +150,17 @@ export function LobbyManualScoreForm({
       const player = rosterPlayers.find((row) => String(row.id) === playerId)
       const teamId = player ? strId(player, "team_id", "teamId") : null
       const existing = asRecordArray(existingScoresQuery.data)
-      const forBeatmap =
-        beatmapId
-          ? existing.find((row) => String(row.beatmap_id ?? row.beatmapId ?? "") === beatmapId)
-          : undefined
+      // The map has one row per team, all with the same index.
+      const played = existing.filter((row) => String(row.beatmap_id ?? "") === beatmapId)
+      const forTeam = played.find((row) => String(row.team_id ?? "") === String(teamId ?? ""))
       const idx =
-        forBeatmap && typeof forBeatmap.index === "number"
-          ? forBeatmap.index
+        typeof played[0]?.index === "number"
+          ? played[0].index
           : existing.length > 0
             ? Math.max(...existing.map((row) => Number(row.index) || 0)) + 1
             : 0
 
-      let matchScoreId =
-        forBeatmap?.id != null ? String(forBeatmap.id) : null
+      let matchScoreId = forTeam?.id != null ? String(forTeam.id) : null
       if (!matchScoreId) {
         const created = (await upsertMatchScore({
           match_id: matchId,
@@ -205,7 +204,7 @@ export function LobbyManualScoreForm({
       setAcc("")
       setCombo("")
       setMods([])
-      void existingScoresQuery.refetch()
+      await existingScoresQuery.refetch()
       onSaved?.()
     } catch (e) {
       notify.error(e)
@@ -290,7 +289,7 @@ export function LobbyManualScoreForm({
               return (
                 <label key={mod} className="lobby-import-scores__mod">
                   <Checkbox checked={checked} onCheckedChange={() => toggleMod(mod)} />
-                  <span>{mod}</span>
+                  <SlotChip slot={mod} size="xs" />
                 </label>
               )
             })}

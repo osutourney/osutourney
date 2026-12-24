@@ -104,4 +104,10 @@ describe('bracket winner prefill', () => {
     );
     expect(winner).toEqual({ winner_team_id: 77, bracket_id: 5, node_id: 9 });
   });
+
+  it('never takes the winner of a group match as the champion', () => {
+    const groupNode = { id: 3, bracket_id: 8, next_node_id: null, loser_next_node_id: null, state: { winner_team_id: 4 } };
+    const group = { id: 8, name: 'Group A', type: 'group', division_id: 1 };
+    expect(detectBracketWinner(1, [group], [groupNode], [])).toBeNull();
+  });
 });

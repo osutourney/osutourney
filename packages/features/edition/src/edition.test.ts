@@ -227,6 +227,22 @@ describe('start guard: pending screening appeals', () => {
     await expect(updateEdition(repo as never, vi.fn(), 5, { status: 'active' })).rejects.toThrow(/1 screening appeal is still pending/);
   });
 
+  it('does not let the generic PATCH skip steps', async () => {
+    const repo = setup('registration', 0);
+    await expect(updateEdition(repo as never, vi.fn(), 5, { status: 'completed' })).rejects.toThrow(/Invalid edition status/);
+    expect(repo.update).not.toHaveBeenCalled();
+  });
+
+  it('asks for new dates before reopening registration', async () => {
+    const repo = setup('screening', 0);
+    repo.get.mockResolvedValue({
+      edition: { id: 5, status: 'screening', settings: {}, registrationClosesAt: new Date('2020-01-01') }, tournament: {},
+    });
+    await expect(updateEditionStatus(repo as never, vi.fn(), 5, 'registration')).rejects.toMatchObject({ code: 'REGISTRATION_DATES_PAST' });
+    await updateEdition(repo as never, vi.fn(), 5, { status: 'registration', registrationClosesAt: new Date(Date.now() + 86_400_000) });
+    expect(repo.update).toHaveBeenCalledOnce();
+  });
+
   it('does not count appeals for other transitions', async () => {
     const repo = setup('screening', 3);
     await updateEditionStatus(repo as never, vi.fn(), 5, 'assignment');

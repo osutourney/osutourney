@@ -231,7 +231,7 @@ export class S3BlobStore implements BlobStore {
 
   private endpointOrigin(): string {
     if (this.s3.endpoint) return this.s3.endpoint.replace(/\/$/, '');
-    return `https://s3.${this.s3.region}.amazonaws.com`;
+    return `https://${this.host()}`;
   }
 
   private host(): string {

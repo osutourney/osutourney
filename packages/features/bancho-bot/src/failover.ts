@@ -28,7 +28,10 @@ export async function reclaimLobbyToDispatch(
     lobby_id: lobbyId,
     payload: { reason, previous_owner: previousOwner },
   };
-  await dispatchQueue.add(QUEUE_NAMES.banchoLobbyDispatch, job, { jobId: event_id });
+  // The IRC lease of a dead worker may outlive its heartbeat: keep trying for a while.
+  await dispatchQueue.add(QUEUE_NAMES.banchoLobbyDispatch, job, {
+    jobId: event_id, attempts: 12, backoff: { type: 'fixed', delay: 5_000 },
+  });
   return { lobbyId, previousOwner, event_id };
 }
 

@@ -6,8 +6,6 @@ import {
 import { importOsuScores, resolveImportPayload } from './application/import-osu-scores.js';
 import { mapOsuClientMatchToPayload } from './application/map-osu-match.js';
 import {
-  applyQualifierAdvancement,
-  shouldAutoApplyAdvancement,
 } from './application/apply-qualifier-advancement.js';
 import {
   assertNotScreened, canAdvanceDualLobbyGroup, lobbyStaffPatch, resolveForfeitWinner,
@@ -219,6 +217,7 @@ describe('closeLobbyAndAdvance', () => {
       }),
       patchLobby: vi.fn().mockResolvedValue({ id: 1, status: 'closed' }),
       patchLobbySettings: vi.fn(),
+      listLobbiesByBracketNode: vi.fn().mockResolvedValue([]),
       listLobbies: vi.fn().mockResolvedValue([
         { id: 1, status: 'closed', settings: { dualLobbyGroup: 'g1', bracket_node_id: nodeId } },
         { id: 2, status: 'closed', settings: { dualLobbyGroup: 'g1', bracket_node_id: nodeId } },
@@ -333,6 +332,7 @@ describe('importOsuScores', () => {
         { player_id: 102, team_id: 22, osu_id: '20' },
       ]),
       upsertMatchScore: vi.fn().mockImplementation(async () => ({ id: 200 })),
+      recountMap: vi.fn(),
       upsertPlayerScore: vi.fn(),
       upsertTeamScore: vi.fn().mockImplementation(async (input) => { teamScores.push(input); }),
       emitImportEvent: vi.fn(),
@@ -370,6 +370,7 @@ describe('importOsuScores', () => {
         { player_id: 101, team_id: teamId, osu_id: '10' },
       ]),
       upsertMatchScore: vi.fn().mockImplementation(async () => ({ id: 200 })),
+      recountMap: vi.fn(),
       upsertPlayerScore: vi.fn().mockImplementation(async (input) => { playerScores.push(input); }),
       upsertTeamScore: vi.fn(),
       emitImportEvent: vi.fn(),
@@ -399,83 +400,6 @@ describe('rankQualifierStandings', () => {
     );
     expect(ranked.map((r) => r.osuId)).toEqual(['b', 'a', 'c']);
     expect(ranked.filter((r) => r.advances).map((r) => r.osuId)).toEqual(['b', 'a']);
-  });
-});
-
-describe('shouldAutoApplyAdvancement', () => {
-  it('waits for delay; 0 means apply as soon as the lobby has finished', () => {
-    const ended = new Date('2026-01-01T00:00:00.000Z');
-    const base = {
-      id: 'l1',
-      status: 'finished',
-      endedAt: ended,
-      settings: {
-        advanced_team_ids: ['t1'],
-        advancement: { type: 'top_n', topN: 1, autoApplyAfterSec: 3600 },
-        advancement_target: { bracket_id: '11111111-1111-1111-1111-111111111111' },
-      },
-    };
-    expect(shouldAutoApplyAdvancement(base, new Date('2026-01-01T00:30:00.000Z'))).toBe(false);
-    expect(shouldAutoApplyAdvancement(base, new Date('2026-01-01T01:01:00.000Z'))).toBe(true);
-    expect(shouldAutoApplyAdvancement({
-      ...base,
-      settings: { ...base.settings, advancement: { type: 'top_n', topN: 1, autoApplyAfterSec: 0 } },
-    }, new Date('2026-01-01T00:00:00.000Z'))).toBe(true);
-  });
-});
-
-describe('applyQualifierAdvancement', () => {
-  it('seeds empty bracket nodes by standing rank and is idempotent', async () => {
-    const lobbyId = 1;
-    const bracketId = 7;
-    const teamA = 11;
-    const teamB = 22;
-    const nodeId = 9;
-    const node1 = {
-      id: nodeId,
-      index: 0,
-      state: {},
-    };
-    const settings: Record<string, unknown> = {
-      advanced_team_ids: [teamB, teamA],
-      standings: [
-        { teamId: teamA, rank: 1 },
-        { teamId: teamB, rank: 2 },
-      ],
-      advancement: { type: 'top_n', topN: 2 },
-      advancement_target: { bracket_id: bracketId },
-    };
-    const competition = {
-      getLobby: vi.fn().mockResolvedValue({
-        id: lobbyId,
-        status: 'finished',
-        edition_id: 3,
-        settings,
-      }),
-      patchLobbySettings: vi.fn(async (id: number, values: Record<string, unknown>) => {
-        Object.assign(settings, values);
-        return { id, settings };
-      }),
-    };
-    const brackets = {
-      get: vi.fn().mockResolvedValue({ id: bracketId }),
-      listNodesByBracket: vi.fn().mockResolvedValue([node1]),
-      updateNodeState: vi.fn(async (id: number, state: Record<string, unknown>) => {
-        node1.state = state;
-        return { ...node1, id, state };
-      }),
-    };
-    const audit = vi.fn();
-
-    await applyQualifierAdvancement(competition as never, brackets as never, audit, lobbyId);
-    expect(brackets.updateNodeState).toHaveBeenCalledWith(nodeId, {
-      home_team_id: teamA,
-      away_team_id: teamB,
-    });
-    expect(settings.advancement_applied_at).toBeTruthy();
-
-    await applyQualifierAdvancement(competition as never, brackets as never, audit, lobbyId);
-    expect(brackets.updateNodeState).toHaveBeenCalledTimes(1);
   });
 });
 

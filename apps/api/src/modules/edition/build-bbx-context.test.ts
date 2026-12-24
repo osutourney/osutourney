@@ -3,6 +3,7 @@ import {
   BBX_PAGE_SIZE,
   bbxBeatmapSchema,
   bbxBracketSchema,
+  bbxFormatSchema,
   bbxGroupRowSchema,
   bbxHighlightsSchema,
   bbxMatchDetailSchema,
@@ -21,13 +22,16 @@ import {
   bbxRoundSchema,
   bbxStaffSchema,
   bbxTeamSchema,
+  buildFormatPreset,
   editionViewKeySchema,
 } from '@osutourney/contracts';
+import { sheetMessages } from '@osutourney/i18n';
+import { buildGroupTable } from '@osutourney/competition';
 import { describe, expect, it } from 'vitest';
 import {
   buildRegistration,
   bundleSourcesFor,
-  groupStandings,
+  mapGroupRows,
   mapBrackets,
   mapGames,
   mapHighlights,
@@ -51,6 +55,7 @@ import {
   mapRound,
   mapStaff,
   mapEditionCard,
+  mapFormat,
   mapStatsPlayers,
   mapTeam,
   mapTeamWithPlayers,
@@ -224,6 +229,73 @@ describe('manifest', () => {
   });
 });
 
+describe('format', () => {
+  const preset = buildFormatPreset('draft', 8);
+  const edition = {
+    teamSize: 4, teamRoster: 8, minRank: 1000, maxRank: null, countries: ['MX', 'US'],
+    settings: { match_rules: { format: 'team_match', draft: { bestOf: 9, bansPerTeam: 2, protectsPerTeam: 0, banOrder: 'abba' } } },
+  };
+  const rounds = [
+    { id: 2, index: 1, division_id: 7, name: 'Finals', settings: { code: 'f', format: 'team_match', draft: { bestOf: 13 } } },
+    { id: 1, index: 0, division_id: 7, name: 'Qualifiers', settings: { code: 'qualifiers', format: 'qualifier' } },
+    { id: 9, index: 0, division_id: 8, name: 'Other', settings: {} },
+  ];
+  const ctx: BbxMapContext = {
+    lng: 'en', base: 'https://site/en', teams: new Map(), rounds: new Map(rounds.map((round) => [round.id, round])), editionSettings: edition.settings,
+  };
+
+  it('explains the path, the rounds and who can play', () => {
+    const format = bbxFormatSchema.parse(mapFormat(edition, [{ id: 7, name: 'Main', settings: preset.division }], rounds, ctx));
+    expect(format.divisions).toHaveLength(1);
+    expect(format.divisions[0]).toMatchObject({ name: null, steps: [{ kind: 'direct' }, { kind: 'groups' }, { kind: 'bracket' }] });
+    expect(format.divisions[0]!.rounds).toMatchObject([
+      { name: 'Qualifiers', bestOfValue: null, bansLabel: null },
+      { name: 'Finals', bestOfValue: '13', bansLabel: '2', protectsLabel: '0' },
+    ]);
+    const names = (lines: Array<{ labelKey: string }>) => lines.map((line) => line.labelKey.split('.').pop());
+    expect(names(format.requirements)).toEqual(['teams', 'rank', 'countries']);
+    expect(names(format.match)).toEqual(['bansAbba']);
+  });
+
+  const suiji = buildFormatPreset('suiji');
+  const suijiEdition = {
+    ...suiji.edition,
+    maxRank: 1000,
+    settings: {
+      rosterRules: { ...suiji.rosterRules, bws: { badgesSince: '2023-01-01' } },
+      match_rules: { rollOutcome: 'higher_seed_chooses', draft: { ...suiji.rules, blindProtects: true } },
+      fmRules: { minMods: 3 },
+    },
+  };
+
+  it('explains tiers, BWS and the special rules of the match', () => {
+    const { requirements, match } = mapFormat(suijiEdition, [], [], ctx);
+    const prefix = 'edition.formatGuide.';
+    expect(requirements.map((line) => line.labelKey.replace(`${prefix}requirements.`, ''))).toEqual(
+      ['teamsExact', 'composition', 'tier.rank', 'tier.rank', 'tier.rank', 'rankBws', 'bwsSince'],
+    );
+    expect(requirements[1]!.labelVars).toEqual({ tiers: '1×T1, 2×T2, 3×T3' });
+    expect(requirements.slice(2, 5).map((line) => line.labelVars.range)).toEqual(['≤ #9,999', '#10,000 – #49,999', '#50,000+']);
+    expect(match.map((line) => line.labelKey.replace(`${prefix}match.`, ''))).toEqual(
+      ['bansAbba', 'tierBan', 'protects', 'blindProtects', 'higherSeed', 'lineupTiers', 'fmMinMods'],
+    );
+  });
+
+  it('every sentence has a text and all its values', () => {
+    const format = mapFormat(edition, [{ id: 7, name: 'Main', settings: preset.division }], rounds, ctx);
+    const special = mapFormat(suijiEdition, [], [], ctx);
+    const lines = [
+      ...format.requirements, ...format.match, ...format.divisions[0]!.steps.flatMap((step) => step.lines),
+      ...special.requirements, ...special.match,
+    ];
+    for (const { labelKey, labelVars } of lines) {
+      const text = labelKey.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], sheetMessages('es'));
+      expect(typeof text, labelKey).toBe('string');
+      for (const [, name] of String(text).matchAll(/\{(\w+)\}/g)) expect(labelVars, labelKey).toHaveProperty(name!);
+    }
+  });
+});
+
 describe('competition blocks', () => {
   const node = (id: number, next: number | null, home: number | null, away: number | null, winner: number | null) => ({
     id, index: id, bracket_id: 1, round_id: 5, next_node_id: next, loser_next_node_id: null,
@@ -239,12 +311,37 @@ describe('competition blocks', () => {
     expect(bbxStandingsGroupSchema.parse(groups[0])).toMatchObject({ rows: [{ rank: 1, name: 'Red', image: 'https://cdn.test/r.png', points: 6, href: `${base}/teams/10` }] });
   });
 
-  it('ranks group tables by wins then losses', () => {
-    const rows = groupStandings([node(1, null, 10, 11, 11), node(2, null, 10, 11, 10), node(3, null, 11, 10, 11)], ctx);
+  const table = buildGroupTable({
+    bracketId: 2, name: 'Group A', pool: 0, teamIds: [10, 11],
+    matches: [{ home: 10, away: 11, winner: 11, homeMaps: 3, awayMaps: 5 }],
+    config: { pools: [{ name: '', groups: 1, size: 2, places: ['winners'] }], draw: 'snake', tiebreakers: ['map_diff'] },
+    double: false,
+  });
+
+  it('maps group tables with maps and destination', () => {
+    const rows = mapGroupRows(table, ctx);
     expect(rows.map((row) => bbxGroupRowSchema.parse(row))).toMatchObject([
-      { id: 11, rank: 1, wins: 2, losses: 1, played: 3 },
-      { id: 10, rank: 2, wins: 1, losses: 2 },
+      { id: 11, rank: 1, wins: 1, losses: 0, played: 1, maps: '5-3', mapDiff: '+2', destination: 'winners' },
+      { id: 10, rank: 2, wins: 0, losses: 1, maps: '3-5', mapDiff: '-2', destination: null },
     ]);
+    expect(mapGroupRows(undefined, ctx)).toEqual([]);
+  });
+
+  it('opens the bracket before the groups and lays groups out by matchday', () => {
+    const matchday = (id: number, day: number) => {
+      const base = node(id, null, 10, 11, null);
+      return { ...base, bracket_id: 2, state: { ...base.state, side: 'group', matchday: day } };
+    };
+    const bundle = {
+      brackets: [{ id: 2, name: 'Group A', type: 'group' }, { id: 5, name: 'Main bracket', type: 'double_elim' }],
+      nodesByBracketId: { 2: [matchday(1, 1), matchday(2, 1), matchday(3, 2)], 5: [] },
+      groupTables: [table],
+    };
+    expect(mapBrackets(bundle, ctx, base).bracket?.id).toBe(5);
+    const groups = mapBrackets(bundle, ctx, base, 2);
+    expect(groups.bracket?.rounds.map((round) => round.nodes.length)).toEqual([2, 1]);
+    expect(groups.bracket?.groupStandings).toHaveLength(2);
+    expect(groups.groups[0]!.rows[0]).toMatchObject({ id: 11 });
   });
 
   it('lays out the selected bracket in columns with match links', () => {
@@ -327,8 +424,8 @@ describe('competition blocks', () => {
       { index: 0, team_id: 10, score: 1000, won: true, slot: null },
     ], 10, 11);
     expect(games).toEqual([
-      { number: 1, slot: null, aScore: '1,000', bScore: null, winner: 'a' },
-      { number: 2, slot: 'HD1', aScore: '800,000', bScore: '900,000', winner: 'b' },
+      { number: 1, slot: null, slotColor: null, aScore: '1,000', bScore: null, winner: 'a' },
+      { number: 2, slot: 'HD1', slotColor: '#F59E0B', aScore: '800,000', bScore: '900,000', winner: 'b' },
     ]);
     const rundown = mapRundown({ statistics: { draft: { bans: [{ side: 'blue', slot: 'DT1' }], picks: [{ side: 'red', slot: 'NM2' }] } } }, 'Red', 'Blue');
     expect(rundown).toMatchObject([
@@ -366,6 +463,12 @@ describe('personal blocks', () => {
     expect(reg.staffRoles[0]).toEqual({ value: 'co_host', label: 'Co host' });
     expect(buildRegistration({ status: 'active' }, now).staffRoles.map((role) => role.value)).not.toContain('host');
     expect(buildRegistration({ status: 'active', teamSize: 1 }, now)).toMatchObject({ open: false, staffOpen: true, individual: true, memberMax: 0 });
+  });
+
+  it('asks a new team for the minimum roster', () => {
+    const reg = buildRegistration({ status: 'registration', teamSize: 3, teamRoster: 6, teamRosterMin: 5 }, new Date());
+    expect(reg).toMatchObject({ memberMin: 4, memberMax: 5 });
+    expect(reg.requirements[0]).toMatchObject({ labelKey: 'edition.formatGuide.requirements.teamsMin', labelVars: { min: 5 } });
   });
 
   it('explains why an appeal cannot be sent', () => {
@@ -406,6 +509,16 @@ describe('what the portal pages show', () => {
       mpCommands: '# NM1\n!mp map 100\n!mp mods NF',
     });
     expect(pool.mpCommands).toContain('!mp map 200\n!mp mods HD');
+  });
+
+  it('shows the stats of a map with the mods of its slot', () => {
+    const metadata = { bpm: 180, duration: 150, cs: 4, ar: 9, od: 8, hp: 5 };
+    const pool = mapMappool({
+      id: 3, name: 'QF', beatmaps: [{ id: 1, slot: 'DT1', starRating: 5, starRatingMods: 7, osuBeatmapId: 1, metadata }],
+    }, ctx);
+    expect(pool.beatmaps[0]).toMatchObject({
+      starLabel: '7.00★', bpm: '270', lengthLabel: '1:40', cs: '4', ar: '10.33', od: '9.78', hp: '5',
+    });
   });
 
   it('puts reserves last in the roster of a team', () => {

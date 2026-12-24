@@ -30,6 +30,7 @@ export function EntitySelect({
   size = "default",
   className,
   footerAction,
+  "aria-label": ariaLabel,
 }: {
   value?: string | null
   onValueChange: (value: string | null) => void
@@ -39,6 +40,7 @@ export function EntitySelect({
   size?: "sm" | "default"
   className?: string
   footerAction?: EntitySelectFooterAction
+  "aria-label"?: string
 }) {
   const { t } = useSiteI18n()
   const [open, setOpen] = useState(false)
@@ -53,7 +55,7 @@ export function EntitySelect({
       open={open}
       onOpenChange={setOpen}
     >
-      <SelectTrigger size={size} className={className}>
+      <SelectTrigger size={size} className={className} aria-label={ariaLabel}>
         {/* Always show option label in the closed trigger — never the raw value. */}
         <SelectValue placeholder={placeholder ?? t("dashboard:common.select")}>
           {selectedLabel ?? undefined}

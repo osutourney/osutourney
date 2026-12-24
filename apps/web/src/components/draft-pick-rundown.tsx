@@ -1,6 +1,6 @@
 "use client"
 
-import { Badge, Button, Stack, Text, Toolbar } from "@osutourney/ui"
+import { Badge, Button, SlotChip, Stack, Text, Toolbar } from "@osutourney/ui"
 import type { DraftEntry, DraftSide, NodeDraft } from "@/features/competition/node-utils"
 import { activePlayPhase } from "@/features/competition/draft-ui-helpers"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
@@ -16,6 +16,7 @@ export function DraftPickRundown({
   busy,
   locked,
   mapWinners,
+  slotColors,
   onPlayWinner,
 }: {
   draft: NodeDraft
@@ -25,6 +26,7 @@ export function DraftPickRundown({
   locked?: boolean
   /** beatmap_id → winning draft side (from scores or replay). */
   mapWinners?: Map<number, DraftSide>
+  slotColors?: Record<string, string> | null
   onPlayWinner: (winner: DraftSide) => void
 }) {
   const { t } = useSiteI18n()
@@ -58,7 +60,7 @@ export function DraftPickRundown({
         return (
           <div key={`${slot}-${index}`} className="draft-pick-rundown__row">
             <Text>
-              <span className="draft-pick-rundown__slot">{slot}</span>
+              <SlotChip slot={slot} colors={slotColors} size="xs" />
               <Text muted> · {sideName(pick.side)}</Text>
             </Text>
             {isActive ? (

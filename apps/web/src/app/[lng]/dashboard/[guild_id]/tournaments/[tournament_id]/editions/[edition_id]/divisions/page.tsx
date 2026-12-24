@@ -154,7 +154,7 @@ export default function DivisionsPage() {
   const preview = useMutation({
     mutationFn: () => previewAutoAssignment(edition_id),
     onSuccess: (result) =>
-      notify.success(t("dashboard:divisions.previewReady", { count: String(Number((result as Row).applied ?? 0)) })),
+      notify.success(t("dashboard:divisions.previewReady", { count: String(((result as Row).plans as unknown[] | undefined)?.length ?? 0) })),
     onError,
   })
   const auto = useMutation({

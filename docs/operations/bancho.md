@@ -68,6 +68,9 @@ On `lobby_created`, host calls `appendLobbyMpId` → `externalId` + `settings.mp
 
 - Live IRC client reconnects with backoff and re-JOINs tracked `#mp_*` channels.
 - Affinity sweep (~20s) → `failover_resume`. Host **reattaches** existing MP (`externalId` / `osuLobbyId`) via `JOIN` — never `createMultiLobby` on reclaim.
+- Shutdown: the worker lets go of its matches without closing the rooms, and another worker takes them over from the snapshot. The worker id gets a per-run suffix, so a restarted container is never mistaken for the old one.
+- One-off commands for a room nobody referees release the connection when they end.
+- When the account is at its concurrent limit, enabling the Autoreferee answers `BANCHO_CAPACITY_EXCEEDED` and the flag stays off.
 - FSM snapshot: `lobbies.settings.autoref_snapshot` + `matches.result.autoref` (current draft step, score, mapsPlayed, qualReplayQueue, `awaitingScoreApply`).
 
 ## Observability (logs + JobRuns)
@@ -87,11 +90,11 @@ See [troubleshooting.md](./troubleshooting.md) for SQL greps and thresholds.
 
 ## Qualifier → bracket
 
-1. On lobby `finished`, host writes standings + `advanced_team_ids` (`finalizeQualifierStandings`).
+1. On lobby `finished`, the host saves the last map and writes the standings of that lobby (`finalizeQualifierStandings`). They are informative: they never decide who advances.
+2. The refresh of the edition (`syncQualifierRounds`, on changes and in the worker's per-minute pass) ranks the **round**: all its lobbies together, by team, with the edition's seeding method. The result lives in `rounds.settings.qualifier` (`standings`, `advanced_team_ids`, `final`).
    - `topN` is **computed**, never typed: `computeQualifierTopN` (`@osutourney/contracts`) = next-stage teams (division `settings.groupTeams` when `groups` is enabled, else first bracket round capacity from `enabledRoundCodes`) + seed bypass (`editions.settings.structure.groupBypass`, `seedTo - seedFrom + 1`). Example: Ro32 + bypass top 8 → 40; groups 80 + bypass 8 → 88.
    - `buildMatchRefereeOptions` snapshots it into `lobby.settings.advancement.topN`.
-2. Worker cron `competition.apply-advancement` (~5m) seeds into the bracket as soon as the lobby has finished (`autoApplyAfterSec` default **0** = immediate). Staff can still call `POST .../apply-advancement` if needed.
-3. Target: `lobby.settings.advancement_target` (`bracket_id`, optional `round_id`) or edition `match_rules.advancement.bracketId` — not a per-lobby form in the dashboard.
+3. The seeds are final when every team of the division played and no lobby is running, when the round finishes, or when staff closes it (**Close with these teams** on the round page, `POST rounds/:id/finalize-qualifier`). Only then the bracket is seeded, in standard seed order.
 
 ## Autoreferee toggle
 
@@ -101,11 +104,10 @@ See [troubleshooting.md](./troubleshooting.md) for SQL greps and thresholds.
 
 | Method | Path | Notes |
 | --- | --- | --- |
-| `GET` | `lobbies/:id/standings` | Qual standings / advanced ids |
+| `GET` | `lobbies/:id/standings` | Standings of one lobby |
 | `GET` | `lobbies/:id/autoref` | FSM snapshot + `enabled` + replay queue |
 | `PATCH` | `lobbies/:id/autoref` | Set `autorefereeEnabled`; optional `start_auto_ref` enqueue |
-| `POST` | `lobbies/:id/apply-advancement` | Seed bracket from top_n |
-| `PATCH` | `lobbies/:id/advancement` | Target bracket / delay |
+| `POST` | `rounds/:id/finalize-qualifier` | Close or reopen a qualifier round and seed the bracket |
 | `POST` | `lobbies/:id/referee_dispatch` | Live `replay.yes/no` etc. |
 | `PATCH` | `player-scores/:matchScoreId/:playerId` | Staff override (`staffOverride: true`) |
 | `PATCH` | `editions/:id/match-rules` | Validated `editionMatchRulesSchema` |

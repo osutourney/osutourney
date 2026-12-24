@@ -153,8 +153,9 @@ export default function LobbyDetailPage() {
 
   const finishMatch = useMutation({
     mutationFn: () => closeLobby(lobby_id, true),
-    onSuccess: () => {
-      notify.success(t("dashboard:lobby.closedAndAdvanced"))
+    onSuccess: (outcome) => {
+      if (outcome.waitingForWinner) notify.error(t("dashboard:lobby.closedWithoutWinner"))
+      else notify.success(t("dashboard:lobby.closedAndAdvanced"))
       void qc.invalidateQueries({ queryKey: ["lobby", lobby_id] })
       void qc.invalidateQueries({ queryKey: ["matches", edition_id] })
       if (matchId) void corrections.refetch()
@@ -226,7 +227,7 @@ export default function LobbyDetailPage() {
           <Button
             variant="secondary"
             loading={finishMatch.isPending}
-            disabled={finished}
+            disabled={finished && lobbyStatus !== "finished"}
             onClick={() => {
               void (async () => {
                 const ok = await feedback.confirm({

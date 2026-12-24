@@ -31,6 +31,22 @@ type LeftHandler = (event: {
   username?: string;
 }) => void | Promise<void>;
 
+/** Bancho silences whoever sends more than 10 lines in 5 s; one place is kept for replies to PING. */
+const SEND_LIMIT = 9;
+const SEND_WINDOW_MS = 5_000;
+/** Lines kept while the connection is down. */
+const MAX_PENDING_LINES = 500;
+const LOGIN_TIMEOUT_MS = 15_000;
+/** Leaves room for the command to wait its turn to be sent. */
+const INSPECT_TIMEOUT_MS = 10_000;
+const KEEP_ALIVE_MS = 30_000;
+
+/** Bancho takes `#id` or a name with underscores. Our ids are numeric. */
+function playerTarget(target: string): string {
+  const value = target.trim();
+  return /^\d+$/.test(value) ? `#${value}` : value.replace(/ /g, '_');
+}
+
 /**
  * Minimal Bancho IRC client (no BanchoJS).
  * Supports multiparse of PRIVMSG + BanchoBot multiplayer lines enough for auto-ref.
@@ -38,6 +54,7 @@ type LeftHandler = (event: {
 export class LiveBanchoIrcClient implements BanchoIrcClient {
   connected = false;
   readonly fake = false;
+  get closed() { return this.intentionalDisconnect; }
   private socket: net.Socket | undefined;
   private buffer = '';
   private username: string;
@@ -68,9 +85,13 @@ export class LiveBanchoIrcClient implements BanchoIrcClient {
     timer: ReturnType<typeof setTimeout>;
   }>();
   private trackedChannels = new Set<string>();
+  private pendingLogin?: { accept: () => void; refuse: () => void };
   private reconnectAttempts = 0;
   private reconnectTimer?: ReturnType<typeof setTimeout>;
   private intentionalDisconnect = false;
+  private outbox: string[] = [];
+  private sentAt: number[] = [];
+  private flushTimer?: ReturnType<typeof setTimeout>;
 
   constructor(options: BanchoIrcClientOptions) {
     this.username = options.username?.trim() ?? '';
@@ -90,29 +111,58 @@ export class LiveBanchoIrcClient implements BanchoIrcClient {
       throw new Error('BANCHO_USERNAME and BANCHO_PASSWORD required for live IRC');
     }
     this.intentionalDisconnect = false;
-    await this.openSocket();
-    await this.rejoinTrackedChannels();
+    try {
+      await this.openSocket();
+    } catch (error) {
+      // Nobody keeps a client that never connected: it must not go on trying by itself.
+      await this.disconnect();
+      throw error;
+    }
   }
 
+  /** Resolves once Bancho accepts the login (001), not when the socket opens. */
   private openSocket(): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       const socket = net.createConnection({ host: this.host, port: this.port }, () => {
         this.socket = socket;
+        this.buffer = '';
         this.writeRaw(`PASS ${this.password}`);
         this.writeRaw(`NICK ${this.username}`);
         this.writeRaw(`USER ${this.username} 0 * :${this.username}`);
-        this.connected = true;
-        this.reconnectAttempts = 0;
-        resolve();
       });
+      const timer = setTimeout(() => {
+        reject(new Error('bancho_login_timeout'));
+        socket.destroy();
+      }, LOGIN_TIMEOUT_MS);
+      this.pendingLogin = {
+        accept: () => {
+          clearTimeout(timer);
+          this.connected = true;
+          this.reconnectAttempts = 0;
+          this.rejoinTrackedChannels();
+          this.flush();
+          this.pumpCreateQueue();
+          resolve();
+        },
+        refuse: () => {
+          clearTimeout(timer);
+          // The same password will not work the next time either.
+          this.intentionalDisconnect = true;
+          reject(new Error('bancho_auth_failed'));
+          socket.destroy();
+        },
+      };
+      socket.setKeepAlive(true, KEEP_ALIVE_MS);
       socket.setEncoding('utf8');
       socket.on('data', (chunk) => this.onData(String(chunk)));
-      socket.on('error', (err) => {
-        if (!this.connected) reject(err);
-      });
+      socket.on('error', reject);
       socket.on('close', () => {
+        clearTimeout(timer);
+        reject(new Error('bancho_connection_closed'));
+        if (this.socket && this.socket !== socket) return;
         this.connected = false;
         this.socket = undefined;
+        this.pendingLogin = undefined;
         if (!this.intentionalDisconnect) this.scheduleReconnect();
       });
     });
@@ -124,13 +174,12 @@ export class LiveBanchoIrcClient implements BanchoIrcClient {
     const delayMs = Math.min(30_000, 1_000 * 2 ** Math.min(attempt, 5));
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = undefined;
-      void this.openSocket()
-        .then(() => this.rejoinTrackedChannels())
-        .catch(() => this.scheduleReconnect());
+      // A failed attempt closes its socket, which schedules the next one.
+      this.openSocket().catch(() => undefined);
     }, delayMs);
   }
 
-  private async rejoinTrackedChannels() {
+  private rejoinTrackedChannels() {
     for (const channel of this.trackedChannels) {
       this.writeRaw(`JOIN ${channel}`);
     }
@@ -148,10 +197,15 @@ export class LiveBanchoIrcClient implements BanchoIrcClient {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = undefined;
     }
+    clearTimeout(this.flushTimer);
+    this.flushTimer = undefined;
     if (this.socket) {
+      // Whatever was waiting its turn (a last `!mp close`) goes out before leaving.
+      if (this.connected) for (const line of this.outbox.slice(0, SEND_LIMIT)) this.writeRaw(line);
       this.writeRaw('QUIT :bye');
-      this.socket.destroy();
+      this.socket.destroySoon();
     }
+    this.outbox = [];
     if (this.pendingCreate) {
       clearTimeout(this.pendingCreate.timer);
       this.pendingCreate.reject(new Error('create_lobby_disconnected'));
@@ -164,13 +218,32 @@ export class LiveBanchoIrcClient implements BanchoIrcClient {
     this.socket = undefined;
   }
 
+  /** One command per line: a line break in a name or a message would start another one. */
   private writeRaw(line: string) {
-    this.socket?.write(`${line}\r\n`);
+    this.socket?.write(`${line.replace(/[\r\n]+/g, ' ')}\r\n`);
   }
 
+  /** Messages leave in order and within the limit of Bancho; during a reconnection they wait. */
   private channelSend(channel: string, content: string) {
-    if (!this.connected) throw new Error('bancho_not_connected');
-    this.writeRaw(`PRIVMSG ${channel} :${content}`);
+    if (this.intentionalDisconnect) throw new Error('bancho_not_connected');
+    if (this.outbox.length >= MAX_PENDING_LINES) throw new Error('bancho_outbox_full');
+    this.outbox.push(`PRIVMSG ${channel} :${content}`);
+    this.flush();
+  }
+
+  private flush() {
+    if (this.flushTimer || !this.connected) return;
+    const now = Date.now();
+    this.sentAt = this.sentAt.filter((at) => now - at < SEND_WINDOW_MS);
+    while (this.outbox.length && this.sentAt.length < SEND_LIMIT) {
+      this.writeRaw(this.outbox.shift()!);
+      this.sentAt.push(now);
+    }
+    if (!this.outbox.length) return;
+    this.flushTimer = setTimeout(() => {
+      this.flushTimer = undefined;
+      this.flush();
+    }, this.sentAt[0]! + SEND_WINDOW_MS - now + 50);
   }
 
   private onData(chunk: string) {
@@ -204,6 +277,15 @@ export class LiveBanchoIrcClient implements BanchoIrcClient {
   }
 
   private handleLine(line: string) {
+    const numeric = line.match(/^:\S+ (\d{3}) /)?.[1];
+    if (numeric === '001' || numeric === '464') {
+      const login = this.pendingLogin;
+      this.pendingLogin = undefined;
+      if (numeric === '001') login?.accept();
+      else login?.refuse();
+      return;
+    }
+
     // NOTICE (BanchoBot sometimes uses this for match created)
     const notice = line.match(/^:(\S+?)(?:!\S+)? NOTICE (\S+) :(.+)$/i);
     if (notice) {
@@ -213,21 +295,23 @@ export class LiveBanchoIrcClient implements BanchoIrcClient {
 
     // :BanchoBot!cho@ppy.sh PRIVMSG #mp_1 :...  OR  PRIVMSG lehenna :Created ... mp/123
     const priv = line.match(/^:(\S+?)(?:!(\S+))? PRIVMSG (\S+) :(.+)$/i);
-    if (!priv) {
-      this.tryResolveCreate(line);
-      return;
-    }
+    if (!priv) return;
     const nick = priv[1]!.split('!')[0]!;
     const channel = priv[3]!;
     const message = priv[4]!;
 
+    // Players can write any of the lines below: only BanchoBot's are news about the lobby.
+    if (nick.toLowerCase() === 'banchobot') this.handleBanchoBot(channel, message);
+
+    void Promise.all(this.chatHandlers.map((handler) => handler({ channel, user: nick, message })));
+  }
+
+  private handleBanchoBot(channel: string, message: string) {
     // `!mp make` ack is a PM to the IRC nick with the osu.ppy.sh/mp/ URL.
-    if (this.tryResolveCreate(message)) {
-      return;
-    }
+    if (!channel.startsWith('#') && this.tryResolveCreate(message)) return;
 
     const pending = this.pendingSettings.get(channel);
-    if (pending && (/Slot\s+\d+/i.test(message) || nick.toLowerCase() === 'banchobot')) {
+    if (pending) {
       pending.chunks.push(message);
       clearTimeout(pending.timer);
       pending.timer = setTimeout(() => {
@@ -296,10 +380,10 @@ export class LiveBanchoIrcClient implements BanchoIrcClient {
       })));
     }
 
-    if (nick.toLowerCase() === 'banchobot' && isMatchAbortedMessage(message)) {
+    if (isMatchAbortedMessage(message)) {
       const mpId = channel.replace(/^#mp_/, '');
       void Promise.all(this.abortHandlers.map((handler) => handler({ channel, mpId })));
-    } else if (nick.toLowerCase() === 'banchobot' && isMatchFinishedMessage(message)) {
+    } else if (isMatchFinishedMessage(message)) {
       const mpId = channel.replace(/^#mp_/, '');
       void Promise.all(this.matchHandlers.map((handler) => handler({
         channel,
@@ -307,8 +391,6 @@ export class LiveBanchoIrcClient implements BanchoIrcClient {
         scores: [],
       })));
     }
-
-    void Promise.all(this.chatHandlers.map((handler) => handler({ channel, user: nick, message })));
   }
 
   private pumpCreateQueue() {
@@ -321,11 +403,11 @@ export class LiveBanchoIrcClient implements BanchoIrcClient {
     }, 20_000);
     this.pendingCreate = { resolve: next.resolve, reject: next.reject, timer };
     // Prefer `!mp make` via BanchoBot PM; response is also a PM with the mp link.
-    this.writeRaw(`PRIVMSG BanchoBot :!mp make ${next.name}`);
+    this.channelSend('BanchoBot', `!mp make ${next.name}`);
   }
 
   async createMultiLobby(name: string) {
-    if (!this.connected) throw new Error('bancho_not_connected');
+    if (this.intentionalDisconnect) throw new Error('bancho_not_connected');
     return new Promise<{ mpId: string; channel: string; url: string }>((resolve, reject) => {
       this.createQueue.push({ name, resolve, reject });
       this.pumpCreateQueue();
@@ -333,16 +415,16 @@ export class LiveBanchoIrcClient implements BanchoIrcClient {
   }
 
   async invitePlayer(channel: string, target: string) {
-    this.channelSend(channel, `!mp invite ${target}`);
+    this.channelSend(channel, `!mp invite ${playerTarget(target)}`);
   }
 
   async addref(channel: string, target: string) {
-    this.channelSend(channel, `!mp addref ${target}`);
+    this.channelSend(channel, `!mp addref ${playerTarget(target)}`);
   }
 
-  async setMap(channel: string, beatmapId: string, mods: string[] = []) {
+  async setMap(channel: string, beatmapId: string, mods: string[] = [], mode?: number) {
     // Bancho: map id and mods are separate commands (`!mp map` mode arg ≠ mods).
-    this.channelSend(channel, `!mp map ${beatmapId}`);
+    this.channelSend(channel, mode ? `!mp map ${beatmapId} ${mode}` : `!mp map ${beatmapId}`);
     const normalized = mods
       .map((mod) => mod.replace(/^\+/, '').trim())
       .filter(Boolean);
@@ -392,7 +474,7 @@ export class LiveBanchoIrcClient implements BanchoIrcClient {
   }
 
   async mpHost(channel: string, username: string) {
-    this.channelSend(channel, `!mp host ${username}`);
+    this.channelSend(channel, `!mp host ${playerTarget(username)}`);
   }
 
   async mpClearHost(channel: string) {
@@ -412,7 +494,7 @@ export class LiveBanchoIrcClient implements BanchoIrcClient {
         const cached = [...(this.readyCache.get(channel)?.values() ?? [])];
         if (cached.length) resolve({ players: cached, raw: '' });
         else reject(new Error('inspect_ready_timeout'));
-      }, 4_000);
+      }, INSPECT_TIMEOUT_MS);
       this.pendingSettings.set(channel, { chunks: [], resolve, reject, timer });
     });
     this.channelSend(channel, '!mp settings');

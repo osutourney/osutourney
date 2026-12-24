@@ -25,6 +25,8 @@ describe("resolveLabels", () => {
   it("keeps a label the context already has", () => {
     expect(resolveLabels({ statusLabelKey: null, statusLabel: "Under review" }, t).statusLabel).toBe("Under review")
     expect(resolveLabels({ labelKey: "edition.schedule", label: "Mine" }, t).label).toBe("Mine")
+    expect(resolveLabels({ labelKey: "edition.formatGuide.placesOut", labelVars: { places: "3, 4" }, label: null }, t).label)
+      .toContain("3, 4")
   })
 })
 

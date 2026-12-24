@@ -23,6 +23,7 @@ import { RowMenu, type RowAction } from "@/components/list-row"
 import { labelOf } from "@/components/resource-list"
 import {
   getDraftStats,
+  getEdition,
   getScoreStats,
   listPlayers,
   listTeams,
@@ -36,6 +37,7 @@ import { asPagedList, slicePaged } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { useUrlFilters } from "@/lib/use-url-filters"
 import { listRounds } from "@/features/competition/api"
+import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
 import { toEntityId } from "@/lib/public-id"
 import { env } from "@/lib/env"
 
@@ -56,6 +58,11 @@ export default function StatisticsPage() {
   const players = useQuery({ queryKey: ["players", edition_id], queryFn: () => listPlayers({ edition_id }) })
   const scores = useQuery({ queryKey: ["score-stats", edition_id, roundFilter], queryFn: () => getScoreStats(edition_id, roundFilter || undefined) })
 
+  const edition = useQuery({ queryKey: ["dash-edition", edition_id], queryFn: () => getEdition(edition_id) })
+  const slotColors = useMemo(
+    () => resolveSlotColors(readEditionSettings(edition.data?.settings)),
+    [edition.data?.settings],
+  )
   const draft = useQuery({ queryKey: ["draft-stats", edition_id], queryFn: () => getDraftStats(edition_id) })
   const rounds = useQuery({ queryKey: ["rounds", edition_id], queryFn: () => listRounds(toEntityId(edition_id)) })
   const draftSlots = useMemo(() => {
@@ -94,7 +101,7 @@ export default function StatisticsPage() {
   }
   const teamLabel = (id: number | null) => (id == null ? "—" : (teamName.get(String(id)) ?? String(id)))
 
-  const exportActions: RowAction[] = (["players", "teams", "stats"] as const).flatMap((kind) =>
+  const exportActions: RowAction[] = (["players", "teams", "stats", "seeds"] as const).flatMap((kind) =>
     (["csv", "json"] as const).map((format) => ({
       key: `${kind}-${format}`,
       label: `${t(`dashboard:stats.export.${kind}`)} (${format.toUpperCase()})`,
@@ -399,6 +406,7 @@ export default function StatisticsPage() {
 
           <TabsContent value="draft">
             <DraftPoolStats
+              slotColors={slotColors}
               slots={draftSlots}
               drafts={draft.data?.drafts ?? 0}
               loading={draft.isLoading}

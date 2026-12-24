@@ -4,7 +4,7 @@ import { Text } from "@osutourney/ui"
 import { useId, useMemo } from "react"
 import { StatusChip } from "@/components/status-chip"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { layoutBracketTree, resolveSlotSources } from "@osutourney/contracts"
+import { layoutBracketTree, layoutMatchdays, resolveSlotSources } from "@osutourney/contracts"
 
 export type BracketTreeNode = {
   id: string
@@ -71,7 +71,10 @@ export function BracketTree({
   const { t } = useSiteI18n()
   const wiresId = useId()
   const universe = lookupNodes ?? nodes
-  const layout = useMemo(() => layoutBracketTree(nodes, universe), [nodes, universe])
+  const layout = useMemo(
+    () => (nodes.some((node) => node.state?.side === "group") ? layoutMatchdays(nodes) : layoutBracketTree(nodes, universe)),
+    [nodes, universe],
+  )
   const byId = useMemo(() => {
     const map = new Map<string, BracketTreeNode>()
     for (const node of universe) map.set(node.id, node)

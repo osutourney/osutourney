@@ -1,3 +1,5 @@
+import { openQualifierLobbies } from "@/lib/qualifier-lobbies"
+import type { AddWorkspaceOsuBeatmapDto } from "@osutourney/contracts"
 import { apiGet, apiSend, request } from "@/lib/api"
 
 export async function getTeamSheet(sheet_id: string) {
@@ -113,6 +115,11 @@ export async function acceptWorkspaceOpenToken(token: string) {
   return apiSend("/user/team-workspaces/open-token/accept", "POST", { token })
 }
 
+/** Answer a personal invite; the API only takes the signed-in user's own. */
+export async function answerWorkspaceInvite(workspace_id: string, user_id: string, answer: "accept" | "decline") {
+  return apiSend(`/dashboard/team-workspaces/${workspace_id}/invites/${answer}`, "POST", { user_id })
+}
+
 export async function listWorkspaceInvites(workspace_id: string) {
   return apiGet<unknown[]>(`/dashboard/team-workspaces/${workspace_id}/invites`)
 }
@@ -140,19 +147,11 @@ export async function bulkAddWorkspaceRoundBeatmaps(
   })
 }
 
-/** Independent sheets only: a map by its osu! id. */
+/** Independent sheets only: a map by its osu! id, new or in the place of another. */
 export async function addWorkspaceOsuBeatmap(
   workspace_id: string,
   round_id: string,
-  body: {
-    osu_beatmap_id: string
-    slot: string
-    title?: string
-    artist?: string
-    difficulty?: string
-    cover?: string
-    beatmapSetId?: number
-  },
+  body: AddWorkspaceOsuBeatmapDto,
 ) {
   return apiSend(
     `/dashboard/team-workspaces/${workspace_id}/rounds/${round_id}/osu-beatmaps`,
@@ -288,6 +287,14 @@ export async function listUserScheduleRequests(edition_id: string) {
   return apiGet<unknown[]>(
     `/user/schedule-requests?edition_id=${encodeURIComponent(edition_id)}`,
   )
+}
+
+/** Qualifier lobbies of the public site that teams can still join. */
+export async function listOpenQualifierLobbies(edition_id: string): Promise<Record<string, unknown>[]> {
+  const bundle = await apiGet<{ lobbies?: Record<string, unknown>[]; rounds?: Record<string, unknown>[] }>(
+    `/site/editions/${encodeURIComponent(edition_id)}/site-bundle?sources=lobbies,rounds`,
+  )
+  return openQualifierLobbies(bundle.lobbies ?? [], bundle.rounds ?? [])
 }
 
 export async function createUserScheduleRequest(body: unknown) {

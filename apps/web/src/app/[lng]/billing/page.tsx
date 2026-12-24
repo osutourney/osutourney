@@ -24,6 +24,7 @@ function BillingInner() {
   const { lng } = useParams<{ lng: string }>()
   const { t } = useSiteI18n(lng)
   const searchParams = useSearchParams()
+  const donated = searchParams.get("donated") === "1"
   const [guildId, setGuildId] = useState(searchParams.get("guild") ?? "")
 
   useEffect(() => {
@@ -35,6 +36,8 @@ function BillingInner() {
     queryKey: ["guild-billing", guildId.trim()],
     queryFn: () => getGuildBilling(guildId.trim()),
     enabled: Boolean(guildId.trim()),
+    // Paddle confirms the payment to the API a few seconds after sending the donor back.
+    refetchInterval: (query) => (donated && !query.state.data?.donorActive ? 4_000 : false),
   })
 
   const trimmed = guildId.trim()
@@ -86,6 +89,9 @@ function BillingInner() {
           </Panel.Header>
           <Panel.Body>
             <Stack spacing="loose">
+              {donated ? (
+                <Text>{t(guild.data?.donorActive ? "billing.donationReady" : "billing.donationPending")}</Text>
+              ) : null}
               <dl className="billing-kv">
                 <dt>{t("billing.plan")}</dt>
                 <dd>{billingField(guild.data, ["planCode", "plan", "tier"])}</dd>

@@ -231,6 +231,7 @@ export default function MappoolDetailPage() {
             beatmaps={beatmaps}
             loading={detail.isFetching && beatmaps.length === 0}
             slotColors={slotColors}
+            gamemode={detail.data.gamemode}
             inheritedFmRules={resolveFmRules({
               mappoolRules: detail.data.rules,
               editionSettings: edition.data?.settings,

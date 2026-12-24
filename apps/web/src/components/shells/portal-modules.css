@@ -33,7 +33,7 @@
   gap: var(--space-1);
   padding: var(--space-4);
   border-radius: var(--radius-xl);
-  background: color-mix(in oklch, var(--primary) 12%, var(--card));
+  background: color-mix(in oklab, var(--primary) 12%, var(--card));
 }
 
 .edition-overview__kpi > .ot-icon {
@@ -81,7 +81,7 @@
   height: 2.25rem;
   place-items: center;
   border-radius: 999px;
-  background: color-mix(in oklch, var(--primary) 22%, var(--card));
+  background: color-mix(in oklab, var(--primary) 22%, var(--card));
   color: var(--primary);
 }
 

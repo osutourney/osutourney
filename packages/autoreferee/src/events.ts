@@ -68,7 +68,7 @@ export type RefereeEventMap = {
 
 export type RefereeEventName = keyof RefereeEventMap;
 
-export type RefereeListener<K extends RefereeEventName> = (payload: RefereeEventMap[K]) => void;
+export type RefereeListener<K extends RefereeEventName> = (payload: RefereeEventMap[K]) => void | Promise<void>;
 
 export class RefereeEmitter {
   private listeners = new Map<RefereeEventName, Set<RefereeListener<RefereeEventName>>>();
@@ -84,9 +84,17 @@ export class RefereeEmitter {
     this.listeners.get(event)?.delete(listener as RefereeListener<RefereeEventName>);
   }
 
+  /** Listeners are not awaited; one that fails is reported as `error` and never stops the match. */
   emit<K extends RefereeEventName>(event: K, payload: RefereeEventMap[K]) {
+    const failed = (cause: unknown) => {
+      if (event !== 'error') this.emit('error', { message: `${event}_listener_failed`, cause });
+    };
     for (const listener of this.listeners.get(event) ?? []) {
-      listener(payload);
+      try {
+        void Promise.resolve(listener(payload)).catch(failed);
+      } catch (cause) {
+        failed(cause);
+      }
     }
   }
 }

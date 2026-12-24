@@ -28,6 +28,7 @@ import {
   SETUP_STEP_IDS,
   shouldAutoOpenSetupWizard,
 } from "./setup-readiness"
+import { FormatPresetStep } from "./format-preset-step"
 import {
   EligibilityStep,
   FormatStep,
@@ -46,7 +47,7 @@ import "./edition-setup-wizard.css"
 type Row = Record<string, unknown>
 
 /** Steps that are a form: the footer's primary button saves them and moves on. */
-const FORM_STEPS = new Set(["format", "rules", "schedule", "eligibility"])
+const FORM_STEPS = new Set(["preset", "format", "rules", "schedule", "eligibility"])
 const IDLE_STEP: WizardStepState = { saving: false, canSubmit: true }
 
 /**
@@ -171,7 +172,8 @@ export function EditionSetupWizard({
     onError: (error) => notify.error(error),
   })
 
-  const currentStep = SETUP_STEP_IDS[stepIndex] ?? "format"
+  const currentStep = SETUP_STEP_IDS[stepIndex] ?? "preset"
+  const goNext = () => setStepIndex((index) => Math.min(SETUP_STEP_IDS.length - 1, index + 1))
   const isLast = stepIndex >= SETUP_STEP_IDS.length - 1
   const loading = divisionsQuery.isLoading || roundsQuery.isLoading || mappoolsQuery.isLoading || !edition
 
@@ -204,13 +206,21 @@ export function EditionSetupWizard({
         <div className="setup-wizard__body">
           {loading ? (
             <LoadingState />
+          ) : currentStep === "preset" ? (
+            <FormatPresetStep
+              edition={edition}
+              editionId={editionId}
+              divisions={divisions}
+              onSaved={goNext}
+              onStateChange={setStepState}
+            />
           ) : currentStep === "format" ? (
             <FormatStep
               edition={edition}
               tournament={tournament ?? {}}
               editionId={editionId}
               tournamentId={tournamentId}
-              onSaved={() => setStepIndex(1)}
+              onSaved={goNext}
               onStateChange={setStepState}
             />
           ) : currentStep === "rules" ? (
@@ -218,7 +228,7 @@ export function EditionSetupWizard({
               edition={edition}
               editionId={editionId}
               divisions={divisions}
-              onSaved={() => setStepIndex(2)}
+              onSaved={goNext}
               onStateChange={setStepState}
             />
           ) : currentStep === "schedule" ? (
@@ -226,14 +236,14 @@ export function EditionSetupWizard({
               edition={edition}
               tournament={tournament ?? {}}
               editionId={editionId}
-              onSaved={() => setStepIndex(3)}
+              onSaved={goNext}
               onStateChange={setStepState}
             />
           ) : currentStep === "eligibility" ? (
             <EligibilityStep
               edition={edition}
               editionId={editionId}
-              onSaved={() => setStepIndex(4)}
+              onSaved={goNext}
               onStateChange={setStepState}
             />
           ) : currentStep === "divisions" ? (
@@ -278,7 +288,7 @@ export function EditionSetupWizard({
               </Button>
             ) : null}
             {currentStep === "eligibility" ? (
-              <Button variant="outline" onClick={() => setStepIndex((i) => i + 1)}>
+              <Button variant="outline" onClick={goNext}>
                 {t("dashboard:setupWizard.skipOpen")}
               </Button>
             ) : null}
@@ -298,7 +308,7 @@ export function EditionSetupWizard({
                 {t("dashboard:setupWizard.finish")}
               </Button>
             ) : (
-              <Button onClick={() => setStepIndex((i) => Math.min(SETUP_STEP_IDS.length - 1, i + 1))}>
+              <Button onClick={goNext}>
                 {t("dashboard:setupWizard.next")}
                 <IconArrowRight size={16} />
               </Button>

@@ -22,7 +22,7 @@ function deps(language: string | null): BbxContextDeps {
     id: 5, tournament_id: 1, index: 1, name: 'Cup 2026', status: 'active', settings: {}, colors: {}, startsAt: '2026-01-05T18:00:00Z',
   };
   const db = fakeDb({ tournaments: [tournament], editions: [{ ...edition, edition, tournament }] });
-  return { dbRead: db, dbWrite: db, frontendUrl: 'https://osutourney.test' } as unknown as BbxContextDeps;
+  return { dbRead: db, dbWrite: db, mappools: { list: async () => [] }, frontendUrl: 'https://osutourney.test' } as unknown as BbxContextDeps;
 }
 
 describe('language of a context', () => {

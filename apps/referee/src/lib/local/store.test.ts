@@ -13,6 +13,7 @@ import {
   createLocalEdition,
   getLocalBundle,
   importLocalBundleJson,
+  LOCAL_STORE_BACKUP_KEY,
   LOCAL_STORE_KEY,
   listLocalBundles,
   removeLocalBundle,
@@ -32,6 +33,22 @@ describe("local store", () => {
     })
     expect(listLocalBundles()).toHaveLength(1)
     expect(getLocalBundle(created.edition.id)?.tournament.name).toBe("Local Cup")
+  })
+
+  it("keeps the readable editions and a copy when one is broken", () => {
+    const good = createLocalEdition({ tournamentName: "Good", editionName: "E" })
+    const doc = JSON.parse(localStorage.getItem(LOCAL_STORE_KEY)!)
+    doc.editions.bad = { nope: true }
+    const raw = JSON.stringify(doc)
+    localStorage.setItem(LOCAL_STORE_KEY, raw)
+    expect(listLocalBundles().map((b) => b.edition.id)).toEqual([good.edition.id])
+    expect(localStorage.getItem(LOCAL_STORE_BACKUP_KEY)).toBe(raw)
+  })
+
+  it("sets aside a store that is not JSON", () => {
+    localStorage.setItem(LOCAL_STORE_KEY, "{oops")
+    expect(listLocalBundles()).toEqual([])
+    expect(localStorage.getItem(LOCAL_STORE_BACKUP_KEY)).toBe("{oops")
   })
 
   it("upserts import by uuid", () => {

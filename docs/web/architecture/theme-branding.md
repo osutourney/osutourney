@@ -27,7 +27,11 @@ and every admin surface use the base theme only (no per-tournament theme scope).
   `settings.brandingTheme`, so later tournament changes no longer reach it). Legacy
   `portal.theme` is still read until the migration moves it to `settings.theme`.
 - Public cascade: tournament → edition → division; a deeper level overrides only the keys it
-  sets (`resolveSiteTheme`, `themeLevels` in `apps/web/src/lib/site-theme.ts`).
+  sets (`resolveSiteTheme`, `themeLevels` in `apps/web/src/lib/site-theme.ts`). A level with its own
+  background or primary does not inherit the colors that matched the previous one (surfaces, borders,
+  text; accent and link): what it leaves out is derived from its own colors, so an edition that only
+  picks a green primary and background gets green cards and menus (`layerThemeColors`,
+  `completeThemeColors` in contracts, shared with `apps/referee`).
 
 ## Rendering
 

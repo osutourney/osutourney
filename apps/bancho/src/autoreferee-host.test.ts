@@ -3,7 +3,7 @@ import {
   FakeBanchoIrcClient,
   createMatchRefereeOptionsSchema,
 } from '@osutourney/autoreferee';
-import type { CompetitionRepository, OsuMatchFetcher } from '@osutourney/competition';
+import type { BracketRepository, CompetitionRepository, OsuMatchFetcher } from '@osutourney/competition';
 import type { BanchoAffinityStore } from '@osutourney/bancho-bot';
 import type { Database } from '@osutourney/database';
 import { createAutorefereeHost } from './autoreferee-host.js';
@@ -70,7 +70,6 @@ function stubRepo(initial?: Partial<StubLobby>) {
     getLobby: vi.fn(async () => lobby),
     listLobbies: vi.fn(async () => []),
     listLobbiesByBracketNode: vi.fn(async () => []),
-    listLobbiesPendingAdvancement: vi.fn(async () => []),
     createLobby: vi.fn(),
     updateLobby: vi.fn(),
     deleteLobby: vi.fn(),
@@ -100,6 +99,14 @@ function stubRepo(initial?: Partial<StubLobby>) {
     listRefereeReleases: vi.fn(async () => []),
   };
   return { repo: repo as unknown as CompetitionRepository, lobby, match, spies: repo };
+}
+
+function stubBrackets(state: Record<string, unknown> = {}): BracketRepository {
+  const node = { id: 5, next_node_id: null, loser_next_node_id: null, state };
+  return {
+    getNode: vi.fn(async () => node),
+    updateNodeState: vi.fn(async (_id: number, next: Record<string, unknown>) => Object.assign(node, { state: next })),
+  } as unknown as BracketRepository;
 }
 
 function stubAffinity(): BanchoAffinityStore {
@@ -146,6 +153,7 @@ describe('createAutorefereeHost FakeIRC + mock osu', () => {
       accountId: 'acct',
       db: stubDb(),
       repo,
+      brackets: stubBrackets(),
       audit: vi.fn(async () => undefined),
       affinity: stubAffinity(),
       osuFetcher,
@@ -199,6 +207,7 @@ describe('createAutorefereeHost FakeIRC + mock osu', () => {
       accountId: 'acct',
       db: stubDb(),
       repo,
+      brackets: stubBrackets(),
       audit: vi.fn(async () => undefined),
       affinity: stubAffinity(),
       maxConcurrent: 4,
@@ -239,6 +248,7 @@ describe('createAutorefereeHost FakeIRC + mock osu', () => {
       accountId: 'acct',
       db: stubDb(),
       repo,
+      brackets: stubBrackets(),
       audit: vi.fn(async () => undefined),
       affinity: stubAffinity(),
       maxConcurrent: 4,
@@ -265,7 +275,7 @@ describe('createAutorefereeHost FakeIRC + mock osu', () => {
     await host.close();
   }, 10_000);
 
-  it('qual finished writes standings / advanced_team_ids', async () => {
+  it('qual finished writes the lobby standings', async () => {
     const getMatch = vi.fn().mockResolvedValue({
       match: { id: 'mp-qual' },
       games: [{
@@ -285,6 +295,7 @@ describe('createAutorefereeHost FakeIRC + mock osu', () => {
       accountId: 'acct',
       db: stubDb(),
       repo,
+      brackets: stubBrackets(),
       audit: vi.fn(async () => undefined),
       affinity: stubAffinity(),
       osuFetcher: { getMatch },
@@ -330,7 +341,9 @@ describe('createAutorefereeHost FakeIRC + mock osu', () => {
     await new Promise((r) => setTimeout(r, 2500));
 
     expect(spies.patchLobbySettings).toHaveBeenCalled();
-    expect(Array.isArray(lobby.settings.standings) || Array.isArray(lobby.settings.advanced_team_ids)).toBe(true);
+    expect(lobby.settings.standings).toHaveLength(1);
+    // Who advances is decided by the whole round, never by one lobby.
+    expect(lobby.settings.advanced_team_ids).toBeUndefined();
     expect(lobby.status).toBe('finished');
 
     await host.close();
@@ -354,6 +367,7 @@ describe('createAutorefereeHost FakeIRC + mock osu', () => {
       accountId: 'acct',
       db: stubDb(),
       repo,
+      brackets: stubBrackets(),
       audit: vi.fn(async () => undefined),
       affinity: stubAffinity(),
       osuFetcher: { getMatch },
@@ -422,4 +436,75 @@ describe('createAutorefereeHost FakeIRC + mock osu', () => {
 
     await host.close();
   }, 30_000);
+});
+
+describe('places and hand over', () => {
+  const lobbyId = 9;
+  const qualifier = () => createMatchRefereeOptionsSchema.parse({
+    lobbyName: 'Q',
+    rules: { format: 'qualifier', playersPerSide: 1, firstTo: 9, bestOf: 9, timers: { ...qualTimers, joinSec: 60 } },
+    mappool: { slots: [{ slot: 'NM1', beatmapId: '1', mods: [] }] },
+  });
+
+  async function brokerHost(irc: FakeBanchoIrcClient) {
+    const affinity = stubAffinity();
+    const onRelease = vi.fn(async () => undefined);
+    const { repo } = stubRepo({ settings: { autorefereeEnabled: true } });
+    const host = await createAutorefereeHost({
+      resolveIrc: async () => irc,
+      onRelease,
+      accountId: 'fallback',
+      db: stubDb(),
+      repo,
+      brackets: stubBrackets(),
+      audit: vi.fn(async () => undefined),
+      affinity,
+      maxConcurrent: 1,
+    });
+    return { host, affinity, onRelease };
+  }
+
+  it('frees the place of the edition account when the referee stops', async () => {
+    const { host, affinity, onRelease } = await brokerHost(await connectedFakeIrc());
+    const command = { event_id: 'e', lobby_id: lobbyId, accountKey: 'edition:7', payload: {} };
+    await host.startMatch({ lobbyId, options: qualifier(), accountKey: 'edition:7' });
+    await host.handleLobbyCommand({ ...command, type: 'stop_auto_ref' });
+    expect(affinity.releaseLobby).toHaveBeenCalledWith(lobbyId, 'edition:7', expect.any(String));
+    expect(onRelease).toHaveBeenCalledWith('edition:7', lobbyId);
+    await host.startMatch({ lobbyId: 10, options: qualifier(), accountKey: 'edition:7' });
+    expect(host.liveLobbyCount()).toBe(1);
+    await host.close();
+  });
+
+  it('keeps no trace of a room that could not be opened', async () => {
+    const irc = await connectedFakeIrc();
+    const { host, affinity } = await brokerHost(irc);
+    const create = vi.spyOn(irc, 'createMultiLobby').mockRejectedValueOnce(new Error('create_lobby_timeout'));
+    const start = () => host.startMatch({ lobbyId, options: qualifier(), accountKey: 'edition:7' });
+    await expect(start()).rejects.toThrow('create_lobby_timeout');
+    expect(host.liveLobbyCount()).toBe(0);
+    expect(affinity.releaseLobby).toHaveBeenCalled();
+    const [first, second] = await Promise.all([start(), start()]);
+    expect(first).toBe(second);
+    expect(create).toHaveBeenCalledTimes(2);
+    await host.close();
+  });
+
+  it('a single order does not keep the connection', async () => {
+    const { host, affinity, onRelease } = await brokerHost(await connectedFakeIrc());
+    await host.handleLobbyCommand({
+      event_id: 'e', type: 'invite_player', lobby_id: lobbyId, accountKey: 'edition:7', payload: { externalId: '5', osuId: '1' },
+    });
+    expect(onRelease).toHaveBeenCalledWith('edition:7', lobbyId);
+    expect(affinity.releaseLobby).not.toHaveBeenCalled();
+    await host.close();
+  });
+
+  it('leaves the rooms open when the worker stops', async () => {
+    const irc = await connectedFakeIrc();
+    const { host } = await brokerHost(irc);
+    await host.startMatch({ lobbyId, options: qualifier(), accountKey: 'edition:7' });
+    expect(await host.close()).toEqual([lobbyId]);
+    expect(irc.commands).not.toContain('!mp close');
+  });
 });

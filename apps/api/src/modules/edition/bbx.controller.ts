@@ -51,6 +51,7 @@ import {
   editionBaseUrl,
   type BbxContextDeps,
 } from './build-bbx-context.js';
+import { buildTeamAgenda } from './team-agenda.js';
 
 export const BBX_REDIS = Symbol('BBX_REDIS');
 export const BBX_FRONTEND_URL = Symbol('BBX_FRONTEND_URL');
@@ -58,7 +59,7 @@ export const BBX_FRONTEND_URL = Symbol('BBX_FRONTEND_URL');
 const EDITION_TTL_SECONDS = 300;
 const TOURNAMENT_TTL_SECONDS = 120;
 /** Bump when the context gains or loses fields: a deploy must not serve cached old shapes. */
-const CONTEXT_SHAPE = 'v3';
+const CONTEXT_SHAPE = 'v7';
 /** Theme of the bbxlang line the context is checked against (`^0.3.0` → `0.3`). */
 const STYLESHEET_URL = `https://cdn.jsdelivr.net/npm/bbxlang@${BBX_SUPPORTED_BBXLANG.replace(/^\^(\d+\.\d+)\..*$/, '$1')}/dist/bbxlang.css`;
 
@@ -156,7 +157,7 @@ export class BbxController {
   /** Signed-in user's relation to the edition. Never with client tokens, never cached. */
   private async me(request: AuthRequest, editionId: number, context: BbxEditionContext, urlLng: BbxEditionContextQuery['lng']) {
     if (request.auth?.kind !== 'jwt') return null;
-    return buildBbxMe(
+    const me = await buildBbxMe(
       { dbRead: this.dbRead, roster: this.roster, appeals: this.appeals },
       editionId,
       Number(request.auth.userId),
@@ -164,8 +165,11 @@ export class BbxController {
         lng: context.lng,
         base: editionBaseUrl(this.frontendUrl, urlLng, context.tournament.id, editionId),
         screening: context.view === 'screening',
+        invites: context.view === 'my_team',
       },
     );
+    if (!me || context.view !== 'my_team') return me;
+    return { ...me, ...await buildTeamAgenda(this.dbRead, editionId, me, context) };
   }
 
   /** `?preview=1` from staff with dashboard access: drafts included, never cached. */

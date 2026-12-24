@@ -166,7 +166,11 @@ class EditionController {
   @Patch('editions/:id')
   async update(@Param('id') id: string, @Body() body: unknown) {
     const editionId = await this.requireEditionId(requireEntityId(id));
-    return updateEdition(this.repo(), this.audit(), editionId, updateEditionSchema.parse(body));
+    const input = updateEditionSchema.parse(body);
+    const updated = await updateEdition(this.repo(), this.audit(), editionId, input);
+    // Tiers and BWS follow the rules. It only writes the players that change.
+    if (input.settings) await this.roster.recalculateStats(editionId);
+    return updated;
   }
   @RequireStaffCapability(StaffCapability.ManageAll)
   @Delete('editions/:id')
@@ -291,7 +295,7 @@ class EditionController {
   async testIrc(@Param('id') id: string) {
     const editionId = await this.requireEditionId(requireEntityId(id));
     const accountKey = accountKeyForEdition(editionId);
-    const eventId = `irc-test:${editionId}:${Date.now()}`;
+    const eventId = `irc-test-${editionId}-${Date.now()}`;
     await ircAccountQueue.add(QUEUE_NAMES.banchoIrcAccount, {
       event_id: eventId,
       type: 'test',

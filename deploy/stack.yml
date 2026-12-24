@@ -66,10 +66,17 @@ services:
 
   redis:
     image: redis:7-alpine
+    # Queued and scheduled jobs live here: they have to survive a restart.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
     networks:
       - osutourney_net
     deploy:
       replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
 
   # Static media (legacy + new uploads). Cloudflare caches CDN_HOST.
   cdn:
@@ -178,9 +185,19 @@ services:
       OSU_REDIRECT_URI: ${OSU_REDIRECT_URI:-https://api.osutourney.com/auth/osu/callback}
       PADDLE_API_KEY: ${PADDLE_API_KEY:-}
       PADDLE_WEBHOOK_SECRET: ${PADDLE_WEBHOOK_SECRET:-}
+      PADDLE_CLIENT_TOKEN: ${PADDLE_CLIENT_TOKEN:-}
       PADDLE_API_URL: ${PADDLE_API_URL:-https://api.paddle.com}
       BILLING_PRICE_DONATION: ${BILLING_PRICE_DONATION:-}
       BILLING_PRICE_GUILD_PRO: ${BILLING_PRICE_GUILD_PRO:-}
+      BILLING_PRICE_GUILD_PRO_3M: ${BILLING_PRICE_GUILD_PRO_3M:-}
+      BILLING_PRICE_GUILD_PRO_6M: ${BILLING_PRICE_GUILD_PRO_6M:-}
+      BILLING_PRICE_GUILD_PRO_12M: ${BILLING_PRICE_GUILD_PRO_12M:-}
+      BANCHO_MAX_CONCURRENT_LOBBIES: ${BANCHO_MAX_CONCURRENT_LOBBIES:-4}
+      DISCORD_BOT_REDIRECT_URL: ${DISCORD_BOT_REDIRECT_URL:-}
+      REFEREE_GITHUB_REPO: ${REFEREE_GITHUB_REPO:-osutourney/osutourney}
+      REFEREE_GITHUB_TOKEN: ${REFEREE_GITHUB_TOKEN:-}
+      REFEREE_MIN_SUPPORTED_VERSION: ${REFEREE_MIN_SUPPORTED_VERSION:-}
+      STAGING_ACCESS_ENABLED: ${STAGING_ACCESS_ENABLED:-false}
       STORAGE_ROOT: ${STORAGE_ROOT:-/var/lib/osutourney/prod}
       STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
       STORAGE_PUBLIC_BASE_URL: ${STORAGE_PUBLIC_BASE_URL:-https://cdn.osutourney.com}
@@ -283,12 +300,22 @@ services:
       DATABASE_READ_URL: ${DATABASE_WRITE_URL}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      FRONTEND_URL: ${FRONTEND_URL:-https://osutourney.com}
       JWT_SECRET: ${JWT_SECRET}
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      OSU_CLIENT_ID: ${OSU_CLIENT_ID:-}
+      OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET:-}
       STORAGE_ROOT: ${STORAGE_ROOT:-/var/lib/osutourney/prod}
       STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
       STORAGE_PUBLIC_BASE_URL: ${STORAGE_PUBLIC_BASE_URL:-https://cdn.osutourney.com}
+      STORAGE_S3_BUCKET: ${STORAGE_S3_BUCKET:-}
+      STORAGE_S3_REGION: ${STORAGE_S3_REGION:-auto}
+      STORAGE_S3_ACCESS_KEY_ID: ${STORAGE_S3_ACCESS_KEY_ID:-}
+      STORAGE_S3_SECRET_ACCESS_KEY: ${STORAGE_S3_SECRET_ACCESS_KEY:-}
+      STORAGE_S3_ENDPOINT: ${STORAGE_S3_ENDPOINT:-}
+      STORAGE_S3_FORCE_PATH_STYLE: ${STORAGE_S3_FORCE_PATH_STYLE:-false}
+      STORAGE_S3_PUBLIC_BASE_URL: ${STORAGE_S3_PUBLIC_BASE_URL:-}
     volumes:
       - type: bind
         source: ${MEDIA_HOST_PATH:-/var/lib/osutourney/prod}
@@ -394,3 +421,4 @@ services:
 
 volumes:
   pgdata:
+  redisdata:

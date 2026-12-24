@@ -43,6 +43,8 @@ type IdentityDraft = {
   winCondition: string
   teamSize: string
   teamRoster: string
+  /** "0": a team only needs the players on the field. */
+  teamRosterMin: string
   teamFormationMode: string
   teamIconPolicy: string
 }
@@ -65,6 +67,7 @@ function identityFrom(edition: Row): IdentityDraft {
     winCondition: String(edition.winCondition ?? edition.win_condition ?? "score"),
     teamSize: String(edition.teamSize ?? edition.team_size ?? "4"),
     teamRoster: String(edition.teamRoster ?? edition.team_roster ?? "8"),
+    teamRosterMin: String(edition.teamRosterMin ?? edition.team_roster_min ?? "0"),
     teamFormationMode: normalizeTeamFormationMode(edition.teamFormationMode ?? edition.team_formation_mode),
     teamIconPolicy: String(asRecord(edition.settings)?.teamIconPolicy ?? "either"),
   }
@@ -110,8 +113,9 @@ export function GeneralTab({
 
   const saveIdentity = useMutation({
     mutationFn: () => {
-      const { name, shortName, gamemode, winCondition, teamSize, teamRoster, teamFormationMode, teamIconPolicy } =
-        identity
+      const {
+        name, shortName, gamemode, winCondition, teamSize, teamRoster, teamRosterMin, teamFormationMode, teamIconPolicy,
+      } = identity
       const banchoLabel = BANCHO_WIN_CONDITION[winCondition] ?? "Score"
       const matchRules = asRecord(editionSettings.match_rules) ?? {}
       const mp = asRecord(matchRules.mp) ?? {}
@@ -132,6 +136,7 @@ export function GeneralTab({
         winCondition,
         teamSize: nextTeamSize,
         teamRoster: Number(teamRoster) || 1,
+        teamRosterMin: Number(teamRosterMin) || null,
         teamFormationMode,
         settings: {
           ...editionSettings,
@@ -230,6 +235,15 @@ export function GeneralTab({
               aria-label={t("dashboard:edition.teamRoster")}
               value={identity.teamRoster}
               onChange={(teamRoster) => patchIdentity({ teamRoster })}
+            />
+          </FormField>
+          <FormField label={t("dashboard:edition.teamRosterMin")} description={t("dashboard:edition.teamRosterMinHint")}>
+            <NumberStepper
+              min={0}
+              max={32}
+              aria-label={t("dashboard:edition.teamRosterMin")}
+              value={identity.teamRosterMin}
+              onChange={(teamRosterMin) => patchIdentity({ teamRosterMin })}
             />
           </FormField>
           <TeamFormationField

@@ -1,7 +1,9 @@
 "use client"
 
+import { difficultyStatsOf, gamemodeIndex, playedBeatmapStats } from "@osutourney/contracts"
 import { Button, SlotChip, sortBySlot } from "@osutourney/ui"
 import { useEffect, useState, type ReactNode } from "react"
+import { AudioPlayer } from "@/components/audio-player/audio-player"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { asRecord } from "@/lib/format-record"
 import {
@@ -9,7 +11,6 @@ import {
   formatBeatmapDuration,
   mpCommandsForBeatmap,
 } from "@/lib/osu-beatmap"
-import { BeatmapPreviewButton } from "./beatmap-preview-button"
 import "./beatmap-card.css"
 
 export type BeatmapRecord = Record<string, unknown>
@@ -65,6 +66,7 @@ export function mpCommandsForBeatmapRows(maps: BeatmapRecord[]) {
     .map((row) =>
       mpCommandsForBeatmap(beatmapOsuId(row), row.slot == null ? null : String(row.slot), {
         slotMods: row.mods,
+        mode: gamemodeIndex(row.gamemode),
       }),
     )
     .filter(Boolean)
@@ -132,9 +134,8 @@ export function BeatmapCard({
   const cover = String(meta.coverUrl ?? meta.cover_url ?? "")
   const osuId = beatmapOsuId(beatmap)
   const slot = String(beatmap.slot ?? "")
-  const bpm = meta.bpm ?? meta.BPM
+  const played = playedBeatmapStats(meta, slot, beatmap.mods, beatmap.gamemode)
   const combo = meta.maxCombo ?? meta.max_combo
-  const length = Number(meta.duration ?? meta.totalLength ?? meta.total_length ?? 0)
   const difficulty = beatmap.difficulty ?? beatmap.version
   const title = String(beatmap.title ?? osuId ?? beatmap.id ?? "")
   const mapper = beatmap.mapper ?? meta.mapper ?? meta.creator
@@ -153,13 +154,13 @@ export function BeatmapCard({
 
   const stats: Array<[string, string]> = [
     ["★", beatmapStarLabel(beatmap)],
-    ["BPM", dash(bpm)],
-    ["", formatBeatmapDuration(length)],
+    ["BPM", dash(played.bpm)],
+    ["", formatBeatmapDuration(played.duration ?? 0)],
     ["Combo", dash(combo)],
-    ["CS", dash(meta.cs)],
-    ["AR", dash(meta.ar)],
-    ["OD", dash(meta.od)],
-    ["HP", dash(meta.hp)],
+    ...(played.keys == null ? [] : [["", `${played.keys}K`] as [string, string]]),
+    ...difficultyStatsOf(beatmap.gamemode).map(
+      (stat): [string, string] => [stat.toUpperCase(), dash(played[stat])],
+    ),
   ]
 
   const coverMedia = cover ? (
@@ -194,21 +195,16 @@ export function BeatmapCard({
         {comment ? <div className="beatmap-card__sub beatmap-card__comment">{comment}</div> : null}
         <div className="beatmap-card__stats">
           {stats.map(([label, value]) => (
-            <span key={label || "len"} className="beatmap-card__stat">
+            <span key={label || value} className="beatmap-card__stat">
               {label ? `${label} ${value}` : value}
             </span>
           ))}
           {osuId != null ? <span className="beatmap-card__stat">#{osuId}</span> : null}
         </div>
+        {has("preview") ? (
+          <AudioPlayer url={previewUrl} lng={lng} className="beatmap-card__player" />
+        ) : null}
         <div className="beatmap-card__actions">
-          {has("preview") ? (
-            <BeatmapPreviewButton
-              url={previewUrl}
-              lng={lng}
-              label={t("dashboard:mappools.preview")}
-              showVolume={variant === "dashboard"}
-            />
-          ) : null}
           {has("osu") && osuId != null ? (
             <Button
               size="sm"
@@ -227,7 +223,10 @@ export function BeatmapCard({
               disabled={osuId == null}
               onClick={() => {
                 writeClipboard(
-                  mpCommandsForBeatmap(osuId, slot, { slotMods: beatmap.mods }),
+                  mpCommandsForBeatmap(osuId, slot, {
+                    slotMods: beatmap.mods,
+                    mode: gamemodeIndex(beatmap.gamemode),
+                  }),
                 )
                 setCopied("mp")
                 onCopied?.("mp")

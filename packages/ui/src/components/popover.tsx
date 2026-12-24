@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { cn, type ClassValue } from "../lib/cn"
-import { uiPortalContainer } from "../lib/portal-container"
+import { usePortalContainer } from "../lib/portal-container"
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />
@@ -22,9 +22,11 @@ function PopoverContent({
   ...props
 }: PopoverPrimitive.Popup.Props &
   Pick<PopoverPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">) {
+  const { container, positionMethod } = usePortalContainer()
   return (
-    <PopoverPrimitive.Portal container={uiPortalContainer()}>
+    <PopoverPrimitive.Portal container={container}>
       <PopoverPrimitive.Positioner
+        positionMethod={positionMethod}
         align={align}
         alignOffset={alignOffset}
         side={side}

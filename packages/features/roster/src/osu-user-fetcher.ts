@@ -18,6 +18,8 @@ export type OsuUserSnapshot = {
   countryCode: string | null
   globalRank: number | null
   pp: number | null
+  /** ISO date each profile badge was awarded. */
+  badges: string[]
 }
 
 type TokenCache = { accessToken: string; expiresAtMs: number }
@@ -106,6 +108,7 @@ export function createOsuUserFetcher(
         cover?: { url?: string | null; custom_url?: string | null } | null
         cover_url?: string | null
         statistics?: { global_rank?: number | null; pp?: number | null } | null
+        badges?: Array<{ awarded_at?: string | null }> | null
       }
       const cover =
         (typeof json.cover?.custom_url === 'string' && json.cover.custom_url) ||
@@ -120,6 +123,7 @@ export function createOsuUserFetcher(
         countryCode: countryCodeOf(json.country_code ?? json.country?.code),
         globalRank: positiveInt(json.statistics?.global_rank),
         pp: nonNegNumber(json.statistics?.pp),
+        badges: (json.badges ?? []).flatMap((badge) => badge.awarded_at ?? []),
       }
     },
   }

@@ -13,8 +13,12 @@ export type StaleAffinity = {
 export type BanchoAffinityStore = {
   registerWorker(workerId: string): Promise<void>;
   heartbeatWorker(workerId: string): Promise<void>;
+  /** The worker is leaving: nothing new is routed to it. */
+  unregisterWorker(workerId: string): Promise<void>;
   listWorkers(): Promise<string[]>;
   getAffinity(lobbyId: number): Promise<string | null>;
+  /** Live worker that already referees the lobby or, failing that, owns the IRC session of its account. */
+  findWorker(lobbyId: number, accountKey?: string): Promise<string | null>;
   assignLobby(input: {
     lobbyId: number;
     accountId: string;
@@ -70,6 +74,21 @@ export function createBanchoAffinityStore(redis: Redis): BanchoAffinityStore {
     return live.sort();
   }
 
+  /** Lobbies of the account that still have an owner; the ones a crash left behind are dropped. */
+  async function activeLobbies(accountId: string): Promise<string[]> {
+    const ids = await redis.smembers(accountLobbiesKey(accountId));
+    if (!ids.length) return [];
+    const owners = await redis.mget(ids.map((id) => affinityKey(Number(id))));
+    const gone = ids.filter((_, index) => !owners[index]);
+    if (gone.length) await redis.srem(accountLobbiesKey(accountId), ...gone);
+    return ids.filter((_, index) => owners[index]);
+  }
+
+  async function liveOwner(key: string): Promise<string | null> {
+    const owner = await redis.get(key);
+    return owner && await redis.exists(workerBeatKey(owner)) ? owner : null;
+  }
+
   return {
     async registerWorker(workerId) {
       await redis.sadd(workersKey(), workerId);
@@ -79,6 +98,16 @@ export function createBanchoAffinityStore(redis: Redis): BanchoAffinityStore {
     async heartbeatWorker(workerId) {
       await redis.set(workerBeatKey(workerId), '1', 'EX', WORKER_TTL_SEC);
       await redis.sadd(workersKey(), workerId);
+    },
+
+    async unregisterWorker(workerId) {
+      await redis.srem(workersKey(), workerId);
+      await redis.del(workerBeatKey(workerId));
+    },
+
+    async findWorker(lobbyId, accountKey) {
+      return await liveOwner(affinityKey(lobbyId))
+        ?? (accountKey ? await liveOwner(ircAccountKey(accountKey)) : null);
     },
 
     listWorkers,
@@ -98,8 +127,8 @@ export function createBanchoAffinityStore(redis: Redis): BanchoAffinityStore {
         await redis.del(affinityKey(input.lobbyId));
       }
 
-      const count = await redis.scard(accountLobbiesKey(input.accountId));
-      if (count >= input.maxConcurrent) {
+      const others = (await activeLobbies(input.accountId)).filter((id) => id !== String(input.lobbyId));
+      if (others.length >= input.maxConcurrent) {
         throw new Error('bancho_capacity_exceeded');
       }
 
@@ -115,21 +144,10 @@ export function createBanchoAffinityStore(redis: Redis): BanchoAffinityStore {
         ? accountOwner
         : input.preferredWorkerId;
       if (!workerId) {
-        let best = workers[0]!;
-        let bestCount = Number.POSITIVE_INFINITY;
-        for (const id of workers) {
-          const keys = await redis.keys('bancho:affinity:*');
-          let n = 0;
-          for (const key of keys) {
-            const owner = await redis.get(key);
-            if (owner === id) n += 1;
-          }
-          if (n < bestCount) {
-            best = id;
-            bestCount = n;
-          }
-        }
-        workerId = best;
+        const keys = await redis.keys('bancho:affinity:*');
+        const owners = keys.length ? await redis.mget(keys) : [];
+        const load = (id: string) => owners.filter((owner) => owner === id).length;
+        workerId = workers.reduce((best, id) => (load(id) < load(best) ? id : best));
       }
 
       await redis.set(affinityKey(input.lobbyId), workerId, 'EX', AFFINITY_TTL_SEC);
@@ -168,7 +186,7 @@ export function createBanchoAffinityStore(redis: Redis): BanchoAffinityStore {
     },
 
     async activeLobbyCount(accountId) {
-      return redis.scard(accountLobbiesKey(accountId));
+      return (await activeLobbies(accountId)).length;
     },
 
     async claimIrcAccount(accountKey, workerId) {
@@ -242,8 +260,13 @@ export function createMemoryBanchoAffinityStore(): BanchoAffinityStore & {
     killWorker(workerId) { state.workers.delete(workerId); },
     async registerWorker(workerId) { state.workers.add(workerId); },
     async heartbeatWorker(workerId) { state.workers.add(workerId); },
+    async unregisterWorker(workerId) { state.workers.delete(workerId); },
     async listWorkers() { return [...state.workers].sort(); },
     async getAffinity(lobbyId) { return state.affinity.get(lobbyId) ?? null; },
+    async findWorker(lobbyId, accountKey) {
+      const live = (id?: string) => (id && state.workers.has(id) ? id : null);
+      return live(state.affinity.get(lobbyId)) ?? live(accountKey ? state.ircAccountOwners.get(accountKey) : undefined);
+    },
     async assignLobby(input) {
       const existing = state.affinity.get(input.lobbyId);
       if (existing && state.workers.has(existing)) {
@@ -253,7 +276,8 @@ export function createMemoryBanchoAffinityStore(): BanchoAffinityStore & {
         state.affinity.delete(input.lobbyId);
       }
       const set = state.accountLobbies.get(input.accountId) ?? new Set();
-      if (set.size >= input.maxConcurrent) throw new Error('bancho_capacity_exceeded');
+      const others = [...set].filter((id) => id !== input.lobbyId && state.affinity.has(id));
+      if (others.length >= input.maxConcurrent) throw new Error('bancho_capacity_exceeded');
       const workers = [...state.workers];
       if (workers.length === 0 && !input.preferredWorkerId) throw new Error('bancho_no_workers');
       const accountOwner = input.accountKey ? state.ircAccountOwners.get(input.accountKey) : undefined;

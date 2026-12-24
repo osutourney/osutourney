@@ -13,6 +13,8 @@ export {
 /** Full metadata returned by the authenticated osu! lookup proxy. */
 export type OsuBeatmapLookup = {
   id: number
+  /** Mode the map was made for: osu, taiko, fruits or mania. */
+  mode?: string
   beatmapSetId?: number | null
   title?: string
   artist?: string

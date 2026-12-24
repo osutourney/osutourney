@@ -4,6 +4,7 @@ type Params = Record<string, string | undefined>;
 /** Query sentinels sent by the dashboard filter dropdowns. */
 export const NO_DIVISION = '__none__';
 export const FREE_AGENT = '__free_agent__';
+export const NO_TIER = '__no_tier__';
 
 const asText = (value: unknown) => String(value ?? '');
 
@@ -23,8 +24,14 @@ function matchesTeam(row: Row, params: Params): boolean {
   return asText(row.team_id) === params.team;
 }
 
+function matchesTier(row: Row, params: Params): boolean {
+  if (!params.tier) return true;
+  if (params.tier === NO_TIER) return row.tier == null;
+  return asText(row.tier) === params.tier;
+}
+
 export function playerListFilter(row: Row, params: Params): boolean {
-  return matchesStatus(row, params) && matchesDivision(row, params) && matchesTeam(row, params);
+  return matchesStatus(row, params) && matchesDivision(row, params) && matchesTeam(row, params) && matchesTier(row, params);
 }
 
 export function teamListFilter(row: Row, params: Params): boolean {

@@ -105,26 +105,32 @@ export async function enqueueBanchoAddref(
   });
 }
 
-/** Dashboard → live MatchReferee.dispatch (auto mode). */
-export async function enqueueRefereeDispatch(
+/**
+ * Sends a command to the worker that referees the lobby right now. Without one there is nobody
+ * to obey it, and it must not take one of the lobbies of the account.
+ */
+export async function enqueueToLiveReferee(
   createQueue: (queueName: string) => Queue,
   affinity: BanchoAffinityStore,
-  input: {
-    lobbyId: number;
-    accountId: string;
-    maxConcurrent: number;
-    action: Record<string, unknown>;
-  },
+  lobbyId: number,
+  command: Parameters<typeof buildLobbyJob>[1],
+): Promise<{ workerId: string | null }> {
+  const workerId = await affinity.getAffinity(lobbyId);
+  if (!workerId) return { workerId: null };
+  const job = buildLobbyJob(lobbyId, command);
+  const queueName = banchoLobbyQueueName(workerId);
+  await createQueue(queueName).add(queueName, job, { jobId: job.event_id });
+  return { workerId };
+}
+
+/** Dashboard → live MatchReferee.dispatch (auto mode). */
+export function enqueueRefereeDispatch(
+  createQueue: (queueName: string) => Queue,
+  affinity: BanchoAffinityStore,
+  lobbyId: number,
+  action: Record<string, unknown>,
 ) {
-  return enqueueToLobbyOwner(createQueue, affinity, {
-    lobbyId: input.lobbyId,
-    accountId: input.accountId,
-    maxConcurrent: input.maxConcurrent,
-    command: {
-      type: 'referee_dispatch',
-      payload: { action: input.action },
-    },
-  });
+  return enqueueToLiveReferee(createQueue, affinity, lobbyId, { type: 'referee_dispatch', payload: { action } });
 }
 
 export { banchoLobbyQueueName };

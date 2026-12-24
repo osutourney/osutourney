@@ -23,7 +23,8 @@ export function SectionShell({
   const detailShell =
     pathname.startsWith(`${listHref}/`) &&
     pathname !== listHref &&
-    !pathname.startsWith(`${listHref}/invites`)
+    !pathname.startsWith(`${listHref}/invites`) &&
+    !pathname.startsWith(`${listHref}/workspace-invites`)
 
   return (
     <div

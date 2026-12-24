@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { draftScriptPhaseSchema, mappoolSlotSchema, type DraftSide } from '../draft/types.js';
+import { draftScriptPhaseSchema, draftSnapshotSchema, mappoolSlotSchema, type DraftSide } from '../draft/types.js';
 
 export type { DraftSide };
 
@@ -69,7 +69,14 @@ export const matchRulesSchema = z.object({
     'winner_first_pick',
     'winner_first_ban',
     'winner_first_protect_ban',
+    'higher_seed_chooses',
   ]).default('winner_chooses'),
+  /** Players of each tier that a side fields in every map, the tiebreaker included. */
+  lineupTiers: z.array(z.object({
+    name: z.string().min(1),
+    min: z.number().int().min(0).default(0),
+    max: z.number().int().min(0).nullable().default(null),
+  })).default([]),
   /** Max consecutive picks of the same mod family (NM1→NM2). Omit / 0 = unlimited. */
   maxSameModPickStreak: z.number().int().min(0).max(8).optional(),
   /** Max consecutive bans of the same mod family. Omit / 0 = unlimited. */
@@ -82,6 +89,7 @@ export const playerRefSchema = z.object({
   osuId: z.string().min(1),
   username: z.string().min(1).optional(),
   isCaptain: z.boolean().optional(),
+  tier: z.string().optional(),
 });
 
 export type PlayerRef = z.infer<typeof playerRefSchema>;
@@ -127,7 +135,14 @@ export const autorefSnapshotSchema = z.object({
   qualReplayQueue: z.array(z.record(z.unknown())).optional(),
   detail: z.string().optional(),
   awaitingScoreApply: z.boolean().optional(),
-  awaitingScoreSince: z.string().optional(),
+  awaitingScoreSince: z.string().nullish(),
+  /** What a new worker needs to go on with a draft that had already started. */
+  draft: draftSnapshotSchema.optional(),
+  currentSlot: z.string().nullish(),
+  mapInProgress: z.boolean().optional(),
+  abortsThisMap: z.number().int().min(0).optional(),
+  timeoutsUsed: z.object({ red: z.number(), blue: z.number() }).optional(),
+  currentReplay: z.record(z.unknown()).nullish(),
 });
 export type AutorefSnapshot = z.infer<typeof autorefSnapshotSchema>;
 

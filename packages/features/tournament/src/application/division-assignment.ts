@@ -36,6 +36,8 @@ export interface DivisionAssignmentRepository {
     type?: DivisionPoolEntryType,
     unassignedOnly?: boolean,
   ): Promise<DivisionPoolEntry[]>;
+  /** Whether the team plays in this division of the edition. */
+  isDivisionTeam(editionId: number, divisionId: number, teamId: number): Promise<boolean>;
   countAssigned(divisionId: number, type?: DivisionPoolEntryType): Promise<number>;
   allDivisionsCompleted(editionId: number): Promise<boolean>;
   assign(params: {
@@ -99,6 +101,32 @@ export async function previewDivisionAssignment(
   return resolver.preview(await repo.listPool(editionId, type, false));
 }
 
+/**
+ * Registrations that need a division: teams with a reviewed member, and accepted players without a
+ * team. A player with a team plays wherever the team does (`repo.assign` moves them together).
+ */
+function needsDivision(entry: DivisionPoolEntry): boolean {
+  if (entry.type === 'team') return entry.accepted || entry.screened;
+  return entry.accepted && entry.teamId == null;
+}
+
+const listPending = async (repo: DivisionAssignmentRepository, editionId: number, type?: DivisionPoolEntryType) =>
+  (await repo.listPool(editionId, type, true)).filter(needsDivision);
+
+async function planPending(repo: DivisionAssignmentRepository, editionId: number, type?: DivisionPoolEntryType) {
+  const [{ divisions, resolver }, entries, teams] = await Promise.all([
+    resolverFor(repo, editionId),
+    listPending(repo, editionId, type),
+    repo.listPool(editionId, 'team', false),
+  ]);
+  const capacityType = teams.some((entry) => entry.type === 'team') ? 'team' : 'player';
+  const counts = new Map<number, number>();
+  await Promise.all(divisions.map(async (division) => {
+    counts.set(division.id, await repo.countAssigned(division.id, capacityType));
+  }));
+  return { divisions, plans: buildAutoAssignmentPlans(resolver.preview(entries), divisions, counts, capacityType) };
+}
+
 async function applyPlans(
   repo: DivisionAssignmentRepository,
   audit: AuditWriter,
@@ -134,14 +162,7 @@ export async function autoAssignDivisions(
 ) {
   const edition = await assertEdition(repo, input.edition_id);
   assertAssignmentStage(edition);
-  const { divisions, resolver } = await resolverFor(repo, input.edition_id);
-  const entries = (await repo.listPool(input.edition_id, input.type, true))
-    .filter((entry) => entry.screened || entry.accepted);
-  const counts = new Map<number, number>();
-  await Promise.all(divisions.map(async (division) => {
-    counts.set(division.id, await repo.countAssigned(division.id));
-  }));
-  const plans = buildAutoAssignmentPlans(resolver.preview(entries), divisions, counts);
+  const { plans } = await planPending(repo, input.edition_id, input.type);
   return applyPlans(repo, audit, input.edition_id, plans, input.dryRun, actor_id);
 }
 
@@ -168,8 +189,7 @@ export async function finalizeAssignment(
   assertAssignmentStage(edition);
   const pendingAppeals = await repo.countPendingScreeningAppeals(input.edition_id);
   if (pendingAppeals > 0) throw new PendingAppealsError(pendingAppeals);
-  const unassigned = (await repo.listPool(input.edition_id, undefined, true))
-    .filter((entry) => entry.accepted);
+  const unassigned = await listPending(repo, input.edition_id);
   if (input.requireComplete && unassigned.length > 0) {
     throw DomainError.conflict(`${unassigned.length} screened registrations still need a division`);
   }
@@ -208,7 +228,7 @@ export async function beginCompetition(
   const pendingAppeals = await repo.countPendingScreeningAppeals(input.edition_id);
   if (pendingAppeals > 0) throw new PendingAppealsError(pendingAppeals);
 
-  const { divisions, resolver } = await resolverFor(repo, input.edition_id);
+  const { divisions, plans: autoPlans } = await planPending(repo, input.edition_id);
   if (divisions.length === 0) {
     throw DomainError.conflict('Create a division before starting the tournament');
   }
@@ -220,17 +240,9 @@ export async function beginCompetition(
     throw DomainError.conflict('Mark a default division (or keep only one) before starting the tournament');
   }
 
-  const entries = (await repo.listPool(input.edition_id, undefined, true))
-    .filter((entry) => entry.screened || entry.accepted);
-  const counts = new Map<number, number>();
-  await Promise.all(divisions.map(async (division) => {
-    counts.set(division.id, await repo.countAssigned(division.id));
-  }));
-  const autoPlans = buildAutoAssignmentPlans(resolver.preview(entries), divisions, counts);
   await applyPlans(repo, audit, input.edition_id, autoPlans, false, actor_id);
 
-  const remaining = (await repo.listPool(input.edition_id, undefined, true))
-    .filter((entry) => entry.accepted);
+  const remaining = await listPending(repo, input.edition_id);
   let forced = 0;
   if (remaining.length > 0) {
     if (!forceLeftovers || !fallback) {
@@ -308,6 +320,14 @@ export async function startDivision(
   return { id: input.division_id, status: 'running', startedAt: at };
 }
 
+async function assertDivisionWinner(
+  repo: DivisionAssignmentRepository, editionId: number, divisionId: number, teamId: number,
+) {
+  if (!await repo.isDivisionTeam(editionId, divisionId, teamId)) {
+    throw DomainError.invalid('The winner must be a team of this division');
+  }
+}
+
 export async function completeDivision(
   repo: DivisionAssignmentRepository,
   audit: AuditWriter,
@@ -329,6 +349,7 @@ export async function completeDivision(
   );
   const winner = input.winner_team_id ?? autoWinner?.winner_team_id;
   if (!winner) throw DomainError.invalid('No bracket winner found; supply winner_team_id to finish the division');
+  if (input.winner_team_id) await assertDivisionWinner(repo, input.edition_id, input.division_id, winner);
   await repo.setWinnerPrefill(input.division_id, winner, input.winner_team_id ? 'manual' : 'bracket');
   const at = new Date();
   await repo.setDivisionStatus(input.division_id, 'completed', at);
@@ -375,6 +396,7 @@ export async function confirmDivisionWinner(
   if (normalizeDivisionStatus(division.status) !== 'completed') {
     throw DomainError.conflict('Division must be completed before confirming a winner');
   }
+  await assertDivisionWinner(repo, input.edition_id, input.division_id, input.winner_team_id);
   const at = new Date();
   await repo.confirmWinner(input.division_id, input.winner_team_id, actor_id, at);
   await audit({

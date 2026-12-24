@@ -160,3 +160,86 @@ describe('buildMatchRefereeOptions mappool precedence', () => {
     expect(value).toBe(104);
   });
 });
+
+describe('buildMatchRefereeOptions rules', () => {
+  async function rulesFor(
+    matchRules: Record<string, unknown>,
+    roundSettings: Record<string, unknown> = {},
+    editionSettings: Record<string, unknown> = {},
+  ) {
+    const { repo, lobby } = stubRepo();
+    const { rules } = await buildMatchRefereeOptions({
+      db: stubDb([
+        [{
+          edition: { shortName: 'ED', settings: { ...editionSettings, match_rules: matchRules } },
+          tournamentShort: 'OT',
+        }],
+        [{ id: 10, settings: roundSettings }],
+      ]),
+      repo,
+      lobbyId: lobby.id,
+    });
+    return rules!;
+  }
+  const orderOf = (rules: Awaited<ReturnType<typeof rulesFor>>, id: string) => {
+    const phase = rules.draftScript?.find((entry) => entry.id === id);
+    return phase && 'order' in phase ? phase.order : undefined;
+  };
+
+  it('drafts with the configured ban and protect order', async () => {
+    const edition = await rulesFor({ draft: { banOrder: 'abba', protectOrder: 'loser_first' } });
+    expect([orderOf(edition, 'ban'), orderOf(edition, 'protect')]).toEqual(['abba', 'loser_first']);
+
+    // A round that customizes the draft without an order keeps the edition one.
+    const round = await rulesFor({ draft: { banOrder: 'abba' } }, { draft: { bansPerTeam: 1 } });
+    expect([orderOf(round, 'ban'), orderOf(round, 'protect')]).toEqual(['abba', 'abab']);
+  });
+
+  it('keeps an explicit zero', async () => {
+    const rules = await rulesFor({
+      timeoutsPerTeam: 0,
+      maxAbortsPerMap: 0,
+      qualCloseSec: 0,
+      timers: { abortGraceSec: 0, playerLagAbortSec: 0 },
+      mp: { extraSlots: 0 },
+    });
+    expect(rules).toMatchObject({
+      timeoutsPerTeam: 0,
+      maxAbortsPerMap: 0,
+      timers: { abortGraceSec: 0, playerLagAbortSec: 0, qualCloseSec: 0 },
+      mp: { extraSlots: 0 },
+    });
+  });
+
+  it('drafts tier bans and blind protects, and a round can turn them off', async () => {
+    const special = { draft: { blindProtects: true, tierBan: { tier: 'T1', perTeam: 1 } } };
+    const kinds = (rules: Awaited<ReturnType<typeof rulesFor>>) => rules.draftScript?.map((phase) => phase.type);
+    const edition = await rulesFor(special);
+    expect(edition.draftScript).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: 'protect', blind: true }),
+      expect.objectContaining({ type: 'player_ban', tier: 'T1' }),
+    ]));
+
+    const round = await rulesFor(special, { draft: { blindProtects: false, tierBan: null } });
+    expect(kinds(round)).not.toContain('player_ban');
+    expect(round.draftScript).not.toEqual(expect.arrayContaining([expect.objectContaining({ blind: true })]));
+  });
+
+  it('checks on the field only the tiers with a limit per map', async () => {
+    const rosterRules = {
+      metric: 'rank',
+      tiers: [{ name: 'T1', to: 9_999 }, { name: 'T3', from: 10_000, perMap: { min: 1 } }],
+    };
+    expect((await rulesFor({}, {}, { rosterRules })).lineupTiers).toEqual([{ name: 'T3', min: 1, max: null }]);
+    expect((await rulesFor({})).lineupTiers).toEqual([]);
+  });
+
+  it('lets the higher seed choose', async () => {
+    expect((await rulesFor({ rollOutcome: 'higher_seed_chooses' })).rollOutcome).toBe('higher_seed_chooses');
+    expect((await rulesFor({ rollOutcome: 'nonsense' })).rollOutcome).toBe('winner_chooses');
+  });
+
+  it('uses the defaults when nothing is configured', async () => {
+    expect(await rulesFor({})).toMatchObject({ timeoutsPerTeam: 1, maxAbortsPerMap: 2, mp: { extraSlots: 2 } });
+  });
+});

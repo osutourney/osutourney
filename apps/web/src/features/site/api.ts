@@ -1,4 +1,4 @@
-import type { ScreeningAppealMessage, SitePageDto } from "@osutourney/contracts"
+import type { InviteResponse, ScreeningAppealMessage, SitePageDto } from "@osutourney/contracts"
 import { apiGet, apiSend, request } from "@/lib/api"
 
 export type TournamentCard = {
@@ -60,7 +60,25 @@ export async function registerAsPlayer(edition_id: string, body: { teamId?: stri
   )
 }
 
-/** Create a team (player-formed editions); the caller becomes captain. */
+/** Captain invites one player by osu! id or username. */
+export async function inviteTeamPlayer(edition_id: string, member: string) {
+  return apiSend<Record<string, unknown>>(
+    `/user/editions/${encodeURIComponent(edition_id)}/invites`,
+    "POST",
+    { member },
+  )
+}
+
+/** Answers a pending invite or join request, or takes back the one the captain sent. */
+export async function respondTeamInvite(invite_id: string, response: InviteResponse) {
+  return apiSend<Record<string, unknown>>(
+    `/user/team-invites/${encodeURIComponent(invite_id)}/${response}`,
+    "POST",
+    {},
+  )
+}
+
+/** Create a team (player-formed editions); the caller becomes captain and the members get invites. */
 export async function createEditionTeamAsPlayer(
   edition_id: string,
   body: {
@@ -234,10 +252,6 @@ export async function getSiteStatsMvp(
 export async function getSiteStatsH2H(params: { teamA: string; teamB: string }) {
   const qs = new URLSearchParams(params)
   return apiGet(`/site/stats/h2h?${qs}`)
-}
-
-export async function getRevealPresent(token: string) {
-  return apiGet<Record<string, unknown>>(`/site/reveals/present/${token}`)
 }
 
 export async function getEditionFreeAgents(edition_id: string, params?: Record<string, string>) {

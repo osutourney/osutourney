@@ -169,8 +169,8 @@ describe('losers rounds and capacity codes', () => {
   it('trims only winner rounds when losers are explicit', () => {
     const trimmed = trimBracketRounds(test02Style, 8, 'double');
     expect(trimmed.filter((round) => !isLoserRound(round)).map((round) => round.id)).toEqual([3, 4, 5, 6]);
-    // One loser round per winner ladder step (includes first-round drops; gf excluded).
-    expect(trimmed.filter((round) => isLoserRound(round))).toHaveLength(3);
+    // Eight teams need 2 * (3 - 1) losers rounds.
+    expect(trimmed.filter((round) => isLoserRound(round))).toHaveLength(4);
   });
 
   it('drops first-round winners losers into losers column 0', () => {

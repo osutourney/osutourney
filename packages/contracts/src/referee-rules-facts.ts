@@ -7,6 +7,7 @@ import { asRecord } from './json.js';
 import { resolveFmRules } from './fm-rules-inheritance.js';
 import type { FmRules } from './mod-score.js';
 import type { DraftStep, NodeDraft } from './node-draft.js';
+import { readRosterRules, tierBanSchema, tierLimitsLabel, type TierBan } from './roster-rules.js';
 
 export type DraftActionTimers = {
   /** Seconds for a protect step (`!mp timer`). */
@@ -42,6 +43,12 @@ export type RefereeRulesFacts = {
   bansPerTeam?: number;
   protectsPerTeam?: number;
   protectOrder?: string;
+  /** Captains send their protects in private and they are shown together. */
+  blindProtects?: boolean;
+  /** Maps each team closes to the rival's players of a tier. */
+  tierBan?: TierBan;
+  /** Players of each tier on the field in every map ("≥1×T3"); empty without limits. */
+  lineupTiers: string;
   banOrder?: string;
   rollOutcome?: string;
   firstPick?: string;
@@ -157,12 +164,19 @@ function teamModeLabel(value: unknown): string {
   return raw;
 }
 
+/** "≥3 mods [HDHR=2]": the mods the players have to add up to. */
+export function fmMinModsLabel(rules: Pick<FmRules, 'minMods' | 'modWeights'>): string {
+  const weights = Object.entries(rules.modWeights ?? {}).map(([combo, weight]) => `${combo}=${weight}`).join(', ');
+  return `≥${rules.minMods ?? 0} mods${weights ? ` [${weights}]` : ''}`;
+}
+
 function summarizeFm(rules: FmRules | undefined): string {
-  if (!rules || rules.requiredGroups.length === 0) return '—';
+  if (!rules || (rules.requiredGroups.length === 0 && !rules.minMods)) return '—';
   const parts = rules.requiredGroups.map((group) => {
     const combos = group.anyOf.map((mods) => (mods.length ? mods.join('+') : 'NM')).join('|');
     return `${group.count}×[${combos}]`;
   });
+  if (rules.minMods) parts.unshift(fmMinModsLabel(rules));
   return `${parts.join('; ')} (${rules.scope})`;
 }
 
@@ -272,6 +286,8 @@ export function refereeRulesFacts(input: {
     banOrderRaw ?? (hasDraftPhases && (bansPerTeam ?? 0) > 0 ? 'abab' : undefined);
   const firstPick = firstPickRaw ?? (hasDraftPhases ? 'roll' : undefined);
 
+  const tierBan = tierBanSchema.safeParse(roundDraft.tierBan !== undefined ? roundDraft.tierBan : editionDraft.tierBan);
+
   return {
     format,
     lineupMode:
@@ -287,6 +303,9 @@ export function refereeRulesFacts(input: {
     bansPerTeam,
     protectsPerTeam,
     protectOrder,
+    blindProtects: boolFrom(roundDraft, 'blindProtects') ?? boolFrom(editionDraft, 'blindProtects'),
+    tierBan: tierBan.success ? tierBan.data : undefined,
+    lineupTiers: tierLimitsLabel(readRosterRules(input.editionSettings), 'perMap'),
     banOrder,
     rollOutcome,
     firstPick,

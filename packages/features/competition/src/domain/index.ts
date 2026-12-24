@@ -5,6 +5,8 @@ import type {
 } from '@osutourney/contracts';
 import { DomainError } from '@osutourney/domain-kit';
 
+export * from './group-stage.js';
+
 export type Entity = Record<string, unknown> & { id?: number };
 export type BracketNode = Entity & {
   id: number;
@@ -66,8 +68,6 @@ export interface CompetitionRepository {
   getLobby(id: number): Promise<Entity | undefined>;
   listLobbies(editionId: number): Promise<Entity[]>;
   listLobbiesByBracketNode(nodeId: number): Promise<Entity[]>;
-  /** Finished/closed lobbies that still need top_n → bracket apply (cron scan). */
-  listLobbiesPendingAdvancement(): Promise<Entity[]>;
   updateLobby(id: number, input: UpdateLobbyDto): Promise<Entity | undefined>;
   deleteLobby(id: number): Promise<Entity | undefined>;
   patchLobby(id: number, values: Record<string, unknown>): Promise<Entity | undefined>;
@@ -82,6 +82,8 @@ export interface CompetitionRepository {
   listTeamScores(matchId: number): Promise<Entity[]>;
   upsertMatchScore(input: UpsertMatchScoreDto): Promise<Entity>;
   listMatchScores(matchId: number): Promise<Entity[]>;
+  /** Team score and winner of a map again, from the scores of its players. */
+  recountMap(matchScoreId: number): Promise<void>;
   upsertPlayerScore(input: UpsertPlayerScoreDto): Promise<Entity | undefined>;
   getPlayerScore(matchScoreId: number, playerId: number): Promise<Entity | undefined>;
   importPlayers(editionId: number): Promise<ImportPlayer[]>;
@@ -110,7 +112,10 @@ export function propagatedState(
     state[`${preferredSlot}_team_id`] = teamId;
     return state;
   }
-  if (!state.home_team_id) state.home_team_id = teamId;
+  // The same match again (a correction, or closed twice) replaces its team instead of adding another.
+  if (state.home_team_id && [home, away].includes(state.home_team_id)) state.home_team_id = teamId;
+  else if (state.away_team_id && [home, away].includes(state.away_team_id)) state.away_team_id = teamId;
+  else if (!state.home_team_id) state.home_team_id = teamId;
   else if (!state.away_team_id) state.away_team_id = teamId;
   else throw DomainError.conflict('Target bracket node has no open team slot');
   return state;
@@ -214,6 +219,7 @@ export function assertNotScreened(player: { status?: string } | null | undefined
 
 export * from './osu-match-normalize.js';
 export * from './qualifier-standings.js';
+export * from './seed-breakdown.js';
 export * from './seeding-methods.js';
 export * from './round-status.js';
 

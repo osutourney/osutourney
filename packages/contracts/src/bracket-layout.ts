@@ -103,6 +103,29 @@ export function resolveSlotSources(
   return assigned
 }
 
+/** Group matches feed nothing: one column per matchday instead of a tree. */
+export function layoutMatchdays<T extends BracketLayoutNode>(nodes: T[]): BracketLayout<T> {
+  const days = new Map<number, T[]>()
+  for (const node of [...nodes].sort(byIndex)) {
+    const day = typeof node.state?.matchday === "number" ? node.state.matchday : 1
+    days.set(day, [...(days.get(day) ?? []), node])
+  }
+  const rounds = [...days.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([day, list], depth) => ({
+      key: `d${day}`,
+      label: `${columnLabel(list, "Groups")} ${day}`,
+      depth,
+      nodes: list.map((node, slot) => ({ ...node, slot })),
+    }))
+  return {
+    rounds,
+    maxSlot: Math.max(0, ...rounds.map((round) => round.nodes.length - 1)),
+    edges: [],
+    columnOffset: 0,
+  }
+}
+
 /**
  * Columns follow winner links (`next_node_id`) inside `nodes`. When `allNodes` is
  * provided (full bracket), depth also respects loser drops so the losers half can

@@ -41,8 +41,16 @@ describe("evaluateEditionSetup", () => {
   it("marks all steps complete when a single pool with beatmaps is shared across every round", () => {
     const result = evaluateEditionSetup(readyInput())
     expect(result.allComplete).toBe(true)
-    expect(result.completedCount).toBe(7)
+    expect(result.completedCount).toBe(8)
     expect(result.unboundRoundIds).toEqual([])
+  })
+
+  it("asks for the kind of tournament only while there is nothing set up", () => {
+    const preset = (settings: Record<string, unknown>) =>
+      evaluateEditionSetup({ ...readyInput(), edition: { settings }, divisions: [], rounds: [] }).steps[0]
+    expect(preset({})).toMatchObject({ id: "preset", complete: false, missing: ["formatPreset"] })
+    expect(preset({ structure: { formatPreset: { id: "custom" } } })?.complete).toBe(true)
+    expect(preset({ structure: { formatPreset: { id: "nope" } } })?.complete).toBe(false)
   })
 
   it("blocks completion when a mappool has 0 beatmaps", () => {

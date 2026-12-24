@@ -1,5 +1,6 @@
 "use client"
 
+import { readRosterRules } from "@osutourney/contracts"
 import {
   Button,
   Checkbox,
@@ -16,7 +17,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { CatalogSearch } from "@/components/catalog-search"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import {
@@ -42,7 +43,9 @@ import {
   RosterCardGrid,
 } from "@/components/roster-card"
 import {
+  enqueueRefreshPlayerStats,
   getEdition,
+  getJobRun,
   getTeamRecords,
   listPlayers,
   listTeams,
@@ -58,13 +61,15 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { statusText } from "@/components/status-chip"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
 import { PlayerScreeningDialog } from "@/features/screening/player-screening-dialog"
-import { FREE_AGENT, UNASSIGNED, optionValues } from "@/lib/list-filters"
+import { PlayerTierDialog, RatingsImportDialog } from "@/features/screening/player-stats-dialogs"
+import { FREE_AGENT, NO_TIER, UNASSIGNED, facetValues } from "@/lib/list-filters"
 import { useUrlFilters } from "@/lib/use-url-filters"
 import { formatDateTime } from "@/lib/format-date"
 
 type Row = Record<string, unknown>
 
-const FILTER_KEYS = ["q", "division", "team", "status"] as const
+const FILTER_KEYS = ["q", "division", "team", "tier", "status"] as const
+const JOB_ENDED = new Set(["completed", "failed"])
 
 function divisionIdOf(row: Row): string | null {
   const id = row.division_id ?? row.divisionId
@@ -74,6 +79,10 @@ function divisionIdOf(row: Row): string | null {
 function teamIdOf(row: Row): string | null {
   const id = row.team_id ?? row.teamId
   return id == null ? null : String(id)
+}
+
+function formatNumber(value: unknown, lng: string): string {
+  return typeof value === "number" ? value.toLocaleString(lng, { maximumFractionDigits: 2 }) : "—"
 }
 
 export default function PlayersPage() {
@@ -97,11 +106,17 @@ export default function PlayersPage() {
   const [assignFor, setAssignFor] = useState<Row | null>(null)
   const [transferFor, setTransferFor] = useState<Row | null>(null)
   const [screenFor, setScreenFor] = useState<Row | null>(null)
+  const [tierFor, setTierFor] = useState<Row | null>(null)
+  const [ratingsOpen, setRatingsOpen] = useState(false)
+  const [refreshJob, setRefreshJob] = useState<string | null>(null)
 
   // Players are screened in place while the edition is in its screening stage.
   const edition = useQuery({ queryKey: ["dash-edition", edition_id], queryFn: () => getEdition(edition_id) })
   const canScreen = useEditionCan(edition_id, ["manageScreenings"]) && String(edition.data?.status ?? "") === "screening"
   const canManageRoster = useEditionCan(edition_id, ["manageScopedRoster", "manageAll"])
+  const canManageStats = useEditionCan(edition_id, ["manageScreenings"])
+  const rosterRules = useMemo(() => readRosterRules(edition.data?.settings), [edition.data])
+  const usesRating = rosterRules?.metric === "rating"
 
   const query = useQuery({
     queryKey: ["players", edition_id, paging.page, paging.limit, filters.values],
@@ -113,6 +128,7 @@ export default function PlayersPage() {
             q: filters.values.q,
             division: filters.values.division,
             team: filters.values.team,
+            tier: filters.values.tier,
             status: filters.values.status,
           },
           paging.page,
@@ -135,6 +151,36 @@ export default function PlayersPage() {
   })
 
   const refresh = () => void qc.invalidateQueries({ queryKey: ["players", edition_id] })
+
+  const refreshRun = useQuery({
+    queryKey: ["job-run", refreshJob],
+    queryFn: () => getJobRun(refreshJob!, edition_id),
+    enabled: refreshJob !== null,
+    refetchInterval: (state) => (JOB_ENDED.has(String(state.state.data?.status)) ? false : 5_000),
+  })
+  const refreshStatus = refreshJob === null ? null : (refreshRun.data?.status ?? "queued")
+  const refreshOutput = refreshRun.data?.output
+  useEffect(() => {
+    if (refreshStatus !== "completed" && refreshStatus !== "failed") return
+    if (refreshStatus === "failed") notify.error(new Error(t("dashboard:playerStats.refreshFailed")))
+    else {
+      notify.success(t("dashboard:playerStats.refreshDone", {
+        done: (refreshOutput?.done ?? 0) - (refreshOutput?.failed ?? 0),
+        total: refreshOutput?.total ?? 0,
+      }))
+    }
+    setRefreshJob(null)
+    void qc.invalidateQueries({ queryKey: ["players", edition_id] })
+  }, [refreshStatus, refreshOutput, notify, t, qc, edition_id])
+
+  async function refreshStats() {
+    try {
+      setRefreshJob(String((await enqueueRefreshPlayerStats(edition_id)).id))
+      notify.info(t("dashboard:playerStats.refreshStarted"))
+    } catch (error) {
+      notify.error(error)
+    }
+  }
 
   const page = useMemo(() => asPagedList<Row>(query.data, paging.limit), [query.data, paging.limit])
   const all = page.items
@@ -203,6 +249,9 @@ export default function PlayersPage() {
       ...(canManageRoster
         ? [{ key: "transfer", label: t("dashboard:rowMenu.transfer"), onSelect: () => setTransferFor(row) }]
         : []),
+      ...(canManageRoster && rosterRules
+        ? [{ key: "tier", label: t("dashboard:playerStats.edit"), onSelect: () => setTierFor(row) }]
+        : []),
       ...(canCheckIn(row)
         ? [{ key: "checkin", label: t("dashboard:rowMenu.checkIn"), onSelect: () => void checkIn(row) }]
         : []),
@@ -224,10 +273,11 @@ export default function PlayersPage() {
       q: filters.values.q,
       division: filters.values.division,
       team: filters.values.team,
+      tier: filters.values.tier,
       status: filters.values.status,
     })
     const exportRows = (Array.isArray(exported) ? exported : []) as Row[]
-    const header = ["id", "name", "osu_id", "country", "rank", "status", "team_id"]
+    const header = ["id", "name", "osu_id", "country", "rank", "bws", "rating", "tier", "status", "team_id"]
     const lines = [header.join(",")]
     for (const row of exportRows) {
       const cells = [
@@ -236,6 +286,9 @@ export default function PlayersPage() {
         rowUserOsuId(row),
         rowUserCountry(row),
         rowUserRank(row),
+        row.bws,
+        row.rating,
+        row.tier,
         row.status,
         teamIdOf(row) ?? "",
       ].map((value) => `"${(value == null ? "" : String(value)).replaceAll('"', '""')}"`)
@@ -250,10 +303,7 @@ export default function PlayersPage() {
     URL.revokeObjectURL(url)
   }
 
-  const facetStatuses = Array.isArray(page.meta.facets?.statuses)
-    ? (page.meta.facets?.statuses as unknown[]).map(String)
-    : optionValues(all, (row) => String(row.status ?? ""))
-  const statusOptions = facetStatuses.map((value) => ({
+  const statusOptions = facetValues(page.meta.facets?.statuses, all, (row) => String(row.status ?? "")).map((value) => ({
     value,
     label: statusText(t, "player", value),
   }))
@@ -272,6 +322,18 @@ export default function PlayersPage() {
       description={t("dashboard:players.description")}
       actions={
         <Toolbar>
+          {canManageStats && page.meta.total > 0 ? (
+            <Button variant="outline" loading={refreshJob !== null} onClick={() => void refreshStats()}>
+              {refreshOutput?.total
+                ? t("dashboard:playerStats.refreshing", { done: refreshOutput.done ?? 0, total: refreshOutput.total })
+                : t("dashboard:playerStats.refresh")}
+            </Button>
+          ) : null}
+          {canManageStats && rosterRules ? (
+            <Button variant="outline" onClick={() => setRatingsOpen(true)}>
+              {t("dashboard:playerStats.ratingsTitle")}
+            </Button>
+          ) : null}
           <Button variant="outline" onClick={exportCsv} disabled={!rows.length}>
             {t("dashboard:rowMenu.exportCsv")}
           </Button>
@@ -300,6 +362,17 @@ export default function PlayersPage() {
             onChange={(team) => filters.set({ team })}
             options={teamOptions}
           />
+          {rosterRules?.tiers.length ? (
+            <FilterSelect
+              label={t("dashboard:playerStats.tier")}
+              value={filters.values.tier}
+              onChange={(tier) => filters.set({ tier })}
+              options={[
+                ...rosterRules.tiers.map(({ name }) => ({ value: name, label: name })),
+                { value: NO_TIER, label: t("dashboard:playerStats.noTier") },
+              ]}
+            />
+          ) : null}
           <FilterSelect
             label={t("dashboard:common.colStatus")}
             value={filters.values.status}
@@ -355,6 +428,10 @@ export default function PlayersPage() {
                 onClick={() => router.push(`${playersBase}/${String(row.id)}`)}
                 stats={[
                   { label: t("dashboard:rows.rank"), value: rowUserRank(row) ?? "—" },
+                  ...(rosterRules?.bws ? [{ label: "BWS", value: formatNumber(row.bws, lng) }] : []),
+                  ...(usesRating
+                    ? [{ label: t("dashboard:playerStats.rating"), value: formatNumber(row.rating, lng) }]
+                    : []),
                   {
                     label: t("dashboard:rows.teamRecord"),
                     value: record ? `${record.wins}-${record.losses}` : "—",
@@ -366,6 +443,11 @@ export default function PlayersPage() {
                 ]}
                 meta={
                   <>
+                    {rosterRules?.tiers.length ? (
+                      <RosterCardChip>
+                        {row.tier ? String(row.tier) : t("dashboard:playerStats.noTier")}
+                      </RosterCardChip>
+                    ) : null}
                     {modules.multiDivision ? (
                       <RosterCardChip>
                         {division
@@ -439,6 +521,15 @@ export default function PlayersPage() {
         screeningsHref={`/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}/screenings`}
         open={screenFor !== null}
         onOpenChange={(open) => !open && setScreenFor(null)}
+        onDone={refresh}
+      />
+
+      <RatingsImportDialog editionId={edition_id} open={ratingsOpen} onOpenChange={setRatingsOpen} onDone={refresh} />
+      <PlayerTierDialog
+        player={tierFor}
+        playerName={tierFor ? rowUserDisplayName(tierFor) : ""}
+        rules={rosterRules}
+        onOpenChange={(open) => !open && setTierFor(null)}
         onDone={refresh}
       />
 

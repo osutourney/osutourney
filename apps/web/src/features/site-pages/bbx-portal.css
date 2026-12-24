@@ -257,11 +257,6 @@
   font-size: var(--text-sm);
 }
 
-.bbx-view .beatmap-card__audio {
-  width: 100%;
-  height: 2rem;
-}
-
 /* ---- standings: a division's color tops its column ---- */
 .bbx-view .ladder-board__column[style] {
   border-top-color: currentColor;

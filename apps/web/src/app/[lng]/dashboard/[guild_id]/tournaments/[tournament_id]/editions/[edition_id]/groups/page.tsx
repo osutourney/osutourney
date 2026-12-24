@@ -1,23 +1,20 @@
 "use client"
 
-import { EmptyState, LoadingState, Panel, Stack, Text } from "@osutourney/ui"
+import { EmptyState, LoadingState, Stack } from "@osutourney/ui"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
-import { useMemo } from "react"
-import { DataTable } from "@/components/data-table"
+import { useCallback, useEffect, useMemo } from "react"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { FilterSelect, ListFilters } from "@/components/list-filters"
-import { ListPagination } from "@/components/list-pagination"
 import { labelOf } from "@/components/resource-list"
-import { listMatches, listRounds } from "@/features/competition/api"
+import { listRounds, syncEditionCompetition } from "@/features/competition/api"
+import { GroupStagePanel } from "@/features/competition/group-stage-panel"
 import { listTeams } from "@/features/dashboard/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { matchesAnyPrefix, useRealtimeRoom } from "@/features/realtime/use-realtime-room"
-import { computeGroupStandings, type StandingRow } from "@/lib/group-standings"
 import { toEntityId } from "@/lib/public-id"
 import { isGroupsRound } from "@/lib/round-kind"
-import { asPagedList, slicePaged } from "@/lib/paged-list"
-import { useListPage } from "@/lib/use-list-page"
+import { asPagedList } from "@/lib/paged-list"
 import { useUrlFilters } from "@/lib/use-url-filters"
 
 type Row = Record<string, unknown>
@@ -30,15 +27,10 @@ export default function GroupsPage() {
   const editionIdNum = toEntityId(edition_id)
   const qc = useQueryClient()
   const filters = useUrlFilters(FILTER_KEYS, { searchKey: "q" })
-  const paging = useListPage()
 
   const rounds = useQuery({
     queryKey: ["rounds", edition_id],
     queryFn: () => listRounds(editionIdNum),
-  })
-  const matches = useQuery({
-    queryKey: ["matches", edition_id],
-    queryFn: () => listMatches(editionIdNum),
   })
   const teams = useQuery({
     queryKey: ["teams", edition_id],
@@ -47,9 +39,22 @@ export default function GroupsPage() {
 
   const room = useMemo(() => ({ edition_id: editionIdNum }), [editionIdNum])
   useRealtimeRoom(room, (event) => {
-    if (!matchesAnyPrefix(event, ["match", "round", "competition"])) return
-    void qc.invalidateQueries({ queryKey: ["matches", edition_id] })
+    if (!matchesAnyPrefix(event, ["match", "bracket", "lobby", "round", "competition"])) return
+    void qc.invalidateQueries({ queryKey: ["group-stage"] })
   })
+
+  // Groups are drawn on their own when the seeds are ready; this only asks the server to catch up.
+  useEffect(() => {
+    let cancelled = false
+    void syncEditionCompetition(edition_id)
+      .then(() => {
+        if (!cancelled) void qc.invalidateQueries({ queryKey: ["group-stage"] })
+      })
+      .catch((error: unknown) => console.warn("competition sync failed", error))
+    return () => {
+      cancelled = true
+    }
+  }, [edition_id, qc])
 
   const groupRounds = useMemo(
     () => ((rounds.data ?? []) as Row[]).filter(isGroupsRound),
@@ -61,37 +66,11 @@ export default function GroupsPage() {
     [teams.data],
   )
 
-  const groups = useMemo(() => {
-    const inRound = asPagedList<Row>(matches.data ?? []).items.filter(
-      (match) => activeRoundId !== "" && String(match.round_id ?? "") === activeRoundId,
-    )
-    return computeGroupStandings(inRound)
-  }, [matches.data, activeRoundId])
+  const nameOf = useCallback((id: number) => teamName.get(String(id)) ?? `#${id}`, [teamName])
   const teamOptions = useMemo(
     () => [...teamName.entries()].map(([value, label]) => ({ value, label })),
     [teamName],
   )
-  const visibleGroups = useMemo(() => {
-    const query = filters.values.q.trim().toLowerCase()
-    const { team } = filters.values
-    return groups
-      .map((group) => ({
-        ...group,
-        rows: group.rows.filter(
-          (row) =>
-            (!team || row.teamId === team) &&
-            (!query || (teamName.get(row.teamId) ?? row.teamId).toLowerCase().includes(query)),
-        ),
-      }))
-      .filter((group) => group.rows.length > 0)
-  }, [groups, filters.values, teamName])
-  const groupPage = useMemo(
-    () => slicePaged(visibleGroups, paging.page, paging.limit),
-    [visibleGroups, paging.page, paging.limit],
-  )
-
-  const isLoading = rounds.isLoading || matches.isLoading
-
   return (
     <EditionPageChrome
       title={t("dashboard:groups.title")}
@@ -120,47 +99,19 @@ export default function GroupsPage() {
             options={teamOptions}
           />
         </ListFilters>
-        {isLoading ? <LoadingState /> : null}
-        {!isLoading && groupRounds.length === 0 ? (
+        {rounds.isLoading ? <LoadingState /> : null}
+        {!rounds.isLoading && groupRounds.length === 0 ? (
           <EmptyState title={t("dashboard:groups.noRound")} description={t("dashboard:groups.noRoundHint")} />
         ) : null}
-        {!isLoading && groupRounds.length > 0 && groups.length === 0 ? (
-          <EmptyState title={t("dashboard:groups.empty")} description={t("dashboard:groups.emptyHint")} />
+        {activeRoundId ? (
+          <GroupStagePanel
+            key={activeRoundId}
+            roundId={Number(activeRoundId)}
+            teamName={nameOf}
+            team={filters.values.team}
+            query={filters.values.q}
+          />
         ) : null}
-
-        <div className="page-grid page-grid--cards">
-          {groupPage.items.map((group) => (
-            <Panel key={group.name}>
-              <Panel.Header>
-                <Text style={{ fontWeight: 600 }}>{t("dashboard:groups.group", { name: group.name })}</Text>
-              </Panel.Header>
-              <Panel.Body>
-                <DataTable<StandingRow & { id: string }>
-                  rows={group.rows.map((row) => ({ ...row, id: row.teamId }))}
-                  columns={[
-                    { key: "rank", header: "#", cell: (row) => row.rank },
-                    {
-                      key: "team",
-                      header: t("dashboard:rows.team"),
-                      cell: (row) => teamName.get(row.teamId) ?? row.teamId,
-                    },
-                    { key: "record", header: t("dashboard:groups.record"), cell: (row) => `${row.wins}-${row.losses}` },
-                    { key: "points", header: t("dashboard:groups.points"), cell: (row) => row.points },
-                  ]}
-                />
-              </Panel.Body>
-            </Panel>
-          ))}
-        </div>
-        <ListPagination
-          page={groupPage.meta.page}
-          limit={groupPage.meta.limit}
-          total={groupPage.meta.total}
-          pages={groupPage.meta.pages}
-          shown={groupPage.items.length}
-          onPageChange={paging.setPage}
-          onLimitChange={paging.setLimit}
-        />
       </Stack>
     </EditionPageChrome>
   )

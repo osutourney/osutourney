@@ -61,17 +61,37 @@ async function withCompletedBrandingSnapshot(
   };
 }
 
-/** Starting (`active`) is blocked while appeals wait for a decision; every status write passes here. */
-async function assertCanStart(repo: EditionRepository, id: number, input: UpdateEditionDto) {
-  if (input.status !== 'active') return;
+/**
+ * Every status write passes here: only valid steps, no start (`active`) while appeals wait for a
+ * decision, and no open registration with a past close or start date (the worker would close it again).
+ */
+async function assertStatusChange(repo: EditionRepository, id: number, input: UpdateEditionDto) {
+  if (input.status === undefined) return;
   const row = await repo.get(id);
-  if (!row || row.edition.status === 'active') return;
+  if (!row) throw DomainError.notFound('Edition not found');
+  if (row.edition.status === input.status) return;
+  validateEditionStatusTransition(row.edition.status as EditionStatus, input.status as EditionStatus);
+  if (input.status === 'registration') {
+    const { toScreening } = planEditionLifecycle([{
+      id,
+      status: 'registration',
+      registrationClosesAt: input.registrationClosesAt === undefined ? row.edition.registrationClosesAt : input.registrationClosesAt,
+      startsAt: input.startsAt === undefined ? row.edition.startsAt : input.startsAt,
+    }]);
+    if (toScreening.length > 0) {
+      throw DomainError.conflict(
+        'The registration close date or the start date has passed: change it before opening registration',
+        'REGISTRATION_DATES_PAST',
+      );
+    }
+  }
+  if (input.status !== 'active') return;
   const pending = await repo.countPendingScreeningAppeals(id);
   if (pending > 0) throw new PendingAppealsError(pending);
 }
 
 export async function updateEdition(repo: EditionRepository, audit: AuditWriter, id: number, input: UpdateEditionDto, actor_id?: string) {
-  await assertCanStart(repo, id, input);
+  await assertStatusChange(repo, id, input);
   const withPortal = input.portal !== undefined
     ? { ...input, portal: normalizePortal(input.portal) as Record<string, unknown> }
     : input;
@@ -82,9 +102,6 @@ export async function deleteEdition(repo: EditionRepository, audit: AuditWriter,
   return auditResult(audit, 'edition.delete', 'edition', await repo.delete(id), actor_id, { edition_id: id });
 }
 export async function updateEditionStatus(repo: EditionRepository, audit: AuditWriter, id: number, status: EditionStatus, actor_id?: string) {
-  const current = await repo.get(id);
-  if (!current) throw DomainError.notFound('Edition not found');
-  validateEditionStatusTransition(current.edition.status as EditionStatus, status);
   return updateEdition(repo, audit, id, { status }, actor_id);
 }
 /** Legacy portal document of an edition: only the saved theme is left in it. */

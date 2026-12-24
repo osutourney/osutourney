@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildDefaultScreeningAnnouncePreview,
   buildScreeningAnnounceSummary,
+  defaultScreeningAnnounceTemplate,
   resolveAnnounceChannelId,
 } from './screening-announce.js';
 
@@ -85,6 +86,14 @@ describe('buildDefaultScreeningAnnouncePreview', () => {
     expect(summary.team_size).toBe(2)
     expect(preview).toContain('Neon Wolves — <@222>')
     expect(preview).toContain('Free Agent — carol')
+  })
+})
+
+describe('defaultScreeningAnnounceTemplate', () => {
+  it('has the same placeholders in both languages', () => {
+    const read = (text: string) => text.match(/\{[^}]+\}/g)
+    expect(read(defaultScreeningAnnounceTemplate('es'))).toEqual(read(defaultScreeningAnnounceTemplate('en')))
+    expect(defaultScreeningAnnounceTemplate('es')).toContain('resultados del screening')
   })
 })
 

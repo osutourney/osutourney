@@ -1,5 +1,6 @@
 import { parseUserId } from '@osutourney/contracts';
 import { stagingAccess, users, type DbPair } from '@osutourney/database';
+import { DomainError } from '@osutourney/domain-kit';
 import { and, desc, eq, gt, isNull, or } from 'drizzle-orm';
 
 export type StagingGrantInput = {
@@ -14,6 +15,9 @@ export type StagingDenyInput = {
   user_id?: number;
   discord_id?: string;
 };
+
+/** Who did what; the actor comes from the request context. */
+type AuditPort = (input: { action: string; entityType: string; entityId: string; after?: unknown }) => Promise<void>;
 
 const EXEMPT_PREFIXES = [
   '/auth/',
@@ -40,7 +44,16 @@ export function isStagingExemptPath(path: string): boolean {
 }
 
 export class StagingAccessService {
-  constructor(private readonly db: DbPair, private readonly enabled: boolean) {}
+  constructor(
+    private readonly db: DbPair,
+    private readonly enabled: boolean,
+    private readonly audit: AuditPort,
+  ) {}
+
+  private async log<T extends { id: number }>(action: string, row: T | undefined): Promise<T | undefined> {
+    if (row) await this.audit({ action: `staging-access.${action}`, entityType: 'staging_access', entityId: String(row.id), after: row });
+    return row;
+  }
 
   isGateEnabled() {
     return this.enabled;
@@ -73,10 +86,10 @@ export class StagingAccessService {
     const direct = parseUserId(input.user_id);
     if (direct != null && direct > 0) return direct;
     const discordId = input.discord_id?.trim();
-    if (!discordId) throw new Error('user_id or discord_id is required');
+    if (!discordId) throw DomainError.invalid('user_id or discord_id is required');
     const [user] = await this.db.dbRead.select({ id: users.id }).from(users)
       .where(eq(users.discordId, discordId)).limit(1);
-    if (!user) throw new Error('User not found for discord_id');
+    if (!user) throw DomainError.notFound('User not found for discord_id');
     return user.id;
   }
 
@@ -91,7 +104,7 @@ export class StagingAccessService {
         revokedAt: null,
         updatedAt: new Date(),
       }).where(eq(stagingAccess.id, existing.id)).returning();
-      return row;
+      return this.log('allow', row);
     }
     const [row] = await this.db.dbWrite.insert(stagingAccess).values({
       user_id,
@@ -99,7 +112,7 @@ export class StagingAccessService {
       reason: input.reason ?? null,
       expiresAt: input.expiresAt ?? null,
     }).returning();
-    return row;
+    return this.log('allow', row);
   }
 
   async deny(input: StagingDenyInput | string | number) {
@@ -113,6 +126,7 @@ export class StagingAccessService {
       revokedAt: new Date(),
       updatedAt: new Date(),
     }).where(eq(stagingAccess.id, existing.id)).returning();
+    await this.log('deny', row);
     return { revoked: Boolean(row), grant: row };
   }
 

@@ -22,7 +22,7 @@ import {
 
 type Row = Record<string, unknown>
 
-/** Step 4: Divisions and auto-generated rounds. */
+/** Step 6: Divisions and auto-generated rounds. */
 export function DivisionsRoundsStep({
   editionId,
   divisions,
@@ -110,7 +110,7 @@ export function DivisionsRoundsStep({
   )
 }
 
-/** Step 5: Create mappools and add at least 1 beatmap to each pool you will bind. */
+/** Step 7: Create mappools and add at least 1 beatmap to each pool you will bind. */
 export function MappoolsBeatmapsStep({
   editionId,
   mappools,
@@ -189,6 +189,7 @@ export function MappoolsBeatmapsStep({
             if (!next) setBeatmapPool(null)
           }}
           mappoolId={String(beatmapPool.id)}
+          gamemode={beatmapPool.gamemode}
           nextIndex={poolBeatmapCount(beatmapPool)}
           onSaved={() => {
             setBeatmapPool(null)
@@ -200,7 +201,7 @@ export function MappoolsBeatmapsStep({
   )
 }
 
-/** Step 6: Bind a mappool to every round + final readiness checklist. */
+/** Step 8: Bind a mappool to every round + final readiness checklist. */
 export function BindPoolsReviewStep({
   editionId,
   divisions,

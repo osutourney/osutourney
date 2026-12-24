@@ -112,6 +112,8 @@ async function nodeStarted(db: Database, nodeId: number): Promise<boolean> {
 async function childNodeOf(db: Database, nodeId: number): Promise<number | null> {
   const [node] = await db.select().from(bracketNodes).where(eq(bracketNodes.id, nodeId)).limit(1);
   if (!node) return null;
+  // Group matches feed no other match: the next round check covers them.
+  if (asObject(node.state).side === 'group') return null;
   if (node.next_node_id) return node.next_node_id;
 
   const siblings = await db.select().from(bracketNodes)

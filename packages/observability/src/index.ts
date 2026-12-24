@@ -38,6 +38,15 @@ export function createLogger(service: string, level: LogLevel = 'info') {
   };
 }
 
+/** A promise nobody awaited must not take the process (and every request in it) down. */
+export function logUnhandledRejections(logger: ReturnType<typeof createLogger>): void {
+  process.on('unhandledRejection', (reason) => {
+    logger.error('process.unhandled_rejection', {
+      error: reason instanceof Error ? reason.stack ?? reason.message : String(reason),
+    });
+  });
+}
+
 export function newCorrelationId(): string {
   return crypto.randomUUID();
 }

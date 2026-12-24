@@ -16,6 +16,8 @@ export const editions = pgTable('editions', {
   winCondition: varchar('win_condition', { length: 32 }).notNull().default('score'),
   teamSize: integer('team_size').notNull().default(4),
   teamRoster: integer('team_roster').notNull().default(8),
+  /** Fewest players a team registers with; NULL = `team_size`. */
+  teamRosterMin: integer('team_roster_min'),
   teamFormationMode: varchar('team_formation_mode', { length: 32 }).notNull().default('players'),
   minRank: integer('min_rank'),
   maxRank: integer('max_rank'),

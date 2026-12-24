@@ -18,7 +18,6 @@ Auth: cookies via `withCredentials`. Cross-subdomain needs API cookie `Domain=.o
 | Players / teams / staff / screenings / eligibility | `edition:{id}` | domain prefixes |
 | Structure / divisions | `edition:{id}` | division / round / placement |
 | Mappools | `edition:{id}` + `mappool:{id}` | mappool / beatmap |
-| Reveals | `edition:{id}` + `reveal:{id}` | reveal |
 | Team sheet editor | `team-sheet:{id}` | `team_sheet.*` + `team-sheet.updated` |
 | Sheets home | `team-workspace:{id}` | workspace updates |
 | Public brackets | `edition:{id}` | bracket / match / lobby / round |

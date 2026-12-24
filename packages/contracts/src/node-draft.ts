@@ -211,7 +211,7 @@ export function needsRollChoice(
   if (!canChooseAfterRoll(draft)) return false;
   if (draft?.choice) return false;
   const outcome = (rollOutcome ?? 'winner_chooses').trim();
-  return !outcome || outcome === 'winner_chooses';
+  return !outcome || outcome === 'winner_chooses' || outcome === 'higher_seed_chooses';
 }
 
 /** Maps edition/round `rollOutcome` to a forced `RollChoice` (null = winner chooses). */

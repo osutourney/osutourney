@@ -37,6 +37,17 @@ describe('fetchLatestMapScores', () => {
     expect(rows[0]?.score).toBe(10);
   });
 
+  it('waits for the game instead of taking another one', async () => {
+    const getMatch = vi.fn().mockResolvedValue({
+      match: { id: '1' },
+      games: [{ id: 7, beatmap_id: '111', scores: [{ user_id: '2', score: 10 }] }],
+    });
+    await expect(fetchLatestMapScores({ getMatch }, '1', { beatmapId: '222' })).resolves.toEqual([]);
+    await expect(fetchLatestMapScores({ getMatch }, '1', {
+      beatmapId: '111', countedGameIds: new Set(['7']),
+    })).resolves.toEqual([]);
+  });
+
   it('returns empty when match has no games', async () => {
     const getMatch = vi.fn().mockResolvedValue({ match: { id: '1' }, games: [] });
     await expect(fetchLatestMapScores({ getMatch }, '1')).resolves.toEqual([]);

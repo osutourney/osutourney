@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.18.0
+
+- Formats: the edition wizard starts from a format (traditional, groups + bracket, suiji tiers, captains draft or custom), previews it before saving, and the public site explains it to players.
+- Brackets: double elimination builds the right losers rounds, takes teams straight into losers and can reset the grand final. Brackets with progress are left alone.
+- Qualifiers: seeds count every lobby of the round, by team.
+- Groups: a real group stage, with pots or snake, tiebreakers, and who goes to winners or losers.
+- Suiji: tiers with slots per team, BWS, frozen stats, player bans, and lineup checks by the autoreferee, which now follows the ban and protect order of the rules.
+- Captains draft: live room with timer, pause, undo and a read-only view for streams.
+- Teams: joining one always needs an invite, and the roster size is enforced.
+- Reveals are removed; team seeds are exported as CSV or JSON for custom reveals. The `reveals` tables stay in the database, unused.
+- Discord: notices and slash command answers follow the language of the tournament, with dates in the time zone of each reader.
+- Team sheets: players of the edition team can no longer be removed from the sheet, only guests.
+- Migrations `0023_beatmap_mod_stars` to `0026_match_score_beatmaps`.
+- Deploy: Redis keeps its data in a volume. Donations need `PADDLE_CLIENT_TOKEN` in `usa.env`.
+- All server apps and the desktop referee share version 1.18.0.
+
 ## 1.17.1
 
 - Team sheets: map covers show again, also on maps added before; the add-maps dialog shows them as backgrounds, selects all at once and marks the maps already in the round.

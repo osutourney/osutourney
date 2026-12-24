@@ -58,6 +58,16 @@ describe('filters', () => {
     expect(single).toMatchObject({ active: false, status: null, round: null, division: null, limit: { value: '50' } });
   });
 
+  it('filters players by tier when the edition has them', () => {
+    const players = [{ id: 1, tier: 'T1' }, { id: 2, tier: 'T3' }, { id: 3, tier: null }];
+    expect(filterRows(players, { tier: 'T3' }).map((player) => player.id)).toEqual([2]);
+    const filters = (tiers: string[]) => bbxFiltersSchema.parse(
+      buildFilters(BBX_EDITION_VIEWS.free_agents.params!, { tier: 'T3' }, '/fa', { rounds: [], divisions: [], tiers }),
+    );
+    expect(filters(['T1', 'T3'])).toMatchObject({ active: true, tier: { value: 'T3', options: [{ label: 'T1' }, { label: 'T3' }] } });
+    expect(filters([]).tier).toBeNull();
+  });
+
   it('ignores filter values that do not exist', () => {
     expect(bbxEditionContextQuerySchema.parse({ view: 'matches', status: 'nope', round: 'x', division: '-1', limit: '9999' }))
       .toMatchObject({ status: undefined, round: undefined, division: undefined, limit: undefined });

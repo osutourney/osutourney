@@ -19,15 +19,17 @@ import {
   slotPrefixOf,
   sortBySlot,
 } from "@osutourney/ui"
-import { withFmRules, type FmRules, type FmRulesSource } from "@osutourney/contracts"
+import { canPlayBeatmap, modMultipliersSchema, withFmRules, type FmRules, type FmRulesSource } from "@osutourney/contracts"
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import { IconSearch } from "@tabler/icons-react"
+import { AudioPlayer } from "@/components/audio-player/audio-player"
 import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { addBeatmap, lookupOsuBeatmap, patchBeatmap } from "@/features/mappool/api"
-import { BeatmapPreviewButton } from "@/features/mappool/beatmap-preview-button"
+import { modValueTokens, parseModValues } from "@/lib/mod-values"
+import { VariantChips } from "@/features/mappool/fm-rules-form-fields"
 import {
   FmRulesInheritEditor,
   fmRulesDraftFrom,
@@ -35,7 +37,7 @@ import {
   type FmRulesDraft,
 } from "@/features/mappool/fm-rules-inherit"
 import { asRecord } from "@/lib/format-record"
-import { beatmapPreviewUrl, type OsuBeatmapLookup } from "@/lib/osu-beatmap"
+import { beatmapPreviewUrl, parseOsuBeatmapId, type OsuBeatmapLookup } from "@/lib/osu-beatmap"
 import "./beatmap-form-dialog.css"
 
 const CUSTOM_MOD_SLOTS = new Set(["SP", "HP"])
@@ -104,6 +106,8 @@ type BeatmapFormValues = {
   unbannable: boolean
   /** Drafts cannot protect this map. */
   unprotectable: boolean
+  /** Score multipliers of this map over the ones of the match, as `EZ=1.8`. */
+  modMultipliers: string[]
 } & Record<NumericKey, string> &
   Record<LinkKey, string>
 
@@ -122,6 +126,7 @@ const EMPTY_VALUES: BeatmapFormValues = {
   comment: "",
   unbannable: false,
   unprotectable: false,
+  modMultipliers: [],
   cs: "",
   hp: "",
   od: "",
@@ -155,6 +160,7 @@ function valuesFromBeatmap(row: Record<string, unknown>): BeatmapFormValues {
     mapper: str(row.mapper),
     unbannable: row.unbannable === true,
     unprotectable: row.unprotectable === true,
+    modMultipliers: modValueTokens(modMultipliersSchema.catch({}).parse(meta.modMultipliers)),
     mods: Array.isArray(row.mods) ? row.mods.map((mod) => String(mod).toUpperCase()) : [],
     mandatory: meta.mandatory === true,
     comment: str(meta.comment),
@@ -242,13 +248,15 @@ function metadataFromValues(
   if (values.enableFreeMod) next.enableFreeMod = true
   else delete next.enableFreeMod
   setText("comment", values.comment)
+  if (values.modMultipliers.length) next.modMultipliers = parseModValues(values.modMultipliers) ?? {}
+  else delete next.modMultipliers
   return next
 }
 
 type SectionKey = "identity" | "stats" | "links" | "freemod"
 const CLOSED_SECTIONS: Record<SectionKey, boolean> = { identity: false, stats: false, links: false, freemod: false }
 
-type FieldErrors = Partial<Record<"slot" | "osuBeatmapId" | "mods" | LinkKey | NumericKey, string>>
+type FieldErrors = Partial<Record<"slot" | "osuBeatmapId" | "mods" | "modMultipliers" | LinkKey | NumericKey, string>>
 
 function isHttpUrl(value: string): boolean {
   try {
@@ -259,33 +267,55 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
+/** What the form gives to `save`: a map with its data, wherever it is kept. */
+export type BeatmapFormResult = {
+  osuBeatmapId: number
+  slot: string
+  title: string
+  artist: string
+  difficulty: string
+  mapper: string
+  mods: string[]
+  metadata: Record<string, unknown>
+}
+
 /**
  * Add / edit a beatmap in a dialog. Aside: osu! id lookup (Enter fetches) and preview.
  * Main: slot, metric, mods and draft switches; metadata, stats, links and Free Mod rules are
  * folded (the lookup fills them) and open on their own when they hold an error.
+ * With `save` the map goes there instead of a mappool (Team sheets), and what only concerns a
+ * tournament (mandatory, draft switches, Free Mod rules, public note) is left out.
  */
 export function BeatmapFormDialog({
   mode,
   open,
   onOpenChange,
-  mappoolId,
+  mappoolId = "",
+  save,
   beatmap,
+  initialSlot,
   nextIndex = 0,
   inheritedFmRules,
   slotColors,
+  gamemode,
   onSaved,
 }: {
   mode: "create" | "edit"
   open: boolean
   onOpenChange: (open: boolean) => void
-  mappoolId: string
+  mappoolId?: string
+  save?: (map: BeatmapFormResult) => Promise<void>
   beatmap?: Record<string, unknown> | null
+  /** Slot offered for a new beatmap. */
+  initialSlot?: string
   /** Index for new beatmaps (create). */
   nextIndex?: number
   /** Effective Free Mod rules from the mappool / edition, shown while this beatmap inherits. */
   inheritedFmRules?: { rules: FmRules | undefined; source: FmRulesSource }
   /** Edition slot-color map; prefixes become available slot options. */
   slotColors?: Record<string, string> | null
+  /** Mode of the edition: maps that cannot be played in it are refused. */
+  gamemode?: unknown
   onSaved?: () => void | Promise<void>
 }) {
   const { t } = useSiteI18n()
@@ -307,17 +337,16 @@ export function BeatmapFormDialog({
     setLookingUp(false)
     setSections({ ...CLOSED_SECTIONS, freemod: fmRulesDraftFrom(beatmap?.metadata).mode === "custom" && mode === "edit" })
     setFmDraft(fmRulesDraftFrom(mode === "edit" ? beatmap?.metadata : undefined))
-    setValues(mode === "edit" && beatmap ? valuesFromBeatmap(beatmap) : { ...EMPTY_VALUES })
-  }, [open, mode, beatmap])
+    setValues(mode === "edit" && beatmap ? valuesFromBeatmap(beatmap) : { ...EMPTY_VALUES, slot: initialSlot || "NM1" })
+  }, [open, mode, beatmap, initialSlot])
 
   const patch = (next: Partial<BeatmapFormValues>) =>
     setValues((prev) => ({ ...prev, ...next }))
 
   /** Archived flow: explicit Fetch button fills the whole form before saving. */
   const lookupOsu = async () => {
-    const id = values.osuBeatmapId.trim()
-    const numericId = Number(id)
-    if (!Number.isInteger(numericId) || numericId <= 0) {
+    const id = parseOsuBeatmapId(values.osuBeatmapId)
+    if (!id) {
       setErrors((prev) => ({ ...prev, osuBeatmapId: t("dashboard:mappools.osuIdInvalid") }))
       return
     }
@@ -325,6 +354,10 @@ export function BeatmapFormDialog({
     setLookupError(null)
     try {
       const found = await lookupOsuBeatmap(id)
+      if (!canPlayBeatmap(found.mode, gamemode)) {
+        setErrors((prev) => ({ ...prev, osuBeatmapId: t("dashboard:mappools.wrongGamemode") }))
+        return
+      }
       setValues((prev) => valuesFromLookup(found, prev))
       setErrors((prev) => {
         const next = { ...prev }
@@ -349,13 +382,16 @@ export function BeatmapFormDialog({
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     const nextErrors: FieldErrors = {}
-    const osuId = Number(values.osuBeatmapId.trim())
-    if (!Number.isInteger(osuId) || osuId <= 0) {
+    const osuId = Number(parseOsuBeatmapId(values.osuBeatmapId))
+    if (!osuId) {
       nextErrors.osuBeatmapId = t("dashboard:mappools.osuIdInvalid")
     }
     if (!values.slot) nextErrors.slot = t("dashboard:mappools.slotRequired")
     if (needsMods && values.mods.length === 0) {
       nextErrors.mods = t("dashboard:mappools.modsRequired")
+    }
+    if (!parseModValues(values.modMultipliers)) {
+      nextErrors.modMultipliers = t("dashboard:mappools.modMultipliersInvalid")
     }
     for (const key of LINK_META) {
       const value = values[key].trim()
@@ -389,7 +425,21 @@ export function BeatmapFormDialog({
       const metadata = withFmRules(metadataFromValues(values, existingMeta), fm.fmRules)
       const text = (value: string) => value.trim()
 
-      if (mode === "create") {
+      if (save) {
+        // Nobody fills the gaps later, as the API does for a mappool.
+        const full = text(values.title) ? values : valuesFromLookup(await lookupOsuBeatmap(String(osuId)), values)
+        await save({
+          osuBeatmapId: osuId,
+          slot: full.slot,
+          title: text(full.title),
+          artist: text(full.artist),
+          difficulty: text(full.difficulty),
+          mapper: text(full.mapper),
+          mods: needsMods ? full.mods : [],
+          metadata: metadataFromValues(full, existingMeta),
+        })
+        notify.success(t(mode === "create" ? "dashboard:mappools.beatmapAdded" : "dashboard:mappools.beatmapSaved"))
+      } else if (mode === "create") {
         await addBeatmap(mappoolId, {
           mappool_id: Number(mappoolId),
           osuBeatmapId: osuId,
@@ -489,7 +539,6 @@ export function BeatmapFormDialog({
                     id="beatmap-form-osu-id"
                     aria-label={t("dashboard:mappools.lookup")}
                     value={values.osuBeatmapId}
-                    inputMode="numeric"
                     autoFocus={mode === "create"}
                     placeholder={t("dashboard:mappools.beatmapIdPlaceholder")}
                     aria-invalid={Boolean(errors.osuBeatmapId || lookupError)}
@@ -530,14 +579,7 @@ export function BeatmapFormDialog({
                     {t("dashboard:mappools.noCover")}
                   </div>
                 )}
-                <div className="beatmap-form__preview-bar">
-                  <BeatmapPreviewButton
-                    url={previewUrl}
-                    variant="secondary"
-                    label={t("dashboard:mappools.preview")}
-                    showVolume
-                  />
-                </div>
+                <AudioPlayer url={previewUrl} />
                 <div className="beatmap-form__preview-meta">
                   <span className="beatmap-form__preview-title">
                     {values.title || t("dashboard:mappools.previewTitle")}
@@ -613,41 +655,60 @@ export function BeatmapFormDialog({
                     {errors.mods ? <FieldError>{errors.mods}</FieldError> : null}
                   </FormField>
                 ) : null}
-                <PropSwitch
-                  label={t("dashboard:mappools.fieldMandatory")}
-                  checked={values.mandatory}
-                  onCheckedChange={(mandatory) => patch({ mandatory })}
-                />
+                {save ? null : (
+                  <PropSwitch
+                    label={t("dashboard:mappools.fieldMandatory")}
+                    checked={values.mandatory}
+                    onCheckedChange={(mandatory) => patch({ mandatory })}
+                  />
+                )}
                 <PropSwitch
                   label={t("dashboard:mappools.fieldEnableFreeMod")}
                   hint={t("dashboard:mappools.fieldEnableFreeModHint")}
                   checked={values.enableFreeMod}
                   onCheckedChange={(enableFreeMod) => patch({ enableFreeMod })}
                 />
-                <PropSwitch
-                  label={t("dashboard:mappools.fieldUnbannable")}
-                  hint={t("dashboard:mappools.fieldDraftLocksHint")}
-                  checked={values.unbannable}
-                  onCheckedChange={(unbannable) => patch({ unbannable })}
-                />
-                <PropSwitch
-                  label={t("dashboard:mappools.fieldUnprotectable")}
-                  hint={t("dashboard:mappools.fieldDraftLocksHint")}
-                  checked={values.unprotectable}
-                  onCheckedChange={(unprotectable) => patch({ unprotectable })}
-                />
-                <FormField
-                  className="prop-field--span-full"
-                  label={t("dashboard:mappools.fieldComment")}
-                  description={t("dashboard:mappools.fieldCommentHint")}
-                >
-                  <Input
-                    value={values.comment}
-                    aria-label={t("dashboard:mappools.fieldComment")}
-                    onChange={(event) => patch({ comment: event.target.value })}
-                    placeholder={t("dashboard:mappools.fieldCommentPlaceholder")}
-                  />
-                </FormField>
+                {save ? null : (
+                  <>
+                    <PropSwitch
+                      label={t("dashboard:mappools.fieldUnbannable")}
+                      hint={t("dashboard:mappools.fieldDraftLocksHint")}
+                      checked={values.unbannable}
+                      onCheckedChange={(unbannable) => patch({ unbannable })}
+                    />
+                    <PropSwitch
+                      label={t("dashboard:mappools.fieldUnprotectable")}
+                      hint={t("dashboard:mappools.fieldDraftLocksHint")}
+                      checked={values.unprotectable}
+                      onCheckedChange={(unprotectable) => patch({ unprotectable })}
+                    />
+                    <FormField
+                      className="prop-field--span-full"
+                      label={t("dashboard:mappools.fieldComment")}
+                      description={t("dashboard:mappools.fieldCommentHint")}
+                    >
+                      <Input
+                        value={values.comment}
+                        aria-label={t("dashboard:mappools.fieldComment")}
+                        onChange={(event) => patch({ comment: event.target.value })}
+                        placeholder={t("dashboard:mappools.fieldCommentPlaceholder")}
+                      />
+                    </FormField>
+                    <FormField
+                      className="prop-field--span-full"
+                      label={t("dashboard:mappools.fieldModMultipliers")}
+                      description={t("dashboard:mappools.fieldModMultipliersHint")}
+                      invalid={Boolean(errors.modMultipliers)}
+                    >
+                      <VariantChips
+                        variants={values.modMultipliers}
+                        onChange={(modMultipliers) => patch({ modMultipliers })}
+                        labels={{ variantsPlaceholder: "EZ=1.8, EZHD=1.9", addVariant: t("dashboard:mappools.fmRuleAddVariant") }}
+                      />
+                      {errors.modMultipliers ? <FieldError>{errors.modMultipliers}</FieldError> : null}
+                    </FormField>
+                  </>
+                )}
               </PropGrid>
 
               <Section
@@ -716,15 +777,17 @@ export function BeatmapFormDialog({
                 </PropGrid>
               </Section>
 
-              <Section
-                flat
-                collapsible
-                title={t("dashboard:mappools.tabFreeMod")}
-                open={sections.freemod}
-                onOpenChange={toggleSection("freemod")}
-              >
-                <FmRulesInheritEditor draft={fmDraft} onChange={setFmDraft} inherited={inheritedFmRules} />
-              </Section>
+              {save ? null : (
+                <Section
+                  flat
+                  collapsible
+                  title={t("dashboard:mappools.tabFreeMod")}
+                  open={sections.freemod}
+                  onOpenChange={toggleSection("freemod")}
+                >
+                  <FmRulesInheritEditor draft={fmDraft} onChange={setFmDraft} inherited={inheritedFmRules} />
+                </Section>
+              )}
             </div>
           </div>
           <Toolbar className="beatmap-form__actions">

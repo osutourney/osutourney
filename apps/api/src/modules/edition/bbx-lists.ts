@@ -41,21 +41,22 @@ export function sortByProximity<T extends Phased>(rows: T[], when: (row: T) => s
     .map((item) => item.row);
 }
 
-type ListQuery = Pick<BbxEditionContextQuery, 'q' | 'status' | 'round' | 'division' | 'limit'>;
+export type ListQuery = Pick<BbxEditionContextQuery, 'q' | 'status' | 'round' | 'division' | 'tier' | 'limit'>;
 
-/** Keeps the rows of the chosen status, round and division. */
+/** Keeps the rows of the chosen status, round, division and tier. */
 export function filterRows<T extends object>(rows: T[], query: ListQuery): T[] {
   return rows.filter((item) => {
-    const row = item as Partial<Phased> & { roundId?: number | null; divisionId?: number | null };
+    const row = item as Partial<Phased> & { roundId?: number | null; divisionId?: number | null; tier?: string | null };
     if (query.status && phaseOf({ isLive: row.isLive === true, isFinished: row.isFinished === true }) !== query.status) return false;
     if (query.round != null && row.roundId !== query.round) return false;
+    if (query.tier && row.tier !== query.tier) return false;
     return query.division == null || row.divisionId === query.division;
   });
 }
 
 /** Query of a list view that its links keep (everything but the page). */
 export function listParams(query: ListQuery): Record<string, string | number | undefined> {
-  return { q: query.q, status: query.status, round: query.round, division: query.division, limit: query.limit };
+  return { q: query.q, status: query.status, round: query.round, division: query.division, tier: query.tier, limit: query.limit };
 }
 
 const PHASE_LABEL_KEYS: Record<BbxListPhase, string> = {
@@ -69,7 +70,11 @@ export function buildFilters(
   params: readonly string[],
   query: ListQuery,
   viewUrl: string,
-  data: { rounds: Array<{ id: number; name: string; divisionId: number | null }>; divisions: BbxDivision[] },
+  data: {
+    rounds: Array<{ id: number; name: string; divisionId: number | null }>;
+    divisions: BbxDivision[];
+    tiers?: readonly string[];
+  },
 ): BbxFilters {
   const multiDivision = data.divisions.length > 1;
   const divisionName = new Map(data.divisions.map((division) => [division.id, division.name]));
@@ -81,8 +86,9 @@ export function buildFilters(
   return {
     values: {
       q: value(query.q), status: value(query.status), round: value(query.round), division: value(query.division),
+      tier: value(query.tier),
     },
-    active: Boolean(query.q || query.status || query.round != null || query.division != null),
+    active: Boolean(query.q || query.status || query.round != null || query.division != null || query.tier),
     clearHref: viewUrl,
     status: params.includes('status')
       ? filter(query.status, (['live', 'upcoming', 'finished'] as const).map((phase) => option(phase, null, PHASE_LABEL_KEYS[phase])))
@@ -95,6 +101,9 @@ export function buildFilters(
       : null,
     division: params.includes('division') && multiDivision
       ? filter(query.division, data.divisions.map((division) => option(division.id, division.name)))
+      : null,
+    tier: params.includes('tier') && data.tiers?.length
+      ? filter(query.tier, data.tiers.map((tier) => option(tier, tier)))
       : null,
     limit: filter(query.limit ?? BBX_PAGE_SIZE, BBX_PAGE_SIZES.map((size) => option(size, String(size)))),
   };

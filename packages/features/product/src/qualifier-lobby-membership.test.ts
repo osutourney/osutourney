@@ -1,116 +1,62 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   joinQualifierLobbyMembership,
   switchQualifierLobbyMembership,
 } from './qualifier-lobby-membership.js';
+import { selectQueue } from './select-queue.fixture.js';
 
-function lobbyRow(overrides: Record<string, unknown> = {}) {
-  return {
-    id: 10,
-    edition_id: 2,
-    round_id: 4,
-    status: 'scheduled',
-    settings: { team_ids: [] },
-    ...overrides,
+const round = { id: 4, name: 'Qualifiers', settings: { type: 'qualifiers' } };
+const lobbyRow = (overrides: Record<string, unknown> = {}) => ({
+  id: 10, edition_id: 2, round_id: 4, status: 'scheduled', settings: { team_ids: [] as number[] }, ...overrides,
+});
+
+function dbWith(answers: unknown[][]) {
+  const updates: unknown[] = [];
+  const tx = {
+    select: selectQueue(answers).select,
+    update: () => ({ set: (values: { settings: unknown }) => {
+      updates.push(values.settings);
+      return { where: async () => [] };
+    } }),
   };
+  const db = {
+    dbRead: { select: selectQueue([]).select },
+    dbWrite: { transaction: async (run: (value: unknown) => Promise<unknown>) => run(tx) },
+  };
+  return { db: db as never, updates };
 }
 
 describe('qualifier lobby membership', () => {
   it('join adds team to an open qualifier lobby', async () => {
     const lobby = lobbyRow({ id: 20 });
-    const round = { id: 4, name: 'Qualifiers', settings: { type: 'qualifiers' } };
-    let selectCalls = 0;
-    const tx = {
-      select: vi.fn(() => ({
-        from: vi.fn(() => ({
-          where: vi.fn(() => ({
-            limit: vi.fn(async () => {
-              selectCalls += 1;
-              if (selectCalls === 1 || selectCalls === 4) return [lobby];
-              if (selectCalls === 2 || selectCalls === 3) return [round];
-              return [{ ...lobby, settings: { team_ids: [3] } }];
-            }),
-          })),
-        })),
-      })),
-      update: vi.fn(() => ({
-        set: vi.fn(() => ({
-          where: vi.fn(async () => []),
-        })),
-      })),
-    };
-    const db = {
-      dbRead: {
-        select: vi.fn(() => ({
-          from: vi.fn(() => ({
-            where: vi.fn(async () => []),
-          })),
-        })),
-      },
-      dbWrite: {
-        transaction: vi.fn(async (run: (t: unknown) => Promise<unknown>) => run(tx)),
-      },
-    };
-    const updated = await joinQualifierLobbyMembership(db as never, {
-      edition_id: 2,
-      lobby_id: 20,
-      team_id: 3,
-    });
-    expect(updated.settings).toEqual({ team_ids: [3] });
+    const { db, updates } = dbWith([[lobby], [round], [lobby], [lobby], [lobby]]);
+    await joinQualifierLobbyMembership(db, { edition_id: 2, lobby_id: 20, team_id: 3 });
+    expect(updates).toEqual([{ team_ids: [3] }]);
+  });
+
+  it('does not seat a team in a full lobby', async () => {
+    const lobby = lobbyRow({ id: 20, settings: { team_ids: [4], max_teams: 1 } });
+    const { db, updates } = dbWith([[lobby], [round], [lobby], [lobby]]);
+    await expect(joinQualifierLobbyMembership(db, { edition_id: 2, lobby_id: 20, team_id: 3 }))
+      .rejects.toMatchObject({ domainKind: 'conflict' });
+    expect(updates).toEqual([]);
   });
 
   it('switch moves team between lobbies', async () => {
-    const from = lobbyRow({ id: 10, settings: { team_ids: [3, 4] } });
-    const target = lobbyRow({ id: 20, settings: { team_ids: [] } });
-    const round = { id: 4, settings: { type: 'qualifiers' } };
-    const updates: unknown[] = [];
-    const tx = {
-      select: vi.fn(() => ({
-        from: vi.fn(() => ({
-          where: vi.fn(() => ({
-            limit: vi.fn(async () => [target]),
-          })),
-        })),
-      })),
-      update: vi.fn(() => ({
-        set: vi.fn((values: unknown) => {
-          updates.push(values);
-          return { where: vi.fn(async () => []) };
-        }),
-      })),
-    };
-    let pass = 0;
-    tx.select = vi.fn(() => ({
-      from: vi.fn(() => ({
-        where: vi.fn(() => ({
-          limit: vi.fn(async () => {
-            pass += 1;
-            if (pass === 1) return [target];
-            if (pass === 2) return [round];
-            if (pass === 3) return [from];
-            return [{ ...target, settings: { team_ids: [3] } }];
-          }),
-        })),
-      })),
-    }));
-    const db = {
-      dbRead: {
-        select: vi.fn(() => ({
-          from: vi.fn(() => ({
-            where: vi.fn(async () => []),
-          })),
-        })),
-      },
-      dbWrite: {
-        transaction: vi.fn(async (run: (t: unknown) => Promise<unknown>) => run(tx)),
-      },
-    };
-    await switchQualifierLobbyMembership(db as never, {
-      edition_id: 2,
-      lobby_id: 20,
-      team_id: 3,
-      from_lobby_id: 10,
-    });
-    expect(updates.length).toBeGreaterThanOrEqual(2);
+    const from = lobbyRow({ settings: { team_ids: [3, 4] } });
+    const target = lobbyRow({ id: 20 });
+    const { db, updates } = dbWith([[target], [round], [from], [round], [from], [target], [target]]);
+    await switchQualifierLobbyMembership(db, { edition_id: 2, lobby_id: 20, team_id: 3, from_lobby_id: 10 });
+    expect(updates).toEqual([{ team_ids: [4] }, { team_ids: [3] }]);
+  });
+
+  it.each([
+    ['a bracket match', { settings: { team_ids: [3], bracket_node_id: 9 } }],
+    ['a lobby already played', { status: 'closed', settings: { team_ids: [3] } }],
+  ])('does not let a team leave %s', async (_name, overrides) => {
+    const { db, updates } = dbWith([[lobbyRow({ id: 20 })], [round], [lobbyRow(overrides)], [round]]);
+    await expect(switchQualifierLobbyMembership(db, { edition_id: 2, lobby_id: 20, team_id: 3, from_lobby_id: 10 }))
+      .rejects.toMatchObject({ domainKind: 'invalid' });
+    expect(updates).toEqual([]);
   });
 });

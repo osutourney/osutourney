@@ -4,7 +4,14 @@ import { expandSideOrder } from '../draft/order.js';
 import { resolveDraftScript } from '../draft/presets.js';
 import { wouldExceedSameModStreak } from '../draft/mod-streak.js';
 import { filterAvailableSlots, formatSlotList } from '../draft/slots.js';
-import type { DraftEntry, DraftRuntime, DraftSide, MappoolSlot } from '../draft/types.js';
+import {
+  draftSnapshotSchema,
+  type DraftEntry,
+  type DraftRuntime,
+  type DraftScriptPhase,
+  type DraftSide,
+  type MappoolSlot,
+} from '../draft/types.js';
 import { isAllPlayersReadyMessage } from '../irc/parse-all-ready.js';
 import { teamModeCode, winConditionCode } from '../irc/mp-modes.js';
 import type { BanchoIrcClient } from '../irc/types.js';
@@ -21,6 +28,7 @@ import {
 import { parseRefereeChat } from './chat.js';
 import {
   createMatchRefereeOptionsSchema,
+  type AutorefSnapshot,
   type CreateMatchRefereeOptions,
   type MapScoreLine,
   type MatchRules,
@@ -84,12 +92,16 @@ type Internal = {
     acks: Set<DraftSide>;
     deadlineAt: number;
   };
+  /** Last reason given for not starting, so the ready poll does not repeat it every 2 s. */
+  lastStartBlock?: string;
   /** Last bot abort reason (kept until Bancho ack so the abort event stays informative). */
   lastAbortReason?: string;
   draft: DraftRuntime;
   pool: MappoolSlot[];
   /** Slot currently set in the lobby (for FM gate + score events). */
   currentSlot?: MappoolSlot;
+  /** osu! id of each name read from `!mp settings`: leave messages only carry the name. */
+  seenIds: Map<string, string>;
   /** Players who left after abort grace during the current map. */
   leftDuringMap: Set<string>;
   /** Waiting for host `score.apply` (osu API) before advancing. */
@@ -109,12 +121,20 @@ type Internal = {
   continueAcks: Set<DraftSide>;
   /** Match timeouts used per side (`!timeout`). */
   timeoutsUsed: { red: number; blue: number };
+  /** A `!mp settings` check is on its way. */
+  checkingReady: boolean;
+  /** The player (or a teammate) said yes to the replay in turn. */
+  replayAccepted: boolean;
   /** Active between-map timeout; resumePhase is restored when it ends. */
   activeTimeout?: { side: DraftSide; resumePhase: RefereePhase };
   closed: boolean;
 };
 
 const MAX_ROLL_TIE_ATTEMPTS = 5;
+/** Ready lines are checked at once; this only covers the ones that were missed. Every lobby shares the send limit. */
+const READY_POLL_MS = 5_000;
+/** Longer than the retries of the host against the osu! API. */
+const SCORE_TIMEOUT_MS = 45_000;
 
 function isQualFormat(rules: MatchRules): boolean {
   return rules.format === 'qualifier' || rules.format === 'play_all';
@@ -130,7 +150,7 @@ function modsCommandForSlot(slot: MappoolSlot): string[] {
 
 async function setLobbyMap(ctx: Internal, slot: MappoolSlot) {
   ctx.currentSlot = slot;
-  await ctx.irc.setMap(ctx.channel!, slot.beatmapId, modsCommandForSlot(slot));
+  await ctx.irc.setMap(ctx.channel!, slot.beatmapId, modsCommandForSlot(slot), slot.mode);
 }
 
 function statusLine(
@@ -145,7 +165,10 @@ function statusLine(
 }
 
 /** Spodai Template: protect / ban prompts pasted into MP chat. */
-function draftPromptLine(kind: 'protect' | 'ban', team: string, banOrdinal?: number): string {
+function draftPromptLine(
+  kind: 'protect' | 'ban' | 'player_ban', team: string, banOrdinal?: number, tier?: string,
+): string {
+  if (kind === 'player_ban') return `${team}, choose a map that the rival ${tier} cannot play (!ban <map>)`;
   if (kind === 'protect') {
     return `${team}, you may protect a map (this means it cannot be banned later)`;
   }
@@ -195,6 +218,12 @@ function fsmSnapshot(ctx: Internal): Record<string, unknown> {
     url: ctx.url,
     awaitingScoreApply: ctx.awaitingScoreApply,
     awaitingScoreSince: ctx.awaitingScoreSince ?? null,
+    draft: draftSnapshotSchema.parse(ctx.draft),
+    currentSlot: ctx.currentSlot?.slot ?? null,
+    mapInProgress: ctx.mapInProgress,
+    abortsThisMap: ctx.abortsThisMap,
+    timeoutsUsed: { ...ctx.timeoutsUsed },
+    currentReplay: ctx.currentReplay ?? null,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -253,12 +282,71 @@ function lineupReadyForStart(
   return red >= 1 && blue >= 1;
 }
 
+type LobbyPlayer = { team?: string; username?: string; osuId: string; mods?: string[] };
+
+/** What the tiers of a side are missing to play the current map, or what they cannot do in it. */
+function tierBlock(ctx: Internal, players: readonly LobbyPlayer[]): string | undefined {
+  if (isQualFormat(ctx.rules)) return undefined;
+  const closedTier = ctx.draft.script.find((phase) => phase.type === 'player_ban')?.tier;
+  const problems: string[] = [];
+  for (const side of ['red', 'blue'] as const) {
+    const name = teamName(ctx, side);
+    const roster = ctx.opts.teams[side]?.players ?? [];
+    const present = players.flatMap((row) => roster.find((player) =>
+      nameKey(player.osuId) === nameKey(row.osuId)
+      || (player.username && row.username && nameKey(player.username) === nameKey(row.username))) ?? []);
+    for (const tier of ctx.rules.lineupTiers) {
+      const count = present.filter((player) => player.tier === tier.name).length;
+      if (count < tier.min) problems.push(`${name} needs ${tier.min - count} more ${tier.name}`);
+      if (tier.max != null && count > tier.max) problems.push(`${name} has ${count}×${tier.name} (max ${tier.max})`);
+    }
+    const closed = closedTier && ctx.draft.playerBans
+      .some((entry) => entry.side !== side && entry.slot === ctx.currentSlot?.slot);
+    const barred = closed ? present.filter((player) => player.tier === closedTier) : [];
+    if (barred.length) {
+      problems.push(`${barred.map((player) => player.username ?? player.osuId).join(', ')} cannot play ${ctx.currentSlot!.slot}`);
+    }
+  }
+  return problems.length ? `Lineup: ${problems.join('; ')}.` : undefined;
+}
+
+/** Why the map cannot start with the players in the lobby: their tiers or their mods. */
+function mapStartBlock(ctx: Internal, players: readonly LobbyPlayer[]): string | undefined {
+  const tiers = tierBlock(ctx, players);
+  if (tiers) return tiers;
+  const slot = ctx.currentSlot;
+  if (!slot?.freemod || !slot.fmRules) return undefined;
+  const fm = validateFmRules(
+    players.map((row) => ({ mods: row.mods ?? [], team: row.team ?? sideForUser(ctx, row.username, row.osuId) })),
+    slot.fmRules,
+  );
+  return fm.ok ? undefined : fm.detail ?? 'FM composition invalid.';
+}
+
+/** Tells the teams once why the map does not start. */
+async function announceStartBlock(ctx: Internal, reason: string) {
+  if (ctx.lastStartBlock === reason) return;
+  ctx.lastStartBlock = reason;
+  await announce(ctx, reason);
+}
+
+/** Phases with a map on the table. A replay only counts once its player accepted it. */
+function isMapPhase(ctx: Internal): boolean {
+  return ctx.phase === 'playing' || ctx.phase === 'playing_all' || ctx.phase === 'tb_mandatory'
+    || (ctx.phase === 'qual_replay' && ctx.replayAccepted);
+}
+
 async function markMapStarted(ctx: Internal) {
+  // Nothing of the ready window may fire in the middle of the map.
+  clearReadyPoll(ctx);
+  clearTimer(ctx);
   ctx.mapInProgress = true;
   ctx.mapStartedAt = Date.now();
   ctx.abortPending = false;
   ctx.leftDuringMap = new Set();
   clearLagAbortVote(ctx);
+  // The host saves the state on every phase event: a new worker must know that a map is on.
+  ctx.emitter.emit('phase', { phase: ctx.phase, detail: 'map_started' });
 }
 
 function clearLagAbortVote(ctx: Internal) {
@@ -369,31 +457,23 @@ async function declineLagAbort(ctx: Internal, side: DraftSide) {
 }
 
 async function tryStartIfReady(ctx: Internal): Promise<boolean> {
-  if (ctx.closed || !ctx.channel || ctx.mapInProgress) return false;
-  if (ctx.phase !== 'playing' && ctx.phase !== 'playing_all'
-    && ctx.phase !== 'tb_mandatory' && ctx.phase !== 'tb_optional') {
-    return false;
-  }
+  if (ctx.closed || !ctx.channel || ctx.mapInProgress || ctx.awaitingScoreApply || !isMapPhase(ctx)) return false;
+  // Every Ready line asks for a check: one at a time is enough.
+  if (ctx.checkingReady) return false;
+  ctx.checkingReady = true;
   try {
     // Always re-check with !mp settings against lineup/format rules before starting.
     const inspected = await ctx.irc.inspectLobbyReady(ctx.channel);
+    if (ctx.closed || ctx.mapInProgress || !isMapPhase(ctx)) return false;
+    for (const row of inspected.players) if (row.username) ctx.seenIds.set(nameKey(row.username), row.osuId);
     if (!lineupReadyForStart(ctx, inspected.players)) {
       await announce(ctx, 'Ready — lineup check failed.', { irc: false });
       return false;
     }
-    const slot = ctx.currentSlot;
-    if (slot?.freemod && slot.fmRules) {
-      const fm = validateFmRules(
-        inspected.players.map((row) => ({
-          mods: row.mods ?? [],
-          team: row.team ?? sideForUser(ctx, row.username, row.osuId),
-        })),
-        slot.fmRules,
-      );
-      if (!fm.ok) {
-        await announce(ctx, fm.detail ?? 'FM composition invalid.');
-        return false;
-      }
+    const block = mapStartBlock(ctx, inspected.players);
+    if (block) {
+      await announceStartBlock(ctx, block);
+      return false;
     }
     // Abort ready countdown (!mp aborttimer + local timer) then start.
     clearReadyPoll(ctx);
@@ -403,8 +483,11 @@ async function tryStartIfReady(ctx: Internal): Promise<boolean> {
     await ctx.irc.startMatch(ctx.channel, 5);
     await announce(ctx, 'Starting.', { irc: false });
     return true;
-  } catch {
+  } catch (cause) {
+    ctx.emitter.emit('error', { message: 'ready_check_failed', cause });
     return false;
+  } finally {
+    ctx.checkingReady = false;
   }
 }
 
@@ -412,7 +495,7 @@ function armReadyPoll(ctx: Internal) {
   clearReadyPoll(ctx);
   ctx.readyPoll = setInterval(() => {
     void tryStartIfReady(ctx);
-  }, 2_000);
+  }, READY_POLL_MS);
 }
 
 /** Ready window: poll `!mp settings`; start early when lineup is ready. */
@@ -424,32 +507,24 @@ async function beginReadyGate(
   ctx.mapInProgress = false;
   ctx.mapStartedAt = undefined;
   ctx.abortPending = false;
+  ctx.lastStartBlock = undefined;
   const readySec = opts?.readySec ?? ctx.rules.timers.downloadReadySec;
   const graceSec = opts?.graceSec ?? ctx.rules.timers.downloadGraceSec;
   const label = opts?.label ?? 'Ready up.';
   await announce(ctx, label);
   await startTimer(ctx, readySec, async () => {
     const started = await tryStartIfReady(ctx);
-    if (started) return;
+    if (started || ctx.mapInProgress) return;
     await announce(ctx, 'Ready timeout — grace.', { irc: false });
     await startTimer(ctx, graceSec, async () => {
       const ok = await tryStartIfReady(ctx);
-      if (ok) return;
-      // Last resort so qual smoke does not stall forever (skip if FM still invalid).
+      if (ok || ctx.mapInProgress) return;
+      // Last resort so qual smoke does not stall forever (skip if tiers or FM are still invalid).
       const inspected = await ctx.irc.inspectLobbyReady(ctx.channel!);
-      const slot = ctx.currentSlot;
-      if (slot?.freemod && slot.fmRules) {
-        const fm = validateFmRules(
-          inspected.players.map((row) => ({
-            mods: row.mods ?? [],
-            team: row.team ?? sideForUser(ctx, row.username, row.osuId),
-          })),
-          slot.fmRules,
-        );
-        if (!fm.ok) {
-          await announce(ctx, fm.detail ?? 'FM composition invalid.');
-          return;
-        }
+      const block = mapStartBlock(ctx, inspected.players);
+      if (block) {
+        await announceStartBlock(ctx, block);
+        return;
       }
       clearReadyPoll(ctx);
       await markMapStarted(ctx);
@@ -493,10 +568,7 @@ async function onMatchAborted(
   ctx: Internal,
   input: { reason: string; byBot: boolean },
 ) {
-  if (ctx.phase !== 'playing' && ctx.phase !== 'playing_all'
-    && ctx.phase !== 'tb_mandatory' && ctx.phase !== 'tb_optional') {
-    return;
-  }
+  if (!isMapPhase(ctx)) return;
   // Ignore duplicate Bancho "Aborted" lines after we already reopened ready.
   if (!ctx.mapInProgress && !ctx.abortPending) return;
 
@@ -523,15 +595,13 @@ async function onMatchAborted(
 }
 
 function resolveOsuId(ctx: Internal, usernameOrId: string): string {
-  const needle = usernameOrId.toLowerCase();
+  const needle = nameKey(usernameOrId);
   for (const team of [ctx.opts.teams.red, ctx.opts.teams.blue]) {
     for (const player of team?.players ?? []) {
-      if (player.osuId.toLowerCase() === needle || player.username?.toLowerCase() === needle) {
-        return player.osuId;
-      }
+      if (isPlayer(player, needle)) return player.osuId;
     }
   }
-  return usernameOrId;
+  return ctx.seenIds.get(needle) ?? usernameOrId;
 }
 
 async function onPlayerLeftDuringMap(ctx: Internal, username: string) {
@@ -551,10 +621,21 @@ async function onPlayerLeftDuringMap(ctx: Internal, username: string) {
 
 async function startTimer(ctx: Internal, seconds: number, onExpire: () => void | Promise<void>) {
   await abortIrcTimer(ctx);
+  // A step that was running when the referee closed or detached must not wake it up again.
+  if (ctx.closed) return;
   if (ctx.channel) await ctx.irc.mpTimer(ctx.channel, seconds);
+  clearTimer(ctx);
   ctx.timer = setTimeout(() => {
-    void onExpire();
+    guard(ctx, 'timer', async () => { await onExpire(); });
   }, seconds * 1000);
+}
+
+/** Runs a step nobody awaits: an IRC error is reported instead of taking the process down. */
+function guard(ctx: Internal, step: string, run: () => Promise<void>): Promise<void> {
+  if (ctx.closed) return Promise.resolve();
+  return run().catch((cause) => {
+    ctx.emitter.emit('error', { message: `${step}_failed`, cause });
+  });
 }
 
 function setPhase(ctx: Internal, phase: RefereePhase, detail?: string) {
@@ -574,14 +655,24 @@ function allInvites(ctx: Internal): string[] {
   return [...new Set(ids)];
 }
 
+/** Bancho writes the spaces of a name as underscores. */
+function nameKey(value: string): string {
+  return value.trim().toLowerCase().replace(/ /g, '_');
+}
+
+function isPlayer(player: { osuId: string; username?: string }, needle: string): boolean {
+  return nameKey(player.osuId) === needle || (player.username != null && nameKey(player.username) === needle);
+}
+
+function teamName(ctx: Internal, side: DraftSide): string {
+  return ctx.opts.teams[side]?.name ?? (side === 'red' ? 'Red' : 'Blue');
+}
+
 function sideForUser(ctx: Internal, user?: string, osuId?: string): DraftSide | undefined {
-  const needle = (osuId ?? user ?? '').toLowerCase();
+  const needle = nameKey(osuId ?? user ?? '');
   if (!needle) return undefined;
-  for (const player of ctx.opts.teams.red?.players ?? []) {
-    if (player.osuId.toLowerCase() === needle || player.username?.toLowerCase() === needle) return 'red';
-  }
-  for (const player of ctx.opts.teams.blue?.players ?? []) {
-    if (player.osuId.toLowerCase() === needle || player.username?.toLowerCase() === needle) return 'blue';
+  for (const side of ['red', 'blue'] as const) {
+    if (ctx.opts.teams[side]?.players.some((player) => isPlayer(player, needle))) return side;
   }
   if (ctx.opts.captains?.redOsuId?.toLowerCase() === needle) return 'red';
   if (ctx.opts.captains?.blueOsuId?.toLowerCase() === needle) return 'blue';
@@ -590,11 +681,9 @@ function sideForUser(ctx: Internal, user?: string, osuId?: string): DraftSide | 
 
 function isCaptain(ctx: Internal, side: DraftSide, user?: string, osuId?: string): boolean {
   const cap = side === 'red' ? ctx.opts.captains?.redOsuId : ctx.opts.captains?.blueOsuId;
-  const needle = (osuId ?? user ?? '').toLowerCase();
+  const needle = nameKey(osuId ?? user ?? '');
   if (cap && cap.toLowerCase() === needle) return true;
-  const team = side === 'red' ? ctx.opts.teams.red : ctx.opts.teams.blue;
-  const player = team?.players.find((row) =>
-    row.osuId.toLowerCase() === needle || row.username?.toLowerCase() === needle);
+  const player = ctx.opts.teams[side]?.players.find((row) => isPlayer(row, needle));
   return Boolean(player?.isCaptain || (!cap && player));
 }
 
@@ -674,6 +763,16 @@ async function beginRollChoice(ctx: Internal) {
   if (ctx.rollTieAttempts === undefined) ctx.rollTieAttempts = 0;
   const a = ctx.opts.teams.red?.name ?? 'Red';
   const b = ctx.opts.teams.blue?.name ?? 'Blue';
+  if (ctx.rules.rollOutcome === 'higher_seed_chooses') {
+    const red = ctx.opts.teams.red?.seed;
+    const blue = ctx.opts.teams.blue?.seed;
+    if (red != null && blue != null && red !== blue) {
+      const side: DraftSide = red < blue ? 'red' : 'blue';
+      await announce(ctx, `${teamName(ctx, side)} has the higher seed and chooses.`);
+      await settleFirstTurn(ctx, side);
+      return;
+    }
+  }
   await announce(ctx, `Captains type !roll (${a} / ${b}).`);
   await startTimer(ctx, ctx.rules.timers.rollChoiceSec, async () => {
     if (ctx.rolls.red === undefined) ctx.rolls.red = 0;
@@ -711,13 +810,16 @@ async function settleRolls(ctx: Internal) {
     // Exhausted ties → stable red (still announce final only).
   }
   const winner: DraftSide = red === blue ? 'red' : red > blue ? 'red' : 'blue';
-  ctx.draft.rollWinner = winner;
   ctx.rollTieAttempts = 0;
-  const a = ctx.opts.teams.red?.name ?? 'Red';
-  const b = ctx.opts.teams.blue?.name ?? 'Blue';
-  await announce(ctx, `${a} ${red} – ${blue} ${b}.`);
+  await announce(ctx, `${teamName(ctx, 'red')} ${red} – ${blue} ${teamName(ctx, 'blue')}.`);
+  await settleFirstTurn(ctx, winner);
+}
+
+/** What the side that won the roll (or has the higher seed) gets: its choice, or a fixed turn. */
+async function settleFirstTurn(ctx: Internal, winner: DraftSide) {
+  ctx.draft.rollWinner = winner;
   const hasProtect = (ctx.rules.protectsPerTeam ?? 0) > 0 || ctx.draft.script.some((row) => row.type === 'protect');
-  const hasBan = (ctx.rules.bansPerTeam ?? 0) > 0 || ctx.draft.script.some((row) => row.type === 'ban');
+  const hasBan = (ctx.rules.bansPerTeam ?? 0) > 0 || ctx.draft.script.some((row) => row.type === 'ban' || row.type === 'player_ban');
   if (!hasProtect && !hasBan) {
     ctx.draft.choice = 'first_pick';
     ctx.draft.firstPickSide = winner;
@@ -735,7 +837,7 @@ async function settleRolls(ctx: Internal) {
   if (presetChoice) {
     applyChoice(ctx, presetChoice);
     const label = presetChoice === 'first_pick' ? 'picks first' : presetChoice === 'first_ban' ? 'bans first' : 'protects and bans first';
-    await announce(ctx, `${winner === 'red' ? a : b} ${label}.`);
+    await announce(ctx, `${teamName(ctx, winner)} ${label}.`);
     await beginDrafting(ctx);
     return;
   }
@@ -745,7 +847,7 @@ async function settleRolls(ctx: Internal) {
     : hasBan
       ? 'first ban or first pick?'
       : 'you pick first.';
-  await announce(ctx, `${winner === 'red' ? a : b}, ${prompt}`);
+  await announce(ctx, `${teamName(ctx, winner)}, ${prompt}`);
   await startTimer(ctx, ctx.rules.timers.rollChoiceSec, async () => {
     ctx.draft.choice = hasProtect ? 'first_protect_ban' : 'first_ban';
     ctx.draft.firstPickSide = winner === 'red' ? 'blue' : 'red';
@@ -777,8 +879,7 @@ async function promptDraftStep(ctx: Internal) {
   }
   if (phase.type === 'pick_play') {
     setPhase(ctx, 'drafting', 'pick');
-    const first = ctx.draft.firstPickSide ?? 'red';
-    const side: DraftSide = ctx.draft.picks.length % 2 === 0 ? first : (first === 'red' ? 'blue' : 'red');
+    const side = sideOnTurn(ctx, phase);
     const slots = filterAvailableSlots(ctx.pool, ctx.draft, 'pick');
     const team = side === 'red'
       ? (ctx.opts.teams.red?.name ?? 'Red')
@@ -795,22 +896,96 @@ async function promptDraftStep(ctx: Internal) {
     return;
   }
 
-  const first = ctx.draft.rollWinner ?? 'red';
-  const order = expandSideOrder(phase.order, phase.countPerSide, first);
-  const side = order[ctx.draft.actionsDoneInPhase] ?? first;
-  const context = phase.type === 'protect' ? 'protect' : 'ban';
-  const slots = filterAvailableSlots(ctx.pool, ctx.draft, context);
+  if (phase.countPerSide <= 0) {
+    ctx.draft.scriptIndex += 1;
+    await promptDraftStep(ctx);
+    return;
+  }
+  if (phase.type === 'protect' && phase.blind) {
+    ctx.draft.blind = { red: [], blue: [] };
+    const maps = phase.countPerSide > 1 ? `${phase.countPerSide} protects, one per message` : 'protect';
+    await announce(ctx, `Captains, send me your ${maps} in a private message: !protect <map>. They are shown together.`);
+    await startTimer(ctx, ctx.rules.timers.draftActionSec, () => revealBlindProtects(ctx));
+    return;
+  }
+  const side = sideOnTurn(ctx, phase);
+  const context = phase.type;
+  const slots = filterAvailableSlots(ctx.pool, ctx.draft, context, side);
   const team = side === 'red'
     ? (ctx.opts.teams.red?.name ?? 'Red')
     : (ctx.opts.teams.blue?.name ?? 'Blue');
   const banOrdinal = context === 'ban'
     ? ctx.draft.bans.filter((entry) => entry.side === side).length + 1
     : undefined;
-  await announce(ctx, draftPromptLine(context, team, banOrdinal));
+  await announce(ctx, draftPromptLine(context, team, banOrdinal, phase.type === 'player_ban' ? phase.tier : undefined));
   await announce(ctx, `slots: ${formatSlotList(slots)}`, { irc: false });
   await startTimer(ctx, ctx.rules.timers.draftActionSec, async () => {
     await announce(ctx, `${phase.type} timeout.`);
   });
+}
+
+function sideOnTurn(ctx: Internal, phase: DraftScriptPhase): DraftSide {
+  const firstPick = ctx.draft.firstPickSide ?? 'red';
+  if (phase.type === 'pick_play') {
+    return ctx.draft.picks.length % 2 === 0 ? firstPick : otherSide(firstPick);
+  }
+  // Whoever picks first leaves the first protect and ban to the rival.
+  const first = ctx.draft.firstPickSide ? otherSide(ctx.draft.firstPickSide) : ctx.draft.rollWinner ?? 'red';
+  return expandSideOrder(phase.order, phase.countPerSide, first)[ctx.draft.actionsDoneInPhase] ?? first;
+}
+
+function otherSide(side: DraftSide): DraftSide {
+  return side === 'red' ? 'blue' : 'red';
+}
+
+/** Protect phase in progress in which the captains answer in private. */
+function blindPhase(ctx: Internal) {
+  const phase = ctx.phase === 'drafting' ? ctx.draft.script[ctx.draft.scriptIndex] : undefined;
+  return phase?.type === 'protect' && phase.blind ? phase : undefined;
+}
+
+/** Keeps the last protects each side sent and shows them once both are complete. */
+async function setBlindProtect(ctx: Internal, slotToken: string, side: DraftSide): Promise<string | undefined> {
+  const phase = blindPhase(ctx);
+  if (!phase) return undefined;
+  const slot = filterAvailableSlots(ctx.pool, ctx.draft, 'protect')
+    .find((row) => row.slot.toLowerCase() === slotToken.toLowerCase());
+  if (!slot) return `You cannot protect ${slotToken.toUpperCase()}.`;
+  const kept = [...ctx.draft.blind[side].filter((row) => row.slot !== slot.slot), slot].slice(-phase.countPerSide);
+  ctx.draft.blind[side] = kept;
+  const reply = `Saved: ${formatSlotList(kept)} (${kept.length}/${phase.countPerSide}).`;
+  if (ctx.draft.blind.red.length >= phase.countPerSide && ctx.draft.blind.blue.length >= phase.countPerSide) {
+    await revealBlindProtects(ctx);
+  }
+  return reply;
+}
+
+async function revealBlindProtects(ctx: Internal) {
+  if (!blindPhase(ctx)) return;
+  for (const side of ['red', 'blue'] as const) {
+    for (const slot of ctx.draft.blind[side]) {
+      ctx.draft.protects.push({ side, slot: slot.slot, beatmapId: slot.beatmapId, kind: 'protect' });
+      ctx.draft.log.push('protect');
+    }
+  }
+  const shown = (side: DraftSide) => `${teamName(ctx, side)}: ${formatSlotList(ctx.draft.blind[side])}`;
+  await abortIrcTimer(ctx);
+  await announce(ctx, `Protects — ${shown('red')} | ${shown('blue')}`);
+  ctx.draft.scriptIndex += 1;
+  ctx.draft.actionsDoneInPhase = 0;
+  await promptDraftStep(ctx);
+}
+
+/** Private message to the referee account. Only blind protects use it. */
+async function onDirectMessage(ctx: Internal, user: string, message: string) {
+  if (ctx.closed || !blindPhase(ctx)) return;
+  const side = sideForUser(ctx, user);
+  if (!side || !isCaptain(ctx, side, user)) return;
+  const parsed = parseRefereeChat(message);
+  // `pick` is how a bare map name ("NM1") is read.
+  if (parsed.kind !== 'protect' && parsed.kind !== 'pick') return;
+  const reply = ctx.activeTimeout ? 'Wait for the timeout to end.' : await setBlindProtect(ctx, parsed.slot, side);
+  if (reply) await ctx.irc.sendMessage(user, reply);
 }
 
 function canCallTimeout(ctx: Internal): boolean {
@@ -879,45 +1054,31 @@ async function undoLastDraftAction(ctx: Internal) {
     return;
   }
 
-  const lastBan = ctx.draft.bans[ctx.draft.bans.length - 1];
-  const lastProtect = ctx.draft.protects[ctx.draft.protects.length - 1];
-  if (!lastBan && !lastProtect) {
+  const kind = ctx.draft.log.at(-1);
+  // Once a map was played the bans stand.
+  if (!kind || ctx.draft.picks.length > 0) {
     await announce(ctx, 'Nothing to undo.');
     return;
   }
-
-  // Prefer the chronologically last protect/ban by array growth order (last action).
-  const undoBan = Boolean(lastBan) && (!lastProtect || ctx.draft.bans.length >= ctx.draft.protects.length);
-  if (undoBan && lastBan) {
-    ctx.draft.bans.pop();
-    if (ctx.draft.actionsDoneInPhase > 0) ctx.draft.actionsDoneInPhase -= 1;
-    else if (ctx.draft.scriptIndex > 0) {
-      ctx.draft.scriptIndex -= 1;
-      const prev = ctx.draft.script[ctx.draft.scriptIndex];
-      ctx.draft.actionsDoneInPhase = prev && prev.type !== 'pick_play' ? Math.max(0, prev.countPerSide * 2 - 1) : 0;
-    }
-    await abortIrcTimer(ctx);
-    await announce(ctx, `Undid ban ${lastBan.slot} (${lastBan.side}).`);
-    await promptDraftStep(ctx);
-    return;
-  }
-  if (lastProtect) {
-    ctx.draft.protects.pop();
-    if (ctx.draft.actionsDoneInPhase > 0) ctx.draft.actionsDoneInPhase -= 1;
-    else if (ctx.draft.scriptIndex > 0) {
-      ctx.draft.scriptIndex -= 1;
-      const prev = ctx.draft.script[ctx.draft.scriptIndex];
-      ctx.draft.actionsDoneInPhase = prev && prev.type !== 'pick_play' ? Math.max(0, prev.countPerSide * 2 - 1) : 0;
-    }
-    await abortIrcTimer(ctx);
-    await announce(ctx, `Undid protect ${lastProtect.slot} (${lastProtect.side}).`);
-    await promptDraftStep(ctx);
-  }
+  const inPhase = ctx.draft.actionsDoneInPhase > 0;
+  if (!inPhase && ctx.draft.scriptIndex > 0) ctx.draft.scriptIndex -= 1;
+  // Blind protects are taken back together: both captains send them again.
+  const blind = blindPhase(ctx);
+  const count = Math.max(1, blind ? ctx.draft.blind.red.length + ctx.draft.blind.blue.length : 1);
+  const list = kind === 'protect' ? ctx.draft.protects : kind === 'ban' ? ctx.draft.bans : ctx.draft.playerBans;
+  const removed = list.splice(-count);
+  ctx.draft.log.splice(-count);
+  const phase = ctx.draft.script[ctx.draft.scriptIndex];
+  if (inPhase) ctx.draft.actionsDoneInPhase -= 1;
+  else ctx.draft.actionsDoneInPhase = !blind && phase && phase.type !== 'pick_play' ? phase.countPerSide * 2 - 1 : 0;
+  await abortIrcTimer(ctx);
+  await announce(ctx, `Undid ${kind.replace('_', ' ')} ${removed.map((row) => `${row.slot} (${row.side})`).join(', ')}.`);
+  await promptDraftStep(ctx);
 }
 
 async function applyDraftAction(
   ctx: Internal,
-  kind: 'protect' | 'ban' | 'pick',
+  action: 'protect' | 'ban' | 'pick',
   slotToken: string,
   side: DraftSide,
 ) {
@@ -925,12 +1086,20 @@ async function applyDraftAction(
     await announce(ctx, 'Draft paused during timeout.');
     return;
   }
+  const current = ctx.draft.script[ctx.draft.scriptIndex];
+  const kind = action === 'ban' && current?.type === 'player_ban' ? 'player_ban' : action;
+  if (kind === 'protect' && blindPhase(ctx)) {
+    // Only staff gets here: captains send theirs in private.
+    const reply = await setBlindProtect(ctx, slotToken, side);
+    if (reply) ctx.emitter.emit('announce', { message: `${teamName(ctx, side)}: ${reply}` });
+    return;
+  }
   const found = ctx.pool.find((row) => row.slot.toLowerCase() === slotToken.toLowerCase());
   if (!found) {
     await announce(ctx, `Unknown slot: ${slotToken}`);
     return;
   }
-  const available = filterAvailableSlots(ctx.pool, ctx.draft, kind === 'pick' ? 'pick' : kind);
+  const available = filterAvailableSlots(ctx.pool, ctx.draft, kind, side);
   if (!available.some((row) => row.slot === found.slot)) {
     await announce(ctx, `Slot not available: ${found.slot}`);
     return;
@@ -954,10 +1123,14 @@ async function applyDraftAction(
   };
   if (kind === 'protect') ctx.draft.protects.push(entry);
   if (kind === 'ban') ctx.draft.bans.push(entry);
+  if (kind === 'player_ban') ctx.draft.playerBans.push(entry);
   if (kind === 'pick') ctx.draft.picks.push(entry);
+  else ctx.draft.log.push(kind);
 
   await abortIrcTimer(ctx);
-  await announce(ctx, `${kind} ${found.slot} (${side})`);
+  await announce(ctx, kind === 'player_ban' && current?.type === 'player_ban'
+    ? `${found.slot}: closed to the ${current.tier} of ${teamName(ctx, side === 'red' ? 'blue' : 'red')}`
+    : `${kind} ${found.slot} (${side})`);
 
   if (kind === 'pick') {
     setPhase(ctx, 'playing', found.slot);
@@ -984,11 +1157,8 @@ async function onMapFinished(
   ctx: Internal,
   scores: Array<{ osuId: string; score: number; team?: string; username?: string; mods?: string[] }>,
 ) {
-  if (ctx.phase !== 'playing' && ctx.phase !== 'playing_all'
-    && ctx.phase !== 'tb_mandatory' && ctx.phase !== 'tb_optional'
-    && ctx.phase !== 'qual_replay') {
-    return;
-  }
+  // A second "finished" line must not ask for the scores again.
+  if (!isMapPhase(ctx) || ctx.awaitingScoreApply) return;
   // Abort must not be treated as a scored finish.
   if (ctx.abortPending) {
     await onMatchAborted(ctx, { reason: 'abort_pending_finish_ignored', byBot: true });
@@ -1001,6 +1171,11 @@ async function onMapFinished(
   ctx.mapStartedAt = undefined;
   ctx.abortPending = false;
 
+  await awaitScores(ctx, scores);
+}
+
+/** Asks the host for the scores of the map that ended, and goes on without them if they never come. */
+async function awaitScores(ctx: Internal, scores: MapScoreLine[]) {
   const disconnected = [...ctx.leftDuringMap];
   ctx.awaitingScoreApply = true;
   ctx.awaitingScoreSince = new Date().toISOString();
@@ -1021,23 +1196,21 @@ async function onMapFinished(
     // Host fetch timeout — advance with DC zeros / empty sheet (no IRC timer noise).
     clearTimer(ctx);
     ctx.timer = setTimeout(() => {
-      void (async () => {
+      guard(ctx, 'score_timeout', async () => {
         if (ctx.awaitingScoreApply) await applyMapScores(ctx, []);
-      })();
-    }, 20_000);
+      });
+    }, SCORE_TIMEOUT_MS);
   }
 }
 
 async function applyMapScores(ctx: Internal, scores: MapScoreLine[]) {
-  if (!ctx.awaitingScoreApply && ctx.phase !== 'qual_replay') {
-    // Allow host apply even if IRC path already advanced when only IRC empty→pending
-  }
   if (!ctx.awaitingScoreApply) return;
+  clearTimer(ctx);
   ctx.awaitingScoreApply = false;
   ctx.awaitingScoreSince = undefined;
 
-  const multipliers = ctx.rules.modMultipliers ?? DEFAULT_MOD_MULTIPLIERS;
   const slot = ctx.currentSlot;
+  const multipliers = { ...(ctx.rules.modMultipliers ?? DEFAULT_MOD_MULTIPLIERS), ...slot?.modMultipliers };
   const disconnected = new Set(ctx.leftDuringMap);
   ctx.leftDuringMap = new Set();
 
@@ -1053,6 +1226,10 @@ async function applyMapScores(ctx: Internal, scores: MapScoreLine[]) {
 
   const byId = new Map<string, MapScoreLine>();
   for (const row of scores) byId.set(row.osuId, row);
+  if (!byId.size && !disconnected.size && ctx.phase !== 'qual_replay') {
+    await replayMap(ctx, 'No scores received');
+    return;
+  }
 
   // Qual: DC'd players skip this attempt and enter replay queue (missing score later).
   if (isQualFormat(ctx.rules) && slot && disconnected.size && ctx.phase !== 'qual_replay') {
@@ -1132,7 +1309,11 @@ async function applyMapScores(ctx: Internal, scores: MapScoreLine[]) {
     if (side === 'red') red += row.score;
     if (side === 'blue') blue += row.score;
   }
-  const mapWinner: DraftSide = red >= blue ? 'red' : 'blue';
+  if (!isQualFormat(ctx.rules) && red === blue) {
+    await replayMap(ctx, `Tie (${red} - ${blue})`);
+    return;
+  }
+  const mapWinner: DraftSide = red > blue ? 'red' : 'blue';
   if (!isQualFormat(ctx.rules)) {
     ctx.draft.score[mapWinner] += 1;
   }
@@ -1160,20 +1341,15 @@ async function applyMapScores(ctx: Internal, scores: MapScoreLine[]) {
 
   await announce(ctx, statusLine(ctx.opts, ctx.draft.score, ctx.rules.bestOf, `Map: ${mapWinner}`));
 
+  // One map away for both: the last one is the tiebreaker, when the pool has it.
+  const tied = ctx.draft.score.red === ctx.rules.firstTo - 1 && ctx.draft.score.blue === ctx.rules.firstTo - 1;
+  if (tied && ctx.pool.some((row) => row.tiebreaker)) {
+    await playTiebreaker(ctx);
+    return;
+  }
   if (ctx.draft.score.red >= ctx.rules.firstTo || ctx.draft.score.blue >= ctx.rules.firstTo) {
-    const tiedAlmost = ctx.draft.score.red === ctx.rules.firstTo - 1
-      && ctx.draft.score.blue === ctx.rules.firstTo - 1;
-    if (tiedAlmost) {
-      setPhase(ctx, 'tb_mandatory');
-      await playTiebreaker(ctx);
-      return;
-    }
-    if (ctx.rules.optionalTb) {
-      setPhase(ctx, 'tb_optional');
-      await announce(ctx, 'Optional TB? Type !tb or !tb no.');
-      await startTimer(ctx, ctx.rules.timers.rollChoiceSec, async () => {
-        await finishMatch(ctx, 'first_to_no_tb');
-      });
+    if (ctx.rules.optionalTb && ctx.phase !== 'tb_mandatory') {
+      await askOptionalTiebreaker(ctx);
       return;
     }
     await finishMatch(ctx, 'first_to');
@@ -1189,6 +1365,13 @@ async function applyMapScores(ctx: Internal, scores: MapScoreLine[]) {
   }
   setPhase(ctx, 'drafting');
   await promptDraftStep(ctx);
+}
+
+/** Nobody can be given this map: the same one is played again. */
+async function replayMap(ctx: Internal, reason: string) {
+  await announce(ctx, `${reason}: the map is played again.`);
+  resetAbortsForNewMap(ctx);
+  await beginReadyGate(ctx);
 }
 
 function rosterSubs(ctx: Internal, team?: string): string[] {
@@ -1208,6 +1391,7 @@ async function promptNextQualReplay(ctx: Internal) {
     return;
   }
   ctx.currentReplay = next;
+  ctx.replayAccepted = false;
   setPhase(ctx, 'qual_replay', next.slot);
   const name = playerLabel(ctx, next.forOsuId);
   await announce(
@@ -1229,28 +1413,25 @@ function playerLabel(ctx: Internal, osuId: string): string {
 }
 
 function canAnswerReplay(ctx: Internal, item: QualReplayItem, user?: string, osuId?: string): boolean {
-  const needle = (osuId ?? user ?? '').toLowerCase();
+  const needle = nameKey(osuId ?? user ?? '');
   if (!needle) return false;
-  if (item.forOsuId.toLowerCase() === needle) return true;
+  if (nameKey(item.forOsuId) === needle) return true;
   const side = item.team ?? sideForUser(ctx, user, osuId);
-  if (!side) {
-    // Solo qual: any roster mate
-    return rosterSubs(ctx).some((id) => id.toLowerCase() === needle);
-  }
+  if (!side) return false;
   const team = side === 'red' ? ctx.opts.teams.red : ctx.opts.teams.blue;
-  return Boolean(team?.players.some(
-    (p) => p.osuId.toLowerCase() === needle || p.username?.toLowerCase() === needle,
-  ));
+  return Boolean(team?.players.some((player) => isPlayer(player, needle)));
 }
 
 async function acceptQualReplay(ctx: Internal, item: QualReplayItem) {
   await abortIrcTimer(ctx);
+  ctx.replayAccepted = true;
   const slot: MappoolSlot = {
     slot: item.slot,
     beatmapId: item.beatmapId,
     mods: item.mods,
     freemod: item.freemod,
     fmRules: item.fmRules,
+    modMultipliers: ctx.pool.find((row) => row.slot === item.slot)?.modMultipliers,
     unbannable: false,
     unprotectable: false,
     tiebreaker: false,
@@ -1412,8 +1593,24 @@ async function safeClose(ctx: Internal, opts?: { closeMp?: boolean }) {
   ctx.gate.release(ctx.id);
 }
 
-async function handleStartGate(ctx: Internal, override = false) {
+/** Both sides accepted to play short-handed: the rules of tiers and mods still hold. */
+async function startShortHanded(ctx: Internal) {
   if (!ctx.channel) return;
+  ctx.pendingContinue.clear();
+  const inspected = await ctx.irc.inspectLobbyReady(ctx.channel);
+  const block = mapStartBlock(ctx, inspected.players);
+  if (block) {
+    await announce(ctx, block);
+    return;
+  }
+  await announce(ctx, 'Short-handed start confirmed.');
+  await markMapStarted(ctx);
+  await ctx.irc.startMatch(ctx.channel, 5);
+}
+
+async function handleStartGate(ctx: Internal, override = false) {
+  // Before a map is chosen, or while one is on, there is nothing to start.
+  if (!ctx.channel || ctx.mapInProgress || ctx.awaitingScoreApply || !isMapPhase(ctx)) return;
   const inspected = await ctx.irc.inspectLobbyReady(ctx.channel);
   if (!override) {
     const notReady = inspected.players.filter((row) => !row.ready);
@@ -1439,19 +1636,10 @@ async function handleStartGate(ctx: Internal, override = false) {
       await announce(ctx, `Incomplete (${incomplete.join(', ')}). Type !continue.`);
       return;
     }
-    const slot = ctx.currentSlot;
-    if (slot?.freemod && slot.fmRules) {
-      const fm = validateFmRules(
-        inspected.players.map((row) => ({
-          mods: row.mods ?? [],
-          team: row.team ?? sideForUser(ctx, row.username, row.osuId),
-        })),
-        slot.fmRules,
-      );
-      if (!fm.ok) {
-        await announce(ctx, fm.detail ?? 'FM composition invalid.');
-        return;
-      }
+    const block = mapStartBlock(ctx, inspected.players);
+    if (block) {
+      await announce(ctx, block);
+      return;
     }
   }
   await markMapStarted(ctx);
@@ -1484,7 +1672,10 @@ export function createMatchReferee(
       actionsDoneInPhase: 0,
       protects: [],
       bans: [],
+      playerBans: [],
       picks: [],
+      log: [],
+      blind: { red: [], blue: [] },
       score: { red: 0, blue: 0 },
       mapsPlayed: 0,
     },
@@ -1492,6 +1683,7 @@ export function createMatchReferee(
     mapInProgress: false,
     abortsThisMap: 0,
     abortPending: false,
+    seenIds: new Map(),
     leftDuringMap: new Set(),
     awaitingScoreApply: false,
     rolls: {},
@@ -1501,43 +1693,47 @@ export function createMatchReferee(
     pendingContinue: new Set(),
     continueAcks: new Set(),
     timeoutsUsed: { red: 0, blue: 0 },
+    checkingReady: false,
+    replayAccepted: false,
     closed: false,
   };
+  /** The socket is shared by every match of the account and outlives this one. */
+  const isOurs = (channel: string) => !ctx.closed && ctx.channel === channel;
 
   irc.onChat(async ({ channel, user, message }) => {
-    if (ctx.channel && channel !== ctx.channel) return;
+    if (!isOurs(channel)) {
+      if (!channel.startsWith('#')) await guard(ctx, 'direct_message', () => onDirectMessage(ctx, user, message));
+      return;
+    }
     emitter.emit('chat', { channel, user, message });
     // Individual ready or BanchoBot "All players are ready" → !mp settings + rules, then start (abort countdown).
     if (/changed to\s+Ready\b/i.test(message) || isAllPlayersReadyMessage(message)) {
       void tryStartIfReady(ctx);
     }
-    await dispatchInternal(ctx, { type: 'chat', user, message });
+    await guard(ctx, 'chat', () => dispatchInternal(ctx, { type: 'chat', user, message }));
   });
 
   irc.onMatchFinished(async ({ channel, scores }) => {
-    if (ctx.channel && channel !== ctx.channel) return;
-    await onMapFinished(ctx, scores);
+    if (!isOurs(channel)) return;
+    await guard(ctx, 'map_finished', () => onMapFinished(ctx, scores));
   });
 
   irc.onMatchAborted(async ({ channel }) => {
-    if (ctx.channel && channel !== ctx.channel) return;
+    if (!isOurs(channel)) return;
     const reason = ctx.abortPending
       ? (ctx.lastAbortReason ?? 'bot_or_referee_abort')
       : 'referee_abort';
-    await onMatchAborted(ctx, {
-      reason,
-      byBot: ctx.abortPending,
-    });
+    await guard(ctx, 'abort', () => onMatchAborted(ctx, { reason, byBot: ctx.abortPending }));
   });
 
   irc.onPlayerJoined(async ({ channel }) => {
-    if (ctx.channel && channel !== ctx.channel) return;
-    await maybeAdvanceOnJoin(ctx);
+    if (!isOurs(channel)) return;
+    await guard(ctx, 'player_joined', () => maybeAdvanceOnJoin(ctx));
   });
 
   irc.onPlayerLeft(async ({ channel, username, osuId }) => {
-    if (ctx.channel && channel !== ctx.channel) return;
-    await onPlayerLeftDuringMap(ctx, username ?? osuId);
+    if (!isOurs(channel)) return;
+    await guard(ctx, 'player_left', () => onPlayerLeftDuringMap(ctx, username ?? osuId));
   });
 
   return {
@@ -1555,17 +1751,7 @@ export function createMatchReferee(
         ctx.url = opts.resume.url ?? `https://osu.ppy.sh/mp/${opts.resume.mpId}`;
         await irc.joinChannel(ctx.channel);
         const snap = opts.resume.snapshot;
-        if (snap?.score) ctx.draft.score = { ...snap.score };
-        if (typeof snap?.mapsPlayed === 'number') ctx.draft.mapsPlayed = snap.mapsPlayed;
-        if (Array.isArray(snap?.qualReplayQueue)) {
-          ctx.qualReplayQueue = snap.qualReplayQueue as QualReplayItem[];
-        }
-        if (snap?.awaitingScoreApply) {
-          ctx.awaitingScoreApply = true;
-          ctx.awaitingScoreSince = typeof snap.awaitingScoreSince === 'string'
-            ? snap.awaitingScoreSince
-            : new Date().toISOString();
-        }
+        restoreSnapshot(ctx, snap);
         emitter.emit('lobby_created', {
           mpId: ctx.mpId,
           channel: ctx.channel,
@@ -1575,14 +1761,7 @@ export function createMatchReferee(
         const phase = (snap?.phase as RefereePhase | undefined) ?? 'joining';
         setPhase(ctx, phase, 'resumed');
         await announce(ctx, `Resumed ${ctx.url}`);
-        if (phase === 'qual_replay' && ctx.qualReplayQueue.length) {
-          await promptNextQualReplay(ctx);
-        } else if (phase === 'playing_all' || phase === 'playing') {
-          await advancePlayAll(ctx);
-        } else if (phase === 'joining' || phase === 'setup') {
-          await beginJoin(ctx);
-        }
-        // Other phases: staff continues via dispatch / chat
+        await continuePhase(ctx, phase, snap);
         return;
       }
 
@@ -1624,6 +1803,68 @@ export function createMatchReferee(
   };
 }
 
+/** Puts back what the previous worker had saved. */
+function restoreSnapshot(ctx: Internal, snap?: AutorefSnapshot) {
+  if (!snap) return;
+  if (snap.draft) Object.assign(ctx.draft, snap.draft);
+  if (snap.score) ctx.draft.score = { ...snap.score };
+  if (snap.mapsPlayed != null) ctx.draft.mapsPlayed = snap.mapsPlayed;
+  if (snap.timeoutsUsed) ctx.timeoutsUsed = { ...snap.timeoutsUsed };
+  ctx.abortsThisMap = snap.abortsThisMap ?? 0;
+  ctx.currentSlot = ctx.pool.find((row) => row.slot === snap.currentSlot);
+  ctx.qualReplayQueue = [
+    // The question to the player was open: ask it again.
+    ...(snap.currentReplay ? [snap.currentReplay] : []),
+    ...(snap.qualReplayQueue ?? []),
+  ] as QualReplayItem[];
+}
+
+/** Goes on from the phase in which the previous worker stopped. */
+async function continuePhase(ctx: Internal, phase: RefereePhase, snap?: AutorefSnapshot) {
+  if (ctx.currentSlot && isMapPhase(ctx)) {
+    if (snap?.awaitingScoreApply) {
+      await awaitScores(ctx, []);
+      return;
+    }
+    // If the map is still on, its end is read as usual; if not, the teams ready up again.
+    if (!snap?.mapInProgress) await setLobbyMap(ctx, ctx.currentSlot);
+    await beginReadyGate(ctx);
+    return;
+  }
+  switch (phase) {
+    case 'setup':
+    case 'joining':
+      return beginJoin(ctx);
+    case 'warmup_vote':
+    case 'warmups':
+      return beginWarmupVote(ctx);
+    case 'roll_choice':
+      return ctx.draft.rollWinner ? settleFirstTurn(ctx, ctx.draft.rollWinner) : beginRollChoice(ctx);
+    case 'drafting':
+    case 'playing':
+      return promptDraftStep(ctx);
+    case 'playing_all':
+      return advancePlayAll(ctx);
+    case 'qual_replay':
+      return promptNextQualReplay(ctx);
+    case 'tb_mandatory':
+      return playTiebreaker(ctx);
+    case 'tb_optional':
+      return askOptionalTiebreaker(ctx);
+    default:
+      // Already decided: there is nothing left to referee.
+      await safeClose(ctx);
+  }
+}
+
+async function askOptionalTiebreaker(ctx: Internal) {
+  setPhase(ctx, 'tb_optional');
+  await announce(ctx, 'Optional TB? Type !tb or !tb no.');
+  await startTimer(ctx, ctx.rules.timers.rollChoiceSec, async () => {
+    await finishMatch(ctx, 'first_to_no_tb');
+  });
+}
+
 async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
   if (ctx.closed) return;
 
@@ -1641,11 +1882,7 @@ async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
   }
   if (action.type === 'continue') {
     for (const side of ctx.pendingContinue) ctx.continueAcks.add(side);
-    if ([...ctx.pendingContinue].every((side) => ctx.continueAcks.has(side))) {
-      ctx.pendingContinue.clear();
-      await markMapStarted(ctx);
-      await ctx.irc.startMatch(ctx.channel!, 5);
-    }
+    await startShortHanded(ctx);
     return;
   }
   if (action.type === 'roll.choice') {
@@ -1709,7 +1946,9 @@ async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
   const parsed = parseRefereeChat(action.message);
   const side = sideForUser(ctx, action.user, action.osuId);
 
+  // Anyone can write "X rolled 100 points": only BanchoBot's line is a roll.
   if (parsed.kind === 'bancho_roll') {
+    if (nameKey(action.user) !== 'banchobot') return;
     const rollSide = sideForUser(ctx, parsed.user, parsed.user);
     if (rollSide) await recordCaptainRoll(ctx, rollSide, parsed.value);
     return;
@@ -1766,10 +2005,7 @@ async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
       await announce(ctx, `${side} confirmed. Waiting: ${remaining.join(', ')}.`);
       return;
     }
-    ctx.pendingContinue.clear();
-    await announce(ctx, 'Short-handed start confirmed.');
-    await markMapStarted(ctx);
-    await ctx.irc.startMatch(ctx.channel!, 5);
+    await startShortHanded(ctx);
     return;
   }
 
@@ -1819,13 +2055,26 @@ async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
     const slot = parsed.slot;
     if (!slot) return;
     const phase = ctx.draft.script[ctx.draft.scriptIndex];
+    if (blindPhase(ctx)) {
+      await announce(ctx, 'Send me your protect in a private message.');
+      return;
+    }
+    const turn = phase && sideOnTurn(ctx, phase);
+    if (turn && side !== turn) {
+      await announce(ctx, `It is the turn of ${teamName(ctx, turn)}.`);
+      return;
+    }
     const phaseKind: 'protect' | 'ban' | 'pick' = phase?.type === 'pick_play'
       ? 'pick'
       : phase?.type === 'protect'
         ? 'protect'
         : 'ban';
-    const effective = parsed.kind === 'pick' ? phaseKind : parsed.kind;
-    await applyDraftAction(ctx, effective, slot, side);
+    // A bare map name is whatever the phase asks for; a named command has to match it.
+    if (parsed.kind !== 'pick' && parsed.kind !== phaseKind) {
+      await announce(ctx, `Not now: it is time to ${phaseKind}.`);
+      return;
+    }
+    await applyDraftAction(ctx, phaseKind, slot, side);
   }
 }
 

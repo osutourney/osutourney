@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { loadEnv } from '@osutourney/config';
 import {
   QUEUE_NAMES,
-  applyAdvancementJobSchema,
   competitionImportJobSchema,
   type CompetitionImportJob,
   healthJobPayloadSchema,
@@ -14,21 +13,25 @@ import {
   notificationJobSchema,
   type NotificationJob,
   lifecycleJobSchema,
+  refreshStarRatingsJobSchema,
   rosterAutoScreenJobSchema,
+  rosterRefreshStatsJobSchema,
   type RosterAutoScreenJob,
+  type RosterRefreshStatsJob,
+  teamDraftTurnJobSchema,
+  type TeamDraftTurnJob,
 } from '@osutourney/contracts';
 import { createAuditWriter } from '@osutourney/audit';
 import {
-  applyPendingQualifierAdvancements,
   createOsuMatchFetcher,
-  DrizzleBracketRepository,
   DrizzleCompetitionRepository,
   importOsuScores,
   runCompetitionAutomation,
 } from '@osutourney/competition';
-import { beatmaps, createDbPair, editions, jobRuns, lobbies, mappools } from '@osutourney/database';
+import { beatmaps, createDbPair, editions, jobRuns, lobbies, mappools, pruneScheduledRuns } from '@osutourney/database';
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
-import { createLogger } from '@osutourney/observability';
+import { createLogger, logUnhandledRejections } from '@osutourney/observability';
+import { createOsuBeatmapFetcher, refreshPendingStarRatings } from '@osutourney/mappool';
 import { deliverDiscord } from '@osutourney/notify';
 import {
   accountKeyForEdition,
@@ -40,15 +43,24 @@ import {
 import {
   createQueue,
   createRedisConnection,
+  createTurnScheduler,
   createWorker,
   withIdempotency,
 } from '@osutourney/queue';
 import { startDiscordPresence } from '@osutourney/discord-bot';
-import { RosterService } from '@osutourney/roster';
+import { createOsuUserFetcher, RosterService, TeamDraftService } from '@osutourney/roster';
+
+/** Jobs on a timer: their successful runs are only worth keeping for a while. */
+const SCHEDULED_JOBS = [
+  QUEUE_NAMES.editionLifecycle,
+  QUEUE_NAMES.banchoIrcWarmup,
+  QUEUE_NAMES.mappoolRefreshStarRatings,
+];
 
 async function main() {
   const env = loadEnv();
   const logger = createLogger('worker', env.LOG_LEVEL);
+  logUnhandledRejections(logger);
   const { dbRead, dbWrite } = createDbPair(env.DATABASE_WRITE_URL, env.DATABASE_READ_URL);
   const redis = createRedisConnection(env.REDIS_URL);
   const stopDiscordPresence = await startDiscordPresence({
@@ -56,12 +68,6 @@ async function main() {
     redis,
     logger,
   });
-  const shutdownPresence = async () => {
-    await stopDiscordPresence();
-  };
-  process.once('SIGTERM', () => { void shutdownPresence(); });
-  process.once('SIGINT', () => { void shutdownPresence(); });
-
   async function tracked<T>(
     jobName: string,
     jobId: string | undefined,
@@ -217,7 +223,70 @@ async function main() {
     logger.error('mappool pack job failed', { jobId: job?.id, error: String(error) });
   });
 
-  const roster = new RosterService({ dbRead, dbWrite }, createAuditWriter(dbWrite));
+  const osuBeatmaps = createOsuBeatmapFetcher(env);
+  const starRatingsWorker = createWorker(
+    QUEUE_NAMES.mappoolRefreshStarRatings,
+    env.REDIS_URL,
+    async (job) => {
+      const parsed = refreshStarRatingsJobSchema.safeParse(job.data);
+      if (!parsed.success) throw new Error('Invalid star ratings job payload');
+      if (!osuBeatmaps) return;
+      return tracked(QUEUE_NAMES.mappoolRefreshStarRatings, job.id, parsed.data, () => (
+        refreshPendingStarRatings({ dbRead, dbWrite }, osuBeatmaps, createAuditWriter(dbWrite))
+      ));
+    },
+  );
+  starRatingsWorker.on('failed', (job, error) => {
+    logger.error('star ratings refresh failed', { jobId: job?.id, error: String(error) });
+  });
+
+  const roster = new RosterService({ dbRead, dbWrite }, createAuditWriter(dbWrite), createOsuUserFetcher());
+  const refreshStatsWorker = createWorker<RosterRefreshStatsJob>(
+    QUEUE_NAMES.rosterRefreshStats,
+    env.REDIS_URL,
+    async (job) => {
+      const data = rosterRefreshStatsJobSchema.parse(job.data);
+      const mark = (patch: Partial<typeof jobRuns.$inferInsert>) =>
+        dbWrite.update(jobRuns).set({ ...patch, updatedAt: new Date() }).where(eq(jobRuns.id, data.job_run_id));
+      await mark({ status: 'running', attempts: job.attemptsMade + 1, startedAt: new Date() });
+      try {
+        const outcome = await withIdempotency(redis, dbWrite, {
+          event_id: data.event_id,
+          jobName: QUEUE_NAMES.rosterRefreshStats,
+          region: env.REGION,
+          lockTtlMs: 60 * 60_000,
+          run: () => roster.runRefreshStats(data.edition_id, { job_run_id: data.job_run_id }),
+        });
+        await mark({ status: 'completed', output: outcome.result ?? { skipped: true }, finishedAt: new Date() });
+      } catch (error) {
+        await mark({ status: 'failed', error: String(error), finishedAt: new Date() });
+        throw error;
+      }
+    },
+  );
+  refreshStatsWorker.on('failed', (job, error) => {
+    logger.error('player stats refresh failed', { jobId: job?.id, error: String(error) });
+  });
+
+  // The draft row says whether the turn is over, so running a job twice changes nothing.
+  const draftTurnQueue = createQueue(QUEUE_NAMES.rosterDraftTurn, env.REDIS_URL);
+  const drafts = new TeamDraftService({ dbRead, dbWrite }, createAuditWriter(dbWrite), createTurnScheduler(draftTurnQueue));
+  const draftTurnWorker = createWorker<TeamDraftTurnJob>(
+    QUEUE_NAMES.rosterDraftTurn,
+    env.REDIS_URL,
+    async (job) => {
+      const { draft_id } = teamDraftTurnJobSchema.parse(job.data);
+      return draft_id == null ? drafts.expireOverdue() : drafts.expireTurn(draft_id);
+    },
+  );
+  draftTurnWorker.on('failed', (job, error) => {
+    logger.error('draft turn failed', { jobId: job?.id, error: String(error) });
+  });
+  await draftTurnQueue.add(QUEUE_NAMES.rosterDraftTurn, {}, {
+    jobId: 'draft-turn-overdue',
+    repeat: { every: 15_000 },
+  });
+
   const autoScreenWorker = createWorker<RosterAutoScreenJob>(
     QUEUE_NAMES.rosterAutoScreen,
     env.REDIS_URL,
@@ -305,27 +374,8 @@ async function main() {
 
   // Billing reconciliation is disabled while donations are deferred.
 
-  const advancementWorker = createWorker(
-    QUEUE_NAMES.competitionApplyAdvancement,
-    env.REDIS_URL,
-    async (job) => {
-      const parsed = applyAdvancementJobSchema.safeParse(job.data);
-      if (!parsed.success) throw new Error('Invalid apply-advancement job payload');
-      return tracked(QUEUE_NAMES.competitionApplyAdvancement, job.id, parsed.data, async () => {
-        const result = await applyPendingQualifierAdvancements(
-          new DrizzleCompetitionRepository(dbRead, dbWrite),
-          new DrizzleBracketRepository(dbRead, dbWrite),
-          createAuditWriter(dbWrite),
-        );
-        return result;
-      });
-    },
-  );
-  advancementWorker.on('failed', (job, error) => {
-    logger.error('apply-advancement failed', { jobId: job?.id, error: String(error) });
-  });
-
   const ircAccountQueue = createQueue(QUEUE_NAMES.banchoIrcAccount, env.REDIS_URL);
+  const ircWarmupQueue = createQueue(QUEUE_NAMES.banchoIrcWarmup, env.REDIS_URL);
   const ircWarmupWorker = createWorker(
     QUEUE_NAMES.banchoIrcWarmup,
     env.REDIS_URL,
@@ -366,7 +416,7 @@ async function main() {
             warmupMinutes: config.warmupMinutes,
             requestedAt: now.toISOString(),
           }, {
-            jobId: `warm:${row.lobbyId}:${Math.floor(now.getTime() / 60_000)}`,
+            jobId: `warm-${row.lobbyId}-${Math.floor(now.getTime() / 60_000)}`,
             attempts: 2,
             removeOnComplete: true,
           });
@@ -381,16 +431,18 @@ async function main() {
   });
 
   const lifecycleQueue = createQueue(QUEUE_NAMES.editionLifecycle, env.REDIS_URL);
-  const advancementQueue = createQueue(QUEUE_NAMES.competitionApplyAdvancement, env.REDIS_URL);
   await lifecycleQueue.add(QUEUE_NAMES.editionLifecycle, { event_id: 'edition-lifecycle-scheduled' }, {
     jobId: 'edition-lifecycle-scheduled',
     repeat: { every: 60_000 },
   });
-  await advancementQueue.add(QUEUE_NAMES.competitionApplyAdvancement, { event_id: 'apply-advancement-scheduled' }, {
-    jobId: 'apply-advancement-scheduled',
-    repeat: { every: 300_000 },
+  const starRatingsQueue = createQueue(QUEUE_NAMES.mappoolRefreshStarRatings, env.REDIS_URL);
+  await starRatingsQueue.add(QUEUE_NAMES.mappoolRefreshStarRatings, { event_id: 'refresh-star-ratings-scheduled' }, {
+    jobId: 'refresh-star-ratings-scheduled',
+    repeat: { every: 5 * 60_000 },
   });
-  await ircAccountQueue.add(QUEUE_NAMES.banchoIrcWarmup, {
+  // Up to 1.17 the scan was queued on the account queue, where nobody understood it.
+  await ircAccountQueue.removeRepeatable(QUEUE_NAMES.banchoIrcWarmup, { every: 60_000 }, 'irc-warmup-scheduled');
+  await ircWarmupQueue.add(QUEUE_NAMES.banchoIrcWarmup, {
     event_id: 'irc-warmup-scheduled',
     requestedAt: new Date().toISOString(),
   }, {
@@ -398,15 +450,43 @@ async function main() {
     repeat: { every: 60_000 },
   });
 
+  const pruneRuns = () => pruneScheduledRuns(dbWrite, SCHEDULED_JOBS, new Date()).catch((error) => {
+    logger.warn('job runs prune failed', { error: String(error) });
+  });
+  void pruneRuns();
+  const pruneTimer = setInterval(() => void pruneRuns(), 60 * 60_000);
+
+  let stopping = false;
+  const shutdown = async () => {
+    if (stopping) return;
+    stopping = true;
+    logger.info('Worker stopping');
+    clearInterval(pruneTimer);
+    // Closing a worker waits for the job it is running; queues go after them.
+    await Promise.allSettled([
+      worker, competitionWorker, mappoolWorker, starRatingsWorker, refreshStatsWorker, draftTurnWorker,
+      autoScreenWorker, notificationWorker, lifecycleWorker, ircWarmupWorker,
+    ].map((row) => row.close()));
+    await Promise.allSettled([
+      draftTurnQueue, ircAccountQueue, ircWarmupQueue, lifecycleQueue, starRatingsQueue,
+    ].map((row) => row.close()));
+    await Promise.allSettled([stopDiscordPresence(), redis.quit()]);
+    process.exit(0);
+  };
+  process.on('SIGTERM', () => void shutdown());
+  process.on('SIGINT', () => void shutdown());
+
   logger.info('Worker started', {
     queues: [
       QUEUE_NAMES.health,
       QUEUE_NAMES.competitionImportOsuScores,
       QUEUE_NAMES.mappoolGeneratePack,
+      QUEUE_NAMES.mappoolRefreshStarRatings,
       QUEUE_NAMES.rosterAutoScreen,
+      QUEUE_NAMES.rosterRefreshStats,
+      QUEUE_NAMES.rosterDraftTurn,
       QUEUE_NAMES.notifyDeliver,
       QUEUE_NAMES.editionLifecycle,
-      QUEUE_NAMES.competitionApplyAdvancement,
       QUEUE_NAMES.banchoIrcWarmup,
       QUEUE_NAMES.banchoIrcAccount,
     ],

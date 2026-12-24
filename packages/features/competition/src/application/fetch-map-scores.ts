@@ -7,6 +7,8 @@ import type { OsuMatchFetcher } from '../domain/index.js';
 import { mapOsuClientMatchToPayload } from './map-osu-match.js';
 
 export type FetchedMapScore = {
+  /** osu! id of the game the score comes from. */
+  gameId: string;
   osuId: string;
   /** Ranking value for the lobby win condition (missing → 0). */
   score: number;
@@ -19,7 +21,8 @@ export type FetchedMapScore = {
 
 /**
  * Fetch osu! API match and return ranking values for the latest game
- * (optionally filtered by beatmap id).
+ * (optionally filtered by beatmap id). Empty while osu! has not published that game:
+ * another map, or a game already counted, never stands in for it.
  *
  * Ranking metric (score / accuracy / combo / score_v2 — or Bancho-style Score…):
  * use that metric for standings; if the field is absent → **0**.
@@ -31,19 +34,16 @@ export async function fetchLatestMapScores(
   opts?: {
     beatmapId?: string;
     winCondition?: string;
+    /** Games already counted: the same map can be played more than once. */
+    countedGameIds?: ReadonlySet<string>;
   },
 ): Promise<FetchedMapScore[]> {
   const raw = await fetcher.getMatch(mpId);
   const payload = mapOsuClientMatchToPayload(raw, mpId);
-  if (!payload.games.length) return [];
-
-  let game = payload.games[payload.games.length - 1]!;
-  if (opts?.beatmapId) {
-    const needle = String(opts.beatmapId);
-    const match = [...payload.games].reverse().find((row) =>
-      row.beatmap_id != null && String(row.beatmap_id) === needle);
-    if (match) game = match;
-  }
+  const game = [...payload.games].reverse().find((row) =>
+    !opts?.countedGameIds?.has(String(row.id))
+    && (!opts?.beatmapId || String(row.beatmap_id) === String(opts.beatmapId)));
+  if (!game) return [];
 
   const metric: RankingMetric = rankingMetricFromWinCondition(opts?.winCondition ?? 'Score');
 
@@ -51,6 +51,7 @@ export async function fetchLatestMapScores(
     const accuracy = row.accuracy;
     const maxCombo = row.max_combo;
     return {
+      gameId: String(game.id),
       osuId: String(row.user_id),
       score: rankingValueFromPlayerLine(metric, {
         score: row.score,

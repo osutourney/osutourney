@@ -72,21 +72,96 @@ function PickerTrigger({
   empty,
   disabled,
   className,
+  label,
 }: {
   text: string
   empty: string
   disabled?: boolean
   className?: ClassValue
+  /** Name of the field, read together with its value. */
+  label?: string
 }) {
   return (
     <PopoverTrigger
       type="button"
+      aria-label={label ? `${label}: ${text || empty}` : undefined}
       disabled={disabled}
       className={cn("input date-field", className)}
       data-empty={text ? undefined : "true"}
     >
       {text || empty}
     </PopoverTrigger>
+  )
+}
+
+/** Hour and minute, each in its own list. */
+function TimeSelects({
+  hour,
+  minute,
+  disabled,
+  labels,
+  onChange,
+}: {
+  hour: string
+  minute: string
+  disabled?: boolean
+  labels?: PickerLabels
+  onChange: (next: { hour?: string; minute?: string }) => void
+}) {
+  const list = (value: string, options: string[], label: string, pick: (next: string) => void) => (
+    <Select
+      value={value || null}
+      disabled={disabled}
+      onValueChange={(next) => {
+        if (next != null) pick(next)
+      }}
+    >
+      <SelectTrigger size="sm" aria-label={label}>
+        <SelectValue>{value || "--"}</SelectValue>
+      </SelectTrigger>
+      <SelectContent align="end">
+        {options.map((option) => (
+          <SelectItem key={option} value={option}>
+            {option}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+  return (
+    <>
+      {list(hour, HOURS, labels?.hour ?? "Hour", (next) => onChange({ hour: next }))}
+      <span aria-hidden="true">:</span>
+      {list(minute, MINUTES, labels?.minute ?? "Minute", (next) => onChange({ minute: next }))}
+    </>
+  )
+}
+
+/** Time of day (`HH:mm`). Prefer over native `type="time"`. */
+export function TimeField({
+  value,
+  onChange,
+  disabled,
+  labels,
+  "aria-label": ariaLabel,
+}: {
+  value: string
+  onChange: (next: string) => void
+  disabled?: boolean
+  labels?: PickerLabels
+  "aria-label"?: string
+}) {
+  const [hour = "", minute = ""] = /^(\d{2}):(\d{2})/.exec(value)?.slice(1) ?? []
+  return (
+    <span className="date-time-field__time-row" role="group" aria-label={ariaLabel}>
+      <TimeSelects
+        hour={hour}
+        minute={minute}
+        disabled={disabled}
+        labels={labels}
+        onChange={(next) => onChange(`${next.hour ?? (hour || "00")}:${next.minute ?? (minute || "00")}`)}
+      />
+    </span>
   )
 }
 
@@ -99,6 +174,7 @@ export type DateFieldProps = {
   labels?: PickerLabels
   min?: string
   max?: string
+  "aria-label"?: string
 }
 
 /** Themed date picker (`YYYY-MM-DD`). Prefer over native `type="date"`. */
@@ -111,6 +187,7 @@ export function DateField({
   labels,
   min,
   max,
+  "aria-label": ariaLabel,
 }: DateFieldProps) {
   const [open, setOpen] = useState(false)
   const empty = labels?.empty ?? "Pick a date"
@@ -118,7 +195,7 @@ export function DateField({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PickerTrigger text={text} empty={empty} disabled={disabled} className={className} />
+      <PickerTrigger text={text} empty={empty} disabled={disabled} className={className} label={ariaLabel} />
       <PopoverContent className="date-time-field" align="start">
         <Calendar
           value={value}
@@ -161,6 +238,7 @@ export type DateTimeFieldProps = {
   labels?: PickerLabels
   min?: string
   max?: string
+  "aria-label"?: string
 }
 
 /** Themed date + time picker. Prefer over native `type="datetime-local"`. */
@@ -173,6 +251,7 @@ export function DateTimeField({
   labels,
   min,
   max,
+  "aria-label": ariaLabel,
 }: DateTimeFieldProps) {
   const [open, setOpen] = useState(false)
   const empty = labels?.empty ?? "Pick date and time"
@@ -192,7 +271,7 @@ export function DateTimeField({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PickerTrigger text={text} empty={empty} disabled={disabled} className={className} />
+      <PickerTrigger text={text} empty={empty} disabled={disabled} className={className} label={ariaLabel} />
       <PopoverContent className="date-time-field" align="start">
         <Calendar
           value={parts.date}
@@ -209,45 +288,13 @@ export function DateTimeField({
         <div className="date-time-field__time">
           <div className="date-time-field__time-row">
             <span className="date-time-field__time-label">{labels?.time ?? "Time"}</span>
-            <Select
-              value={parts.hour}
+            <TimeSelects
+              hour={parts.hour}
+              minute={parts.minute}
               disabled={!parts.date || disabled}
-              onValueChange={(hour) => {
-                if (hour == null) return
-                commit({ hour })
-              }}
-            >
-              <SelectTrigger size="sm" aria-label={labels?.hour ?? "Hour"}>
-                <SelectValue>{parts.hour}</SelectValue>
-              </SelectTrigger>
-              <SelectContent align="end">
-                {HOURS.map((hour) => (
-                  <SelectItem key={hour} value={hour}>
-                    {hour}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <span aria-hidden="true">:</span>
-            <Select
-              value={parts.minute}
-              disabled={!parts.date || disabled}
-              onValueChange={(minute) => {
-                if (minute == null) return
-                commit({ minute })
-              }}
-            >
-              <SelectTrigger size="sm" aria-label={labels?.minute ?? "Minute"}>
-                <SelectValue>{parts.minute}</SelectValue>
-              </SelectTrigger>
-              <SelectContent align="end">
-                {MINUTES.map((minute) => (
-                  <SelectItem key={minute} value={minute}>
-                    {minute}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              labels={labels}
+              onChange={commit}
+            />
           </div>
         </div>
         {value ? (

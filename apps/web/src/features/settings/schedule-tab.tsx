@@ -5,10 +5,8 @@ import { IconBolt, IconCalendarTime } from "@tabler/icons-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { DateTimeField, DateTimeRangeField } from "@/components/datetime-range-field"
-import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
-import { ROUND_CODE_OPTIONS, roundCodeLabel, type RoundCode } from "@/features/competition/round-options"
 import { patchEdition } from "@/features/dashboard/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { readEditionSettings } from "@/features/settings/config"
@@ -22,11 +20,6 @@ import {
 import { asRecord } from "@/lib/format-record"
 import { todayKey } from "@/lib/availability-grid"
 import { fromTimezoneInputValue, resolveTournamentTimezone, toTimezoneInputValue } from "@/lib/tournament-timezone"
-
-/** Bracket stages a seed bypass can jump into (not qualifiers/groups). */
-const BYPASS_ROUND_CODES = ROUND_CODE_OPTIONS.filter(
-  (code) => code !== "qualifiers" && code !== "groups",
-)
 
 type Row = Record<string, unknown>
 type Range = { start: string; end: string }
@@ -68,13 +61,11 @@ export function ScheduleTab({
   const [bypassEnabled, setBypassEnabled] = useState(false)
   const [seedFrom, setSeedFrom] = useState("1")
   const [seedTo, setSeedTo] = useState("4")
-  const [targetRoundCode, setTargetRoundCode] = useState("qf")
 
   const baseline = useMemo(() => {
     const options = parsed.scheduleOptions
     const structure = asRecord(asRecord(editionSettings)?.structure) ?? {}
     const bypass = asRecord(structure.groupBypass) ?? {}
-    const target = typeof bypass.targetRoundCode === "string" ? bypass.targetRoundCode : "qf"
     return {
       registration: {
         start: toInput(edition.registrationOpensAt ?? edition.registration_opens_at),
@@ -92,7 +83,6 @@ export function ScheduleTab({
       bypassEnabled: bypass.enabled === true,
       seedFrom: String(typeof bypass.seedFrom === "number" ? bypass.seedFrom : 1),
       seedTo: String(typeof bypass.seedTo === "number" ? bypass.seedTo : 4),
-      targetRoundCode: BYPASS_ROUND_CODES.includes(target as (typeof BYPASS_ROUND_CODES)[number]) ? target : "qf",
     }
   }, [edition, editionSettings, parsed, toInput])
 
@@ -107,7 +97,6 @@ export function ScheduleTab({
     setBypassEnabled(baseline.bypassEnabled)
     setSeedFrom(baseline.seedFrom)
     setSeedTo(baseline.seedTo)
-    setTargetRoundCode(baseline.targetRoundCode)
   }, [baseline])
 
   useEffect(reset, [reset])
@@ -124,7 +113,6 @@ export function ScheduleTab({
       bypassEnabled,
       seedFrom,
       seedTo,
-      targetRoundCode,
     },
     baseline,
   )
@@ -145,7 +133,6 @@ export function ScheduleTab({
                   enabled: true,
                   seedFrom: Math.max(1, Number(seedFrom) || 1),
                   seedTo: Math.max(1, Number(seedTo) || 1),
-                  targetRoundCode,
                 }
               : { enabled: false },
           },
@@ -293,7 +280,7 @@ export function ScheduleTab({
           />
         </SettingsGrid>
         {bypassEnabled ? (
-          <SettingsGrid columns={4}>
+          <SettingsGrid columns={2}>
             <FormField label={t("dashboard:structure.seedFrom")}>
               <NumberStepper
                 min={1}
@@ -310,21 +297,6 @@ export function ScheduleTab({
                 value={seedTo}
                 disabled={scheduleLocked}
                 onChange={setSeedTo}
-              />
-            </FormField>
-            <FormField
-              className="prop-field--span-2"
-              label={t("dashboard:structure.targetRoundCode")}
-              description={t("dashboard:structure.groupBypassTargetHint")}
-            >
-              <EntitySelect
-                value={targetRoundCode}
-                disabled={scheduleLocked}
-                onValueChange={(next) => next && setTargetRoundCode(next)}
-                options={BYPASS_ROUND_CODES.map((code) => ({
-                  value: code,
-                  label: roundCodeLabel(code as RoundCode),
-                }))}
               />
             </FormField>
           </SettingsGrid>

@@ -28,7 +28,7 @@ import { TeamAccessGuard } from './team-access.guard.js';
         new ProductService(
           { dbRead, dbWrite },
           (entry) => recordAudit(dbWrite, entry),
-          async ({ user_id, discord_id, edition_id, teamName, inviteUrl }) => {
+          async ({ user_id, discord_id, edition_id, editionName, teamName, inviteUrl }) => {
             if (!discord_id) return;
             await notify.enqueue({
               channel: `dm:${discord_id}`,
@@ -38,8 +38,8 @@ import { TeamAccessGuard } from './team-access.guard.js';
               payload: {},
               vars: {
                 teamName,
-                editionName: edition_id ?? 'Team sheet',
-                verifyUrl: inviteUrl,
+                editionName: editionName ?? 'Team sheet',
+                inviteUrl,
               },
             });
           },

@@ -1,5 +1,6 @@
 import { apiGet, apiSend } from "@/lib/api"
 import { formatDate } from "@/lib/format-date"
+import type { PaddleCheckout } from "./paddle-checkout"
 
 export type BillingSnapshot = Record<string, unknown>
 
@@ -19,9 +20,9 @@ export type CancelBillingBody = {
   guild_id: string
 }
 
-/** Legacy prepaid checkout helper kept for API compatibility; not used by web UI. */
+/** Creates the donation; the answer opens the payment form (`openPaddleCheckout`). */
 export async function subscribeBilling(body: SubscribeBillingBody) {
-  return apiSend<{ url?: string; checkoutUrl?: string }>("/user/billing/subscribe", "POST", body)
+  return apiSend<{ paddle: PaddleCheckout }>("/user/billing/subscribe", "POST", body)
 }
 
 export async function getGuildBilling(guild_id: string) {
@@ -64,9 +65,4 @@ export function billingDateField(
 ): string {
   const raw = billingField(billing, keys)
   return raw === "—" ? raw : formatDate(raw, { locale, style: "long" })
-}
-
-export function checkoutUrlFrom(res: { url?: string; checkoutUrl?: string } | null | undefined) {
-  if (!res) return null
-  return res.url || res.checkoutUrl || null
 }

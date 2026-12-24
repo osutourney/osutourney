@@ -61,11 +61,18 @@ describe('PaddleBillingClient', () => {
       guild_id: 'g1',
       guild_ids: ['g1', 'g2'],
       months: 3,
-      user_id: 'u1',
-      actionId: 'a1',
+      quantity: 6,
+      checkoutPageUrl: 'https://osutourney.test/es/checkout',
+      user_id: 1,
+      actionId: 2,
     })).resolves.toEqual({
       transactionId: 'txn_1',
       checkoutUrl: 'https://buy.paddle.com/txn_1',
+    });
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      items: [{ price_id: 'pri_pro_m', quantity: 6 }],
+      checkout: { url: 'https://osutourney.test/es/checkout' },
     });
   });
 });

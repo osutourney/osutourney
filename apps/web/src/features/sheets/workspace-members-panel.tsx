@@ -20,6 +20,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { EntityThumb } from "@/components/entity"
 import { FormField } from "@/components/form-field"
+import { StatusChip } from "@/components/status-chip"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import {
@@ -37,6 +38,8 @@ type Member = {
   id: string
   name: string
   avatar: string | null
+  /** Plays in the edition team: only the roster of the team can take them out. */
+  inTeam: boolean
 }
 
 function str(row: Record<string, unknown>, ...keys: string[]): string {
@@ -62,6 +65,7 @@ function readMembers(workspace: Record<string, unknown> | undefined): Member[] {
       id,
       name: str(row, "osu_name", "osuName", "name", "username") || id.slice(0, 8),
       avatar: str(row, "osu_avatar", "avatar", "avatarUrl") || null,
+      inTeam: row.player_id != null && row.user_id != null,
     })
   }
   return [...map.values()]
@@ -256,8 +260,8 @@ export function WorkspaceMembersPanel({
               <Stack spacing="tight">
                 {inviteRows.map((row, index) => (
                   <Toolbar key={str(row, "id") || index}>
-                    <Text>{str(row, "discord_id", "discordId", "user_id", "userId")}</Text>
-                    <Badge variant="outline">{str(row, "status", "pending")}</Badge>
+                    <Text>{str(row, "username", "user_id")}</Text>
+                    <StatusChip status={str(row, "status") || "pending"} />
                   </Toolbar>
                 ))}
               </Stack>
@@ -275,23 +279,27 @@ export function WorkspaceMembersPanel({
             <EmptyState title={t("dashboard:sheets.noMembers")} />
           ) : (
             <Stack spacing="tight">
+              {members.some((member) => member.inTeam) ? (
+                <FieldDescription>{t("dashboard:sheets.teamMembersHint")}</FieldDescription>
+              ) : null}
               {members.map((member) => (
                 <Toolbar key={member.id}>
                   <EntityThumb kind="avatar" name={member.name} src={member.avatar} />
                   <Text>{member.name}</Text>
                   {captainId === member.id ? (
-                    <Badge>{t("dashboard:sheets.captain")}</Badge>
+                    <Badge>{t("dashboard:teams.captain")}</Badge>
                   ) : null}
                   {canManage && captainId !== member.id ? (
-                    <>
+                    member.inTeam ? (
                       <Button size="sm" variant="ghost" onClick={() => setTransferId(member.id)}>
                         {t("dashboard:sheets.transferCaptain")}
                       </Button>
+                    ) : (
                       <Button size="sm" variant="destructive" onClick={() => setRemoveId(member.id)}>
                         <IconTrash className="icon icon--sm" />
                         {t("dashboard:common.remove")}
                       </Button>
-                    </>
+                    )
                   ) : null}
                 </Toolbar>
               ))}

@@ -14,8 +14,6 @@ import {
   phases,
   players,
   refereeReleases,
-  revealSlides,
-  reveals,
   rounds,
   scheduleRequests,
   screenings,
@@ -51,8 +49,6 @@ export type EditionResourceKind =
   | 'phase'
   | 'eligibilityPolicy'
   | 'compositionTemplate'
-  | 'reveal'
-  | 'revealSlide'
   | 'teamSheet'
   | 'workspace'
   | 'availability'
@@ -104,10 +100,6 @@ const PARAM_KINDS: Record<string, EditionResourceKind> = {
   release_id: 'release',
   phaseId: 'phase',
   phase_id: 'phase',
-  revealId: 'reveal',
-  reveal_id: 'reveal',
-  slideId: 'revealSlide',
-  slide_id: 'revealSlide',
   divisionId: 'division',
   division_id: 'division',
   tournamentId: 'tournament',
@@ -124,7 +116,6 @@ const PARAM_KINDS: Record<string, EditionResourceKind> = {
 /** Paths whose `:id` is external or otherwise not an edition-owned resource. */
 const NON_EDITION_ROUTE_PATTERNS = [
   /(?:^|\/)mappools\/osu\/beatmaps(?:\/|$)/,
-  /(?:^|\/)site\/reveals\/present(?:\/|$)/,
 ];
 
 /** Generic `:id` segments are classified by the Nest route path, never by the value alone. */
@@ -155,7 +146,6 @@ const ROUTE_KINDS: Array<{ pattern: RegExp; kind: EditionResourceKind }> = [
   { pattern: /(?:^|\/)stats\/mappools(?:\/|$)/, kind: 'mappool' },
   { pattern: /(?:^|\/)mappools\/beatmaps(?:\/|$)/, kind: 'beatmap' },
   { pattern: /(?:^|\/)mappools(?:\/|$)/, kind: 'mappool' },
-  { pattern: /(?:^|\/)reveals(?:\/|$)/, kind: 'reveal' },
   { pattern: /(?:^|\/)team-sheets(?:\/|$)/, kind: 'teamSheet' },
   { pattern: /(?:^|\/)team-workspaces(?:\/|$)/, kind: 'workspace' },
   { pattern: /(?:^|\/)availability(?:\/|$)/, kind: 'availability' },
@@ -257,6 +247,21 @@ export function resourceRefFromRequest(request: RequestLike): {
     }
   }
   return { invalid: false };
+}
+
+/** Everything of an edition that the request names, in its path and its body. */
+export function namedResources(request: RequestLike): ResourceRef[] {
+  const refs: ResourceRef[] = [];
+  for (const source of [request.params, request.body]) {
+    const record = asRecord(source);
+    if (!record) continue;
+    for (const [key, kind] of Object.entries(PARAM_KINDS)) {
+      if (kind === 'tournament' || kind === 'guild') continue;
+      const id = resourceId(kind, key, stringOrNumber(record[key]));
+      if (id != null) refs.push({ kind, id });
+    }
+  }
+  return refs;
 }
 
 /**
@@ -391,18 +396,6 @@ export class EditionResolverService {
       case 'compositionTemplate': {
         const [row] = await db.select({ edition_id: compositionTemplates.edition_id })
           .from(compositionTemplates).where(eq(compositionTemplates.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'reveal': {
-        const [row] = await db.select({ edition_id: reveals.edition_id }).from(reveals)
-          .where(eq(reveals.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'revealSlide': {
-        const [row] = await db.select({ edition_id: reveals.edition_id })
-          .from(revealSlides)
-          .innerJoin(reveals, eq(revealSlides.reveal_id, reveals.id))
-          .where(eq(revealSlides.id, id)).limit(1);
         return row?.edition_id ?? null;
       }
       case 'teamSheet': {

@@ -48,7 +48,7 @@ function AvailabilityInner() {
   const paging = useListPage()
   const [editionId, setEditionId] = useState("")
   const [editionLabel, setEditionLabel] = useState("")
-  const [reqKind, setReqKind] = useState("qualifier_join")
+  const [reqKind, setReqKind] = useState("bracket_propose_time")
   const [reqTeamId, setReqTeamId] = useState("")
   const [reqTeamLabel, setReqTeamLabel] = useState("")
   const [proposedAt, setProposedAt] = useState("")
@@ -63,12 +63,13 @@ function AvailabilityInner() {
     mutationFn: () => {
       if (!user?.id) throw new Error(t("settings.signInRequired"))
       if (!editionId) throw new Error(t("dashboard:availability.selectEditionForRequests"))
+      if (!proposedAt) throw new Error(t("dashboard:availability.timeRequired"))
       return createUserScheduleRequest({
         edition_id: editionId,
         team_id: reqTeamId || null,
         kind: reqKind,
         payload: {
-          proposedScheduleAt: proposedAt || undefined,
+          schedule_at: proposedAt,
         },
       })
     },
@@ -135,12 +136,10 @@ function AvailabilityInner() {
                       <Toolbar>
                         <EntitySelect
                           value={reqKind}
-                          onValueChange={(next) => setReqKind(next ?? "qualifier_join")}
+                          onValueChange={(next) => setReqKind(next ?? "bracket_propose_time")}
                           className="availability-request-kind"
                           options={[
-                            { value: "qualifier_join", label: t("dashboard:availability.kindQualifierJoin") },
                             { value: "qualifier_propose_lobby", label: t("dashboard:availability.kindProposeLobby") },
-                            { value: "qualifier_switch_lobby", label: t("dashboard:availability.kindSwitchLobby") },
                             { value: "bracket_propose_time", label: t("dashboard:availability.kindBracketTime") },
                           ]}
                         />

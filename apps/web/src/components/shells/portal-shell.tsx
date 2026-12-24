@@ -19,6 +19,7 @@ import {
   Text,
 } from "@osutourney/ui"
 import {
+  IconArrowLeft,
   IconCalendar,
   IconCalendarWeek,
   IconChartBar,
@@ -41,7 +42,7 @@ import type { CSSProperties, ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { EntityThumb } from "@/components/entity-thumb"
-import { statusLabelKey } from "@osutourney/contracts"
+import { editionTeamFormation, statusLabelKey } from "@osutourney/contracts"
 import { PrefetchLink } from "@/components/prefetch-link"
 import { StatusChip } from "@/components/status-chip"
 import { labelOf } from "@/components/resource-list"
@@ -54,6 +55,7 @@ import { useUiPortalHost } from "@/hooks/use-ui-portal-host"
 import { editionModules, editionThemeStyle } from "@/lib/edition-portal-theme"
 import type { SitePageDto } from "@osutourney/contracts"
 import { listSiteEditionPages } from "@/features/site/api"
+import { listTeamDrafts } from "@/features/team-draft/api"
 import { editionNavItems } from "@/lib/site-nav"
 import type { ThemeSources } from "@/lib/site-theme"
 import { withPortalPreview } from "@/lib/portal-preview"
@@ -86,6 +88,7 @@ function portalPageIcon(systemKey: string | undefined | null) {
       return IconTrophy
     case "groups":
       return IconLayoutGrid
+    case "draft":
     case "teams":
     case "free_agents":
       return IconUsers
@@ -154,9 +157,16 @@ export function PortalShell({
     initialData: initialPages ?? undefined,
     staleTime: 60_000,
   })
+  const drafts = useQuery({
+    queryKey: ["team-drafts", "site", editionId],
+    queryFn: () => listTeamDrafts("site", editionId),
+    enabled: edition != null && editionTeamFormation(edition) === "staff",
+    staleTime: 60_000,
+  })
+  const hasDraft = (drafts.data?.length ?? 0) > 0
   const navItems = useMemo(
-    () => editionNavItems(base, modules, customPages.data ?? []),
-    [base, modules, customPages.data],
+    () => editionNavItems(base, modules, customPages.data ?? [], hasDraft),
+    [base, modules, customPages.data, hasDraft],
   )
 
   const tournamentName =
@@ -228,6 +238,16 @@ export function PortalShell({
             </SidebarMenu>
             <SidebarSeparator className="app-sidebar__separator" />
             <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  size="sm"
+                  tooltip={t("tournaments.backToHub")}
+                  render={<PrefetchLink href={tourneyHref} />}
+                >
+                  <IconArrowLeft />
+                  <span>{t("tournaments.backToHub")}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton
                   size="lg"
@@ -329,22 +349,6 @@ export function PortalShell({
                 </SidebarGroupContent>
               </SidebarGroup>
             ) : null}
-
-            <SidebarGroup>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton
-                      tooltip={t("tournaments.title")}
-                      render={<PrefetchLink href={tourneyHref} />}
-                    >
-                      <IconTrophy />
-                      <span>{t("tournaments.hubNav")}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
           </SidebarContent>
           <SidebarFooter>
             <ShellPoweredBy lng={lng} />
@@ -375,7 +379,7 @@ export function PortalShell({
               </div>
               {user ? (
                 <span className="portal-shell__header-user">
-                  <NavUser />
+                  <NavUser side="bottom" />
                 </span>
               ) : null}
             </div>

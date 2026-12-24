@@ -23,7 +23,6 @@ in `apps/*` only compose and expose HTTP / jobs / Bancho host wiring.
 | `notify` | Notifications |
 | `operations` | Platform ops admin |
 | `product` | Product / marketing helpers |
-| `reveal` | Reveal / hidden surfaces |
 | `roster` | Staff, players, teams, capabilities |
 | `staging-access` | Staging gate |
 | `stats` | Stats / export |

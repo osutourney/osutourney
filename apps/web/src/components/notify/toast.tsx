@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react"
-import { cn } from "@osutourney/ui"
+import { cn, ThemedPortal } from "@osutourney/ui"
 
 type ToastTone = "success" | "error" | "info" | "pending"
 
@@ -70,14 +70,16 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
   return (
     <NotifyContext.Provider value={api}>
       {children}
-      <div className="toast-stack" aria-live="polite">
-        {items.map((item) => (
-          <div key={item.id} className={cn("toast", `toast--${item.tone}`)}>
-            {item.tone === "pending" ? <span className="toast__spinner" aria-hidden /> : null}
-            {item.message}
-          </div>
-        ))}
-      </div>
+      <ThemedPortal>
+        <div className="toast-stack" aria-live="polite">
+          {items.map((item) => (
+            <div key={item.id} className={cn("toast", `toast--${item.tone}`)}>
+              {item.tone === "pending" ? <span className="toast__spinner" aria-hidden /> : null}
+              {item.message}
+            </div>
+          ))}
+        </div>
+      </ThemedPortal>
     </NotifyContext.Provider>
   )
 }

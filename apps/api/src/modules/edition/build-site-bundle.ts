@@ -1,6 +1,5 @@
 import {
   parseSiteBundleSources,
-  readMatchMeta,
   type SiteBundleResponse,
   type SiteBundleSource,
 } from '@osutourney/contracts';
@@ -15,6 +14,7 @@ import {
 import type { LadderService } from '@osutourney/ladder';
 import type { MappoolService } from '@osutourney/mappool';
 import { listSiteStaff, type RosterService } from '@osutourney/roster';
+import { inActiveRounds, publicMatches, publicRounds } from '../competition/site-rounds.js';
 
 export type SiteBundleDeps = {
   dbRead: Database;
@@ -41,7 +41,8 @@ function filterByDivision<T extends { division_id?: number | null; divisionId?: 
 
 /**
  * Public site view REST: one round-trip for the portal home / embeds.
- * Resource shapes match the existing per-resource site lists.
+ * Resource shapes match the existing per-resource site lists. Rounds turned off, and what is
+ * played in them, are left out.
  */
 export async function buildSiteBundle(
   deps: SiteBundleDeps,
@@ -53,13 +54,12 @@ export async function buildSiteBundle(
   const roundsRepo = new DrizzleRoundRepository(deps.dbRead, deps.dbWrite);
   const competition = new DrizzleCompetitionRepository(deps.dbRead, deps.dbWrite);
 
-  const [rounds, matches, teams, staff, ladderBoard, mappools, lobbies] = await Promise.all([
-    wants(sourceSet, 'rounds')
+  const [allRounds, allMatches, teams, staff, ladderBoard, mappools, allLobbies] = await Promise.all([
+    wants(sourceSet, 'rounds') || wants(sourceSet, 'matches') || wants(sourceSet, 'lobbies')
       ? listRoundsByEdition(roundsRepo, editionId)
-      : Promise.resolve(undefined),
+      : Promise.resolve([]),
     wants(sourceSet, 'matches')
-      ? listMatches(competition, editionId).then((rows) =>
-        rows.filter((row) => !readMatchMeta((row as { result?: unknown }).result).hidden))
+      ? listMatches(competition, editionId)
       : Promise.resolve(undefined),
     wants(sourceSet, 'teams')
       ? deps.roster.listTeamsByEdition(editionId)
@@ -78,6 +78,9 @@ export async function buildSiteBundle(
       : Promise.resolve(undefined),
   ]);
 
+  const rounds = wants(sourceSet, 'rounds') ? publicRounds(allRounds) : undefined;
+  const matches = allMatches && publicMatches(allMatches, allRounds);
+  const lobbies = allLobbies && inActiveRounds(allLobbies, allRounds);
   const divisionId = options.divisionId;
   return {
     edition_id: editionId,

@@ -71,7 +71,7 @@ export function isPortalRouteEnabled(key: string, modules: EditionModules): bool
 export const EDITION_SITE_SECTIONS = [
   { key: 'home', segment: '', labelKey: 'edition.overview' },
   { key: 'about', segment: 'about', labelKey: 'edition.about', whenPublished: true },
-  { key: 'rules', segment: 'rules', labelKey: 'edition.rules', whenPublished: true },
+  { key: 'rules', segment: 'rules', labelKey: 'edition.rules' },
   { key: 'schedule', segment: 'schedule', labelKey: 'edition.schedule', module: 'schedule' },
   { key: 'lobbies', segment: 'lobbies', labelKey: 'edition.lobbies', module: 'lobbies' },
   { key: 'rounds', segment: 'rounds', labelKey: 'edition.rounds' },

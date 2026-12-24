@@ -9,8 +9,15 @@ function Slider({
   value,
   min = 0,
   max = 100,
+  thumbLabel,
+  thumbValueText,
   ...props
-}: SliderPrimitive.Root.Props) {
+}: SliderPrimitive.Root.Props & {
+  /** Accessible name of the handle; needed when no visible label names the slider. */
+  thumbLabel?: string
+  /** Value as it is read out loud ("0:12", "50%"). */
+  thumbValueText?: string
+}) {
   const _values = Array.isArray(value)
     ? value
     : Array.isArray(defaultValue)
@@ -33,7 +40,13 @@ function Slider({
           <SliderPrimitive.Indicator data-slot="slider-range" className="slider__range" />
         </SliderPrimitive.Track>
         {Array.from({ length: _values.length }, (_, index) => (
-          <SliderPrimitive.Thumb data-slot="slider-thumb" key={index} className="slider__thumb" />
+          <SliderPrimitive.Thumb
+            data-slot="slider-thumb"
+            key={index}
+            className="slider__thumb"
+            aria-label={thumbLabel}
+            getAriaValueText={thumbValueText == null ? undefined : () => thumbValueText}
+          />
         ))}
       </SliderPrimitive.Control>
     </SliderPrimitive.Root>

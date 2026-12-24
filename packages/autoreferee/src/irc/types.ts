@@ -24,6 +24,8 @@ export type BanchoIrcClientOptions = {
 
 export type BanchoIrcClient = {
   readonly connected: boolean;
+  /** Left for good or refused by Bancho; while false, a dropped connection comes back by itself. */
+  readonly closed?: boolean;
   readonly fake: boolean;
   connect(): Promise<void>;
   disconnect(): Promise<void>;
@@ -32,7 +34,7 @@ export type BanchoIrcClient = {
   createMultiLobby(name: string): Promise<{ mpId: string; channel: string; url: string }>;
   invitePlayer(channel: string, target: string): Promise<void>;
   addref(channel: string, target: string): Promise<void>;
-  setMap(channel: string, beatmapId: string, mods?: string[]): Promise<void>;
+  setMap(channel: string, beatmapId: string, mods?: string[], mode?: number): Promise<void>;
   /** Always sends `!mp start 5` (countdownSec ignored; kept for API stability). */
   startMatch(channel: string, countdownSec?: number): Promise<void>;
   /** Abort the current map (`!mp abort`) — not a scored finish. */

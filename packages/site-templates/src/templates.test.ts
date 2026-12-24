@@ -72,6 +72,10 @@ describe('component library', () => {
   it('has no errors', () => {
     expect(errorsOf('')).toEqual([]);
   });
+
+  it('has no conditions inside attributes: they would show as text', () => {
+    for (const [name, source] of Object.entries(factory)) expect(source, name).not.toMatch(/="[^"\n]*\[(if|each)\b/);
+  });
 });
 
 describe.each(bbxEditionViewSchema.options)('edition view %s', (view) => {

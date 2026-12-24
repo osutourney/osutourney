@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { resolveImportPayload } from './import-osu-scores.js';
+import { resolveModMultipliers } from './persist-autoref-scores.js';
+
+it('multipliers of a map go over the ones of the match, on that map only', () => {
+  const settings = { match_rules: { modMultipliers: { EZ: 1.5, HR: 1.1 }, mapMultipliers: { 77: { EZ: 1.8 } } } };
+  expect(resolveModMultipliers(settings, 77)).toMatchObject({ EZ: 1.8, HR: 1.1 });
+  expect(resolveModMultipliers(settings, '78')).toMatchObject({ EZ: 1.5 });
+  expect(resolveModMultipliers(settings)).toMatchObject({ EZ: 1.5 });
+});
 
 describe('resolveImportPayload', () => {
   it('passes through normalized games without a fetcher', async () => {

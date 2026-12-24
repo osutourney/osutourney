@@ -18,8 +18,10 @@ import {
   StaffPermissionService,
   StaffScopeError,
   explicitEditionRef,
+  namedResources,
   lobbyRoleCapability,
   resourceRefFromRequest,
+  type ResourceRef,
   type StaffScopeTarget,
 } from '@osutourney/roster';
 import { GuildAdminAccessService } from '../discord-bot/guild-admin-access.service.js';
@@ -159,6 +161,8 @@ export class StaffCapabilityGuard implements CanActivate {
       );
     }
 
+    await this.assertSameEdition(request, edition_id, resource.ref);
+
     // Tournament and guild routes borrow an edition only to check the role.
     if (resource.ref?.kind !== 'tournament' && resource.ref?.kind !== 'guild') request.auditEditionId = edition_id;
 
@@ -237,6 +241,7 @@ export class StaffCapabilityGuard implements CanActivate {
         'EDITION_NOT_RESOLVED', 'edition_id could not be resolved', HttpStatus.NOT_FOUND,
       );
     }
+    await this.assertSameEdition(request, edition_id, resource.ref);
     const tg = await this.editions.resolveTournamentGuild(edition_id);
     if (!tg || tg.guildId !== auth.guildId) {
       throw new StaffAuthorizationException('INSUFFICIENT_CAPABILITY', 'API key guild scope mismatch');
@@ -245,6 +250,27 @@ export class StaffCapabilityGuard implements CanActivate {
       throw new StaffAuthorizationException('INSUFFICIENT_CAPABILITY', 'API key tournament scope mismatch');
     }
     return true;
+  }
+
+  /**
+   * The capability was checked on one edition, so a write cannot name a match, team or mappool of
+   * another one next to it.
+   */
+  private async assertSameEdition(
+    request: StaffRequest,
+    editionId: number,
+    checked: ResourceRef | undefined,
+  ): Promise<void> {
+    if ((request.method ?? 'GET').toUpperCase() === 'GET') return;
+    if (checked?.kind === 'tournament' || checked?.kind === 'guild') return;
+    const others = namedResources(request)
+      .filter((ref) => ref.kind !== checked?.kind || ref.id !== checked.id);
+    const owners = await Promise.all(others.map((ref) => this.editions.resolveResource(ref.kind, ref.id)));
+    if (owners.some((owner) => owner && owner !== editionId)) {
+      throw new StaffAuthorizationException(
+        'INSUFFICIENT_CAPABILITY', 'Resource belongs to a different edition',
+      );
+    }
   }
 
   private async scopeTarget(

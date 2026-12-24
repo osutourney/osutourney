@@ -18,6 +18,7 @@ import {
 
 type Request = {
   userId?: string;
+  method?: string;
   params?: Record<string, unknown>;
   body?: Record<string, unknown>;
   query?: Record<string, unknown>;
@@ -65,6 +66,20 @@ describe('StaffCapabilityGuard', () => {
     resolveScopeTarget.mockReset().mockResolvedValue({});
     resolveStaffEdition.mockReset().mockResolvedValue(null);
     isGuildAdmin.mockReset().mockResolvedValue(false);
+  });
+
+  it('rejects a write that names a match of another edition next to an own team', async () => {
+    resolveResource.mockImplementation((async (kind: string) => (kind === 'match' ? 8 : 7)) as never);
+    const request: Request = {
+      userId: '9',
+      method: 'POST',
+      body: { team_id: 1, match_id: 2 },
+      route: { path: '/dashboard/competition/team-scores' },
+    };
+    const guard = guardFor(StaffCapability.ModifyScores);
+    await expect(guard.canActivate(contextFor(request))).rejects.toThrow('different edition');
+    resolveResource.mockResolvedValue(7);
+    await expect(guard.canActivate(contextFor(request))).resolves.toBe(true);
   });
 
   it('resolves the edition from the owned resource and passes with the right capability', async () => {

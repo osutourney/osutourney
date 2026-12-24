@@ -1,6 +1,6 @@
 "use client"
 
-import { EmptyState, LoadingState, Text } from "@osutourney/ui"
+import { EmptyState, LoadingState, SlotChip, Text } from "@osutourney/ui"
 import { useMemo } from "react"
 import type { DraftSlotStats } from "@/features/dashboard/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
@@ -24,11 +24,13 @@ type Kind = "protect" | "ban" | "pick"
 export function DraftPoolStats({
   slots,
   drafts,
+  slotColors,
   loading,
   error,
 }: {
   slots: DraftSlotStats[]
   drafts: number
+  slotColors?: Record<string, string> | null
   loading?: boolean
   error?: string | null
 }) {
@@ -96,10 +98,14 @@ export function DraftPoolStats({
 
       {groups.map((group) => (
         <section key={group.family} className="draft-pool-stats__group">
-          <h3 className="draft-pool-stats__group-title">{group.family}</h3>
+          <h3 className="draft-pool-stats__group-title">
+            <SlotChip slot={group.family} colors={slotColors} />
+          </h3>
           {group.rows.map((row) => (
             <div key={row.slot} className="draft-pool-stats__row">
-              <div className="draft-pool-stats__slot">{row.slot}</div>
+              <div className="draft-pool-stats__slot">
+                <SlotChip slot={row.slot} colors={slotColors} size="xs" />
+              </div>
               <div className="draft-pool-stats__bars">
                 {bar("protect", row.protects, row.protect_rate, t("dashboard:stats.draftProtects"))}
                 {bar("ban", row.bans, row.ban_rate, t("dashboard:stats.draftBans"))}

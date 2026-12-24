@@ -141,10 +141,16 @@ export function mpSetupBlock(input: MpSetupInput): string {
 }
 
 /** Commands to load one map: map, mods and the pick timer. */
-export function mpMapBlock(input: { beatmapId: number | string; slot?: string; timerSeconds?: number }): string {
+export function mpMapBlock(input: {
+  beatmapId: number | string;
+  slot?: string;
+  timerSeconds?: number;
+  /** Mode of the edition: 0 osu!, 1 taiko, 2 catch, 3 mania. */
+  mode?: number;
+}): string {
   const mods = modsForSlot(input.slot);
   const lines = [
-    mpCommands.map(input.beatmapId),
+    mpCommands.map(input.beatmapId, input.mode),
     mods === 'freemod' ? '!mp mods Freemod' : mpCommands.mods(mods),
   ];
   if (input.timerSeconds) lines.push(mpCommands.timer(input.timerSeconds));
@@ -467,4 +473,34 @@ export function scheduleText(input: ScheduleTextInput): string {
   }
   if (input.footer && lines.length > 0) lines.push('', `_${clean(input.footer)}_`);
   return lines.join('\n');
+}
+
+/**
+ * Winner of every played map by osu! beatmap id, from the saved map scores (`match-scores`).
+ * Home is red. A tie has no winner, and when a map was played twice the last one counts.
+ */
+export function mapWinnersFromScores(
+  rows: readonly unknown[],
+  homeTeamId: unknown,
+  awayTeamId: unknown,
+): Map<number, "red" | "blue"> {
+  const winners = new Map<number, "red" | "blue">()
+  const byIndex = new Map<number, Record<string, unknown>[]>()
+  for (const raw of rows) {
+    if (!raw || typeof raw !== "object") continue
+    const row = raw as Record<string, unknown>
+    if (row.won !== true || row.team_id == null) continue
+    const index = Number(row.index ?? 0)
+    byIndex.set(index, [...(byIndex.get(index) ?? []), row])
+  }
+  for (const [, won] of [...byIndex].sort(([a], [b]) => a - b)) {
+    const [row] = won
+    if (!row || won.length > 1) continue
+    const details = row.details as Record<string, unknown> | null | undefined
+    const osuId = Number(row.osuBeatmapId ?? details?.osuBeatmapId ?? 0)
+    if (!osuId) continue
+    if (String(row.team_id) === String(homeTeamId)) winners.set(osuId, "red")
+    else if (String(row.team_id) === String(awayTeamId)) winners.set(osuId, "blue")
+  }
+  return winners
 }

@@ -9,6 +9,7 @@ import {
   createQueuedBanchoInvitePort,
   enqueueBanchoAddref,
   enqueueRefereeDispatch,
+  enqueueToLiveReferee,
   enqueueToLobbyOwner,
   reclaimLobbyToDispatch,
 } from '@osutourney/bancho-bot';
@@ -23,8 +24,8 @@ import {
   banchoInviteSchema, bracketNodeForfeitSchema, patchBracketNodeSchema,
   createBracketNodeSchema, createBracketSchema, createLobbySchema, createRefereeReleaseSchema,
   createRoundSchema, draftMapActionSchema, draftPlaySchema, draftRollSchema, draftScoreSchema,
-  confirmSeriesMapSchema, draftRollChoiceSchema, patchMatchMetaSchema, readMatchMeta, draftSidesSchema, seriesTiebreakerSchema, startSeriesDraftSchema, ensureMatchSchema, ensureNodeLobbiesBodySchema, generateBracketBodySchema,
-  generateQualifierLobbiesBodySchema, importScoresRequestSchema, lobbyAdvancementTargetSchema,
+  confirmSeriesMapSchema, draftRollChoiceSchema, patchMatchMetaSchema, draftSidesSchema, seriesTiebreakerSchema, startSeriesDraftSchema, ensureMatchSchema, ensureNodeLobbiesBodySchema, generateBracketBodySchema,
+  generateQualifierLobbiesBodySchema, importScoresRequestSchema, finalizeGroupStageSchema, finalizeQualifierRoundSchema, groupDrawSchema,
   lobbyAutorefereeSchema, lobbyForfeitSchema, lobbyRoleSchema, lobbyTeamMutationSchema,
   patchPlayerScoreOverrideSchema,
   QUEUE_NAMES, scheduleLobbySchema, startDraftSchema, updateBracketSchema, updateLobbySchema,
@@ -35,7 +36,7 @@ import { createRedisConnection } from '@osutourney/queue';
 import { divisions, phases, players, rounds, users, type Database } from '@osutourney/database';
 import {
   addLobbyTeam as addLobbyTeamUseCase,
-  advanceBracketNode, applyQualifierAdvancement, assertBanchoAddref, assertBanchoFailover, assertBanchoInvite, assignLobbyRole,
+  advanceNodeWithResult, assertBanchoAddref, assertBanchoFailover, assertBanchoInvite, assignLobbyRole,
   clearLobbyRole,
   clearLobbyRoles, closeLobby, closeLobbyAndAdvance, createBracket, createBracketNode, createLobby, patchBracketNode,
   removeLobbyTeam as removeLobbyTeamUseCase,
@@ -44,25 +45,26 @@ import {
   applySeriesDraftAction, chooseLobbyDraft, chooseSeriesDraft, confirmSeriesMapWinner, finalizeSeries, getSeriesDraft,
   importSeriesScores, patchMatchMeta, rollSeriesDraft, setSeriesTiebreaker, startSeriesDraft, undoSeriesDraft,
   draftLobbyAction, draftPlayResult, skipLobbyDraftStep, DrizzleBracketRepository, DrizzleCompetitionRepository,
-  DrizzleRoundRepository, ensureMatch, forfeitBracketNode, forfeitLobby, getBracket, getLobby,
+  DrizzleRoundRepository, ensureMatch, forfeitNodeWithResult, forfeitLobby, getBracket, getLobby,
   getLobbyAutorefSnapshot, getLobbyDraft, getLobbyStandings, getMatch, getMatchByLobby, getMatchCorrections, getRound,
   importOsuScores, joinLobbyStaff, leaveLobbyStaff,
   listBracketsByDivision, listLobbies, listMatches, listMatchScores,
   listRefereeReleases, listRoundsByDivision, listRoundsByEdition, listTeamScores,
-  lockLobbyScores, patchLobbyAdvancementTarget,
+  finalizeGroupStage, finalizeQualifierRound, getGroupStage, lockLobbyScores, setGroupDraw,
   patchLobbyDraftScore,
   patchLobbyDraftSides, patchPlayerScoreOverride, publishRefereeRelease, readDraftFromResult, rollLobbyDraft, runAutoSchedule, scheduleLobby,
   scheduleMatch, setLobbyAutorefereeEnabled, setLobbyDraftMode, startLobbyDraft,
   undoLobbyDraft, unlockLobbyScores, updateBracket, updateLobby, updateMatch, updateRefereeRelease,
   updateRound, upsertMatchScore, upsertPlayerScore, upsertTeamScore,
 } from '@osutourney/competition';
-import { createQueue } from '@osutourney/queue';
+import { createQueuePool } from '@osutourney/queue';
 import { createLogger } from '@osutourney/observability';
 import { RosterService, StaffCapability } from '@osutourney/roster';
-import { eq, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { loadDraftLocks } from './draft-locks.js';
 import { lobbiesOfMatches, matchesStaffedBy } from './match-lobbies.js';
+import { inActiveRounds, publicMatches, publicRounds } from './site-rounds.js';
 import { buildSiteBracketsBundle } from './build-site-brackets-bundle.js';
 import { actingUserId } from '../../acting-user.js';
 import { IdentityModule, type AuthRequest } from '../identity/identity.module.js';
@@ -74,10 +76,19 @@ import { respondList } from '../../list-page.js';
 
 const osuMatchFetcher = createOsuMatchFetcher();
 const banchoEnv = loadEnv();
-const banchoIrcQueue = createQueue(QUEUE_NAMES.banchoIrcCommands, banchoEnv.REDIS_URL);
-const banchoDispatchQueue = createQueue(QUEUE_NAMES.banchoLobbyDispatch, banchoEnv.REDIS_URL);
+const banchoQueues = createQueuePool(banchoEnv.REDIS_URL);
+const banchoIrcQueue = banchoQueues.get(QUEUE_NAMES.banchoIrcCommands);
+const banchoDispatchQueue = banchoQueues.get(QUEUE_NAMES.banchoLobbyDispatch);
 const banchoRedis = createRedisConnection(banchoEnv.REDIS_URL);
 const banchoAffinity = createBanchoAffinityStore(banchoRedis);
+const banchoCapacityExceeded = (maxConcurrent: number) => new ForbiddenException({
+  message: 'bancho_capacity_exceeded',
+  error: 'BANCHO_CAPACITY_EXCEEDED',
+  maxConcurrent,
+  hint: maxConcurrent <= 1
+    ? 'Free Autoreferee allows 1 simultaneous lobby. Donate to raise the limit.'
+    : 'Bancho lobby capacity exceeded for this IRC account',
+});
 const competitionLog = createLogger('api:competition', banchoEnv.LOG_LEVEL);
 
 async function dispatchToAutorefereeIfAuto(
@@ -89,17 +100,8 @@ async function dispatchToAutorefereeIfAuto(
   const draft = readDraftFromResult(match?.result);
   if (draft?.mode !== 'auto') return { dispatched: false, reason: 'not_auto' };
   try {
-    await enqueueRefereeDispatch(
-      (name) => createQueue(name, banchoEnv.REDIS_URL),
-      banchoAffinity,
-      {
-        lobbyId,
-        accountId: banchoEnv.BANCHO_ACCOUNT_ID,
-        maxConcurrent: banchoEnv.BANCHO_MAX_CONCURRENT_LOBBIES,
-        action,
-      },
-    );
-    return { dispatched: true };
+    const { workerId } = await enqueueRefereeDispatch(banchoQueues.get, banchoAffinity, lobbyId, action);
+    return workerId ? { dispatched: true } : { dispatched: false, reason: 'no_live_referee' };
   } catch (error) {
     // Dashboard DB mutation may already be applied; never silent.
     competitionLog.warn('referee_dispatch.enqueue_failed', {
@@ -193,15 +195,19 @@ class CompetitionDashboardController {
     const rows = division
       ? await listRoundsByDivision(this.rounds(), division)
       : await listRoundsByEdition(this.rounds(), edition!);
+    const statusOf = (row: Record<string, unknown>) => {
+      const settings = row.settings && typeof row.settings === 'object' ? row.settings as { status?: unknown } : {};
+      return String(row.status ?? settings.status ?? '');
+    };
     return respondList(rows as Array<Record<string, unknown>>, query, {
       keys: ['name', 'status'],
       filter: (row, record) => {
-        const settings = row.settings && typeof row.settings === 'object' ? row.settings as { status?: unknown } : {};
-        const status = String(row.status ?? settings.status ?? '');
-        if (record.status && status !== record.status) return false;
-        if (record.division && String(row.division_id ?? row.divisionId ?? '') !== record.division) return false;
+        if (record.status && statusOf(row) !== record.status) return false;
+        const owner = row.division_id ?? row.divisionId;
+        if (record.division && (owner == null ? '__none__' : String(owner)) !== record.division) return false;
         return true;
       },
+      facets: (all) => ({ statuses: [...new Set(all.map(statusOf).filter(Boolean))].sort() }),
     });
   }
   @Patch('rounds/:id')
@@ -261,12 +267,16 @@ class CompetitionDashboardController {
   @Post('bracket-nodes/:id/advance')
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
   advanceNode(@Param('id') id: string, @Body() body: unknown) {
-    return advanceBracketNode(this.brackets(), this.audit(), requireEntityId(id), advanceBracketNodeSchema.parse(body).winner_team_id);
+    return advanceNodeWithResult(
+      this.competition(), this.brackets(), this.audit(), requireEntityId(id), advanceBracketNodeSchema.parse(body).winner_team_id,
+    );
   }
   @Post('bracket-nodes/:id/forfeit')
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
   forfeitNode(@Param('id') id: string, @Body() body: unknown) {
-    return forfeitBracketNode(this.brackets(), this.audit(), requireEntityId(id), bracketNodeForfeitSchema.parse(body).side);
+    return forfeitNodeWithResult(
+      this.competition(), this.brackets(), this.audit(), requireEntityId(id), bracketNodeForfeitSchema.parse(body).side,
+    );
   }
   /** Recovery: rebuild the automatic lobbies of one node after a mode change. */
   @Post('bracket-nodes/:id/ensure-lobbies')
@@ -466,7 +476,9 @@ class CompetitionDashboardController {
   @Post('lobbies/:id/forfeit')
   @RequireStaffCapability(StaffCapability.ModifyLobbies)
   forfeit(@Param('id') id: string, @Body() body: unknown) {
-    return forfeitLobby(this.competition(), this.audit(), requireEntityId(id), lobbyForfeitSchema.parse(body));
+    return forfeitLobby(
+      this.competition(), this.audit(), requireEntityId(id), lobbyForfeitSchema.parse(body), undefined, this.brackets(),
+    );
   }
 
   @RequireStaffCapability(StaffCapability.ReadDashboard)
@@ -511,21 +523,12 @@ class CompetitionDashboardController {
         });
       }
       try {
-        const routed = await enqueueToLobbyOwner(
-          (name) => createQueue(name, banchoEnv.REDIS_URL),
-          banchoAffinity,
-          {
-            lobbyId,
-            accountId: accountKey,
-            maxConcurrent: banchoEnv.BANCHO_MAX_CONCURRENT_LOBBIES,
-            command: {
-              type: 'stop_auto_ref',
-              accountKey,
-              payload: {},
-            },
-          },
-        );
-        bancho = { dispatched: routed.dispatched, workerId: routed.workerId ?? undefined, stopped: true };
+        const { workerId } = await enqueueToLiveReferee(banchoQueues.get, banchoAffinity, lobbyId, {
+          type: 'stop_auto_ref',
+          accountKey,
+          payload: {},
+        });
+        bancho = { dispatched: false, workerId: workerId ?? undefined, stopped: true };
       } catch (error) {
         competitionLog.warn('lobby.autoref.stop_enqueue_failed', {
           lobbyId,
@@ -535,16 +538,16 @@ class CompetitionDashboardController {
     } else if (input.start !== false) {
       try {
         const routed = await enqueueToLobbyOwner(
-          (name) => createQueue(name, banchoEnv.REDIS_URL),
+          banchoQueues.get,
           banchoAffinity,
           {
             lobbyId,
             accountId: accountKey,
-            maxConcurrent: banchoEnv.BANCHO_MAX_CONCURRENT_LOBBIES,
+            maxConcurrent: await banchoLimitForEdition(this.billing, this.dbRead, Number(result.edition_id)),
             command: {
               type: 'start_auto_ref',
               accountKey,
-              payload: { name: `OT ${String(lobbyId).slice(0, 8)}` },
+              payload: {},
             },
           },
         );
@@ -554,6 +557,10 @@ class CompetitionDashboardController {
           lobbyId,
           error: String(error),
         });
+        if (error instanceof Error && error.message === 'bancho_capacity_exceeded') {
+          await setLobbyAutorefereeEnabled(this.competition(), this.audit(), lobbyId, false);
+          throw banchoCapacityExceeded(await banchoLimitForEdition(this.billing, this.dbRead, Number(result.edition_id)));
+        }
         // Flag is persisted; staff can retry via referee dispatch.
       }
     }
@@ -566,29 +573,44 @@ class CompetitionDashboardController {
     };
   }
 
-  @Post('lobbies/:id/apply-advancement')
+  /** Closes (or reopens) a qualifier round: seeds are final with the teams that played. */
+  @Post('rounds/:id/finalize-qualifier')
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
-  applyAdvancement(@Param('id') id: string) {
-    return applyQualifierAdvancement(this.competition(), this.brackets(), this.audit(), requireEntityId(id));
+  async finalizeQualifier(@Param('id') id: string, @Body() body: unknown) {
+    const { closed } = finalizeQualifierRoundSchema.parse(body ?? {});
+    const roundId = requireEntityId(id);
+    const { edition_id } = await finalizeQualifierRound(this.dbRead, this.dbWrite, this.audit(), roundId, { closed });
+    await this.refreshCompetition(edition_id);
+    return getRound(this.rounds(), roundId);
   }
 
+  /** Tables of a group stage round, its draw and who would qualify right now. */
+  @Get('rounds/:id/groups')
   @RequireStaffCapability(StaffCapability.ReadDashboard)
-  @Get('lobbies/:id/advancement')
-  async getAdvancement(@Param('id') id: string) {
-    const lobby = await getLobby(this.competition(), requireEntityId(id));
-    if (!lobby) throw new NotFoundException('Lobby not found');
-    return getLobbyStandings(lobby);
+  groupStage(@Param('id') id: string) {
+    return getGroupStage(this.dbRead, requireEntityId(id));
   }
 
-  @Patch('lobbies/:id/advancement')
+  /** Draws the groups again or saves the ones staff made by hand. */
+  @Post('rounds/:id/groups/draw')
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
-  patchAdvancement(@Param('id') id: string, @Body() body: unknown) {
-    return patchLobbyAdvancementTarget(
-      this.competition(),
-      this.audit(),
-      requireEntityId(id),
-      lobbyAdvancementTargetSchema.parse(body),
+  async drawGroupStage(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
+    const roundId = requireEntityId(id);
+    await setGroupDraw(this.dbWrite, this.audit(), roundId, groupDrawSchema.parse(body ?? {}), request.userId);
+    // Read back from the primary: a replica may not have the groups yet.
+    return getGroupStage(this.dbWrite, roundId);
+  }
+
+  /** Closes (or reopens) the group stage: the qualified teams seed the bracket. */
+  @Post('rounds/:id/groups/finalize')
+  @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
+  async finalizeGroups(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
+    const roundId = requireEntityId(id);
+    const { edition_id } = await finalizeGroupStage(
+      this.dbWrite, this.audit(), roundId, finalizeGroupStageSchema.parse(body ?? {}), request.userId,
     );
+    await this.refreshCompetition(edition_id);
+    return getGroupStage(this.dbWrite, roundId);
   }
 
   @Post('lobbies/:id/referee_dispatch')
@@ -602,17 +624,8 @@ class CompetitionDashboardController {
       throw new BadRequestException('referee_dispatch requires action with type');
     }
     try {
-      await enqueueRefereeDispatch(
-        (name) => createQueue(name, banchoEnv.REDIS_URL),
-        banchoAffinity,
-        {
-          lobbyId,
-          accountId: banchoEnv.BANCHO_ACCOUNT_ID,
-          maxConcurrent: banchoEnv.BANCHO_MAX_CONCURRENT_LOBBIES,
-          action,
-        },
-      );
-      return { ok: true, queued: true };
+      const { workerId } = await enqueueRefereeDispatch(banchoQueues.get, banchoAffinity, lobbyId, action);
+      return { ok: true, queued: workerId != null };
     } catch (error) {
       competitionLog.warn('referee_dispatch.enqueue_failed', {
         lobbyId,
@@ -747,7 +760,7 @@ class CompetitionDashboardController {
     if (input.mode === 'auto') {
       try {
         const routed = await enqueueToLobbyOwner(
-          (name) => createQueue(name, banchoEnv.REDIS_URL),
+          banchoQueues.get,
           banchoAffinity,
           {
             lobbyId,
@@ -757,7 +770,6 @@ class CompetitionDashboardController {
               type: 'start_auto_ref',
               accountKey,
               payload: {
-                name: `OT ${String(lobbyId).slice(0, 8)}`,
                 mappool_id: input.mappool_id,
                 rules: input.rules ?? {},
               },
@@ -768,14 +780,7 @@ class CompetitionDashboardController {
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         if (message === 'bancho_capacity_exceeded') {
-          throw new ForbiddenException({
-            message: 'bancho_capacity_exceeded',
-            error: 'BANCHO_CAPACITY_EXCEEDED',
-            maxConcurrent: ircLimit,
-            hint: ircLimit <= 1
-              ? 'Free Autoreferee allows 1 simultaneous lobby. Donate to raise the limit.'
-              : 'Bancho lobby capacity exceeded for this IRC account',
-          });
+          throw banchoCapacityExceeded(ircLimit);
         }
         throw error;
       }
@@ -998,6 +1003,24 @@ class CompetitionSiteController {
   private brackets() { return new DrizzleBracketRepository(this.dbRead, this.dbWrite); }
   private competition() { return new DrizzleCompetitionRepository(this.dbRead, this.dbWrite); }
 
+  /** The rounds of some rows, to know which of them are turned off. */
+  private async roundsOf(rows: readonly object[]) {
+    const ids = [...new Set(rows.flatMap((row) => {
+      const { round_id } = row as { round_id?: unknown };
+      return round_id == null ? [] : [Number(round_id)];
+    }))];
+    if (!ids.length) return [];
+    return this.dbRead.select({ id: rounds.id, settings: rounds.settings })
+      .from(rounds).where(inArray(rounds.id, ids));
+  }
+  private async publicMatch(id: number) {
+    const row = await getMatch(this.competition(), id);
+    if (!row || !publicMatches([row], await this.roundsOf([row])).length) {
+      throw new NotFoundException('Match not found');
+    }
+    return row;
+  }
+
   @Get('editions/:editionId/brackets-bundle')
   bracketsBundle(@Param('editionId') id: string) {
     return buildSiteBracketsBundle(
@@ -1008,7 +1031,7 @@ class CompetitionSiteController {
 
   @Get('editions/:editionId/rounds')
   async roundsByEdition(@Param('editionId') id: string, @Query() query: Record<string, string>) {
-    const rows = await listRoundsByEdition(this.rounds(), requireEntityId(id));
+    const rows = publicRounds(await listRoundsByEdition(this.rounds(), requireEntityId(id)));
     return respondList(rows as Array<Record<string, unknown>>, query, { keys: ['name', 'status'] });
   }
   @Get('divisions/:divisionId/brackets')
@@ -1018,10 +1041,17 @@ class CompetitionSiteController {
   @Get('brackets/:id')
   bracket(@Param('id') id: string) { return getBracket(this.brackets(), requireEntityId(id)); }
   @Get('brackets/:id/nodes')
-  bracketNodes(@Param('id') id: string) { return this.brackets().listNodesByBracket(requireEntityId(id)); }
+  async bracketNodes(@Param('id') id: string) {
+    const nodes = await this.brackets().listNodesByBracket(requireEntityId(id));
+    return inActiveRounds(nodes, await this.roundsOf(nodes));
+  }
   @Get('editions/:editionId/lobbies')
   async lobbies(@Param('editionId') id: string, @Query() query: Record<string, string>) {
-    const rows = await listLobbies(this.competition(), requireEntityId(id));
+    const editionId = requireEntityId(id);
+    const [lobbies, rounds] = await Promise.all([
+      listLobbies(this.competition(), editionId), listRoundsByEdition(this.rounds(), editionId),
+    ]);
+    const rows = inActiveRounds(lobbies, rounds);
     return respondList(rows as Array<Record<string, unknown>>, query, {
       keys: ['name', 'status'],
       filter: (row, record) => {
@@ -1033,10 +1063,11 @@ class CompetitionSiteController {
   }
   @Get('editions/:editionId/matches')
   async matches(@Param('editionId') id: string, @Query() query: Record<string, string>) {
-    // Matches flagged hidden by staff stay out of the public schedule.
     const editionId = requireEntityId(id);
-    const rows = await listMatches(this.competition(), editionId);
-    const visible = rows.filter((row) => !readMatchMeta((row as { result?: unknown }).result).hidden);
+    const [rows, rounds] = await Promise.all([
+      listMatches(this.competition(), editionId), listRoundsByEdition(this.rounds(), editionId),
+    ]);
+    const visible = publicMatches(rows, rounds);
     const teams = query.page ? await this.roster.listTeamsByEdition(editionId) : [];
     const teamName = new Map(teams.map((team) => [String(team.id), String(team.name ?? '')]));
     const enriched: Array<Record<string, unknown>> = (visible as Array<Record<string, unknown>>).map((row) => ({
@@ -1055,17 +1086,23 @@ class CompetitionSiteController {
     });
   }
   @Get('lobbies/:id')
-  lobby(@Param('id') id: string) { return getLobby(this.competition(), requireEntityId(id)); }
-  @Get('matches/:id')
-  async match(@Param('id') id: string) {
-    const row = await getMatch(this.competition(), requireEntityId(id));
-    if (row && readMatchMeta((row as { result?: unknown }).result).hidden) throw new NotFoundException('Match not found');
+  async lobby(@Param('id') id: string) {
+    const row = await getLobby(this.competition(), requireEntityId(id));
+    if (row && !inActiveRounds([row], await this.roundsOf([row])).length) throw new NotFoundException('Lobby not found');
     return row;
   }
+  @Get('matches/:id')
+  match(@Param('id') id: string) { return this.publicMatch(requireEntityId(id)); }
   @Get('matches/:id/team-scores')
-  matchTeamScores(@Param('id') id: string) { return listTeamScores(this.competition(), requireEntityId(id)); }
+  async matchTeamScores(@Param('id') id: string) {
+    await this.publicMatch(requireEntityId(id));
+    return listTeamScores(this.competition(), requireEntityId(id));
+  }
   @Get('matches/:id/match-scores')
-  matchScores(@Param('id') id: string) { return listMatchScores(this.competition(), requireEntityId(id)); }
+  async matchScores(@Param('id') id: string) {
+    await this.publicMatch(requireEntityId(id));
+    return listMatchScores(this.competition(), requireEntityId(id));
+  }
 }
 
 @Controller('dashboard')

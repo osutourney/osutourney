@@ -70,6 +70,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.beatmap-card__player {
+  margin-top: var(--space-2);
+}
+
 .beatmap-card__actions {
   display: flex;
   flex-wrap: wrap;

@@ -1,34 +1,33 @@
 import type { AuditWriter } from '@osutourney/audit';
 import {
-  advancementSettingsSchema,
   applyModMultipliers,
   DEFAULT_MOD_MULTIPLIERS,
   type ModMultipliers,
 } from '@osutourney/contracts';
 import type { CompetitionRepository } from '../domain/index.js';
-import { rankQualifierStandings } from '../domain/qualifier-standings.js';
-import {
-  computeSeedingScores,
-  type SeedingMethod,
-} from '../domain/seeding-methods.js';
+import { rankQualifierRound, readLobbyRuns, type QualifierStanding } from '../domain/qualifier-round.js';
 import { seedingMethodSchema } from '@osutourney/contracts';
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? value as Record<string, unknown> : {};
 }
 
-export function resolveModMultipliers(source: Record<string, unknown> | undefined): ModMultipliers {
+/** Multipliers of the match, with the ones of the played map (osu! beatmap id) over them. */
+export function resolveModMultipliers(
+  source: Record<string, unknown> | undefined,
+  beatmapId?: number | string | null,
+): ModMultipliers {
   const settings = asRecord(source);
   const matchRules = asRecord(settings.match_rules);
-  const raw = settings.modMultipliers ?? matchRules.modMultipliers;
-  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-    const out: ModMultipliers = { ...DEFAULT_MOD_MULTIPLIERS };
-    for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+  const map = beatmapId != null ? asRecord(matchRules.mapMultipliers)[String(beatmapId)] : undefined;
+  const out: ModMultipliers = { ...DEFAULT_MOD_MULTIPLIERS };
+  for (const level of [settings.modMultipliers ?? matchRules.modMultipliers, map]) {
+    if (Array.isArray(level)) continue;
+    for (const [key, value] of Object.entries(asRecord(level))) {
       if (typeof value === 'number' && value > 0) out[key] = value;
     }
-    return out;
   }
-  return { ...DEFAULT_MOD_MULTIPLIERS };
+  return out;
 }
 
 export type AutorefMapScore = {
@@ -171,121 +170,38 @@ export async function persistAutorefMapScores(
 }
 
 /**
- * Rank qualifier lobby by accumulated totals + team seeds; apply top_n advancement.
- * Writes `advancement_result` and, when `lobby.bracket_node_id` exists, seeds
- * `settings.advanced_team_ids` for staff/bracket tooling.
+ * Ranks the teams of a single qualifier lobby so it can show its own result. Seeds and
+ * advancement come from the whole round (`syncQualifierRounds`), never from here.
  */
 export async function finalizeQualifierStandings(
   repo: CompetitionRepository,
   audit: AuditWriter,
   lobbyId: number,
-  opts?: {
-    advancement?: { type?: string; topN?: number };
-    seedsByOsuId?: Record<string, number>;
-    seedingMethod?: SeedingMethod | string;
-  },
+  opts?: { seedByTeam?: ReadonlyMap<number, number> },
   actor?: string,
-) {
+): Promise<QualifierStanding[] | undefined> {
   const lobby = await repo.getLobby(lobbyId);
   if (!lobby) return undefined;
   const settings = asRecord(lobby.settings);
   const matchRules = asRecord(settings.match_rules);
-  const totals = asRecord(settings.qualifier_totals) as Record<string, number>;
-  const editionId = typeof lobby.edition_id === 'number' ? lobby.edition_id : undefined;
-
-  const players = editionId ? await repo.importPlayers(editionId) : [];
-  const byOsu = new Map(players.map((p) => [p.osu_id, p]));
-
-  const methodParsed = seedingMethodSchema.safeParse(
-    opts?.seedingMethod
-      ?? settings.seedingMethod
-      ?? settings.seeding_method
-      ?? matchRules.seedingMethod
-      ?? matchRules.seeding_method
-      ?? 'cumulative_score',
-  );
-  const seedingMethod: SeedingMethod = methodParsed.success
-    ? methodParsed.data
-    : 'cumulative_score';
-
-  const maps = Array.isArray(settings.qualifier_maps) ? settings.qualifier_maps : [];
-  const scoresByEntity: Record<string, number[]> = {};
-  for (const osuId of Object.keys(totals)) {
-    scoresByEntity[osuId] = Array.from({ length: maps.length }, () => 0);
-  }
-  maps.forEach((rawMap, mapIndex) => {
-    const map = asRecord(rawMap);
-    const scores = Array.isArray(map.scores) ? map.scores : [];
-    for (const rawScore of scores) {
-      const row = asRecord(rawScore);
-      const osuId = String(row.osuId ?? row.osu_id ?? '');
-      if (!osuId) continue;
-      if (!scoresByEntity[osuId]) {
-        scoresByEntity[osuId] = Array.from({ length: maps.length }, () => 0);
-      }
-      scoresByEntity[osuId]![mapIndex] = Number(row.score) || 0;
-    }
-  });
-
-  const seeded = maps.length > 0
-    ? computeSeedingScores({ scoresByEntity }, seedingMethod)
-    : Object.entries(totals).map(([id, score]) => ({
-      id,
-      seedingScore: Number(score) || 0,
-      averageScore: Number(score) || 0,
-    }));
-  const seededById = new Map(seeded.map((row) => [row.id, row]));
-
-  const entries = [...new Set([
-    ...Object.keys(totals),
-    ...Object.keys(scoresByEntity),
-  ])].map((osuId) => {
-    const seededRow = seededById.get(osuId);
-    return {
-      osuId,
-      playerId: byOsu.get(osuId)?.player_id,
-      teamId: byOsu.get(osuId)?.team_id ?? undefined,
-      score: seededRow?.seedingScore ?? (Number(totals[osuId]) || 0),
-      averageScore: seededRow?.averageScore ?? (Number(totals[osuId]) || 0),
-      seed: opts?.seedsByOsuId?.[osuId] ?? Number.MAX_SAFE_INTEGER,
-    };
-  });
-
-  const advancementParsed = advancementSettingsSchema.safeParse(
-    opts?.advancement ?? settings.advancement ?? matchRules.advancement ?? {},
-  );
-  const advancement = advancementParsed.success ? advancementParsed.data : { type: 'none' as const };
-  const topN = advancement.type === 'top_n' ? advancement.topN : undefined;
-
-  const standings = rankQualifierStandings(entries, { topN });
-  const advancedOsuIds = standings.filter((row) => row.advances).map((row) => row.osuId);
-  const advancedTeamIds = [...new Set(
-    standings.filter((row) => row.advances && row.teamId != null).map((row) => row.teamId as number),
-  )];
-
-  await repo.patchLobbySettings(lobbyId, {
-    standings,
+  const players = typeof lobby.edition_id === 'number' ? await repo.importPlayers(lobby.edition_id) : [];
+  const method = seedingMethodSchema.safeParse(settings.seedingMethod ?? matchRules.seedingMethod);
+  const seedingMethod = method.success ? method.data : 'cumulative_score';
+  const standings = rankQualifierRound({
+    runs: readLobbyRuns(settings, new Map(players.map((player) => [player.osu_id, player]))),
     seedingMethod,
-    advancement,
-    advancement_result: {
-      type: advancement.type,
-      topN: topN ?? null,
-      advanced: advancedOsuIds,
-      advanced_team_ids: advancedTeamIds,
-      seedingMethod,
-    },
-    advanced_team_ids: advancedTeamIds,
+    seedByTeam: opts?.seedByTeam,
   });
 
+  await repo.patchLobbySettings(lobbyId, { standings, seedingMethod });
   await audit({
     actor_id: actor,
     action: 'lobby.qualifier-standings',
     entityType: 'lobby',
     entityId: String(lobbyId),
-    after: { standings, advancement, advancedTeamIds, seedingMethod },
+    after: { standings, seedingMethod },
     metadata: { edition_id: lobby.edition_id },
   });
-
   return standings;
 }
 

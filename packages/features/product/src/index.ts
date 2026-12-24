@@ -19,10 +19,11 @@ import type {
 } from '@osutourney/contracts';
 import {
   beatmaps,
-  bracketNodes,
+  divisions,
   editions,
   lobbies,
   mappools,
+  phases,
   scheduleRequests,
   teams,
   teamInvites,
@@ -35,8 +36,8 @@ import {
   users,
   type DbPair,
 } from '@osutourney/database';
-import { osuMatchPayloadSchema } from '@osutourney/contracts';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { isRoundActive, normalizeTeamFormationMode, noticeLanguage, osuMatchPayloadSchema, rosterBlock } from '@osutourney/contracts';
+import { getTableColumns, and, asc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import {
   aggregateTeamCalendarCells,
   buildUserCalendarCells,
@@ -71,6 +72,17 @@ import {
   normalizeWorkspaceRounds,
 } from './workspace-rounds-normalize.js';
 import {
+  keepHiddenEntries,
+  NOTHING_HIDDEN,
+  sheetMappoolId,
+  visibleSheetContent,
+  visibleSheetList,
+  visibleWorkspaceSettings,
+  type HiddenFromTeams,
+} from './sheet-visibility.js';
+import { proposalNode, resolveProposalNode, scheduleNode } from './match-proposal.js';
+import {
+  isQualifierRound,
   joinQualifierLobbyMembership,
   resolveEditionTeamForUser,
   switchQualifierLobbyMembership,
@@ -90,6 +102,7 @@ export type {
   TimedSlot,
   WeeklyAvailabilitySlot,
 } from './availability-resolve.js';
+export type { JsonObject } from './team-sheet-fields.js';
 export {
   patchSheetContent,
   upsertComfortEntry,
@@ -127,6 +140,7 @@ export type WorkspaceInviteNotifier = (input: {
   user_id: number;
   discord_id: string | null;
   edition_id: number | null;
+  editionName: string | null;
   teamName: string;
   inviteUrl?: string;
 }) => Promise<void>;
@@ -175,9 +189,16 @@ export class ProductService {
   async ensureTeamSheetFromRound(team_id: number, round_id: number) {
     const team = await this.team(team_id);
     const mappool = await this.resolveRoundMappool(round_id);
-    if (!mappool) throw DomainError.invalid('Round has no mappool');
+    if (!mappool?.published) throw DomainError.invalid('Round has no published mappool');
     if (mappool.edition_id !== team.edition_id) throw DomainError.invalid('Mappool does not belong to team edition');
 
+    return this.linkSheetToMappool(team_id, mappool, round_id);
+  }
+
+  /** The sheet of a published mappool, tied to its round when it has one. */
+  private async linkSheetToMappool(
+    team_id: number, mappool: typeof mappools.$inferSelect, round_id: number | null,
+  ) {
     const sheet = await this.ensureTeamSheet(team_id, String(mappool.id));
     const content = asObject(sheet.content);
     const meta = asObject(content.meta);
@@ -186,7 +207,7 @@ export class ProductService {
         ? meta.linkedRoundIds.filter((value): value is number => typeof value === 'number')
         : []),
       ...(typeof meta.round_id === 'number' ? [meta.round_id] : []),
-      round_id,
+      ...(round_id == null ? [] : [round_id]),
     ]);
     const [updated] = await this.db.dbWrite.update(teamSheets).set({
       content: {
@@ -196,8 +217,7 @@ export class ProductService {
           mappool_id: mappool.id,
           mappoolName: mappool.name,
           mappoolIsVisible: mappool.published,
-          round_id,
-          linkedRoundIds: [...linked],
+          ...(round_id == null ? {} : { round_id, linkedRoundIds: [...linked] }),
           status: mappool.published ? 'open' : 'closed',
         },
       },
@@ -205,7 +225,7 @@ export class ProductService {
       updatedAt: new Date(),
     }).where(eq(teamSheets.id, sheet.id)).returning();
     await this.audit({
-      action: 'team_sheet.ensure_from_round',
+      action: 'team_sheet.link_mappool',
       entityType: 'team_sheet',
       entityId: String(sheet.id),
       before: sheet,
@@ -217,31 +237,10 @@ export class ProductService {
   async syncTeamSheetsForTeam(team_id: number) {
     const team = await this.team(team_id);
     if (team.edition_id == null) return [];
-    const pools = await this.db.dbRead.select().from(mappools).where(eq(mappools.edition_id, team.edition_id));
+    const pools = await this.db.dbRead.select().from(mappools).where(and(eq(mappools.edition_id, team.edition_id), eq(mappools.published, true)));
     const ensured = [];
     for (const pool of pools) {
-      if (pool.round_id) {
-        ensured.push(await this.ensureTeamSheetFromRound(team_id, pool.round_id));
-        continue;
-      }
-      const sheet = await this.ensureTeamSheet(team_id, String(pool.id));
-      const content = asObject(sheet.content);
-      const meta = asObject(content.meta);
-      const [updated] = await this.db.dbWrite.update(teamSheets).set({
-        content: {
-          ...content,
-          meta: {
-            ...meta,
-            mappool_id: pool.id,
-            mappoolName: pool.name,
-            mappoolIsVisible: pool.published,
-            status: pool.published ? 'open' : 'closed',
-          },
-        },
-        version: sheet.version + 1,
-        updatedAt: new Date(),
-      }).where(eq(teamSheets.id, sheet.id)).returning();
-      ensured.push(updated ?? sheet);
+      ensured.push(await this.linkSheetToMappool(team_id, pool, pool.round_id));
     }
     await this.audit({
       action: 'team_sheet.sync_for_team',
@@ -250,6 +249,40 @@ export class ProductService {
       after: { count: ensured.length },
     });
     return ensured;
+  }
+
+  /** What the team's edition keeps private right now; nothing for an independent team. */
+  private async hiddenFrom(edition_id: number | null): Promise<HiddenFromTeams> {
+    if (edition_id == null) return NOTHING_HIDDEN;
+    const [roundRows, poolRows] = await Promise.all([
+      this.db.dbRead.select({ id: rounds.id, settings: rounds.settings }).from(rounds)
+        .leftJoin(divisions, eq(rounds.division_id, divisions.id))
+        .leftJoin(phases, eq(rounds.phase_id, phases.id))
+        .where(or(eq(divisions.edition_id, edition_id), eq(phases.edition_id, edition_id))),
+      this.db.dbRead.select({ mappool_id: mappools.id, beatmap_id: beatmaps.id }).from(mappools)
+        .leftJoin(beatmaps, eq(beatmaps.mappool_id, mappools.id))
+        .where(and(eq(mappools.edition_id, edition_id), eq(mappools.published, false))),
+    ]);
+    return {
+      rounds: new Set(roundRows.filter((row) => !isRoundActive(row.settings)).map((row) => row.id)),
+      mappools: new Set(poolRows.map((row) => row.mappool_id)),
+      beatmaps: new Set(poolRows.flatMap((row) => row.beatmap_id == null ? [] : [row.beatmap_id])),
+    };
+  }
+
+  private async hiddenFromTeam(team_id: number) {
+    return this.hiddenFrom((await this.team(team_id)).edition_id);
+  }
+
+  private async visibleWorkspace(workspace: typeof teamWorkspaces.$inferSelect) {
+    const hidden = await this.hiddenFromTeam(workspace.team_id);
+    return { ...workspace, settings: visibleWorkspaceSettings(workspace.settings, hidden) };
+  }
+
+  /** Published mappools of an edition, to pick or match maps from. */
+  private publishedMappools(edition_id: number) {
+    return this.db.dbRead.select({ id: mappools.id }).from(mappools)
+      .where(and(eq(mappools.edition_id, edition_id), eq(mappools.published, true)));
   }
 
   /** Empty when none of the asked maps is on this sheet or the team has no roster. */
@@ -310,10 +343,7 @@ export class ProductService {
 
   /** Edition maps this sheet covers: its own mappool, else the ones added to the team's rounds. */
   private async sheetBeatmaps(sheet: { name: string; team_id: number; content: unknown }) {
-    const meta = asObject(asObject(sheet.content).meta);
-    const mappool_id = typeof meta.mappool_id === 'number'
-      ? meta.mappool_id
-      : (/^\d+$/.test(sheet.name) ? Number(sheet.name) : null);
+    const mappool_id = sheetMappoolId(sheet);
     if (mappool_id !== null) {
       return this.db.dbRead.select().from(beatmaps)
         .where(eq(beatmaps.mappool_id, mappool_id))
@@ -324,7 +354,7 @@ export class ProductService {
     return this.editionRoundBeatmaps(sheet.team_id, workspace?.settings);
   }
 
-  /** Maps added to the team's rounds that belong to its edition; none for an independent team. */
+  /** Maps added to the team's rounds from published mappools of its edition; none for an independent team. */
   private async editionRoundBeatmaps(team_id: number, settings: unknown) {
     const ids = Object.values(asObject(asObject(settings).roundBeatmaps)).flatMap(asArray)
       .map(Number).filter((value) => Number.isInteger(value) && value > 0);
@@ -334,8 +364,7 @@ export class ProductService {
     return this.db.dbRead.select().from(beatmaps)
       .where(and(
         inArray(beatmaps.id, [...new Set(ids)]),
-        inArray(beatmaps.mappool_id, this.db.dbRead.select({ id: mappools.id }).from(mappools)
-          .where(eq(mappools.edition_id, team.edition_id))),
+        inArray(beatmaps.mappool_id, this.publishedMappools(team.edition_id)),
       ))
       .orderBy(asc(beatmaps.index));
   }
@@ -381,6 +410,7 @@ export class ProductService {
   async getTeamSheet(id: number) {
     const [sheet] = await this.db.dbRead.select().from(teamSheets).where(eq(teamSheets.id, id)).limit(1);
     if (!sheet) throw DomainError.notFound('Team sheet not found');
+    await this.assertPublishedPool(sheet);
     const [team] = await this.db.dbRead.select().from(teams).where(eq(teams.id, sheet.team_id)).limit(1);
     const workspace = team
       ? await this.db.dbRead.select().from(teamWorkspaces).where(eq(teamWorkspaces.team_id, team.id)).limit(1)
@@ -398,13 +428,25 @@ export class ProductService {
     };
   }
 
-  /** The sheet as its page shows it: with the people behind the ids. */
-  async viewTeamSheet(id: number) {
-    const sheet = await this.getTeamSheet(id);
-    return { ...sheet, members: await this.teamMembers(sheet.team_id) };
+  /** A sheet made for a mappool does not exist for the team while that pool is not published. */
+  private async assertPublishedPool(sheet: { name: string; content: unknown }) {
+    const mappool_id = sheetMappoolId(sheet);
+    if (mappool_id == null) return;
+    const [pool] = await this.db.dbRead.select({ published: mappools.published }).from(mappools)
+      .where(eq(mappools.id, mappool_id)).limit(1);
+    if (pool && !pool.published) throw DomainError.notFound('Team sheet not found');
   }
 
-  /** Workspace members plus the edition roster, once each. */
+  /** The sheet as its page shows it: published maps only, with the people behind the ids. */
+  async viewTeamSheet(id: number) {
+    const sheet = await this.getTeamSheet(id);
+    const [hidden, members] = await Promise.all([
+      this.hiddenFrom(sheet.edition_id), this.teamMembers(sheet.team_id),
+    ]);
+    return { ...sheet, content: visibleSheetContent(sheet.content, hidden), members };
+  }
+
+  /** Workspace members plus the edition roster, once each; only the latter have a `player_id`. */
   private async teamMembers(team_id: number) {
     const [workspace] = await this.db.dbRead.select({ settings: teamWorkspaces.settings }).from(teamWorkspaces)
       .where(eq(teamWorkspaces.team_id, team_id)).limit(1);
@@ -427,8 +469,15 @@ export class ProductService {
     }));
   }
 
-  listTeamSheets(team_id: number) {
-    return this.db.dbRead.select().from(teamSheets).where(eq(teamSheets.team_id, team_id));
+  /** Sheets a team can open: those of a mappool only while it is published. */
+  async listTeamSheets(team_id: number, hidden?: HiddenFromTeams) {
+    const [sheets, notPublic] = await Promise.all([
+      this.db.dbRead.select().from(teamSheets).where(eq(teamSheets.team_id, team_id)),
+      hidden ?? this.hiddenFromTeam(team_id),
+    ]);
+    return sheets
+      .filter((sheet) => !notPublic.mappools.has(sheetMappoolId(sheet) ?? NaN))
+      .map((sheet) => ({ ...sheet, content: visibleSheetContent(sheet.content, notPublic) }));
   }
 
   listEditionSheets(edition_id: number) {
@@ -438,11 +487,16 @@ export class ProductService {
 
   async getSheetField(id: number, field: TeamSheetListField) {
     const sheet = await this.getTeamSheet(id);
-    return sheetFieldList(asObject(sheet.content), field);
+    const hidden = await this.hiddenFrom(sheet.edition_id);
+    return asArray(visibleSheetList(sheetFieldList(asObject(sheet.content), field), hidden));
   }
 
   async patchSheetField(id: number, field: string, value: unknown) {
-    return this.writeSheetContent(id, (content) => patchSheetContent(content, field, value), `team_sheet.patch_${field}`);
+    return this.writeSheetContent(
+      id,
+      (content, hidden) => patchSheetContent(content, field, keepHiddenEntries(field, content[field], value, hidden)),
+      `team_sheet.patch_${field}`,
+    );
   }
 
   upsertSheetVote(id: number, input: UpsertTeamSheetVoteDto) {
@@ -513,7 +567,12 @@ export class ProductService {
       .filter((value) => Number.isFinite(value));
     const dbBeatmaps = osuBeatmapIds.length
       ? await this.db.dbRead.select({ id: beatmaps.id, osuBeatmapId: beatmaps.osuBeatmapId })
-        .from(beatmaps).where(inArray(beatmaps.osuBeatmapId, osuBeatmapIds))
+        .from(beatmaps).where(and(
+          inArray(beatmaps.osuBeatmapId, osuBeatmapIds),
+          sheet.edition_id == null
+            ? undefined
+            : inArray(beatmaps.mappool_id, this.publishedMappools(sheet.edition_id)),
+        ))
       : [];
     const beatmapByOsu = new Map<string, number>();
     for (const map of dbBeatmaps) beatmapByOsu.set(String(map.osuBeatmapId), map.id);
@@ -607,19 +666,21 @@ export class ProductService {
 
   private async writeSheetContent(
     id: number,
-    patch: (content: JsonObject) => JsonObject,
+    patch: (content: JsonObject, hidden: HiddenFromTeams) => JsonObject,
     action: string,
   ) {
     const [before] = await this.db.dbRead.select().from(teamSheets).where(eq(teamSheets.id, id)).limit(1);
     if (!before) throw DomainError.notFound('Team sheet not found');
+    const hidden = await this.hiddenFromTeam(before.team_id);
     const [updated] = await this.db.dbWrite.update(teamSheets).set({
-      content: patch(asObject(before.content)),
+      content: patch(asObject(before.content), hidden),
       version: before.version + 1,
       updatedAt: new Date(),
     }).where(eq(teamSheets.id, id)).returning();
     await this.audit({ action, entityType: 'team_sheet', entityId: String(id), before, after: updated });
-    await this.emitSheetEvent(id, before.team_id, 'team-sheet.updated', updated, updated?.version ?? before.version + 1);
-    return updated;
+    const visible = updated && { ...updated, content: visibleSheetContent(updated.content, hidden) };
+    await this.emitSheetEvent(id, before.team_id, 'team-sheet.updated', visible, updated?.version ?? before.version + 1);
+    return visible;
   }
 
   /** Independent sheets have members instead of a roster, and osu! ids for their maps. */
@@ -775,7 +836,7 @@ export class ProductService {
     const fresh = await this.workspace(workspace.id);
     return {
       workspace: await this.enrichWorkspace(fresh, team),
-      sheet,
+      sheet: { ...sheet, content: visibleSheetContent(sheet.content, await this.hiddenFrom(editionId)) },
       team,
       player,
     };
@@ -835,7 +896,7 @@ export class ProductService {
     return { ...enriched, members, round_maps };
   }
 
-  /** osu! ids and cover of the edition maps in the team's rounds, by map id. */
+  /** osu! data of the edition maps in the team's rounds, by map id. */
   private async roundMaps(workspace: { team_id: number; settings: unknown }) {
     const maps = await this.editionRoundBeatmaps(workspace.team_id, workspace.settings);
     return Object.fromEntries(maps.map((map) => {
@@ -844,6 +905,9 @@ export class ProductService {
         osu_beatmap_id: map.osuBeatmapId,
         beatmapSetId: metadata.beatmapSetId ?? null,
         cover: metadata.coverUrl ?? metadata.cover_url ?? null,
+        songUrl: metadata.songUrl ?? null,
+        bpm: metadata.bpm ?? null,
+        duration: metadata.duration ?? metadata.totalLength ?? null,
       }];
     }));
   }
@@ -856,31 +920,38 @@ export class ProductService {
     const settings = asObject(workspace.settings);
     let tournament_name: string | null = null;
     let editionName: string | null = null;
+    let gamemode: string | null = null;
     const editionId = team.edition_id
       ?? (typeof settings.edition_id === 'number' ? settings.edition_id : null);
     if (editionId != null) {
       const [edition] = await this.db.dbRead.select({
         id: editions.id,
         name: editions.name,
+        gamemode: editions.gamemode,
         tournamentName: tournaments.name,
       })
         .from(editions)
         .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
         .where(eq(editions.id, editionId))
         .limit(1);
+      gamemode = edition?.gamemode ?? null;
       editionName = edition?.name ?? null;
       tournament_name = edition?.tournamentName ?? null;
     }
-    const sheets = await this.listTeamSheets(team.id);
+    const hidden = await this.hiddenFrom(team.edition_id);
+    const sheets = await this.listTeamSheets(team.id, hidden);
     return {
       ...workspace,
+      settings: visibleWorkspaceSettings(settings, hidden),
       name: team.name,
       team_id: team.id,
+      captain_id: team.captain_id,
       edition_id: editionId,
       tournament_name: tournament_name
         ?? (typeof settings.external_tournament_name === 'string' ? settings.external_tournament_name : null)
         ?? (typeof settings.externalTournamentName === 'string' ? settings.externalTournamentName : null),
       editionName,
+      gamemode,
       standalone: editionId == null,
       icon: team.logoUrl ?? (typeof settings.iconUrl === 'string' ? settings.iconUrl : null),
       sheets,
@@ -889,10 +960,7 @@ export class ProductService {
   }
 
   async bulkAddRoundBeatmaps(id: number, round_id: number, beatmap_ids: number[]) {
-    const valid = await this.db.dbRead.select({ id: beatmaps.id }).from(beatmaps)
-      .where(inArray(beatmaps.id, beatmap_ids));
-    const validIds = new Set(valid.map((map) => map.id));
-    if (beatmap_ids.some((beatmapId) => !validIds.has(beatmapId))) throw DomainError.notFound('Beatmap not found');
+    await this.assertPublishedBeatmaps(id, beatmap_ids);
     return this.patchWorkspace(id, (settings) => {
       const links = asObject(settings.roundBeatmaps);
       const current = Array.isArray(links[round_id]) ? links[round_id] as unknown[] : [];
@@ -901,6 +969,18 @@ export class ProductService {
         roundBeatmaps: { ...links, [round_id]: [...new Set([...current, ...beatmap_ids])] },
       };
     }, 'team_workspace.bulk_add_round_beatmaps');
+  }
+
+  /** A linked team can only add maps its edition already published. */
+  private async assertPublishedBeatmaps(workspace_id: number, beatmap_ids: number[]) {
+    const team = await this.team((await this.workspace(workspace_id)).team_id);
+    const valid = team.edition_id == null ? [] : await this.db.dbRead.select({ id: beatmaps.id }).from(beatmaps)
+      .where(and(
+        inArray(beatmaps.id, beatmap_ids),
+        inArray(beatmaps.mappool_id, this.publishedMappools(team.edition_id)),
+      ));
+    const validIds = new Set(valid.map((map) => map.id));
+    if (beatmap_ids.some((beatmapId) => !validIds.has(beatmapId))) throw DomainError.notFound('Beatmap not found');
   }
 
   patchWorkspacePrep(id: number, prep: JsonObject) {
@@ -984,7 +1064,7 @@ export class ProductService {
   }
 
   async getWorkspaceJoinLink(id: number) {
-    const workspace = await this.workspace(id);
+    const workspace = await this.visibleWorkspace(await this.workspace(id));
     const joinLink = asObject(asObject(workspace.settings).joinLink);
     if (typeof joinLink.token !== 'string') return null;
     return { workspace, token: joinLink.token };
@@ -1010,14 +1090,7 @@ export class ProductService {
     }
 
     const team = await this.team(workspace.team_id);
-    if (team.edition_id != null) {
-      const [player] = await this.db.dbRead.select().from(players)
-        .where(and(eq(players.edition_id, team.edition_id), eq(players.user_id, user_id))).limit(1);
-      if (!player) throw DomainError.notFound('Registered player not found');
-      await this.db.dbWrite.update(players)
-        .set({ team_id: workspace.team_id, updatedAt: new Date() })
-        .where(eq(players.id, player.id));
-    }
+    if (team.edition_id != null) await this.joinEditionTeamAs(user_id, team.edition_id, workspace.team_id);
 
     const members = Array.isArray(asObject(workspace.settings).members)
       ? asObject(workspace.settings).members as unknown[]
@@ -1037,6 +1110,36 @@ export class ProductService {
       after: { user_id, token: true },
     });
     return updated;
+  }
+
+  private async joinEditionTeamAs(user_id: number, edition_id: number, team_id: number) {
+    const [player] = await this.db.dbRead.select().from(players)
+      .where(and(eq(players.edition_id, edition_id), eq(players.user_id, user_id))).limit(1);
+    if (!player) throw DomainError.notFound('Registered player not found');
+    if (player.team_id !== team_id) await this.joinEditionTeam(player, team_id);
+  }
+
+  /**
+   * A link or an invite is not a way around the roster rules: players only join teams on their own
+   * while they form them, with a free spot, and never leave another team by opening it.
+   */
+  private async joinEditionTeam(player: typeof players.$inferSelect, team_id: number) {
+    if (player.team_id != null) throw DomainError.conflict('You already belong to a team', 'DUPLICATE');
+    await this.db.dbWrite.transaction(async (tx) => {
+      // The lock keeps two players off the last spot.
+      const [edition] = await tx.select({
+        status: editions.status, formation: editions.teamFormationMode,
+        teamSize: editions.teamSize, teamRoster: editions.teamRoster, settings: editions.settings,
+      }).from(teams).innerJoin(editions, eq(teams.edition_id, editions.id))
+        .where(eq(teams.id, team_id)).limit(1).for('update', { of: teams });
+      if (edition?.status !== 'registration' || normalizeTeamFormationMode(edition.formation) !== 'players') {
+        throw DomainError.invalid('Teams are closed in this edition', 'TEAMS_CLOSED');
+      }
+      const members = await tx.select({ tier: players.tier }).from(players).where(eq(players.team_id, team_id));
+      const block = rosterBlock(edition, members.map((member) => member.tier), player.tier);
+      if (block) throw DomainError.conflict(block.message, block.code);
+      await tx.update(players).set({ team_id, updatedAt: new Date() }).where(eq(players.id, player.id));
+    });
   }
 
   async getWorkspaceSheet(id: number) {
@@ -1069,7 +1172,9 @@ export class ProductService {
 
   listInvites(workspaceId: number) {
     return this.workspace(workspaceId).then((workspace) =>
-      this.db.dbRead.select().from(teamInvites).where(eq(teamInvites.team_id, workspace.team_id)));
+      this.db.dbRead.select({ ...getTableColumns(teamInvites), username: users.username }).from(teamInvites)
+        .innerJoin(users, eq(users.id, teamInvites.user_id))
+        .where(eq(teamInvites.team_id, workspace.team_id)));
   }
 
   async declineInvite(workspaceId: number, user_id: number) {
@@ -1120,33 +1225,45 @@ export class ProductService {
 
   async createInvite(
     workspaceId: number,
-    input: { user_id?: number; discord_id?: string; invited_by?: number | null; expiresAt?: Date | null },
+    input: { user_id?: number; discord_id?: string; invited_by: number; expiresAt?: Date | null },
   ) {
     const workspace = await this.workspace(workspaceId);
     const user_id = await this.resolveUserId(input);
+    const team = await this.team(workspace.team_id);
+    const members = asArray(asObject(workspace.settings).members).map(Number);
+    if (user_id === input.invited_by || members.includes(user_id)) {
+      throw DomainError.conflict('This user is already on the team', 'DUPLICATE');
+    }
+    // One row per user and team: an answered or expired invite is sent again.
+    const values = { invited_by: input.invited_by, expiresAt: input.expiresAt ?? null };
     const [invite] = await this.db.dbWrite.insert(teamInvites)
-      .values({
-        team_id: workspace.team_id,
-        user_id,
-        invited_by: input.invited_by ?? null,
-        expiresAt: input.expiresAt,
+      .values({ team_id: workspace.team_id, user_id, ...values })
+      .onConflictDoUpdate({
+        target: [teamInvites.team_id, teamInvites.user_id],
+        set: { ...values, status: 'pending', respondedAt: null, updatedAt: new Date() },
       }).returning();
     if (!invite) throw new Error('Invite could not be created');
 
-    const team = await this.team(workspace.team_id);
+    const [edition] = team.edition_id == null ? [] : await this.db.dbRead
+      .select({ name: editions.name, settings: tournaments.settings })
+      .from(editions).innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
+      .where(eq(editions.id, team.edition_id)).limit(1);
     const [user] = await this.db.dbRead.select({
       id: users.id,
       discordId: users.discordId,
       username: users.username,
     }).from(users).where(eq(users.id, user_id)).limit(1);
     const discord_id = (typeof input.discord_id === 'string' ? input.discord_id.trim() : '') || user?.discordId || null;
-    const inviteUrl = `${(process.env.FRONTEND_URL ?? '').replace(/\/$/, '')}/workspace-invite/${invite.id}`;
+    // Without an edition the site picks the language of whoever opens the link.
+    const prefix = edition ? `/${noticeLanguage(edition.settings)}` : '';
+    const inviteUrl = `${(process.env.FRONTEND_URL ?? '').replace(/\/$/, '')}${prefix}/sheets/workspace-invites/${workspaceId}`;
     let dmQueued = false;
     if (this.inviteNotifier && discord_id) {
       await this.inviteNotifier({
         user_id,
         discord_id,
         edition_id: team.edition_id,
+        editionName: edition?.name ?? null,
         teamName: team.name,
         inviteUrl,
       });
@@ -1167,16 +1284,13 @@ export class ProductService {
     const [invite] = await this.db.dbRead.select().from(teamInvites)
       .where(and(eq(teamInvites.team_id, workspace.team_id), eq(teamInvites.user_id, user_id))).limit(1);
     if (!invite || invite.status !== 'pending') throw DomainError.notFound('Pending invite not found');
+    // A request to join is the player's own: only the captain can accept it.
+    if (invite.invited_by === user_id) throw DomainError.forbidden('The captain has to accept this request');
+    if (invite.expiresAt && invite.expiresAt <= new Date()) throw DomainError.invalid('Invite has expired', 'EXPIRED');
     const team = await this.team(workspace.team_id);
-    await this.db.dbWrite.transaction(async (tx) => {
-      if (team.edition_id != null) {
-        const [player] = await tx.select().from(players)
-          .where(and(eq(players.edition_id, team.edition_id), eq(players.user_id, user_id))).limit(1);
-        if (!player) throw DomainError.notFound('Registered player not found');
-        await tx.update(players).set({ team_id: workspace.team_id, updatedAt: new Date() }).where(eq(players.id, player.id));
-      }
-      await tx.update(teamInvites).set({ status: 'accepted', respondedAt: new Date(), updatedAt: new Date() }).where(eq(teamInvites.id, invite.id));
-    });
+    if (team.edition_id != null) await this.joinEditionTeamAs(user_id, team.edition_id, workspace.team_id);
+    await this.db.dbWrite.update(teamInvites)
+      .set({ status: 'accepted', respondedAt: new Date(), updatedAt: new Date() }).where(eq(teamInvites.id, invite.id));
     await this.patchWorkspace(workspaceId, (settings) => ({
       ...settings,
       members: [...new Set([
@@ -1188,45 +1302,71 @@ export class ProductService {
         user_id,
       ])],
     }), 'team_workspace.accept_invite_members');
-    const updated = await this.workspace(workspaceId);
+    const updated = await this.visibleWorkspace(await this.workspace(workspaceId));
     await this.audit({ action: 'team_workspace.accept_invite', entityType: 'team_workspace', entityId: String(workspaceId), after: { user_id } });
     return updated;
   }
 
   async listRounds(id: number) {
-    const workspace = await this.workspace(id);
+    const workspace = await this.visibleWorkspace(await this.workspace(id));
     const rounds = asObject(workspace.settings).rounds;
     return Array.isArray(rounds) ? rounds : [];
   }
 
   async upsertRound(id: number, input: UpsertWorkspaceRoundDto) {
     if (input.round_id === undefined) await this.assertIndependent(id);
+    else {
+      const hidden = await this.hiddenFromTeam((await this.workspace(id)).team_id);
+      if (hidden.rounds.has(input.round_id)) throw DomainError.notFound('Round not found');
+    }
     return this.patchWorkspace(id, (settings) => {
-      const round = { ...input, round_id: input.round_id ?? nextRoundId(settings) };
-      const rounds = Array.isArray(settings.rounds) ? settings.rounds.filter((entry) => asObject(entry).round_id !== round.round_id) : [];
-      return { ...settings, rounds: [...rounds, round] };
+      const round_id = input.round_id ?? nextRoundId(settings);
+      const rounds = asArray(settings.rounds);
+      // An edited round keeps its place in the tabs.
+      return {
+        ...settings,
+        rounds: rounds.some((entry) => asObject(entry).round_id === round_id)
+          ? rounds.map((entry) => asObject(entry).round_id === round_id ? { ...asObject(entry), ...input, round_id } : entry)
+          : [...rounds, { ...input, round_id }],
+      };
     }, 'team_workspace.upsert_round');
   }
 
-  /** Without an edition there is no mappool to pick from: the osu! id is the map's id. */
+  /**
+   * Without an edition there is no mappool to pick from: the osu! id is the map's id. With
+   * `replaces_beatmap_id` it takes the place of that map, keeping the team's notes on it.
+   */
   async addOsuBeatmapToRound(id: number, round_id: number, input: AddWorkspaceOsuBeatmapDto) {
     await this.assertIndependent(id);
-    const { osu_beatmap_id, ...details } = input;
+    const { osu_beatmap_id, replaces_beatmap_id, ...details } = input;
     return this.patchWorkspace(id, (settings) => {
       if (!asArray(settings.rounds).some((entry) => asObject(entry).round_id === round_id)) {
         throw DomainError.notFound('Round not found');
       }
       const links = asObject(settings.roundBeatmaps);
       const allDetails = asObject(settings.roundBeatmapDetails);
-      const roundDetails = asObject(allDetails[round_id]);
+      const roundDetails = { ...asObject(allDetails[round_id]) };
+      const current = asArray(links[round_id]);
+      let saved = asObject(roundDetails[osu_beatmap_id]);
+      if (replaces_beatmap_id !== undefined) {
+        if (!current.includes(replaces_beatmap_id)) throw DomainError.notFound('Beatmap not found');
+        const { notes } = asObject(roundDetails[replaces_beatmap_id]);
+        saved = notes === undefined ? {} : { notes };
+        delete roundDetails[replaces_beatmap_id];
+      }
       return {
         ...settings,
-        roundBeatmaps: { ...links, [round_id]: [...new Set([...asArray(links[round_id]), osu_beatmap_id])] },
+        roundBeatmaps: {
+          ...links,
+          [round_id]: [...new Set([
+            ...current.map((value) => value === replaces_beatmap_id ? osu_beatmap_id : value), osu_beatmap_id,
+          ])],
+        },
         roundBeatmapDetails: {
           ...allDetails,
           [round_id]: {
             ...roundDetails,
-            [osu_beatmap_id]: { ...asObject(roundDetails[osu_beatmap_id]), ...details },
+            [osu_beatmap_id]: { ...saved, ...details },
           },
         },
       };
@@ -1239,8 +1379,7 @@ export class ProductService {
   }
 
   async addBeatmapToRound(id: number, round_id: number, beatmap_id: number) {
-    const [map] = await this.db.dbRead.select().from(beatmaps).where(eq(beatmaps.id, beatmap_id)).limit(1);
-    if (!map) throw DomainError.notFound('Beatmap not found');
+    await this.assertPublishedBeatmaps(id, [beatmap_id]);
     return this.patchWorkspace(id, (settings) => {
       const links = asObject(settings.roundBeatmaps);
       const current = Array.isArray(links[round_id]) ? links[round_id] as unknown[] : [];
@@ -1248,35 +1387,25 @@ export class ProductService {
     }, 'team_workspace.add_beatmap');
   }
 
-  removeMember(id: number, user_id: number) {
+  /** Guests can be taken off; the players of the edition team come and go with the roster. */
+  async removeMember(id: number, user_id: number) {
+    const { team_id } = await this.workspace(id);
+    const [player] = await this.db.dbRead.select({ id: players.id }).from(players)
+      .where(and(eq(players.team_id, team_id), eq(players.user_id, user_id))).limit(1);
+    if (player) {
+      throw DomainError.conflict('This person plays in the edition team: change the team roster instead', 'TEAM_MEMBER');
+    }
+    const without = (value: unknown) => asArray(value).filter((entry) => Number(entry) !== user_id);
     return this.patchWorkspace(id, (settings) => ({
       ...settings,
-      members: Array.isArray(settings.members)
-        ? settings.members.filter((value) => value !== user_id)
-        : [],
+      members: without(settings.members),
+      ...(settings.member_user_ids === undefined ? {} : { member_user_ids: without(settings.member_user_ids) }),
     }), 'team_workspace.remove_member');
-  }
-
-  async linkEdition(id: number, edition_id: number) {
-    const workspace = await this.workspace(id);
-    const [edition] = await this.db.dbRead.select({ id: editions.id }).from(editions)
-      .where(eq(editions.id, edition_id)).limit(1);
-    if (!edition) throw DomainError.notFound('Edition not found');
-    await this.db.dbWrite.update(teams).set({
-      edition_id,
-      source: 'manual',
-      updatedAt: new Date(),
-    }).where(eq(teams.id, workspace.team_id));
-    return this.patchWorkspace(id, (settings) => ({
-      ...settings,
-      edition_id,
-      appearance: {},
-    }), 'team_workspace.link_edition');
   }
 
   /**
    * General workspace edit. Settings are deep-merged so partial edits cannot
-   * erase rounds, prep, members or join links.
+   * erase rounds, prep or join links; people only change through their own actions.
    */
   async patchWorkspaceGeneral(id: number, input: {
     slug?: string;
@@ -1298,7 +1427,7 @@ export class ProductService {
     const updated = await this.patchWorkspace(
       id,
       (settings) => mergeSettings(settings, {
-        ...(input.settings ?? {}),
+        ...withoutPeople(input.settings ?? {}),
         ...(input.iconUrl !== undefined ? { iconUrl: input.iconUrl } : {}),
       }),
       'team_workspace.patch',
@@ -1327,14 +1456,15 @@ export class ProductService {
       })
       .where(eq(teamWorkspaces.id, id)).returning();
     await this.audit({ action, entityType: 'team_workspace', entityId: String(id), before, after: updated });
+    const visible = updated && await this.visibleWorkspace(updated);
     await emitDomainEvent(this.db.dbWrite, {
       aggregateType: 'team-workspace',
       aggregateId: String(id),
       type: 'team-workspace.updated',
-      payload: updated,
+      payload: visible,
       metadata: { room: `team-workspace:${id}`, team_id: before.team_id },
     });
-    return updated;
+    return visible;
   }
 
   private async workspace(id: number) {
@@ -1556,17 +1686,55 @@ export class ProductService {
     };
   }
 
+  /** Always on behalf of a team: the one named (the caller checks who may), else the player's. */
   async createScheduleRequest(input: CreateScheduleRequestDto) {
     const { kind, ...values } = input;
+    const team_id = values.team_id != null
+      ? await this.editionTeamId(values.edition_id, values.team_id)
+      : await resolveEditionTeamForUser(this.db.dbRead, values.edition_id, values.requested_by);
+    const payload = asObject(values.payload);
+    const scheduledAt = optionalDate(payload.schedule_at ?? payload.proposedScheduleAt);
+    if (kind === 'qualifier_propose_lobby') {
+      if (!scheduledAt) throw DomainError.invalid('schedule_at is required');
+      payload.round_id = await this.proposalRoundId(values.edition_id, payload.round_id);
+    }
+    if (kind === 'bracket_propose_time') {
+      if (!scheduledAt) throw DomainError.invalid('schedule_at is required');
+      const nodeId = payload.bracket_node_id == null ? null : requiredId(payload, 'bracket_node_id');
+      payload.bracket_node_id = (await resolveProposalNode(this.db.dbRead, values.edition_id, team_id, nodeId)).id;
+    }
     const [created] = await this.db.dbWrite.insert(scheduleRequests).values({
       ...values,
+      team_id,
+      payload,
+      requestedAt: values.requestedAt ?? new Date(),
       type: kind,
       // Match-time proposals wait for the opposing captain before staff.
-      status: kind === 'bracket_propose_time' ? 'pending' : 'pending',
+      status: 'pending',
     }).returning();
     if (!created) throw new Error('Schedule request could not be created');
     await this.audit({ action: 'schedule_request.create', entityType: 'schedule_request', entityId: String(created.id), after: created });
     return created;
+  }
+
+  private async editionTeamId(edition_id: number, team_id: number): Promise<number> {
+    const team = await this.team(team_id);
+    if (team.edition_id !== edition_id) throw DomainError.invalid('Team is not part of this edition');
+    return team.id;
+  }
+
+  /** The named qualifier round, or the only one the edition has. */
+  private async proposalRoundId(edition_id: number, named: unknown): Promise<number> {
+    const rows = await this.db.dbRead.select({ id: rounds.id, name: rounds.name, settings: rounds.settings })
+      .from(rounds)
+      .leftJoin(divisions, eq(rounds.division_id, divisions.id))
+      .leftJoin(phases, eq(rounds.phase_id, phases.id))
+      .where(or(eq(divisions.edition_id, edition_id), eq(phases.edition_id, edition_id)));
+    const qualifiers = rows.filter(isQualifierRound);
+    if (named == null && qualifiers.length !== 1) throw DomainError.invalid('round_id is required');
+    const round = named == null ? qualifiers[0] : qualifiers.find((row) => row.id === Number(named));
+    if (!round) throw DomainError.notFound('Qualifier round not found in this edition');
+    return round.id;
   }
 
   /** Free self-serve join to an open qualifier lobby (no staff approval). */
@@ -1664,9 +1832,14 @@ export class ProductService {
     if (Number(before.requested_by) === Number(acceptedBy)) {
       throw DomainError.invalid('Requester cannot peer-accept their own proposal');
     }
-    const [captainTeam] = await this.db.dbRead.select({ id: teams.id }).from(teams)
-      .where(and(eq(teams.edition_id, before.edition_id), eq(teams.captain_id, acceptedBy))).limit(1);
-    if (!captainTeam) throw DomainError.forbidden('Only a team captain of this edition can accept a proposal');
+    const captained = await this.db.dbRead.select({ id: teams.id }).from(teams)
+      .where(and(eq(teams.edition_id, before.edition_id), eq(teams.captain_id, acceptedBy)));
+    const { teamIds } = await proposalNode(
+      this.db.dbRead, before.edition_id, requiredId(asObject(before.payload), 'bracket_node_id'),
+    );
+    if (!captained.some((team) => team.id !== before.team_id && teamIds.includes(team.id))) {
+      throw DomainError.forbidden('Only the captain of the other team can accept a proposal');
+    }
     const resolution = {
       ...asObject(before.resolution),
       peer_accepted_by: acceptedBy,
@@ -1760,27 +1933,21 @@ async function applyScheduleRequest(
 
   if (kind === 'qualifier_join') {
     if (!request.team_id) throw DomainError.invalid('Schedule request has no team');
-    await updateLobbyTeams(tx, requiredId(payload, 'lobby_id'), request.team_id, 'add');
+    await updateLobbyTeams(tx, requiredId(payload, 'lobby_id'), request.team_id, 'add', request.edition_id);
     return;
   }
 
   if (kind === 'qualifier_switch_lobby') {
     if (!request.team_id) throw DomainError.invalid('Schedule request has no team');
-    await updateLobbyTeams(tx, requiredId(payload, 'from_lobby_id'), request.team_id, 'remove');
-    await updateLobbyTeams(tx, requiredId(payload, 'lobby_id'), request.team_id, 'add');
+    await updateLobbyTeams(tx, requiredId(payload, 'from_lobby_id'), request.team_id, 'remove', request.edition_id);
+    await updateLobbyTeams(tx, requiredId(payload, 'lobby_id'), request.team_id, 'add', request.edition_id);
     return;
   }
 
   if (kind === 'bracket_propose_time') {
-    const nodeId = requiredId(payload, 'bracket_node_id');
     const schedule_at = optionalDate(payload.schedule_at ?? payload.proposedScheduleAt);
     if (!schedule_at) throw DomainError.invalid('schedule_at is required');
-    const [node] = await tx.select().from(bracketNodes).where(eq(bracketNodes.id, nodeId)).limit(1);
-    if (!node) throw DomainError.notFound('Bracket node not found');
-    await tx.update(bracketNodes).set({
-      state: { ...asObject(node.state), schedule_at: schedule_at.toISOString() },
-      updatedAt: new Date(),
-    }).where(eq(bracketNodes.id, nodeId));
+    await scheduleNode(tx, request.edition_id, requiredId(payload, 'bracket_node_id'), schedule_at);
     return;
   }
 
@@ -1789,6 +1956,13 @@ async function applyScheduleRequest(
 
 function isPlainObject(value: unknown): value is JsonObject {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/** Settings that say who is in the sheet and who leads it. */
+const PEOPLE_SETTINGS = new Set(['members', 'member_user_ids', 'owner_user_id', 'captain_user_id']);
+
+function withoutPeople(settings: JsonObject): JsonObject {
+  return Object.fromEntries(Object.entries(settings).filter(([key]) => !PEOPLE_SETTINGS.has(key)));
 }
 
 function mergeSettings(base: JsonObject, incoming: JsonObject): JsonObject {

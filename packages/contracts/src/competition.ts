@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { idSchema, optionalDate } from './ids.js';
+import { tierBanSchema } from './roster-rules.js';
 
 const uuid = idSchema;
 const jsonRecord = z.record(z.unknown());
@@ -251,6 +252,7 @@ export const banchoInviteSchema = z.object({
 export const draftModeSchema = z.enum(['manual', 'auto']);
 export const draftSideSchema = z.enum(['red', 'blue']);
 export const draftOrderSchema = z.enum(['abba', 'abab', 'winner_first', 'loser_first', 'fixed']);
+export type DraftOrder = z.infer<typeof draftOrderSchema>;
 export const draftRollChoiceSchema = z.object({
   choice: z.enum(['first_pick', 'second_pick', 'first_protect_ban', 'second_protect_ban']),
 });
@@ -284,6 +286,8 @@ export const rollOutcomeSchema = z.enum([
   'winner_first_pick',
   'winner_first_ban',
   'winner_first_protect_ban',
+  /** No roll: the better seed chooses. Without seeds the captains roll. */
+  'higher_seed_chooses',
 ]);
 export type RollOutcome = z.infer<typeof rollOutcomeSchema>;
 
@@ -303,6 +307,10 @@ export const roundDraftSettingsSchema = z.object({
   maxSameModBanStreak: z.number().int().min(1).max(8).optional(),
   protectOrder: draftOrderSchema.optional(),
   banOrder: draftOrderSchema.optional(),
+  /** Captains send their protects to the referee in private; both are shown at once. */
+  blindProtects: z.boolean().optional(),
+  /** `null`: this round has none, even if the edition does. */
+  tierBan: tierBanSchema.nullable().optional(),
 });
 export type RoundDraftSettings = z.infer<typeof roundDraftSettingsSchema>;
 
@@ -315,6 +323,10 @@ export const roundMatchSettingsSchema = z.object({
   /** Planner template code (qualifiers…gf). */
   code: roundCodeSchema.or(z.string().min(1).max(16)).optional(),
   type: roundTypeSchema.optional(),
+  /** Losers rounds: winners round they share mappool, best of and dates with. */
+  stageCode: roundCodeSchema.optional(),
+  /** Losers rounds: staff set their own mappool, rules and dates. */
+  stageOverride: z.boolean().optional(),
   playersPerSide: z.number().int().min(1).max(8).optional(),
   lineupMode: z.enum(['strict', 'flexible']).optional(),
   draft: roundDraftSettingsSchema.optional(),
@@ -363,6 +375,12 @@ export const roundMatchSettingsSchema = z.object({
     .optional(),
 }).passthrough();
 export type RoundMatchSettings = z.infer<typeof roundMatchSettingsSchema>;
+
+/** A round counts for players and the public site unless staff turned it off. */
+export function isRoundActive(settings: unknown): boolean {
+  return (settings as { enabled?: unknown } | null | undefined)?.enabled !== false;
+}
+
 export type RoundStatsVisibility = 'private' | 'public';
 
 /** Legacy `hidden` / `staff` → private; missing/unknown → private. */
@@ -386,29 +404,24 @@ export function canViewRoundStatsOnSite(
 }
 
 /**
- * Qualifier → bracket advancement. Who advances is always top N by seed ranking
+ * Qualifier → bracket advancement (the bracket is seeded once the whole round is
+ * final). Who advances is always top N by seed ranking
  * after pool runs (`type: 'top_n'`). `none` is legacy; new edits always use top_n.
  */
 export const advancementSettingsSchema = z.object({
   type: z.enum(['top_n', 'none']).default('top_n'),
   topN: z.number().int().min(1).optional(),
-  /**
-   * Seconds after lobby finish before cron may auto-apply standings → bracket.
-   * `0` → staff applies. Default when top_n: 3600.
-   */
+  /** @deprecated Seeds apply when the round is final; kept for stored JSON. */
   autoApplyAfterSec: z.number().int().min(0).max(604_800).optional(),
-  /** Target bracket for apply-advancement (also overridable per lobby). */
+  /** @deprecated The division bracket is always the target; kept for stored JSON. */
   bracketId: idSchema.optional(),
+  /** @deprecated See `bracketId`. */
   roundId: idSchema.optional(),
 });
 export type AdvancementSettings = z.infer<typeof advancementSettingsSchema>;
 
-export const lobbyAdvancementTargetSchema = z.object({
-  bracket_id: idSchema,
-  round_id: idSchema.optional(),
-  autoApplyAfterSec: z.number().int().min(0).max(604_800).optional(),
-});
-export type LobbyAdvancementTarget = z.infer<typeof lobbyAdvancementTargetSchema>;
+/** Staff close a qualifier round with the teams that played, or reopen it. */
+export const finalizeQualifierRoundSchema = z.object({ closed: z.boolean().default(true) });
 
 /** Staff (or players when edition allows) toggle for lobby autoreferee. */
 export const lobbyAutorefereeSchema = z.object({
@@ -428,6 +441,8 @@ export const editionMatchRulesSchema = z.object({
   /** Teams may pick warmups before the match (default on). */
   warmups: z.boolean().optional(),
   maxAbortsPerMap: z.number().int().min(0).max(10).optional(),
+  /** Match timeouts each team may call; 0 disables them. */
+  timeoutsPerTeam: z.number().int().min(0).optional(),
   optionalTb: z.boolean().optional(),
   /** @deprecated Prefer rollOutcome; free-text is ignored by Autoreferee. */
   rollRules: z.string().max(2000).optional(),

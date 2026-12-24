@@ -1,3 +1,4 @@
 export { createRedisConnection, type RedisConnection } from './connection.js';
-export { createQueue, createWorker, type Job } from './bullmq.js';
-export { withIdempotency, type IdempotentJobData } from './idempotency.js';
+export { createQueue, createQueuePool, createWorker, type Job } from './bullmq.js';
+export { processedKey, withIdempotency, type IdempotentJobData } from './idempotency.js';
+export { createTurnScheduler } from './team-draft.js';

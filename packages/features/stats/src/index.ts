@@ -1,6 +1,8 @@
 import { DomainError } from '@osutourney/domain-kit';
 import {
   canViewRoundStatsOnSite,
+  isRoundActive,
+  isRoundStatsPublic,
   normalizeRoundStatsVisibility,
   storedAccuracyPercent,
   type RoundStatsVisibility,
@@ -22,6 +24,9 @@ import {
   type Database,
 } from '@osutourney/database';
 import { and, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
+
+/** A played map has one row per team. */
+const timesPlayed = sql<number>`count(distinct (${matchScores.match_id}, ${matchScores.index})) filter (where ${matchScores.id} is not null)`;
 
 function roundsForEdition(editionId: number) {
   return or(eq(divisions.edition_id, editionId), eq(phases.edition_id, editionId));
@@ -62,6 +67,7 @@ export {
   exportEditionStats,
   exportEditionTeams,
 } from './export-edition.js';
+export { exportEditionSeeds, seedsToCsv } from './export-seeds.js';
 
 export type HeadToHeadMatch = {
   id?: number;
@@ -94,29 +100,17 @@ export type QualifierSeedRow = {
   osu_id: string | null;
   username: string | null;
   maps_played: number;
-  lobby_id: number;
-  lobby_name: string;
-  round_id: number | null;
-  round_name: string | null;
+  round_id: number;
+  round_name: string;
   top_n: number | null;
-  applied_at: string | null;
 };
 
 export type QualifierSeedsResponse = {
   edition_id: number;
   round_id: number | null;
-  rounds: Array<{ id: number; name: string; has_results: boolean }>;
+  /** `closed`: staff ended the round without waiting for every team. */
+  rounds: Array<{ id: number; name: string; has_results: boolean; final: boolean; closed: boolean }>;
   rows: QualifierSeedRow[];
-};
-
-type StandingEntry = {
-  osu_id: string | null;
-  player_id: number | null;
-  team_id: number | null;
-  score: number;
-  seed: number;
-  rank: number;
-  advances: boolean;
 };
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -204,13 +198,15 @@ export class StatsService {
     };
   }
 
-  async h2h(teamA: number, teamB: number) {
+  /** Record between two teams on the public site: rounds that are on and with public stats. */
+  async siteH2h(teamA: number, teamB: number) {
     const rows = await this.db.select({
       id: matches.id,
       home_team_id: matches.home_team_id,
       away_team_id: matches.away_team_id,
       winner_team_id: matches.winner_team_id,
-    }).from(matches).where(or(
+      settings: rounds.settings,
+    }).from(matches).innerJoin(rounds, eq(rounds.id, matches.round_id)).where(or(
       and(eq(matches.home_team_id, teamA), eq(matches.away_team_id, teamB)),
       and(eq(matches.home_team_id, teamB), eq(matches.away_team_id, teamA)),
     )).orderBy(
@@ -218,7 +214,9 @@ export class StatsService {
       sql`${matches.scheduledAt} desc nulls last`,
       desc(matches.createdAt),
     );
-    return countHeadToHeadWins(rows, teamA, teamB);
+    const visible = rows.filter((row) => isRoundActive(row.settings)
+      && isRoundStatsPublic(asRecord(row.settings).statsVisibility));
+    return countHeadToHeadWins(visible, teamA, teamB);
   }
 
   async editionLeaderboard(editionId: number) {
@@ -250,205 +248,112 @@ export class StatsService {
   }
 
   /**
-   * Staff-facing qualifier leaderboard. Reads the standings persisted by the
-   * autoreferee host; when a lobby is still running, ranks the live totals.
+   * Staff-facing qualifier leaderboard: the seeds computed for the whole round
+   * (`rounds.settings.qualifier`), one row per team.
    */
   async editionQualifierSeeds(editionId: number, roundId?: number): Promise<QualifierSeedsResponse> {
-    const [lobbyRows, playerRows, teamRows] = await Promise.all([
-      this.db.select({
-        id: lobbies.id,
-        name: lobbies.name,
-        round_id: lobbies.round_id,
-        settings: lobbies.settings,
-        round_name: rounds.name,
-        round_index: rounds.index,
-        round_settings: rounds.settings,
-      }).from(lobbies)
-        .leftJoin(rounds, eq(lobbies.round_id, rounds.id))
-        .where(eq(lobbies.edition_id, editionId)),
-      this.db.select({
-        id: players.id,
-        team_id: players.team_id,
-        rank: players.rank,
-        osu_id: users.osuId,
-        username: users.username,
-      }).from(players)
+    const [roundRows, playerRows, teamRows] = await Promise.all([
+      this.db.select({ id: rounds.id, name: rounds.name, settings: rounds.settings })
+        .from(rounds)
+        .innerJoin(divisions, eq(rounds.division_id, divisions.id))
+        .where(eq(divisions.edition_id, editionId))
+        .orderBy(rounds.index, rounds.id),
+      this.db.select({ id: players.id, osu_id: users.osuId, username: users.username })
+        .from(players)
         .innerJoin(users, eq(players.user_id, users.id))
         .where(eq(players.edition_id, editionId)),
-      this.db.select({
-        id: teams.id,
-        name: teams.name,
-        seed: teams.seed,
-      }).from(teams).where(eq(teams.edition_id, editionId)),
+      this.db.select({ id: teams.id, name: teams.name, seed: teams.seed })
+        .from(teams).where(eq(teams.edition_id, editionId)),
     ]);
-
-    const playerByOsu = new Map<string, typeof playerRows[number]>();
-    const playerById = new Map(playerRows.map((row) => [row.id, row]));
     const teamById = new Map(teamRows.map((row) => [row.id, row]));
-    for (const player of playerRows) {
-      if (player.osu_id) playerByOsu.set(player.osu_id, player);
-    }
+    const playerByOsu = new Map(playerRows.map((row) => [row.osu_id, row]));
+    const qualifiers = roundRows
+      .filter((round) => isQualifierSettings(asRecord(round.settings)))
+      .map((round) => ({ ...round, result: asRecord(asRecord(round.settings).qualifier) }));
 
-    const roundMap = new Map<number, {
-      id: number; index: number; name: string; has_results: boolean;
-    }>();
-
-    for (const lobby of lobbyRows) {
-      const settings = asRecord(lobby.settings);
-      const hasResults = Array.isArray(settings.standings)
-        || Object.keys(asRecord(settings.qualifier_totals)).length > 0
-        || Array.isArray(settings.qualifier_maps);
-      if (lobby.round_id == null) continue;
-      if (!isQualifierSettings(asRecord(lobby.round_settings)) && !hasResults) continue;
-      const existing = roundMap.get(lobby.round_id);
-      roundMap.set(lobby.round_id, {
-        id: lobby.round_id,
-        index: lobby.round_index ?? Number.MAX_SAFE_INTEGER,
-        name: lobby.round_name ?? `Round ${lobby.round_id}`,
-        has_results: (existing?.has_results ?? false) || hasResults,
-      });
-    }
-
-    const roundsOut = [...roundMap.values()]
-      .sort((a, b) => a.index - b.index || a.id - b.id)
-      .map(({ id, name, has_results }) => ({ id, name, has_results }));
-
-    const relevant = lobbyRows.filter((lobby) => {
-      if (roundId != null && lobby.round_id !== roundId) return false;
-      const settings = asRecord(lobby.settings);
-      return isQualifierSettings(asRecord(lobby.round_settings))
-        || Array.isArray(settings.standings)
-        || Object.keys(asRecord(settings.qualifier_totals)).length > 0
-        || Array.isArray(settings.qualifier_maps);
-    });
-
-    const rows: QualifierSeedRow[] = [];
-
-    for (const lobby of relevant) {
-      const settings = asRecord(lobby.settings);
-      const stored = Array.isArray(settings.standings) ? settings.standings : [];
-      const totals = asRecord(settings.qualifier_totals);
-      const matchRules = asRecord(settings.match_rules);
-      const advancement = asRecord(settings.advancement ?? matchRules.advancement);
-      const advancementResult = asRecord(settings.advancement_result);
-      const topN = numeric(
-        advancement.topN ?? advancement.top_n ?? advancementResult.topN ?? advancementResult.top_n,
-      );
-      const appliedAt = textValue(settings.advancement_applied_at ?? settings.advancementAppliedAt);
-
-      const mapsByOsu = new Map<string, number>();
-      const mapsByTeam = new Map<number, number>();
-      for (const rawMap of Array.isArray(settings.qualifier_maps) ? settings.qualifier_maps : []) {
-        const scores = asRecord(rawMap).scores;
-        if (!Array.isArray(scores)) continue;
-        for (const rawScore of scores) {
-          const score = asRecord(rawScore);
-          const osuId = textValue(score.osuId ?? score.osu_id);
-          if (!osuId) continue;
-          mapsByOsu.set(osuId, (mapsByOsu.get(osuId) ?? 0) + 1);
-          const teamId = playerByOsu.get(osuId)?.team_id;
-          if (teamId != null) mapsByTeam.set(teamId, (mapsByTeam.get(teamId) ?? 0) + 1);
-        }
-      }
-
-      const entries: StandingEntry[] = [];
-      const provisional = stored.length === 0;
-
-      for (const rawStanding of stored) {
-        const standing = asRecord(rawStanding);
-        const osuId = textValue(standing.osuId ?? standing.osu_id);
-        const playerId = numeric(standing.playerId ?? standing.player_id);
-        const player = playerId != null ? playerById.get(playerId) : undefined;
-        const resolvedPlayer = player ?? (osuId ? playerByOsu.get(osuId) : undefined);
-        const teamId = numeric(standing.teamId ?? standing.team_id) ?? resolvedPlayer?.team_id ?? null;
-        const team = teamId != null ? teamById.get(teamId) : undefined;
-        entries.push({
-          osu_id: osuId ?? resolvedPlayer?.osu_id ?? null,
-          player_id: playerId ?? resolvedPlayer?.id ?? null,
-          team_id: teamId,
-          score: numeric(standing.score) ?? 0,
-          seed: numeric(standing.seed) ?? team?.seed ?? resolvedPlayer?.rank ?? Number.MAX_SAFE_INTEGER,
-          rank: numeric(standing.rank) ?? 0,
-          advances: standing.advances === true,
-        });
-      }
-
-      if (provisional) {
-        for (const [osuId, value] of Object.entries(totals)) {
-          const player = playerByOsu.get(osuId);
-          const team = player?.team_id != null ? teamById.get(player.team_id) : undefined;
-          entries.push({
-            osu_id: osuId,
+    const rows = qualifiers
+      .filter((round) => roundId == null || round.id === roundId)
+      .flatMap((round) => (Array.isArray(round.result.standings) ? round.result.standings : [])
+        .map((raw): QualifierSeedRow => {
+          const row = asRecord(raw);
+          const teamId = numeric(row.teamId);
+          const osuId = textValue(row.osuId);
+          const team = teamId != null ? teamById.get(teamId) : undefined;
+          const player = osuId ? playerByOsu.get(osuId) : undefined;
+          return {
+            id: `${round.id}:${teamId ?? osuId}`,
+            rank: numeric(row.rank) ?? 0,
+            seed: team?.seed ?? null,
+            score: numeric(row.score) ?? 0,
+            advances: row.advances === true,
+            provisional: round.result.final !== true,
+            team_id: teamId,
+            team_name: team?.name ?? null,
             player_id: player?.id ?? null,
-            team_id: player?.team_id ?? null,
-            score: numeric(value) ?? 0,
-            seed: team?.seed ?? player?.rank ?? Number.MAX_SAFE_INTEGER,
-            rank: 0,
-            advances: false,
-          });
-        }
-      }
+            osu_id: osuId,
+            username: player?.username ?? null,
+            maps_played: numeric(row.mapsPlayed) ?? 0,
+            round_id: round.id,
+            round_name: round.name,
+            top_n: numeric(round.result.topN),
+          };
+        }));
 
-      entries.sort((a, b) => {
-        const rankA = a.rank || Number.MAX_SAFE_INTEGER;
-        const rankB = b.rank || Number.MAX_SAFE_INTEGER;
-        return rankA - rankB || b.score - a.score || a.seed - b.seed;
-      });
-
-      entries.forEach((entry, index) => {
-        if (!entry.rank || entry.rank > entries.length) entry.rank = index + 1;
-        if (provisional) entry.advances = topN != null && index < topN;
-      });
-
-      entries.forEach((entry, index) => {
-        const player = entry.player_id != null
-          ? playerById.get(entry.player_id)
-          : entry.osu_id ? playerByOsu.get(entry.osu_id) : undefined;
-        const team = entry.team_id != null ? teamById.get(entry.team_id) : undefined;
-        rows.push({
-          id: `${lobby.id}:${index}:${entry.osu_id ?? entry.team_id ?? 'row'}`,
-          rank: entry.rank,
-          seed: entry.seed >= Number.MAX_SAFE_INTEGER ? null : entry.seed,
-          score: entry.score,
-          advances: entry.advances,
-          provisional,
-          team_id: entry.team_id,
-          team_name: team?.name ?? null,
-          player_id: entry.player_id,
-          osu_id: entry.osu_id,
-          username: player?.username ?? null,
-          maps_played: entry.osu_id
-            ? mapsByOsu.get(entry.osu_id) ?? 0
-            : entry.team_id != null ? mapsByTeam.get(entry.team_id) ?? 0 : 0,
-          lobby_id: lobby.id,
-          lobby_name: lobby.name,
-          round_id: lobby.round_id,
-          round_name: lobby.round_name,
-          top_n: topN,
-          applied_at: appliedAt,
-        });
-      });
-    }
-
-    return { edition_id: editionId, round_id: roundId ?? null, rounds: roundsOut, rows };
+    return {
+      edition_id: editionId,
+      round_id: roundId ?? null,
+      rounds: qualifiers.map(({ id, name, result }) => ({
+        id,
+        name,
+        has_results: Array.isArray(result.standings) && result.standings.length > 0,
+        final: result.final === true,
+        closed: result.closed === true,
+      })),
+      rows,
+    };
   }
 
+  /** Without `includeHidden`: published pools only, and picks of rounds with public stats. */
   async mappoolPickCounts(mappoolId: number, includeHidden = false) {
+    if (!includeHidden) return this.siteMappoolPickCounts(mappoolId);
     const maps = await this.db.select({
       beatmap_id: beatmaps.id,
       slot: beatmaps.slot,
       index: beatmaps.index,
       title: beatmaps.title,
-      picks: sql<number>`count(${matchScores.id})`,
+      picks: timesPlayed,
     }).from(beatmaps)
       .innerJoin(mappools, eq(mappools.id, beatmaps.mappool_id))
       .leftJoin(matchScores, eq(matchScores.beatmap_id, beatmaps.id))
-      .where(includeHidden
-        ? eq(beatmaps.mappool_id, mappoolId)
-        : and(eq(beatmaps.mappool_id, mappoolId), eq(mappools.published, true)))
+      .where(eq(beatmaps.mappool_id, mappoolId))
       .groupBy(beatmaps.id)
       .orderBy(beatmaps.index);
     return maps.map((map) => ({ ...map, picks: Number(map.picks) }));
+  }
+
+  private async siteMappoolPickCounts(mappoolId: number) {
+    const [pool] = await this.db.select({ edition_id: mappools.edition_id }).from(mappools)
+      .where(and(eq(mappools.id, mappoolId), eq(mappools.published, true)));
+    if (!pool?.edition_id) return [];
+    const picks = await this.picksInRounds(await this.resolveSiteVisibleRoundIds(pool.edition_id, false));
+    const maps = await this.db.select({
+      beatmap_id: beatmaps.id,
+      slot: beatmaps.slot,
+      index: beatmaps.index,
+      title: beatmaps.title,
+    }).from(beatmaps).where(eq(beatmaps.mappool_id, mappoolId)).orderBy(beatmaps.index);
+    return maps.map((map) => ({ ...map, picks: picks.get(map.beatmap_id) ?? 0 }));
+  }
+
+  /** Times each beatmap was played in matches of these rounds. */
+  private async picksInRounds(roundIds: number[]) {
+    if (!roundIds.length) return new Map<number, number>();
+    const rows = await this.db.select({ beatmap_id: matchScores.beatmap_id, picks: timesPlayed })
+      .from(matchScores)
+      .innerJoin(matches, eq(matches.id, matchScores.match_id))
+      .where(inArray(matches.round_id, roundIds))
+      .groupBy(matchScores.beatmap_id);
+    return new Map(rows.flatMap((row) => row.beatmap_id == null ? [] : [[row.beatmap_id, Number(row.picks)] as const]));
   }
 
   async editionMappoolPickCounts(editionId: number, includeHidden = false) {
@@ -461,7 +366,7 @@ export class StatsService {
     const rows = await this.db.select({
       mappool_id: beatmaps.mappool_id,
       beatmap_id: beatmaps.id,
-      picks: sql<number>`count(${matchScores.id})`,
+      picks: timesPlayed,
     }).from(beatmaps)
       .leftJoin(matchScores, eq(matchScores.beatmap_id, beatmaps.id))
       .where(inArray(beatmaps.mappool_id, ids))
@@ -578,7 +483,7 @@ export class StatsService {
       this.db.select({
         mappool_id: mappools.id,
         round_id: mappools.round_id,
-        star: beatmaps.starRating,
+        star: sql<number | null>`coalesce(${beatmaps.starRatingMods}, ${beatmaps.starRating})`,
       }).from(mappools)
         .leftJoin(beatmaps, eq(beatmaps.mappool_id, mappools.id))
         .where(eq(mappools.edition_id, editionId)),
@@ -634,7 +539,7 @@ export class StatsService {
     };
   }
 
-  /** Rounds for the public stats picker, with visibility metadata for the viewer. */
+  /** Rounds for the public stats picker; the ones turned off are only for `manageAll`. */
   async siteRoundStatsMeta(
     editionId: number,
     viewerHasManageAll: boolean,
@@ -653,7 +558,7 @@ export class StatsService {
       .where(roundsForEdition(editionId))
       .orderBy(rounds.index, rounds.id);
 
-    return rows.map((row) => {
+    return rows.filter((row) => viewerHasManageAll || isRoundActive(row.settings)).map((row) => {
       const settings = asRecord(row.settings);
       const statsVisibility = normalizeRoundStatsVisibility(settings.statsVisibility);
       return {
@@ -784,16 +689,15 @@ export class StatsService {
       ));
     if (pools.length === 0) return [];
     const ids = pools.map((pool) => pool.id);
-    const rows = await this.db.select({
-      mappool_id: beatmaps.mappool_id,
-      beatmap_id: beatmaps.id,
-      slot: beatmaps.slot,
-      picks: sql<number>`count(${matchScores.id})`,
-    }).from(beatmaps)
-      .leftJoin(matchScores, eq(matchScores.beatmap_id, beatmaps.id))
-      .where(inArray(beatmaps.mappool_id, ids))
-      .groupBy(beatmaps.id);
-    return rows.map((row) => ({ ...row, picks: Number(row.picks) }));
+    const [rows, picks] = await Promise.all([
+      this.db.select({
+        mappool_id: beatmaps.mappool_id,
+        beatmap_id: beatmaps.id,
+        slot: beatmaps.slot,
+      }).from(beatmaps).where(inArray(beatmaps.mappool_id, ids)),
+      this.picksInRounds(visibleRoundIds),
+    ]);
+    return rows.map((row) => ({ ...row, picks: picks.get(row.beatmap_id) ?? 0 }));
   }
 
   async siteScoreStats(

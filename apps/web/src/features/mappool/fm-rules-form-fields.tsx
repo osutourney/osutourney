@@ -3,6 +3,8 @@
 import {
   Button,
   Input,
+  NumberStepper,
+  PropGrid,
   Stack,
   Text,
   Toolbar,
@@ -10,6 +12,7 @@ import {
 import { fmRulesSchema, type FmRules } from "@osutourney/contracts"
 import { useState } from "react"
 import { FormField } from "@/components/form-field"
+import { modValueTokens, parseModValues } from "@/lib/mod-values"
 import { modsFromSlot } from "@/lib/osu-beatmap"
 
 export type FmRuleFormValue = {
@@ -20,6 +23,10 @@ export type FmRuleFormValue = {
 
 export type FmRulesFormValues = {
   rules: FmRuleFormValue[]
+  /** Mods the players of a team have to add up to ("0" = no minimum). */
+  minMods: string
+  /** Combinations that count something other than 1, as `HDHR=2`. */
+  weights: string[]
 }
 
 function normalizeVariantToken(raw: string): string {
@@ -52,12 +59,14 @@ export function variantsFromAnyOf(anyOf: string[][]): string[] {
 }
 
 export function emptyFmRulesForm(): FmRulesFormValues {
-  return { rules: [{ count: "1", variants: ["HD"] }] }
+  return { rules: [{ count: "1", variants: ["HD"] }], minMods: "0", weights: [] }
 }
 
 export function fmRulesFormFromRules(rules: FmRules | undefined): FmRulesFormValues {
-  if (!rules?.requiredGroups.length) return emptyFmRulesForm()
+  if (!rules || (!rules.requiredGroups.length && !rules.minMods)) return emptyFmRulesForm()
   return {
+    minMods: String(rules.minMods ?? 0),
+    weights: modValueTokens(rules.modWeights),
     rules: rules.requiredGroups.map((group) => ({
       count: String(group.count),
       variants: variantsFromAnyOf(group.anyOf).length
@@ -71,6 +80,10 @@ export function fmRulesFormFromRules(rules: FmRules | undefined): FmRulesFormVal
 export function fmRulesPayloadFromForm(
   form: FmRulesFormValues,
 ): { ok: true; body: { fmRules: FmRules } } | { ok: false; error: string } {
+  const minMods = Number(form.minMods || 0)
+  const modWeights = parseModValues(form.weights)
+  if (!Number.isInteger(minMods) || minMods < 0 || !modWeights) return { ok: false, error: "invalid-min-mods" }
+  if (!form.rules.length && !minMods) return { ok: false, error: "invalid-rule" }
   for (const rule of form.rules) {
     const count = Number(rule.count.trim())
     if (!Number.isInteger(count) || count < 1) {
@@ -99,7 +112,12 @@ export function fmRulesPayloadFromForm(
     return { ok: false, error: "invalid-variants" }
   }
 
-  const parsed = fmRulesSchema.safeParse({ scope: "per_team", requiredGroups })
+  const parsed = fmRulesSchema.safeParse({
+    scope: "per_team",
+    requiredGroups,
+    ...(minMods ? { minMods } : {}),
+    ...(minMods && form.weights.length ? { modWeights } : {}),
+  })
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid FM rules" }
   }
@@ -121,10 +139,15 @@ type FmRulesFormFieldsProps = {
     addRule: string
     removeRule: string
     hint: string
+    minMods: string
+    minModsHint: string
+    weights: string
+    weightsHint: string
   }
 }
 
-function VariantChips({
+/** Typed mods (`HD`, `HDHR`, `EZ=1.8`) kept as chips. */
+export function VariantChips({
   variants,
   onChange,
   labels,
@@ -162,6 +185,7 @@ function VariantChips({
           value={draft}
           placeholder={labels.variantsPlaceholder}
           onChange={(event) => setDraft(event.target.value)}
+          onBlur={commitDraft}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === ",") {
               event.preventDefault()
@@ -185,6 +209,26 @@ export function FmRulesFormFields({ form, onChange, labels }: FmRulesFormFieldsP
 
   return (
     <Stack spacing="loose">
+      <PropGrid columns={2}>
+        <FormField label={labels.minMods} description={labels.minModsHint}>
+          <NumberStepper
+            min={0}
+            max={32}
+            aria-label={labels.minMods}
+            value={form.minMods}
+            onChange={(minMods) => onChange({ ...form, minMods })}
+          />
+        </FormField>
+        {Number(form.minMods) > 0 ? (
+          <FormField label={labels.weights} description={labels.weightsHint}>
+            <VariantChips
+              variants={form.weights}
+              onChange={(weights) => onChange({ ...form, weights })}
+              labels={{ variantsPlaceholder: "HDHR=2, EZHD=2", addVariant: labels.addVariant }}
+            />
+          </FormField>
+        ) : null}
+      </PropGrid>
       <Text muted>{labels.hint}</Text>
       {form.rules.map((rule, index) => {
         const count = rule.count.trim() || "1"
@@ -194,7 +238,7 @@ export function FmRulesFormFields({ form, onChange, labels }: FmRulesFormFieldsP
               <Text style={{ fontWeight: 600 }}>
                 {labels.rule} {index + 1}
               </Text>
-              {form.rules.length > 1 ? (
+              {form.rules.length > 1 || Number(form.minMods) > 0 ? (
                 <Button
                   size="sm"
                   variant="ghost"
