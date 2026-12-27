@@ -1,0 +1,10 @@
+.form-field__label-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.form-field__label-row [data-slot="field-label"] {
+  min-width: 0;
+}

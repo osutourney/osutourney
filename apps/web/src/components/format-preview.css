@@ -1,0 +1,64 @@
+.format-preview {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--muted) 30%, transparent);
+  font-size: var(--text-sm);
+}
+
+.format-preview__flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-weight: 600;
+}
+
+.format-preview__arrow {
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+}
+
+.format-preview__warnings,
+.format-preview__steps,
+.format-preview__lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.format-preview__warnings {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.format-preview__warnings li {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--warning, var(--foreground));
+}
+
+.format-preview__warnings svg {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+
+.format-preview__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-4);
+}
+
+.format-preview__title {
+  margin: 0 0 var(--space-1);
+  font-weight: 600;
+}
+
+.format-preview__lines {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--muted-foreground);
+}

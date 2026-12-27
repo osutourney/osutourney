@@ -1,0 +1,213 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-width: 0;
+  border-style: solid;
+  border-color: var(--border);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin: 0;
+}
+
+:root {
+  --scrollbar-size: 0.625rem;
+  --scrollbar-track: color-mix(in oklch, var(--muted) 40%, transparent);
+  /* Stay on --primary hue — avoid muddy mixes that fight the brand blue. */
+  --scrollbar-thumb: color-mix(in oklch, var(--primary) 55%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--primary) 72%, transparent);
+  --scrollbar-thumb-active: color-mix(in oklch, var(--primary) 88%, var(--foreground) 6%);
+  /* Form controls / some WebView chrome follow accent-color, not --primary. */
+  accent-color: var(--primary);
+}
+
+html {
+  font-family: var(--font-sans);
+  scrollbar-gutter: stable;
+  -webkit-text-size-adjust: 100%;
+  accent-color: var(--primary);
+  /* Themed scrollbars (Firefox + WebKit / Chromium / Tauri webview). */
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+*::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+
+*::-webkit-scrollbar-thumb:active {
+  background: var(--scrollbar-thumb-active);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--background);
+  /* Intensity scales with --atmosphere-intensity (theme sizes.atmosphere). */
+  background-image:
+    radial-gradient(
+      ellipse 80% 58% at 50% -8%,
+      color-mix(
+        in oklch,
+        var(--foreground) calc(5% * var(--atmosphere-intensity, 1)),
+        transparent
+      ),
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 52% 42% at 8% 4%,
+      color-mix(
+        in oklch,
+        var(--glow-cool) calc(14% * var(--atmosphere-intensity, 1)),
+        transparent
+      ),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 48% 38% at 96% 6%,
+      color-mix(
+        in oklch,
+        var(--glow-warm) calc(13% * var(--atmosphere-intensity, 1)),
+        transparent
+      ),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 40% 30% at 70% 100%,
+      color-mix(
+        in oklch,
+        var(--primary) calc(8% * var(--atmosphere-intensity, 1)),
+        transparent
+      ),
+      transparent 75%
+    );
+  background-attachment: fixed;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+ul,
+ol,
+menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+button,
+[type="button"],
+[type="submit"],
+[type="reset"] {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  text-align: inherit;
+}
+
+button:not(:disabled),
+[role="button"]:not(:disabled) {
+  cursor: pointer;
+}
+
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* One solid focus ring (3:1 against any surface); brand colour inside tournaments. */
+:focus-visible {
+  outline: 2px solid var(--brand-vivid, var(--ring));
+  outline-offset: 2px;
+}
+
+/* Skip link: first tab stop, visible only while focused. */
+.skip-link {
+  position: fixed;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: calc(var(--z-toast, 60) + 10);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* Users who ask for less motion get none: animations end at once, transitions are instant,
+   smooth scrolling is off. Components may still add finer rules. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

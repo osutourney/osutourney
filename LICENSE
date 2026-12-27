@@ -1,0 +1,87 @@
+OsuTourney Community License 1.0
+SPDX-License-Identifier: LicenseRef-Osutourney-Community-1.0
+
+Copyright (c) 2026 Lehenna S.A.S. de C.V.
+
+This document is provided for informational purposes and is not legal advice.
+It borrows the structure and the "AS IS" disclaimer of the MIT License, but it
+is NOT the MIT License and is NOT an OSI-approved open-source license. It is a
+custom, source-available community license with commercial-use conditions.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to use, copy,
+modify, merge, publish, and distribute copies of the Software for Non-Commercial
+Purposes, subject to the conditions below. No permission is granted for
+Commercial Use except as explicitly stated in section 2.
+
+1. Non-Commercial Purposes
+
+   "Non-Commercial Purposes" means use that is not intended for, and does not
+   result in, direct or indirect commercial advantage or monetary compensation.
+   It includes personal, educational, community, charitable, and internal
+   evaluation use, and non-revenue-generating tournaments or events, provided
+   all other conditions in this license are met.
+
+2. Commercial Use
+
+   "Commercial Use" includes, without limitation: paid hosting of the Software;
+   offering the Software as a service (SaaS) or as part of a paid product;
+   paid services or consulting that depend on the Software; revenue-generating
+   tournaments, leagues, or products built with or operated by the Software;
+   and any use of the Software that generates revenue for the user or a third
+   party.
+
+   Commercial Use requires prior written monetary compensation to, or a prior
+   written sponsorship agreement with, Lehenna S.A.S. de C.V. The scope, term,
+   and fee of that authorization must be agreed in writing before the
+   Commercial Use begins. Contact Lehenna S.A.S. de C.V. to request terms.
+
+   Contributions of code, documentation, translations, bug reports, or other
+   non-monetary support do NOT satisfy this requirement and do NOT grant
+   commercial permission, even when accepted by the project.
+
+3. Attribution (mandatory and independent)
+
+   Attribution is required in all cases, including non-commercial use and
+   use covered by a commercial authorization. It is an independent condition:
+   it is not replaced by, and does not replace, the commercial-use requirement
+   in section 2.
+
+   You must retain the copyright notice, this LICENSE, and the NOTICE file in
+   all source copies, documentation, and redistributions of the Software, and
+   you must credit Lehenna S.A.S. de C.V. as the copyright holder and author of
+   the Software in any product or documentation that uses it. Attribution must
+   be reasonably visible to recipients. No attribution may imply endorsement
+   by Lehenna S.A.S. de C.V. without separate written permission.
+
+4. No relicensing
+
+   You may not relicense the Software, or any derivative or substantial portion
+   of it, under the MIT License, the Apache License, any GNU GPL license, a
+   proprietary license, or any other license, without prior written permission
+   from Lehenna S.A.S. de C.V. This applies to source distributions, compiled
+   distributions, and combined works that include the Software.
+
+5. Redistribution
+
+   Redistribution of the Software is permitted only as allowed by sections 1–4,
+   with all copyright notices, this LICENSE, and the NOTICE file preserved, and
+   with a copy of this license accompanying the redistribution. Third-party
+   components remain subject to their own licenses; see THIRD_PARTY_NOTICES.md.
+
+6. No warranty / limitation of liability
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.
+
+7. Failure to comply
+
+   If you do not comply with this license, the permissions granted here end
+   automatically. Termination does not affect sections 3, 4, and 6 with respect
+   to copies already made, and does not waive any claim for unauthorized
+   Commercial Use.

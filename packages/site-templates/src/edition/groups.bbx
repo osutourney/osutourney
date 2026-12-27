@@ -1,0 +1,6 @@
+[page-header title={{t.edition.groups}} sub="{{t.edition.groupsDescription}} · {{edition.name}}"][/page-header]
+[each {{groups}} as=group]
+[card title={{group.name}} icon=table]
+[standings rows={{group.rows}} zones={{group.zones}} name-label={{t.edition.standingsTeam}} empty={{t.edition.groupsBoardEmpty}} columns="played: {{t.edition.standingsPlayed}}, wins: {{t.edition.standingsWins}}, losses: {{t.edition.standingsLosses}}, maps: {{t.edition.standingsMaps}}, mapDiff: {{t.edition.standingsDiff}}"]
+[/card]
+[empty][empty-state title={{t.edition.groupsEmpty}} sub={{t.edition.groupsEmptyHint}} icon=table][/empty-state][/each]

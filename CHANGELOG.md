@@ -1,0 +1,109 @@
+# Changelog
+
+## 1.20.0
+
+- Hosting: runs on a new server. Images are built once in GitHub Actions and deployed over Tailscale, without interrupting the site.
+- Uploads: images are stored through Blobgate instead of directly in S3.
+- Backups: the database is copied every day to S3, keeping the last 7 days and one copy per month.
+- All server apps and the desktop referee share version 1.20.0.
+
+## 1.19.0
+
+- Public site: every page is made only of official bbxlang components (0.8.0), drawn with our own design system. Changing anything in a page makes it custom, and the editor has a simple Insert button.
+- Security: the IRC credentials of an edition are no longer returned by the API or kept in new audit entries, only hosts and server admins can grant full staff permissions, and API keys of disabled users stop working.
+- Matches: simultaneous changes to a match, lobby, edition or team sheet no longer erase each other. Generating a bracket twice at once no longer duplicates it.
+- Brackets: correcting a result checks only the matches it feeds, and saving a second grand final again keeps its winner.
+- Schedules: automatic scheduling respects lobbies already booked, and the date of a match follows its lobby.
+- Autoreferee: reads slots without the map and names with spaces.
+- Referee: `!mp set` follows the configured team mode and win condition. The desktop app links a new room only to the match that asked for it, joins its channels again after reconnecting and shows why a login was refused.
+- Availability: the timezone can be changed, and a whole day can be marked as unavailable.
+- Rounds: dates are edited in the timezone of the edition and can be removed.
+- Team sheets: typing is no longer lost when someone else saves or when leaving the page.
+- Donations: every month paid gives at least 30 days.
+- All server apps and the desktop referee share version 1.19.0.
+
+## 1.18.0
+
+- Formats: the edition wizard starts from a format (traditional, groups + bracket, suiji tiers, captains draft or custom), previews it before saving, and the public site explains it to players.
+- Brackets: double elimination builds the right losers rounds, takes teams straight into losers and can reset the grand final. Brackets with progress are left alone.
+- Qualifiers: seeds count every lobby of the round, by team.
+- Groups: a real group stage, with pots or snake, tiebreakers, and who goes to winners or losers.
+- Suiji: tiers with slots per team, BWS, frozen stats, player bans, and lineup checks by the autoreferee, which now follows the ban and protect order of the rules.
+- Captains draft: live room with timer, pause, undo and a read-only view for streams.
+- Teams: joining one always needs an invite, and the roster size is enforced.
+- Reveals are removed; team seeds are exported as CSV or JSON for custom reveals. The `reveals` tables stay in the database, unused.
+- Discord: notices and slash command answers follow the language of the tournament, with dates in the time zone of each reader.
+- Team sheets: players of the edition team can no longer be removed from the sheet, only guests.
+- Migrations `0023_beatmap_mod_stars` to `0026_match_score_beatmaps`.
+- Deploy: Redis keeps its data in a volume. Donations need `PADDLE_CLIENT_TOKEN` in `usa.env`.
+- All server apps and the desktop referee share version 1.18.0.
+
+## 1.17.1
+
+- Team sheets: map covers show again, also on maps added before; the add-maps dialog shows them as backgrounds, selects all at once and marks the maps already in the round.
+- Team sheets: "Copy !mp" uses the osu! beatmap id instead of ours, and a map keeps its title after a vote, comfort or lineup.
+- Team sheets: tabs are Team and Scores, round tabs drop the counter, and mod filters use the slot colors.
+- All server apps and the desktop referee share version 1.17.1.
+
+## 1.17.0
+
+- Team sheets: opening or saving one no longer fails with an internal error (event versions overflowed their column); events are now numbered per entity.
+- Team sheets: redesigned scores screen: rounds as tabs, your column next to the maps, compact Ban / Protect / Pick, teammates' comments in view, and one card per map on phones.
+- Team sheets: independent sheets name their own rounds and add maps by osu! link or ID; match imports recognize their maps and members.
+- Team sheets: "Generate Lineup" works on the main sheet, uses each player's comfort and reads accuracy as a 0-1 fraction; it says so when there is nothing to generate.
+- My teams: one paginator for the whole list.
+- All server apps and the desktop referee share version 1.17.0.
+
+## 1.16.0
+
+- Public site: the language chosen in the tournament settings applies to all its pages, whatever the URL says; "each visitor's own" keeps following the visitor.
+- Public site: sheets are database records (`site_templates`, migration `0022_site_templates`): shared templates edited in `/ops/site-templates`, and a copy only for the editions that change theirs. They look like the previous portal.
+- Speed: tournament cards take 7 queries instead of 69, server reads stay inside the network, pages arrive with their data, and navigation keeps the shell in place.
+- Web: staff messages, realtime and the sheet renderer load only where they are used.
+- API: Discord guild lookups answer from cache while they refresh; visitors without a session skip the refresh request.
+- Deploy: `WEB_API_TOKEN` must be set in `usa.env`.
+- All server apps and the desktop referee share version 1.16.0.
+
+## 1.15.0
+
+- Public site: edition and tournament pages render from bbxlang sheets (default templates or the ones staff publish) instead of the React portal; new `about` and `rules` pages, listed in the nav once published.
+- API: `/bbx/*` data contexts and read-only client tokens (`otc_`) for partner editors, managed from `/ops` (migration `0021_client_tokens`).
+- Security: realtime events only say which entity changed, never its row; clients refetch through the API. Integrations that read rows from WebSocket events must do the same.
+- Security: Discord guild admin access is checked against the guild that owns the edition, never one sent by the client.
+- API: rate limit by real visitor address behind Cloudflare; set `WEB_API_TOKEN` (api and web) so server-rendered pages have their own limit.
+- API: invalid input answers 400 naming the field; audit entries always carry the actor and edition.
+- Stats: accuracy is read in one unit whatever its origin.
+- Web: statuses, UI kit texts, country names and dates follow the site language; tournaments can leave the language automatic.
+- Tests: every package runs its tests through turbo (24 were skipped silently).
+- Referee desktop: sign in with osu! instead of Discord.
+- All server apps and the desktop referee share version 1.15.0.
+
+## 1.14.0
+
+- Web UX simplification across forms, flows and settings: compact Section → PropGrid layouts, help behind a "?" hint, steppers / segmented controls / chip toggles instead of long inputs, one save bar shown only when there are changes, and advanced options collapsed by default.
+- Web: round detail and rounds list, registration (choose a path, then one form, with image pickers), edition setup wizard (footer submit), mappool dialogs and user settings (single page instead of tabs) rebuilt on that pattern.
+- Web: edition / tournament card redesigned (tall banner, large icon, plain-text facts, staff avatar stack, phase + Details bar), shared by the directory, dashboard, my tourneys and my teams.
+- API: edition and directory cards send `staff` + `staff_count` (all staff ranked host → co-host → … via `rankStaffForCard`, up to 12) instead of `hosts` / `participants`; the directory no longer queries players per card.
+- Web: list filter selects always show the active value, and the directory keeps previous results while a filter loads.
+- UI kit: `OptionCards`, `ImagePicker`, `sr-only` utility; `CardActionBar` no longer clips the phase dot.
+- Referee desktop: local edition editor, IRC connection dialog and rules panel moved to the compact form pattern.
+- Tests: updated stale `site-theme` and autoreferee failover tests to the current contracts.
+- All server apps and the desktop referee share version 1.14.0.
+
+## 1.13.0
+
+- Referee desktop: local editions (offline tournaments, mappools, lobbies and matches).
+- Web: dashboard and portal UX refactor; removed unused legacy components (lobby panels, sheet overview/lineup editors, JSON inspector, domain hint, map-slots editor) and ~1,100 lines of dead CSS.
+- Referee: removed unused legacy draft-slot select and manual-score dialog.
+- Competition: removed unused `draft-order` domain module.
+- All server apps and the desktop referee share version 1.13.0.
+
+## 1.12.0
+
+Baseline cut after monorepo release simplification:
+
+- Server deploy: push to `main` rebuilds only apps whose `package.json` version bumped
+  (`scripts/versioned-apps.sh` → GHCR → `deploy.sh app:ver …`).
+- Global git tags `v*` are for changelog cuts and Referee desktop Releases only
+  (stable updater channel remains `referee-latest` / `latest.json`).
+- Per-app image tags; `deploy/releases/current` records `api=…` / `web=…` lines.

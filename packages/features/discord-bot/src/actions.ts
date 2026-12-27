@@ -1,0 +1,30 @@
+/** Edition capability a command needs; the same names the dashboard checks. */
+export type BotCapability =
+  | 'manageAll' | 'modifyLobbies' | 'modifyScores' | 'modifyBracketNodes' | 'modifyMappools' | 'joinLobbyAsReferee';
+
+export type BotScheduleRequest = {
+  edition_id: number;
+  team_id: number | null;
+  requested_by: number;
+  kind: 'qualifier_propose_lobby' | 'bracket_propose_time';
+  payload: Record<string, unknown>;
+};
+
+/**
+ * What the slash commands do through the same use cases as the web, so a command never skips
+ * the registration window, the roster rules or the bracket. The API provides it.
+ */
+export type DiscordBotActions = {
+  hasCapability(editionId: number, userId: number, capability: BotCapability): Promise<boolean>;
+  registerPlayer(editionId: number, userId: number): Promise<unknown>;
+  createTeam(
+    editionId: number, captainId: number, input: { name: string; memberNames: string[] },
+  ): Promise<{ id: number; name: string; settings?: unknown }>;
+  invitePlayer(editionId: number, captainId: number, member: string): Promise<unknown>;
+  setStaff(editionId: number, userId: number, input: { roles?: string[]; active: boolean }, actorId: number): Promise<unknown>;
+  setEditionStatus(editionId: number, status: string): Promise<unknown>;
+  advanceNode(nodeId: number, winnerTeamId: number, actorId: number): Promise<unknown>;
+  forfeitLobby(lobbyId: number, winnerTeamId: number, actorId: number): Promise<unknown>;
+  requestSchedule(input: BotScheduleRequest): Promise<{ id: number }>;
+  approveSchedule(requestId: number): Promise<unknown>;
+};

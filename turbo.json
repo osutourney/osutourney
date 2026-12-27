@@ -1,0 +1,32 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  // Results are kept between CI runs: every file a package reads outside its folder must be
+  // listed here (or in the inputs of its task), or a change in it would go unnoticed.
+  "globalDependencies": ["tsconfig.base.json", "vitest.config.mts"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "lint": {
+      "dependsOn": ["^build"]
+    },
+    "typecheck": {
+      // Next.js typed routes live under `.next/types`; wait for this package's
+      // own build so typecheck does not race a mid-write `.next` tree.
+      "dependsOn": ["build", "^build"]
+    },
+    "test": {
+      "dependsOn": ["^build"]
+    },
+    "@osutourney/web#test": {
+      "dependsOn": ["^build"],
+      // bbx-render.test.ts renders the factory templates.
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/site-templates/src/**"]
+    }
+  }
+}

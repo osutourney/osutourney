@@ -1,0 +1,42 @@
+name: Setup
+description: Node, pnpm, dependencies and the Turborepo cache of one job
+
+inputs:
+  name:
+    description: Name of the caches; one per job, because each installs different packages
+    required: true
+  filter:
+    description: pnpm filters of the packages to install (empty = all)
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+    - id: store
+      shell: bash
+      run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v6
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: pnpm-${{ inputs.name }}-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: pnpm-${{ inputs.name }}-
+    # Results of earlier runs: a package whose files did not change is not built or tested again.
+    - uses: actions/cache@v6
+      with:
+        path: |
+          .turbo/cache
+          apps/web/.next/cache
+        key: turbo-${{ inputs.name }}-${{ github.sha }}
+        restore-keys: turbo-${{ inputs.name }}-
+    - name: Drop old Turborepo results
+      shell: bash
+      run: if [[ -d .turbo/cache ]]; then find .turbo/cache -type f -mtime +7 -delete; fi
+    - shell: bash
+      env:
+        FILTER: ${{ inputs.filter }}
+      # shellcheck disable=SC2086
+      run: pnpm install --frozen-lockfile --prefer-offline ${FILTER:+--filter osutourney ${FILTER}}

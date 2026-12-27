@@ -1,0 +1,28 @@
+.workspace-icon-picker__current {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm, 0.5rem);
+}
+
+.workspace-icon-picker__flags {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: var(--space-xs, 0.25rem);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.workspace-icon-picker__flag {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--color-border, #ccc);
+  border-radius: var(--radius-sm, 4px);
+  background: none;
+  cursor: pointer;
+}
+
+.workspace-icon-picker__flag img {
+  display: block;
+  width: 100%;
+  height: auto;
+}

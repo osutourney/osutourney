@@ -1,0 +1,19 @@
+.qualifier-seeds__toolbar {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.qualifier-seeds__filter {
+  min-width: min(18rem, 100%);
+}
+
+.qualifier-seeds__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3);
+}
+
+.dash-table-wrap--scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}

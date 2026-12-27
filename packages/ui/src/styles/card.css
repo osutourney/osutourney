@@ -1,0 +1,90 @@
+.card {
+  --card-spacing: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-spacing);
+  overflow: hidden;
+  border-radius: var(--radius-cards, var(--radius-xl));
+  background: var(--card-surface, var(--surface-glass));
+  color: var(--card-foreground);
+  padding-block: var(--card-spacing);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  backdrop-filter: blur(10px) saturate(1.04);
+  -webkit-backdrop-filter: blur(10px) saturate(1.04);
+  /* Theme tokens (`--card-border-color`, `--card-shadow`, `--border-width`) are optional. */
+  box-shadow:
+    inset 0 0 0 var(--border-width, 1px) var(--card-border-color, var(--surface-glass-border)),
+    var(--card-shadow, 0 0 #0000);
+}
+
+.card--sm {
+  --card-spacing: var(--space-3);
+}
+
+.card--flush {
+  padding-block: 0;
+  gap: 0;
+}
+
+.card--bordered {
+  box-shadow: none;
+  border: var(--border-width, 1px) solid var(--border);
+}
+
+.card--elevated {
+  box-shadow: var(--shadow-md);
+}
+
+.card--flat {
+  box-shadow: none;
+  background: var(--muted);
+}
+
+.card__header {
+  display: grid;
+  grid-auto-rows: min-content;
+  align-items: start;
+  gap: var(--space-1);
+  padding-inline: var(--card-spacing);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.card__header--row {
+  grid-template-columns: 1fr auto;
+}
+
+.card__title {
+  font-family: var(--font-heading);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.card__description {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.card__action {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
+  justify-self: end;
+}
+
+.card__content {
+  padding-inline: var(--card-spacing);
+}
+
+.card__footer {
+  display: flex;
+  align-items: center;
+  padding-inline: var(--card-spacing);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.card__footer--border {
+  border-top: 1px solid var(--border);
+  padding-top: var(--card-spacing);
+}

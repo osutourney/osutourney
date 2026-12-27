@@ -1,0 +1,113 @@
+name: CI
+
+# Pull requests: check everything and build the images without publishing them.
+# deploy.yml calls it with `publish` to push those same images to GHCR.
+#
+# Every package is compiled, linted and tested in the job that needs it, once:
+#   image (server)  api, ws, worker, bancho and the packages they use
+#   image (web)     web and the packages it uses
+#   checks          whatever is left (desktop referee…) and the checks of the whole repo
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      publish:
+        description: Push the images to GHCR
+        type: boolean
+        default: false
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  image:
+    name: image (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - image: server
+            filter: >-
+              --filter=@osutourney/api... --filter=@osutourney/ws...
+              --filter=@osutourney/worker... --filter=@osutourney/bancho...
+          - image: web
+            filter: --filter=@osutourney/web...
+    env:
+      IMAGE: ghcr.io/osutourney/osutourney-${{ matrix.image }}
+      FILTER: ${{ matrix.filter }}
+      NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://api.osutourney.com' }}
+      NEXT_PUBLIC_WS_URL: ${{ vars.NEXT_PUBLIC_WS_URL || 'https://ws.osutourney.com' }}
+      NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'https://osutourney.com' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          name: ${{ matrix.image }}
+          filter: ${{ matrix.filter }}
+      - name: Build, lint and test
+        # shellcheck disable=SC2086
+        run: pnpm exec turbo run build lint test typecheck ${FILTER}
+      # A copy of the workspace with only these apps: with node-linker=hoisted, pnpm installs the
+      # dependencies of every app (Next.js too) even when it is given filters.
+      - name: Production dependencies
+        if: matrix.image == 'server'
+        run: |
+          pnpm exec turbo prune @osutourney/api @osutourney/ws @osutourney/worker @osutourney/bancho --docker --out-dir=.image
+          cp .npmrc .image/json/
+          pnpm --dir .image/json install --prod --frozen-lockfile --prefer-offline
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        if: inputs.publish
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/${{ matrix.image }}.Dockerfile
+          push: ${{ inputs.publish || false }}
+          provenance: false
+          tags: ${{ env.IMAGE }}:sha-${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          # Same dependencies = same layer: neither uploaded nor downloaded by the server again.
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
+          cache-to: ${{ inputs.publish && format('type=registry,ref={0}:buildcache,mode=max', env.IMAGE) || '' }}
+
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          name: checks
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.2"
+      - name: Autoreferee helpers in sync
+        run: pnpm autoreferee:check-helpers
+      - name: Locale keys
+        run: pnpm i18n:check
+      - name: No Tailwind
+        run: pnpm grep:no-tailwind
+      - name: Packages outside the images
+        run: >-
+          pnpm exec turbo run build lint test typecheck
+          --filter=!@osutourney/web... --filter=!@osutourney/api... --filter=!@osutourney/ws...
+          --filter=!@osutourney/worker... --filter=!@osutourney/bancho...
+      - name: Production dependency audit
+        run: pnpm audit --prod --audit-level=high
+        # A new advisory must not block an urgent deploy; it still fails pull requests.
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+      - name: Unused dependency scan (advisory)
+        if: github.event_name == 'pull_request'
+        run: pnpm knip
+        continue-on-error: true

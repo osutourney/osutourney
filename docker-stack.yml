@@ -1,0 +1,379 @@
+version: "3.8"
+
+# Production stack `osutourney` (single-node Docker Swarm), deployed by
+# .github/workflows/deploy.yml through scripts/deploy.sh.
+#
+# - Nothing publishes ports. Nginx Proxy Manager reaches cdn, web, api and ws through
+#   proxy_net; PostgreSQL, Redis, worker and bancho are only in `internal`.
+# - proxy_net is shared with other stacks: use full service names (osutourney_api, …).
+# - IMAGE_TAG is sha-<commit>. bancho has its own tag, which changes only when the version in
+#   apps/bancho/package.json does: a push must not interrupt the matches being played.
+# - Replica counts are fixed on purpose: edit them here.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-osutourney}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
+      POSTGRES_DB: ${POSTGRES_DB:-osutourney}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    stop_grace_period: 60s
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+
+  redis:
+    image: redis:7-alpine
+    # Queued and scheduled jobs live here: they have to survive a restart.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    networks:
+      - internal
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+
+  # Public reads of the files stored in Blobgate, with a disk cache (deploy/cdn.conf.template).
+  cdn:
+    image: nginx:1.27-alpine
+    environment:
+      NGINX_ENVSUBST_FILTER: ^BLOBGATE_
+      BLOBGATE_URL: ${BLOBGATE_URL:-http://blobgate:2563}
+      BLOBGATE_APP: ${BLOBGATE_APP:-osutourney}
+      BLOBGATE_READ_TOKEN: ${BLOBGATE_READ_TOKEN:?BLOBGATE_READ_TOKEN required}
+    configs:
+      - source: cdn_conf
+        target: /etc/nginx/templates/default.conf.template
+    volumes:
+      - cdncache:/var/cache/cdn
+    networks:
+      - proxy_net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      replicas: 1
+      update_config:
+        order: start-first
+        parallelism: 1
+        failure_action: rollback
+        monitor: 15s
+      rollback_config:
+        order: stop-first
+        parallelism: 1
+
+  # Next.js frontend (standalone). NEXT_PUBLIC_* are baked at image build time.
+  web:
+    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-web:${IMAGE_TAG:?set by the deploy}
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      # Server-side reads stay inside the network instead of going out through Cloudflare.
+      API_INTERNAL_URL: ${API_INTERNAL_URL:-http://osutourney_api:3000}
+      WEB_API_TOKEN: ${WEB_API_TOKEN:-}
+    networks:
+      - internal
+      - proxy_net
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then((r)=>process.exit(r.ok||r.status===307||r.status===308?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      replicas: 2
+      update_config:
+        order: start-first
+        parallelism: 1
+        failure_action: rollback
+        monitor: 15s
+      rollback_config:
+        order: stop-first
+        parallelism: 1
+
+  api:
+    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-server:${IMAGE_TAG:?set by the deploy}
+    command: ["bun", "run", "/app/apps/api/dist/main.js"]
+    environment:
+      REGION: ${REGION:-usa}
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
+      DATABASE_READ_URL: ${DATABASE_WRITE_URL}
+      REDIS_URL: ${REDIS_URL:-redis://osutourney_redis:6379}
+      API_PORT: 3000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      FRONTEND_URL: ${FRONTEND_URL:-https://osutourney.com}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      JWT_SECRET: ${JWT_SECRET}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+      WEB_API_TOKEN: ${WEB_API_TOKEN:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      DISCORD_REDIRECT_URI: ${DISCORD_REDIRECT_URI:-https://api.osutourney.com/auth/discord/callback}
+      DISCORD_PUBLIC_KEY: ${DISCORD_PUBLIC_KEY:-}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_SYNC_COMMANDS_ON_START: ${DISCORD_SYNC_COMMANDS_ON_START:-1}
+      DISCORD_COMMANDS_GUILD_IDS: ${DISCORD_COMMANDS_GUILD_IDS:-}
+      OSU_CLIENT_ID: ${OSU_CLIENT_ID:-}
+      OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET:-}
+      OSU_REDIRECT_URI: ${OSU_REDIRECT_URI:-https://api.osutourney.com/auth/osu/callback}
+      PADDLE_API_KEY: ${PADDLE_API_KEY:-}
+      PADDLE_WEBHOOK_SECRET: ${PADDLE_WEBHOOK_SECRET:-}
+      PADDLE_CLIENT_TOKEN: ${PADDLE_CLIENT_TOKEN:-}
+      PADDLE_API_URL: ${PADDLE_API_URL:-https://api.paddle.com}
+      BILLING_PRICE_DONATION: ${BILLING_PRICE_DONATION:-}
+      BILLING_PRICE_GUILD_PRO: ${BILLING_PRICE_GUILD_PRO:-}
+      BILLING_PRICE_GUILD_PRO_3M: ${BILLING_PRICE_GUILD_PRO_3M:-}
+      BILLING_PRICE_GUILD_PRO_6M: ${BILLING_PRICE_GUILD_PRO_6M:-}
+      BILLING_PRICE_GUILD_PRO_12M: ${BILLING_PRICE_GUILD_PRO_12M:-}
+      BANCHO_MAX_CONCURRENT_LOBBIES: ${BANCHO_MAX_CONCURRENT_LOBBIES:-4}
+      DISCORD_BOT_REDIRECT_URL: ${DISCORD_BOT_REDIRECT_URL:-}
+      REFEREE_GITHUB_REPO: ${REFEREE_GITHUB_REPO:-osutourney/osutourney}
+      REFEREE_GITHUB_TOKEN: ${REFEREE_GITHUB_TOKEN:-}
+      REFEREE_MIN_SUPPORTED_VERSION: ${REFEREE_MIN_SUPPORTED_VERSION:-}
+      STAGING_ACCESS_ENABLED: ${STAGING_ACCESS_ENABLED:-false}
+      STORAGE_DRIVER: blobgate
+      STORAGE_PUBLIC_BASE_URL: ${STORAGE_PUBLIC_BASE_URL:-https://cdn.osutourney.com}
+      BLOBGATE_URL: ${BLOBGATE_URL:-http://blobgate:2563}
+      BLOBGATE_APP: ${BLOBGATE_APP:-osutourney}
+      BLOBGATE_TOKEN: ${BLOBGATE_WRITE_TOKEN:?BLOBGATE_WRITE_TOKEN required}
+    networks:
+      - internal
+      - proxy_net
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://127.0.0.1:3000/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    deploy:
+      replicas: 2
+      update_config:
+        order: start-first
+        parallelism: 1
+        failure_action: rollback
+        monitor: 15s
+      rollback_config:
+        order: stop-first
+        parallelism: 1
+
+  ws:
+    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-server:${IMAGE_TAG:?set by the deploy}
+    command: ["bun", "run", "/app/apps/ws/dist/main.js"]
+    environment:
+      REGION: ${REGION:-usa}
+      NODE_ENV: ${NODE_ENV:-production}
+      REDIS_URL: ${REDIS_URL:-redis://osutourney_redis:6379}
+      WS_PORT: 3001
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      FRONTEND_URL: ${FRONTEND_URL:-https://osutourney.com}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      JWT_SECRET: ${JWT_SECRET}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+      DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
+      DATABASE_READ_URL: ${DATABASE_WRITE_URL}
+    networks:
+      - internal
+      - proxy_net
+    stop_grace_period: 30s
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://127.0.0.1:3001/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+    deploy:
+      # One replica: long polling needs every request of a client on the same process,
+      # and nothing in front of the service keeps clients sticky.
+      replicas: 1
+      update_config:
+        order: start-first
+        parallelism: 1
+        failure_action: rollback
+        monitor: 15s
+      rollback_config:
+        order: stop-first
+        parallelism: 1
+
+  worker:
+    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-server:${IMAGE_TAG:?set by the deploy}
+    command: ["bun", "run", "/app/apps/worker/dist/main.js"]
+    environment:
+      REGION: ${REGION:-usa}
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
+      DATABASE_READ_URL: ${DATABASE_WRITE_URL}
+      REDIS_URL: ${REDIS_URL:-redis://osutourney_redis:6379}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      FRONTEND_URL: ${FRONTEND_URL:-https://osutourney.com}
+      JWT_SECRET: ${JWT_SECRET}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      OSU_CLIENT_ID: ${OSU_CLIENT_ID:-}
+      OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET:-}
+      # Generated mappool packs only; uploads go to Blobgate from the API.
+      STORAGE_ROOT: /data
+    volumes:
+      - workerdata:/data
+    networks:
+      - internal
+    stop_grace_period: 120s
+    deploy:
+      replicas: 2
+      update_config:
+        order: start-first
+        parallelism: 2
+        failure_action: rollback
+        monitor: 15s
+
+  bancho-gateway:
+    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-server:${BANCHO_IMAGE_TAG:?set by the deploy}
+    command: ["bun", "run", "/app/apps/bancho/dist/main.js"]
+    environment:
+      REGION: ${REGION:-usa}
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
+      DATABASE_READ_URL: ${DATABASE_WRITE_URL}
+      REDIS_URL: ${REDIS_URL:-redis://osutourney_redis:6379}
+      JWT_SECRET: ${JWT_SECRET}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+      BANCHO_ROLE: gateway
+      BANCHO_USERNAME: ${BANCHO_USERNAME:-}
+      BANCHO_PASSWORD: ${BANCHO_PASSWORD:-}
+      BANCHO_FAKE: ${BANCHO_FAKE:-0}
+      BANCHO_ACCOUNT_ID: ${BANCHO_ACCOUNT_ID:-default}
+      BANCHO_MAX_CONCURRENT_LOBBIES: ${BANCHO_MAX_CONCURRENT_LOBBIES:-4}
+      BANCHO_HEALTH_PORT: ${BANCHO_HEALTH_PORT:-3010}
+      OSU_CLIENT_ID: ${OSU_CLIENT_ID:-}
+      OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    networks:
+      - internal
+    stop_grace_period: 60s
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://127.0.0.1:3010/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      labels:
+        com.osutourney.version: ${BANCHO_VERSION:?set by the deploy}
+      replicas: 1
+      update_config:
+        order: start-first
+        parallelism: 1
+        failure_action: rollback
+        monitor: 15s
+
+  bancho-worker:
+    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-server:${BANCHO_IMAGE_TAG:?set by the deploy}
+    command: ["bun", "run", "/app/apps/bancho/dist/main.js"]
+    # Swarm expands Task.Slot here; resolveBanchoWorkerId uses HOSTNAME (do not set BANCHO_WORKER_ID with {{}}).
+    hostname: bancho-worker-{{.Task.Slot}}
+    environment:
+      REGION: ${REGION:-usa}
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
+      DATABASE_READ_URL: ${DATABASE_WRITE_URL}
+      REDIS_URL: ${REDIS_URL:-redis://osutourney_redis:6379}
+      JWT_SECRET: ${JWT_SECRET}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+      BANCHO_ROLE: worker
+      BANCHO_USERNAME: ${BANCHO_USERNAME:-}
+      BANCHO_PASSWORD: ${BANCHO_PASSWORD:-}
+      BANCHO_FAKE: ${BANCHO_FAKE:-0}
+      BANCHO_ACCOUNT_ID: ${BANCHO_ACCOUNT_ID:-default}
+      BANCHO_MAX_CONCURRENT_LOBBIES: ${BANCHO_MAX_CONCURRENT_LOBBIES:-4}
+      BANCHO_HEALTH_PORT: ${BANCHO_HEALTH_PORT:-3010}
+      OSU_CLIENT_ID: ${OSU_CLIENT_ID:-}
+      OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    networks:
+      - internal
+    stop_grace_period: 180s
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://127.0.0.1:3010/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      labels:
+        com.osutourney.version: ${BANCHO_VERSION:?set by the deploy}
+      replicas: 2
+      update_config:
+        order: start-first
+        parallelism: 2
+        failure_action: rollback
+        monitor: 15s
+
+networks:
+  proxy_net:
+    external: true
+  internal:
+    name: osutourney_internal
+    driver: overlay
+    attachable: true # the migration container joins it
+
+volumes:
+  pgdata:
+  redisdata:
+  cdncache:
+  workerdata:
+
+configs:
+  # Swarm configs are immutable: the name changes with the content.
+  cdn_conf:
+    name: osutourney_cdn_${CDN_CONF_HASH:?set by the deploy}
+    file: ./deploy/cdn.conf.template

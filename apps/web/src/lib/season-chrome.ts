@@ -1,0 +1,20 @@
+/**
+ * Seasonal tint + particles only on platform main pages — not tournament
+ * dashboards, public tournament/edition portals, or team sheets.
+ */
+export function seasonChromeAllowed(pathname: string | null | undefined): boolean {
+  if (!pathname) return true
+  const parts = pathname.split("/").filter(Boolean)
+  const rest =
+    parts.length > 0 && /^[a-z]{2}(-[A-Za-z]{2})?$/.test(parts[0]!)
+      ? `/${parts.slice(1).join("/")}`
+      : pathname.startsWith("/")
+        ? pathname
+        : `/${pathname}`
+  const path = rest === "/" ? "/" : rest.replace(/\/+$/, "") || "/"
+  if (path === "/dashboard" || path.startsWith("/dashboard/")) return false
+  // Platform tournament directory keeps FX; a specific tournament/edition site does not.
+  if (path.startsWith("/tournaments/")) return false
+  if (path === "/sheets" || path.startsWith("/sheets/")) return false
+  return true
+}

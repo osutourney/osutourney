@@ -1,0 +1,21 @@
+import { Module } from '@nestjs/common';
+import { recordAudit } from '@osutourney/audit';
+import type { Database } from '@osutourney/database';
+import { MediaService } from '@osutourney/media';
+import { DB_READ, DB_WRITE } from '../data.module.js';
+import { IdentityModule } from '../identity/identity.module.js';
+import { PlatformModule } from '../platform/platform.module.js';
+import { RosterModule } from '../roster/roster.module.js';
+import { MediaController } from './media.controller.js';
+
+@Module({
+  imports: [IdentityModule, RosterModule, PlatformModule],
+  controllers: [MediaController],
+  providers: [{
+    provide: MediaService,
+    inject: [DB_READ, DB_WRITE],
+    useFactory: (dbRead: Database, dbWrite: Database) =>
+      new MediaService({ dbRead, dbWrite }, undefined, (entry) => recordAudit(dbWrite, entry)),
+  }],
+})
+export class MediaModule {}

@@ -1,0 +1,30 @@
+/* Surfaces + brand scope.
+   - Surface tiers replace borders: hierarchy comes from tone, not lines.
+   - `.brand-scope` derives every tone from one colour (`--brand-color`, set inline).
+     Without it, the platform blue (`--primary`) is used, so general views stay blue and
+     tournament / edition views take their own colours. */
+
+:root,
+.dark {
+  --surface-1: var(--card);
+  --surface-2: color-mix(in oklch, var(--card) 90%, var(--foreground));
+  --surface-3: color-mix(in oklch, var(--card) 82%, var(--foreground));
+}
+
+.brand-scope {
+  --brand: var(--brand-color, var(--primary));
+  /* Tinted surface: a hint of brand over the card tone. */
+  --brand-surface: color-mix(in oklch, var(--card) 88%, var(--brand));
+  --brand-surface-strong: color-mix(in oklch, var(--card) 74%, var(--brand));
+  /* Readable accent text: the clamped vivid tone nudged toward the foreground. */
+  --brand-ink: color-mix(in oklch, var(--brand-vivid) 78%, var(--foreground));
+  --brand-glow: color-mix(in oklch, var(--brand) 38%, transparent);
+  /* Brand hue with lightness clamped so icons, dots and focus rings stay visible (>=3:1)
+     on the theme surface whatever colour the organiser picked. */
+  --brand-vivid: oklch(from var(--brand) clamp(0.38, l, 0.55) c h);
+}
+
+.dark .brand-scope,
+.dark.brand-scope {
+  --brand-vivid: oklch(from var(--brand) clamp(0.7, l, 0.9) c h);
+}

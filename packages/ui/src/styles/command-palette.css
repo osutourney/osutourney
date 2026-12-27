@@ -1,0 +1,98 @@
+/* Jump-to palette (Ctrl/Cmd+K). A lifted surface; selection is a tinted row, not an outline. */
+.dialog.command-palette {
+  top: 18%;
+  gap: 0;
+  width: min(100% - 2rem, 34rem);
+  max-height: min(70dvh, 28rem);
+  padding: 0;
+  overflow: hidden;
+  transform: translate(-50%, 0);
+}
+
+.command-palette__search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  color: var(--muted-foreground);
+  background: color-mix(in oklch, var(--foreground) 4%, transparent);
+}
+
+.command-palette__search:focus-within {
+  color: var(--brand-ink, var(--foreground));
+}
+
+.command-palette__input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-base);
+}
+
+.command-palette__input::placeholder {
+  color: var(--muted-foreground);
+}
+
+.command-palette__kbd,
+.kit-kbd {
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklch, var(--foreground) 10%, transparent);
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: var(--text-xs);
+}
+
+.command-palette__list {
+  margin: 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.command-palette__group {
+  margin: var(--space-2) 0 var(--space-1);
+  padding-inline: var(--space-3);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.command-palette__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.command-palette__item.is-active {
+  background: color-mix(in oklch, var(--brand, var(--primary)) 16%, transparent);
+  color: var(--brand-ink, var(--foreground));
+}
+
+.command-palette__icon {
+  display: inline-flex;
+  color: var(--brand-vivid, var(--primary));
+}
+
+.command-palette__empty {
+  margin: 0;
+  padding: var(--space-8) var(--space-5);
+  color: var(--muted-foreground);
+  text-align: center;
+}

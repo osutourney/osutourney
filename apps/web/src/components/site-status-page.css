@@ -1,0 +1,152 @@
+/* Public 404 / error — one composition, brand-first, atmospheric (no cards). */
+
+.site-status {
+  --status-accent: var(--primary);
+  --status-muted: var(--muted-foreground);
+  --status-text: var(--foreground);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: min(70vh, 42rem);
+  padding: var(--space-10) var(--space-4) var(--space-12);
+  overflow: hidden;
+  color: var(--status-text);
+}
+
+.site-status__glow {
+  position: absolute;
+  inset: -20% -10% auto;
+  height: 70%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      55% 60% at 50% 0%,
+      color-mix(in oklch, var(--status-accent) 28%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      40% 45% at 18% 35%,
+      color-mix(in oklch, var(--status-accent) 12%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      35% 40% at 82% 28%,
+      color-mix(in oklch, var(--status-accent) 10%, transparent),
+      transparent 72%
+    );
+  animation: site-status-glow 8s ease-in-out infinite alternate;
+}
+
+.site-status__grid {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image:
+    linear-gradient(
+      color-mix(in oklch, var(--status-text) 6%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in oklch, var(--status-text) 6%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 3.5rem 3.5rem;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black, transparent 75%);
+}
+
+.site-status__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  max-width: 36rem;
+  text-align: center;
+}
+
+.site-status__brand {
+  margin: 0;
+  font-family: "Nunito Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(1.75rem, 4vw, 2.35rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  animation: site-status-rise 0.7s ease-out both;
+}
+
+.site-status__code {
+  margin: 0;
+  font-family: "Nunito Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(4.5rem, 18vw, 8.5rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 0.9;
+  color: color-mix(in oklch, var(--status-accent) 72%, var(--status-text));
+  text-shadow: 0 0.15em 1.2em color-mix(in oklch, var(--status-accent) 35%, transparent);
+  animation: site-status-rise 0.75s ease-out 0.06s both;
+}
+
+.site-status__title {
+  margin: 0;
+  font-size: clamp(1.15rem, 2.4vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  animation: site-status-rise 0.75s ease-out 0.12s both;
+}
+
+.site-status__body {
+  margin: 0;
+  max-width: 28rem;
+  color: var(--status-muted);
+  font-size: var(--text-base, 1rem);
+  line-height: 1.55;
+  animation: site-status-rise 0.75s ease-out 0.18s both;
+}
+
+.site-status__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  animation: site-status-rise 0.75s ease-out 0.24s both;
+}
+
+@keyframes site-status-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.85rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes site-status-glow {
+  from {
+    transform: translateY(0) scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: translateY(1.5%) scale(1.03);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-status__brand,
+  .site-status__code,
+  .site-status__title,
+  .site-status__body,
+  .site-status__actions,
+  .site-status__glow {
+    animation: none;
+  }
+}

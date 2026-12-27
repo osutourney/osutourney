@@ -1,0 +1,283 @@
+name: Referee desktop release
+
+# Manual only: build signed native installers + updater artifacts, publish
+# GitHub Release vX.Y.Z (global monorepo tag), and refresh referee-latest (latest.json).
+# Version comes from apps/referee/package.json (optional input must match).
+#
+# Pipeline: gate → frontend (once) → _referee-package.yml × 3 OS → publish.
+# Platforms: Win x64, Linux, macOS universal (no Win x86).
+# Do not rotate TAURI_SIGNING_* / updater.pubkey — installed clients verify against the embedded pubkey.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Semver without v (must match apps/referee/package.json). Tag will be vX.Y.Z
+        required: false
+        type: string
+        default: ""
+      force:
+        description: Build even when referee package.json version did not change
+        required: false
+        default: false
+        type: boolean
+      draft:
+        description: Create the GitHub Release as draft
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: referee-desktop-release
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.out.outputs.version }}
+      tag: ${{ steps.out.outputs.tag }}
+      should_build: ${{ steps.out.outputs.should_build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: out
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKG_VERSION="$(node -e "process.stdout.write(require('./apps/referee/package.json').version)")"
+          INPUT='${{ inputs.version }}'
+          INPUT="${INPUT#v}"
+          if [[ -n "${INPUT}" && "${INPUT}" != "${PKG_VERSION}" ]]; then
+            echo "Input version ${INPUT} does not match apps/referee/package.json (${PKG_VERSION})" >&2
+            exit 1
+          fi
+          VERSION="${PKG_VERSION}"
+          if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid semver in package.json: ${VERSION}" >&2
+            exit 1
+          fi
+          TAG="v${VERSION}"
+          FORCE='${{ inputs.force }}'
+          chmod +x scripts/changed-referee.sh
+          CHANGED="$(./scripts/changed-referee.sh || true)"
+          if [[ "${FORCE}" == "true" || "${CHANGED}" == "yes" ]]; then
+            SHOULD=true
+          else
+            SHOULD=false
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "should_build=${SHOULD}" >> "$GITHUB_OUTPUT"
+          echo "Referee ${TAG}: changed=${CHANGED} force=${FORCE} should_build=${SHOULD}"
+
+  # Shared JS: workspace dist/ + Vite once. Native matrix reuses this artifact.
+  frontend:
+    needs: gate
+    if: needs.gate.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Sync package versions
+        shell: bash
+        env:
+          VERSION: ${{ needs.gate.outputs.version }}
+        run: |
+          set -euo pipefail
+          node -e "
+            const fs = require('fs');
+            const pkgPath = 'apps/referee/package.json';
+            const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+            pkg.version = process.env.VERSION;
+            fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
+            const confPath = 'apps/referee/src-tauri/tauri.conf.json';
+            const conf = JSON.parse(fs.readFileSync(confPath, 'utf8'));
+            conf.version = process.env.VERSION;
+            fs.writeFileSync(confPath, JSON.stringify(conf, null, 2) + '\n');
+          "
+
+      - name: Build workspace deps + Vite
+        run: |
+          set -euo pipefail
+          pnpm exec turbo run build --filter=@osutourney/referee^...
+          pnpm --filter @osutourney/referee build
+          test -f apps/referee/dist/index.html
+
+      - uses: actions/upload-artifact@v4
+        with:
+          # Name must not match publish pattern `referee-*` (installers only).
+          name: osutourney-referee-ui
+          path: apps/referee/dist
+          if-no-files-found: error
+
+  package:
+    needs: [gate, frontend]
+    if: needs.gate.outputs.should_build == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            platform: windows
+            args: --target x86_64-pc-windows-msvc
+            rust_target: x86_64-pc-windows-msvc
+          - runner: ubuntu-22.04
+            platform: linux
+            args: --target x86_64-unknown-linux-gnu
+            rust_target: x86_64-unknown-linux-gnu
+          - runner: macos-latest
+            platform: macos
+            args: --target universal-apple-darwin
+            rust_target: aarch64-apple-darwin
+    uses: ./.github/workflows/_referee-package.yml
+    with:
+      version: ${{ needs.gate.outputs.version }}
+      platform: ${{ matrix.platform }}
+      runner: ${{ matrix.runner }}
+      args: ${{ matrix.args }}
+      rust_target: ${{ matrix.rust_target }}
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+  publish:
+    needs: [gate, package]
+    if: needs.gate.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: referee-*
+          merge-multiple: true
+
+      - name: Assemble dist + latest.json
+        shell: bash
+        env:
+          VERSION: ${{ needs.gate.outputs.version }}
+          TAG: ${{ needs.gate.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp artifacts/* dist/ 2>/dev/null || true
+
+          node <<'NODE'
+          const fs = require('fs');
+          const version = process.env.VERSION;
+          const tag = process.env.TAG;
+          const repo = process.env.REPO;
+          const base = `https://github.com/${repo}/releases/download/${tag}`;
+          const dist = 'dist';
+
+          function readSig(name) {
+            const p = `${dist}/${name}.sig`;
+            if (!fs.existsSync(p)) return null;
+            return fs.readFileSync(p, 'utf8').trim();
+          }
+
+          function add(platforms, key, filename) {
+            const file = `${dist}/${filename}`;
+            if (!fs.existsSync(file)) return;
+            const signature = readSig(filename);
+            if (!signature) {
+              console.warn(`Missing signature for ${filename}; skipping ${key}`);
+              return;
+            }
+            platforms[key] = { url: `${base}/${filename}`, signature };
+          }
+
+          const platforms = {};
+          add(platforms, 'windows-x86_64', `osutourney-referee-${version}-windows-x64-setup.exe`);
+          add(platforms, 'linux-x86_64', `osutourney-referee-${version}-linux-x64.AppImage`);
+          const mac = `osutourney-referee-${version}-macos-universal.app.tar.gz`;
+          add(platforms, 'darwin-aarch64', mac);
+          add(platforms, 'darwin-x86_64', mac);
+
+          if (Object.keys(platforms).length === 0) {
+            console.error('No signed updater platforms found; refusing to publish latest.json');
+            process.exit(1);
+          }
+
+          const latest = {
+            version,
+            notes: `OsuTourney Referee ${version}`,
+            pub_date: new Date().toISOString(),
+            platforms,
+          };
+          fs.writeFileSync(`${dist}/latest.json`, JSON.stringify(latest, null, 2) + '\n');
+          console.log('latest.json platforms:', Object.keys(platforms).join(', '));
+          NODE
+
+          {
+            echo '{'
+            echo "  \"version\": \"${VERSION}\","
+            echo "  \"tag\": \"${TAG}\","
+            echo '  "assets": ['
+            first=1
+            for f in dist/*; do
+              [[ -f "$f" ]] || continue
+              name="$(basename "$f")"
+              [[ "${name}" == "manifest.json" ]] && continue
+              if [[ "${first}" -eq 0 ]]; then echo ','; fi
+              first=0
+              printf '    {"name":"%s"}' "${name}"
+            done
+            echo
+            echo '  ]'
+            echo '}'
+          } > dist/manifest.json
+          ls -la dist
+
+      - name: Publish versioned GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.gate.outputs.tag }}
+          name: Referee ${{ needs.gate.outputs.version }}
+          draft: ${{ inputs.draft }}
+          generate_release_notes: true
+          files: dist/*
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Refresh referee-latest updater endpoint
+        if: ${{ inputs.draft == false }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Stable download URL used by tauri.conf.json plugins.updater.endpoints:
+          # https://github.com/<repo>/releases/download/referee-latest/latest.json
+          if gh release view referee-latest >/dev/null 2>&1; then
+            gh release upload referee-latest dist/latest.json --clobber
+          else
+            gh release create referee-latest dist/latest.json \
+              --title "Referee updater (latest.json)" \
+              --notes "Stable updater endpoint for OsuTourney Referee. Points at the newest v* referee installers." \
+              --latest=false
+          fi
+
+  skip:
+    needs: gate
+    if: needs.gate.outputs.should_build != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::notice::Referee package.json version unchanged since the previous v* tag. Re-run with force=true to publish anyway."

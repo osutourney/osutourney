@@ -1,0 +1,374 @@
+/*
+ * bbxlang theme → OsuTourney tokens. The base theme (`@bbxlang/html/bbxlang.css`) sets every
+ * `--bbx-*` with zero specificity; here the container re-points them at our tokens, so sheets
+ * follow the site's light/dark theme (`.dark`) and branding instead of the system preference.
+ */
+.bbx-view {
+  --bbx-primary: var(--primary);
+  --bbx-secondary: var(--secondary-foreground);
+  --bbx-error: var(--destructive);
+  --bbx-success: var(--success);
+  --bbx-warning: var(--warning);
+  --bbx-info: var(--primary);
+  --bbx-muted: var(--muted-foreground);
+  --bbx-fg: var(--foreground);
+  --bbx-bg: var(--background);
+  --bbx-surface: var(--card);
+  --bbx-border: var(--border);
+  --bbx-radius: var(--radius);
+  --bbx-space-xs: var(--space-1);
+  --bbx-space-sm: var(--space-2);
+  --bbx-space-md: var(--space-4);
+  --bbx-space-lg: var(--space-6);
+  --bbx-space-xl: var(--space-10);
+  --bbx-text-xs: var(--text-xs);
+  --bbx-text-sm: var(--text-sm);
+  --bbx-text-md: var(--text-base);
+  --bbx-text-lg: var(--text-lg);
+  --bbx-text-xl: var(--text-xl);
+  --bbx-text-2xl: var(--text-2xl);
+
+  min-width: 0;
+  color: var(--foreground);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * The looks below are for elements a sheet writes without a class. One with a class takes its look
+ * from that class: the default sheets reuse the BEM classes of the site.
+ */
+/*
+ * Blocks one under the other, in a page and in a card. A margin and not a `gap`: a flex box would
+ * break a line of text at each `[b]` in it.
+ */
+:where(.bbx-view, .sheet-flow, .bbx-tabs__panel, .bbx-details__body) > :where(*) {
+  margin-block: 0;
+}
+
+.bbx-view > :is(div, section, article, header, nav, form, ul, ol, dl, details, fieldset) + *,
+.bbx-view > * + :is(div, section, article, header, nav, form, ul, ol, dl, details, fieldset) {
+  margin-block-start: var(--space-5);
+}
+
+:is(.sheet-flow, .bbx-view :is(.bbx-tabs__panel, .bbx-details__body)) > * + :is(div, section, article, header, nav, form, ul, ol, dl, details, fieldset, p, label),
+:is(.sheet-flow, .bbx-view :is(.bbx-tabs__panel, .bbx-details__body)) > :is(div, section, article, header, nav, form, ul, ol, dl, details, fieldset, p, label) + * {
+  margin-block-start: var(--space-3);
+}
+
+.bbx-view > * + p {
+  margin-block-start: var(--space-3);
+}
+
+.bbx-view :is(h1, h2, h3, h4, h5, h6):not([class]) {
+  margin: var(--space-5) 0 0;
+  font-family: var(--font-heading, inherit);
+  line-height: 1.25;
+}
+
+a:where(.bbx-view *:not([class])) {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+:where(.bbx-view img) {
+  max-width: 100%;
+  height: auto;
+}
+
+/* The reset of the site (`base.css`) wins over the theme of bbxlang: what it needs back. */
+:where(.bbx-view) .bbx-list {
+  padding-inline-start: 1.25rem;
+}
+
+.bbx-view ul.bbx-list {
+  list-style: disc;
+}
+
+.bbx-view ol.bbx-list {
+  list-style: decimal;
+}
+
+.bbx-view :is(.bbx-standings__image, .bbx-icon) {
+  display: inline-block;
+}
+
+.bbx-view :is(.bbx-details, .bbx-spoiler) > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bbx-view :is(.bbx-details, .bbx-spoiler) > summary::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline: auto 0.25rem;
+  border: solid currentcolor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
+.bbx-view :is(.bbx-details, .bbx-spoiler)[open] > summary::after {
+  rotate: 225deg;
+}
+
+.bbx-view .bbx-form > .btn {
+  justify-self: start;
+  align-self: flex-start;
+}
+
+.bbx-view hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+/* Tabs and form fields look like the ones of the kit. */
+.bbx-view .bbx-tabs__list {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 var(--space-4);
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.bbx-view .bbx-tabs__tab {
+  flex-shrink: 0;
+  height: calc(var(--control-h-sm) - 0.25rem);
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.bbx-view .bbx-tabs__tab[aria-selected="true"] {
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: var(--shadow-sm);
+}
+
+.bbx-view .bbx-field__label {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.bbx-view .bbx-field :is(input:not([type="checkbox"], [type="radio"]), select, textarea):not(:where(.bbx-control *)) {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-h-md);
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: var(--radius-inputs, var(--radius-md));
+  background-color: color-mix(in oklch, var(--foreground) 7%, transparent);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.bbx-view .bbx-field select option {
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+/*
+ * Controls of the site in place of the browser's (`bbx-field.tsx`). The native one stays in
+ * the form, out of sight, with the value.
+ */
+.bbx-view .bbx-field select {
+  appearance: none;
+}
+
+.bbx-view .bbx-field .bbx-native {
+  position: absolute;
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bbx-view .bbx-field:has(> .bbx-native) {
+  position: relative;
+}
+
+.bbx-view .bbx-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.bbx-view .bbx-control .select-trigger {
+  width: 100%;
+}
+
+.bbx-view .bbx-control__value {
+  min-width: 2.5rem;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.bbx-view .bbx-field input:is([type="checkbox"], [type="radio"]):not([role="switch"]) {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  appearance: none;
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklch, var(--foreground) 14%, transparent);
+  cursor: pointer;
+}
+
+.bbx-view .bbx-field input[type="radio"] {
+  border-radius: 50%;
+}
+
+.bbx-view .bbx-field input:is([type="checkbox"], [type="radio"]):not([role="switch"]):checked {
+  background: var(--brand, var(--primary));
+}
+
+.bbx-view .bbx-field input[type="checkbox"]:checked::before {
+  width: 0.3rem;
+  height: 0.55rem;
+  margin-block-end: 0.15rem;
+  border: solid var(--primary-foreground);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.bbx-view .bbx-field input[type="radio"]:checked::before {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--primary-foreground);
+  content: "";
+}
+
+.bbx-view .bbx-field textarea {
+  padding-block: 0.5rem;
+}
+
+.bbx-view .bbx-field :is(input, select, textarea):not(:where(.bbx-control *)):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--brand-vivid, var(--ring));
+}
+
+/* The chips of a group keep their box out of sight, and a switch has its own look. */
+.bbx-view .bbx-field__chip input {
+  position: absolute;
+  opacity: 0;
+}
+
+.bbx-view .bbx-field__chip {
+  position: relative;
+  border-color: transparent;
+  background: color-mix(in oklch, var(--foreground) 7%, transparent);
+}
+
+.bbx-view .bbx-field__chip:has(input:checked) {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* The theme writes 'Copied' beside its icon; in a small button the text changes instead. */
+.bbx-view .btn .bbx-copy__icon,
+.bbx-view .btn[data-bbx-copied] .bbx-copy__text {
+  display: none;
+}
+
+.bbx-view .btn[data-bbx-copied]::after {
+  content: attr(data-bbx-done);
+}
+
+/* ---- parts of the mapping (`bbx-components.tsx`) ---- */
+.sheet-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 1.25em;
+}
+
+.sheet-flag {
+  width: auto;
+  height: 1rem;
+  border-radius: 2px;
+}
+
+.sheet-card {
+  overflow: hidden;
+}
+
+.bbx-grid > .sheet-card {
+  height: 100%;
+}
+
+.sheet-card__cover {
+  width: calc(100% + 2 * var(--kit-pad));
+  max-width: none;
+  margin: calc(-1 * var(--kit-pad)) calc(-1 * var(--kit-pad)) 0;
+  aspect-ratio: 21 / 6;
+  object-fit: cover;
+}
+
+.sheet-card__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sheet-card__title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+/* Inside a card the rows and tables are part of it, not cards of their own. */
+.sheet-card .table-wrap {
+  border: 0;
+}
+
+.sheet-card .table-wrap a {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.sheet-card .table-wrap a:hover {
+  text-decoration: underline;
+}
+
+/* Matches of a bracket: rows as high as a compact match with its number and format. */
+.bbx-view .bbx-bracket {
+  --bbx-bracket-row: 7.5rem;
+  --bbx-border: color-mix(in oklch, var(--foreground) 25%, transparent);
+}
+
+/* The next page is on its way: answer the click at once. */
+[aria-busy="true"] > .bbx-view {
+  opacity: 0.6;
+  transition: opacity 120ms ease 80ms;
+}

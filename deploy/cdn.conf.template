@@ -1,0 +1,50 @@
+# Public side of the Blobgate app (service `cdn`). Blobgate has no anonymous reads, so this
+# adds a read-only token and keeps a disk cache. Only ${BLOBGATE_*} is substituted.
+proxy_cache_path /var/cache/cdn levels=1:2 keys_zone=cdn:10m max_size=10g inactive=30d use_temp_path=off;
+
+server {
+    listen 80;
+    server_tokens off;
+
+    # Resolve at request time: Blobgate may be redeployed while nginx runs.
+    resolver 127.0.0.11 valid=30s;
+    set $blobgate ${BLOBGATE_URL};
+
+    if ($request_method !~ ^(GET|HEAD)$) {
+        return 405;
+    }
+
+    location = /healthz {
+        access_log off;
+        return 200 "ok";
+    }
+
+    # Folders are not files (and never a listing).
+    location ~ /$ {
+        return 404;
+    }
+
+    location / {
+        # The trailing "?" drops the query string: it is not part of the file.
+        rewrite ^(.*)$ /v1/apps/${BLOBGATE_APP}/objects$1? break;
+        proxy_pass $blobgate;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Cookie "";
+        proxy_set_header Authorization "Bearer ${BLOBGATE_READ_TOKEN}";
+
+        # Blobgate answers `private, no-cache`; these files are public and never change
+        # (every upload gets a new name).
+        proxy_ignore_headers Cache-Control Expires;
+        proxy_hide_header Cache-Control;
+        add_header Cache-Control "public, max-age=604800, immutable";
+        add_header X-Cache $upstream_cache_status;
+
+        proxy_cache cdn;
+        proxy_cache_key $uri;
+        proxy_cache_valid 200 30d;
+        proxy_cache_valid 404 10s;
+        proxy_cache_lock on;
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503;
+    }
+}

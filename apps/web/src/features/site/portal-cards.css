@@ -1,0 +1,233 @@
+/* Public portal polish: match rows, staff, teams, groups — glass tokens */
+
+/* ---- team mark ---- */
+.portal-team-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.portal-team-mark__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.portal-team-mark__flag {
+  flex-shrink: 0;
+}
+
+.portal-team-mark__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: var(--text-base);
+}
+
+.portal-team-mark--winner .portal-team-mark__name {
+  font-weight: 700;
+}
+
+.portal-team-mark--muted .portal-team-mark__name {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+/* Match row: glass ListRow shell with H2H sides */
+.portal-match-row {
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl, var(--radius-lg));
+  background: var(--card-surface, color-mix(in oklch, var(--card) 90%, var(--primary)));
+}
+
+.portal-match-row__sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+}
+
+.portal-match-row__side {
+  min-width: 0;
+}
+
+.portal-match-row__side--away {
+  display: flex;
+  justify-content: flex-end;
+  text-align: end;
+}
+
+.portal-match-row__side--away .portal-team-mark {
+  flex-direction: row-reverse;
+}
+
+.portal-match-row__side--away .portal-team-mark__label {
+  flex-direction: row-reverse;
+}
+
+.portal-match-row__score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+  color: var(--primary);
+}
+
+.portal-match-row__sep {
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+
+.portal-match-row__side-tag {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 0.15rem;
+}
+
+.portal-match-row__side--away .portal-match-row__side-tag {
+  text-align: end;
+}
+
+.match-meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.match-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--chip-h, 1.5rem);
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--chip-radius, 999px);
+  border: 1px solid var(--chip-border, color-mix(in oklab, var(--border, #888) 70%, transparent));
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  color: var(--foreground);
+  background: var(--chip-surface, color-mix(in oklab, var(--surface-glass, #111) 80%, transparent));
+}
+
+.match-meta-chip--strong {
+  font-weight: 700;
+}
+
+.match-meta-chip--muted {
+  color: var(--muted-foreground);
+}
+
+.match-meta-chip--link {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.match-meta-chip--link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
+/* ---- team card / detail ---- */
+
+.portal-lobby-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(16.5rem, 100%), 1fr));
+}
+
+.portal-lobby-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl, var(--radius-lg));
+  background: var(--card-surface, color-mix(in oklch, var(--card) 90%, var(--primary)));
+}
+
+.portal-lobby-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.portal-lobby-card__head > :last-child {
+  flex-shrink: 0;
+}
+
+/* Time sits at the bottom of the card; the action button follows it. */
+
+.portal-lobby-card > .btn {
+  align-self: stretch;
+}
+
+.portal-lobby-card__map {
+  width: 100%;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--muted) 70%, transparent);
+}
+
+.portal-lobby-card__roster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.portal-lobby-card__person {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.site-stats-board {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (min-width: 56rem) {
+  .site-stats-board {
+    grid-template-columns: minmax(0, 1.4fr) minmax(16rem, 0.8fr);
+  }
+}
+
+/* ---- groups board ---- */
+
+@media (max-width: 36rem) {
+  .portal-match-row__sides {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+
+  .portal-match-row__side--away {
+    justify-content: flex-start;
+    text-align: start;
+  }
+
+  .portal-match-row__side--away .portal-team-mark {
+    flex-direction: row;
+  }
+
+  .portal-match-row__side--away .portal-team-mark__label {
+    flex-direction: row;
+  }
+
+  .portal-match-row__score {
+    justify-content: flex-start;
+  }
+}

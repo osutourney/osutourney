@@ -1,0 +1,4 @@
+{
+  "extends": "@osutourney/typescript-config/base.json",
+  "include": ["src"]
+}

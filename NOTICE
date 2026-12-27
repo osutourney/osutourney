@@ -1,0 +1,21 @@
+OsuTourney
+Copyright (c) 2026 Lehenna S.A.S. de C.V.
+
+SPDX-License-Identifier: LicenseRef-Osutourney-Community-1.0
+License: OsuTourney Community License 1.0 (see LICENSE and docs/legal/license.md)
+
+Attribution is mandatory for every use, including non-commercial use. Retain
+this NOTICE, the copyright notice above, and LICENSE in all source copies,
+documentation, and redistributions, and credit Lehenna S.A.S. de C.V. as the
+copyright holder and author.
+
+Non-commercial use is permitted under the terms of LICENSE. Commercial use
+(paid hosting, SaaS, paid services, revenue-generating tournaments or products,
+and similar arrangements) requires prior written monetary compensation or a
+written sponsorship agreement with Lehenna S.A.S. de C.V. Non-monetary
+contributions do not satisfy that requirement.
+
+Relicensing under MIT, Apache, GPL, proprietary, or other licenses is not
+permitted without prior written permission.
+
+Third-party components and their licenses are listed in THIRD_PARTY_NOTICES.md.

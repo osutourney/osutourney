@@ -1,0 +1,158 @@
+.sheets-workspace-rounds__strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Many rounds scroll sideways inside their own list. */
+.sheets-workspace-rounds__tabs {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.sheets-workspace-rounds__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+@media (max-width: 40rem) {
+  .sheets-workspace-rounds__strip {
+    flex-wrap: wrap;
+  }
+}
+
+.sheets-workspace-rounds__pick-all {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sheets-workspace-rounds__map-list {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 22rem;
+  overflow-y: auto;
+  padding-right: var(--space-1);
+}
+
+.sheets-workspace-rounds__map {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 3.25rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--surface-glass-border, var(--border));
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--background) 88%, transparent) 25%,
+      color-mix(in oklab, var(--background) 45%, transparent)
+    ),
+    var(--sheets-beatmap-cover, none) center / cover no-repeat;
+  cursor: pointer;
+}
+
+.sheets-workspace-rounds__map:hover,
+.sheets-workspace-rounds__map:has([data-checked]) {
+  border-color: var(--primary);
+}
+
+.sheets-workspace-rounds__map[data-added] {
+  border-color: var(--surface-glass-border, var(--border));
+  opacity: 0.6;
+  cursor: default;
+}
+
+.sheets-workspace-rounds__map .sheets-workspace-rounds__settings-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheets-workspace-rounds__map-settings {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: var(--space-4);
+  min-height: 18rem;
+}
+
+.sheets-workspace-rounds__mod-rail.slot-filter {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--muted) 45%, transparent);
+  border: 1px solid var(--surface-glass-border, var(--border));
+}
+
+.sheets-workspace-rounds__settings-list {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.sheets-workspace-rounds__settings-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 8rem 4.5rem auto;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--surface-glass-border, var(--border));
+  border-radius: var(--radius-lg);
+  background: var(--surface-glass, var(--card));
+}
+
+.sheets-workspace-rounds__settings-main {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.sheets-workspace-rounds__settings-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheets-workspace-rounds__settings-meta {
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.sheets-workspace-rounds__settings-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+@media (max-width: 40rem) {
+  .sheets-workspace-rounds__map-settings {
+    grid-template-columns: 1fr;
+  }
+
+  .sheets-workspace-rounds__mod-rail.slot-filter {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .sheets-workspace-rounds__settings-row {
+    grid-template-columns: 1fr;
+  }
+}

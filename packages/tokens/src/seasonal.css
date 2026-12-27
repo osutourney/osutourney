@@ -1,0 +1,244 @@
+/*
+ * Seasonal platform skins. Applied via html[data-season="…"].
+ * Seasons change wash, particles, and atmosphere glow only.
+ * UI color (--primary, --accent, --ring, --chart-1) stays the platform blue.
+ * Tournament .theme-scope / .dash-shell inline colors still win inside those scopes.
+ *
+ * Particle atmosphere (`.season-fx`) is mounted by `@osutourney/ui` SeasonAtmosphere.
+ */
+
+html[data-season="spring"] {
+  --glow-cool: oklch(0.76 0.14 145);
+  --glow-warm: oklch(0.84 0.12 125);
+  --season-particle: oklch(0.82 0.12 350);
+  --season-particle-2: oklch(0.88 0.08 330);
+  --season-wash: oklch(0.88 0.06 145 / 0.12);
+}
+
+html.dark[data-season="spring"] {
+  --glow-cool: oklch(0.78 0.16 145);
+  --glow-warm: oklch(0.84 0.12 130);
+  --season-particle: oklch(0.86 0.12 350);
+  --season-particle-2: oklch(0.9 0.08 330);
+  --season-wash: oklch(0.55 0.1 145 / 0.14);
+}
+
+html[data-season="summer"] {
+  --glow-cool: oklch(0.78 0.14 175);
+  --glow-warm: oklch(0.88 0.12 95);
+  --season-particle: oklch(0.9 0.14 95);
+  --season-particle-2: oklch(0.88 0.1 200);
+  --season-wash: oklch(0.9 0.08 95 / 0.1);
+}
+
+html.dark[data-season="summer"] {
+  --glow-cool: oklch(0.78 0.16 175);
+  --glow-warm: oklch(0.86 0.14 95);
+  --season-particle: oklch(0.92 0.14 95);
+  --season-particle-2: oklch(0.86 0.12 200);
+  --season-wash: oklch(0.55 0.1 95 / 0.12);
+}
+
+html[data-season="autumn"] {
+  --glow-cool: oklch(0.74 0.12 95);
+  --glow-warm: oklch(0.82 0.14 70);
+  --season-particle: oklch(0.72 0.16 55);
+  --season-particle-2: oklch(0.62 0.14 40);
+  --season-wash: oklch(0.82 0.08 70 / 0.12);
+}
+
+html.dark[data-season="autumn"] {
+  --glow-cool: oklch(0.74 0.14 95);
+  --glow-warm: oklch(0.82 0.15 70);
+  --season-particle: oklch(0.78 0.16 55);
+  --season-particle-2: oklch(0.7 0.14 40);
+  --season-wash: oklch(0.5 0.1 55 / 0.14);
+}
+
+html[data-season="winter"] {
+  --glow-cool: oklch(0.78 0.12 210);
+  --glow-warm: oklch(0.84 0.1 195);
+  --season-particle: oklch(0.98 0.02 220);
+  --season-particle-2: oklch(0.92 0.04 210);
+  --season-wash: oklch(0.88 0.05 220 / 0.12);
+}
+
+html.dark[data-season="winter"] {
+  --glow-cool: oklch(0.78 0.14 210);
+  --glow-warm: oklch(0.84 0.11 195);
+  --season-particle: oklch(0.96 0.03 220);
+  --season-particle-2: oklch(0.88 0.05 210);
+  --season-wash: oklch(0.55 0.08 220 / 0.16);
+}
+
+/* ── Atmosphere layer ─────────────────────────────────────────────── */
+
+.season-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  overflow: hidden;
+  contain: layout paint style;
+}
+
+.season-fx__wash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -10%, var(--season-wash, transparent), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 100% 100%, var(--season-wash, transparent), transparent 65%);
+  opacity: 0.85;
+}
+
+.season-fx__particle {
+  position: absolute;
+  top: -8%;
+  left: calc(var(--fx-x, 10) * 1%);
+  width: var(--fx-size, 8px);
+  height: var(--fx-size, 8px);
+  opacity: var(--fx-opacity, 0.55);
+  will-change: transform;
+  animation-name: season-fx-fall;
+  animation-duration: var(--fx-duration, 14s);
+  animation-delay: var(--fx-delay, 0s);
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* Winter — soft snowflakes */
+.season-fx--winter .season-fx__particle {
+  border-radius: 50%;
+  background: var(--season-particle);
+  box-shadow: 0 0 4px var(--season-particle-2);
+  filter: blur(0.2px);
+}
+
+.season-fx--winter .season-fx__particle:nth-child(3n) {
+  background: var(--season-particle-2);
+  opacity: calc(var(--fx-opacity, 0.55) * 0.85);
+}
+
+/* Spring — sakura petals */
+.season-fx--spring .season-fx__particle {
+  border-radius: 60% 0 60% 0;
+  background: linear-gradient(
+    135deg,
+    var(--season-particle) 0%,
+    var(--season-particle-2) 100%
+  );
+  animation-name: season-fx-petal;
+  box-shadow: 0 0 3px color-mix(in oklch, var(--season-particle) 40%, transparent);
+}
+
+/* Autumn — falling leaves */
+.season-fx--autumn .season-fx__particle {
+  border-radius: 2px 70% 2px 70%;
+  background: linear-gradient(
+    160deg,
+    var(--season-particle) 20%,
+    var(--season-particle-2) 100%
+  );
+  animation-name: season-fx-leaf;
+  transform-origin: 50% 60%;
+}
+
+.season-fx--autumn .season-fx__particle:nth-child(4n) {
+  border-radius: 70% 2px 70% 2px;
+  background: linear-gradient(
+    40deg,
+    oklch(0.68 0.14 85) 0%,
+    var(--season-particle-2) 100%
+  );
+}
+
+/* Summer — warm fireflies / sun motes */
+.season-fx--summer .season-fx__particle {
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--season-particle) 0%,
+    var(--season-particle-2) 55%,
+    transparent 75%
+  );
+  filter: blur(0.6px);
+  animation-name: season-fx-mote;
+  opacity: calc(var(--fx-opacity, 0.55) * 0.9);
+}
+
+.season-fx--summer .season-fx__wash {
+  background:
+    radial-gradient(ellipse 70% 45% at 80% 0%, var(--season-wash, transparent), transparent 60%),
+    radial-gradient(ellipse 50% 35% at 10% 90%, var(--season-wash, transparent), transparent 55%);
+}
+
+@keyframes season-fx-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate3d(var(--fx-drift, 40px), 115vh, 0) rotate(360deg);
+  }
+}
+
+@keyframes season-fx-petal {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translate3d(calc(var(--fx-drift, 40px) * 0.35), 28vh, 0) rotate(90deg) scale(1.05);
+  }
+  55% {
+    transform: translate3d(calc(var(--fx-drift, 40px) * -0.2), 62vh, 0) rotate(200deg) scale(0.95);
+  }
+  100% {
+    transform: translate3d(var(--fx-drift, 40px), 115vh, 0) rotate(360deg) scale(1);
+  }
+}
+
+@keyframes season-fx-leaf {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) skewX(0deg);
+  }
+  30% {
+    transform: translate3d(calc(var(--fx-drift, 40px) * 0.5), 35vh, 0) rotate(120deg) skewX(8deg);
+  }
+  60% {
+    transform: translate3d(calc(var(--fx-drift, 40px) * -0.35), 70vh, 0) rotate(240deg) skewX(-6deg);
+  }
+  100% {
+    transform: translate3d(var(--fx-drift, 40px), 115vh, 0) rotate(400deg) skewX(0deg);
+  }
+}
+
+@keyframes season-fx-mote {
+  0% {
+    transform: translate3d(0, 10vh, 0) scale(0.7);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--fx-opacity, 0.55);
+  }
+  50% {
+    transform: translate3d(calc(var(--fx-drift, 40px) * 0.6), 45vh, 0) scale(1.15);
+  }
+  85% {
+    opacity: var(--fx-opacity, 0.55);
+  }
+  100% {
+    transform: translate3d(var(--fx-drift, 40px), -15vh, 0) scale(0.8);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .season-fx__particle {
+    animation: none !important;
+    top: calc((var(--fx-x, 10) * 0.7 + 8) * 1%);
+    opacity: calc(var(--fx-opacity, 0.55) * 0.55);
+  }
+
+  .season-fx--summer .season-fx__particle {
+    top: calc((var(--fx-x, 10) * 0.55 + 20) * 1%);
+  }
+}

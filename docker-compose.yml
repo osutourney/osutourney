@@ -1,0 +1,142 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: osutourney
+      POSTGRES_PASSWORD: osutourney
+      POSTGRES_DB: osutourney
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U osutourney"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_WRITE_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
+      DATABASE_READ_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
+      REDIS_URL: redis://redis:6379
+      API_PORT: 3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  ws:
+    build:
+      context: .
+      dockerfile: apps/ws/Dockerfile
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379
+      WS_PORT: 3001
+    ports:
+      - "3001:3001"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_WRITE_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
+      DATABASE_READ_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  bancho-gateway:
+    build:
+      context: .
+      dockerfile: apps/bancho/Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_WRITE_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
+      DATABASE_READ_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
+      REDIS_URL: redis://redis:6379
+      BANCHO_ROLE: gateway
+      BANCHO_FAKE: ${BANCHO_FAKE:-1}
+      BANCHO_ACCOUNT_ID: ${BANCHO_ACCOUNT_ID:-default}
+      BANCHO_MAX_CONCURRENT_LOBBIES: ${BANCHO_MAX_CONCURRENT_LOBBIES:-4}
+      BANCHO_HEALTH_PORT: ${BANCHO_HEALTH_PORT:-3010}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://127.0.0.1:3010/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  bancho-worker:
+    build:
+      context: .
+      dockerfile: apps/bancho/Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_WRITE_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
+      DATABASE_READ_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
+      REDIS_URL: redis://redis:6379
+      BANCHO_ROLE: worker
+      # Prefer HOSTNAME; leave BANCHO_WORKER_ID empty unless debugging
+      HOSTNAME: bancho-worker-1
+      BANCHO_FAKE: ${BANCHO_FAKE:-1}
+      BANCHO_ACCOUNT_ID: ${BANCHO_ACCOUNT_ID:-default}
+      BANCHO_MAX_CONCURRENT_LOBBIES: ${BANCHO_MAX_CONCURRENT_LOBBIES:-4}
+      BANCHO_HEALTH_PORT: ${BANCHO_HEALTH_PORT:-3010}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://127.0.0.1:3010/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:

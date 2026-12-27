@@ -1,0 +1,93 @@
+name: Deploy
+
+# Push to main → checks + images in GHCR → migrations and `docker stack deploy` on the server,
+# reached over Tailscale. Setup and secrets: docs/operations/server-from-scratch.md.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "apps/referee/**"
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Rollback: sha-<full commit> already in GHCR (empty = build this commit)"
+        type: string
+        default: ""
+      roll_bancho:
+        description: "Move bancho too, even without a new version (interrupts live matches)"
+        type: boolean
+        default: false
+      data_only:
+        description: "Only PostgreSQL and Redis (first setup, to restore a dump)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One at a time and in order, builds included: an older commit must not land after a newer one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  # Checks and images (skipped in a rollback: the image already exists).
+  ci:
+    if: ${{ !inputs.image_tag }}
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/ci.yml
+    with:
+      publish: true
+
+  deploy:
+    needs: ci
+    # Also runs when `ci` was skipped, never when it failed.
+    if: ${{ !failure() && !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: ${{ secrets.SSH_HOST }}
+      - name: Deploy over SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          PRODUCTION_ENV: ${{ secrets.PRODUCTION_ENV }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_TAG: ${{ inputs.image_tag || format('sha-{0}', github.sha) }}
+          ROLL_BANCHO: ${{ inputs.roll_bancho || false }}
+          DATA_ONLY: ${{ inputs.data_only || false }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "${IMAGE_TAG}" =~ ^sha-[0-9a-f]{40}$ ]] || { echo "::error::image_tag must be sha-<full commit>"; exit 1; }
+
+          mkdir -p ~/.ssh
+          printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh/deploy
+          printf '%s\n' "${SSH_KNOWN_HOSTS}" > ~/.ssh/known_hosts
+          printf '%s\n' "${PRODUCTION_ENV}" | tr -d '\r' > production.env
+          printf '%s' "${GHCR_TOKEN}" > ghcr-token
+
+          # Secrets travel inside the SSH stream, never as arguments.
+          tar czf - docker-stack.yml deploy/cdn.conf.template scripts/deploy.sh \
+              apps/bancho/package.json production.env ghcr-token \
+            | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
+                "deploy@${SSH_HOST}" "set -eu; umask 077; dir=\$(mktemp -d); trap 'rm -rf \"\$dir\"' EXIT; \
+                  tar xzf - -C \"\$dir\"; cd \"\$dir\"; \
+                  IMAGE_TAG='${IMAGE_TAG}' ROLL_BANCHO='${ROLL_BANCHO}' DATA_ONLY='${DATA_ONLY}' \
+                  GHCR_USER='x-access-token' bash scripts/deploy.sh"

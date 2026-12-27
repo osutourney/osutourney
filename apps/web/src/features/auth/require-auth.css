@@ -1,0 +1,44 @@
+.require-auth {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  min-height: min(50vh, 22rem);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  animation: require-auth-in 0.22s ease-out;
+}
+
+.require-auth__brand {
+  margin: 0;
+  font-family: var(--font-heading, "Nunito Sans", system-ui, sans-serif);
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: color-mix(in oklch, CanvasText 72%, transparent);
+}
+
+.require-auth__body {
+  align-items: center;
+  max-width: 22rem;
+}
+
+.require-auth__title {
+  font-weight: 600;
+}
+
+@keyframes require-auth-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .require-auth {
+    animation: none;
+  }
+}

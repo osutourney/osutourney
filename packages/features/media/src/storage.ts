@@ -1,0 +1,103 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, isAbsolute, relative, resolve } from 'node:path';
+
+export type BlobStore = {
+  put(relativePath: string, body: Buffer, contentType?: string): Promise<void>;
+  publicUrl(relativePath: string): string;
+};
+
+export type BlobgateConfig = {
+  /** REST API origin, e.g. `http://blobgate:2563`. */
+  url: string;
+  /** Identifier of the app in the Blobgate panel. */
+  app: string;
+  /** Token of an application user with **write** on that app. */
+  token: string;
+};
+
+export type StorageConfig = {
+  driver: 'local' | 'blobgate';
+  root: string;
+  publicBaseUrl: string;
+  blobgate?: BlobgateConfig;
+};
+
+const UPLOAD_TIMEOUT_MS = 60_000;
+
+export function loadStorageConfig(env: NodeJS.ProcessEnv = process.env): StorageConfig {
+  const driver = (env.STORAGE_DRIVER || 'local').toLowerCase();
+  const publicBaseUrl = (env.STORAGE_PUBLIC_BASE_URL ?? '/uploads').replace(/\/$/, '');
+  const root = env.STORAGE_ROOT ?? './storage';
+  if (driver === 'local') return { driver, root, publicBaseUrl };
+  if (driver !== 'blobgate') throw new Error(`Unknown STORAGE_DRIVER: ${driver} (use local or blobgate)`);
+
+  const url = (env.BLOBGATE_URL ?? '').replace(/\/$/, '');
+  const app = env.BLOBGATE_APP ?? '';
+  const token = env.BLOBGATE_TOKEN ?? '';
+  if (!url || !app || !token) {
+    throw new Error('STORAGE_DRIVER=blobgate requires BLOBGATE_URL, BLOBGATE_APP, BLOBGATE_TOKEN');
+  }
+  return { driver, root, publicBaseUrl, blobgate: { url, app, token } };
+}
+
+export function createBlobStore(config: StorageConfig = loadStorageConfig()): BlobStore {
+  if (config.driver === 'blobgate') {
+    if (!config.blobgate) throw new Error('blobgate storage config is incomplete');
+    return new BlobgateStore(config.blobgate, config.publicBaseUrl);
+  }
+  return new LocalDiskStorage(config.root, config.publicBaseUrl);
+}
+
+/** Development only: production uploads go to Blobgate. */
+export class LocalDiskStorage implements BlobStore {
+  constructor(
+    private readonly root: string,
+    private readonly publicBase: string,
+  ) {}
+
+  async put(relativePath: string, body: Buffer): Promise<void> {
+    const target = this.safePath(relativePath);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, body);
+  }
+
+  publicUrl(relativePath: string): string {
+    return joinUrl(this.publicBase, relativePath);
+  }
+
+  private safePath(path: string): string {
+    if (isAbsolute(path)) throw new Error('Storage path must be relative');
+    const target = resolve(this.root, path);
+    const fromRoot = relative(resolve(this.root), target);
+    if (fromRoot.startsWith('..') || isAbsolute(fromRoot)) throw new Error('Storage path escapes STORAGE_ROOT');
+    return target;
+  }
+}
+
+/** Blobgate REST API (https://github.com/lehenna/blobgate). Its reads need a token: the `cdn` service makes them public. */
+export class BlobgateStore implements BlobStore {
+  constructor(
+    private readonly config: BlobgateConfig,
+    private readonly publicBase: string,
+  ) {}
+
+  async put(relativePath: string, body: Buffer, contentType = 'application/octet-stream'): Promise<void> {
+    const { url, app, token } = this.config;
+    const response = await fetch(`${url}/v1/apps/${encodeURIComponent(app)}/objects/${encodePath(relativePath)}`, {
+      method: 'PUT',
+      headers: { authorization: `Bearer ${token}`, 'content-type': contentType },
+      body: new Uint8Array(body),
+      signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+    });
+    const answer = await response.text();
+    if (!response.ok) throw new Error(`Blobgate PUT ${relativePath} failed: ${response.status} ${answer}`);
+  }
+
+  publicUrl(relativePath: string): string {
+    return joinUrl(this.publicBase, encodePath(relativePath));
+  }
+}
+
+const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/');
+
+const joinUrl = (base: string, path: string) => `${base}/${path.replace(/^\//, '')}`;

@@ -1,0 +1,22 @@
+.slot-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Same tint as the slot chips; solid when it is the active filter. */
+.slot-filter__mod.btn {
+  border-color: color-mix(in srgb, var(--slot-filter-color) 40%, transparent);
+  background: color-mix(in srgb, var(--slot-filter-color) 15%, transparent);
+  color: var(--slot-filter-color);
+}
+
+.slot-filter__mod.btn:hover {
+  background: color-mix(in srgb, var(--slot-filter-color) 30%, transparent);
+}
+
+.slot-filter__mod.btn[aria-pressed="true"] {
+  background: var(--slot-filter-color);
+  color: var(--slot-filter-ink);
+}

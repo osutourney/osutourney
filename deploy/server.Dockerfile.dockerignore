@@ -1,0 +1,21 @@
+*
+!.image/json
+!packages
+!apps/api
+!apps/ws
+!apps/worker
+!apps/bancho
+
+# Dependencies come from .image only.
+packages/**/node_modules
+apps/**/node_modules
+# Files with timestamps would give a new dependency layer on every build.
+.image/json/node_modules/.modules.yaml
+.image/json/node_modules/.pnpm-workspace-state*.json
+**/.turbo
+**/*.tsbuildinfo
+packages/**/*.test.ts
+packages/**/*.test.tsx
+apps/**/*.test.ts
+**/.env
+**/.env.*
