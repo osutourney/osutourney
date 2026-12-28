@@ -1,5 +1,6 @@
 "use client"
 
+import { rowsOf } from "@/lib/paged-list"
 import {
   Button,
   Dialog,
@@ -130,7 +131,7 @@ export function EditionSetupWizard({
   })
 
   const divisions = useMemo(() => (divisionsQuery.data ?? []) as Row[], [divisionsQuery.data])
-  const rounds = useMemo(() => (roundsQuery.data ?? []) as Row[], [roundsQuery.data])
+  const rounds = useMemo(() => rowsOf(roundsQuery.data), [roundsQuery.data])
   const mappools = useMemo(() => (mappoolsQuery.data ?? []) as Row[], [mappoolsQuery.data])
 
   const readiness = useMemo(

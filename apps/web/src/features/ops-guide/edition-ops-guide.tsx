@@ -1,5 +1,6 @@
 "use client"
 
+import { rowsOf } from "@/lib/paged-list"
 import {
   Button,
   Dialog,
@@ -111,8 +112,8 @@ export function useEditionOpsReadiness(editionId: string | undefined, edition: R
       edition,
       screenings: (screeningsQuery.data ?? []) as Row[],
       divisions: (divisionsQuery.data ?? []) as Row[],
-      rounds: (roundsQuery.data ?? []) as Row[],
-      lobbies: (lobbiesQuery.data ?? []) as Row[],
+      rounds: rowsOf(roundsQuery.data),
+      lobbies: rowsOf(lobbiesQuery.data),
       unassignedCount: countUnassigned(players) + countUnassigned(teams),
       orphanUnassignedCount: countOrphans(players) + countOrphans(teams),
     })

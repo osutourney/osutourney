@@ -305,6 +305,11 @@ export function createLocalRefereeClient(): RefereeRemoteClient {
       const lobby = bundle.lobbies.find((l) => l.matchId === match.id)
       return toRemoteMatch(match, lobby)
     },
+    getMatchByLobby: async (lobbyId) => {
+      const { bundle, lobby } = findBundleByLobby(lobbyId)
+      const match = bundle.matches.find((m) => m.id === lobby.matchId)
+      return match ? toRemoteMatch(match, lobby) : null
+    },
     listMatchScores: async () => [],
     listTeams: async (editionId) =>
       findBundleByEdition(editionId).teams.map(toRemoteTeam) as RemoteTeam[],

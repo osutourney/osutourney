@@ -336,7 +336,7 @@ export function App() {
 
   function handleOpenMatch(lobby: RemoteLobby, edition: StaffEdition) {
     const lobbyId = String(lobby.id)
-    const mpId = lobby.externalId ?? lobby.external_id
+    const mpId = lobby.externalId
     const ircChannel = mpId ? `#mp_${mpId}` : null
     const themedEdition =
       editionThemeQuery.data &&

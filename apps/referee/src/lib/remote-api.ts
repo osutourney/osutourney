@@ -1,3 +1,4 @@
+import type { LobbyView, MatchScoreView, MatchView, RoundView } from "@osutourney/contracts"
 import {
   ApiError,
   authApi,
@@ -62,13 +63,15 @@ type RemoteDivision = {
   [key: string]: unknown
 }
 
-export type RemoteRound = {
-  id: string | number
-  name: string
-  mappool_id?: string | number | null
-  settings?: Record<string, unknown>
-  [key: string]: unknown
-}
+/**
+ * A published competition view as this app holds it. Field names come from the server contracts;
+ * offline mode fills the same shapes from its local bundle, with text ids and fewer fields.
+ */
+type ClientView<View> = {
+  [Key in keyof View]?: Key extends "id" | `${string}_id` ? string | number | null : View[Key]
+} & { id: string | number }
+
+export type RemoteRound = ClientView<RoundView> & { name: string }
 
 export type RemoteTeam = {
   id: string | number
@@ -133,32 +136,9 @@ export type RemoteMappool = {
   [key: string]: unknown
 }
 
-export type RemoteMatch = {
-  id: string | number
-  round_id?: string | number | null
-  home_team_id?: string | number | null
-  away_team_id?: string | number | null
-  status?: string
-  scheduledAt?: string | null
-  result?: unknown
-  [key: string]: unknown
-}
+export type RemoteMatch = ClientView<MatchView>
 
-export type RemoteLobby = {
-  id: string | number
-  name: string
-  status?: string
-  externalId?: string | null
-  external_id?: string | null
-  match_id?: string | number | null
-  matchId?: string | number | null
-  edition_id?: string | number | null
-  round_id?: string | number | null
-  scheduledAt?: string | null
-  scheduled_at?: string | null
-  settings?: Record<string, unknown>
-  [key: string]: unknown
-}
+export type RemoteLobby = ClientView<LobbyView> & { name: string }
 
 export type DraftActionType =
   | "start"
@@ -213,7 +193,9 @@ export type RefereeRemoteClient = {
   removeLobbyTeam: (lobbyId: string, teamId: string) => Promise<RemoteLobby>
   listMatches: (editionId: string, params?: Record<string, string>) => Promise<unknown>
   getMatch: (matchId: string) => Promise<RemoteMatch>
-  listMatchScores: (matchId: string) => Promise<unknown[]>
+  listMatchScores: (matchId: string) => Promise<ClientView<MatchScoreView>[]>
+  /** `null` when the lobby has no match yet. */
+  getMatchByLobby: (lobbyId: string) => Promise<RemoteMatch | null>
   listTeams: (editionId: string) => Promise<RemoteTeam[]>
   listPlayers: (editionId: string) => Promise<RemotePlayer[]>
   listMappools: (editionId: string) => Promise<RemoteMappool[]>
@@ -361,8 +343,10 @@ export function createRefereeRemoteClient(options: {
       return request<unknown>(`${COMP}/matches?${qs}`)
     },
     getMatch: (matchId) => request<RemoteMatch>(`${COMP}/matches/${encodeURIComponent(matchId)}`),
+    getMatchByLobby: async (lobbyId) =>
+      (await request<RemoteMatch | undefined>(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/match`)) ?? null,
     listMatchScores: (matchId) =>
-      request<unknown[]>(
+      request<ClientView<MatchScoreView>[]>(
         `${COMP}/matches/${encodeURIComponent(matchId)}/match-scores`,
       ),
     listTeams: (editionId) =>

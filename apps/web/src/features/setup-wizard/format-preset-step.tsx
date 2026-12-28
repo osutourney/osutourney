@@ -1,5 +1,6 @@
 "use client"
 
+import { rowsOf } from "@/lib/paged-list"
 import {
   buildFormatPreset,
   FORMAT_PRESET_IDS,
@@ -123,8 +124,8 @@ export function FormatPresetStep({
         ? await patchEditionDivision(String(current.id), { capacity, settings })
         : await createEditionDivision(editionId, { name: "Main", slug: "main", isDefault: true, capacity, settings })
       const divisionId = String(saved.id ?? current?.id)
-      const rounds = ((await listRounds(toEntityId(editionId))) as Row[])
-        .filter((round) => String(round.division_id ?? round.divisionId) === divisionId)
+      const rounds = rowsOf(await listRounds(toEntityId(editionId)))
+        .filter((round) => String(round.division_id) === divisionId)
       const codeOf = (round: Row) => normalizeEnabledRoundCodes([asRecord(round.settings)?.code])[0]
       for (const round of rounds) {
         const code = codeOf(round)

@@ -33,7 +33,7 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { FilterSelect, ListFilters } from "@/components/list-filters"
 import { ListPagination } from "@/components/list-pagination"
 import { filterByText } from "@/lib/list-filters"
-import { asPagedList, slicePaged } from "@/lib/paged-list"
+import { rowsOf, asPagedList, slicePaged } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { useUrlFilters } from "@/lib/use-url-filters"
 import { listRounds } from "@/features/competition/api"
@@ -72,7 +72,7 @@ export default function StatisticsPage() {
     return data.rounds.find((row) => String(row.round_id) === roundFilter)?.slots ?? []
   }, [draft.data, roundFilter])
   const roundOptions = useMemo(
-    () => ((rounds.data ?? []) as Row[]).map((round) => ({ value: String(round.id), label: labelOf(round) })),
+    () => (rowsOf(rounds.data)).map((round) => ({ value: String(round.id), label: labelOf(round) })),
     [rounds.data],
   )
   const stats = scores.data ?? EMPTY_STATS

@@ -1,5 +1,6 @@
 "use client"
 
+import { rowsOf } from "@/lib/paged-list"
 import { formatBestOfForRound, isGroupBracket } from "@osutourney/contracts"
 import { Button, EmptyState, LoadingState, Stack, Text, Toolbar } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -88,10 +89,10 @@ export default function BracketPage() {
   const activeDivisionId = activeDivision ? String(activeDivision.id) : ""
 
   const roundRows = useMemo(() => {
-    const all = (rounds.data ?? []) as Row[]
+    const all = rowsOf(rounds.data)
     if (!activeDivisionId) return all
     return all.filter((row) => {
-      const owner = row.division_id ?? row.divisionId
+      const owner = row.division_id
       return owner == null || String(owner) === activeDivisionId
     })
   }, [rounds.data, activeDivisionId])
@@ -102,7 +103,7 @@ export default function BracketPage() {
     queryFn: () => listBrackets(toEntityIdOrUndefined(activeDivisionId)!),
     enabled: Boolean(toEntityIdOrUndefined(activeDivisionId)),
   })
-  const bracketRows = (brackets.data ?? []) as Row[]
+  const bracketRows = rowsOf(brackets.data)
   // Groups have their own page: open the elimination tree first when both exist.
   const activeBracket =
     bracketRows.find((row) => String(row.id) === bracketId)
@@ -127,7 +128,7 @@ export default function BracketPage() {
 
   const treeNodes = useMemo<BracketTreeNode[]>(
     () =>
-      ((nodes.data ?? []) as Row[]).map((row) => {
+      (rowsOf(nodes.data)).map((row) => {
         const id = String(row.id)
         const state = (row.state as Row | undefined) ?? {}
         const nodeRoundId = row.round_id ? String(row.round_id) : null
@@ -135,12 +136,10 @@ export default function BracketPage() {
         return {
           id,
           index: typeof row.index === "number" ? row.index : Number(row.index ?? 0),
-          name: row.name ? String(row.name) : undefined,
           round_id: nodeRoundId,
           next_node_id: row.next_node_id ? String(row.next_node_id) : null,
           loser_next_node_id: row.loser_next_node_id ? String(row.loser_next_node_id) : null,
           state,
-          status: row.status ? String(row.status) : undefined,
           mode: state.mode === "async" ? "async" : "sync",
           lobbyCount: lobbiesForNode(lobbies.data, id).length,
           roundLabel: round ? String(round.name ?? "") : undefined,

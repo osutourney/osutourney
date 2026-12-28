@@ -1,5 +1,6 @@
 "use client"
 
+import { rowsOf } from "@/lib/paged-list"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import {
   Button,
@@ -93,9 +94,9 @@ export default function LobbyDetailPage() {
     lobby.data?.settings && typeof lobby.data.settings === "object"
       ? (lobby.data.settings as Record<string, unknown>)
       : {}
-  const roundId = String(lobbyRow.round_id ?? lobbyRow.roundId ?? "")
+  const roundId = String(lobby.data?.round_id ?? "")
   const round =
-    asRecordArray(rounds.data).find((row) => String(row.id) === roundId) ?? null
+    rowsOf(rounds.data).find((row) => String(row.id) === roundId) ?? null
   const roundSettings = asRecord(round?.settings) ?? {}
   const assignedTeamIds = useMemo(() => {
     const raw = lobbySettings.team_ids

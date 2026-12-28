@@ -139,6 +139,7 @@ export function toRemoteMatch(match: LocalMatch, lobby?: LocalLobby): RemoteMatc
     status: match.status,
     result: match.result,
     round_id: match.id,
+    lobby_id: lobby?.id ?? null,
   }
 }
 
@@ -163,9 +164,6 @@ export function toRemoteLobby(
     name: lobby.name,
     status: lobby.status,
     externalId: lobby.externalId ?? null,
-    external_id: lobby.externalId ?? null,
-    match_id: lobby.matchId,
-    matchId: lobby.matchId,
     edition_id: editionId,
     round_id: match?.id ?? lobby.matchId,
     settings,
@@ -177,7 +175,6 @@ export function matchToRemoteRound(match: LocalMatch): RemoteRound {
   return {
     id: match.id,
     name: match.name,
-    mappool_id: match.mappoolId,
     settings: {
       ...(match.rules ?? {}),
       draft: match.rules?.draft ?? {},
