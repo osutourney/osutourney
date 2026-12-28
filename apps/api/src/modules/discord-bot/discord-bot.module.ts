@@ -1,3 +1,4 @@
+import { botCommandRegistrationSchema, guildMemberSearchSchema } from '@osutourney/contracts';
 import {
   BadRequestException,
   Body,
@@ -86,7 +87,8 @@ class DiscordBotController {
    */
   @Post('bot-commands/registration')
   @PlatformAdminOnly('owner', 'operations')
-  async syncRegistration(@Body() body?: { guildId?: string }) {
+  async syncRegistration(@Body() body?: unknown) {
+    const { guildId } = botCommandRegistrationSchema.parse(body ?? {});
     this.requireToken();
     if (!this.applicationId) {
       throw new BadRequestException('DISCORD_CLIENT_ID (application id) is not configured');
@@ -94,7 +96,7 @@ class DiscordBotController {
     return registerDiscordApplicationCommands({
       botToken: this.token,
       applicationId: this.applicationId,
-      guildId: typeof body?.guildId === 'string' && body.guildId ? body.guildId : undefined,
+      guildId: guildId || undefined,
     });
   }
 
@@ -184,12 +186,12 @@ class DiscordBotController {
   @UseGuards(JwtAuthGuard, GuildAccessGuard)
   membersSearchPost(
     @Param('guildId') guildId: string,
-    @Body() body: { query?: string } | undefined,
+    @Body() body: unknown,
     @Query('q') q?: string,
     @Query('query') query?: string,
   ) {
     this.requireToken();
-    return this.guilds.searchMembers(guildId, body?.query || q || query || '');
+    return this.guilds.searchMembers(guildId, guildMemberSearchSchema.parse(body ?? {}).query || q || query || '');
   }
 
   @Post('discord/guilds/search')

@@ -1,3 +1,4 @@
+import { desktopCodeSchema, desktopRefreshSchema, devLoginSchema } from '@osutourney/contracts';
 import {
   Body,
   Controller,
@@ -124,14 +125,14 @@ class IdentityController {
 
   @Post('dev-login')
   async devLogin(
-    @Body() body: { discordId?: string; username?: string },
+    @Body() body: unknown,
     @Res() response: Response,
   ) {
     if (process.env.NODE_ENV === 'production') throw new UnauthorizedException('Dev login is disabled');
-    if (!body.discordId) throw new UnauthorizedException('discordId is required');
+    const input = devLoginSchema.parse(body);
     const repo = this.users();
     const user = await registerOrUpsertDiscordUser(repo, createAuditWriter(this.dbWrite), {
-      discordId: body.discordId, username: body.username ?? `dev-${body.discordId}`,
+      discordId: input.discordId, username: input.username ?? `dev-${input.discordId}`,
     });
     const tokens = await signAuthJwtPair(user.id);
     setAuthCookies(response, tokens);
@@ -243,9 +244,10 @@ class IdentityController {
   }
 
   @Post('desktop/exchange')
-  async desktopExchange(@Body() body: { code?: string }) {
-    const code = typeof body?.code === 'string' ? body.code.trim() : '';
-    if (!code) throw new UnauthorizedException('Desktop code required');
+  async desktopExchange(@Body() body: unknown) {
+    const input = desktopCodeSchema.safeParse(body);
+    if (!input.success) throw new UnauthorizedException('Desktop code required');
+    const { code } = input.data;
     const userId = await desktopCodes.consume(code);
     if (!userId) throw new UnauthorizedException('Invalid or expired desktop code');
     const user = await getMe(this.users(), String(userId));
@@ -255,9 +257,10 @@ class IdentityController {
   }
 
   @Post('desktop/refresh')
-  async desktopRefresh(@Body() body: { refreshToken?: string }) {
-    const refreshToken = typeof body?.refreshToken === 'string' ? body.refreshToken.trim() : '';
-    if (!refreshToken) throw new UnauthorizedException('Refresh token required');
+  async desktopRefresh(@Body() body: unknown) {
+    const input = desktopRefreshSchema.safeParse(body);
+    if (!input.success) throw new UnauthorizedException('Refresh token required');
+    const { refreshToken } = input.data;
     const userId = await this.rotateRefreshSession(refreshToken);
     const pair = await signAuthJwtPair(userId);
     return { accessToken: pair.accessToken, refreshToken: pair.refreshToken };
