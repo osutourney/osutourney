@@ -5,21 +5,8 @@ import {
   seedingMethodSchema,
   type GroupBypassLike,
 } from '@osutourney/contracts';
-import {
-  divisions,
-  editions,
-  lobbies,
-  matches,
-  matchScores,
-  phases,
-  players,
-  rounds,
-  teams,
-  users,
-  type Database,
-} from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
-import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import type { CompetitionStore } from '../domain/competition-store.js';
 import {
   isQualifierRoundFinal,
   rankQualifierRound,
@@ -29,7 +16,6 @@ import {
   type QualifierStanding,
 } from '../domain/qualifier-round.js';
 import { isQualifierRound, sameJson } from './round-helpers.js';
-import { roundEditionScope } from './edition-scope.js';
 
 /** Result stored on `rounds.settings.qualifier`; the bracket and the dashboard read it. */
 export type QualifierRoundResult = {
@@ -102,55 +88,36 @@ export function buildQualifierResult(input: {
   };
 }
 
-async function patchQualifier(db: Database, roundId: number, qualifier: unknown) {
-  // Merge in SQL so a rule edit saved at the same time is not lost.
-  await db.update(rounds).set({
-    settings: sql`coalesce(${rounds.settings}, '{}'::jsonb) || ${JSON.stringify({ qualifier })}::jsonb`,
-    updatedAt: new Date(),
-  }).where(eq(rounds.id, roundId));
+async function patchQualifier(store: CompetitionStore, roundId: number, qualifier: unknown) {
+  // Merged by the store so a rule edit saved at the same time is not lost.
+  await store.mergeRoundSettings(roundId, { qualifier });
 }
 
 /** Recomputes the seeds of every qualifier round of an edition. Only writes changes. */
 export async function syncQualifierRounds(
-  dbRead: Database,
-  dbWrite: Database,
+  read: CompetitionStore,
+  write: CompetitionStore,
   audit: AuditWriter,
   editionId: number,
 ): Promise<{ changed: number }> {
-  const roundRows = (await dbRead.select({ round: rounds, division: divisions })
-    .from(rounds)
-    .leftJoin(phases, eq(rounds.phase_id, phases.id))
-    .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-    .where(roundEditionScope(editionId)))
-    .filter(({ round }) => asObject(round.settings).enabled !== false && isQualifierRound(round));
+  const roundRows = (await read.listEditionRounds(editionId))
+    .filter((round) => asObject(round.settings).enabled !== false && isQualifierRound(round));
   if (roundRows.length === 0) return { changed: 0 };
 
-  const roundIds = roundRows.map(({ round }) => round.id);
-  const [editionRows, lobbyRows, scoreRows, playerRows, teamRows, divisionRows] = await Promise.all([
-    dbRead.select({ settings: editions.settings }).from(editions).where(eq(editions.id, editionId)).limit(1),
-    dbRead.select({ id: lobbies.id, round_id: lobbies.round_id, status: lobbies.status, settings: lobbies.settings })
-      .from(lobbies).where(inArray(lobbies.round_id, roundIds)),
-    dbRead.select({
-      lobby_id: matches.lobby_id,
-      index: matchScores.index,
-      team_id: matchScores.team_id,
-      score: matchScores.score,
-      details: matchScores.details,
-    }).from(matchScores)
-      .innerJoin(matches, eq(matches.id, matchScores.match_id))
-      .innerJoin(lobbies, eq(lobbies.id, matches.lobby_id))
-      .where(inArray(lobbies.round_id, roundIds)),
-    dbRead.select({ player_id: players.id, team_id: players.team_id, osu_id: users.osuId })
-      .from(players).innerJoin(users, eq(players.user_id, users.id))
-      .where(and(eq(players.edition_id, editionId), isNotNull(users.osuId))),
-    dbRead.select({ id: teams.id, seed: teams.seed, division_id: teams.division_id })
-      .from(teams).where(eq(teams.edition_id, editionId)),
-    dbRead.select({ id: divisions.id }).from(divisions).where(eq(divisions.edition_id, editionId)),
+  const roundIds = roundRows.map((round) => round.id);
+  const [edition, lobbyRows, scoreRows, playerRows, teamRows, divisionRows] = await Promise.all([
+    read.findEdition(editionId),
+    read.listLobbiesOfRounds(roundIds),
+    read.listScoresOfRoundLobbies(roundIds),
+    read.listOsuPlayers(editionId),
+    read.listTeams(editionId),
+    read.listDivisions(editionId),
   ]);
-  const groupBypass = asObject(asObject(editionRows[0]?.settings).structure).groupBypass as GroupBypassLike | undefined;
+  const groupBypass = asObject(asObject(edition?.settings).structure).groupBypass as GroupBypassLike | undefined;
 
   let changed = 0;
-  for (const { round, division } of roundRows) {
+  for (const round of roundRows) {
+    const division = divisionRows.find((row) => row.id === round.division_id);
     const divisionSettings = asObject(division?.settings);
     const breakdown = computeQualifierTopN({
       enabledCodes: Array.isArray(divisionSettings.enabledRoundCodes)
@@ -177,7 +144,7 @@ export async function syncQualifierRounds(
     const stored = readQualifierResult(round.settings);
     if (!stored && result.standings.length === 0) continue;
     if (sameJson(stored, JSON.parse(JSON.stringify(result)))) continue;
-    await patchQualifier(dbWrite, round.id, result);
+    await patchQualifier(write, round.id, result);
     changed += 1;
     if (result.final !== (stored?.final ?? false)) {
       await audit({
@@ -197,23 +164,19 @@ export async function syncQualifierRounds(
  * are recomputed right away; callers refresh the competition to seed the bracket.
  */
 export async function finalizeQualifierRound(
-  dbRead: Database,
-  dbWrite: Database,
+  read: CompetitionStore,
+  write: CompetitionStore,
   audit: AuditWriter,
   roundId: number,
   input: { closed: boolean },
   actor?: string,
 ): Promise<{ edition_id: number }> {
-  const [row] = await dbRead.select({ round: rounds, division_edition: divisions.edition_id, phase_edition: phases.edition_id })
-    .from(rounds)
-    .leftJoin(phases, eq(rounds.phase_id, phases.id))
-    .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-    .where(eq(rounds.id, roundId)).limit(1);
-  const editionId = row?.division_edition ?? row?.phase_edition;
+  const row = await read.findRound(roundId);
+  const editionId = row?.divisionEditionId ?? row?.phaseEditionId;
   if (!row || editionId == null) throw DomainError.notFound('Round not found');
   if (!isQualifierRound(row.round)) throw DomainError.invalid('errors.not_qualifiers_round');
 
-  await patchQualifier(dbWrite, roundId, { ...asObject(asObject(row.round.settings).qualifier), closed: input.closed });
+  await patchQualifier(write, roundId, { ...asObject(asObject(row.round.settings).qualifier), closed: input.closed });
   await audit({
     actor_id: actor,
     action: input.closed ? 'round.qualifier-close' : 'round.qualifier-reopen',
@@ -223,6 +186,6 @@ export async function finalizeQualifierRound(
     metadata: { edition_id: editionId },
   });
   // Read back from the primary: a replica may not have the flag yet.
-  await syncQualifierRounds(dbWrite, dbWrite, audit, editionId);
+  await syncQualifierRounds(write, write, audit, editionId);
   return { edition_id: editionId };
 }

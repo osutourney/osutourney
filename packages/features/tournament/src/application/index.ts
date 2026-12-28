@@ -15,9 +15,7 @@ export const getTournament = (repo: TournamentRepository, id: number) => repo.ge
 export const listTournamentsByGuild = (repo: TournamentRepository, guildId: string) => repo.listByGuild(guildId);
 export {
   buildTournamentCards,
-  listFreeAgentsPublic,
   listMyTournamentCards,
-  listTournamentDivisionsPublic,
   listTournamentTryoutsPublic,
   searchTournamentsPublic,
 } from './site-directory.js';

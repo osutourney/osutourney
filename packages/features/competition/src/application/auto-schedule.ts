@@ -1,19 +1,6 @@
 import type { AutoScheduleBody } from '@osutourney/contracts';
-import {
-  bracketNodes,
-  divisions,
-  editions,
-  lobbies,
-  matches,
-  phases,
-  players,
-  rounds,
-  tournaments,
-  userAvailabilities,
-  type Database,
-} from '@osutourney/database';
-import { and, asc, eq, inArray, isNotNull, ne, notInArray } from 'drizzle-orm';
-import { roundEditionIdSql, roundEditionScope } from './edition-scope.js';
+import type { CompetitionStore } from '../domain/competition-store.js';
+import type { LobbyRecord, RoundRecord } from '../domain/competition-records.js';
 import { DomainError } from '@osutourney/domain-kit';
 
 const DEFAULT_WINDOW_HOURS = 48;
@@ -141,43 +128,22 @@ function uniqueIds(ids: Array<number | null | undefined>): number[] {
   return [...new Set(ids.filter((id): id is number => typeof id === 'number'))];
 }
 
-async function resolveGuildId(db: Database, editionId: number): Promise<string | undefined> {
-  const [row] = await db.select({ guild_id: tournaments.guild_id })
-    .from(editions)
-    .innerJoin(tournaments, eq(tournaments.id, editions.tournament_id))
-    .where(eq(editions.id, editionId))
-    .limit(1);
-  return row?.guild_id;
+export async function getEditionGuildId(store: CompetitionStore, editionId: number) {
+  return (await store.findGuildId(editionId)) ?? undefined;
 }
 
-export async function getEditionGuildId(db: Database, editionId: number) {
-  return resolveGuildId(db, editionId);
-}
+type RoundRow = RoundRecord;
 
-type RoundRow = typeof rounds.$inferSelect & { phaseEditionId?: number | null };
-
-async function loadRounds(db: Database, editionId: number, roundId?: number): Promise<RoundRow[]> {
+async function loadRounds(store: CompetitionStore, editionId: number, roundId?: number): Promise<RoundRow[]> {
   if (roundId) {
-    const [row] = await db.select({
-      round: rounds,
-      edition_id: roundEditionIdSql,
-    }).from(rounds)
-      .leftJoin(phases, eq(phases.id, rounds.phase_id))
-      .leftJoin(divisions, eq(divisions.id, rounds.division_id))
-      .where(and(eq(rounds.id, roundId), roundEditionScope(editionId)))
-      .limit(1);
-    if (!row) throw DomainError.notFound('Round not found');
-    return [{ ...row.round, phaseEditionId: row.edition_id }];
+    const found = await store.findRound(roundId);
+    if (!found || (found.divisionEditionId !== editionId && found.phaseEditionId !== editionId)) {
+      throw DomainError.notFound('Round not found');
+    }
+    return [found.round];
   }
-  const rows = await db.select({ round: rounds, edition_id: roundEditionIdSql })
-    .from(rounds)
-    .leftJoin(phases, eq(phases.id, rounds.phase_id))
-    .leftJoin(divisions, eq(divisions.id, rounds.division_id))
-    .where(roundEditionScope(editionId))
-    .orderBy(asc(rounds.index));
-  return rows
-    .filter((row) => asObject(row.round.settings).enabled !== false)
-    .map((row) => ({ ...row.round, phaseEditionId: row.edition_id }));
+  const rows = await store.listEditionRounds(editionId, 'index');
+  return rows.filter((round) => asObject(round.settings).enabled !== false);
 }
 
 function memberAvailableAt(
@@ -214,18 +180,14 @@ function scoreLobby(
 }
 
 async function loadRosters(
-  db: Database,
+  store: CompetitionStore,
   editionId: number,
   teamIds: number[],
 ): Promise<Map<number, Array<{ statusAt: (t: Date) => 'available' | 'unavailable' }>>> {
   const result = new Map<number, Array<{ statusAt: (t: Date) => 'available' | 'unavailable' }>>();
   if (teamIds.length === 0) return result;
 
-  const rosterPlayers = await db.select().from(players).where(and(
-    eq(players.edition_id, editionId),
-    inArray(players.team_id, teamIds),
-    notInArray(players.status, BLOCKED_PLAYER),
-  )).orderBy(asc(players.id));
+  const rosterPlayers = await store.listRosterPlayers(editionId, teamIds, BLOCKED_PLAYER);
 
   const byTeam = new Map<number, typeof rosterPlayers>();
   for (const player of rosterPlayers) {
@@ -236,11 +198,7 @@ async function loadRosters(
   }
 
   const userIds = uniqueIds(rosterPlayers.map((p) => p.user_id));
-  const slots = userIds.length === 0 ? [] : await db.select().from(userAvailabilities)
-    .where(and(
-      eq(userAvailabilities.edition_id, editionId),
-      inArray(userAvailabilities.user_id, userIds),
-    ));
+  const slots = await store.listAvailabilities(editionId, userIds);
   const slotsByUser = new Map<number, Array<{ startsAt: Date; endsAt: Date }>>();
   for (const slot of slots) {
     const list = slotsByUser.get(slot.user_id) ?? [];
@@ -285,7 +243,7 @@ function resolveQualifierWindow(
 }
 
 async function planQualifiers(
-  db: Database,
+  store: CompetitionStore,
   editionId: number,
   round: RoundRow,
   opts: AutoScheduleOptions,
@@ -302,24 +260,20 @@ async function planQualifiers(
 
   // Persist dates when the host supplied the window so later tools see a real range.
   if ((!round.startsAt || !round.endsAt) && (opts.windowStart || opts.windowEnd || !round.endsAt)) {
-    await db.update(rounds).set({
+    await store.updateRound(round.id, {
       startsAt: round.startsAt ?? start,
       endsAt: round.endsAt ?? end,
       updatedAt: new Date(),
-    }).where(eq(rounds.id, round.id));
+    });
   }
 
-  const existing = await db.select().from(lobbies).where(and(
-    eq(lobbies.round_id, round.id),
-    isNotNull(lobbies.scheduledAt),
-  ));
-  const bySchedule = new Map<number, typeof existing[number]>();
+  const existing = (await store.listLobbiesOfRounds([round.id])).filter((lobby) => lobby.scheduledAt);
+  const bySchedule = new Map<number, LobbyRecord>();
   for (const lobby of existing) {
     if (lobby.scheduledAt) bySchedule.set(lobby.scheduledAt.getTime(), lobby);
   }
 
-  const editionLobbies = await db.select({ name: lobbies.name }).from(lobbies)
-    .where(eq(lobbies.edition_id, editionId));
+  const editionLobbies = await store.listEditionLobbies(editionId);
   let nextIndex = editionLobbies.length + 1;
   const settings = asObject(round.settings);
   const maxTeams = typeof settings.teamsPerLobby === 'number' && settings.teamsPerLobby >= 2
@@ -353,7 +307,7 @@ async function planQualifiers(
       created: true,
     };
     if (!opts.dryRun) {
-      const [created] = await db.insert(lobbies).values({
+      const created = await store.insertLobby({
         edition_id: editionId,
         round_id: round.id,
         name: `${round.name} · ${at.toISOString().slice(0, 16).replace('T', ' ')}`,
@@ -364,7 +318,7 @@ async function planQualifiers(
           mode: 'async',
           auto_schedule: { source: 'qualifiers_grid', at: at.toISOString() },
         },
-      }).returning();
+      });
       if (created) {
         out.lobby_id = created.id;
         nextIndex += 1;
@@ -377,7 +331,7 @@ async function planQualifiers(
 }
 
 async function planMatches(
-  db: Database,
+  store: CompetitionStore,
   editionId: number,
   round: RoundRow,
   opts: AutoScheduleOptions,
@@ -395,19 +349,16 @@ async function planMatches(
   const stepMs = opts.stepMinutes * 60_000;
   const gapMs = opts.gapMinutes * 60_000;
 
-  const roundLobbies = await db.select().from(lobbies).where(and(
-    eq(lobbies.round_id, round.id),
-    ne(lobbies.status, 'closed'),
-  )).orderBy(asc(lobbies.createdAt));
+  const roundLobbies = await store.listOpenRoundLobbies(round.id);
 
-  const matchRows = await db.select().from(matches).where(eq(matches.round_id, round.id));
+  const matchRows = await store.listRoundMatches(round.id);
   const matchByLobby = new Map(matchRows.filter((m) => m.lobby_id).map((m) => [m.lobby_id!, m]));
   const nodeIds = uniqueIds(matchRows.map((m) => m.bracket_node_id));
-  const nodes = nodeIds.length === 0 ? [] : await db.select().from(bracketNodes).where(inArray(bracketNodes.id, nodeIds));
+  const nodes = await store.listNodesByIds(nodeIds);
   const nodeById = new Map(nodes.map((n) => [n.id, n]));
 
   type PlanItem = {
-    lobby: typeof roundLobbies[number];
+    lobby: LobbyRecord;
     teamIds: number[];
     cands: Array<{ at: Date; score: number }>;
   };
@@ -455,11 +406,8 @@ async function planMatches(
   if (plan.length === 0) return;
 
   const occupied = new Map<number, Date[]>();
-  const others = await db.select().from(lobbies).where(and(
-    eq(lobbies.edition_id, editionId),
-    isNotNull(lobbies.scheduledAt),
-    ne(lobbies.status, 'closed'),
-  ));
+  const others = (await store.listEditionLobbies(editionId))
+    .filter((lobby) => lobby.scheduledAt && lobby.status !== 'closed');
   for (const lobby of others) {
     if (planned.has(lobby.id) || !lobby.scheduledAt) continue;
     const match = matchByLobby.get(lobby.id);
@@ -480,7 +428,7 @@ async function planMatches(
   }
 
   const allTeams = uniqueIds(plan.flatMap((p) => p.teamIds));
-  const rosters = await loadRosters(db, editionId, allTeams);
+  const rosters = await loadRosters(store, editionId, allTeams);
 
   const grid: Date[] = [];
   for (let t = winStart.getTime(); t + gapMs <= end.getTime(); t += stepMs) {
@@ -527,17 +475,16 @@ async function planMatches(
         reason: 'no_feasible_slot',
       });
       if (!opts.dryRun && item.lobby.scheduledAt) {
-        await db.update(lobbies).set({
+        await store.updateLobby(item.lobby.id, {
           scheduledAt: null,
           settings: {
             ...asObject(item.lobby.settings),
             auto_schedule: { source: 'availability', cleared: true },
           },
           updatedAt: new Date(),
-        }).where(eq(lobbies.id, item.lobby.id));
+        });
         if (matchByLobby.has(item.lobby.id)) {
-          await db.update(matches).set({ scheduledAt: null, updatedAt: new Date() })
-            .where(eq(matches.lobby_id, item.lobby.id));
+          await store.updateMatchesOfLobby(item.lobby.id, { scheduledAt: null, updatedAt: new Date() });
         }
       }
       continue;
@@ -561,7 +508,7 @@ async function planMatches(
       occupied.set(id, list);
     }
     if (changed && !opts.dryRun) {
-      await db.update(lobbies).set({
+      await store.updateLobby(item.lobby.id, {
         scheduledAt: best.at,
         status: 'scheduled',
         settings: {
@@ -574,19 +521,19 @@ async function planMatches(
           },
         },
         updatedAt: new Date(),
-      }).where(eq(lobbies.id, item.lobby.id));
+      });
       if (matchByLobby.has(item.lobby.id)) {
-        await db.update(matches).set({
+        await store.updateMatchesOfLobby(item.lobby.id, {
           scheduledAt: best.at,
           updatedAt: new Date(),
-        }).where(eq(matches.lobby_id, item.lobby.id));
+        });
       }
     }
   }
 }
 
 async function runRound(
-  db: Database,
+  store: CompetitionStore,
   editionId: number,
   round: RoundRow,
   opts: AutoScheduleOptions,
@@ -615,11 +562,11 @@ async function runRound(
   }
   if (forceMode === 'qualifiers' || rr.mode === 'qualifiers') {
     rr.mode = 'qualifiers';
-    await planQualifiers(db, editionId, round, opts, rr);
+    await planQualifiers(store, editionId, round, opts, rr);
     return rr;
   }
   if (rr.mode === 'match') {
-    await planMatches(db, editionId, round, opts, rr);
+    await planMatches(store, editionId, round, opts, rr);
     return rr;
   }
   rr.mode = 'skipped';
@@ -628,22 +575,22 @@ async function runRound(
 }
 
 export async function runAutoSchedule(
-  db: Database,
+  store: CompetitionStore,
   editionId: number,
   body?: AutoScheduleBody,
   opts?: { freeQualifier?: boolean; roundId?: number },
 ): Promise<AutoScheduleResult> {
-  const [edition] = await db.select().from(editions).where(eq(editions.id, editionId)).limit(1);
+  const edition = await store.findEdition(editionId);
   if (!edition) throw DomainError.notFound('Edition not found');
 
   const roundId = opts?.roundId ?? body?.round_id;
   if (opts?.freeQualifier) {
     if (!roundId) throw DomainError.invalid('round_id is required for qualifier lobby generation');
-    const roundsToRun = await loadRounds(db, editionId, roundId);
+    const roundsToRun = await loadRounds(store, editionId, roundId);
     const round = roundsToRun[0]!;
     if (!isQualifiersRound(round)) throw DomainError.invalid('errors.not_qualifiers_round');
     const options = resolveOptions(body, asObject(edition.settings), true);
-    const rr = await runRound(db, editionId, round, options, 'qualifiers');
+    const rr = await runRound(store, editionId, round, options, 'qualifiers');
     return {
       edition_id: editionId,
       dry_run: options.dryRun,
@@ -655,7 +602,7 @@ export async function runAutoSchedule(
   }
 
   const options = resolveOptions(body, asObject(edition.settings), false);
-  const roundsToRun = await loadRounds(db, editionId, roundId);
+  const roundsToRun = await loadRounds(store, editionId, roundId);
   const result: AutoScheduleResult = {
     edition_id: editionId,
     dry_run: options.dryRun,
@@ -665,7 +612,7 @@ export async function runAutoSchedule(
     rounds: [],
   };
   for (const round of roundsToRun) {
-    const rr = await runRound(db, editionId, round, options);
+    const rr = await runRound(store, editionId, round, options);
     result.created += rr.created;
     result.scheduled += rr.scheduled;
     result.unscheduled += rr.unscheduled;

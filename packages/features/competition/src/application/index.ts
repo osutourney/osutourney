@@ -13,6 +13,5 @@ export * from './auto-schedule.js';
 export * from './bracket-generator.js';
 export * from './match-corrections.js';
 export * from './match-result.js';
-export * from './edition-scope.js';
 export * from './round-automation.js';
 

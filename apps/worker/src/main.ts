@@ -27,6 +27,7 @@ import {
   DrizzleCompetitionRepository,
   importOsuScores,
   runCompetitionAutomation,
+  createCompetitionStore,
 } from '@osutourney/competition';
 import { beatmaps, createDbPair, editions, jobRuns, lobbies, mappools, pruneScheduledRuns } from '@osutourney/database';
 import { and, asc, eq, gte, lte } from 'drizzle-orm';
@@ -356,7 +357,7 @@ async function main() {
           { persistJobRun: false },
         );
         // Rounds follow their dates and brackets follow rounds and teams, without manual steps.
-        await runCompetitionAutomation(dbRead, dbWrite, createAuditWriter(dbWrite), new Date(), (editionId, error) => {
+        await runCompetitionAutomation(createCompetitionStore(dbRead), createCompetitionStore(dbWrite), createAuditWriter(dbWrite), new Date(), (editionId, error) => {
           logger.error('competition automation failed', { editionId, error: String(error) });
         });
         return result.output;

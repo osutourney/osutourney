@@ -30,7 +30,7 @@ import {
   updateEdition, updateEditionStatus,
   updateEligibilityPolicy,
 } from '@osutourney/edition';
-import { refreshEditionCompetition } from '@osutourney/competition';
+import { refreshEditionCompetition, createCompetitionStore } from '@osutourney/competition';
 import { LadderService } from '@osutourney/ladder';
 import { MappoolService } from '@osutourney/mappool';
 import { createLogger } from '@osutourney/observability';
@@ -185,7 +185,7 @@ class EditionController {
     const updated = await updateEditionStatus(this.repo(), this.audit(), editionId, status);
     // Going active starts the rounds with the edition (or by their dates); completing finishes them.
     try {
-      await refreshEditionCompetition(this.dbRead, this.dbWrite, this.audit(), editionId);
+      await refreshEditionCompetition(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.audit(), editionId);
     } catch (error) {
       editionLog.warn('edition.competition_refresh_failed', { editionId, error: String(error) });
     }

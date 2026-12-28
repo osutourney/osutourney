@@ -10,6 +10,7 @@ import {
   listMatches,
   listRoundsByEdition,
   loadGroupTables,
+  createCompetitionStore,
 } from '@osutourney/competition';
 import type { RosterService } from '@osutourney/roster';
 import { asc, inArray } from 'drizzle-orm';
@@ -57,7 +58,7 @@ export async function buildSiteBracketsBundle(
       .orderBy(asc(bracketsTable.createdAt))
     : [];
 
-  const groupTables = await loadGroupTables(deps.dbRead, allBrackets);
+  const groupTables = await loadGroupTables(createCompetitionStore(deps.dbRead), allBrackets);
   const allIds = allBrackets.map((row) => row.id);
   const allNodes = allIds.length
     ? await deps.dbRead
