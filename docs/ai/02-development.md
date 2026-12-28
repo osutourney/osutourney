@@ -43,6 +43,11 @@ Feature checklist: [add-feature.md](../development/add-feature.md).
 
 - Vitest on use cases and pure packages with mocked ports; no real
   Postgres/Redis. Integration/E2E scripts are opt-in.
+- `*.db.test.ts` (competition, tournament) run the flows against a real Postgres
+  and snapshot what they leave behind; CI runs them. They are skipped without
+  `TEST_DATABASE_URL`, a migrated database whose name ends in `_test` and is
+  **wiped** by the run: `pnpm test:db`. A snapshot diff is a behaviour change:
+  update it (`vitest run db.test -u`) only when that change is intended.
 - Bancho bridge tests use FakeIRC + mocked osu! fetcher; live IRC smoke is manual.
 - `pnpm --filter <pkg> test`; local build must pass before a release
   ([05 — Operations](./05-operations.md#pre-release-verification)).
