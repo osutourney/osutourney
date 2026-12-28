@@ -1,5 +1,6 @@
 "use client"
 
+import { rowsOf } from "@/lib/paged-list"
 import type { MatchView } from "@osutourney/contracts"
 import {
   announcementText,
@@ -30,7 +31,7 @@ import { readNodeDraft, type DraftEntry } from "@/features/competition/node-util
 import { getEdition, getTournament, listTeams } from "@/features/dashboard/api"
 import { useEditionTimezone } from "@/features/dashboard/use-edition-timezone"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { asRecord, asRecordArray } from "@/lib/format-record"
+import { asRecord } from "@/lib/format-record"
 import { EditionDateTime } from "@/components/edition-datetime"
 import { formatInTimezone } from "@/lib/tournament-timezone"
 
@@ -127,7 +128,7 @@ export function NodeRefereeKit({
     queryKey: ["dash-edition", editionId],
     queryFn: () => getEdition(editionId),
   })
-  const tournamentId = String(edition.data?.tournament_id ?? edition.data?.tournamentId ?? "")
+  const tournamentId = String(edition.data?.tournament_id ?? "")
   const tournament = useQuery({
     queryKey: ["dash-tournament", tournamentId],
     queryFn: () => getTournament(tournamentId),
@@ -135,12 +136,12 @@ export function NodeRefereeKit({
     staleTime: 60_000,
   })
   const teamName = useMemo(
-    () => new Map(asRecordArray(teams.data).map((team) => [String(team.id), labelOf(team)])),
+    () => new Map(rowsOf(teams.data).map((team) => [String(team.id), labelOf(team)])),
     [teams.data],
   )
   const teamSeed = useMemo(() => {
     const map = new Map<string, number>()
-    for (const team of asRecordArray(teams.data)) {
+    for (const team of rowsOf(teams.data)) {
       const seed = Number(team.seed)
       if (Number.isFinite(seed) && seed > 0) map.set(String(team.id), Math.floor(seed))
     }

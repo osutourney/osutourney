@@ -49,7 +49,7 @@ export default function TeamDraftPage() {
   const current = wanted === NEW_DRAFT ? null : defaultDraft(list, wanted)
   const draft = useTeamDraft("staff", edition_id, current?.id ?? null)
 
-  const divisionRows = ((divisions.data ?? []) as Array<{ id: number | string; name?: string }>)
+  const divisionRows = (divisions.data ?? [])
     .map((row) => ({ id: Number(row.id), name: String(row.name ?? row.id) }))
   // The next draft is usually for a division that has none yet.
   const suggested = divisionRows.find((row) => !list.some((other) => other.division?.id === row.id)) ?? null

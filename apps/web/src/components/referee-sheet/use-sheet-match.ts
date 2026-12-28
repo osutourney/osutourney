@@ -15,7 +15,7 @@ import { closeLobby, getLobbyDraft, getMatch, listMatchScores, listRounds } from
 import { activeDraftStep, readNodeDraft } from '@/features/competition/node-utils';
 import { getEdition, getTournament, listPlayers, listStaff, listTeams } from '@/features/dashboard/api';
 import { readEditionSettings, resolveSlotColors } from '@/features/settings/config';
-import { asRecord, asRecordArray } from '@/lib/format-record';
+import { asRecord } from '@/lib/format-record';
 
 /** The match on the sheet: its data, teams, draft state and rules. */
 export function useSheetMatch({ lobby, lobbyId, matchId, editionId, roundProp, homeIdProp, awayIdProp, teamLabelProp, onChanged, t, notify, qc, editionIdNum }: {
@@ -63,7 +63,7 @@ export function useSheetMatch({ lobby, lobbyId, matchId, editionId, roundProp, h
     queryKey: ["dash-edition", editionId],
     queryFn: () => getEdition(editionId),
   })
-  const tournamentId = String(edition.data?.tournament_id ?? edition.data?.tournamentId ?? "")
+  const tournamentId = String(edition.data?.tournament_id ?? "")
   const tournament = useQuery({
     queryKey: ["dash-tournament", tournamentId],
     queryFn: () => getTournament(tournamentId),
@@ -72,12 +72,12 @@ export function useSheetMatch({ lobby, lobbyId, matchId, editionId, roundProp, h
   })
 
   const teamName = useMemo(
-    () => new Map(asRecordArray(teams.data).map((team) => [String(team.id), labelOf(team)])),
+    () => new Map(rowsOf(teams.data).map((team) => [String(team.id), labelOf(team)])),
     [teams.data],
   )
   const teamSeed = useMemo(() => {
     const map = new Map<string, number>()
-    for (const team of asRecordArray(teams.data)) {
+    for (const team of rowsOf(teams.data)) {
       const seed = Number(team.seed)
       if (Number.isFinite(seed) && seed > 0) map.set(String(team.id), Math.floor(seed))
     }

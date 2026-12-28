@@ -1,5 +1,18 @@
+import type {
+  EditionDetailView,
+  EditionListItemView,
+  PlayerListItemView,
+  PlayerView,
+  StaffListItemView,
+  TeamListItemView,
+  TeamView,
+  TournamentView,
+} from "@osutourney/contracts"
 import type { StaffAccess } from "@osutourney/contracts"
 import { apiGet, apiSend, request } from "@/lib/api"
+
+/** List endpoints answer with a page when asked for one. */
+type Paged<T> = { items: T[] }
 
 export async function listDashboardTournaments(params?: {
   guildId?: string
@@ -44,7 +57,7 @@ export async function listMyTeams(params?: Record<string, string>) {
 }
 
 export async function getTournament(tournament_id: string) {
-  return apiGet<Record<string, unknown>>(`/dashboard/tournaments/${tournament_id}`)
+  return apiGet<TournamentView>(`/dashboard/tournaments/${tournament_id}`)
 }
 
 export async function createTournament(body: unknown) {
@@ -63,12 +76,12 @@ export async function listEditions(tournamentId?: string, params?: Record<string
   const qs = new URLSearchParams(params)
   if (tournamentId) qs.set("tournamentId", tournamentId)
   const suffix = qs.toString() ? `?${qs}` : ""
-  return apiGet<unknown>(`/dashboard/editions${suffix}`)
+  return apiGet<EditionListItemView[] | Paged<EditionListItemView>>(`/dashboard/editions${suffix}`)
 }
 
 export async function getEdition(edition_id: string, includeDrafts = true) {
   const qs = includeDrafts ? "?includeDrafts=true" : ""
-  return apiGet<Record<string, unknown>>(`/dashboard/editions/${edition_id}${qs}`)
+  return apiGet<EditionDetailView>(`/dashboard/editions/${edition_id}${qs}`)
 }
 
 export async function createEdition(body: unknown) {
@@ -153,11 +166,11 @@ export async function patchEditionTheme(edition_id: string, theme: unknown) {
 
 export async function listPlayers(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/dashboard/players${qs}`)
+  return apiGet<PlayerListItemView[] | Paged<PlayerListItemView>>(`/dashboard/players${qs}`)
 }
 
 export async function getPlayer(player_id: string) {
-  return apiGet<Record<string, unknown>>(`/dashboard/players/${player_id}`)
+  return apiGet<PlayerView>(`/dashboard/players/${player_id}`)
 }
 
 export async function patchPlayerStatus(player_id: string, status: string) {
@@ -198,11 +211,11 @@ export async function releasePlayer(player_id: string) {
 
 export async function listTeams(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/dashboard/teams${qs}`)
+  return apiGet<TeamListItemView[] | Paged<TeamListItemView>>(`/dashboard/teams${qs}`)
 }
 
 export async function getTeam(team_id: string) {
-  return apiGet<Record<string, unknown>>(`/dashboard/teams/${team_id}`)
+  return apiGet<TeamView>(`/dashboard/teams/${team_id}`)
 }
 
 export async function patchTeam(team_id: string, body: unknown) {
@@ -219,7 +232,7 @@ export async function transferPlayer(body: {
 
 export async function listStaff(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/dashboard/staff-members${qs}`)
+  return apiGet<StaffListItemView[] | Paged<StaffListItemView>>(`/dashboard/staff-members${qs}`)
 }
 
 export async function createStaffMember(body: unknown) {

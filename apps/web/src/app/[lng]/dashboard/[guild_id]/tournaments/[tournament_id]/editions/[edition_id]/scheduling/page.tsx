@@ -1,5 +1,6 @@
 "use client"
 
+import type { TeamListItemView } from "@osutourney/contracts"
 import {
   Button,
   Dialog,
@@ -136,7 +137,7 @@ export default function EditionSchedulingPage() {
   const page = useMemo(() => asPagedList<Row>(query.data, paging.limit), [query.data, paging.limit])
   const all = page.items
   const teamName = useMemo(
-    () => new Map(asPagedList<Row>(teams.data ?? []).items.map((team) => [String(team.id), labelOf(team)])),
+    () => new Map(asPagedList<TeamListItemView>(teams.data ?? []).items.map((team) => [String(team.id), labelOf(team)])),
     [teams.data],
   )
 

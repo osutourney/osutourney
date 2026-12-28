@@ -35,7 +35,7 @@ import {
 } from "@/features/competition/api"
 import { listTeams } from "@/features/dashboard/api"
 import { labelOf } from "@/components/resource-list"
-import { asRecord, asRecordArray } from "@/lib/format-record"
+import { asRecord } from "@/lib/format-record"
 import { useRealtimeRoom } from "@/features/realtime/use-realtime-room"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
@@ -105,7 +105,7 @@ export default function LobbyDetailPage() {
   }, [lobbySettings.team_ids])
   const teamOptions = useMemo(
     () =>
-      asRecordArray(teams.data)
+      rowsOf(teams.data)
         .map((team) => ({
           value: String(team.id),
           label: labelOf(team),

@@ -1,5 +1,6 @@
 "use client"
 
+import type { TeamListItemView } from "@osutourney/contracts"
 import {
   Button,
   Checkbox,
@@ -112,7 +113,7 @@ export default function DivisionDetailPage() {
     queryFn: () => listTeams({ edition_id, division: division_id }),
   })
 
-  const divisionRows = useMemo(() => (divisions.data ?? []) as Row[], [divisions.data])
+  const divisionRows = useMemo(() => divisions.data ?? [], [divisions.data])
   const division = divisionRows.find((row) => rowId(row) === division_id) ?? null
   const poolPage = useMemo(() => asPagedList<Row>(pool.data, paging.limit), [pool.data, paging.limit])
   const poolRows = poolPage.items
@@ -221,10 +222,10 @@ export default function DivisionDetailPage() {
   ]
 
   const status = String(division?.status ?? "pending")
-  const confirmed = division?.winner_confirmed_at != null
-  const chosenWinner = winner || String(division?.winner_team_id ?? "")
-  const winnerOptions = asPagedList<Row>(teams.data ?? []).items
-    .filter((team) => String(team.division_id ?? team.divisionId ?? "") === division_id)
+  const confirmed = division?.winnerConfirmedAt != null
+  const chosenWinner = winner || String(division?.winnerTeamId ?? "")
+  const winnerOptions = asPagedList<TeamListItemView>(teams.data ?? []).items
+    .filter((team) => String(team.division_id ?? "") === division_id)
     .map((team) => ({ value: rowId(team), label: labelOf(team) }))
   const busy = start.isPending || complete.isPending || confirmWinner.isPending
 

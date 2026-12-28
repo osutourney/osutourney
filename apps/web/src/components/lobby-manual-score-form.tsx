@@ -1,5 +1,6 @@
 "use client"
 
+import { rowsOf } from "@/lib/paged-list"
 import {
   Button,
   Checkbox,
@@ -91,13 +92,13 @@ export function LobbyManualScoreForm({
   const awayTeamId = strId(match, "away_team_id", "awayTeamId")
 
   const matchTeams = useMemo(() => {
-    const all = asRecordArray(teamsQuery.data)
+    const all = rowsOf(teamsQuery.data)
     const ids = new Set([homeTeamId, awayTeamId].filter(Boolean))
     return ids.size > 0 ? all.filter((tm) => ids.has(String(tm.id))) : all.slice(0, 2)
   }, [teamsQuery.data, homeTeamId, awayTeamId])
 
   const rosterPlayers = useMemo(() => {
-    const all = asRecordArray(playersQuery.data)
+    const all = rowsOf(playersQuery.data)
     const teamIds = new Set(matchTeams.map((tm) => String(tm.id)))
     return all.filter((p) => {
       const tid = strId(p, "team_id", "teamId")
@@ -245,7 +246,7 @@ export function LobbyManualScoreForm({
             <SelectContent>
               {rosterPlayers.map((p) => (
                 <SelectItem key={String(p.id)} value={String(p.id)}>
-                  {String(p.osuUsername ?? p.osu_username ?? p.username ?? p.id)}
+                  {String(p.osuUsername ?? p.username ?? p.id)}
                 </SelectItem>
               ))}
             </SelectContent>
