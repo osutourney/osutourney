@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify, type JWTPayload } from 'jose';
+import { authConfig, requireSetting } from './auth-config.js';
 import type { RefreshDenylist } from './refresh-denylist.js';
 
 export type AuthTokenType = 'access' | 'refresh';
@@ -11,10 +12,10 @@ export type VerifiedAuthJwt = {
 };
 
 function requireJwtSecret(): Uint8Array {
-  const value = process.env.JWT_SECRET;
-  if (!value) throw new Error('JWT_SECRET is not configured');
+  const { jwtSecret: value, production } = authConfig();
+  requireSetting(value, 'JWT_SECRET');
   if (
-    process.env.NODE_ENV === 'production'
+    production
     && (value.length < 32
       || value === 'dev-jwt-secret-change-me'
       || value === 'dev-only-change-me')
@@ -24,8 +25,8 @@ function requireJwtSecret(): Uint8Array {
   return new TextEncoder().encode(value);
 }
 
-export const accessTtl = () => process.env.JWT_ACCESS_TTL || '15m';
-export const refreshTtl = () => process.env.JWT_REFRESH_TTL || '30d';
+export const accessTtl = () => authConfig().accessTtl;
+export const refreshTtl = () => authConfig().refreshTtl;
 
 async function sign(userId: string, type: AuthTokenType, ttl: string): Promise<string> {
   return new SignJWT({ sub: userId, id: userId, typ: type })

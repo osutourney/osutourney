@@ -1,6 +1,1 @@
-{
-  "env packages/features/identity/src/application/http-auth.ts": 1,
-  "env packages/features/identity/src/application/jwt.ts": 4,
-  "env packages/features/identity/src/application/oauth-state.ts": 1,
-  "env packages/features/identity/src/application/oauth.ts": 1
-}
+{}

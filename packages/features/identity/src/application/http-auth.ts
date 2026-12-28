@@ -1,3 +1,4 @@
+import { authConfig } from './auth-config.js';
 import { accessTtl, refreshTtl } from './jwt.js';
 
 export const ACCESS_TOKEN_COOKIE = 'auth_access_token';
@@ -24,7 +25,7 @@ export type TokenRequest = {
 const baseCookieOptions = (): CookieOptions => ({
   httpOnly: true,
   sameSite: 'lax',
-  secure: process.env.NODE_ENV === 'production',
+  secure: authConfig().production,
   path: '/',
 });
 
