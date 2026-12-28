@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  configureAuth,
   decodeOAuthState,
   encodeOAuthState,
   encryptSecret,
@@ -9,12 +10,10 @@ import {
   verifyRefreshJwt,
 } from './index.js';
 
-const originalSecret = process.env.JWT_SECRET;
 const originalNodeEnv = process.env.NODE_ENV;
 const originalTokenKey = process.env.TOKEN_ENCRYPTION_KEY;
 
 afterEach(() => {
-  process.env.JWT_SECRET = originalSecret;
   process.env.NODE_ENV = originalNodeEnv;
   if (originalTokenKey === undefined) delete process.env.TOKEN_ENCRYPTION_KEY;
   else process.env.TOKEN_ENCRYPTION_KEY = originalTokenKey;
@@ -23,7 +22,7 @@ afterEach(() => {
 
 describe('auth JWTs', () => {
   it('keeps access and refresh tokens type-separated', async () => {
-    process.env.JWT_SECRET = 'test-secret';
+    configureAuth({ jwtSecret: 'test-secret', accessTtl: '15m', refreshTtl: '30d', production: false });
     const access = await signAccessJwt('user-1');
     const refresh = await signRefreshJwt('user-1');
 

@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { authConfig, requireSetting } from './auth-config.js';
 
 export type OAuthState = {
   provider?: 'osu' | 'discord';
@@ -12,11 +13,7 @@ export type OAuthState = {
   [key: string]: unknown;
 };
 
-const stateSecret = () => {
-  const value = process.env.JWT_SECRET;
-  if (!value) throw new Error('JWT_SECRET is not configured');
-  return value;
-};
+const stateSecret = () => requireSetting(authConfig().jwtSecret, 'JWT_SECRET');
 
 export function encodeOAuthState(
   payload: OAuthState,

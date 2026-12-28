@@ -4,6 +4,8 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { AppModule } from './app.module.js';
+import { authConfigFrom } from './auth-config.js';
+import { configureAuth } from '@osutourney/identity';
 import { applyCorsHeaders, loadEnv } from '@osutourney/config';
 import { createLogger, logUnhandledRejections } from '@osutourney/observability';
 import { createRedisConnection } from '@osutourney/queue';
@@ -15,6 +17,7 @@ async function bootstrap() {
   const logger = createLogger('api', env.LOG_LEVEL);
   logUnhandledRejections(logger);
   configureRealtime(env.REDIS_URL);
+  configureAuth(authConfigFrom(env));
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: false,
     rawBody: true,
