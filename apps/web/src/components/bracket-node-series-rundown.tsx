@@ -25,6 +25,7 @@ import {
 import { readRuleExtras } from "@/lib/rule-extras"
 import { asRecord } from "@/lib/format-record"
 import type { PoolMap } from "@/features/competition/pool-maps"
+import { useLobbyMatch } from "@/features/competition/use-lobby-match"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { EditionDateTime } from "@/components/edition-datetime"
 import { fromTimezoneInputValue, toTimezoneInputValue } from "@/lib/tournament-timezone"
@@ -137,6 +138,7 @@ export function BracketNodeSeriesRundown({
     queryFn: () => getSeriesDraft(nodeId),
   })
   const series = readSeriesDraft(query.data)
+  const firstLobbyMatch = useLobbyMatch(lobbies[0] ? String(lobbies[0].id) : "")
   const draft = series.draft
   const { poolId, poolRows, maps, poolLoading, setPoolOverride } = useRoundPool(
     editionId,
@@ -537,7 +539,7 @@ export function BracketNodeSeriesRundown({
       <NodeRefereeKit
         editionId={editionId}
         lobby={lobbies[0] ?? null}
-        matchId={String(lobbies[0]?.match_id ?? lobbies[0]?.matchId ?? "")}
+        matchId={String(firstLobbyMatch.data?.id ?? "")}
         homeId={homeId}
         awayId={awayId}
         teamLabel={teamLabel}
