@@ -70,7 +70,10 @@ hand to get a change through.
   in `read-views.ts`, and the edition and pool ones, have no compile-time proof:
   check them against a live response when the endpoint changes.
 - **Requests:** every body is parsed with a `contracts` schema
-  (`api-inputs.ts` for the small ones).
+  (`api-inputs.ts` for the small ones). The generator reads each controller to
+  publish that body, so parse `@Body()` with a schema exported by `contracts`
+  (`schema.parse(body)` or `parseBody(schema, body)`, in the handler or a private
+  method of it) and write route paths as plain strings, or the check fails.
 - **Auth settings:** features never read the environment; `api` and `ws` pass
   them to `configureAuth` at boot.
 - **Outside TypeScript:** `packages/contracts/schema/` publishes those views as

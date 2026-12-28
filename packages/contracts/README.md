@@ -14,9 +14,10 @@ pnpm --filter @osutourney/contracts lint
 ## Other languages
 
 `schema/` holds the contracts as plain files: `openapi.json` (typed read
-endpoints and their views) and `messages.schema.json` (queue jobs, Bancho
-commands, realtime envelope). Add an endpoint or message in
-`src/published-contracts.ts`, then run `pnpm contracts:generate`;
+endpoints with their views, and every write route of the API with the body it
+accepts) and `messages.schema.json` (queue jobs, Bancho commands, realtime
+envelope). Add a read or a message in `src/published-contracts.ts`; writes are
+read from the controllers of `apps/api`. Then run `pnpm contracts:generate`;
 `pnpm contracts:check` fails in CI when the files are stale.
 
 ## Notes
