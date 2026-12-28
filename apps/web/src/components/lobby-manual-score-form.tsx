@@ -15,7 +15,7 @@ import {
   Text,
   Toolbar,
 } from "@osutourney/ui"
-import { useQuery } from "@tanstack/react-query"
+import { useQueries, useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
@@ -26,7 +26,7 @@ import {
   upsertPlayerScore,
 } from "@/features/competition/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { listMappools } from "@/features/mappool/api"
+import { listMappoolBeatmaps, listMappools } from "@/features/mappool/api"
 import { listPlayers, listTeams } from "@/features/dashboard/api"
 import { asRecord, asRecordArray } from "@/lib/format-record"
 import "./lobby-import-scores.css"
@@ -106,24 +106,19 @@ export function LobbyManualScoreForm({
     })
   }, [playersQuery.data, matchTeams])
 
-  const beatmaps = useMemo(() => {
-    const pools = asRecordArray(mappoolsQuery.data)
-    const out: { id: string; label: string; slot: string }[] = []
-    for (const pool of pools) {
-      const maps = Array.isArray(pool.beatmaps) ? asRecordArray(pool.beatmaps) : []
-      for (const bm of maps) {
-        if (bm.id == null) continue
-        const slot = String(bm.slot ?? "").trim()
-        const title = String(bm.title ?? bm.osu_beatmap_id ?? bm.id)
-        out.push({
-          id: String(bm.id),
-          slot,
-          label: slot ? `${slot} · ${title}` : title,
-        })
-      }
-    }
-    return out
-  }, [mappoolsQuery.data])
+  // The pool list carries no maps: they are read pool by pool.
+  const beatmaps = useQueries({
+    queries: rowsOf(mappoolsQuery.data).map((pool) => ({
+      queryKey: ["mappool-beatmaps", pool.id],
+      queryFn: () => listMappoolBeatmaps(String(pool.id)),
+    })),
+  }).flatMap((query) =>
+    rowsOf(query.data).map((bm) => {
+      const slot = bm.slot.trim()
+      const title = String(bm.title ?? bm.osuBeatmapId)
+      return { id: String(bm.id), slot, label: slot ? `${slot} · ${title}` : title }
+    }),
+  )
 
   function toggleMod(mod: string) {
     setMods((current) =>

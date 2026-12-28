@@ -8,6 +8,8 @@ import {
 import { banchoIrcCommandSchema, banchoLobbyCommandSchema, competitionImportJobSchema } from './competition.js';
 import {
   divisionListItemViewSchema, editionDetailViewSchema, editionListItemViewSchema,
+  mappoolDetailViewSchema, mappoolListItemViewSchema, beatmapListItemViewSchema,
+  publicPlayerViewSchema, publicStaffViewSchema,
   playerListItemViewSchema, playerViewSchema, staffListItemViewSchema, teamListItemViewSchema,
   teamViewSchema, tournamentViewSchema,
 } from './entity-views.js';
@@ -57,6 +59,11 @@ export function publishedContracts(): {
       Match: matchViewSchema,
       MatchListItem: matchListItemViewSchema,
       MatchScore: matchScoreViewSchema,
+      PublicPlayer: publicPlayerViewSchema,
+      PublicStaff: publicStaffViewSchema,
+      MappoolListItem: mappoolListItemViewSchema,
+      MappoolDetail: mappoolDetailViewSchema,
+      BeatmapListItem: beatmapListItemViewSchema,
     },
     messages: {
       RealtimeEnvelope: realtimeEnvelopeSchema,
@@ -74,6 +81,20 @@ export function publishedContracts(): {
       BanchoIrcAccountCommand: banchoIrcAccountCommandSchema,
     },
     endpoints: [
+      { path: '/mappools', query: 'edition_id', view: 'MappoolListItem', shape: 'list' },
+      { path: '/mappools/{id}', view: 'MappoolDetail', shape: 'one' },
+      { path: '/mappools/{id}/beatmaps', view: 'BeatmapListItem', shape: 'list' },
+      { path: '/site/editions', query: 'tournamentId', view: 'EditionListItem', shape: 'list' },
+      { path: '/site/editions/{id}', view: 'EditionDetail', shape: 'one' },
+      { path: '/site/editions/{editionId}/teams', view: 'TeamListItem', shape: 'list' },
+      { path: '/site/editions/{editionId}/players', view: 'PublicPlayer', shape: 'list' },
+      { path: '/site/editions/{editionId}/staff', view: 'PublicStaff', shape: 'list' },
+      { path: '/site/editions/{editionId}/mappools', view: 'MappoolListItem', shape: 'list' },
+      { path: '/site/teams/{id}', view: 'Team', shape: 'one' },
+      { path: '/site/players/{id}', view: 'Player', shape: 'one' },
+      { path: '/site/mappools/{id}', view: 'MappoolDetail', shape: 'one' },
+      { path: '/site/mappools/{id}/beatmaps', view: 'BeatmapListItem', shape: 'list' },
+      { path: '/site/competition/matches/{id}', view: 'Match', shape: 'one' },
       { path: '/dashboard/tournaments/{id}', view: 'Tournament', shape: 'one' },
       { path: '/dashboard/editions', query: 'tournamentId', view: 'EditionListItem', shape: 'list' },
       { path: '/dashboard/editions/{id}', view: 'EditionDetail', shape: 'one' },
