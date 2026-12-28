@@ -2,18 +2,8 @@
 
 import "@osutourney/i18n/dashboard"
 import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-  Badge,
   Button,
-  Checkbox,
   Combobox,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
   EmptyState,
   IconButton,
   Input,
@@ -23,47 +13,28 @@ import {
   PropGrid,
   Section,
   Segmented,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Stack,
   Text,
   Toolbar,
-} from "@osutourney/ui"
+} from '@osutourney/ui';
 import {
   IconBrandDiscord,
   IconCookie,
-  IconCopy,
   IconCurrentLocation,
-  IconDeviceDesktop,
-  IconEye,
   IconExternalLink,
-  IconLeaf,
-  IconMoon,
-  IconPencil,
-  IconPlant,
-  IconPlus,
   IconRefresh,
-  IconSnowflake,
-  IconSun,
-  IconSunHigh,
-  IconTrash,
   IconUserCircle,
-  IconCircleOff,
-} from "@tabler/icons-react"
+} from '@tabler/icons-react';
 import type { SeasonHemisphere, SeasonSkinPreference } from "@osutourney/contracts"
 import type { ApiKeyAccessMode, UserPreferencesPatch } from "@osutourney/api-client"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useParams, usePathname, useRouter } from "next/navigation"
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from "@/features/auth/auth-provider"
 import { auth } from "@/lib/api"
 import { useNotify } from "@/components/notify/toast"
 import { FormField } from "@/components/form-field"
-import { DataTable } from "@/components/data-table"
 import { useTheme } from "@/components/theme-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { APP_LOCALE_OPTIONS } from "@/lib/app-locales"
@@ -71,32 +42,14 @@ import { CountryFlag } from "@/components/country-flag"
 import { replaceLocaleInPath, resolveLocale, type Locale } from "@osutourney/i18n"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { detectDeviceTimezone, listIanaTimezones } from "@/lib/tournament-timezone"
-import { TIMEZONE_STORAGE_KEY } from "@/lib/user-preferences"
-import { formatDate, formatDateTime } from "@/lib/format-date"
 import { searchDiscordGuilds } from "@/features/discord/api"
 import { listDashboardTournaments } from "@/features/dashboard/api"
 import { asPagedList } from "@/lib/paged-list"
 import "./settings.css"
-
-type GuildOption = { id: string; name: string; is_admin?: boolean }
-type TournamentOption = { id: number; name: string }
-
-const TZ_KEY = TIMEZONE_STORAGE_KEY
-
-const THEME_OPTIONS = [
-  { id: "light", icon: <IconSun size={16} /> },
-  { id: "dark", icon: <IconMoon size={16} /> },
-  { id: "system", icon: <IconDeviceDesktop size={16} /> },
-] as const
-
-const SEASON_OPTIONS = [
-  { id: "auto", icon: <IconDeviceDesktop size={16} /> },
-  { id: "spring", icon: <IconPlant size={16} /> },
-  { id: "summer", icon: <IconSunHigh size={16} /> },
-  { id: "autumn", icon: <IconLeaf size={16} /> },
-  { id: "winter", icon: <IconSnowflake size={16} /> },
-  { id: "off", icon: <IconCircleOff size={16} /> },
-] as const
+import { AccountRow } from '../../../features/settings/account-row';
+import { type GuildOption, type TournamentOption, TZ_KEY, THEME_OPTIONS, SEASON_OPTIONS } from '../../../features/settings/settings-options';
+import { ApiKeysSection } from '../../../features/settings/api-keys-section';
+import { ApiKeyDialog } from '../../../features/settings/api-key-dialog';
 
 export default function SettingsPage() {
   const { lng } = useParams<{ lng: string }>()
@@ -546,276 +499,43 @@ export default function SettingsPage() {
         </PropGrid>
       </Section>
 
-      <Section
-        title={t("settings.keys")}
-        hint={t("settings.createKeyDesc")}
-        badge={activeKeys > 0 ? String(activeKeys) : undefined}
-        collapsible
-        open={keysOpen}
-        onOpenChange={setKeysOpen}
-        actions={
-          <Button size="sm" variant="outline" onClick={openCreateKey}>
-            <IconPlus size={16} />
-            {t("settings.createKey")}
-          </Button>
-        }
-      >
-        <Stack spacing="loose">
-          {createdKey ? (
-            <Panel variant="muted" tight>
-              <Stack spacing="tight">
-                <Text style={{ fontWeight: 600 }}>{t("settings.newKeyTitle")}</Text>
-                <Text muted>{t("settings.copyOnce")}</Text>
-                <Toolbar>
-                  <Input readOnly value={createdKey} onFocus={(e) => e.currentTarget.select()} />
-                  <Button size="sm" variant="outline" onClick={() => void copyCreatedKey()}>
-                    <IconCopy size={16} />
-                    {t("settings.copy")}
-                  </Button>
-                  <Button size="sm" onClick={() => setCreatedKey(null)}>
-                    {t("settings.dismiss")}
-                  </Button>
-                </Toolbar>
-              </Stack>
-            </Panel>
-          ) : null}
-          <DataTable
-            loading={keys.isLoading}
-            rows={keyRows}
-            emptyTitle={t("settings.noKeys")}
-            columns={[
-              {
-                key: "name",
-                header: t("common.name"),
-                cell: (row) => (
-                  <span className="user-settings__key-name">
-                    {String(row.name ?? row.id)}
-                    {row.revoked ? <Badge variant="outline">{t("settings.keyRevoked")}</Badge> : null}
-                  </span>
-                ),
-              },
-              {
-                key: "guild_id",
-                header: t("settings.keyGuildCol"),
-                cell: (row) => {
-                  const gid = String(row.guild_id ?? "")
-                  if (!gid) return "—"
-                  return guildNameById.get(gid) || gid
-                },
-              },
-              {
-                key: "access_mode",
-                header: t("settings.keyModeCol"),
-                cell: (row) =>
-                  row.access_mode === "write" ? t("settings.keyAccessWrite") : t("settings.keyAccessRead"),
-              },
-              {
-                key: "tournament_ids",
-                header: t("settings.keyScopeCol"),
-                cell: (row) => {
-                  const ids = row.tournament_ids
-                  if (ids == null) return t("settings.keyScopeAll")
-                  if (Array.isArray(ids)) return String(ids.length)
-                  return "—"
-                },
-              },
-              {
-                key: "lastUsedAt",
-                header: t("settings.lastUsed"),
-                cell: (row) => (
-                  <span title={`${t("settings.createdAt")}: ${formatDate(String(row.createdAt), { locale: lng })}`}>
-                    {row.lastUsedAt
-                      ? formatDateTime(String(row.lastUsedAt), { locale: lng })
-                      : t("settings.neverUsed")}
-                  </span>
-                ),
-              },
-            ]}
-            actions={(row) =>
-              row.revoked ? null : (
-                <Toolbar>
-                  <IconButton
-                    variant="ghost"
-                    aria-label={t("settings.regenerate")}
-                    title={t("settings.regenerate")}
-                    disabled={regenerateKey.isPending}
-                    onClick={() => void confirmKeyAction("regenerate", Number(row.id))}
-                  >
-                    <IconRefresh size={18} />
-                  </IconButton>
-                  <IconButton
-                    variant="ghost"
-                    className="user-settings__danger-icon"
-                    aria-label={t("settings.revoke")}
-                    title={t("settings.revoke")}
-                    disabled={revokeKey.isPending}
-                    onClick={() => void confirmKeyAction("revoke", Number(row.id))}
-                  >
-                    <IconTrash size={18} />
-                  </IconButton>
-                </Toolbar>
-              )
-            }
-          />
-        </Stack>
-      </Section>
+      <ApiKeysSection
+        t={t}
+        activeKeys={activeKeys}
+        keysOpen={keysOpen}
+        setKeysOpen={setKeysOpen}
+        openCreateKey={openCreateKey}
+        createdKey={createdKey}
+        copyCreatedKey={copyCreatedKey}
+        setCreatedKey={setCreatedKey}
+        keys={keys}
+        keyRows={keyRows}
+        guildNameById={guildNameById}
+        lng={lng}
+        regenerateKey={regenerateKey}
+        confirmKeyAction={confirmKeyAction}
+        revokeKey={revokeKey}
+      />
 
-      <Dialog open={keyOpen} onOpenChange={setKeyOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("settings.createKeyTitle")}</DialogTitle>
-            <DialogDescription>{t("settings.createKeyDesc")}</DialogDescription>
-          </DialogHeader>
-          <Stack spacing="tight">
-            <FormField label={t("settings.keyName")} description={t("settings.keyNameHint")}>
-              <Input value={keyName} onChange={(e) => setKeyName(e.target.value)} />
-            </FormField>
-            <FormField label={t("settings.keyGuild")} description={t("settings.keyGuildHint")}>
-              {(adminGuilds.data ?? []).length === 0 && !adminGuilds.isLoading ? (
-                <EmptyState
-                  title={t("settings.noAdminGuilds")}
-                  description={t("settings.noAdminGuildsHint")}
-                />
-              ) : (
-                <Select
-                  value={keyGuildId || undefined}
-                  onValueChange={(value) => {
-                    setKeyGuildId(value ?? "")
-                    setKeyAllTournaments(true)
-                    setKeyTournamentIds([])
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={t("settings.keyGuildPlaceholder")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(adminGuilds.data ?? []).map((guild) => (
-                      <SelectItem key={String(guild.id)} value={String(guild.id)}>
-                        {String(guild.name || guild.id)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </FormField>
-            {keyGuildId ? (
-              <FormField
-                label={t("settings.keyTournaments")}
-                description={t("settings.keyTournamentsHint")}
-              >
-                <Stack spacing="tight">
-                  <Segmented
-                    aria-label={t("settings.keyTournaments")}
-                    value={keyAllTournaments ? "all" : "some"}
-                    onValueChange={(next) => {
-                      setKeyAllTournaments(next === "all")
-                      if (next === "all") setKeyTournamentIds([])
-                    }}
-                    options={[
-                      { value: "all", label: t("settings.keyScopeAll") },
-                      { value: "some", label: t("settings.keyTournamentsSelected") },
-                    ]}
-                  />
-                  {!keyAllTournaments ? (
-                    <Stack spacing="tight" className="user-settings__tournament-list">
-                      {(guildTournaments.data ?? []).map((tournament) => (
-                        <label key={tournament.id} className="user-settings__check-row">
-                          <Checkbox
-                            checked={keyTournamentIds.includes(tournament.id)}
-                            onCheckedChange={(checked) =>
-                              toggleTournament(tournament.id, checked === true)
-                            }
-                          />
-                          <span>{tournament.name}</span>
-                        </label>
-                      ))}
-                    </Stack>
-                  ) : null}
-                </Stack>
-              </FormField>
-            ) : null}
-            <FormField label={t("settings.keyAccessMode")} description={t("settings.keyAccessHint")}>
-              <Segmented
-                aria-label={t("settings.keyAccessMode")}
-                value={keyAccessMode}
-                onValueChange={setKeyAccessMode}
-                options={[
-                  { value: "read", label: t("settings.keyAccessRead"), icon: <IconEye size={16} /> },
-                  { value: "write", label: t("settings.keyAccessWrite"), icon: <IconPencil size={16} /> },
-                ]}
-              />
-            </FormField>
-            <Toolbar className="user-settings__dialog-actions">
-              <Button variant="outline" onClick={() => setKeyOpen(false)}>
-                {t("common.cancel")}
-              </Button>
-              <Button
-                disabled={
-                  !keyName.trim()
-                  || !keyGuildId
-                  || (!keyAllTournaments && keyTournamentIds.length === 0)
-                }
-                loading={createKey.isPending}
-                onClick={() => createKey.mutate()}
-              >
-                {t("settings.createKey")}
-              </Button>
-            </Toolbar>
-          </Stack>
-        </DialogContent>
-      </Dialog>
+      <ApiKeyDialog
+        keyOpen={keyOpen}
+        setKeyOpen={setKeyOpen}
+        t={t}
+        keyName={keyName}
+        setKeyName={setKeyName}
+        adminGuilds={adminGuilds}
+        keyGuildId={keyGuildId}
+        setKeyGuildId={setKeyGuildId}
+        setKeyAllTournaments={setKeyAllTournaments}
+        setKeyTournamentIds={setKeyTournamentIds}
+        keyAllTournaments={keyAllTournaments}
+        guildTournaments={guildTournaments}
+        keyTournamentIds={keyTournamentIds}
+        toggleTournament={toggleTournament}
+        keyAccessMode={keyAccessMode}
+        setKeyAccessMode={setKeyAccessMode}
+        createKey={createKey}
+      />
     </Stack>
-  )
-}
-
-type AccountMeta = { label: string; value: string }
-
-/** One linked account: avatar, name and ids in one line; details stay in the tooltip. */
-function AccountRow({
-  icon,
-  service,
-  avatar,
-  initials,
-  name,
-  flag,
-  meta,
-  action,
-}: {
-  icon: ReactNode
-  service: string
-  avatar: string | null | undefined
-  initials: string
-  name: string
-  flag?: ReactNode
-  meta: AccountMeta[]
-  action?: ReactNode
-}) {
-  return (
-    <div className="user-settings__account">
-      <span className="user-settings__account-service">
-        {icon}
-        {service}
-      </span>
-      <div className="user-settings__account-hero">
-        <Avatar size="lg" className="user-settings__account-avatar">
-          <AvatarImage src={avatar ?? undefined} alt="" />
-          <AvatarFallback>{initials}</AvatarFallback>
-        </Avatar>
-        <div className="user-settings__account-text">
-          <p className="user-settings__account-name">
-            {name}
-            {flag}
-          </p>
-          <p className="user-settings__account-meta">
-            {meta.map((item) => (
-              <span key={item.label} title={item.label}>
-                {item.label} <strong>{item.value}</strong>
-              </span>
-            ))}
-          </p>
-        </div>
-        {action}
-      </div>
-    </div>
   )
 }

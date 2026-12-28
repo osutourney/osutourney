@@ -1,7 +1,6 @@
 "use client"
 
 import {
-  announcementText,
   availableMapSlots,
   draftChatPrompt,
   formatBanchoLobbyName,
@@ -9,158 +8,43 @@ import {
   matchLiveStateText,
   mpCommands,
   mpLinkFor,
-  gamemodeIndex,
-  mapWinnersFromScores,
-  mpMapBlock,
-  mpSetupBlock,
-  readMatchMeta,
-  refereeRulesFacts,
   resolveBroadcastTemplates,
   resultsCopypasta,
-  startingSoonText,
-  streamTitle,
   timerSecondsForDraftStep,
   type ResultsLabels,
-} from "@osutourney/contracts"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-  Badge,
-  Button,
-  CountryFlag,
-  Input,
-  Panel,
-  Stack,
-  Text,
-  StepButton,
-  Steps,
-  Toolbar,
-} from "@osutourney/ui"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+} from '@osutourney/contracts';
+import { Panel, Text, StepButton, Steps } from '@osutourney/ui';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from "react"
-import { CopyActionButton } from "@/components/copy-action-button"
-import { CopyBlock } from "@/components/copy-block"
-import { DraftBoard } from "@/components/draft-board"
-import { DraftMappoolStatus } from "@/components/draft-mappool-status"
 import { LobbyImportScores } from "@/components/lobby-import-scores"
-import { EntitySelect } from "@/components/entity-select"
-import { FormField } from "@/components/form-field"
-import { RefereeCollapse } from "@/components/referee-collapse"
-import { RefereeLobbyControlsCopy } from "@/components/referee-lobby-controls-copy"
-import { RefereeRulesStrip } from "@/components/referee-rules-strip"
 import { RefereeStateRail } from "@/components/referee-state-rail"
-import {
-  rowUserAvatar,
-  rowUserCountry,
-  rowUserDisplayName,
-  rowUserRank,
-} from "@/components/entity-row-fields"
-import { skipDraftForFormat } from "@/features/competition/draft-ui-helpers"
 import { roundDraftRules, useRoundPool } from "@/features/competition/round-pool"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
 import { labelOf } from "@/components/resource-list"
+import { addLobbyTeam, draftAction, forfeitLobby, patchDraftSides, patchLobby, removeLobbyTeam } from '@/features/competition/api';
 import {
-  addLobbyTeam,
-  closeLobby,
-  draftAction,
-  forfeitLobby,
-  getLobbyDraft,
-  getMatch,
-  listMatchScores,
-  listRounds,
-  patchDraftSides,
-  patchLobby,
-  removeLobbyTeam,
-} from "@/features/competition/api"
-import {
-  activeDraftStep,
   forcedRollChoice,
   lobbyStaffIds,
   parseOsuMatchId,
-  readNodeDraft,
   type DraftEntry,
   type RollChoice,
   type DraftSide,
-} from "@/features/competition/node-utils"
+} from '@/features/competition/node-utils';
 import { type PoolMap } from "@/features/competition/pool-maps"
 import { useAuth } from "@/features/auth/auth-provider"
-import { getEdition, getTournament, listPlayers, listStaff, listTeams } from "@/features/dashboard/api"
 import { useEditionTimezone } from "@/features/dashboard/use-edition-timezone"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
 import { asRecord, asRecordArray } from "@/lib/format-record"
 import { toEntityId } from "@/lib/public-id"
 import { EditionDateTime } from "@/components/edition-datetime"
 import { formatInTimezone } from "@/lib/tournament-timezone"
-
-/**
- * Bancho `!mp addref` / `!mp invite` need the osu! username — never Discord /
- * platform `username`. Missing osu link → empty (no Discord fallback).
- */
-function osuNameOf(row: Record<string, unknown>): string {
-  const user = asRecord(row.user) ?? {}
-  const profile = asRecord(row.profile) ?? asRecord(user.profile) ?? {}
-  const osuIdentity = asRecord(profile.osuIdentity) ?? asRecord(profile.osu_identity) ?? {}
-  return String(
-    row.osuUsername ??
-      row.osu_username ??
-      user.osuUsername ??
-      user.osu_username ??
-      osuIdentity.username ??
-      "",
-  ).trim()
-}
-
-/** Bancho usernames: spaces → `_`, compare case-insensitively. */
-function normalizeOsuName(name: string): string {
-  return name.trim().replace(/\s+/g, "_").toLowerCase()
-}
-
-/** `Tournament | Edition` when both differ; otherwise whichever is present. */
-function broadcastTournamentLabel(tournamentName: string, editionName: string): string {
-  const tournament = tournamentName.trim()
-  const edition = editionName.trim()
-  if (tournament && edition && tournament.toLowerCase() !== edition.toLowerCase()) {
-    return `${tournament} | ${edition}`
-  }
-  return tournament || edition
-}
-
-function idOf(row: Record<string, unknown>): string {
-  return String(row.id ?? row.user_id ?? row.userId ?? "")
-}
-
-/**
- * Unified referee surface: collapsible Bancho setup, Next Action + draft board,
- * colored mappool. Shared by lobby Sheet and bracket node Rundown.
- */
-function editionMatchIndex(
-  preferred: number | null | undefined,
-  matchRow: Record<string, unknown>,
-  lobbyRow: Record<string, unknown>,
-): number | undefined {
-  const settings = asRecord(lobbyRow.settings) ?? {}
-  const result = asRecord(matchRow.result) ?? {}
-  const candidates = [
-    preferred,
-    matchRow.match_index,
-    matchRow.matchIndex,
-    result.match_index,
-    result.matchIndex,
-    settings.match_index,
-    settings.matchIndex,
-  ]
-  for (const value of candidates) {
-    if (typeof value === "number" && Number.isFinite(value)) return value
-    if (typeof value === "string" && value.trim() !== "") {
-      const parsed = Number(value)
-      if (Number.isFinite(parsed)) return parsed
-    }
-  }
-  return undefined
-}
+import { osuNameOf, normalizeOsuName, broadcastTournamentLabel, idOf, editionMatchIndex } from './referee-sheet/sheet-model';
+import { SheetScoreboard } from './referee-sheet/sheet-scoreboard';
+import { SheetSetupColumn } from './referee-sheet/sheet-setup-column';
+import { SheetDraftColumn } from './referee-sheet/sheet-draft-column';
+import { SheetResultPanel } from './referee-sheet/sheet-result-panel';
+import { useSheetMatch } from './referee-sheet/use-sheet-match';
 
 export function RefereeMatchSheet({
   lobby,
@@ -197,110 +81,8 @@ export function RefereeMatchSheet({
   const qc = useQueryClient()
   const timezone = useEditionTimezone(editionId)
   const editionIdNum = toEntityId(editionId)
-
-  const match = useQuery({
-    queryKey: ["match", matchId],
-    queryFn: () => getMatch(matchId),
-    enabled: Boolean(matchId),
-  })
-  const teams = useQuery({
-    queryKey: ["teams", editionId],
-    queryFn: () => listTeams({ edition_id: editionId }),
-  })
-  const players = useQuery({
-    queryKey: ["players", editionId],
-    queryFn: () => listPlayers({ edition_id: editionId }),
-  })
-  const staff = useQuery({
-    queryKey: ["staff", editionId],
-    queryFn: () => listStaff({ edition_id: editionId }),
-  })
-  const rounds = useQuery({
-    queryKey: ["rounds", editionId],
-    queryFn: () => listRounds(editionIdNum),
-  })
-  const draftQuery = useQuery({
-    queryKey: ["lobby-draft", lobbyId],
-    queryFn: () => getLobbyDraft(lobbyId),
-    enabled: Boolean(lobbyId),
-  })
-  const edition = useQuery({
-    queryKey: ["dash-edition", editionId],
-    queryFn: () => getEdition(editionId),
-  })
-  const tournamentId = String(edition.data?.tournament_id ?? edition.data?.tournamentId ?? "")
-  const tournament = useQuery({
-    queryKey: ["dash-tournament", tournamentId],
-    queryFn: () => getTournament(tournamentId),
-    enabled: Boolean(tournamentId),
-    staleTime: 60_000,
-  })
-
-  const teamName = useMemo(
-    () => new Map(asRecordArray(teams.data).map((team) => [String(team.id), labelOf(team)])),
-    [teams.data],
-  )
-  const teamSeed = useMemo(() => {
-    const map = new Map<string, number>()
-    for (const team of asRecordArray(teams.data)) {
-      const seed = Number(team.seed)
-      if (Number.isFinite(seed) && seed > 0) map.set(String(team.id), Math.floor(seed))
-    }
-    return map
-  }, [teams.data])
-  const row = match.data ?? {}
-  const homeId = homeIdProp ?? String(row.home_team_id ?? "")
-  const awayId = awayIdProp ?? String(row.away_team_id ?? "")
-  const teamLabel =
-    teamLabelProp ?? ((id: string) => teamName.get(id) ?? id)
-  const home = homeId ? teamLabel(homeId) : t("dashboard:competitionFlow.sideRed")
-  const away = awayId ? teamLabel(awayId) : t("dashboard:competitionFlow.sideBlue")
-  const homeSeed = homeId ? teamSeed.get(homeId) ?? null : null
-  const awaySeed = awayId ? teamSeed.get(awayId) ?? null : null
-  const draft = readNodeDraft(draftQuery.data)
-  const step = activeDraftStep(draft)
-  const meta = readMatchMeta(row.result)
-  const settings = useMemo(() => asRecord(lobby.settings) ?? {}, [lobby.settings])
-  const roundId = String(row.round_id ?? row.roundId ?? lobby.round_id ?? lobby.roundId ?? "")
-  const round =
-    roundProp ??
-    asRecordArray(rounds.data).find((r) => String(r.id) === roundId) ??
-    null
-  const facts = useMemo(
-    () =>
-      refereeRulesFacts({
-        draft,
-        lobbySettings: settings,
-        roundSettings: round?.settings,
-        editionSettings: edition.data?.settings,
-      }),
-    [draft, settings, round?.settings, edition.data?.settings],
-  )
-  const slotColors = useMemo(
-    () => resolveSlotColors(readEditionSettings(edition.data?.settings)),
-    [edition.data?.settings],
-  )
-  const skipDraft = skipDraftForFormat(facts.format)
-  const playersPerSide = facts.playersPerSide ?? Number(settings.players_per_side ?? 1)
-  const mapScoresQuery = useQuery({
-    queryKey: ["match-scores", matchId],
-    queryFn: () => listMatchScores(matchId),
-    enabled: Boolean(matchId),
-  })
-  const mapWinners = useMemo(
-    () => mapWinnersFromScores(asRecordArray(mapScoresQuery.data), homeId, awayId),
-    [mapScoresQuery.data, homeId, awayId],
-  )
-  const closeAdvance = useMutation({
-    mutationFn: () => closeLobby(lobbyId, true),
-    onSuccess: (outcome) => {
-      if (outcome.waitingForWinner) notify.error(t("dashboard:lobby.closedWithoutWinner"))
-      else notify.success(t("dashboard:lobby.closedAndAdvanced"))
-      void qc.invalidateQueries({ queryKey: ["lobby", lobbyId] })
-      onChanged?.()
-    },
-    onError: (e) => notify.error(e),
-  })
+  const { match, teams, players, staff, edition, tournament, teamName, homeId, awayId, teamLabel, home, away, homeSeed, awaySeed, draft, step, meta, settings, round, facts, slotColors, skipDraft, playersPerSide, mapScoresQuery, mapWinners, closeAdvance } =
+    useSheetMatch({ lobby, lobbyId, matchId, editionId, roundProp, homeIdProp, awayIdProp, teamLabelProp, onChanged, t, notify, qc, editionIdNum });
   const side = (entry: DraftEntry) => (entry.side === "red" ? home : away)
   const slotOf = (entry: DraftEntry) => entry.slot ?? String(entry.beatmap_id ?? "?")
   const storedName = String(lobby.name ?? "")
@@ -719,46 +501,16 @@ export function RefereeMatchSheet({
 
   return (
     <div className="referee-workspace">
-      <div className="referee-workspace__span">
-        <div className="referee-sheet__broadcast">
-          <div className="referee-sheet__broadcast-text">
-            <Text style={{ fontWeight: 600 }}>{t("dashboard:referee.broadcastTitle")}</Text>
-            <Text muted>{t("dashboard:referee.broadcastHint")}</Text>
-          </div>
-          <Toolbar className="referee-sheet__broadcast-actions">
-            <CopyActionButton
-              text={streamTitle(streamInput)}
-              label={t("dashboard:referee.streamTitle")}
-              title={t("dashboard:referee.streamTitle")}
-            />
-            <CopyActionButton
-              text={announcementText(streamInput)}
-              label={t("dashboard:referee.announcement")}
-              title={t("dashboard:referee.announcement")}
-            />
-            <CopyActionButton
-              text={startingSoonText(streamInput)}
-              label={t("dashboard:referee.startingSoon")}
-              title={t("dashboard:referee.startingSoon")}
-            />
-            {facts.format !== "qualifier" ? (
-              <CopyActionButton
-                text={results}
-                label={t("dashboard:referee.resultsTitle")}
-                title={t("dashboard:referee.resultsTitle")}
-              />
-            ) : null}
-          </Toolbar>
-        </div>
-
-        <RefereeRulesStrip facts={facts} slotColors={slotColors} />
-
-        <RefereeLobbyControlsCopy
-          lobbyName={name}
-          preferredTimerSec={timerSec}
-          setRulesCommand={setCmd}
-        />
-      </div>
+      <SheetScoreboard
+        t={t}
+        streamInput={streamInput}
+        facts={facts}
+        results={results}
+        slotColors={slotColors}
+        name={name}
+        timerSec={timerSec}
+        setCmd={setCmd}
+      />
 
       <div className="referee-workspace__bento referee-workspace__bento--web">
         <div className="referee-workspace__main">
@@ -792,303 +544,76 @@ export function RefereeMatchSheet({
           </Steps>
 
       {flowStep === "setup" ? (
-      <div className="referee-sheet referee-sheet--setup">
-        <div className="referee-sheet__col">
-          <Panel>
-            <Panel.Header>
-              <Text style={{ fontWeight: 600 }}>{t("dashboard:referee.detailsTitle")}</Text>
-            </Panel.Header>
-            <Panel.Body>
-              <Stack spacing="tight">
-                <Text>
-                  {isQualifier
-                    ? `${stageLabel || t("dashboard:lobby.teamsTitle")} · ${qualifierTeams.length}`
-                    : `${home} vs ${away}`}
-                </Text>
-                {whenLabel ? <Text muted>{whenLabel}</Text> : null}
-                <FormField
-                  label={t("dashboard:referee.mpLink")}
-                  description={t("dashboard:referee.mpLinkHint")}
-                >
-                  <div className="referee-sheet__mp-row">
-                    <Input
-                      value={mpIdDraft}
-                      onChange={(e) => setMpIdDraft(e.target.value)}
-                      placeholder="https://osu.ppy.sh/community/matches/…"
-                    />
-                    <Button size="sm" loading={saveMp.isPending} onClick={() => saveMp.mutate()}>
-                      {t("dashboard:common.save")}
-                    </Button>
-                  </div>
-                </FormField>
-                {mpIdRaw ? (
-                  <CopyActionButton
-                    text={mpLinkFor(mpIdRaw)}
-                    label={t("dashboard:referee.mpLink")}
-                    title={t("dashboard:referee.mpLink")}
-                  />
-                ) : null}
-              </Stack>
-            </Panel.Body>
-          </Panel>
-
-          <Panel>
-            <Panel.Header>
-              <Toolbar>
-                <Text style={{ fontWeight: 600 }}>
-                  {isQualifier
-                    ? t("dashboard:lobby.teamsTitle")
-                    : t("dashboard:matches.participants")}
-                </Text>
-              </Toolbar>
-            </Panel.Header>
-            <Panel.Body>
-              {isQualifier ? (
-                <Stack spacing="tight">
-                  <Text muted>{t("dashboard:lobby.qualifierTeamsHint")}</Text>
-                  <Toolbar className="referee-sheet__add-team">
-                    <EntitySelect
-                      size="sm"
-                      value={addTeamId || null}
-                      onValueChange={(next) => setAddTeamId(next ?? "")}
-                      options={addTeamOptions}
-                      placeholder={t("dashboard:lobby.addTeamPlaceholder")}
-                      disabled={lobbyFinished || addTeamMut.isPending}
-                    />
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={!addTeamId || lobbyFinished}
-                      loading={addTeamMut.isPending}
-                      onClick={() => addTeamMut.mutate(addTeamId)}
-                    >
-                      {t("dashboard:lobby.addTeam")}
-                    </Button>
-                  </Toolbar>
-                  {qualifierTeams.length === 0 ? (
-                    <Text muted>{t("dashboard:lobby.noTeams")}</Text>
-                  ) : (
-                    <div className="referee-sheet__participants-body referee-sheet__participants-body--multi">
-                      {qualifierTeams.map((team) => (
-                        <ParticipantSide
-                          key={team.id}
-                          teamLabel={team.label}
-                          sideLabel={
-                            team.rows.length
-                              ? String(team.rows.length)
-                              : ""
-                          }
-                          rows={team.rows}
-                          captainUserId={team.captainUserId}
-                          inviteTeamText={
-                            team.rows.map(osuNameOf).filter(Boolean).length
-                              ? inviteBlock(team.rows.map(osuNameOf).filter(Boolean))
-                              : ""
-                          }
-                          onRemove={
-                            lobbyFinished
-                              ? undefined
-                              : () => removeTeamMut.mutate(team.id)
-                          }
-                          removing={removeTeamMut.isPending && removeTeamMut.variables === team.id}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </Stack>
-              ) : (
-                <div className="referee-sheet__participants-body">
-                  <ParticipantSide
-                    teamLabel={home}
-                    sideLabel={t("dashboard:competitionFlow.sideRed")}
-                    rows={redRoster}
-                    captainUserId={homeCaptainId}
-                    inviteTeamText={redPlayers.length ? inviteBlock(redPlayers) : ""}
-                  />
-                  <ParticipantSide
-                    teamLabel={away}
-                    sideLabel={t("dashboard:competitionFlow.sideBlue")}
-                    rows={blueRoster}
-                    captainUserId={awayCaptainId}
-                    inviteTeamText={bluePlayers.length ? inviteBlock(bluePlayers) : ""}
-                  />
-                </div>
-              )}
-            </Panel.Body>
-          </Panel>
-        </div>
-
-        <div className="referee-sheet__col">
-          <RefereeCollapse
-            title={t("dashboard:referee.setupTitle")}
-            hint={t("dashboard:referee.setupHint")}
-            open={setupOpen}
-            onOpenChange={setSetupOpen}
-          >
-            <div className="referee-sheet__prep-grid">
-              <CopyBlock
-                editable
-                title={t("dashboard:referee.setupMake")}
-                hint={t("dashboard:referee.setupMakeHint")}
-                text={mpCommands.make(name)}
-              />
-              <CopyBlock
-                editable
-                title={t("dashboard:referee.setupSet")}
-                hint={t("dashboard:referee.setupSetHint")}
-                text={setCmd}
-              />
-              <CopyBlock
-                editable
-                title={t("dashboard:referee.setupFull")}
-                hint={t("dashboard:referee.setupHint")}
-                text={mpSetupBlock({
-                  lobbyName: name,
-                  settings: {
-                    size: lobbySize,
-                    teamMode: facts.teamModeCode,
-                    scoreMode: facts.scoreModeCode,
-                  },
-                  referees,
-                  players: allPlayers,
-                })}
-              />
-              {streamers.length ? (
-                <CopyBlock
-                  editable
-                  title={t("dashboard:referee.inviteStreamer")}
-                  hint={t("dashboard:referee.addrefStreamerHint")}
-                  text={addrefBlock(streamers)}
-                />
-              ) : (
-                <CopyBlock
-                  editable
-                  title={t("dashboard:referee.inviteStreamer")}
-                  hint={t("dashboard:referee.inviteStreamerEmpty")}
-                  text={mpCommands.addref("streamer")}
-                />
-              )}
-            </div>
-          </RefereeCollapse>
-        </div>
-      </div>
+      <SheetSetupColumn
+        t={t}
+        isQualifier={isQualifier}
+        stageLabel={stageLabel}
+        qualifierTeams={qualifierTeams}
+        home={home}
+        away={away}
+        whenLabel={whenLabel}
+        mpIdDraft={mpIdDraft}
+        setMpIdDraft={setMpIdDraft}
+        saveMp={saveMp}
+        mpIdRaw={mpIdRaw}
+        addTeamId={addTeamId}
+        setAddTeamId={setAddTeamId}
+        addTeamOptions={addTeamOptions}
+        lobbyFinished={lobbyFinished}
+        addTeamMut={addTeamMut}
+        inviteBlock={inviteBlock}
+        removeTeamMut={removeTeamMut}
+        redRoster={redRoster}
+        homeCaptainId={homeCaptainId}
+        redPlayers={redPlayers}
+        blueRoster={blueRoster}
+        awayCaptainId={awayCaptainId}
+        bluePlayers={bluePlayers}
+        setupOpen={setupOpen}
+        setSetupOpen={setSetupOpen}
+        name={name}
+        setCmd={setCmd}
+        lobbySize={lobbySize}
+        facts={facts}
+        referees={referees}
+        allPlayers={allPlayers}
+        streamers={streamers}
+        addrefBlock={addrefBlock}
+      />
       ) : null}
 
       {flowStep === "draft" && !skipDraft ? (
-        <div className="referee-sheet referee-sheet--draft">
-        <div className="referee-sheet__col">
-          <Panel>
-            <Panel.Header>
-              <Toolbar>
-                <Text style={{ fontWeight: 700 }}>
-                  {home} {score.red} – {score.blue} {away}
-                </Text>
-                <Text muted>{formatLabel}</Text>
-              </Toolbar>
-            </Panel.Header>
-            <Panel.Body>
-              <Stack spacing="tight">
-                <div className="referee-next-action">
-                  <Text className="referee-next-action__title">
-                    {t("dashboard:referee.nextAction")}
-                  </Text>
-                  {step ? (
-                    <Text>
-                      {t("dashboard:referee.helperStep", {
-                        step: t(`dashboard:competitionFlow.rundown.step.${step.type}`),
-                        team: sideLabel(step.side),
-                      })}
-                    </Text>
-                  ) : (
-                    <Text muted>{t("dashboard:competitionFlow.rundown.notStarted")}</Text>
-                  )}
-                  <Text className="referee-next-action__timer">
-                    {t("dashboard:referee.stepTimer", { seconds: timerSec })}
-                  </Text>
-                  <Toolbar>
-                    {!draft ? (
-                      <Button size="sm" loading={run.isPending} onClick={startDraft}>
-                        {t("dashboard:competitionFlow.rundown.start")}
-                      </Button>
-                    ) : null}
-                    <CopyActionButton
-                      text={chatPrompt}
-                      label={t("dashboard:referee.copyState")}
-                      title={t("dashboard:referee.copyState")}
-                    />
-                    {lastPick?.beatmap_id ? (
-                      <CopyActionButton
-                        text={mpMapBlock({
-                          beatmapId: lastPick.beatmap_id,
-                          slot: lastPick.slot,
-                          timerSeconds: timerSec,
-                          mode: gamemodeIndex(beatmaps[0]?.gamemode),
-                        })}
-                        label={t("dashboard:referee.actionLoad")}
-                        title={t("dashboard:referee.nextMap", { slot: slotOf(lastPick) })}
-                        variant="default"
-                      />
-                    ) : null}
-                  </Toolbar>
-                </div>
-
-                {!draft ? (
-                  <Stack spacing="tight">
-                    <EntitySelect
-                      value={poolId || null}
-                      onValueChange={(next) => setPoolOverride(next ?? "")}
-                      placeholder={t("dashboard:competitionFlow.rundown.pickPool")}
-                      options={poolRows.map((r) => ({ value: String(r.id), label: labelOf(r) }))}
-                    />
-                    {!poolId ? (
-                      <Text muted>{t("dashboard:competitionFlow.rundown.noPool")}</Text>
-                    ) : null}
-                  </Stack>
-                ) : (
-                  <DraftBoard
-                    draft={draft}
-                    maps={maps}
-                    poolId={poolId}
-                    poolLoading={poolLoading}
-                    poolRows={poolRows}
-                    onPoolChange={setPoolOverride}
-                    redLabel={home}
-                    blueLabel={away}
-                    busy={run.isPending}
-                    locked={lobbyFinished}
-                    rollOutcome={facts.rollOutcome}
-                    slotColors={slotColors}
-                    onStartSide={(side) => void startSide(side)}
-                    onChoice={chooseAfterRoll}
-                    onUndo={() =>
-                      run.mutate({
-                        action: "undo",
-                        message: t("dashboard:competitionFlow.rundown.undone"),
-                      })
-                    }
-                    onPick={pickMap}
-                    onPlayWinner={playWinner}
-                    mapWinners={mapWinners}
-                  />
-                )}
-              </Stack>
-            </Panel.Body>
-          </Panel>
-        </div>
-
-        <div className="referee-sheet__col">
-          <DraftMappoolStatus
-            beatmaps={beatmaps}
-            draft={draft}
-            slotColors={slotColors}
-            poolLoading={poolLoading}
-            timerSec={timerSec}
-            redLabel={home}
-            blueLabel={away}
-            lng={lng}
-          />
-        </div>
-      </div>
+        <SheetDraftColumn
+          home={home}
+          score={score}
+          away={away}
+          formatLabel={formatLabel}
+          t={t}
+          step={step}
+          sideLabel={sideLabel}
+          timerSec={timerSec}
+          draft={draft}
+          run={run}
+          startDraft={startDraft}
+          chatPrompt={chatPrompt}
+          lastPick={lastPick}
+          beatmaps={beatmaps}
+          slotOf={slotOf}
+          poolId={poolId}
+          setPoolOverride={setPoolOverride}
+          poolRows={poolRows}
+          maps={maps}
+          poolLoading={poolLoading}
+          lobbyFinished={lobbyFinished}
+          facts={facts}
+          slotColors={slotColors}
+          startSide={startSide}
+          chooseAfterRoll={chooseAfterRoll}
+          pickMap={pickMap}
+          playWinner={playWinner}
+          mapWinners={mapWinners}
+          lng={lng}
+        />
       ) : null}
 
       {flowStep === "scores" ? (
@@ -1116,165 +641,20 @@ export function RefereeMatchSheet({
       ) : null}
 
       {flowStep === "finish" ? (
-        <div className="referee-sheet">
-          <Panel>
-            <Panel.Header>
-              <Text style={{ fontWeight: 600 }}>{t("dashboard:referee.flow.finish")}</Text>
-            </Panel.Header>
-            <Panel.Body>
-              <Stack spacing="tight">
-                <Toolbar>
-                  <Button
-                    size="sm"
-                    variant="default"
-                    loading={closeAdvance.isPending}
-                    disabled={lobbyFinished}
-                    onClick={() => closeAdvance.mutate()}
-                  >
-                    {t("dashboard:lobby.closeAndAdvance")}
-                  </Button>
-                </Toolbar>
-                {showWbd ? (
-                  <Stack spacing="tight">
-                    <Text style={{ fontWeight: 600 }}>
-                      {t("dashboard:competitionFlow.node.wbdTitle")}
-                    </Text>
-                    <Toolbar>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={lobbyFinished || !homeId || !awayId}
-                        onClick={() => void wbd("home")}
-                      >
-                        {t("dashboard:competitionFlow.node.wbd", { team: home })}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={lobbyFinished || !homeId || !awayId}
-                        onClick={() => void wbd("away")}
-                      >
-                        {t("dashboard:competitionFlow.node.wbd", { team: away })}
-                      </Button>
-                    </Toolbar>
-                  </Stack>
-                ) : null}
-              </Stack>
-            </Panel.Body>
-          </Panel>
-        </div>
+        <SheetResultPanel
+          t={t}
+          closeAdvance={closeAdvance}
+          lobbyFinished={lobbyFinished}
+          showWbd={showWbd}
+          homeId={homeId}
+          awayId={awayId}
+          wbd={wbd}
+          home={home}
+          away={away}
+        />
       ) : null}
         </div>
       </div>
-    </div>
-  )
-}
-
-
-function ParticipantSide({
-  teamLabel,
-  sideLabel,
-  rows,
-  captainUserId,
-  inviteTeamText,
-  onRemove,
-  removing = false,
-}: {
-  teamLabel: string
-  sideLabel: string
-  rows: Record<string, unknown>[]
-  captainUserId: string
-  inviteTeamText: string
-  onRemove?: () => void
-  removing?: boolean
-}) {
-  const { t } = useSiteI18n()
-  return (
-    <div className="referee-participants">
-      <div className="referee-participants__head">
-        <Text style={{ fontWeight: 600 }}>
-          {teamLabel}
-          {sideLabel ? (
-            <span className="referee-participants__side"> · {sideLabel}</span>
-          ) : null}
-        </Text>
-        <Toolbar className="referee-participants__actions">
-          {inviteTeamText ? (
-            <CopyActionButton
-              text={inviteTeamText}
-              label={t("dashboard:referee.inviteTeam")}
-              title={t("dashboard:referee.inviteTeam")}
-            />
-          ) : null}
-          {onRemove ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              loading={removing}
-              onClick={onRemove}
-            >
-              {t("dashboard:lobby.removeTeam")}
-            </Button>
-          ) : null}
-        </Toolbar>
-      </div>
-      {rows.length === 0 ? (
-        <Text muted>—</Text>
-      ) : (
-        <ul className="referee-participants__list">
-          {rows.map((row) => {
-            const name = osuNameOf(row) || rowUserDisplayName(row)
-            const avatar = rowUserAvatar(row)
-            const country = rowUserCountry(row)
-            const rank = rowUserRank(row)
-            const userId = String(row.user_id ?? row.userId ?? "")
-            const isCaptain = Boolean(captainUserId) && userId === captainUserId
-            const inviteName = osuNameOf(row)
-            return (
-              <li key={String(row.id ?? (userId || name))} className="referee-participants__row">
-                <div className="referee-participants__main">
-                  <div className="referee-participants__left">
-                    <div className="referee-participants__identity">
-                      <Avatar className="referee-participants__avatar">
-                        {avatar ? <AvatarImage src={avatar} alt="" /> : null}
-                        <AvatarFallback>{name.slice(0, 2).toUpperCase() || "?"}</AvatarFallback>
-                      </Avatar>
-                      <div className="referee-participants__meta">
-                        <div className="referee-participants__name-row">
-                          {country ? <CountryFlag code={country} name={country} /> : null}
-                          <span className="referee-participants__name">{name || "—"}</span>
-                        </div>
-                        {rank ? (
-                          <Text muted className="referee-participants__rank">
-                            #{rank}
-                          </Text>
-                        ) : null}
-                      </div>
-                    </div>
-                    {inviteName ? (
-                      <div className="referee-participants__row-actions">
-                        <CopyActionButton
-                          text={mpCommands.invite(inviteName)}
-                          label={t("dashboard:referee.invite")}
-                          title={t("dashboard:referee.invitePlayer", { name: inviteName })}
-                          size="sm"
-                        />
-                      </div>
-                    ) : null}
-                  </div>
-                  {isCaptain ? (
-                    <div className="referee-participants__status">
-                      <Badge variant="outline" className="status-chip__info">
-                        {t("dashboard:referee.captain")}
-                      </Badge>
-                    </div>
-                  ) : null}
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      )}
     </div>
   )
 }
