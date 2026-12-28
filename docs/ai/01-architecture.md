@@ -64,10 +64,11 @@ hand to get a change through.
   Clients type their reads with those views (`features/*/api.ts` in web,
   `lib/remote-api.ts` in the referee app) and keep the type to the point of
   use: casting a response to `Record<string, unknown>` hides a field the server
-  never sends. Typed today: competition, mappools, the dashboard reads of
-  tournament, editions, divisions, teams, players and staff, and the public
-  edition, roster, pool and match reads. Edition and pool views have no
-  compile-time proof; sheets, ops, Discord, tickets and drafts are still untyped.
+  never sends. Declare the view in `contracts` (`entity-views.ts`, `competition-views.ts`,
+  `read-views.ts`), register the endpoint in `published-contracts.ts` and use the
+  type in `apiGet<View>`. Only free-form JSON settings stay as records. The views
+  in `read-views.ts`, and the edition and pool ones, have no compile-time proof:
+  check them against a live response when the endpoint changes.
 - **Requests:** every body is parsed with a `contracts` schema
   (`api-inputs.ts` for the small ones).
 - **Auth settings:** features never read the environment; `api` and `ws` pass

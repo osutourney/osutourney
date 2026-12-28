@@ -1,5 +1,6 @@
 "use client"
 
+import type { TournamentSummaryView } from "@osutourney/contracts"
 import {
   Button,
   Dialog,
@@ -74,7 +75,7 @@ export default function DashboardTournamentsPage() {
     },
     onError: (e) => notify.error(e),
   })
-  const page = useMemo(() => asPagedList<Record<string, unknown>>(query.data, paging.limit), [query.data, paging.limit])
+  const page = useMemo(() => asPagedList<TournamentSummaryView>(query.data, paging.limit), [query.data, paging.limit])
   const allRows = page.items
   const rows = allRows
 

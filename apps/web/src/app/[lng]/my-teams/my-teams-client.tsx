@@ -1,5 +1,6 @@
 "use client"
 
+import type { TeamWorkspaceView } from "@osutourney/contracts"
 import "@osutourney/i18n/dashboard"
 import { Button, EmptyState, LoadingState, PageHeader, Stack } from "@osutourney/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
@@ -21,7 +22,6 @@ import { filterIndependentWorkspaces } from "@/lib/my-teams-filters"
 import { asPagedList, joinPagedLists, withPageParams } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { useUrlFilters } from "@/lib/use-url-filters"
-import type { WorkspaceRow } from "@/lib/workspace-rows"
 import { sheetIdFromEnsureResult, workspaceSheetHref } from "@/lib/workspace-rows"
 
 const FILTER_KEYS = ["q", "tournament", "edition", "gamemode", "kind"] as const
@@ -93,7 +93,7 @@ export function MyTeamsClient({ lng }: { lng: string }) {
 
   const teamPage = useMemo(() => asPagedList<MyTeamCard>(query.data, paging.limit), [query.data, paging.limit])
   const workspaces = useMemo(
-    () => asPagedList<WorkspaceRow>(workspacesQuery.data).items,
+    () => asPagedList<TeamWorkspaceView>(workspacesQuery.data).items,
     [workspacesQuery.data],
   )
   const facets = teamPage.meta.facets

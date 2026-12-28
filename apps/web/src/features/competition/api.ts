@@ -1,3 +1,4 @@
+import type { AutorefStateView, LobbyDraftView, MatchCorrectionStateView } from "@osutourney/contracts"
 import type {
   BracketNodeView,
   BracketView,
@@ -11,6 +12,7 @@ import type {
   RoundView,
 } from "@osutourney/contracts"
 import { apiGet, apiSend } from "@/lib/api"
+
 
 const base = "/dashboard/competition"
 
@@ -162,7 +164,7 @@ export async function clearLobbyRole(
 }
 
 export async function getLobbyAutoref(lobby_id: string) {
-  return apiGet<Record<string, unknown>>(`${base}/lobbies/${lobby_id}/autoref`)
+  return apiGet<AutorefStateView>(`${base}/lobbies/${lobby_id}/autoref`)
 }
 
 export async function patchLobbyAutoref(
@@ -226,11 +228,11 @@ export async function autoScheduleEdition(edition_id: string, body?: unknown) {
 }
 
 export async function getMatchCorrections(match_id: string) {
-  return apiGet(`/dashboard/matches/${match_id}/corrections`)
+  return apiGet<MatchCorrectionStateView>(`/dashboard/matches/${match_id}/corrections`)
 }
 
 export async function getLobbyDraft(lobby_id: string) {
-  return apiGet(`${base}/lobbies/${lobby_id}/draft`)
+  return apiGet<LobbyDraftView>(`${base}/lobbies/${lobby_id}/draft`)
 }
 
 export async function draftAction(
@@ -250,7 +252,7 @@ export async function patchDraftSides(
 
 /** Async series: one shared draft per bracket node, played in both lobbies. */
 export async function getSeriesDraft(node_id: string) {
-  return apiGet(`${base}/bracket-nodes/${node_id}/series-draft`)
+  return apiGet<LobbyDraftView>(`${base}/bracket-nodes/${node_id}/series-draft`)
 }
 
 export async function seriesDraftAction(

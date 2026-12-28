@@ -1,3 +1,4 @@
+import type { DivisionPoolEntryView, DivisionRecommendationView } from "@osutourney/contracts"
 import type { DivisionListItemView } from "@osutourney/contracts"
 import { apiGet, apiSend } from "@/lib/api"
 
@@ -35,14 +36,14 @@ export function getDivisionPool(
     if (key === "type" || key === "unassignedOnly" || value == null || value === false) continue
     qs.set(key, String(value))
   }
-  return apiGet<unknown>(`/dashboard/divisions/pool?${qs}`)
+  return apiGet<DivisionPoolEntryView[]>(`/dashboard/divisions/pool?${qs}`)
 }
 
 export function getDivisionRecommendations(editionId: string, type?: DivisionPoolType) {
   const qs = new URLSearchParams()
   qs.set("edition_id", editionId)
   if (type) qs.set("type", type)
-  return apiGet<unknown[]>(`/dashboard/divisions/recommendations?${qs}`)
+  return apiGet<DivisionRecommendationView[]>(`/dashboard/divisions/recommendations?${qs}`)
 }
 
 export function previewAutoAssignment(editionId: string, type?: DivisionPoolType) {

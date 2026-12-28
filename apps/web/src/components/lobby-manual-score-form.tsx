@@ -28,7 +28,7 @@ import {
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { listMappoolBeatmaps, listMappools } from "@/features/mappool/api"
 import { listPlayers, listTeams } from "@/features/dashboard/api"
-import { asRecord, asRecordArray } from "@/lib/format-record"
+import { asRecord } from "@/lib/format-record"
 import "./lobby-import-scores.css"
 
 const FREE_MODS = ["HD", "HR", "EZ", "DT", "HT", "FL", "NF"] as const
@@ -145,7 +145,7 @@ export function LobbyManualScoreForm({
     try {
       const player = rosterPlayers.find((row) => String(row.id) === playerId)
       const teamId = player ? strId(player, "team_id", "teamId") : null
-      const existing = asRecordArray(existingScoresQuery.data)
+      const existing = rowsOf(existingScoresQuery.data)
       // The map has one row per team, all with the same index.
       const played = existing.filter((row) => String(row.beatmap_id ?? "") === beatmapId)
       const forTeam = played.find((row) => String(row.team_id ?? "") === String(teamId ?? ""))

@@ -1,5 +1,6 @@
 "use client"
 
+import type { EditionListItemView } from "@osutourney/contracts"
 import {
   Button,
   EmptyState,
@@ -25,7 +26,6 @@ import { useCanonicalPublicRoute } from "@/hooks/use-canonical-public-route"
 import { cardStaff, editionDatesLabel, editionFactChips } from "@/lib/edition-card"
 import {
   editionFilterOptions,
-  type EditionRow,
 } from "@/lib/edition-filters"
 import { publicEditionId, publicTournamentId } from "@/lib/public-id"
 import { useUrlFilters } from "@/lib/use-url-filters"
@@ -83,7 +83,7 @@ export default function DashboardEditionsPage() {
   const tournamentIcon = pickTournamentBrandAssets(tournament.data ?? {}).icon
 
   const page = useMemo(
-    () => asPagedList<EditionRow>(editions.data, paging.limit),
+    () => asPagedList<EditionListItemView>(editions.data, paging.limit),
     [editions.data, paging.limit],
   )
   const rows = page.items
@@ -199,11 +199,6 @@ export default function DashboardEditionsPage() {
               chips={editionFactChips(edition)}
               dates={editionDatesLabel(edition, lng)}
               staff={cardStaff(edition)}
-              meta={
-                typeof edition.year === "number" || typeof edition.year === "string"
-                  ? String(edition.year)
-                  : null
-              }
             />
           )
         })}

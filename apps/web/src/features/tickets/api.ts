@@ -1,16 +1,7 @@
-import type { CreateTicketDto, TicketCategory, TicketStatus } from "@osutourney/contracts"
+import type { CreateTicketDto, TicketStatus, TicketView } from "@osutourney/contracts"
 import { apiGet, apiSend } from "@/lib/api"
 
-export type Ticket = {
-  id: number
-  guild_id: string
-  user_id: number
-  subject: string
-  category: TicketCategory
-  status: TicketStatus
-  createdAt: string
-  updatedAt: string
-}
+export type Ticket = TicketView
 
 export type TicketMessage = {
   id: number
@@ -27,7 +18,7 @@ export function listTickets(guild_id: string, status?: TicketStatus, params?: Re
   const qs = new URLSearchParams(params)
   if (status) qs.set("status", status)
   const suffix = qs.toString() ? `?${qs}` : ""
-  return apiGet<Ticket[] | { items: Ticket[]; meta: Record<string, unknown> }>(`${base(guild_id)}${suffix}`)
+  return apiGet<Ticket[] | { items: Ticket[]; meta: { page: number; limit: number; total: number; pages: number } }>(`${base(guild_id)}${suffix}`)
 }
 
 export function getTicket(guild_id: string, ticket_id: string) {
