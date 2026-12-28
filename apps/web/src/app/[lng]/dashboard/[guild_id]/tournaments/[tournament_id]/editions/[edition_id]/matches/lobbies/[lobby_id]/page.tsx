@@ -25,7 +25,6 @@ import {
   deleteLobby,
   getLobby,
   getLobbyAutoref,
-  getMatchByLobby,
   getMatchCorrections,
   joinLobbyRole,
   leaveLobbyRole,
@@ -33,6 +32,7 @@ import {
   patchLobby,
   patchLobbyAutoref,
 } from "@/features/competition/api"
+import { useLobbyMatch } from "@/features/competition/use-lobby-match"
 import { listTeams } from "@/features/dashboard/api"
 import { labelOf } from "@/components/resource-list"
 import { asRecord } from "@/lib/format-record"
@@ -135,11 +135,7 @@ export default function LobbyDetailPage() {
     onError: (e) => notify.error(e),
   })
 
-  // The lobby row carries no match reference: the match points at its lobby.
-  const lobbyMatch = useQuery({
-    queryKey: ["lobby-match", lobby_id],
-    queryFn: async () => (await getMatchByLobby(lobby_id)) ?? null,
-  })
+  const lobbyMatch = useLobbyMatch(lobby_id)
   const matchId = String(lobbyMatch.data?.id ?? "")
   const corrections = useQuery({
     queryKey: ["match-corrections", matchId],

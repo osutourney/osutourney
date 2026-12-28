@@ -31,6 +31,7 @@ import {
   type LobbyStaffRole,
   type NodeMode,
 } from "@/features/competition/node-utils"
+import { useLobbyMatch } from "@/features/competition/use-lobby-match"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 export function BracketNodeLobbies({
@@ -58,9 +59,8 @@ export function BracketNodeLobbies({
   const [busyKey, setBusyKey] = useState("")
   const [importLobbyId, setImportLobbyId] = useState<string | null>(null)
   const importLobby = lobbies.find((lobby) => String(lobby.id) === importLobbyId) ?? null
-  const importMatchId = String(
-    importLobby?.match_id ?? importLobby?.matchId ?? "",
-  )
+  const importMatch = useLobbyMatch(importLobby ? String(importLobby.id) : "")
+  const importMatchId = String(importMatch.data?.id ?? "")
 
   /** Bracket lobbies are generated automatically; this is only a recovery action. */
   async function syncLobbies() {
