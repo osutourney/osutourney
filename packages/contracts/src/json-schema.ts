@@ -91,5 +91,6 @@ function objectSchema(schema: z.AnyZodObject): JsonSchema {
     type: 'object',
     properties: Object.fromEntries(entries.map(([key, value]) => [key, toJsonSchema(value)])),
     ...(required.length ? { required } : {}),
+    ...(schema._def.unknownKeys === 'strict' ? { additionalProperties: false } : {}),
   };
 }
