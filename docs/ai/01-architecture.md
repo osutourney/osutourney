@@ -47,6 +47,10 @@ must not import Nest/Drizzle/Redis; side effects belong in observers.
 - Features read no `process.env`; apps never import each other; files stay under
   700 lines.
 
+A use case receives its port, not a `Database`: competition rules take a
+`CompetitionStore` (`createCompetitionStore(db)` in apps) and the public
+directory a `TournamentDirectoryReader`. SQL lives only in the Drizzle adapter.
+
 Existing debt is listed in `scripts/boundaries-baseline.json` and may only
 shrink: after removing some, run `pnpm boundaries:update`. Never add entries by
 hand to get a change through.
