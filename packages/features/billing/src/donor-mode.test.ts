@@ -106,7 +106,7 @@ describe('billing donor mode', () => {
     const service = new BillingService(
       { dbRead: { select }, dbWrite } as unknown as DbPair, { ...env, ...options.env }, vi.fn(),
     );
-    const extend = vi.spyOn(service, 'forceExtend')
+    const extend = vi.spyOn(service['entitlements'], 'forceExtend')
       .mockResolvedValue({ action: undefined, entitlement: { id: 9 } } as unknown as Awaited<ReturnType<BillingService['forceExtend']>>);
     return { service, extend, dbWrite };
   }
