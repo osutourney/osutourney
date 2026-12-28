@@ -1,5 +1,6 @@
 "use client"
 
+import type { ScreeningQueueItemView } from "@osutourney/contracts"
 import { Badge, Button, EmptyState, LoadingState, Stack, Toolbar } from '@osutourney/ui';
 import { appealsOpenForEdition } from "@osutourney/contracts"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -164,7 +165,7 @@ export default function ScreeningsPage() {
     }
   }, [edition.data])
 
-  const page = useMemo(() => asPagedList<Row>(queue.data, paging.limit), [queue.data, paging.limit])
+  const page = useMemo(() => asPagedList<ScreeningQueueItemView>(queue.data, paging.limit), [queue.data, paging.limit])
   const counts = {
     pending: Number((page.meta.counts as { pending?: number } | undefined)?.pending ?? 0),
     reviewed: Number((page.meta.counts as { reviewed?: number } | undefined)?.reviewed ?? 0),

@@ -66,12 +66,12 @@ export default function SheetDetailPage() {
     enabled: Boolean(user),
   })
 
-  const teamId = String(sheet.data?.team_id ?? sheet.data?.teamId ?? "")
+  const teamId = String(sheet.data?.team_id ?? "")
   const editionId = String(
-    sheet.data?.edition_id ?? sheet.data?.editionId ?? "",
+    sheet.data?.edition_id ?? "",
   )
   const workspaceId = String(
-    sheet.data?.workspace_id ?? sheet.data?.workspaceId ?? "",
+    sheet.data?.workspace_id ?? "",
   )
   const workspace = useQuery({
     queryKey: ["user-workspace", workspaceId || teamId],
@@ -157,14 +157,14 @@ export default function SheetDetailPage() {
 
   const saveEdition = useMutation({
     mutationFn: (value: Record<string, unknown>) => {
-      const id = String(sheet.data?.edition_id ?? sheet.data?.editionId ?? "")
+      const id = String(sheet.data?.edition_id ?? "")
       if (!id) throw new Error(t("dashboard:sheets.editionMissing"))
       return patchEdition(id, value)
     },
     onSuccess: () => {
       notify.success(t("dashboard:common.saved"))
       void qc.invalidateQueries({
-        queryKey: ["dash-edition", sheet.data?.edition_id ?? sheet.data?.editionId],
+        queryKey: ["dash-edition", sheet.data?.edition_id],
       })
       void qc.invalidateQueries({ queryKey: ["sheet", sheet_id] })
     },

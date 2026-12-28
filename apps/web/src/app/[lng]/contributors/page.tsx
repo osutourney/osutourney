@@ -1,3 +1,4 @@
+import type { ContributorView } from "@osutourney/contracts"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { t } from "@osutourney/i18n"
@@ -24,7 +25,7 @@ export async function generateMetadata({
 }
 
 export default async function ContributorsPage() {
-  const initial = await serverApiGet<unknown>("/site/contributors?page=1&limit=20", {
+  const initial = await serverApiGet<{ items: ContributorView[] }>("/site/contributors?page=1&limit=20", {
     revalidate: 300,
   }).catch(() => [])
 

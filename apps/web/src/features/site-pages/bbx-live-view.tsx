@@ -1,5 +1,6 @@
 "use client"
 
+import type { BbxEditionContext, BbxTournamentContext } from "@osutourney/contracts"
 import type { View } from "@bbxlang/html"
 import { isApiError } from "@osutourney/api-client"
 import type { SiteSheetDto } from "@osutourney/contracts"
@@ -71,13 +72,13 @@ export function BbxClientView({
   const { t } = useSiteI18n(lng)
   const context = useQuery({
     queryKey: ["bbx-context", editionId, query],
-    queryFn: () => apiGet<Record<string, unknown>>(`/bbx/editions/${encodeURIComponent(editionId)}/context?${query}`),
+    queryFn: () => apiGet<BbxEditionContext | BbxTournamentContext>(`/bbx/editions/${encodeURIComponent(editionId)}/context?${query}`),
     // The list stays while a filter loads, so the search box keeps its focus.
     placeholderData: keepPreviousData,
   })
   const refetch = context.refetch
   const refresh = useCallback(() => void refetch(), [refetch])
-  const me = (context.data?.me ?? null) as { teamId?: number | null } | null
+  const me = context.data && "me" in context.data ? context.data.me : null
   const actions = useBbxSiteActions({
     lng,
     editionId,

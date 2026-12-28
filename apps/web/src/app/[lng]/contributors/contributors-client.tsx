@@ -1,5 +1,6 @@
 "use client"
 
+import type { ContributorView } from "@osutourney/contracts"
 import "@osutourney/i18n/dashboard"
 import {
   Avatar,
@@ -52,7 +53,7 @@ export function ContributorsClient({ initial }: { initial?: unknown }) {
       getSiteContributors(withPageParams({ q: filters.values.q }, paging.page, paging.limit)),
     initialData: useInitial ? initial : undefined,
   })
-  const page = useMemo(() => asPagedList<Record<string, unknown>>(query.data, paging.limit), [query.data, paging.limit])
+  const page = useMemo(() => asPagedList<ContributorView>(query.data, paging.limit), [query.data, paging.limit])
   const items = page.items
 
   return (
@@ -95,8 +96,6 @@ export function ContributorsClient({ initial }: { initial?: unknown }) {
             const links = contributorLinks(row.links)
             const avatar = contributorAvatar(row)
             const bio = contributorBio(row)
-            const title =
-              row.title != null && String(row.title).trim() ? String(row.title) : null
 
             return (
               <li key={id} className="site-contributors__li-row">
@@ -107,7 +106,6 @@ export function ContributorsClient({ initial }: { initial?: unknown }) {
                 <Stack spacing="tight" className="site-contributors__body">
                   <div>
                     <p className="site-contributors__p">{name}</p>
-                    {title ? <p className="site-contributors__p-muted">{title}</p> : null}
                     {bio ? <p className="site-contributors__p-muted">{bio}</p> : null}
                   </div>
                   {roles.length > 0 ? (

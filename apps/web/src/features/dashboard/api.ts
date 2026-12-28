@@ -1,3 +1,5 @@
+import type { MyTeamCardView } from "@osutourney/contracts"
+import type { AuditLogView, ContributorView, MyTournamentView, ScreeningQueueItemView, ScreeningView, TournamentSummaryView } from "@osutourney/contracts"
 import type {
   EditionDetailView,
   EditionListItemView,
@@ -25,30 +27,16 @@ export async function listDashboardTournaments(params?: {
     qs.set(k, v)
   }
   const suffix = qs.toString() ? `?${qs}` : ""
-  return apiGet<unknown>(`/dashboard/tournaments${suffix}`)
+  return apiGet<TournamentSummaryView[] | Paged<TournamentSummaryView>>(`/dashboard/tournaments${suffix}`)
 }
 
 /** Tournaments where the signed-in user is staff and/or a player (includes drafts). */
 export async function listMyTournaments(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/dashboard/my-tournaments${qs}`)
+  return apiGet<MyTournamentView[] | Paged<MyTournamentView>>(`/dashboard/my-tournaments${qs}`)
 }
 
-export type MyTeamCard = {
-  id: number
-  name: string
-  logo_url: string | null
-  tournament_id: number
-  tournament_name: string
-  edition_id: number
-  edition_name: string
-  status: string
-  gamemode: string | null
-  team_size: number | null
-  min_rank: number | null
-  max_rank: number | null
-  is_captain: boolean
-}
+export type MyTeamCard = MyTeamCardView
 
 /** Competition teams the signed-in user plays on, across tournaments. */
 export async function listMyTeams(params?: Record<string, string>) {
@@ -261,12 +249,12 @@ export async function applyStaffMember(edition_id: string, roles: string[]) {
 
 export async function listScreenings(edition_id: string, params?: Record<string, string>) {
   const qs = new URLSearchParams({ edition_id, ...(params ?? {}) })
-  return apiGet<unknown>(`/dashboard/screenings?${qs}`)
+  return apiGet<ScreeningView[] | Paged<ScreeningView>>(`/dashboard/screenings?${qs}`)
 }
 
 export async function listScreeningQueue(edition_id: string, params: Record<string, string>) {
   const qs = new URLSearchParams({ edition_id, ...params })
-  return apiGet<unknown>(`/dashboard/screenings/queue?${qs}`)
+  return apiGet<ScreeningQueueItemView[] | Paged<ScreeningQueueItemView>>(`/dashboard/screenings/queue?${qs}`)
 }
 
 export async function createScreening(body: {
@@ -455,7 +443,7 @@ export async function getDraftStats(edition_id: string) {
 
 export async function getAuditLogs(edition_id: string, params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/dashboard/editions/${edition_id}/audit-logs${qs}`)
+  return apiGet<AuditLogView[] | Paged<AuditLogView>>(`/dashboard/editions/${edition_id}/audit-logs${qs}`)
 }
 
 export async function getDiscordSetup(edition_id: string) {
@@ -472,7 +460,7 @@ export async function applyDiscordSetup(edition_id: string) {
 
 export async function listContributors(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/dashboard/contributors${qs}`)
+  return apiGet<ContributorView[] | Paged<ContributorView>>(`/dashboard/contributors${qs}`)
 }
 
 export async function createContributor(body: unknown) {

@@ -1,3 +1,4 @@
+import type { JobRunView, OpsDirectoryView, OpsMeView, OpsMemberView, OpsOverviewView, OpsPaymentView, OpsServerView, OpsTournamentView, OpsUserView, PlatformRequestView, StagingGrantView } from "@osutourney/contracts"
 import type {
   ClientTokenDto,
   CreateClientTokenDto,
@@ -8,47 +9,45 @@ import type {
 } from "@osutourney/contracts"
 import { apiGet, apiSend } from "@/lib/api"
 
+/** List endpoints answer with a page when asked for one. */
+type Paged<T> = { items: T[] }
+
 export async function getOpsMe() {
-  return apiGet<Record<string, unknown>>("/ops/me")
+  return apiGet<OpsMeView>("/ops/me")
 }
 
 export async function getOpsOverview() {
-  return apiGet<Record<string, unknown>>("/ops/overview")
+  return apiGet<OpsOverviewView>("/ops/overview")
 }
 
 export async function opsDirectory(q = "", params?: Record<string, string>) {
   const qs = new URLSearchParams({ q, ...(params ?? {}) })
-  return apiGet<{
-    tournaments?: unknown[]
-    editions?: unknown[]
-    users?: unknown[]
-    meta?: Record<string, { page: number; limit: number; total: number; pages: number }>
-  }>(`/ops/directory?${qs}`)
+  return apiGet<OpsDirectoryView>(`/ops/directory?${qs}`)
 }
 
 export async function listOpsTournaments(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/ops/tournaments${qs}`)
+  return apiGet<OpsTournamentView[] | Paged<OpsTournamentView>>(`/ops/tournaments${qs}`)
 }
 
 export async function listOpsServers(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/ops/servers${qs}`)
+  return apiGet<OpsServerView[] | Paged<OpsServerView>>(`/ops/servers${qs}`)
 }
 
 export async function listOpsPayments(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/ops/payments${qs}`)
+  return apiGet<OpsPaymentView[] | Paged<OpsPaymentView>>(`/ops/payments${qs}`)
 }
 
 export async function listOpsUsers(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/ops/users${qs}`)
+  return apiGet<OpsUserView[] | Paged<OpsUserView>>(`/ops/users${qs}`)
 }
 
 export async function listOpsMembers(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/ops/members${qs}`)
+  return apiGet<OpsMemberView[] | Paged<OpsMemberView>>(`/ops/members${qs}`)
 }
 
 export async function createOpsMember(body: { user_id: string; role: string }) {
@@ -68,11 +67,11 @@ export async function deleteOpsMember(id: number) {
 
 export async function listOpsRequests(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/ops/requests${qs}`)
+  return apiGet<PlatformRequestView[] | Paged<PlatformRequestView>>(`/ops/requests${qs}`)
 }
 
 export async function getOpsRequest(request_id: string) {
-  return apiGet<Record<string, unknown>>(`/ops/requests/${request_id}`)
+  return apiGet<PlatformRequestView>(`/ops/requests/${request_id}`)
 }
 
 export async function approveOpsRequest(
@@ -95,7 +94,7 @@ export async function rejectOpsRequest(
 
 export async function listStagingAccess(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet(`/ops/staging-access${qs}`)
+  return apiGet<StagingGrantView[] | Paged<StagingGrantView>>(`/ops/staging-access${qs}`)
 }
 
 export async function grantStagingAccess(body: unknown) {
@@ -120,7 +119,7 @@ export async function listFailedJobs(params?: {
   if (params?.page != null) qs.set("page", String(params.page))
   if (params?.q) qs.set("q", params.q)
   const suffix = qs.toString() ? `?${qs}` : ""
-  return apiGet(`/dashboard/ops/job-runs${suffix}`)
+  return apiGet<JobRunView[] | Paged<JobRunView>>(`/dashboard/ops/job-runs${suffix}`)
 }
 
 export async function listClientTokens() {

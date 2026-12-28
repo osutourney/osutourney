@@ -1,6 +1,6 @@
 "use client"
 
-import type { TeamListItemView } from "@osutourney/contracts"
+import type { DivisionPoolEntryView, TeamListItemView } from "@osutourney/contracts"
 import {
   Button,
   Checkbox,
@@ -115,7 +115,7 @@ export default function DivisionDetailPage() {
 
   const divisionRows = useMemo(() => divisions.data ?? [], [divisions.data])
   const division = divisionRows.find((row) => rowId(row) === division_id) ?? null
-  const poolPage = useMemo(() => asPagedList<Row>(pool.data, paging.limit), [pool.data, paging.limit])
+  const poolPage = useMemo(() => asPagedList<DivisionPoolEntryView>(pool.data, paging.limit), [pool.data, paging.limit])
   const poolRows = poolPage.items
   const divisionName = useMemo(
     () => new Map(divisionRows.map((row) => [rowId(row), labelOf(row)])),

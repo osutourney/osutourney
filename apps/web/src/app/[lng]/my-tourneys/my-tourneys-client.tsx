@@ -1,5 +1,6 @@
 "use client"
 
+import type { MyTournamentView } from "@osutourney/contracts"
 import {
   Button,
   EmptyState,
@@ -83,7 +84,7 @@ export function MyTourneysClient({ lng }: { lng: string }) {
     enabled: Boolean(user),
   })
 
-  const page = useMemo(() => asPagedList<MyEditionCard>(query.data, paging.limit), [query.data, paging.limit])
+  const page = useMemo(() => asPagedList<MyTournamentView>(query.data, paging.limit), [query.data, paging.limit])
   const statusOptions = useMemo(() => {
     const facets = page.meta.facets
     const values = Array.isArray(facets?.statuses) ? facets.statuses.map(String) : []

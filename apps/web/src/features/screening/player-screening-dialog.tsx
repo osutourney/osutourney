@@ -1,5 +1,6 @@
 "use client"
 
+import { rowsOf } from "@/lib/paged-list"
 import {
   Button,
   Checkbox,
@@ -66,7 +67,7 @@ export function PlayerScreeningDialog({
   })
   const playerId = player ? String(player.id) : ""
   const existing =
-    ((screenings.data ?? []) as Row[]).find((row) => String(row.player_id ?? row.playerId) === playerId) ?? null
+    rowsOf(screenings.data).find((row) => String(row.player_id) === playerId) ?? null
   const status = String(existing?.status ?? "pending")
   const decided = status === "approved" || status === "rejected"
 

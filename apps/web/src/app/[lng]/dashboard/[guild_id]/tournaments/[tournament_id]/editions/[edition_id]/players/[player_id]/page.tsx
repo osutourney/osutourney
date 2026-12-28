@@ -61,7 +61,7 @@ export default function PlayerDetailPage() {
   const player = useMemo(() => {
     const fromList = asPagedList<PlayerListItemView>(listed.data).items.find((row) => String(row.id) === player_id)
     if (fromList) return fromList
-    return (bare.data as Row | undefined) ?? null
+    return (bare.data) ?? null
   }, [listed.data, bare.data, player_id])
 
   const teamId = player
@@ -124,9 +124,9 @@ export default function PlayerDetailPage() {
   const osuId = rowUserOsuId(player)
   const joined = player.joinedAt ?? player.createdAt
   const teamLabel = team.data
-    ? labelOf(team.data as Row)
+    ? labelOf(team.data)
     : teamId
-      ? String(player.team_name ?? teamId)
+      ? String(teamId)
       : t("dashboard:rows.freeAgent")
 
   return (
