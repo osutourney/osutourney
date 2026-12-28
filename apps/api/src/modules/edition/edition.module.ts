@@ -324,7 +324,7 @@ class EditionController {
   async applyDiscordSetup(@Param('id') id: string) {
     const editionId = await this.requireEditionId(requireEntityId(id));
     await assertEditionDonorAccess(this.billing, this.dbRead, editionId);
-    const result = await applyDiscordSetup(this.repo(), editionId);
+    const result = await applyDiscordSetup(this.repo(), editionId, loadEnv().DISCORD_BOT_TOKEN);
     const errors = Array.isArray(result.output.errors) ? result.output.errors : [];
     if (errors.length) {
       throw new BadRequestException({

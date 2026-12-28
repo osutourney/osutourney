@@ -1886,9 +1886,8 @@ export class RosterService {
     };
   }
 
-  async getScreeningAnnounceTemplate(edition_id: number, opts?: { frontendBaseUrl?: string }) {
-    const frontendBaseUrl = opts?.frontendBaseUrl ?? process.env.FRONTEND_URL ?? 'http://localhost:3000';
-    const ctx = await this.loadScreeningAnnounceContext(edition_id, frontendBaseUrl);
+  async getScreeningAnnounceTemplate(edition_id: number, opts: { frontendBaseUrl: string }) {
+    const ctx = await this.loadScreeningAnnounceContext(edition_id, opts.frontendBaseUrl);
     const { summary, preview } = buildDefaultScreeningAnnouncePreview(ctx.buildInput, ctx.template);
     return {
       template: ctx.template,

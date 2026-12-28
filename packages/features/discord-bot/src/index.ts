@@ -141,6 +141,7 @@ export class DiscordBotService {
     private readonly verifyUrl: (language: TournamentLanguage) => string = () => '/settings',
     private readonly importQueue?: QueueLike,
     private readonly packQueue?: QueueLike,
+    private readonly botToken = '',
   ) {}
 
   async handleInteraction(input: DiscordInteraction) {
@@ -1149,8 +1150,7 @@ export class DiscordBotService {
   }
 
   private guildApi() {
-    const token = process.env.DISCORD_BOT_TOKEN ?? '';
-    return token ? new DiscordGuildService(token) : null;
+    return this.botToken ? new DiscordGuildService(this.botToken) : null;
   }
 
   private async syncPlayerDiscordRole(

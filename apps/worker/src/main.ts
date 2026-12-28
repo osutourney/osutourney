@@ -238,7 +238,7 @@ async function main() {
     logger.error('star ratings refresh failed', { jobId: job?.id, error: String(error) });
   });
 
-  const roster = new RosterService({ dbRead, dbWrite }, createAuditWriter(dbWrite), createOsuUserFetcher());
+  const roster = new RosterService({ dbRead, dbWrite }, createAuditWriter(dbWrite), createOsuUserFetcher(process.env));
   const refreshStatsWorker = createWorker<RosterRefreshStatsJob>(
     QUEUE_NAMES.rosterRefreshStats,
     env.REDIS_URL,

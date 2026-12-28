@@ -1,3 +1,4 @@
+import { loadEnv } from '@osutourney/config';
 import { createAuditWriter } from '@osutourney/audit';
 import {
   advanceNodeWithResult, DrizzleBracketRepository, DrizzleCompetitionRepository, forfeitLobby, refreshEditionCompetition,
@@ -21,7 +22,7 @@ export function createDiscordBotActions(deps: {
 }): DiscordBotActions {
   const { dbRead, dbWrite, roster, permissions } = deps;
   const audit = createAuditWriter(dbWrite);
-  const product = new ProductService({ dbRead, dbWrite }, audit);
+  const product = new ProductService({ dbRead, dbWrite }, audit, undefined, loadEnv().FRONTEND_URL);
   return {
     async hasCapability(editionId, userId, capability) {
       try {

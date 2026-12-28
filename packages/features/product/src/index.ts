@@ -177,6 +177,7 @@ export class ProductService {
     private readonly db: DbPair,
     private readonly audit: AuditRecorder,
     private readonly inviteNotifier?: WorkspaceInviteNotifier,
+    private readonly frontendUrl = '',
   ) {}
 
   async ensureTeamSheet(team_id: number, name = 'default') {
@@ -1249,7 +1250,7 @@ export class ProductService {
     const discord_id = (typeof input.discord_id === 'string' ? input.discord_id.trim() : '') || user?.discordId || null;
     // Without an edition the site picks the language of whoever opens the link.
     const prefix = edition ? `/${noticeLanguage(edition.settings)}` : '';
-    const inviteUrl = `${(process.env.FRONTEND_URL ?? '').replace(/\/$/, '')}${prefix}/sheets/workspace-invites/${workspaceId}`;
+    const inviteUrl = `${this.frontendUrl.replace(/\/$/, '')}${prefix}/sheets/workspace-invites/${workspaceId}`;
     let dmQueued = false;
     if (this.inviteNotifier && discord_id) {
       await this.inviteNotifier({
@@ -1906,7 +1907,6 @@ export class ProductService {
     return updated;
   }
 }
-
 type Transaction = Parameters<Parameters<DbPair['dbWrite']['transaction']>[0]>[0];
 
 async function applyScheduleRequest(

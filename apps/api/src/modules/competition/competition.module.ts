@@ -189,7 +189,7 @@ import { CompetitionGapController } from './competition-gap.controller.js';
 import { CompetitionSiteController } from './competition-site.controller.js';
 import { RefereeClientReleasesController } from './referee-releases.controller.js';
 
-const osuMatchFetcher = createOsuMatchFetcher();
+const osuMatchFetcher = createOsuMatchFetcher(process.env);
 const banchoEnv = loadEnv();
 const banchoQueues = createQueuePool(banchoEnv.REDIS_URL);
 const banchoIrcQueue = banchoQueues.get(QUEUE_NAMES.banchoIrcCommands);

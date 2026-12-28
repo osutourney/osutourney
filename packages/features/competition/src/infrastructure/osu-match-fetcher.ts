@@ -16,7 +16,7 @@ type TokenCache = {
  * Returns undefined when credentials are missing (callers fall back to link-only).
  */
 export function createOsuMatchFetcher(
-  env: OsuApiEnv = process.env,
+  env: OsuApiEnv,
   fetchImpl: typeof fetch = fetch,
 ): OsuMatchFetcher | undefined {
   const clientId = env.OSU_CLIENT_ID?.trim() ?? '';

@@ -337,13 +337,14 @@ class DiscordBotController {
       provide: DiscordBotService,
       inject: [DB_READ, DB_WRITE, RosterService, StaffPermissionService],
       useFactory: (dbRead: Database, dbWrite: Database, roster: RosterService, permissions: StaffPermissionService) => {
-        const { REDIS_URL: redisUrl, FRONTEND_URL } = loadEnv();
+        const { REDIS_URL: redisUrl, FRONTEND_URL, DISCORD_BOT_TOKEN } = loadEnv();
         return new DiscordBotService(
           dbWrite,
           createDiscordBotActions({ dbRead, dbWrite, roster, permissions }),
           (language) => `${FRONTEND_URL.replace(/\/+$/, '')}/${language}/settings`,
           createQueue(QUEUE_NAMES.competitionImportOsuScores, redisUrl),
           createQueue(QUEUE_NAMES.mappoolGeneratePack, redisUrl),
+          DISCORD_BOT_TOKEN,
         );
       },
     },

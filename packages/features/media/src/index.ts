@@ -29,14 +29,12 @@ export class MediaService {
 
   constructor(
     private readonly db: DbPair,
-    storage?: BlobStore | StorageConfig,
+    storage: BlobStore | StorageConfig,
     private readonly audit?: AuditRecorder,
   ) {
-    this.storage = !storage
-      ? createBlobStore()
-      : 'put' in storage
+    this.storage = 'put' in storage
         ? storage
-        : createBlobStore(storage);
+      : createBlobStore(storage);
   }
 
   async saveEditionAsset(id: number, kind: AssetKind, file: { buffer: Buffer; originalname: string }) {

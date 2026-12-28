@@ -88,7 +88,7 @@ const absoluteUrl = (value: unknown): string | undefined => {
  * Returns undefined when credentials are missing.
  */
 export function createOsuBeatmapFetcher(
-  env: OsuApiEnv = process.env,
+  env: OsuApiEnv,
   fetchImpl: typeof fetch = fetch,
 ): OsuBeatmapClient | undefined {
   const clientId = env.OSU_CLIENT_ID?.trim() ?? '';
