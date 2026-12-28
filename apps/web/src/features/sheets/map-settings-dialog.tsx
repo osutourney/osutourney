@@ -56,7 +56,7 @@ export function MapSettingsDialog({
 }) {
   return (
     <Dialog open={manageOpen} onOpenChange={setManageOpen}>
-      <DialogContent className="sheets-workspace-rounds__manage-dialog" style={{ maxWidth: "48rem" }}>
+      <DialogContent className="sheets-workspace-rounds__manage-dialog">
         <DialogHeader>
           <DialogTitle>{t("dashboard:sheets.mapSettings")}</DialogTitle>
         </DialogHeader>

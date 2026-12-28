@@ -24,6 +24,7 @@ import {
   deleteLobby,
   getLobby,
   getLobbyAutoref,
+  getMatchByLobby,
   getMatchCorrections,
   joinLobbyRole,
   leaveLobbyRole,
@@ -133,7 +134,12 @@ export default function LobbyDetailPage() {
     onError: (e) => notify.error(e),
   })
 
-  const matchId = String(lobby.data?.match_id ?? lobby.data?.matchId ?? "")
+  // The lobby row carries no match reference: the match points at its lobby.
+  const lobbyMatch = useQuery({
+    queryKey: ["lobby-match", lobby_id],
+    queryFn: async () => (await getMatchByLobby(lobby_id)) ?? null,
+  })
+  const matchId = String(lobbyMatch.data?.id ?? "")
   const corrections = useQuery({
     queryKey: ["match-corrections", matchId],
     queryFn: () => getMatchCorrections(matchId) as Promise<Record<string, unknown>>,
@@ -149,6 +155,7 @@ export default function LobbyDetailPage() {
     void qc.invalidateQueries({ queryKey: ["lobby", lobby_id] })
     void qc.invalidateQueries({ queryKey: ["lobby-draft", lobby_id] })
     void qc.invalidateQueries({ queryKey: ["lobby-autoref", lobby_id] })
+    void qc.invalidateQueries({ queryKey: ["lobby-match", lobby_id] })
   })
 
   const finishMatch = useMutation({

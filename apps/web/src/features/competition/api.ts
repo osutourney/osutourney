@@ -166,6 +166,11 @@ export async function listMatches(editionId: number, params?: Record<string, str
   return apiGet<unknown>(`${base}/matches?${qs}`)
 }
 
+/** Empty when the lobby has no match yet. */
+export async function getMatchByLobby(lobby_id: string) {
+  return apiGet<Record<string, unknown> | undefined>(`${base}/lobbies/${lobby_id}/match`)
+}
+
 export async function getMatch(match_id: string) {
   return apiGet<Record<string, unknown>>(`${base}/matches/${match_id}`)
 }
