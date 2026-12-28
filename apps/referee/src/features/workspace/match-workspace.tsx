@@ -1,10 +1,8 @@
 import {
-  activeDraftStep,
   editionMatchIndex,
   forcedRollChoice,
   formatBanchoLobbyName,
   mpCommands,
-  mpLinkFor,
   gamemodeIndex,
   mapWinnersFromScores,
   mpMapBlock,
@@ -16,9 +14,8 @@ import {
   type DraftSide,
   type ResultsLabels,
   type RollChoice,
-} from "@osutourney/contracts"
-import { Badge, Button, Panel, Text, Toolbar } from "@osutourney/ui"
-import { IconFlag, IconPlayerPlay, IconPlus } from "@tabler/icons-react"
+} from '@osutourney/contracts';
+import { Button, Toolbar } from '@osutourney/ui';
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"
@@ -34,28 +31,22 @@ import {
 } from "../../lib/osu-staff"
 import {
   beatmapOsuId,
-  playerOsuUsername,
   rosterDiscordMentions,
   type RefereeRemoteClient,
   type RemoteBeatmap,
   type RemoteLobby,
   type StaffEdition,
-} from "../../lib/remote-api"
+} from '../../lib/remote-api';
 import { roundDraftRules } from "../../lib/round-draft-rules"
 import { IrcPanel } from "../irc/irc-panel"
-import { BroadcastStrip } from "./broadcast-strip"
-import { DraftHelperBar } from "./draft-helper-bar"
-import { LobbyControlsBar } from "./lobby-controls-bar"
-import { MappoolPanel } from "./mappool-panel"
 import { MatchStateRail } from "./match-state-rail"
-import { MatchTeamsPanel } from "./match-teams-panel"
 import { skipDraftForFormat } from "./draft-ui-helpers"
 import { ConfirmActionDialog } from "./confirm-action-dialog"
-import { RefereeRulesPanel } from "./referee-rules-panel"
 import { RefereeSheetPanel } from "./referee-sheet-panel"
-import { WbdConfirm } from "./wbd-confirm"
-
-type MatchFlowStep = "setup" | "draft"
+import type { MatchFlowStep } from './match-flow-step';
+import { WorkspaceMatchToolbar } from './workspace-match-toolbar';
+import { WorkspaceDraftBody } from './workspace-draft-body';
+import { WorkspaceBroadcast } from './workspace-broadcast';
 
 export type OpenMatchTab = {
   lobby: RemoteLobby
@@ -516,49 +507,20 @@ export function MatchWorkspace({
 
   const sheetBody = (
     <div className="ref-match-layout__sheet">
-      <Panel>
-        <Panel.Body>
-          <Toolbar className="ref-match-layout__actions">
-            {matchIndexNum != null ? (
-              <Badge variant="secondary" className="ref-match-card__index">
-                {t("matchIndexBadge").replace("{n}", String(matchIndexNum))}
-              </Badge>
-            ) : null}
-            <Text style={{ fontWeight: 700, fontSize: "1rem" }}>
-              {redTeamName} ({draft?.score.red ?? 0}) vs ({draft?.score.blue ?? 0}){" "}
-              {blueTeamName}
-            </Text>
-            {mpId ? (
-              <Badge>{mpLinkFor(mpId)}</Badge>
-            ) : (
-              <Button
-                size="sm"
-                loading={creatingLobby}
-                title="!mp make"
-                onClick={() => void handleCreateLobby()}
-              >
-                <IconPlus size={15} />
-                <span>{creatingLobby ? t("creatingLobby") : t("createLobbyBtn")}</span>
-              </Button>
-            )}
-            {!skipDraft ? (
-              <Button size="sm" variant="secondary" onClick={() => setFlowStep("draft")}>
-                <IconPlayerPlay size={15} />
-                <span>{t("goToDraft")}</span>
-              </Button>
-            ) : null}
-            <Button
-              size="sm"
-              variant="destructive"
-              disabled={lobbyFinished}
-              onClick={() => setEndMatchOpen(true)}
-            >
-              <IconFlag size={15} />
-              <span>{t("endMatch")}</span>
-            </Button>
-          </Toolbar>
-        </Panel.Body>
-      </Panel>
+      <WorkspaceMatchToolbar
+        matchIndexNum={matchIndexNum}
+        t={t}
+        redTeamName={redTeamName}
+        draft={draft}
+        blueTeamName={blueTeamName}
+        mpId={mpId}
+        creatingLobby={creatingLobby}
+        handleCreateLobby={handleCreateLobby}
+        skipDraft={skipDraft}
+        setFlowStep={setFlowStep}
+        lobbyFinished={lobbyFinished}
+        setEndMatchOpen={setEndMatchOpen}
+      />
 
       {sheetSteps.length > 1 ? (
         <Toolbar className="ref-match-layout__sheet-tabs" aria-label={t("flowTitle")}>
@@ -576,92 +538,33 @@ export function MatchWorkspace({
       ) : null}
 
       {activeSheetStep === "setup" ? (
-        <>
-          <DraftHelperBar
-            t={t}
-            draft={draft}
-            rules={{ ...editionSettings, ...roundSettings, ...lobbySettings }}
-            redTeamName={redTeamName}
-            blueTeamName={blueTeamName}
-            beatmaps={beatmaps}
-            ircChannel={ircChannel}
-            onSendCommand={sendCommand}
-          />
-
-          <MatchTeamsPanel
-            t={t}
-            teams={isQualifier ? qualifierTeamColumns : h2hTeamColumns}
-            allEditionTeams={teams}
-            slots={channelState?.slots ?? []}
-            ircChannel={ircChannel}
-            qualifier={isQualifier}
-            busy={teamsBusy}
-            onSendCommand={sendCommand}
-            onAddTeam={
-              isQualifier
-                ? async (teamId) => {
-                    setTeamsBusy(true)
-                    try {
-                      await remote.addLobbyTeam(lobbyId, teamId)
-                      void qc.invalidateQueries({ queryKey: ["ref-lobby", lobbyId] })
-                    } finally {
-                      setTeamsBusy(false)
-                    }
-                  }
-                : undefined
-            }
-            onRemoveTeam={
-              isQualifier
-                ? async (teamId) => {
-                    setTeamsBusy(true)
-                    try {
-                      await remote.removeLobbyTeam(lobbyId, teamId)
-                      void qc.invalidateQueries({ queryKey: ["ref-lobby", lobbyId] })
-                    } finally {
-                      setTeamsBusy(false)
-                    }
-                  }
-                : undefined
-            }
-          />
-
-          <MappoolPanel
-            t={t}
-            beatmaps={beatmaps}
-            draft={draft}
-            redTeamName={redTeamName}
-            blueTeamName={blueTeamName}
-            ircChannel={ircChannel}
-            autoLoadOnPick={autoLoadOnPick}
-            onAutoLoadOnPickChange={setAutoLoadOnPick}
-            pickTimerSeconds={timerSecondsForDraftStep(
-              activeDraftStep(draft)?.type,
-              facts.timers,
-              facts.timers.pickSec ?? 90,
-            )}
-            onSendCommand={sendCommand}
-          />
-
-          {!lobbyFinished ? (
-            <Panel>
-              <Panel.Body>
-                <WbdConfirm
-                  t={t}
-                  redTeamName={redTeamName}
-                  blueTeamName={blueTeamName}
-                  onConfirm={async (winner) => {
-                    const loserSide = winner === "home" ? "away" : "home"
-                    await remote.forfeitLobby(lobbyId, { side: loserSide })
-                    void qc.invalidateQueries({ queryKey: ["ref-lobby", lobbyId] })
-                    if (matchId != null) {
-                      void qc.invalidateQueries({ queryKey: ["ref-match", String(matchId)] })
-                    }
-                  }}
-                />
-              </Panel.Body>
-            </Panel>
-          ) : null}
-        </>
+        <WorkspaceDraftBody
+          t={t}
+          draft={draft}
+          editionSettings={editionSettings}
+          roundSettings={roundSettings}
+          lobbySettings={lobbySettings}
+          redTeamName={redTeamName}
+          blueTeamName={blueTeamName}
+          beatmaps={beatmaps}
+          ircChannel={ircChannel}
+          sendCommand={sendCommand}
+          isQualifier={isQualifier}
+          qualifierTeamColumns={qualifierTeamColumns}
+          h2hTeamColumns={h2hTeamColumns}
+          teams={teams}
+          channelState={channelState}
+          teamsBusy={teamsBusy}
+          setTeamsBusy={setTeamsBusy}
+          remote={remote}
+          lobbyId={lobbyId}
+          qc={qc}
+          autoLoadOnPick={autoLoadOnPick}
+          setAutoLoadOnPick={setAutoLoadOnPick}
+          facts={facts}
+          lobbyFinished={lobbyFinished}
+          matchId={matchId}
+        />
       ) : null}
 
       {activeSheetStep === "draft" && !skipDraft ? (
@@ -700,75 +603,33 @@ export function MatchWorkspace({
 
   return (
     <div className="ref-match-layout">
-      <div className="ref-match-layout__span">
-        <BroadcastStrip
-          t={t}
-          stream={{
-            tournament: tournamentLabel,
-            stage: stageLabel || undefined,
-            home: redTeamName,
-            away: blueTeamName,
-            homeSeed,
-            awaySeed,
-            eventLabel: meta.eventLabel ?? undefined,
-            streamUrl: meta.streamUrl ?? undefined,
-            when,
-            inviteHint,
-            templates: broadcastTemplates,
-          }}
-          results={{
-            home: redTeamName,
-            away: blueTeamName,
-            homeScore: draft?.score.red ?? 0,
-            awayScore: draft?.score.blue ?? 0,
-            winner:
-              (draft?.score.red ?? 0) === (draft?.score.blue ?? 0)
-                ? undefined
-                : (draft?.score.red ?? 0) > (draft?.score.blue ?? 0)
-                  ? redTeamName
-                  : blueTeamName,
-            protects: draft?.protects.map((e) => ({
-              team: teamOf(e.side ?? "red"),
-              map: slotOf(e),
-            })),
-            bans: draft?.bans.map((e) => ({
-              team: teamOf(e.side ?? "red"),
-              map: slotOf(e),
-            })),
-            maps: draft?.picks.map((e) => ({
-              slot: slotOf(e),
-              pickedBy: teamOf(e.side ?? "red"),
-            })),
-            mpLink: mpId ? mpLinkFor(mpId) : undefined,
-          }}
-          labels={resultsLabels}
-          showResults={facts.format !== "qualifier"}
-        />
-        <RefereeRulesPanel
-          t={t}
-          draft={draft}
-          lobbySettings={lobbySettings}
-          roundSettings={roundSettings}
-          editionSettings={editionSettings}
-          setRulesDisabled={!ircChannel}
-          onSetRules={async () => {
-            if (!ircChannel) return
-            await sendSetRules(ircChannel)
-          }}
-        />
-        <LobbyControlsBar
-          t={t}
-          lobbyName={banchoLobbyName}
-          ircChannel={ircChannel}
-          channelState={channelState}
-          preferredTimerSec={timerSecondsForDraftStep(
-            activeDraftStep(draft)?.type,
-            facts.timers,
-            90,
-          )}
-          onSendCommand={sendCommand}
-        />
-      </div>
+      <WorkspaceBroadcast
+        t={t}
+        tournamentLabel={tournamentLabel}
+        stageLabel={stageLabel}
+        redTeamName={redTeamName}
+        blueTeamName={blueTeamName}
+        homeSeed={homeSeed}
+        awaySeed={awaySeed}
+        meta={meta}
+        when={when}
+        inviteHint={inviteHint}
+        broadcastTemplates={broadcastTemplates}
+        draft={draft}
+        teamOf={teamOf}
+        slotOf={slotOf}
+        mpId={mpId}
+        resultsLabels={resultsLabels}
+        facts={facts}
+        lobbySettings={lobbySettings}
+        roundSettings={roundSettings}
+        editionSettings={editionSettings}
+        ircChannel={ircChannel}
+        sendSetRules={sendSetRules}
+        banchoLobbyName={banchoLobbyName}
+        channelState={channelState}
+        sendCommand={sendCommand}
+      />
 
       <div className="ref-match-layout__bento">
         <div className="ref-match-layout__side">
