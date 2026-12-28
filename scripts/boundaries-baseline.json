@@ -2,21 +2,5 @@
   "env packages/features/identity/src/application/http-auth.ts": 1,
   "env packages/features/identity/src/application/jwt.ts": 4,
   "env packages/features/identity/src/application/oauth-state.ts": 1,
-  "env packages/features/identity/src/application/oauth.ts": 1,
-  "file-size apps/api/src/modules/competition/competition.module.ts": 1076,
-  "file-size apps/referee/src/features/local/local-edition-hub.tsx": 1143,
-  "file-size apps/referee/src/features/workspace/match-workspace.tsx": 825,
-  "file-size apps/web/src/app/[lng]/dashboard/[guild_id]/tournaments/[tournament_id]/editions/[edition_id]/matches/page.tsx": 763,
-  "file-size apps/web/src/app/[lng]/dashboard/[guild_id]/tournaments/[tournament_id]/editions/[edition_id]/rounds/[round_id]/page.tsx": 767,
-  "file-size apps/web/src/app/[lng]/dashboard/[guild_id]/tournaments/[tournament_id]/editions/[edition_id]/screenings/page.tsx": 744,
-  "file-size apps/web/src/app/[lng]/settings/page.tsx": 822,
-  "file-size apps/web/src/components/referee-match-sheet.tsx": 1281,
-  "file-size apps/web/src/features/sheets/workspace-rounds-panel.tsx": 937,
-  "file-size apps/web/src/features/sheets/workspace-scores-grid.tsx": 1138,
-  "file-size packages/autoreferee/src/referee/match-referee.ts": 2166,
-  "file-size packages/features/billing/src/index.ts": 726,
-  "file-size packages/features/discord-bot/src/index.ts": 1194,
-  "file-size packages/features/product/src/index.ts": 1991,
-  "file-size packages/features/roster/src/roster-service.ts": 2041,
-  "file-size packages/features/stats/src/index.ts": 891
+  "env packages/features/identity/src/application/oauth.ts": 1
 }
