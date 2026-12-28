@@ -206,3 +206,54 @@ export const beatmapViewSchema = z.object({
   ...stored,
 });
 export type BeatmapView = z.infer<typeof beatmapViewSchema>;
+
+/** Public roster rows carry less than the dashboard ones. */
+export const publicPlayerViewSchema = playerViewSchema
+  .pick({
+    id: true, edition_id: true, user_id: true, team_id: true, division_id: true, status: true,
+    rank: true, bws: true, rating: true, tier: true, isReserve: true, country: true,
+  })
+  .extend({
+    username: z.string(),
+    osuId: z.string().nullable(),
+    avatarUrl: z.string().nullable(),
+    countryCode: z.string().nullable(),
+    team_name: z.string().nullable(),
+  });
+export type PublicPlayerView = z.infer<typeof publicPlayerViewSchema>;
+
+export const publicStaffViewSchema = staffMemberViewSchema
+  .pick({ id: true, edition_id: true, user_id: true, roles: true, active: true })
+  .extend({ username: z.string(), avatarUrl: z.string().nullable(), countryCode: z.string().nullable() });
+export type PublicStaffView = z.infer<typeof publicStaffViewSchema>;
+
+export const poolerViewSchema = z.object({
+  id: id,
+  name: z.string(),
+  avatarUrl: z.string().nullable(),
+  countryCode: z.string().nullable(),
+});
+
+const poolSummary = mappoolViewSchema.extend({
+  gamemode: z.string(),
+  coverUrl: z.string().nullable(),
+  poolers: z.array(poolerViewSchema),
+});
+
+export const mappoolListItemViewSchema = poolSummary.extend({
+  beatmapCount: z.number().int(),
+  slotTallies: z.array(z.object({ prefix: z.string(), count: z.number().int() })),
+});
+export type MappoolListItemView = z.infer<typeof mappoolListItemViewSchema>;
+
+export const beatmapListItemViewSchema = beatmapViewSchema.extend({
+  pooler_id: id.nullable(),
+  unbannable: z.boolean(),
+  unprotectable: z.boolean(),
+  pooler: poolerViewSchema.nullable(),
+  gamemode: z.string(),
+});
+export type BeatmapListItemView = z.infer<typeof beatmapListItemViewSchema>;
+
+export const mappoolDetailViewSchema = poolSummary.extend({ beatmaps: z.array(beatmapListItemViewSchema) });
+export type MappoolDetailView = z.infer<typeof mappoolDetailViewSchema>;

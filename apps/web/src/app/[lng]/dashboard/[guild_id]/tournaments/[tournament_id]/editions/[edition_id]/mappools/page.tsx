@@ -1,5 +1,6 @@
 "use client"
 
+import type { MappoolListItemView } from "@osutourney/contracts"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { Button, EmptyState, LoadingState, Stack } from "@osutourney/ui"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
@@ -34,7 +35,6 @@ import { getEdition } from "@/features/dashboard/api"
 import { useEditionCan } from "@/features/dashboard/use-edition-access"
 import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
 
-type Row = Record<string, unknown>
 
 const FILTER_KEYS = ["q", "visibility"] as const
 
@@ -87,7 +87,7 @@ export default function MappoolsPage() {
     queryFn: () => getStarSummaries(edition_id),
   })
 
-  const page = useMemo(() => asPagedList<Row>(query.data, paging.limit), [query.data, paging.limit])
+  const page = useMemo(() => asPagedList<MappoolListItemView>(query.data, paging.limit), [query.data, paging.limit])
   const all = page.items
   const summaryByPool = useMemo(
     () => new Map((summaries.data?.mappools ?? []).map((item) => [String(item.mappool_id), item])),

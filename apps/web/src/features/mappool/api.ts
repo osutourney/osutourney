@@ -1,23 +1,27 @@
+import type { BeatmapListItemView, MappoolDetailView, MappoolListItemView } from "@osutourney/contracts"
 import { apiGet, apiSend, request } from "@/lib/api"
 import type { OsuBeatmapLookup } from "@/lib/osu-beatmap"
 
 /** Fetch full osu! beatmap metadata before saving (staff-only proxy). */
+/** List endpoints answer with a page when asked for one. */
+type Paged<T> = { items: T[] }
+
 export async function lookupOsuBeatmap(osuBeatmapId: string) {
   return apiGet<OsuBeatmapLookup>(`/mappools/osu/beatmaps/${encodeURIComponent(osuBeatmapId)}`)
 }
 
 export async function listMappools(edition_id: string, params?: Record<string, string>) {
   const qs = new URLSearchParams({ edition_id, ...(params ?? {}) })
-  return apiGet<unknown>(`/mappools?${qs}`)
+  return apiGet<MappoolListItemView[] | Paged<MappoolListItemView>>(`/mappools?${qs}`)
 }
 
 export async function getMappool(mappool_id: string) {
-  return apiGet<Record<string, unknown>>(`/mappools/${mappool_id}`)
+  return apiGet<MappoolDetailView>(`/mappools/${mappool_id}`)
 }
 
 export async function listMappoolBeatmaps(mappool_id: string, params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/mappools/${mappool_id}/beatmaps${qs}`)
+  return apiGet<BeatmapListItemView[] | Paged<BeatmapListItemView>>(`/mappools/${mappool_id}/beatmaps${qs}`)
 }
 
 export async function createMappool(body: unknown) {
