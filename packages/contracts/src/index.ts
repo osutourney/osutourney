@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { messageVersionSchema } from './messaging.js';
 export * from './competition-views.js';
+export * from './entity-views.js';
+export type { Conforms, Expect } from './view-conforms.js';
 export * from './messaging.js';
 export * from './ids.js';
 export * from './json.js';

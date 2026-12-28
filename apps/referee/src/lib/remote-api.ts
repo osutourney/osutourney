@@ -115,8 +115,8 @@ export type RemoteBeatmap = {
   beatmapId?: string | number
   slot?: string
   mod?: string
-  title?: string
-  artist?: string
+  title?: string | null
+  artist?: string | null
   version?: string
   diffName?: string
   sr?: number
@@ -175,8 +175,8 @@ export type DraftActionType =
 export type OsuBeatmapLookup = {
   id: number
   beatmapSetId?: number | null
-  title?: string
-  artist?: string
+  title?: string | null
+  artist?: string | null
   difficulty?: string
   mapper?: string
   starRating?: number
