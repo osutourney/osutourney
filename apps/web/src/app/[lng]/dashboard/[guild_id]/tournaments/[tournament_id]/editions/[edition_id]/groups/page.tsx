@@ -14,7 +14,7 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { matchesAnyPrefix, useRealtimeRoom } from "@/features/realtime/use-realtime-room"
 import { toEntityId } from "@/lib/public-id"
 import { isGroupsRound } from "@/lib/round-kind"
-import { asPagedList } from "@/lib/paged-list"
+import { rowsOf, asPagedList } from "@/lib/paged-list"
 import { useUrlFilters } from "@/lib/use-url-filters"
 
 type Row = Record<string, unknown>
@@ -57,7 +57,7 @@ export default function GroupsPage() {
   }, [edition_id, qc])
 
   const groupRounds = useMemo(
-    () => ((rounds.data ?? []) as Row[]).filter(isGroupsRound),
+    () => (rowsOf(rounds.data)).filter(isGroupsRound),
     [rounds.data],
   )
   const activeRoundId = filters.values.round || (groupRounds[0] ? String(groupRounds[0].id) : "")

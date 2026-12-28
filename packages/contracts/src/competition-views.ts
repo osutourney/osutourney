@@ -79,6 +79,36 @@ export const matchScoreViewSchema = z.object({
   ...stored,
 });
 
+/** A match in a list, with the team names the server resolves for paged queries. */
+export const matchListItemViewSchema = matchViewSchema.extend({
+  home_team_name: z.string().nullable(),
+  away_team_name: z.string().nullable(),
+});
+
+export const bracketViewSchema = z.object({
+  id,
+  phase_id: nullableId,
+  division_id: nullableId,
+  name: z.string(),
+  type: z.string(),
+  state: z.record(z.unknown()),
+  ...stored,
+});
+
+export const bracketNodeViewSchema = z.object({
+  id,
+  bracket_id: id,
+  round_id: nullableId,
+  index: z.number().int(),
+  next_node_id: nullableId,
+  loser_next_node_id: nullableId,
+  state: z.record(z.unknown()),
+  ...stored,
+});
+
+export type MatchListItemView = z.infer<typeof matchListItemViewSchema>;
+export type BracketView = z.infer<typeof bracketViewSchema>;
+export type BracketNodeView = z.infer<typeof bracketNodeViewSchema>;
 export type RoundView = z.infer<typeof roundViewSchema>;
 export type LobbyView = z.infer<typeof lobbyViewSchema>;
 export type MatchView = z.infer<typeof matchViewSchema>;

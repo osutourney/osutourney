@@ -1,5 +1,6 @@
 "use client"
 
+import type { MatchView } from "@osutourney/contracts"
 import {
   announcementText,
   mpLinkFor,
@@ -145,7 +146,7 @@ export function NodeRefereeKit({
     }
     return map
   }, [teams.data])
-  const row = match.data ?? {}
+  const row: Partial<MatchView> = match.data ?? {}
   const red =
     (homeId && teamLabel(homeId)) ||
     teamName.get(String(row.home_team_id ?? "")) ||

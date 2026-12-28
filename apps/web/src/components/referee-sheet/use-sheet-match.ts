@@ -1,5 +1,7 @@
 'use client';
 
+import type { MatchView } from "@osutourney/contracts"
+import { rowsOf } from "@/lib/paged-list"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { toEntityId } from "@/lib/public-id"
@@ -81,7 +83,7 @@ export function useSheetMatch({ lobby, lobbyId, matchId, editionId, roundProp, h
     }
     return map
   }, [teams.data])
-  const row = match.data ?? {}
+  const row: Partial<MatchView> = match.data ?? {}
   const homeId = homeIdProp ?? String(row.home_team_id ?? "")
   const awayId = awayIdProp ?? String(row.away_team_id ?? "")
   const teamLabel =
@@ -94,10 +96,10 @@ export function useSheetMatch({ lobby, lobbyId, matchId, editionId, roundProp, h
   const step = activeDraftStep(draft)
   const meta = readMatchMeta(row.result)
   const settings = useMemo(() => asRecord(lobby.settings) ?? {}, [lobby.settings])
-  const roundId = String(row.round_id ?? row.roundId ?? lobby.round_id ?? lobby.roundId ?? "")
+  const roundId = String(row.round_id ?? lobby.round_id ?? "")
   const round =
     roundProp ??
-    asRecordArray(rounds.data).find((r) => String(r.id) === roundId) ??
+    rowsOf(rounds.data).find((r) => String(r.id) === roundId) ??
     null
   const facts = useMemo(
     () =>
@@ -121,7 +123,7 @@ export function useSheetMatch({ lobby, lobbyId, matchId, editionId, roundProp, h
     enabled: Boolean(matchId),
   })
   const mapWinners = useMemo(
-    () => mapWinnersFromScores(asRecordArray(mapScoresQuery.data), homeId, awayId),
+    () => mapWinnersFromScores(rowsOf(mapScoresQuery.data), homeId, awayId),
     [mapScoresQuery.data, homeId, awayId],
   )
   const closeAdvance = useMutation({

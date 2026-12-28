@@ -111,12 +111,12 @@ export function MatchWorkspace({
     queryFn: () => remote.listRounds(editionId),
   })
 
-  const matchId = lobbyQuery.data?.match_id ?? lobbyQuery.data?.matchId
+  // The lobby carries no match reference: the match points at its lobby.
   const matchQuery = useQuery({
-    queryKey: ["ref-match", String(matchId ?? "")],
-    queryFn: () => remote.getMatch(String(matchId)),
-    enabled: matchId != null,
+    queryKey: ["ref-match", lobbyId],
+    queryFn: () => remote.getMatchByLobby(lobbyId),
   })
+  const matchId = matchQuery.data?.id
 
   const homeTeamId = matchQuery.data?.home_team_id
   const awayTeamId = matchQuery.data?.away_team_id
@@ -169,14 +169,13 @@ export function MatchWorkspace({
   const edition = editionQuery.data ?? tab.edition
   const lobby = lobbyQuery.data ?? tab.lobby
   const roundId = String(
-    matchQuery.data?.round_id ?? lobby.round_id ?? lobby.roundId ?? "",
+    matchQuery.data?.round_id ?? lobby.round_id ?? "",
   )
   const round =
     (roundsQuery.data ?? []).find((r) => String(r.id) === roundId) ?? null
 
   const targetMappoolId =
     draft?.mappool_id ??
-    round?.mappool_id ??
     (round?.settings as Record<string, unknown> | undefined)?.mappool_id ??
     mappoolsQuery.data?.find(
       (mp) => roundId && String(mp.round_id) === roundId,
@@ -199,7 +198,7 @@ export function MatchWorkspace({
       void qc.invalidateQueries({ queryKey: ["ref-lobby", lobbyId] })
       void qc.invalidateQueries({ queryKey: ["ref-lobby-draft", lobbyId] })
       if (matchId != null) {
-        void qc.invalidateQueries({ queryKey: ["ref-match", String(matchId)] })
+        void qc.invalidateQueries({ queryKey: ["ref-match", lobbyId] })
         void qc.invalidateQueries({ queryKey: ["ref-match-scores", String(matchId)] })
       }
     }
@@ -245,8 +244,7 @@ export function MatchWorkspace({
 
   const mpId =
     (tab.ircChannel?.startsWith("#mp_") ? tab.ircChannel.slice(4) : null) ??
-    (lobby.externalId ? String(lobby.externalId) : null) ??
-    (lobby.external_id ? String(lobby.external_id) : null)
+    (lobby.externalId ? String(lobby.externalId) : null)
 
   const ircChannel = mpId ? `#mp_${mpId}` : tab.ircChannel
   const channelState = ircChannel ? irc.channels[ircChannel.toLowerCase()] : undefined
@@ -353,7 +351,7 @@ export function MatchWorkspace({
     String(edition.name ?? edition.edition_name ?? ""),
   )
   const stageLabel = String(round?.name ?? "")
-  const scheduledAt = lobby.scheduledAt ?? lobby.scheduled_at
+  const scheduledAt = lobby.scheduledAt
   const when = typeof scheduledAt === "string" ? scheduledAt : undefined
   const inviteHint = useMemo(() => {
     const mentions = rosterDiscordMentions(
@@ -389,7 +387,7 @@ export function MatchWorkspace({
       await remote.closeLobby(lobbyId, true)
       void qc.invalidateQueries({ queryKey: ["ref-lobby", lobbyId] })
       if (matchId != null) {
-        void qc.invalidateQueries({ queryKey: ["ref-match", String(matchId)] })
+        void qc.invalidateQueries({ queryKey: ["ref-match", lobbyId] })
       }
       setEndMatchOpen(false)
     } finally {

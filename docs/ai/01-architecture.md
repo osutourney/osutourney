@@ -61,6 +61,11 @@ hand to get a change through.
   `competition-views.ts`). `competition/infrastructure/view-conformance.ts` and
   `apps/referee/src/lib/view-conformance.ts` stop compiling if a column or a
   client type drifts from them.
+  Clients type their reads with those views (`features/competition/api.ts` in
+  web, `lib/remote-api.ts` in the referee app) and keep the type to the point of
+  use: casting a response to `Record<string, unknown>` hides a field the server
+  never sends. Bracket, lobby, match, round and score reads are typed; other
+  areas are still untyped.
 - **Messages:** jobs, commands and realtime envelopes carry `v` (absent = 1,
   `contracts/messaging.ts`). An incompatible change takes the next number.
 - **Realtime:** each writing process calls `configureRealtime(redisUrl)` at boot.

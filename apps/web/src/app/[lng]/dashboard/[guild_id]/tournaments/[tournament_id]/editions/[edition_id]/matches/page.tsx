@@ -1,5 +1,6 @@
 "use client"
 
+import type { RoundView, LobbyView, MatchListItemView } from '@osutourney/contracts'
 import { Stack, Tabs, TabsList, TabsTrigger } from '@osutourney/ui';
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams, useSearchParams } from "next/navigation"
@@ -163,7 +164,7 @@ export default function MatchesPage() {
     void qc.invalidateQueries({ queryKey: ["lobbies", edition_id] })
   })
 
-  const roundRows = useMemo(() => asPagedList<Row>(rounds.data, paging.limit).items, [rounds.data, paging.limit])
+  const roundRows = useMemo(() => asPagedList<RoundView>(rounds.data, paging.limit).items, [rounds.data, paging.limit])
   const divisionRows = useMemo(() => (divisions.data ?? []) as Row[], [divisions.data])
   const showDivision = multiDivision && divisionRows.length > 1
   const roundName = useMemo(
@@ -203,7 +204,7 @@ export default function MatchesPage() {
         ),
       ),
   })
-  const matchPage = useMemo(() => asPagedList<Row>(matches.data, paging.limit), [matches.data, paging.limit])
+  const matchPage = useMemo(() => asPagedList<MatchListItemView>(matches.data, paging.limit), [matches.data, paging.limit])
   const matchIds = matchPage.items.map((row) => String(row.id ?? "")).filter(Boolean).join(",")
   const pageTeamIds = useMemo(() => {
     const ids = new Set<string>()
@@ -257,7 +258,7 @@ export default function MatchesPage() {
       country: rowUserCountry(team) ?? (lead ? playerCountry(lead) : null),
     }
   }
-  const lobbyRows = useMemo(() => asPagedList<Row>(lobbies.data, paging.limit).items, [lobbies.data, paging.limit])
+  const lobbyRows = useMemo(() => asPagedList<LobbyView>(lobbies.data, paging.limit).items, [lobbies.data, paging.limit])
   const lobbyById = useMemo(
     () => new Map(lobbyRows.map((lobby) => [String(lobby.id), lobby])),
     [lobbyRows],
@@ -289,7 +290,7 @@ export default function MatchesPage() {
       ),
   })
   const qualifierPage = useMemo(
-    () => asPagedList<Row>(qualifierLobbiesQuery.data, paging.limit),
+    () => asPagedList<LobbyView>(qualifierLobbiesQuery.data, paging.limit),
     [qualifierLobbiesQuery.data, paging.limit],
   )
   /** Bracket / head-to-head matches only — qualifier lobbies live on the Qualifiers tab. */

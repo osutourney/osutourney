@@ -1,11 +1,22 @@
-import type { FinalizeGroupStageInput, GroupStageView } from "@osutourney/contracts"
+import type {
+  BracketNodeView,
+  BracketView,
+  FinalizeGroupStageInput,
+  GroupStageView,
+  LobbyView,
+  MatchListItemView,
+  MatchScoreView,
+  MatchView,
+  Paged,
+  RoundView,
+} from "@osutourney/contracts"
 import { apiGet, apiSend } from "@/lib/api"
 
 const base = "/dashboard/competition"
 
 export async function listRounds(editionId: number, params?: Record<string, string>) {
   const qs = new URLSearchParams({ editionId: String(editionId), ...(params ?? {}) })
-  return apiGet<unknown>(`${base}/rounds?${qs}`)
+  return apiGet<RoundView[] | Paged<RoundView>>(`${base}/rounds?${qs}`)
 }
 
 export async function createRound(body: unknown) {
@@ -41,11 +52,11 @@ export async function finalizeGroupStage(round_id: number, input: Partial<Finali
 }
 
 export async function listBrackets(divisionId: number) {
-  return apiGet<unknown[]>(`${base}/brackets?divisionId=${encodeURIComponent(divisionId)}`)
+  return apiGet<BracketView[]>(`${base}/brackets?divisionId=${encodeURIComponent(divisionId)}`)
 }
 
 export async function listBracketNodes(bracket_id: string) {
-  return apiGet<unknown[]>(`${base}/brackets/${bracket_id}/nodes`)
+  return apiGet<BracketNodeView[]>(`${base}/brackets/${bracket_id}/nodes`)
 }
 
 /** Auto-generate the edition bracket (nodes + sync/async lobbies). */
@@ -90,7 +101,7 @@ export async function patchBracketNodeState(
 
 export async function listLobbies(editionId: number, params?: Record<string, string>) {
   const qs = new URLSearchParams({ editionId: String(editionId), ...(params ?? {}) })
-  return apiGet<unknown>(`${base}/lobbies?${qs}`)
+  return apiGet<LobbyView[] | Paged<LobbyView>>(`${base}/lobbies?${qs}`)
 }
 
 export async function createLobby(body: unknown) {
@@ -98,7 +109,7 @@ export async function createLobby(body: unknown) {
 }
 
 export async function getLobby(lobby_id: string) {
-  return apiGet<Record<string, unknown>>(`${base}/lobbies/${lobby_id}`)
+  return apiGet<LobbyView>(`${base}/lobbies/${lobby_id}`)
 }
 
 export async function patchLobby(lobby_id: string, body: unknown) {
@@ -163,16 +174,16 @@ export async function patchLobbyAutoref(
 
 export async function listMatches(editionId: number, params?: Record<string, string>) {
   const qs = new URLSearchParams({ editionId: String(editionId), ...(params ?? {}) })
-  return apiGet<unknown>(`${base}/matches?${qs}`)
+  return apiGet<MatchListItemView[] | Paged<MatchListItemView>>(`${base}/matches?${qs}`)
 }
 
 /** Empty when the lobby has no match yet. */
 export async function getMatchByLobby(lobby_id: string) {
-  return apiGet<Record<string, unknown> | undefined>(`${base}/lobbies/${lobby_id}/match`)
+  return apiGet<MatchView | undefined>(`${base}/lobbies/${lobby_id}/match`)
 }
 
 export async function getMatch(match_id: string) {
-  return apiGet<Record<string, unknown>>(`${base}/matches/${match_id}`)
+  return apiGet<MatchView>(`${base}/matches/${match_id}`)
 }
 
 export async function upsertMatchScore(body: unknown) {
@@ -184,7 +195,7 @@ export async function upsertPlayerScore(body: unknown) {
 }
 
 export async function listMatchScores(match_id: string) {
-  return apiGet(`${base}/matches/${match_id}/match-scores`)
+  return apiGet<MatchScoreView[]>(`${base}/matches/${match_id}/match-scores`)
 }
 
 export async function importOsuScores(lobby_id: string, body: unknown) {

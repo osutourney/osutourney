@@ -53,6 +53,12 @@ export function asPagedList<T = Record<string, unknown>>(
   }
 }
 
+/** Rows of a bare array or a paged envelope, keeping the type the endpoint promises. */
+export function rowsOf<T>(raw: T[] | { items: T[] } | null | undefined): T[] {
+  if (Array.isArray(raw)) return raw
+  return raw?.items ?? []
+}
+
 /** Window a list that is already ranked or filtered in the client. */
 export function slicePaged<T>(rows: readonly T[], page: number, limit: number): PagedList<T> {
   const safeLimit = Math.max(1, limit)

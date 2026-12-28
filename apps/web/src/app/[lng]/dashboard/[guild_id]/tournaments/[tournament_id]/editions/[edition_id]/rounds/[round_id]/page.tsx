@@ -1,5 +1,6 @@
 "use client"
 
+import { rowsOf } from '@/lib/paged-list'
 import { formatBestOfForRound } from '@osutourney/contracts';
 import { EmptyState, LoadingState, Section, Segmented, Stack } from '@osutourney/ui';
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -75,7 +76,7 @@ export default function RoundDetailPage() {
   const showDivision = multiDivision && divisionRows.length > 1
 
   const round = useMemo(
-    () => ((rounds.data ?? []) as Row[]).find((row) => String(row.id) === round_id) ?? null,
+    () => (rowsOf(rounds.data)).find((row) => String(row.id) === round_id) ?? null,
     [rounds.data, round_id],
   )
   const editionSettings = asRecord(edition.data?.settings) ?? {}
@@ -230,7 +231,7 @@ export default function RoundDetailPage() {
   }
 
   const statusChip = (
-    <StatusChip kind="round" status={String(round.status ?? asRecord(round.settings)?.status ?? "pending")} />
+    <StatusChip kind="round" status={String(asRecord(round.settings)?.status ?? "pending")} />
   )
 
   return (
