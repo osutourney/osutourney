@@ -7,13 +7,14 @@ import { AppModule } from './app.module.js';
 import { applyCorsHeaders, loadEnv } from '@osutourney/config';
 import { createLogger, logUnhandledRejections } from '@osutourney/observability';
 import { createRedisConnection } from '@osutourney/queue';
-import { runWithAuditContext } from '@osutourney/audit';
+import { configureRealtime, runWithAuditContext } from '@osutourney/audit';
 import { createRateLimitMiddleware } from './rate-limit.js';
 
 async function bootstrap() {
   const env = loadEnv();
   const logger = createLogger('api', env.LOG_LEVEL);
   logUnhandledRejections(logger);
+  configureRealtime(env.REDIS_URL);
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: false,
     rawBody: true,

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { messageVersionSchema } from './messaging.js';
 import { idSchema, optionalDate } from './ids.js';
 import { tierBanSchema } from './roster-rules.js';
 
@@ -517,6 +518,7 @@ export const banchoFailoverSchema = z.object({
 });
 
 export const competitionImportJobSchema = z.object({
+  v: messageVersionSchema,
   event_id: z.string().min(1),
   lobby_id: uuid,
   payload: z.union([osuMatchPayloadSchema, z.record(z.unknown())]),
@@ -569,6 +571,7 @@ export const banchoIrcEventTypeSchema = z.enum([
 const banchoEventIdSchema = z.string().min(1);
 
 export const banchoLobbyCommandSchema = z.object({
+  v: messageVersionSchema,
   event_id: banchoEventIdSchema,
   type: banchoLobbyCommandTypeSchema,
   lobby_id: uuid,
@@ -578,6 +581,7 @@ export const banchoLobbyCommandSchema = z.object({
 });
 
 export const banchoIrcCommandSchema = z.object({
+  v: messageVersionSchema,
   event_id: banchoEventIdSchema,
   type: banchoIrcCommandTypeSchema,
   lobby_id: uuid,

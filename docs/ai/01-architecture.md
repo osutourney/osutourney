@@ -35,6 +35,31 @@ presentation/    controllers (apps only)
 Lives in `packages/features/<name>` or `apps/*/src/modules/<name>`. Domain code
 must not import Nest/Drizzle/Redis; side effects belong in observers.
 
+## Enforced boundaries
+
+`pnpm boundaries:check` (CI) fails when coupling grows:
+
+- `domain/` and `application/` import no Drizzle, database, Nest, Redis or BullMQ.
+- Each table has one writing module (`TABLE_OWNERS` in
+  [scripts/check-boundaries.mjs](../../scripts/check-boundaries.mjs)); a new table
+  must be given an owner. Everyone else calls a use case or helper of that module.
+- Features read no `process.env`; apps never import each other; files stay under
+  700 lines.
+
+Existing debt is listed in `scripts/boundaries-baseline.json` and may only
+shrink: after removing some, run `pnpm boundaries:update`. Never add entries by
+hand to get a change through.
+
+## Contracts between processes
+
+- **Responses:** shapes clients depend on live in `contracts` (today
+  `competition-views.ts`). `competition/infrastructure/view-conformance.ts` and
+  `apps/referee/src/lib/view-conformance.ts` stop compiling if a column or a
+  client type drifts from them.
+- **Messages:** jobs, commands and realtime envelopes carry `v` (absent = 1,
+  `contracts/messaging.ts`). An incompatible change takes the next number.
+- **Realtime:** each writing process calls `configureRealtime(redisUrl)` at boot.
+
 ## Resource REST vs view REST
 
 - Resource endpoints for CRUD/detail; mutations always resource REST + Zod.

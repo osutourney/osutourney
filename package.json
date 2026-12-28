@@ -22,7 +22,9 @@
     "i18n:fix": "node scripts/check-i18n-keys.cjs --fix",
     "i18n:verify": "node packages/i18n/scripts/verify-locales.mjs",
     "web:dev": "pnpm --filter @osutourney/web dev",
-    "grep:no-tailwind": "node scripts/grep-no-tailwind.mjs"
+    "grep:no-tailwind": "node scripts/grep-no-tailwind.mjs",
+    "boundaries:check": "node scripts/check-boundaries.mjs",
+    "boundaries:update": "node scripts/check-boundaries.mjs --update"
   },
   "devDependencies": {
     "@types/node": "^22.15.21",
@@ -45,4 +47,3 @@
     }
   }
 }
-

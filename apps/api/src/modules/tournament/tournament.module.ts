@@ -23,7 +23,7 @@ import {
 import {
   assertOwnedDivision, buildTournamentCards, createDivision, createTournament, deleteDivision, deleteTournament,
   DrizzleDivisionRepository, DrizzleTournamentRepository, ensureDefaultDivision, getDivision,
-  getTournament, listDivisions, listFreeAgentsPublic, listMyTeamCards, listMyTournamentCards, listTournamentDivisionsPublic,
+  getTournament, listDivisions, listFreeAgentsPublic, createMyTeamsReader, listMyTeamCards, listMyTournamentCards, listTournamentDivisionsPublic,
   listTournamentsByGuild, reorderDivisions, resolveEditionId,
   resolveTournamentId, searchTournamentsPublic, updateDivision, updateTournament,
 } from '@osutourney/tournament';
@@ -118,7 +118,7 @@ class TournamentController {
   @Get('my-teams')
   async myTeams(@Req() request: AuthRequest, @Query() query: Record<string, string>) {
     if (!request.userId) throw new UnauthorizedException('Authentication required');
-    const rows = await listMyTeamCards(this.dbRead, request.userId);
+    const rows = await listMyTeamCards(createMyTeamsReader(this.dbRead), request.userId);
     return respondList(rows as Array<Record<string, unknown>>, query, {
       keys: ['name', 'tournament_name', 'edition_name', 'gamemode'],
       filter: (row, record) => {

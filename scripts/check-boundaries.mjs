@@ -1,0 +1,141 @@
+#!/usr/bin/env node
+// Architecture boundaries. Existing debt lives in boundaries-baseline.json and may only shrink.
+//   node scripts/check-boundaries.mjs            check (CI)
+//   node scripts/check-boundaries.mjs --update   record debt that went down
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const baselinePath = join(root, 'scripts', 'boundaries-baseline.json');
+const MAX_LINES = 700;
+
+/** The one module that writes each table. Everyone else calls a use case of that module. */
+const TABLE_OWNERS = {
+  audit: ['auditLogs', 'domainEvents'],
+  billing: ['entitlements', 'billingActions'],
+  competition: [
+    'rounds', 'brackets', 'bracketNodes', 'lobbies', 'matches', 'teamScores', 'matchScores',
+    'playerScores', 'refereeReleases',
+  ],
+  contributor: ['contributors'],
+  edition: [
+    'editions', 'phases', 'eligibilityPolicies', 'compositionTemplates', 'sitePages', 'siteTemplates',
+  ],
+  identity: ['users', 'apiKeys', 'clientTokens'],
+  ladder: ['editionPlacements', 'editionMovements'],
+  mappool: ['mappools', 'beatmaps', 'reveals', 'revealSlides'],
+  notify: ['notifications'],
+  operations: ['platformMembers', 'platformRequests', 'supportTickets', 'supportTicketMessages'],
+  product: ['teamSheets', 'teamWorkspaces', 'userAvailabilities', 'scheduleRequests'],
+  queue: ['jobRuns', 'processedEvents', 'versionedEntities'],
+  roster: ['teams', 'players', 'staffMembers', 'teamInvites', 'screenings', 'teamDrafts', 'teamDraftPicks'],
+  'staging-access': ['stagingAccess'],
+  tournament: ['tournaments', 'divisions'],
+};
+
+const ownerOf = new Map(
+  Object.entries(TABLE_OWNERS).flatMap(([owner, tables]) => tables.map((table) => [table, owner])),
+);
+
+const INFRA_IMPORT = /from ['"](drizzle-orm|@osutourney\/database|@nestjs\/|ioredis|bullmq)[^'"]*['"]/g;
+const APP_IMPORT = /from ['"](?:@osutourney\/(?:api|ws|worker|bancho|web|referee)|(?:\.\.\/)+(?:apps\/)?(?:api|ws|worker|bancho|web|referee)\/src)(?:\/[^'"]*)?['"]/g;
+const TABLE_WRITE = /\.(?:insert|update|delete)\(\s*(?:schema\.)?(\w+)\s*\)/g;
+
+function sourceFiles() {
+  return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'apps', 'packages'], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
+  })
+    .split('\n')
+    .filter((file) => /\.tsx?$/.test(file) && !/\.(test|spec)\.tsx?$/.test(file) && !file.endsWith('.d.ts'))
+    .filter((file) => existsSync(join(root, file)));
+}
+
+function moduleOf(file) {
+  const parts = file.split('/');
+  if (parts[0] === 'apps') return `app:${parts[1]}`;
+  return parts[1] === 'features' ? parts[2] : parts[1];
+}
+
+function collect() {
+  const found = {};
+  const add = (key, count = 1) => {
+    if (count > 0) found[key] = (found[key] ?? 0) + count;
+  };
+
+  for (const file of sourceFiles()) {
+    const source = readFileSync(join(root, file), 'utf8');
+    const module = moduleOf(file);
+
+    if (/^packages\/features\/[^/]+\/src\/(domain|application)\//.test(file)) {
+      add(`layer ${file}`, source.match(INFRA_IMPORT)?.length ?? 0);
+    }
+    if (file.startsWith('packages/features/')) {
+      add(`env ${file}`, source.match(/process\.env\b/g)?.length ?? 0);
+    }
+    add(`app-import ${file}`, source.match(APP_IMPORT)?.length ?? 0);
+
+    if (module !== 'database') {
+      for (const [, table] of source.matchAll(TABLE_WRITE)) {
+        const owner = ownerOf.get(table);
+        if (owner && owner !== module) add(`table-write ${table} ${file}`);
+      }
+    }
+
+    const lines = source.split('\n').length;
+    if (lines > MAX_LINES) add(`file-size ${file}`, lines);
+  }
+  return found;
+}
+
+/** Tables declared in the schema but missing above would escape the ownership rule. */
+function unownedTables() {
+  const files = execFileSync('git', ['ls-files', 'packages/database/src/schema'], { cwd: root, encoding: 'utf8' });
+  return files
+    .split('\n')
+    .filter(Boolean)
+    .flatMap((file) => [...readFileSync(join(root, file), 'utf8').matchAll(/export const (\w+) = pgTable/g)])
+    .map(([, table]) => table)
+    .filter((table) => !ownerOf.has(table));
+}
+
+const HINTS = {
+  layer: 'domain/ and application/ depend on ports; put the adapter in infrastructure/',
+  env: 'features receive configuration from their caller (@osutourney/config)',
+  'app-import': 'apps never import each other; share through a package',
+  'table-write': 'call a use case of the module that owns the table',
+  'file-size': `keep files under ${MAX_LINES} lines; split by responsibility`,
+};
+
+const update = process.argv.includes('--update');
+const found = collect();
+const baseline = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, 'utf8')) : null;
+const worse = baseline ? Object.entries(found).filter(([key, count]) => count > (baseline[key] ?? 0)) : [];
+const better = baseline ? Object.entries(baseline).filter(([key, count]) => (found[key] ?? 0) < count) : [];
+const unowned = unownedTables();
+
+if (unowned.length > 0) {
+  console.error(`Tables without an owner in check-boundaries.mjs: ${unowned.join(', ')}`);
+  process.exit(1);
+}
+if (worse.length > 0) {
+  console.error('New coupling:');
+  for (const [key, count] of worse) {
+    console.error(`  ${key} (${baseline[key] ?? 0} -> ${count}): ${HINTS[key.split(' ')[0]]}`);
+  }
+  process.exit(1);
+}
+if (update || !baseline) {
+  const sorted = Object.fromEntries(Object.entries(found).sort(([a], [b]) => a.localeCompare(b)));
+  writeFileSync(baselinePath, `${JSON.stringify(sorted, null, 2)}\n`);
+  console.log(`Baseline written: ${Object.keys(sorted).length} entries.`);
+} else if (better.length > 0) {
+  console.error('Coupling went down. Record it with: pnpm boundaries:update');
+  for (const [key, count] of better) console.error(`  ${key} (${count} -> ${found[key] ?? 0})`);
+  process.exit(1);
+} else {
+  console.log(`Boundaries OK (${Object.keys(found).length} known debts).`);
+}

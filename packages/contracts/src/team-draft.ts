@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { messageVersionSchema } from './messaging.js';
 import { idSchema } from './ids.js';
 
 /** Captain draft: captains take turns to pick the players of their team. */
@@ -56,7 +57,7 @@ export const teamDraftActionSchema = z.enum(['shuffle', 'start', 'pause', 'resum
 export type TeamDraftAction = z.infer<typeof teamDraftActionSchema>;
 
 /** Turn job: whether the turn is really over is read from the draft itself. */
-export const teamDraftTurnJobSchema = z.object({ draft_id: idSchema.nullable().default(null) });
+export const teamDraftTurnJobSchema = z.object({ v: messageVersionSchema, draft_id: idSchema.nullable().default(null) });
 export type TeamDraftTurnJob = z.infer<typeof teamDraftTurnJobSchema>;
 
 /** Why the captain on turn cannot take a player. */

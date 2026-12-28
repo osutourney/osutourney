@@ -21,7 +21,7 @@ import {
   teamDraftTurnJobSchema,
   type TeamDraftTurnJob,
 } from '@osutourney/contracts';
-import { createAuditWriter } from '@osutourney/audit';
+import { configureRealtime, createAuditWriter } from '@osutourney/audit';
 import {
   createOsuMatchFetcher,
   DrizzleCompetitionRepository,
@@ -46,6 +46,7 @@ import {
   createTurnScheduler,
   createWorker,
   withIdempotency,
+  createJobRun, updateJobRun,
 } from '@osutourney/queue';
 import { startDiscordPresence } from '@osutourney/discord-bot';
 import { createOsuUserFetcher, RosterService, TeamDraftService } from '@osutourney/roster';
@@ -59,6 +60,7 @@ const SCHEDULED_JOBS = [
 
 async function main() {
   const env = loadEnv();
+  configureRealtime(env.REDIS_URL);
   const logger = createLogger('worker', env.LOG_LEVEL);
   logUnhandledRejections(logger);
   const { dbRead, dbWrite } = createDbPair(env.DATABASE_WRITE_URL, env.DATABASE_READ_URL);
@@ -74,21 +76,21 @@ async function main() {
     input: unknown,
     run: () => Promise<T>,
   ) {
-    const [record] = await dbWrite.insert(jobRuns).values({
+    const [record] = await createJobRun(dbWrite, {
       jobName, jobId, status: 'running', attempts: 1, input: input as Record<string, unknown>,
-    }).returning();
+    });
     if (!record) throw new Error('Job run could not be created');
     try {
       const result = await run();
-      await dbWrite.update(jobRuns).set({
+      await updateJobRun(dbWrite, record.id, {
         status: 'completed', output: result as Record<string, unknown>,
-        finishedAt: new Date(), updatedAt: new Date(),
-      }).where(eq(jobRuns.id, record.id));
+        finishedAt: new Date(),
+      });
       return result;
     } catch (error) {
-      await dbWrite.update(jobRuns).set({
-        status: 'failed', error: String(error), finishedAt: new Date(), updatedAt: new Date(),
-      }).where(eq(jobRuns.id, record.id));
+      await updateJobRun(dbWrite, record.id, {
+        status: 'failed', error: String(error), finishedAt: new Date(),
+      });
       throw error;
     }
   }
@@ -166,12 +168,11 @@ async function main() {
         return;
       }
       const data = parsed.data;
-      await dbWrite.update(jobRuns).set({
+      await updateJobRun(dbWrite, data.job_run_id, {
         status: 'running',
         attempts: job.attemptsMade + 1,
         startedAt: new Date(),
-        updatedAt: new Date(),
-      }).where(eq(jobRuns.id, data.job_run_id));
+      });
       try {
         const outcome = await withIdempotency(redis, dbWrite, {
           event_id: data.event_id,
@@ -191,30 +192,27 @@ async function main() {
               mappool,
               beatmaps: maps,
             }, null, 2), 'utf8');
-            await dbWrite.update(jobRuns).set({
+            await updateJobRun(dbWrite, data.job_run_id, {
               status: 'completed',
               output: { file, beatmapCount: maps.length },
               finishedAt: new Date(),
-              updatedAt: new Date(),
-            }).where(eq(jobRuns.id, data.job_run_id));
+            });
             return file;
           },
         });
         if (outcome.skipped) {
-          await dbWrite.update(jobRuns).set({
+          await updateJobRun(dbWrite, data.job_run_id, {
             status: 'completed',
             output: { skipped: true },
             finishedAt: new Date(),
-            updatedAt: new Date(),
-          }).where(eq(jobRuns.id, data.job_run_id));
+          });
         }
       } catch (error) {
-        await dbWrite.update(jobRuns).set({
+        await updateJobRun(dbWrite, data.job_run_id, {
           status: 'failed',
           error: String(error),
           finishedAt: new Date(),
-          updatedAt: new Date(),
-        }).where(eq(jobRuns.id, data.job_run_id));
+        });
         throw error;
       }
     },
@@ -247,7 +245,7 @@ async function main() {
     async (job) => {
       const data = rosterRefreshStatsJobSchema.parse(job.data);
       const mark = (patch: Partial<typeof jobRuns.$inferInsert>) =>
-        dbWrite.update(jobRuns).set({ ...patch, updatedAt: new Date() }).where(eq(jobRuns.id, data.job_run_id));
+        updateJobRun(dbWrite, data.job_run_id, { ...patch });
       await mark({ status: 'running', attempts: job.attemptsMade + 1, startedAt: new Date() });
       try {
         const outcome = await withIdempotency(redis, dbWrite, {
@@ -297,12 +295,11 @@ async function main() {
         return;
       }
       const data = parsed.data;
-      await dbWrite.update(jobRuns).set({
+      await updateJobRun(dbWrite, data.job_run_id, {
         status: 'running',
         attempts: job.attemptsMade + 1,
         startedAt: new Date(),
-        updatedAt: new Date(),
-      }).where(eq(jobRuns.id, data.job_run_id));
+      });
       try {
         const outcome = await withIdempotency(redis, dbWrite, {
           event_id: data.event_id,
@@ -311,19 +308,17 @@ async function main() {
           lockTtlMs: 15 * 60_000,
           run: () => roster.runAutoScreen(data.edition_id, { job_run_id: data.job_run_id }),
         });
-        await dbWrite.update(jobRuns).set({
+        await updateJobRun(dbWrite, data.job_run_id, {
           status: 'completed',
           output: outcome.result ?? { skipped: true },
           finishedAt: new Date(),
-          updatedAt: new Date(),
-        }).where(eq(jobRuns.id, data.job_run_id));
+        });
       } catch (error) {
-        await dbWrite.update(jobRuns).set({
+        await updateJobRun(dbWrite, data.job_run_id, {
           status: 'failed',
           error: String(error),
           finishedAt: new Date(),
-          updatedAt: new Date(),
-        }).where(eq(jobRuns.id, data.job_run_id));
+        });
         throw error;
       }
     },

@@ -117,6 +117,8 @@ What is implemented per area: [docs/architecture/inventory.md](docs/architecture
 - **Layers:** domain code never imports Nest/Drizzle/Redis; depend on ports.
   DTOs in `contracts`, env in `config`, schema in `database`. Zod at every edge
   (HTTP, WS, jobs, forms); types via `z.infer`, never hand-mirrored interfaces.
+- **One writer per table**, and no new coupling: `pnpm boundaries:check`
+  ([enforced boundaries](docs/ai/01-architecture.md#enforced-boundaries)).
 - **Mutations** write AuditLog and/or emit DomainEvent; side effects (WS,
   notifications, jobs) live in observers, not controllers.
 - **IDs:** bigint identity PK/FK, same numeric `id` in URLs/APIs (no UUID, no `sid`).
@@ -150,7 +152,8 @@ pnpm --filter @osutourney/referee tauri:dev
 ```
 
 Checks before release (local build must exit 0):
-`pnpm autoreferee:check-helpers`, `pnpm i18n:check`, `pnpm grep:no-tailwind`,
+`pnpm autoreferee:check-helpers`, `pnpm boundaries:check`, `pnpm i18n:check`,
+`pnpm grep:no-tailwind`,
 `pnpm exec turbo run build lint test typecheck`. Full list:
 [docs/ai/05-operations.md](docs/ai/05-operations.md#pre-release-verification).
 

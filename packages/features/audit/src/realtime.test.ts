@@ -13,7 +13,9 @@ vi.mock('ioredis', () => ({
   },
 }));
 
-import { emitDomainEvent, recordAudit, runWithAuditContext } from './index.js';
+import { configureRealtime, emitDomainEvent, recordAudit, runWithAuditContext } from './index.js';
+
+configureRealtime('redis://test');
 
 const db = { insert: () => ({ values: async () => undefined }) } as unknown as Database;
 const asStaff = (run: () => Promise<void>) => runWithAuditContext({ editionId: () => 9 }, run);

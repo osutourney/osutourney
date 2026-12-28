@@ -9,8 +9,8 @@ import {
   type UpdateBeatmapDto,
   type UpdateMappoolDto,
 } from '@osutourney/contracts';
-import { beatmaps, editions, jobRuns, mappools, staffMembers, users, type DbPair } from '@osutourney/database';
-import { createQueue } from '@osutourney/queue';
+import { beatmaps, editions, mappools, staffMembers, users, type DbPair } from '@osutourney/database';
+import { createQueue, createJobRun, updateJobRun } from '@osutourney/queue';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { OsuBeatmapClient, OsuBeatmapLookup } from './osu-beatmap-fetcher.js';
 import { ratingMods } from './star-ratings.js';
@@ -283,15 +283,15 @@ export class MappoolService {
   async enqueueGeneratePack(mappool_id: number) {
     await this.get(mappool_id);
     const event_id = randomUUID();
-    const [run] = await this.db.dbWrite.insert(jobRuns).values({
+    const [run] = await createJobRun(this.db.dbWrite, {
       jobName: QUEUE_NAMES.mappoolGeneratePack,
       status: 'queued',
       input: { mappool_id, event_id },
-    }).returning();
+    });
     if (!run) throw new Error('Job run could not be created');
     const payload: MappoolPackJob = { event_id, mappool_id, job_run_id: run.id };
     const job = await this.queue.add(QUEUE_NAMES.mappoolGeneratePack, payload, { jobId: event_id });
-    await this.db.dbWrite.update(jobRuns).set({ jobId: String(job.id) }).where(eq(jobRuns.id, run.id));
+    await updateJobRun(this.db.dbWrite, run.id, { jobId: String(job.id) });
     await this.audit({ action: 'mappool.generate_pack.enqueue', entityType: 'mappool', entityId: String(mappool_id), after: payload });
     return { ...run, jobId: String(job.id) };
   }

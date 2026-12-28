@@ -746,6 +746,9 @@ importers:
 
   packages/features/discord-bot:
     dependencies:
+      '@osutourney/audit':
+        specifier: workspace:*
+        version: link:../audit
       '@osutourney/billing':
         specifier: workspace:*
         version: link:../billing
@@ -764,6 +767,9 @@ importers:
       '@osutourney/product':
         specifier: workspace:*
         version: link:../product
+      '@osutourney/queue':
+        specifier: workspace:*
+        version: link:../../queue
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -789,6 +795,9 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/queue':
+        specifier: workspace:*
+        version: link:../../queue
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -923,6 +932,9 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/queue':
+        specifier: workspace:*
+        version: link:../../queue
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -995,6 +1007,9 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/queue':
+        specifier: workspace:*
+        version: link:../../queue
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -1104,6 +1119,9 @@ importers:
       bullmq:
         specifier: ^5.53.0
         version: 5.81.5
+      drizzle-orm:
+        specifier: ^0.45.2
+        version: 0.45.4(postgres@3.4.9)
       ioredis:
         specifier: ^5.6.1
         version: 5.11.1

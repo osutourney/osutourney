@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { createAuditWriter } from '@osutourney/audit';
+import { configureRealtime, createAuditWriter } from '@osutourney/audit';
 import {
   createBanchoAffinityStore,
   reclaimLobbyToDispatch,
@@ -23,15 +23,16 @@ import {
   type BanchoIrcCommand,
   type BanchoLobbyCommand,
 } from '@osutourney/contracts';
-import { createDbPair, jobRuns } from '@osutourney/database';
+import { createDbPair, } from '@osutourney/database';
 import { createLogger, logUnhandledRejections } from '@osutourney/observability';
 import {
   createQueuePool,
   createRedisConnection,
   createWorker,
   withIdempotency,
+  createJobRun, updateJobRun,
 } from '@osutourney/queue';
-import { sql } from 'drizzle-orm';
+
 import { createAutorefereeHost } from './autoreferee-host.js';
 import { createIrcSessionBroker } from './irc-session-broker.js';
 import { startBanchoHealthServer } from './health-server.js';
@@ -41,6 +42,7 @@ const REFEREE_COMMANDS: ReadonlySet<BanchoLobbyCommand['type']> = new Set(['star
 
 async function main() {
   const env = loadEnv();
+  configureRealtime(env.REDIS_URL);
   const role = env.BANCHO_ROLE;
   const resolved = resolveBanchoWorkerId(process.env);
   // Each run has its own id: a restart (or the overlap of a deploy) is another worker, so the
@@ -120,30 +122,28 @@ async function main() {
     input: unknown,
     run: () => Promise<T>,
   ) {
-    const [record] = await dbWrite.insert(jobRuns).values({
+    const [record] = await createJobRun(dbWrite, {
       jobName,
       jobId,
       status: 'running',
       attempts: 1,
       input: input as Record<string, unknown>,
-    }).returning();
+    });
     if (!record) throw new Error('Job run could not be created');
     try {
       const result = await run();
-      await dbWrite.update(jobRuns).set({
+      await updateJobRun(dbWrite, record.id, {
         status: 'completed',
         output: (result ?? { ok: true }) as Record<string, unknown>,
         finishedAt: new Date(),
-        updatedAt: new Date(),
-      }).where(sql`${jobRuns.id} = ${record.id}` as never);
+      });
       return result;
     } catch (error) {
-      await dbWrite.update(jobRuns).set({
+      await updateJobRun(dbWrite, record.id, {
         status: 'failed',
         error: String(error),
         finishedAt: new Date(),
-        updatedAt: new Date(),
-      }).where(sql`${jobRuns.id} = ${record.id}` as never);
+      });
       throw error;
     }
   }

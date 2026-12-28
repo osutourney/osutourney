@@ -96,6 +96,8 @@ jobs:
         run: pnpm autoreferee:check-helpers
       - name: Locale keys
         run: pnpm i18n:check
+      - name: Architecture boundaries
+        run: pnpm boundaries:check
       - name: No Tailwind
         run: pnpm grep:no-tailwind
       - name: Packages outside the images

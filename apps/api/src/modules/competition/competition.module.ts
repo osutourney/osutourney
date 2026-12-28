@@ -1,6 +1,19 @@
 import {
-  Body, Controller, Delete, ForbiddenException, Get, Inject, Module, NotFoundException, Param, Patch, Post, Query,
-  ServiceUnavailableException, BadRequestException, Req,
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  Inject,
+  Module,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  Query,
+  ServiceUnavailableException,
+  BadRequestException,
+  Req,
 } from '@nestjs/common';
 import { createAuditWriter } from '@osutourney/audit';
 import { BillingService } from '@osutourney/billing';
@@ -14,58 +27,156 @@ import {
   reclaimLobbyToDispatch,
 } from '@osutourney/bancho-bot';
 import { loadEnv } from '@osutourney/config';
+import { banchoLimitForEdition } from '../../billing-gates.js';
 import {
-  getRefereeClientReleasesCatalog,
-  getRefereeDesktopPolicy,
-} from '../../lib/referee-releases.service.js';
-import { banchoLimitForEdition, assertEditionDonorAccess } from '../../billing-gates.js';
-import {
-  advanceBracketNodeSchema, assignLobbyRoleSchema, autoScheduleBodySchema, banchoAddrefSchema, banchoFailoverSchema,
-  banchoInviteSchema, bracketNodeForfeitSchema, patchBracketNodeSchema,
-  createBracketNodeSchema, createBracketSchema, createLobbySchema, createRefereeReleaseSchema,
-  createRoundSchema, draftMapActionSchema, draftPlaySchema, draftRollSchema, draftScoreSchema,
-  confirmSeriesMapSchema, draftRollChoiceSchema, patchMatchMetaSchema, draftSidesSchema, seriesTiebreakerSchema, startSeriesDraftSchema, ensureMatchSchema, ensureNodeLobbiesBodySchema, generateBracketBodySchema,
-  generateQualifierLobbiesBodySchema, importScoresRequestSchema, finalizeGroupStageSchema, finalizeQualifierRoundSchema, groupDrawSchema,
-  lobbyAutorefereeSchema, lobbyForfeitSchema, lobbyRoleSchema, lobbyTeamMutationSchema,
+  advanceBracketNodeSchema,
+  assignLobbyRoleSchema,
+  banchoAddrefSchema,
+  banchoFailoverSchema,
+  banchoInviteSchema,
+  bracketNodeForfeitSchema,
+  patchBracketNodeSchema,
+  createBracketNodeSchema,
+  createBracketSchema,
+  createLobbySchema,
+  createRefereeReleaseSchema,
+  createRoundSchema,
+  draftMapActionSchema,
+  draftPlaySchema,
+  draftRollSchema,
+  draftScoreSchema,
+  confirmSeriesMapSchema,
+  draftRollChoiceSchema,
+  patchMatchMetaSchema,
+  draftSidesSchema,
+  seriesTiebreakerSchema,
+  startSeriesDraftSchema,
+  ensureMatchSchema,
+  ensureNodeLobbiesBodySchema,
+  generateBracketBodySchema,
+  importScoresRequestSchema,
+  finalizeGroupStageSchema,
+  finalizeQualifierRoundSchema,
+  groupDrawSchema,
+  lobbyAutorefereeSchema,
+  lobbyForfeitSchema,
+  lobbyRoleSchema,
+  lobbyTeamMutationSchema,
   patchPlayerScoreOverrideSchema,
-  QUEUE_NAMES, scheduleLobbySchema, startDraftSchema, updateBracketSchema, updateLobbySchema,
-  updateMatchSchema, updateRefereeReleaseSchema, updateRoundSchema, upsertMatchScoreSchema,
-  upsertPlayerScoreSchema, upsertTeamScoreSchema,
+  QUEUE_NAMES,
+  scheduleLobbySchema,
+  startDraftSchema,
+  updateBracketSchema,
+  updateLobbySchema,
+  updateMatchSchema,
+  updateRefereeReleaseSchema,
+  updateRoundSchema,
+  upsertMatchScoreSchema,
+  upsertPlayerScoreSchema,
+  upsertTeamScoreSchema,
 } from '@osutourney/contracts';
 import { createRedisConnection } from '@osutourney/queue';
 import { divisions, phases, players, rounds, users, type Database } from '@osutourney/database';
 import {
   addLobbyTeam as addLobbyTeamUseCase,
-  advanceNodeWithResult, assertBanchoAddref, assertBanchoFailover, assertBanchoInvite, assignLobbyRole,
+  advanceNodeWithResult,
+  assertBanchoAddref,
+  assertBanchoFailover,
+  assertBanchoInvite,
+  assignLobbyRole,
   clearLobbyRole,
-  clearLobbyRoles, closeLobby, closeLobbyAndAdvance, createBracket, createBracketNode, createLobby, patchBracketNode,
+  clearLobbyRoles,
+  closeLobby,
+  closeLobbyAndAdvance,
+  createBracket,
+  createBracketNode,
+  createLobby,
+  patchBracketNode,
   removeLobbyTeam as removeLobbyTeamUseCase,
-  createOsuMatchFetcher, createRefereeRelease, createRound, deleteBracket, deleteLobby, deleteRound,
-  ensureBracketNodeLobbies, ensureEditionRounds, generateEditionBracket, refreshEditionCompetition,
-  applySeriesDraftAction, chooseLobbyDraft, chooseSeriesDraft, confirmSeriesMapWinner, finalizeSeries, getSeriesDraft,
-  importSeriesScores, patchMatchMeta, rollSeriesDraft, setSeriesTiebreaker, startSeriesDraft, undoSeriesDraft,
-  draftLobbyAction, draftPlayResult, skipLobbyDraftStep, DrizzleBracketRepository, DrizzleCompetitionRepository,
-  DrizzleRoundRepository, ensureMatch, forfeitNodeWithResult, forfeitLobby, getBracket, getLobby,
-  getLobbyAutorefSnapshot, getLobbyDraft, getLobbyStandings, getMatch, getMatchByLobby, getMatchCorrections, getRound,
-  importOsuScores, joinLobbyStaff, leaveLobbyStaff,
-  listBracketsByDivision, listLobbies, listMatches, listMatchScores,
-  listRefereeReleases, listRoundsByDivision, listRoundsByEdition, listTeamScores,
-  finalizeGroupStage, finalizeQualifierRound, getGroupStage, lockLobbyScores, setGroupDraw,
+  createOsuMatchFetcher,
+  createRefereeRelease,
+  createRound,
+  deleteBracket,
+  deleteLobby,
+  deleteRound,
+  ensureBracketNodeLobbies,
+  ensureEditionRounds,
+  generateEditionBracket,
+  refreshEditionCompetition,
+  applySeriesDraftAction,
+  chooseLobbyDraft,
+  chooseSeriesDraft,
+  confirmSeriesMapWinner,
+  finalizeSeries,
+  getSeriesDraft,
+  importSeriesScores,
+  patchMatchMeta,
+  rollSeriesDraft,
+  setSeriesTiebreaker,
+  startSeriesDraft,
+  undoSeriesDraft,
+  draftLobbyAction,
+  draftPlayResult,
+  skipLobbyDraftStep,
+  DrizzleBracketRepository,
+  DrizzleCompetitionRepository,
+  DrizzleRoundRepository,
+  ensureMatch,
+  forfeitNodeWithResult,
+  forfeitLobby,
+  getBracket,
+  getLobby,
+  getLobbyAutorefSnapshot,
+  getLobbyDraft,
+  getLobbyStandings,
+  getMatch,
+  getMatchByLobby,
+  getRound,
+  importOsuScores,
+  joinLobbyStaff,
+  leaveLobbyStaff,
+  listBracketsByDivision,
+  listLobbies,
+  listMatches,
+  listMatchScores,
+  listRefereeReleases,
+  listRoundsByDivision,
+  listRoundsByEdition,
+  listTeamScores,
+  finalizeGroupStage,
+  finalizeQualifierRound,
+  getGroupStage,
+  lockLobbyScores,
+  setGroupDraw,
   patchLobbyDraftScore,
-  patchLobbyDraftSides, patchPlayerScoreOverride, publishRefereeRelease, readDraftFromResult, rollLobbyDraft, runAutoSchedule, scheduleLobby,
-  scheduleMatch, setLobbyAutorefereeEnabled, setLobbyDraftMode, startLobbyDraft,
-  undoLobbyDraft, unlockLobbyScores, updateBracket, updateLobby, updateMatch, updateRefereeRelease,
-  updateRound, upsertMatchScore, upsertPlayerScore, upsertTeamScore,
+  patchLobbyDraftSides,
+  patchPlayerScoreOverride,
+  publishRefereeRelease,
+  readDraftFromResult,
+  rollLobbyDraft,
+  scheduleLobby,
+  scheduleMatch,
+  setLobbyAutorefereeEnabled,
+  setLobbyDraftMode,
+  startLobbyDraft,
+  undoLobbyDraft,
+  unlockLobbyScores,
+  updateBracket,
+  updateLobby,
+  updateMatch,
+  updateRefereeRelease,
+  updateRound,
+  upsertMatchScore,
+  upsertPlayerScore,
+  upsertTeamScore,
 } from '@osutourney/competition';
 import { createQueuePool } from '@osutourney/queue';
 import { createLogger } from '@osutourney/observability';
 import { RosterService, StaffCapability } from '@osutourney/roster';
-import { eq, inArray, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { loadDraftLocks } from './draft-locks.js';
 import { lobbiesOfMatches, matchesStaffedBy } from './match-lobbies.js';
-import { inActiveRounds, publicMatches, publicRounds } from './site-rounds.js';
-import { buildSiteBracketsBundle } from './build-site-brackets-bundle.js';
 import { actingUserId } from '../../acting-user.js';
 import { IdentityModule, type AuthRequest } from '../identity/identity.module.js';
 import { PlatformModule } from '../platform/platform.module.js';
@@ -73,6 +184,10 @@ import { RequireStaffCapability } from '../roster/require-staff-capability.decor
 import { RosterModule } from '../roster/roster.module.js';
 import { entityIdFromQuery, requireEntityId } from '../../entity-id.js';
 import { respondList } from '../../list-page.js';
+
+import { CompetitionGapController } from './competition-gap.controller.js';
+import { CompetitionSiteController } from './competition-site.controller.js';
+import { RefereeClientReleasesController } from './referee-releases.controller.js';
 
 const osuMatchFetcher = createOsuMatchFetcher();
 const banchoEnv = loadEnv();
@@ -990,204 +1105,6 @@ class CompetitionDashboardController {
   @RequireStaffCapability(StaffCapability.ReadDashboard)
   @Get('referee-releases')
   releases(@Query('matchId') matchId: string) { return listRefereeReleases(this.competition(), requireEntityId(matchId)); }
-}
-
-@Controller('site/competition')
-class CompetitionSiteController {
-  constructor(
-    @Inject(DB_READ) private readonly dbRead: Database,
-    @Inject(DB_WRITE) private readonly dbWrite: Database,
-    private readonly roster: RosterService,
-  ) {}
-  private rounds() { return new DrizzleRoundRepository(this.dbRead, this.dbWrite); }
-  private brackets() { return new DrizzleBracketRepository(this.dbRead, this.dbWrite); }
-  private competition() { return new DrizzleCompetitionRepository(this.dbRead, this.dbWrite); }
-
-  /** The rounds of some rows, to know which of them are turned off. */
-  private async roundsOf(rows: readonly object[]) {
-    const ids = [...new Set(rows.flatMap((row) => {
-      const { round_id } = row as { round_id?: unknown };
-      return round_id == null ? [] : [Number(round_id)];
-    }))];
-    if (!ids.length) return [];
-    return this.dbRead.select({ id: rounds.id, settings: rounds.settings })
-      .from(rounds).where(inArray(rounds.id, ids));
-  }
-  private async publicMatch(id: number) {
-    const row = await getMatch(this.competition(), id);
-    if (!row || !publicMatches([row], await this.roundsOf([row])).length) {
-      throw new NotFoundException('Match not found');
-    }
-    return row;
-  }
-
-  @Get('editions/:editionId/brackets-bundle')
-  bracketsBundle(@Param('editionId') id: string) {
-    return buildSiteBracketsBundle(
-      { dbRead: this.dbRead, dbWrite: this.dbWrite, roster: this.roster },
-      requireEntityId(id),
-    );
-  }
-
-  @Get('editions/:editionId/rounds')
-  async roundsByEdition(@Param('editionId') id: string, @Query() query: Record<string, string>) {
-    const rows = publicRounds(await listRoundsByEdition(this.rounds(), requireEntityId(id)));
-    return respondList(rows as Array<Record<string, unknown>>, query, { keys: ['name', 'status'] });
-  }
-  @Get('divisions/:divisionId/brackets')
-  bracketsByDivision(@Param('divisionId') id: string) {
-    return listBracketsByDivision(this.brackets(), requireEntityId(id));
-  }
-  @Get('brackets/:id')
-  bracket(@Param('id') id: string) { return getBracket(this.brackets(), requireEntityId(id)); }
-  @Get('brackets/:id/nodes')
-  async bracketNodes(@Param('id') id: string) {
-    const nodes = await this.brackets().listNodesByBracket(requireEntityId(id));
-    return inActiveRounds(nodes, await this.roundsOf(nodes));
-  }
-  @Get('editions/:editionId/lobbies')
-  async lobbies(@Param('editionId') id: string, @Query() query: Record<string, string>) {
-    const editionId = requireEntityId(id);
-    const [lobbies, rounds] = await Promise.all([
-      listLobbies(this.competition(), editionId), listRoundsByEdition(this.rounds(), editionId),
-    ]);
-    const rows = inActiveRounds(lobbies, rounds);
-    return respondList(rows as Array<Record<string, unknown>>, query, {
-      keys: ['name', 'status'],
-      filter: (row, record) => {
-        if (record.round && String(row.round_id ?? row.roundId ?? '') !== record.round) return false;
-        if (record.status && String(row.status ?? '') !== record.status) return false;
-        return true;
-      },
-    });
-  }
-  @Get('editions/:editionId/matches')
-  async matches(@Param('editionId') id: string, @Query() query: Record<string, string>) {
-    const editionId = requireEntityId(id);
-    const [rows, rounds] = await Promise.all([
-      listMatches(this.competition(), editionId), listRoundsByEdition(this.rounds(), editionId),
-    ]);
-    const visible = publicMatches(rows, rounds);
-    const teams = query.page ? await this.roster.listTeamsByEdition(editionId) : [];
-    const teamName = new Map(teams.map((team) => [String(team.id), String(team.name ?? '')]));
-    const enriched: Array<Record<string, unknown>> = (visible as Array<Record<string, unknown>>).map((row) => ({
-      ...row,
-      home_team_name: teamName.get(String(row.home_team_id ?? row.homeTeamId ?? '')) ?? null,
-      away_team_name: teamName.get(String(row.away_team_id ?? row.awayTeamId ?? '')) ?? null,
-    }));
-    return respondList(enriched, query, {
-      keys: ['name', 'status', 'home_team_name', 'away_team_name'],
-      filter: (row, record) => {
-        if (!record.team) return true;
-        const home = String(row.home_team_id ?? row.homeTeamId ?? '');
-        const away = String(row.away_team_id ?? row.awayTeamId ?? '');
-        return home === record.team || away === record.team;
-      },
-    });
-  }
-  @Get('lobbies/:id')
-  async lobby(@Param('id') id: string) {
-    const row = await getLobby(this.competition(), requireEntityId(id));
-    if (row && !inActiveRounds([row], await this.roundsOf([row])).length) throw new NotFoundException('Lobby not found');
-    return row;
-  }
-  @Get('matches/:id')
-  match(@Param('id') id: string) { return this.publicMatch(requireEntityId(id)); }
-  @Get('matches/:id/team-scores')
-  async matchTeamScores(@Param('id') id: string) {
-    await this.publicMatch(requireEntityId(id));
-    return listTeamScores(this.competition(), requireEntityId(id));
-  }
-  @Get('matches/:id/match-scores')
-  async matchScores(@Param('id') id: string) {
-    await this.publicMatch(requireEntityId(id));
-    return listMatchScores(this.competition(), requireEntityId(id));
-  }
-}
-
-@Controller('dashboard')
-class CompetitionGapController {
-  constructor(
-    @Inject(DB_READ) private readonly dbRead: Database,
-    @Inject(DB_WRITE) private readonly dbWrite: Database,
-    private readonly billing: BillingService,
-  ) {}
-
-  @Post('editions/:editionId/auto-schedule')
-  @RequireStaffCapability(StaffCapability.ModifyLobbies)
-  async autoScheduleEdition(@Param('editionId') editionId: string, @Body() body: unknown) {
-    const resolved = requireEntityId(editionId);
-    await assertEditionDonorAccess(this.billing, this.dbRead, resolved);
-    return runAutoSchedule(this.dbWrite, resolved, autoScheduleBodySchema.parse(body ?? {}));
-  }
-
-  @Post('rounds/:roundId/auto-schedule')
-  @RequireStaffCapability(StaffCapability.ModifyLobbies)
-  async autoScheduleRound(@Param('roundId') roundId: string, @Body() body: unknown) {
-    const resolvedRoundId = requireEntityId(roundId);
-    const [row] = await this.dbRead.select({ edition_id: divisions.edition_id })
-      .from(rounds)
-      .innerJoin(divisions, eq(rounds.division_id, divisions.id))
-      .where(eq(rounds.id, resolvedRoundId))
-      .limit(1);
-    if (!row?.edition_id) throw new NotFoundException('Round not found');
-    await assertEditionDonorAccess(this.billing, this.dbRead, row.edition_id);
-    return runAutoSchedule(
-      this.dbWrite,
-      row.edition_id,
-      autoScheduleBodySchema.parse(body ?? {}),
-      { roundId: resolvedRoundId },
-    );
-  }
-
-  @Post('rounds/:roundId/generate-qualifier-lobbies')
-  @RequireStaffCapability(StaffCapability.ModifyLobbies)
-  async generateQualifierLobbies(@Param('roundId') roundId: string, @Body() body: unknown) {
-    const resolvedRoundId = requireEntityId(roundId);
-    const [row] = await this.dbRead.select({ edition_id: divisions.edition_id })
-      .from(rounds)
-      .innerJoin(divisions, eq(rounds.division_id, divisions.id))
-      .where(eq(rounds.id, resolvedRoundId))
-      .limit(1);
-    if (!row?.edition_id) throw new NotFoundException('Round not found');
-    // Free core path: qualifier grid is not donation-gated (unlike full auto-schedule).
-    return runAutoSchedule(
-      this.dbWrite,
-      row.edition_id,
-      generateQualifierLobbiesBodySchema.parse(body ?? {}),
-      { freeQualifier: true, roundId: resolvedRoundId },
-    );
-  }
-
-  @RequireStaffCapability(StaffCapability.ReadDashboard)
-  @Get('matches/:id/corrections')
-  corrections(@Param('id') id: string) {
-    return getMatchCorrections(this.dbRead, requireEntityId(id));
-  }
-
-  @Get('referee/releases')
-  refereeClientReleases() {
-    return getRefereeClientReleasesCatalog();
-  }
-
-  @Get('referee/desktop-policy')
-  refereeDesktopPolicy() {
-    return getRefereeDesktopPolicy();
-  }
-}
-
-/** Public alias matching Go `GET /referee/releases`. */
-@Controller('referee')
-class RefereeClientReleasesController {
-  @Get('releases')
-  releases() {
-    return getRefereeClientReleasesCatalog();
-  }
-
-  @Get('desktop-policy')
-  desktopPolicy() {
-    return getRefereeDesktopPolicy();
-  }
 }
 
 @Module({

@@ -1,3 +1,4 @@
+import { createJobRun, updateJobRun } from '@osutourney/queue';
 import { DomainError, type DomainErrorKind } from '@osutourney/domain-kit';
 import { randomUUID } from 'node:crypto';
 import type { AuditRecorder } from '@osutourney/audit';
@@ -248,12 +249,12 @@ export class RosterService {
       throw new RosterError('The stats of this edition are frozen', 'STATS_FROZEN');
     }
     const event_id = randomUUID();
-    const [run] = await this.db.dbWrite.insert(jobRuns).values({
+    const [run] = await createJobRun(this.db.dbWrite, {
       jobName: QUEUE_NAMES.rosterRefreshStats,
       status: 'queued',
       input: { edition_id, event_id },
       output: { total: 0, done: 0, failed: 0 },
-    }).returning();
+    });
     if (!run) throw new RosterError('Job run could not be created');
     const payload = { event_id, edition_id, job_run_id: run.id };
     await queue.add(QUEUE_NAMES.rosterRefreshStats, payload, { jobId: event_id });
@@ -278,8 +279,7 @@ export class RosterService {
       if (!updated) progress.failed += 1;
       progress.done += 1;
       if (progress.done % 25 === 0) {
-        await this.db.dbWrite.update(jobRuns).set({ output: progress, updatedAt: new Date() })
-          .where(eq(jobRuns.id, options.job_run_id));
+        await updateJobRun(this.db.dbWrite, options.job_run_id, { output: progress });
       }
       if (progress.done < rows.length) await new Promise((resolve) => setTimeout(resolve, options.delayMs ?? 1_000));
     }
@@ -1465,12 +1465,12 @@ export class RosterService {
   ) {
     await this.assertEditionStage(edition_id, ['screening'], 'SCREENING_CLOSED');
     const event_id = randomUUID();
-    const [run] = await this.db.dbWrite.insert(jobRuns).values({
+    const [run] = await createJobRun(this.db.dbWrite, {
       jobName: QUEUE_NAMES.rosterAutoScreen,
       status: 'queued',
       input: { edition_id, event_id, mode: 'approve_passers' },
       output: { total: 0, done: 0, approved: 0, skipped: 0, failed: 0 },
-    }).returning();
+    });
     if (!run) throw new RosterError('Job run could not be created');
     const payload = {
       event_id,
@@ -1479,9 +1479,7 @@ export class RosterService {
       mode: 'approve_passers' as const,
     };
     const job = await queue.add(QUEUE_NAMES.rosterAutoScreen, payload, { jobId: event_id });
-    const [updated] = await this.db.dbWrite.update(jobRuns)
-      .set({ jobId: String(job.id ?? event_id), updatedAt: new Date() })
-      .where(eq(jobRuns.id, run.id))
+    const [updated] = await updateJobRun(this.db.dbWrite, run.id, { jobId: String(job.id ?? event_id) })
       .returning();
     await this.audit({
       action: 'screening.auto_approve.enqueue',
@@ -1542,10 +1540,9 @@ export class RosterService {
         || progress.done === progress.total
         || progress.done % persistEvery === 0;
       if (shouldPersist && options.job_run_id != null) {
-        await this.db.dbWrite.update(jobRuns).set({
+        await updateJobRun(this.db.dbWrite, options.job_run_id, {
           output: progress,
-          updatedAt: new Date(),
-        }).where(eq(jobRuns.id, options.job_run_id));
+        });
       }
       await publishRealtime({
         room,
