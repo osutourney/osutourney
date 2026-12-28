@@ -18,6 +18,8 @@
     "autoreferee:codegen-helpers": "bun scripts/codegen-autoreferee-helpers.ts",
     "autoreferee:check-helpers": "bun scripts/check-autoreferee-helpers.ts",
     "knip": "knip",
+    "contracts:generate": "pnpm --filter @osutourney/contracts build && node scripts/generate-contract-schemas.mjs",
+    "contracts:check": "pnpm --filter @osutourney/contracts build && node scripts/generate-contract-schemas.mjs --check",
     "i18n:check": "node scripts/check-i18n-keys.cjs",
     "i18n:fix": "node scripts/check-i18n-keys.cjs --fix",
     "i18n:verify": "node packages/i18n/scripts/verify-locales.mjs",

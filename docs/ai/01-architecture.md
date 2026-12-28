@@ -67,6 +67,9 @@ hand to get a change through.
   never sends. Typed today: competition, and the dashboard reads of tournament,
   editions, divisions, teams, players and staff. Edition cards and detail have a
   view but no compile-time proof; other areas are still untyped.
+- **Outside TypeScript:** `packages/contracts/schema/` publishes those views as
+  OpenAPI and the messages below as JSON Schema
+  (`pnpm contracts:generate`; see the package README).
 - **Messages:** jobs, commands and realtime envelopes carry `v` (absent = 1,
   `contracts/messaging.ts`). An incompatible change takes the next number.
 - **Realtime:** each writing process calls `configureRealtime(redisUrl)` at boot.

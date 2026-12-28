@@ -1,0 +1,472 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OsuTourney messages between processes",
+  "$defs": {
+    "RealtimeEnvelope": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "room": {
+          "type": "string",
+          "minLength": 1
+        },
+        "event": {
+          "type": "string",
+          "minLength": 1
+        },
+        "data": {}
+      },
+      "required": [
+        "room",
+        "event"
+      ]
+    },
+    "LifecycleJob": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "job_run_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "event_id"
+      ]
+    },
+    "NotificationJob": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notification_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "job_run_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "event_id",
+        "notification_id",
+        "job_run_id"
+      ]
+    },
+    "RosterAutoScreenJob": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "edition_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "job_run_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "approve_passers"
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "edition_id",
+        "job_run_id"
+      ]
+    },
+    "RosterRefreshStatsJob": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "edition_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "job_run_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "event_id",
+        "edition_id",
+        "job_run_id"
+      ]
+    },
+    "TeamDraftTurnJob": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "draft_id": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "CompetitionImportJob": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lobby_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "payload": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "match": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                },
+                "games": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      "beatmap_id": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      "scores": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "user_id": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            },
+                            "score": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "accuracy": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "max_combo": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "statistics": {
+                              "type": "object",
+                              "additionalProperties": {}
+                            },
+                            "mods": {
+                              "type": "array",
+                              "items": {}
+                            }
+                          },
+                          "required": [
+                            "user_id",
+                            "score"
+                          ]
+                        }
+                      },
+                      "mods": {
+                        "type": "array",
+                        "items": {}
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "scores"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "match",
+                "games"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "lobby_id",
+        "payload"
+      ]
+    },
+    "MappoolPackJob": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mappool_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "job_run_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "event_id",
+        "mappool_id",
+        "job_run_id"
+      ]
+    },
+    "RefreshStarRatingsJob": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "event_id"
+      ]
+    },
+    "IrcWarmupJob": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requestedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "event_id",
+        "requestedAt"
+      ]
+    },
+    "BanchoLobbyCommand": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "start_auto_ref",
+            "stop_auto_ref",
+            "invite_player",
+            "referee_dispatch",
+            "failover_resume",
+            "handle_irc_event",
+            "tick",
+            "create_lobby",
+            "set_map",
+            "start_match",
+            "close_lobby",
+            "announce",
+            "addref",
+            "inspect_ready"
+          ]
+        },
+        "lobby_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "accountKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "lobby_id"
+      ]
+    },
+    "BanchoIrcCommand": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "invite_player",
+            "create_lobby",
+            "set_map",
+            "start_match",
+            "close_lobby",
+            "announce",
+            "addref",
+            "inspect_ready"
+          ]
+        },
+        "lobby_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "accountKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "lobby_id"
+      ]
+    },
+    "BanchoIrcAccountCommand": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "ensure",
+            "test"
+          ]
+        },
+        "accountKey": {
+          "type": "string",
+          "pattern": "^edition:\\d+$"
+        },
+        "lobby_id": {
+          "type": "integer",
+          "exclusiveMinimum": 0
+        },
+        "warmupMinutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "requestedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "event_id",
+        "type",
+        "accountKey",
+        "requestedAt"
+      ]
+    }
+  }
+}

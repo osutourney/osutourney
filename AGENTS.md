@@ -129,6 +129,8 @@ What is implemented per area: [docs/architecture/inventory.md](docs/architecture
 - **Style:** early returns, thin controllers, reuse the owning package's helper
   before writing a new one (DRY), never an empty `catch`.
 - **Tests:** Vitest with mocked ports; no real Postgres/Redis in unit tests.
+- **Generated file:** `packages/contracts/schema/*.json` — run
+  `pnpm contracts:generate`; never hand-edit (CI checks drift).
 - **Generated file:** `packages/autoreferee/src/score/from-contracts.ts` — run
   `pnpm autoreferee:codegen-helpers`; never hand-edit (CI checks drift).
 - **Commits:** `type(scope): subject` (imperative, lowercase, ≤72 chars). No
@@ -152,7 +154,7 @@ pnpm --filter @osutourney/referee tauri:dev
 ```
 
 Checks before release (local build must exit 0):
-`pnpm autoreferee:check-helpers`, `pnpm boundaries:check`, `pnpm i18n:check`,
+`pnpm autoreferee:check-helpers`, `pnpm contracts:check`, `pnpm boundaries:check`, `pnpm i18n:check`,
 `pnpm grep:no-tailwind`,
 `pnpm exec turbo run build lint test typecheck`. Full list:
 [docs/ai/05-operations.md](docs/ai/05-operations.md#pre-release-verification).
