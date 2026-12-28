@@ -39,7 +39,7 @@ const ownerOf = new Map(
   Object.entries(TABLE_OWNERS).flatMap(([owner, tables]) => tables.map((table) => [table, owner])),
 );
 
-const INFRA_IMPORT = /from ['"](drizzle-orm|@osutourney\/database|@nestjs\/|ioredis|bullmq)[^'"]*['"]/g;
+const INFRA_IMPORT = /from ['"](?:(?:drizzle-orm|@osutourney\/database|@nestjs\/|ioredis|bullmq)[^'"]*|(?:\.\.\/)+infrastructure\/[^'"]*)['"]/g;
 const APP_IMPORT = /from ['"](?:@osutourney\/(?:api|ws|worker|bancho|web|referee)|(?:\.\.\/)+(?:apps\/)?(?:api|ws|worker|bancho|web|referee)\/src)(?:\/[^'"]*)?['"]/g;
 const TABLE_WRITE = /\.(?:insert|update|delete)\(\s*(?:schema\.)?(\w+)\s*\)/g;
 
@@ -103,7 +103,7 @@ function unownedTables() {
 }
 
 const HINTS = {
-  layer: 'domain/ and application/ depend on ports; put the adapter in infrastructure/',
+  layer: 'domain/ and application/ depend on ports; put the adapter in infrastructure/ and inject it',
   env: 'features receive configuration from their caller (@osutourney/config)',
   'app-import': 'apps never import each other; share through a package',
   'table-write': 'call a use case of the module that owns the table',

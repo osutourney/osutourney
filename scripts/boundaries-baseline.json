@@ -20,7 +20,7 @@
   "file-size packages/features/roster/src/roster-service.ts": 2041,
   "file-size packages/features/stats/src/index.ts": 891,
   "layer packages/features/competition/src/application/auto-schedule.ts": 2,
-  "layer packages/features/competition/src/application/bracket-generator.ts": 2,
+  "layer packages/features/competition/src/application/bracket-generator.ts": 3,
   "layer packages/features/competition/src/application/edition-scope.ts": 2,
   "layer packages/features/competition/src/application/group-stage.ts": 2,
   "layer packages/features/competition/src/application/match-corrections.ts": 2,

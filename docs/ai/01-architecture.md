@@ -39,7 +39,8 @@ must not import Nest/Drizzle/Redis; side effects belong in observers.
 
 `pnpm boundaries:check` (CI) fails when coupling grows:
 
-- `domain/` and `application/` import no Drizzle, database, Nest, Redis or BullMQ.
+- `domain/` and `application/` import no Drizzle, database, Nest, Redis or BullMQ,
+  and nothing from `infrastructure/`.
 - Each table has one writing module (`TABLE_OWNERS` in
   [scripts/check-boundaries.mjs](../../scripts/check-boundaries.mjs)); a new table
   must be given an owner. Everyone else calls a use case or helper of that module.
