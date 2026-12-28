@@ -55,9 +55,6 @@ import {
   ensureNodeLobbiesBodySchema,
   generateBracketBodySchema,
   importScoresRequestSchema,
-  finalizeGroupStageSchema,
-  finalizeQualifierRoundSchema,
-  groupDrawSchema,
   lobbyAutorefereeSchema,
   lobbyForfeitSchema,
   lobbyRoleSchema,
@@ -143,11 +140,7 @@ import {
   listRoundsByDivision,
   listRoundsByEdition,
   listTeamScores,
-  finalizeGroupStage,
-  finalizeQualifierRound,
-  getGroupStage,
   lockLobbyScores,
-  setGroupDraw,
   patchLobbyDraftScore,
   patchLobbyDraftSides,
   patchPlayerScoreOverride,
@@ -169,6 +162,7 @@ import {
   upsertMatchScore,
   upsertPlayerScore,
   upsertTeamScore,
+  createCompetitionStore,
 } from '@osutourney/competition';
 import { createQueuePool } from '@osutourney/queue';
 import { createLogger } from '@osutourney/observability';
@@ -187,6 +181,7 @@ import { respondList } from '../../list-page.js';
 
 import { CompetitionGapController } from './competition-gap.controller.js';
 import { CompetitionSiteController } from './competition-site.controller.js';
+import { CompetitionStageController } from './competition-stage.controller.js';
 import { RefereeClientReleasesController } from './referee-releases.controller.js';
 
 const osuMatchFetcher = createOsuMatchFetcher(process.env);
@@ -254,7 +249,7 @@ class CompetitionDashboardController {
   private async refreshCompetition(editionId: number | null) {
     if (editionId == null) return;
     try {
-      await refreshEditionCompetition(this.dbRead, this.dbWrite, this.audit(), editionId);
+      await refreshEditionCompetition(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.audit(), editionId);
     } catch (error) {
       competitionLog.warn('competition.refresh_failed', { editionId, error: String(error) });
     }
@@ -398,7 +393,7 @@ class CompetitionDashboardController {
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
   ensureNodeLobbies(@Param('id') id: string, @Body() body: unknown) {
     const parsed = ensureNodeLobbiesBodySchema.parse(body ?? {});
-    return ensureBracketNodeLobbies(this.dbRead, this.dbWrite, this.audit(), requireEntityId(id), { mode: parsed.mode });
+    return ensureBracketNodeLobbies(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.audit(), requireEntityId(id), { mode: parsed.mode });
   }
   /** Async series: one shared draft per node, played in both lobbies (each with its own schedule). */
   @Get('bracket-nodes/:id/series-draft')
@@ -478,7 +473,7 @@ class CompetitionDashboardController {
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
   async ensureRounds(@Param('editionId') editionId: string) {
     const resolved = requireEntityId(editionId);
-    const result = await ensureEditionRounds(this.dbRead, this.dbWrite, this.audit(), resolved);
+    const result = await ensureEditionRounds(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.audit(), resolved);
     await this.refreshCompetition(resolved);
     return result;
   }
@@ -486,14 +481,14 @@ class CompetitionDashboardController {
   @Post('editions/:editionId/sync')
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
   async syncEdition(@Param('editionId') editionId: string) {
-    await refreshEditionCompetition(this.dbRead, this.dbWrite, this.audit(), requireEntityId(editionId));
+    await refreshEditionCompetition(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.audit(), requireEntityId(editionId));
     return { ok: true };
   }
   @Post('editions/:editionId/bracket/generate')
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
   generateBracket(@Param('editionId') editionId: string, @Body() body: unknown) {
     const parsed = generateBracketBodySchema.parse(body ?? {});
-    return generateEditionBracket(this.dbWrite, this.audit(), requireEntityId(editionId), {
+    return generateEditionBracket(createCompetitionStore(this.dbWrite), this.audit(), requireEntityId(editionId), {
       roundId: parsed.round_id,
       mode: parsed.mode,
       force: parsed.force,
@@ -686,46 +681,6 @@ class CompetitionDashboardController {
       enabled: result.enabled,
       ...(bancho ? { bancho } : {}),
     };
-  }
-
-  /** Closes (or reopens) a qualifier round: seeds are final with the teams that played. */
-  @Post('rounds/:id/finalize-qualifier')
-  @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
-  async finalizeQualifier(@Param('id') id: string, @Body() body: unknown) {
-    const { closed } = finalizeQualifierRoundSchema.parse(body ?? {});
-    const roundId = requireEntityId(id);
-    const { edition_id } = await finalizeQualifierRound(this.dbRead, this.dbWrite, this.audit(), roundId, { closed });
-    await this.refreshCompetition(edition_id);
-    return getRound(this.rounds(), roundId);
-  }
-
-  /** Tables of a group stage round, its draw and who would qualify right now. */
-  @Get('rounds/:id/groups')
-  @RequireStaffCapability(StaffCapability.ReadDashboard)
-  groupStage(@Param('id') id: string) {
-    return getGroupStage(this.dbRead, requireEntityId(id));
-  }
-
-  /** Draws the groups again or saves the ones staff made by hand. */
-  @Post('rounds/:id/groups/draw')
-  @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
-  async drawGroupStage(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
-    const roundId = requireEntityId(id);
-    await setGroupDraw(this.dbWrite, this.audit(), roundId, groupDrawSchema.parse(body ?? {}), request.userId);
-    // Read back from the primary: a replica may not have the groups yet.
-    return getGroupStage(this.dbWrite, roundId);
-  }
-
-  /** Closes (or reopens) the group stage: the qualified teams seed the bracket. */
-  @Post('rounds/:id/groups/finalize')
-  @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
-  async finalizeGroups(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
-    const roundId = requireEntityId(id);
-    const { edition_id } = await finalizeGroupStage(
-      this.dbWrite, this.audit(), roundId, finalizeGroupStageSchema.parse(body ?? {}), request.userId,
-    );
-    await this.refreshCompetition(edition_id);
-    return getGroupStage(this.dbWrite, roundId);
   }
 
   @Post('lobbies/:id/referee_dispatch')
@@ -1113,6 +1068,7 @@ class CompetitionDashboardController {
     CompetitionDashboardController,
     CompetitionSiteController,
     CompetitionGapController,
+    CompetitionStageController,
     RefereeClientReleasesController,
   ],
 })

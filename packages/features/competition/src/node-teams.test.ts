@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lobbyNeedsTeams, nodeLobbyName } from './infrastructure/node-teams.js';
+import { lobbyNeedsTeams, nodeLobbyName } from './domain/node-lobbies.js';
 
 const teams = (home: number | null, away: number | null) => ({ home_team_id: home, away_team_id: away });
 

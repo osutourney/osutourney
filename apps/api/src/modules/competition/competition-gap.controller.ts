@@ -7,7 +7,7 @@ import {
 import { assertEditionDonorAccess } from '../../billing-gates.js';
 import { autoScheduleBodySchema, generateQualifierLobbiesBodySchema } from '@osutourney/contracts';
 import { divisions, rounds, type Database } from '@osutourney/database';
-import { getMatchCorrections, runAutoSchedule } from '@osutourney/competition';
+import { getMatchCorrections, runAutoSchedule, createCompetitionStore } from '@osutourney/competition';
 import { StaffCapability } from '@osutourney/roster';
 import { eq } from 'drizzle-orm';
 import { DB_READ, DB_WRITE } from '../data.module.js';
@@ -27,7 +27,7 @@ export class CompetitionGapController {
   async autoScheduleEdition(@Param('editionId') editionId: string, @Body() body: unknown) {
     const resolved = requireEntityId(editionId);
     await assertEditionDonorAccess(this.billing, this.dbRead, resolved);
-    return runAutoSchedule(this.dbWrite, resolved, autoScheduleBodySchema.parse(body ?? {}));
+    return runAutoSchedule(createCompetitionStore(this.dbWrite), resolved, autoScheduleBodySchema.parse(body ?? {}));
   }
 
   @Post('rounds/:roundId/auto-schedule')
@@ -42,7 +42,7 @@ export class CompetitionGapController {
     if (!row?.edition_id) throw new NotFoundException('Round not found');
     await assertEditionDonorAccess(this.billing, this.dbRead, row.edition_id);
     return runAutoSchedule(
-      this.dbWrite,
+      createCompetitionStore(this.dbWrite),
       row.edition_id,
       autoScheduleBodySchema.parse(body ?? {}),
       { roundId: resolvedRoundId },
@@ -61,7 +61,7 @@ export class CompetitionGapController {
     if (!row?.edition_id) throw new NotFoundException('Round not found');
     // Free core path: qualifier grid is not donation-gated (unlike full auto-schedule).
     return runAutoSchedule(
-      this.dbWrite,
+      createCompetitionStore(this.dbWrite),
       row.edition_id,
       generateQualifierLobbiesBodySchema.parse(body ?? {}),
       { freeQualifier: true, roundId: resolvedRoundId },
@@ -71,7 +71,7 @@ export class CompetitionGapController {
   @RequireStaffCapability(StaffCapability.ReadDashboard)
   @Get('matches/:id/corrections')
   corrections(@Param('id') id: string) {
-    return getMatchCorrections(this.dbRead, requireEntityId(id));
+    return getMatchCorrections(createCompetitionStore(this.dbRead), requireEntityId(id));
   }
 
   @Get('referee/releases')

@@ -3,7 +3,7 @@ import {
   type Database,
 } from '@osutourney/database';
 import { and, asc, eq, inArray } from 'drizzle-orm';
-import { roundEditionScope } from '../application/edition-scope.js';
+import { roundEditionScope } from './edition-scope.js';
 import type { SeedBreakdownSource } from '../domain/seed-breakdown-source.js';
 
 export function createSeedBreakdownSource(db: Database): SeedBreakdownSource {
