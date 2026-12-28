@@ -1,3 +1,4 @@
+import { refereeDispatchBodySchema } from '@osutourney/contracts';
 import {
   Body,
   Controller,
@@ -144,12 +145,7 @@ export class LobbyBanchoController {
   @RequireStaffCapability(StaffCapability.ModifyScores)
   async refereeDispatch(@Param('id') id: string, @Body() body: unknown) {
     const lobbyId = requireEntityId(id);
-    const action = (body && typeof body === 'object' && 'action' in body
-      ? (body as { action: Record<string, unknown> }).action
-      : body) as Record<string, unknown>;
-    if (!action || typeof action !== 'object' || !('type' in action)) {
-      throw new BadRequestException('referee_dispatch requires action with type');
-    }
+    const action = refereeDispatchBodySchema.parse(body);
     try {
       const { workerId } = await enqueueRefereeDispatch(banchoQueues.get, banchoAffinity, lobbyId, action);
       return { ok: true, queued: workerId != null };

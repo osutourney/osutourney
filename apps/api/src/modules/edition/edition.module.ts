@@ -1,3 +1,4 @@
+import { evaluateEligibilitySchema } from '@osutourney/contracts';
 import {
   BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
   UseGuards,
@@ -370,10 +371,11 @@ class EditionController {
   @Post('eligibility-policies/:id/evaluate')
   evaluatePolicy(
     @Param('id') id: string,
-    @Body() body: { player_id?: string; status?: string; rank?: number; pp?: number; performance?: number },
+    @Body() body: unknown,
   ) {
-    if (body?.player_id) return evaluateEligibilityForPlayer(this.repo(), requireEntityId(id), requireEntityId(body.player_id));
-    return evaluateEligibilityPolicy(this.repo(), requireEntityId(id), body ?? {});
+    const { player_id, ...subject } = evaluateEligibilitySchema.parse(body ?? {});
+    if (player_id) return evaluateEligibilityForPlayer(this.repo(), requireEntityId(id), player_id);
+    return evaluateEligibilityPolicy(this.repo(), requireEntityId(id), subject);
   }
   @RequireStaffCapability(StaffCapability.ManageAll)
   @Post('eligibility-policies/:id/apply-to-player')

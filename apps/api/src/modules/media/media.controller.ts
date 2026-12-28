@@ -1,3 +1,4 @@
+import { applyThemeSchema } from '@osutourney/contracts';
 import {
   Body, Controller, Delete, Inject, Param, Patch, Post, Req, UploadedFile, UseGuards, UseInterceptors, BadRequestException
 } from '@nestjs/common';
@@ -78,8 +79,9 @@ export class MediaController {
 
   @RequireStaffCapability(StaffCapability.CustomizePortal)
   @Patch('tournaments/:id/theme')
-  applyTournamentTheme(@Param('id') id: string, @Body() body: { theme?: Record<string, unknown> } & Record<string, unknown>) {
-    const theme = body?.theme ?? body ?? {};
+  applyTournamentTheme(@Param('id') id: string, @Body() body: unknown) {
+    const input = applyThemeSchema.parse(body ?? {});
+    const theme = applyThemeSchema.parse(input.theme ?? input);
     return this.media.applyThemeToTournament(requireEntityId(id), theme);
   }
 

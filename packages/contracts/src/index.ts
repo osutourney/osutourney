@@ -41,6 +41,7 @@ export * from './format-presets.js';
 export * from './site-view-bundles.js';
 export * from './seasonal-skin.js';
 export * from './pagination.js';
+export * from './api-inputs.js';
 export * from './client-tokens.js';
 export * from './edition-modules.js';
 export * from './bbx-context.js';
