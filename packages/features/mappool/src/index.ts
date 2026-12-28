@@ -23,6 +23,7 @@ import {
 } from './poolers.js';
 import { DomainError } from '@osutourney/domain-kit';
 
+export * from './writes.js';
 export class MappoolService {
   private readonly queue;
 

@@ -1,3 +1,5 @@
+import { answerTeamInvite, insertTeam, updatePlayer, updateTeam, upsertTeamInvite } from '@osutourney/roster';
+import { insertLobby } from '@osutourney/competition';
 import { randomBytes } from 'node:crypto';
 import { DomainError } from '@osutourney/domain-kit';
 import { emitDomainEvent, type AuditRecorder } from '@osutourney/audit';
@@ -89,6 +91,7 @@ import {
   updateLobbyTeams,
 } from './qualifier-lobby-membership.js';
 
+export * from './writes.js';
 export {
   aggregateTeamCalendarCells,
   buildUserCalendarCells,
@@ -749,7 +752,7 @@ export class ProductService {
       roundBeatmaps: {},
       prep: {},
     };
-    const [team] = await this.db.dbWrite.insert(teams).values({
+    const [team] = await insertTeam(this.db.dbWrite, {
       edition_id: null,
       captain_id: ownerUserId,
       name,
@@ -1137,7 +1140,7 @@ export class ProductService {
       const members = await tx.select({ tier: players.tier }).from(players).where(eq(players.team_id, team_id));
       const block = rosterBlock(edition, members.map((member) => member.tier), player.tier);
       if (block) throw DomainError.conflict(block.message, block.code);
-      await tx.update(players).set({ team_id, updatedAt: new Date() }).where(eq(players.id, player.id));
+      await updatePlayer(tx, player.id, { team_id });
     });
   }
 
@@ -1181,9 +1184,7 @@ export class ProductService {
     const [invite] = await this.db.dbRead.select().from(teamInvites)
       .where(and(eq(teamInvites.team_id, workspace.team_id), eq(teamInvites.user_id, user_id))).limit(1);
     if (!invite || invite.status !== 'pending') throw DomainError.notFound('Pending invite not found');
-    const [updated] = await this.db.dbWrite.update(teamInvites)
-      .set({ status: 'declined', respondedAt: new Date(), updatedAt: new Date() })
-      .where(eq(teamInvites.id, invite.id)).returning();
+    const [updated] = await answerTeamInvite(this.db.dbWrite, invite.id, 'declined').returning();
     await this.audit({
       action: 'team_workspace.decline_invite',
       entityType: 'team_workspace',
@@ -1198,15 +1199,13 @@ export class ProductService {
     const [member] = await this.db.dbRead.select().from(players)
       .where(and(eq(players.team_id, team_id), eq(players.user_id, user_id))).limit(1);
     if (!member) throw DomainError.invalid('New captain must be a team member');
-    const [updated] = await this.db.dbWrite.update(teams).set({ captain_id: user_id, updatedAt: new Date() })
-      .where(eq(teams.id, team_id)).returning();
+    const [updated] = await updateTeam(this.db.dbWrite, team_id, { captain_id: user_id }).returning();
     await this.audit({ action: 'team.transfer_captain', entityType: 'team', entityId: String(team_id), after: updated });
     return updated;
   }
 
   async updateTeamIcon(team_id: number, iconUrl: string | null) {
-    const [updated] = await this.db.dbWrite.update(teams).set({ logoUrl: iconUrl, updatedAt: new Date() })
-      .where(eq(teams.id, team_id)).returning();
+    const [updated] = await updateTeam(this.db.dbWrite, team_id, { logoUrl: iconUrl }).returning();
     if (!updated) throw DomainError.notFound('Team not found');
     await this.audit({ action: 'team.update_icon', entityType: 'team', entityId: String(team_id), after: updated });
     return updated;
@@ -1235,12 +1234,7 @@ export class ProductService {
     }
     // One row per user and team: an answered or expired invite is sent again.
     const values = { invited_by: input.invited_by, expiresAt: input.expiresAt ?? null };
-    const [invite] = await this.db.dbWrite.insert(teamInvites)
-      .values({ team_id: workspace.team_id, user_id, ...values })
-      .onConflictDoUpdate({
-        target: [teamInvites.team_id, teamInvites.user_id],
-        set: { ...values, status: 'pending', respondedAt: null, updatedAt: new Date() },
-      }).returning();
+    const [invite] = await upsertTeamInvite(this.db.dbWrite, workspace.team_id, user_id, values).returning();
     if (!invite) throw new Error('Invite could not be created');
 
     const [edition] = team.edition_id == null ? [] : await this.db.dbRead
@@ -1288,8 +1282,7 @@ export class ProductService {
     if (invite.expiresAt && invite.expiresAt <= new Date()) throw DomainError.invalid('Invite has expired', 'EXPIRED');
     const team = await this.team(workspace.team_id);
     if (team.edition_id != null) await this.joinEditionTeamAs(user_id, team.edition_id, workspace.team_id);
-    await this.db.dbWrite.update(teamInvites)
-      .set({ status: 'accepted', respondedAt: new Date(), updatedAt: new Date() }).where(eq(teamInvites.id, invite.id));
+    await answerTeamInvite(this.db.dbWrite, invite.id, 'accepted');
     await this.patchWorkspace(workspaceId, (settings) => ({
       ...settings,
       members: [...new Set([
@@ -1415,9 +1408,7 @@ export class ProductService {
     const workspace = await this.workspace(id);
     if (input.name !== undefined) {
       const team = await this.team(workspace.team_id);
-      const [updatedTeam] = await this.db.dbWrite.update(teams)
-        .set({ name: input.name, updatedAt: new Date() })
-        .where(eq(teams.id, team.id)).returning();
+      const [updatedTeam] = await updateTeam(this.db.dbWrite, team.id, { name: input.name }).returning();
       await this.audit({
         action: 'team.update_name', entityType: 'team', entityId: String(team.id),
         before: { name: team.name }, after: { name: updatedTeam?.name },
@@ -1927,7 +1918,7 @@ async function applyScheduleRequest(
   if (kind === 'qualifier_propose_lobby') {
     const round_id = requiredId(payload, 'round_id');
     const scheduledAt = optionalDate(payload.schedule_at ?? payload.proposedScheduleAt);
-    const [created] = await tx.insert(lobbies).values({
+    const [created] = await insertLobby(tx, {
       edition_id: request.edition_id,
       round_id,
       name: typeof payload.name === 'string' ? payload.name : 'Qualifier lobby',

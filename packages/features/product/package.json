@@ -13,6 +13,8 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@osutourney/roster": "workspace:*",
+    "@osutourney/competition": "workspace:*",
     "@osutourney/audit": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:*",

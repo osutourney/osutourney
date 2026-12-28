@@ -1,4 +1,5 @@
 import {
+  Inject,
   Body,
   Controller,
   Delete,
@@ -10,6 +11,9 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
+import { mergeEditionSettings } from '@osutourney/edition';
+import type { Database } from '@osutourney/database';
+import { DB_WRITE } from '../data.module.js';
 import { loadEnv } from '@osutourney/config';
 import {
   assignPlayerTeamSchema,
@@ -67,6 +71,7 @@ export class RosterController {
     private readonly roster: RosterService,
     private readonly appeals: ScreeningAppealService,
     private readonly discordRoles: DiscordRoleSyncService,
+    @Inject(DB_WRITE) private readonly dbWrite: Database,
   ) {}
 
   @Post('players')
@@ -474,6 +479,7 @@ export class RosterController {
     const env = loadEnv();
     return this.roster.announceScreeningResults(requireEntityId(editionId, 'Edition'), input, {
       frontendBaseUrl: env.FRONTEND_URL,
+      saveAnnouncement: (id, settings) => mergeEditionSettings(this.dbWrite, id, settings),
       postMessage: env.DISCORD_BOT_TOKEN
         ? async (channelId, content) => {
           const response = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {

@@ -1,3 +1,4 @@
+import { updateLobbyRow } from '@osutourney/competition';
 import type { DbPair } from '@osutourney/database';
 import { lobbies, players, rounds, teams, type lobbies as lobbiesTable } from '@osutourney/database';
 import { and, eq } from 'drizzle-orm';
@@ -126,10 +127,7 @@ export async function updateLobbyTeams(
       throw DomainError.conflict('Lobby is full');
     }
   }
-  await tx.update(lobbies).set({
-    settings: { ...settings, team_ids: next },
-    updatedAt: new Date(),
-  }).where(eq(lobbies.id, lobbyId));
+  await updateLobbyRow(tx, lobbyId, { settings: { ...settings, team_ids: next } });
 }
 
 export async function joinQualifierLobbyMembership(

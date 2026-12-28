@@ -1,3 +1,9 @@
+import { insertTournament, updateTournamentRow } from '@osutourney/tournament';
+import { updateTeam } from '@osutourney/roster';
+import { updateMappool } from '@osutourney/mappool';
+import { updateUser } from '@osutourney/identity';
+import { insertEdition } from '@osutourney/edition';
+import { insertLobby, mergeLobbySettingsRow, rescheduleMatchOfLobby, updateLobbyRow } from '@osutourney/competition';
 import { DiscordGuildService, isDiscordAdminPermissions } from './guild-service.js';
 import { appendAuditLog } from '@osutourney/audit';
 import { createJobRun } from '@osutourney/queue';
@@ -313,7 +319,7 @@ export class DiscordBotService {
     if (!discordId) return say((t) => t.noDiscordUser);
     const [user] = await this.db.select().from(users).where(eq(users.discordId, discordId)).limit(1);
     if (!user) return say((t) => t.noLinkedAccount(this.verifyUrl(t.language)));
-    await this.db.update(users).set({ discordId: null, updatedAt: new Date() }).where(eq(users.id, user.id));
+    await updateUser(this.db, user.id, { discordId: null });
     await this.audit('user.unlink_discord', 'user', user.id, user.id, { discordId: null });
     return say((t) => t.unlinked);
   }
@@ -361,7 +367,7 @@ export class DiscordBotService {
     if (!name) return required('name');
     const [existing] = await this.db.select().from(tournaments).where(eq(tournaments.guild_id, input.guild_id)).limit(1);
     if (existing) return say((t) => t.tournamentExists(existing.name));
-    const [row] = await this.db.insert(tournaments).values({
+    const [row] = await insertTournament(this.db, {
       guild_id: input.guild_id, name, shortName, active: true,
     }).returning();
     await this.audit('tournament.create', 'tournament', row?.id, user.id, row);
@@ -376,11 +382,10 @@ export class DiscordBotService {
     if (!row) return say((t) => t.notFound.tournament);
     const name = option(options, 'name');
     const shortName = option(options, 'short_name') ?? option(options, 'shortName');
-    const [updated] = await this.db.update(tournaments).set({
+    const [updated] = await updateTournamentRow(this.db, row.id, {
       ...(typeof name === 'string' ? { name } : {}),
       ...(typeof shortName === 'string' ? { shortName } : {}),
-      updatedAt: new Date(),
-    }).where(eq(tournaments.id, row.id)).returning();
+    }).returning();
     const user = await this.linkedUser(input);
     await this.audit('tournament.update', 'tournament', row.id, user?.id, updated);
     return say((t) => t.updated(updated?.name ?? row.name));
@@ -525,9 +530,7 @@ export class DiscordBotService {
     const id = slashEntityId(option(options, 'id'));
     if (id == null) return required('id');
     if (!await this.ownMappool(input.guild_id, id)) return say((t) => t.notFound.mappool);
-    const [pool] = await this.db.update(mappools).set({
-      status: 'published', published: true, updatedAt: new Date(),
-    }).where(eq(mappools.id, id)).returning();
+    const [pool] = await updateMappool(this.db, id, { status: 'published', published: true }).returning();
     const user = await this.linkedUser(input);
     await this.audit('mappool.publish', 'mappool', pool?.id, user?.id, pool);
     return say((t) => (pool ? t.mappoolPublished(pool.name) : t.notFound.mappool));
@@ -689,7 +692,7 @@ export class DiscordBotService {
     const existing = await this.db.select({ index: editions.index }).from(editions)
       .where(eq(editions.tournament_id, tournament.id)).orderBy(desc(editions.index)).limit(1);
     const index = (existing[0]?.index ?? 0) + 1;
-    const [edition] = await this.db.insert(editions).values({
+    const [edition] = await insertEdition(this.db, {
       tournament_id: tournament.id, name, index, status: 'draft', gamemode: 'osu',
     }).returning();
     const user = await this.linkedUser(input);
@@ -733,7 +736,7 @@ export class DiscordBotService {
         .limit(1);
       if (!round) return say((t) => t.notFound.round);
     }
-    const [lobby] = await this.db.insert(lobbies).values({
+    const [lobby] = await insertLobby(this.db, {
       edition_id: edition.id,
       name,
       round_id: roundId,
@@ -756,10 +759,8 @@ export class DiscordBotService {
     const at = new Date(scheduleAt);
     // Correcting the time of a played lobby must not open it again.
     const played = ['closed', 'completed'].includes(before.status);
-    const [lobby] = await this.db.update(lobbies).set({
-      scheduledAt: at, ...(played ? {} : { status: 'scheduled' }), updatedAt: new Date(),
-    }).where(eq(lobbies.id, id)).returning();
-    await this.db.update(matches).set({ scheduledAt: at, updatedAt: new Date() }).where(eq(matches.lobby_id, id));
+    const [lobby] = await updateLobbyRow(this.db, id, { scheduledAt: at, ...(played ? {} : { status: 'scheduled' }) }).returning();
+    await rescheduleMatchOfLobby(this.db, id, at);
     const user = await this.linkedUser(input);
     await this.audit('lobby.schedule', 'lobby', lobby?.id, user?.id, lobby);
     return say((t) => (lobby ? t.lobbyScheduled(lobby.name, discordTimestamp(new Date(scheduleAt))) : t.notFound.lobby));
@@ -1092,11 +1093,7 @@ export class DiscordBotService {
   /** The lobby, only when it belongs to the current edition of the server. */
   /** Writes only these keys: the autoreferee and the dashboard save theirs in the same settings. */
   private async mergeLobbySettings(id: number, values: Record<string, unknown>, columns: { externalId?: string } = {}) {
-    const [row] = await this.db.update(lobbies).set({
-      ...columns,
-      settings: sql`coalesce(${lobbies.settings}, '{}'::jsonb) || ${JSON.stringify(values)}::jsonb`,
-      updatedAt: new Date(),
-    }).where(eq(lobbies.id, id)).returning();
+    const [row] = await mergeLobbySettingsRow(this.db, id, values, columns).returning();
     return row;
   }
 
@@ -1184,10 +1181,7 @@ export class DiscordBotService {
     if (!guild) return;
     const roleId = await guild.createRole(guildId, { name: team.name, mentionable: false });
     if (!roleId) return;
-    await this.db.update(teams).set({
-      settings: withTeamDiscordRoleId(team.settings, roleId),
-      updatedAt: new Date(),
-    }).where(eq(teams.id, team.id));
+    await updateTeam(this.db, team.id, { settings: withTeamDiscordRoleId(team.settings, roleId) });
     if (user.discordId) await assignDiscordRoles(guild, guildId, user.discordId, [roleId]);
   }
 }

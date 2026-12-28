@@ -752,6 +752,9 @@ importers:
       '@osutourney/billing':
         specifier: workspace:*
         version: link:../billing
+      '@osutourney/competition':
+        specifier: workspace:*
+        version: link:../competition
       '@osutourney/contracts':
         specifier: workspace:*
         version: link:../../contracts
@@ -764,12 +767,24 @@ importers:
       '@osutourney/edition':
         specifier: workspace:*
         version: link:../edition
+      '@osutourney/identity':
+        specifier: workspace:*
+        version: link:../identity
+      '@osutourney/mappool':
+        specifier: workspace:*
+        version: link:../mappool
       '@osutourney/product':
         specifier: workspace:*
         version: link:../product
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../queue
+      '@osutourney/roster':
+        specifier: workspace:*
+        version: link:../roster
+      '@osutourney/tournament':
+        specifier: workspace:*
+        version: link:../tournament
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -795,9 +810,18 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/ladder':
+        specifier: workspace:*
+        version: link:../ladder
+      '@osutourney/mappool':
+        specifier: workspace:*
+        version: link:../mappool
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../queue
+      '@osutourney/roster':
+        specifier: workspace:*
+        version: link:../roster
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -904,6 +928,21 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/edition':
+        specifier: workspace:*
+        version: link:../edition
+      '@osutourney/mappool':
+        specifier: workspace:*
+        version: link:../mappool
+      '@osutourney/product':
+        specifier: workspace:*
+        version: link:../product
+      '@osutourney/roster':
+        specifier: workspace:*
+        version: link:../roster
+      '@osutourney/tournament':
+        specifier: workspace:*
+        version: link:../tournament
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -973,6 +1012,9 @@ importers:
       '@osutourney/audit':
         specifier: workspace:*
         version: link:../audit
+      '@osutourney/competition':
+        specifier: workspace:*
+        version: link:../competition
       '@osutourney/contracts':
         specifier: workspace:*
         version: link:../../contracts
@@ -982,6 +1024,9 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/roster':
+        specifier: workspace:*
+        version: link:../roster
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -1007,6 +1052,9 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/identity':
+        specifier: workspace:*
+        version: link:../identity
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../queue
@@ -1082,6 +1130,12 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/edition':
+        specifier: workspace:*
+        version: link:../edition
+      '@osutourney/roster':
+        specifier: workspace:*
+        version: link:../roster
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)

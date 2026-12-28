@@ -1,3 +1,4 @@
+import { updateTeam } from '@osutourney/roster';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   assignDiscordRoles,
@@ -99,10 +100,7 @@ export class DiscordRoleSyncService {
       if (!roleId) {
         roleId = await this.guild.createRole(ctx.guildId, { name: team.name, mentionable: false });
         if (!roleId) return null;
-        await this.dbWrite.update(teams).set({
-          settings: withTeamDiscordRoleId(team.settings, roleId),
-          updatedAt: new Date(),
-        }).where(eq(teams.id, teamId));
+        await updateTeam(this.dbWrite, teamId, { settings: withTeamDiscordRoleId(team.settings, roleId) });
       }
       return { guildId: ctx.guildId, roleId, editionId: team.edition_id };
     } catch (error) {

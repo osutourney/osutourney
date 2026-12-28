@@ -1,3 +1,4 @@
+export * from './writes.js';
 export * from './capabilities.js';
 export * from './edition-resolver.js';
 export * from './osu-user-fetcher.js';

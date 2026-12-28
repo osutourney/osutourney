@@ -1,3 +1,4 @@
+import { updateUser } from '@osutourney/identity';
 import { createJobRun, updateJobRun } from '@osutourney/queue';
 import { DomainError, type DomainErrorKind } from '@osutourney/domain-kit';
 import { randomUUID } from 'node:crypto';
@@ -397,13 +398,12 @@ export class RosterService {
         avatarUrl: snap.avatarUrl ?? asJson(userProfile.osuIdentity).avatarUrl ?? null,
         coverUrl: snap.coverUrl,
       };
-      await this.db.dbWrite.update(users).set({
+      await updateUser(this.db.dbWrite, userId, {
         avatarUrl: snap.avatarUrl ?? user.avatarUrl,
         countryCode: snap.countryCode ?? user.countryCode,
         // Merged in the database: the rest of the profile holds sign-in tokens that rotate.
         profile: sql`coalesce(${users.profile}, '{}'::jsonb) || ${JSON.stringify({ osuIdentity })}::jsonb`,
-        updatedAt: new Date(),
-      }).where(eq(users.id, userId));
+      });
     }
     return updated ?? null;
   }
@@ -1921,7 +1921,11 @@ export class RosterService {
       channel_id?: string
       delivery?: 'bot' | 'manual'
     },
-    opts: { frontendBaseUrl: string; postMessage?: (channelId: string, content: string) => Promise<string | undefined> },
+    opts: {
+      frontendBaseUrl: string;
+      saveAnnouncement: (editionId: number, settings: Record<string, unknown>) => PromiseLike<unknown>;
+      postMessage?: (channelId: string, content: string) => Promise<string | undefined>;
+    },
   ) {
     const ctx = await this.loadScreeningAnnounceContext(edition_id, opts.frontendBaseUrl);
     const settings = ctx.settings;
@@ -1995,11 +1999,7 @@ export class RosterService {
       screening_results_sent_at: nowIso,
       ...(messageId ? { screening_results_message_id: messageId } : {}),
     };
-    await this.db.dbWrite.update(editions).set({
-      // Posting took a while: only these keys, so settings saved meanwhile stay.
-      settings: sql`coalesce(${editions.settings}, '{}'::jsonb) || ${JSON.stringify(announced)}::jsonb`,
-      updatedAt: new Date(),
-    }).where(eq(editions.id, edition_id));
+    await opts.saveAnnouncement(edition_id, announced);
 
     await this.audit({
       action: 'screening.announce',

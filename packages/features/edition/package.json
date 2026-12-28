@@ -9,6 +9,9 @@
   "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
   "scripts": { "build": "tsc -p tsconfig.json", "lint": "tsc -p tsconfig.json --noEmit", "test": "vitest run --passWithNoTests" },
   "dependencies": {
+    "@osutourney/roster": "workspace:*",
+    "@osutourney/mappool": "workspace:*",
+    "@osutourney/ladder": "workspace:*",
     "@osutourney/queue": "workspace:*",
     "@osutourney/audit": "workspace:*",
     "@osutourney/contracts": "workspace:*",

@@ -1,3 +1,7 @@
+import { updatePlayer } from '@osutourney/roster';
+import { clearStarRatingsOfEdition } from '@osutourney/mappool';
+import { updatePlacement } from '@osutourney/ladder';
+import { appendDomainEvent } from '@osutourney/audit';
 import { createJobRun } from '@osutourney/queue';
 import { and, asc, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import {
@@ -72,10 +76,7 @@ export class DrizzleEditionRepository implements EditionRepository {
       const row = await save(tx);
       if (before && before.gamemode !== input.gamemode) {
         // The ratings are of the old mode: the worker (`mappool.refresh-star-ratings`) asks for the new ones.
-        await tx.update(beatmaps).set({ starRatingMods: null }).where(inArray(
-          beatmaps.mappool_id,
-          tx.select({ id: mappools.id }).from(mappools).where(eq(mappools.edition_id, id)),
-        ));
+        await clearStarRatingsOfEdition(tx, id);
       }
       return row;
     });
@@ -118,11 +119,10 @@ export class DrizzleEditionRepository implements EditionRepository {
     return { ...row, profile: (row.profile ?? {}) as Record<string, unknown> };
   }
   async updatePlayerEligibilityStatus(playerId: number, status: string, team_id?: number | null) {
-    const [row] = await this.dbWrite.update(players).set({
+    const [row] = await updatePlayer(this.dbWrite, playerId, {
       status,
       ...(team_id === undefined ? {} : { team_id }),
-      updatedAt: new Date(),
-    }).where(eq(players.id, playerId)).returning();
+    }).returning();
     return row;
   }
   async getTeamPlacement(editionId: number, teamId: number) {
@@ -149,11 +149,10 @@ export class DrizzleEditionRepository implements EditionRepository {
     const [current] = await this.dbRead.select().from(editionPlacements)
       .where(eq(editionPlacements.id, placementId)).limit(1);
     if (!current) throw new Error('Placement not found');
-    const [row] = await this.dbWrite.update(editionPlacements).set({
+    const [row] = await updatePlacement(this.dbWrite, placementId, {
       division_id,
       metadata: { ...(current.metadata as Record<string, unknown> ?? {}), ...metadata },
-      updatedAt: new Date(),
-    }).where(eq(editionPlacements.id, placementId)).returning();
+    }).returning();
     return row;
   }
   async listRoundsByEdition(editionId: number) {
@@ -173,7 +172,7 @@ export class DrizzleEditionRepository implements EditionRepository {
       const [run] = await createJobRun(tx, {
         jobName: 'discord.setup.apply', status: 'completed', attempts: 1, input, output, finishedAt: new Date(),
       });
-      await tx.insert(domainEvents).values({
+      await appendDomainEvent(tx, {
         aggregateType: 'edition',
         aggregateId: String(editionId),
         type: 'discord.setup.apply.requested',
@@ -199,7 +198,7 @@ export class DrizzleEditionRepository implements EditionRepository {
         const [last] = await tx.select({ version: domainEvents.version }).from(domainEvents)
           .where(and(eq(domainEvents.aggregateType, 'edition'), eq(domainEvents.aggregateId, String(editionId))))
           .orderBy(desc(domainEvents.version)).limit(1);
-        await tx.insert(domainEvents).values({
+        await appendDomainEvent(tx, {
           aggregateType: 'edition',
           aggregateId: String(editionId),
           type: 'edition.lifecycle.refreshed',

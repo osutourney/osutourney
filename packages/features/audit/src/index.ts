@@ -54,6 +54,11 @@ export function appendAuditLog(db: Database, entry: typeof auditLogs.$inferInser
   return db.insert(auditLogs).values(entry);
 }
 
+/** Stores an event inside the caller's transaction: no edition context or realtime fan-out. */
+export function appendDomainEvent(db: Pick<Database, 'insert'>, event: typeof domainEvents.$inferInsert) {
+  return db.insert(domainEvents).values(event);
+}
+
 export async function recordAudit(dbWrite: Database, input: AuditInput): Promise<void> {
   const actor = auditActorId(input.actor_id);
   const actorId = typeof actor === 'string' ? parseUserId(actor) : actor;
