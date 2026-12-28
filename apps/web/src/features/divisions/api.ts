@@ -1,10 +1,11 @@
+import type { DivisionListItemView } from "@osutourney/contracts"
 import { apiGet, apiSend } from "@/lib/api"
 
 export type DivisionPoolType = "player" | "team"
 export type DivisionAssignmentMode = "auto" | "manual" | "force"
 
 export function listEditionDivisions(editionId: string) {
-  return apiGet<unknown[]>(`/dashboard/editions/${editionId}/divisions`)
+  return apiGet<DivisionListItemView[]>(`/dashboard/editions/${editionId}/divisions`)
 }
 
 export function createEditionDivision(editionId: string, body: Record<string, unknown>) {

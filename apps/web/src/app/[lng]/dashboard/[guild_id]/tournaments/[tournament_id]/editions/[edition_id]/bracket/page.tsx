@@ -73,14 +73,14 @@ export default function BracketPage() {
     queryFn: () => listTeams({ edition_id }),
   })
 
-  const divisionRows = (divisions.data ?? []) as Row[]
+  const divisionRows = divisions.data ?? []
   // Finished divisions can still be opened; one still being played opens first.
   const showDivision = divisionRows.length > 1
   const openDivisions = divisionRows.filter((row) => String(row.status ?? "") !== "completed")
   const defaultDivision =
-    openDivisions.find((row) => row.isDefault || row.is_default) ??
+    openDivisions.find((row) => row.isDefault) ??
     openDivisions[0] ??
-    divisionRows.find((row) => row.isDefault || row.is_default) ??
+    divisionRows.find((row) => row.isDefault) ??
     divisionRows[0] ??
     null
   const activeDivision = showDivision
@@ -118,7 +118,7 @@ export default function BracketPage() {
   })
 
   const teamOptions = useMemo<EntitySelectOption[]>(
-    () => ((teams.data ?? []) as Row[]).map((row) => ({ value: String(row.id), label: labelOf(row) })),
+    () => rowsOf(teams.data).map((row) => ({ value: String(row.id), label: labelOf(row) })),
     [teams.data],
   )
   const teamLabel = useMemo(() => {

@@ -1,6 +1,6 @@
 "use client"
 
-import { rowsOf } from '@/lib/paged-list'
+import { rowsOf } from "@/lib/paged-list"
 import { formatBestOfForRound } from '@osutourney/contracts';
 import { EmptyState, LoadingState, Section, Segmented, Stack } from '@osutourney/ui';
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -72,7 +72,7 @@ export default function RoundDetailPage() {
     queryKey: ["divisions", edition_id],
     queryFn: () => listEditionDivisions(edition_id),
   })
-  const divisionRows = useMemo(() => (divisions.data ?? []) as Row[], [divisions.data])
+  const divisionRows = useMemo(() => divisions.data ?? [], [divisions.data])
   const showDivision = multiDivision && divisionRows.length > 1
 
   const round = useMemo(
@@ -82,7 +82,7 @@ export default function RoundDetailPage() {
   const editionSettings = asRecord(edition.data?.settings) ?? {}
   const defaults = asRecord(editionSettings.match_rules ?? editionSettings.matchRules) ?? {}
   const editionTeamSize = Number(
-    edition.data?.teamSize ?? edition.data?.team_size ?? defaults.playersPerSide,
+    edition.data?.teamSize ?? defaults.playersPerSide,
   ) || 1
   const isLive = asRecord(editionSettings.structure)?.pace === "live"
 

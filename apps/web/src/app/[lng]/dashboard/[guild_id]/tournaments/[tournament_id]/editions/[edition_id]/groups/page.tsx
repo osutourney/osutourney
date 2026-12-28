@@ -1,5 +1,6 @@
 "use client"
 
+import type { TeamListItemView } from "@osutourney/contracts"
 import { EmptyState, LoadingState, Stack } from "@osutourney/ui"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
@@ -16,8 +17,6 @@ import { toEntityId } from "@/lib/public-id"
 import { isGroupsRound } from "@/lib/round-kind"
 import { rowsOf, asPagedList } from "@/lib/paged-list"
 import { useUrlFilters } from "@/lib/use-url-filters"
-
-type Row = Record<string, unknown>
 
 const FILTER_KEYS = ["q", "round", "team"] as const
 
@@ -62,7 +61,7 @@ export default function GroupsPage() {
   )
   const activeRoundId = filters.values.round || (groupRounds[0] ? String(groupRounds[0].id) : "")
   const teamName = useMemo(
-    () => new Map(asPagedList<Row>(teams.data ?? []).items.map((team) => [String(team.id), labelOf(team)])),
+    () => new Map(asPagedList<TeamListItemView>(teams.data ?? []).items.map((team) => [String(team.id), labelOf(team)])),
     [teams.data],
   )
 

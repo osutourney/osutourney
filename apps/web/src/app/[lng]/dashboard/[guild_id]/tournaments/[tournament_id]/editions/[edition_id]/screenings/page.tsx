@@ -156,14 +156,8 @@ export default function ScreeningsPage() {
     const maxPpRaw = eligibility.maxPerformance ?? eligibility.maxPp
     const maxPp = typeof maxPpRaw === "number" ? maxPpRaw : Number(maxPpRaw)
     return {
-      minRank:
-        typeof edition.data?.minRank === "number"
-          ? edition.data.minRank
-          : (edition.data?.min_rank as number | null | undefined),
-      maxRank:
-        typeof edition.data?.maxRank === "number"
-          ? edition.data.maxRank
-          : (edition.data?.max_rank as number | null | undefined),
+      minRank: edition.data?.minRank,
+      maxRank: edition.data?.maxRank,
       countries: edition.data?.countries,
       settings: edition.data?.settings,
       maxPerformance: Number.isFinite(maxPp) && maxPp > 0 ? maxPp : null,

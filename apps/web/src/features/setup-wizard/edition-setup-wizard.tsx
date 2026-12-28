@@ -130,7 +130,7 @@ export function EditionSetupWizard({
     enabled: open && Boolean(editionId),
   })
 
-  const divisions = useMemo(() => (divisionsQuery.data ?? []) as Row[], [divisionsQuery.data])
+  const divisions = useMemo(() => divisionsQuery.data ?? [], [divisionsQuery.data])
   const rounds = useMemo(() => rowsOf(roundsQuery.data), [roundsQuery.data])
   const mappools = useMemo(() => (mappoolsQuery.data ?? []) as Row[], [mappoolsQuery.data])
 

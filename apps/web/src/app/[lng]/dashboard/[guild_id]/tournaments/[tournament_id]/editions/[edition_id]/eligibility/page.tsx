@@ -152,7 +152,7 @@ export default function EligibilityPage() {
     [tournament.data?.settings, edition.data?.settings],
   )
 
-  const divisionRows = (divisions.data ?? []) as Record<string, unknown>[]
+  const divisionRows = divisions.data ?? []
   const divisionChoices = divisionRows.map((row) => ({ value: String(row.id), label: labelOf(row) }))
   const effectiveDivisionFilter = multiDivisionEnabled ? divisionFilter : ""
   const activeDivision = divisionRows.find((row) => String(row.id) === effectiveDivisionFilter) ?? null
@@ -167,7 +167,7 @@ export default function EligibilityPage() {
   // All = shared edition defaults (settings + columns); a division = eligibility_rules.
   const scopeRules = useMemo(() => {
     if (activeDivision) {
-      return asRecord(activeDivision.eligibility_rules ?? activeDivision.eligibilityRules) ?? {}
+      return asRecord(activeDivision.eligibilityRules) ?? {}
     }
     const fromSettings = asRecord(storedEligibility.rules) ?? storedEligibility
     const editionRow = edition.data as Record<string, unknown> | undefined

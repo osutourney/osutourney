@@ -1,5 +1,6 @@
 "use client"
 
+import type { PlayerListItemView, TeamListItemView } from "@osutourney/contracts"
 import type { RoundView, LobbyView, MatchListItemView } from '@osutourney/contracts'
 import { Stack, Tabs, TabsList, TabsTrigger } from '@osutourney/ui';
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -19,7 +20,7 @@ import {
   rowUserDiscordId,
   rowUserDisplayName,
 } from "@/components/entity-row-fields"
-import { asPagedList, withPageParams } from "@/lib/paged-list"
+import { asPagedList, withPageParams, rowsOf } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { type RowAction } from "@/components/list-row"
 import { labelOf } from "@/components/resource-list"
@@ -35,7 +36,6 @@ import { useAuth } from "@/features/auth/auth-provider"
 import { useEditionTimezone } from "@/features/dashboard/use-edition-timezone"
 import { useEditionModules } from "@/features/dashboard/use-edition-modules"
 import { getEdition, listPlayers, listStaff, listTeams } from "@/features/dashboard/api"
-import { asRecordArray } from "@/lib/format-record"
 import { listEditionDivisions } from "@/features/divisions/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { groupPlayersByTeam, playerAvatar, playerCountry, sortRoster, teamLogo } from '@/features/site/portal-data';
@@ -120,38 +120,18 @@ export default function MatchesPage() {
         discordAvatarUrl: string | null
       }
     >()
-    for (const row of asRecordArray(staff.data)) {
-      const uid = String(row.user_id ?? row.userId ?? "")
+    for (const row of rowsOf(staff.data)) {
+      const uid = String(row.user_id)
       if (!uid) continue
       map.set(uid, {
         name: rowUserDisplayName(row),
         avatarUrl: rowUserAvatar(row),
-        osuId: row.osuId != null ? String(row.osuId) : row.osu_id != null ? String(row.osu_id) : null,
-        osuUsername:
-          typeof row.osuUsername === "string"
-            ? row.osuUsername
-            : typeof row.osu_username === "string"
-              ? row.osu_username
-              : null,
-        osuAvatarUrl:
-          typeof row.osuAvatarUrl === "string"
-            ? row.osuAvatarUrl
-            : typeof row.osu_avatar_url === "string"
-              ? row.osu_avatar_url
-              : null,
+        osuId: row.osuId,
+        osuUsername: row.osuUsername,
+        osuAvatarUrl: row.osuAvatarUrl,
         discordId: rowUserDiscordId(row),
-        discordUsername:
-          typeof row.discordUsername === "string"
-            ? row.discordUsername
-            : typeof row.discord_username === "string"
-              ? row.discord_username
-              : null,
-        discordAvatarUrl:
-          typeof row.discordAvatarUrl === "string"
-            ? row.discordAvatarUrl
-            : typeof row.discord_avatar_url === "string"
-              ? row.discord_avatar_url
-              : null,
+        discordUsername: row.discordUsername,
+        discordAvatarUrl: row.discordAvatarUrl,
       })
     }
     return map
@@ -165,7 +145,7 @@ export default function MatchesPage() {
   })
 
   const roundRows = useMemo(() => asPagedList<RoundView>(rounds.data, paging.limit).items, [rounds.data, paging.limit])
-  const divisionRows = useMemo(() => (divisions.data ?? []) as Row[], [divisions.data])
+  const divisionRows = useMemo(() => divisions.data ?? [], [divisions.data])
   const showDivision = multiDivision && divisionRows.length > 1
   const roundName = useMemo(
     () => new Map(roundRows.map((round) => [String(round.id), labelOf(round)])),
@@ -231,7 +211,7 @@ export default function MatchesPage() {
     enabled: matches.isSuccess && pageTeamIds.length > 0,
     queryFn: () => listPlayers({ edition_id, limit: "500" }),
   })
-  const teamRows = useMemo(() => asPagedList<Row>(teams.data, paging.limit).items, [teams.data, paging.limit])
+  const teamRows = useMemo(() => asPagedList<TeamListItemView>(teams.data, paging.limit).items, [teams.data, paging.limit])
   const teamById = useMemo(
     () => new Map(teamRows.map((team) => [String(team.id), team])),
     [teamRows],
@@ -241,7 +221,7 @@ export default function MatchesPage() {
     [teamRows],
   )
   const playersByTeam = useMemo(() => {
-    const grouped = groupPlayersByTeam(asPagedList<Row>(players.data, 500).items)
+    const grouped = groupPlayersByTeam(asPagedList<PlayerListItemView>(players.data, 500).items)
     const sorted = new Map<string, Row[]>()
     for (const [teamId, roster] of grouped) {
       sorted.set(teamId, sortRoster(roster))

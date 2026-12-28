@@ -159,7 +159,7 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
     queryFn: () => listEditionDivisions(editionId),
   })
   const bypass = groupBypassFrom(editionSettings)
-  const topNLines: TopNLine[] = ((divisionsQuery.data ?? []) as Row[]).flatMap((division): TopNLine[] => {
+  const topNLines: TopNLine[] = (divisionsQuery.data ?? []).flatMap((division): TopNLine[] => {
     const settings = asRecord(division.settings) ?? {}
     const codes = normalizeEnabledRoundCodes(settings.enabledRoundCodes)
     if (!codes.includes("qualifiers")) return []

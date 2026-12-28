@@ -171,7 +171,7 @@ export default function RoundsPage() {
     [edition.data?.settings],
   )
   const all = page.items
-  const divisionRows = useMemo(() => (divisions.data ?? []) as Row[], [divisions.data])
+  const divisionRows = useMemo(() => divisions.data ?? [], [divisions.data])
   const divisionOrder = useMemo(
     () => new Map(divisionRows.map((row, index) => [String(row.id), index])),
     [divisionRows],
@@ -481,7 +481,7 @@ function CreateRoundDialog({
   const [code, setCode] = useState("")
 
   const defaultDivision =
-    divisions.find((row) => row.isDefault || row.is_default) ?? divisions[0]
+    divisions.find((row) => row.isDefault) ?? divisions[0]
   const firstDivision = defaultDivision ? String(defaultDivision.id) : ""
   const knownDefault = divisions.some((row) => String(row.id) === defaultDivisionId)
   const effectiveDivision =

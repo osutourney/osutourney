@@ -1,5 +1,6 @@
 "use client"
 
+import type { PlayerListItemView, TeamListItemView } from "@osutourney/contracts"
 import {
   EmptyState,
   LoadingState,
@@ -76,12 +77,12 @@ export default function StatisticsPage() {
     [rounds.data],
   )
   const stats = scores.data ?? EMPTY_STATS
-  const allTeamRows = useMemo(() => asPagedList<Row>(teams.data ?? []).items, [teams.data])
+  const allTeamRows = useMemo(() => asPagedList<TeamListItemView>(teams.data ?? []).items, [teams.data])
   const teamRows = useMemo(
     () => filterByText(allTeamRows, filters.values.q, (row) => [labelOf(row)]),
     [allTeamRows, filters.values.q],
   )
-  const playerRows = useMemo(() => asPagedList<Row>(players.data ?? []).items, [players.data])
+  const playerRows = useMemo(() => asPagedList<PlayerListItemView>(players.data ?? []).items, [players.data])
   const teamName = useMemo(
     () => new Map(allTeamRows.map((team) => [String(team.id), labelOf(team)])),
     [allTeamRows],
@@ -211,7 +212,7 @@ export default function StatisticsPage() {
                 {
                   key: "position",
                   header: "#",
-                  cell: (row) => String(rankedTeams.indexOf(row) + 1),
+                  cell: (row) => String(rankedTeams.findIndex((team) => team.id === row.id) + 1),
                 },
                 { key: "team", header: t("dashboard:stats.colTeam"), cell: (row) => labelOf(row) },
                 {

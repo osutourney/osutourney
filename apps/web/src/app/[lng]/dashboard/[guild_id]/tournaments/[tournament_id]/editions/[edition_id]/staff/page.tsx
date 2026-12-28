@@ -1,5 +1,6 @@
 "use client"
 
+import type { StaffListItemView } from "@osutourney/contracts"
 import {
   Button,
   Checkbox,
@@ -113,7 +114,7 @@ export default function StaffPage() {
     void qc.invalidateQueries({ queryKey: ["staff-page", edition_id] })
   }
 
-  const page = useMemo(() => asPagedList<Row>(query.data, paging.limit), [query.data, paging.limit])
+  const page = useMemo(() => asPagedList<StaffListItemView>(query.data, paging.limit), [query.data, paging.limit])
   const all = useMemo(() => normalizeOpsRows(rolesQuery.data), [rolesQuery.data])
   const myRoles = useMemo(() => {
     const mine = all.find((row) => String(row.user_id) === meId)

@@ -1,5 +1,6 @@
 "use client"
 
+import type { PlayerListItemView, TeamListItemView } from "@osutourney/contracts"
 import { readRosterRules } from "@osutourney/contracts"
 import {
   Button,
@@ -182,9 +183,9 @@ export default function PlayersPage() {
     }
   }
 
-  const page = useMemo(() => asPagedList<Row>(query.data, paging.limit), [query.data, paging.limit])
+  const page = useMemo(() => asPagedList<PlayerListItemView>(query.data, paging.limit), [query.data, paging.limit])
   const all = page.items
-  const teamRows = useMemo(() => asPagedList<Row>(teams.data ?? []).items, [teams.data])
+  const teamRows = useMemo(() => asPagedList<TeamListItemView>(teams.data ?? []).items, [teams.data])
   const teamName = useMemo(
     () => new Map(teamRows.map((team) => [String(team.id), labelOf(team)])),
     [teamRows],
@@ -410,11 +411,11 @@ export default function PlayersPage() {
             const record = team ? recordByTeam.get(team) : undefined
             const division = divisionIdOf(row)
             const country = rowUserCountry(row)
-            const joined = row.joinedAt ?? row.joined_at ?? row.createdAt ?? row.created_at
+            const joined = row.joinedAt ?? row.createdAt
             return (
               <RosterCard
                 key={String(row.id)}
-                coverUrl={typeof row.coverUrl === "string" ? row.coverUrl : typeof row.banner === "string" ? row.banner : null}
+                coverUrl={"coverUrl" in row ? row.coverUrl : null}
                 avatarUrl={rowUserAvatar(row)}
                 title={rowUserDisplayName(row)}
                 subtitle={

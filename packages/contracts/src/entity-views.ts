@@ -46,6 +46,30 @@ export const editionViewSchema = z.object({
 });
 export type EditionView = z.infer<typeof editionViewSchema>;
 
+const brand = z.object({
+  icon: z.string().nullable(),
+  cover: z.string().nullable(),
+  banner: z.string().nullable(),
+  favicon: z.string().nullable(),
+  color: z.string().nullable(),
+});
+
+/** An edition card: the stored edition plus its resolved branding and staff. */
+export const editionListItemViewSchema = editionViewSchema.extend({
+  brand,
+  staff: z.array(z.object({ name: z.string(), avatar: z.string().nullable(), role: z.string() })),
+  staff_count: z.number().int(),
+});
+export type EditionListItemView = z.infer<typeof editionListItemViewSchema>;
+
+/** One edition with the tournament and phases it is shown with. */
+export const editionDetailViewSchema = editionViewSchema.extend({
+  brand,
+  tournament: tournamentViewSchema,
+  phases: z.array(z.record(z.unknown())),
+});
+export type EditionDetailView = z.infer<typeof editionDetailViewSchema>;
+
 export const divisionViewSchema = z.object({
   id: id,
   edition_id: id,
@@ -57,14 +81,26 @@ export const divisionViewSchema = z.object({
   capacity: z.number().int().nullable(),
   status: z.string(),
   active: z.boolean(),
+  eligibilityRules: z.record(z.unknown()),
+  winnerTeamId: id.nullable(),
+  winnerConfirmedAt: z.string().nullable(),
   ...stored,
 });
 export type DivisionView = z.infer<typeof divisionViewSchema>;
+
+/** A division as the API lists it, with the settings it lifts to the top level. */
+export const divisionListItemViewSchema = divisionViewSchema.extend({
+  level: z.number().int(),
+  isDefault: z.boolean(),
+  sortOrder: z.number(),
+});
+export type DivisionListItemView = z.infer<typeof divisionListItemViewSchema>;
 
 export const teamViewSchema = z.object({
   id: id,
   edition_id: id.nullable(),
   captain_id: id.nullable(),
+  division_id: id.nullable(),
   name: z.string(),
   logoUrl: z.string().nullable(),
   status: z.string(),
@@ -77,19 +113,44 @@ export const teamViewSchema = z.object({
 });
 export type TeamView = z.infer<typeof teamViewSchema>;
 
+export const teamListItemViewSchema = teamViewSchema.extend({
+  captainUsername: z.string().nullable(),
+  captainAvatarUrl: z.string().nullable(),
+  captainOsuId: z.string().nullable(),
+});
+export type TeamListItemView = z.infer<typeof teamListItemViewSchema>;
+
 export const playerViewSchema = z.object({
   id: id,
   edition_id: id,
   user_id: id,
   team_id: id.nullable(),
+  division_id: id.nullable(),
   status: z.string(),
   rank: z.number().int().nullable(),
+  bws: z.number().int().nullable(),
+  rating: z.number().nullable(),
+  tier: z.string().nullable(),
+  joinedAt: z.string().nullable(),
   country: z.string().nullable(),
   timezone: z.string().nullable(),
   isReserve: z.boolean(),
   ...stored,
 });
 export type PlayerView = z.infer<typeof playerViewSchema>;
+
+/** A player with the account fields lists show. `username` is the platform name. */
+export const playerListItemViewSchema = playerViewSchema.extend({
+  username: z.string(),
+  osuId: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
+  countryCode: z.string().nullable(),
+  osuUsername: z.string().nullable(),
+  coverUrl: z.string().nullable(),
+  pp: z.number().nullable(),
+  team_name: z.string().nullable(),
+});
+export type PlayerListItemView = z.infer<typeof playerListItemViewSchema>;
 
 export const staffMemberViewSchema = z.object({
   id: id,
@@ -102,6 +163,19 @@ export const staffMemberViewSchema = z.object({
   ...stored,
 });
 export type StaffMemberView = z.infer<typeof staffMemberViewSchema>;
+
+export const staffListItemViewSchema = staffMemberViewSchema.extend({
+  username: z.string(),
+  discordId: z.string().nullable(),
+  osuId: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
+  countryCode: z.string().nullable(),
+  discordUsername: z.string().nullable(),
+  discordAvatarUrl: z.string().nullable(),
+  osuUsername: z.string().nullable(),
+  osuAvatarUrl: z.string().nullable(),
+});
+export type StaffListItemView = z.infer<typeof staffListItemViewSchema>;
 
 export const mappoolViewSchema = z.object({
   id: id,

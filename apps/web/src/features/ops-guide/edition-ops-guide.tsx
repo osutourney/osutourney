@@ -111,7 +111,7 @@ export function useEditionOpsReadiness(editionId: string | undefined, edition: R
     return evaluateEditionOps({
       edition,
       screenings: (screeningsQuery.data ?? []) as Row[],
-      divisions: (divisionsQuery.data ?? []) as Row[],
+      divisions: divisionsQuery.data ?? [],
       rounds: rowsOf(roundsQuery.data),
       lobbies: rowsOf(lobbiesQuery.data),
       unassignedCount: countUnassigned(players) + countUnassigned(teams),
