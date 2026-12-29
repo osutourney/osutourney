@@ -97,9 +97,9 @@ Esto es lo que no vigilaba, medido entonces:
 
 | Regla de CI | Al empezar | Ahora | Fase |
 | --- | --- | --- | --- |
-| `table-read` | 272 | 240 | 2 |
+| `table-read` | 272 | 221 | 2 |
 | `db-handle` | 144 | 93 | 4 |
-| `raw-sql` | 106 | 84 | 4 |
+| `raw-sql` | 106 | 81 | 4 |
 | `drizzle-outside-infrastructure` | 91 | 68 | 4 |
 | `app-repository` | 55 | 0 | 5 |
 | `controller-database` | 24 | 0 | 5 |
@@ -110,7 +110,7 @@ Esto es lo que no vigilaba, medido entonces:
 | Fase | Hecho | Falta |
 | --- | --- | --- |
 | 1 | `jobs`, `realtime` y `slots` aparte; tipos de entorno por proceso; `contracts` con una entrada por archivo | que `audit` deje de leer tablas ajenas; mover a su dominio lo que aún declara `contracts/src/index.ts`. El punto 6 (`database` por módulo) lo cubre la regla `table-read` |
-| 2 | `identity`, `staging-access`, `notify`, `bancho-bot`, `ladder`, `billing` y `mappool` no leen tablas ajenas | `roster`, `discord-bot`, `product`, `media`, `tournament`, `edition`, `competition`, `community`, `operations`, `audit`, y declarar `catalogs`, `stats` y `ratings` como lectura |
+| 2 | `identity`, `staging-access`, `notify`, `bancho-bot`, `ladder`, `billing` y `mappool` no leen tablas ajenas; el resolutor de ediciones de `roster` pregunta a cada dueño | `roster`, `discord-bot`, `product`, `media`, `tournament`, `edition`, `competition`, `community`, `operations`, `audit`, y declarar `catalogs`, `stats` y `ratings` como lectura |
 | 3 | los efectos de Discord de `roster.controller` pasan por `RosterObserver`, sin cambiar cuándo ocurren | outbox sobre `domain_events`, consumidor en `worker` y los demás controladores |
 | 4 | los archivos que solo consultaban pasaron a `infrastructure/` | separar reglas y consultas en el resto; partir `product` y `community` |
 | 5 | las apps piden los repositorios a su feature; ningún controlador recibe la base de datos; el `worker` tiene un archivo por grupo de consumidores | partir `autoreferee-host` y la autorización de `ws` |

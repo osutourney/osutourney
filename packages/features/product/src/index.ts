@@ -187,3 +187,4 @@ export class ProductService {
 }
 export * from './team-access.js';
 export * from './infrastructure/product-reads.js';
+export { productResourceParent } from './infrastructure/resource-parents.js';

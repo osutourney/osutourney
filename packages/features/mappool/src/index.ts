@@ -438,3 +438,4 @@ export * from './infrastructure/mappool-reads.js';
 export { parseOsr, osrAccuracy, osrMods } from './osr.js';
 export type { ReplayStore } from './replays.js';
 export type { MappoolDirectory } from './directory.js';
+export { mappoolResourceParent } from './infrastructure/resource-parents.js';
