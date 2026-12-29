@@ -2,8 +2,8 @@
 
 import "@osutourney/i18n/dashboard"
 import { DashboardShell } from "@/components/shells/dashboard-shell"
-import { useEditionAccess } from "@/features/dashboard/use-edition-access"
-import { useEditionModules } from "@/features/dashboard/use-edition-modules"
+import { useEditionAccess } from "@/hooks/use-edition-access"
+import { useEditionModules } from "@/hooks/use-edition-modules"
 import { RequireAuth } from "@/features/auth/require-auth"
 import { useParams } from "next/navigation"
 import { Suspense, type ReactNode } from "react"

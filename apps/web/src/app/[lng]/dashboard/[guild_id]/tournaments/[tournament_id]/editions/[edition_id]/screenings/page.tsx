@@ -29,7 +29,7 @@ import {
   refreshPlayerOsu,
   reviewScreeningAppeal,
   revertScreening,
-} from "@/features/dashboard/api"
+} from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
 import { useRealtimeRoom } from "@/features/realtime/use-realtime-room"

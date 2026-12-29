@@ -28,7 +28,7 @@ import {
   getDiscordSetup,
   listStaff,
   patchDiscordSetup,
-} from "@/features/dashboard/api"
+} from "@/lib/dashboard-api"
 import {
   listDiscordCategories,
   listDiscordChannels,

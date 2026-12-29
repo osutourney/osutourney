@@ -1,7 +1,7 @@
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { getEdition, getTournament, patchEdition, patchEditionStatus } from "@/features/dashboard/api"
+import { getEdition, getTournament, patchEdition, patchEditionStatus } from "@/lib/dashboard-api"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
 import { EntitySelect } from "@/components/entity-select"

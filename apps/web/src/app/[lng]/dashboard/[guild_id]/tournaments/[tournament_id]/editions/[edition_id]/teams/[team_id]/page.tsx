@@ -35,7 +35,7 @@ import {
   getTeamRecords,
   listPlayers,
   patchTeam,
-} from "@/features/dashboard/api"
+} from "@/lib/dashboard-api"
 import { RosterScoreStats } from "@/features/stats/roster-score-stats"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"

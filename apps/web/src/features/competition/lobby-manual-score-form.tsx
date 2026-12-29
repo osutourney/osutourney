@@ -28,7 +28,7 @@ import {
 } from "@/features/competition/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { listMappoolBeatmaps, listMappools } from "@/features/mappool/api"
-import { listPlayers, listTeams } from "@/features/dashboard/api"
+import { listPlayers, listTeams } from "@/lib/dashboard-api"
 import { asRecord } from "@/lib/format-record"
 import "./lobby-import-scores.css"
 

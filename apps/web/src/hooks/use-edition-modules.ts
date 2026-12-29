@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { editionModules } from "@/lib/edition-portal-theme"
-import { getEdition, getTournament } from "./api"
+import { getEdition, getTournament } from "@/lib/dashboard-api"
 
 /**
  * Edition, tournament and resolved module flags. Shares the `dash-edition` and

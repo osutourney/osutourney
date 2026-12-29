@@ -5,7 +5,7 @@ import { IconRefresh, IconSitemap } from "@tabler/icons-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useNotify } from "@/components/notify/toast"
-import { patchTournament } from "@/features/dashboard/api"
+import { patchTournament } from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import {
   EDITION_MODULE_KEYS,

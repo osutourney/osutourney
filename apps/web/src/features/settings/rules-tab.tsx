@@ -20,13 +20,13 @@ import { MatchRuleExtras, WarmupsSwitch } from "@/features/settings/match-rule-e
 import { RollOutcomeField } from "@/components/roll-outcome-field"
 import { useNotify } from "@/components/notify/toast"
 import { listEditionDivisions } from "@/features/divisions/api"
-import { patchEdition, patchEditionMatchRules } from "@/features/dashboard/api"
+import { patchEdition, patchEditionMatchRules } from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import {
   FmRulesInheritEditor,
   fmRulesDraftFrom,
   fmRulesFromDraft,
-} from "@/features/mappool/fm-rules-inherit"
+} from "@/features/fm-rules/fm-rules-inherit"
 import {
   sameDraft,
   SettingsCard,

@@ -28,8 +28,8 @@ import {
   patchMatchMeta,
 } from "@/features/competition/api"
 import { readNodeDraft, type DraftEntry } from "@/features/competition/node-utils"
-import { getEdition, getTournament, listTeams } from "@/features/dashboard/api"
-import { useEditionTimezone } from "@/features/dashboard/use-edition-timezone"
+import { getEdition, getTournament, listTeams } from "@/lib/dashboard-api"
+import { useEditionTimezone } from "@/hooks/use-edition-timezone"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { asRecord } from "@/lib/format-record"
 import { EditionDateTime } from "@/components/edition-datetime"

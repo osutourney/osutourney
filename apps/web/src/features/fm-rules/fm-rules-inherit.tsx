@@ -14,7 +14,7 @@ import {
   fmRulesPayloadFromForm,
   variantsFromAnyOf,
   type FmRulesFormValues,
-} from "@/features/mappool/fm-rules-form-fields"
+} from "@/features/fm-rules/fm-rules-form-fields"
 
 import "./fm-rules.css"
 

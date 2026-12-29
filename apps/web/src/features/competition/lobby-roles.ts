@@ -2,7 +2,7 @@
 
 import type { StaffCapabilityName } from '@osutourney/contracts/staff-access';
 import type { LobbyStaffRole } from "@/features/competition/node-utils"
-import { useEditionCan } from "@/features/dashboard/use-edition-access"
+import { useEditionCan } from "@/hooks/use-edition-access"
 
 const JOIN: Record<LobbyStaffRole, StaffCapabilityName> = {
   referee: "joinLobbyAsReferee",

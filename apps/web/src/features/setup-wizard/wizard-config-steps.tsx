@@ -10,7 +10,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "re
 import { DateTimeField, DateTimeRangeField } from "@/components/datetime-range-field"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
-import { patchEdition, patchEditionMatchRules, patchTournament } from "@/features/dashboard/api"
+import { patchEdition, patchEditionMatchRules, patchTournament } from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { readEditionSettings, readTournamentSettings } from "@/features/settings/config"
 import { GamemodeField, TeamFormationField, WinConditionField } from "@/features/settings/edition-fields"

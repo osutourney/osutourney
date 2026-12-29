@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { DateTimeField, DateTimeRangeField } from "@/components/datetime-range-field"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
-import { patchEdition } from "@/features/dashboard/api"
+import { patchEdition } from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { readEditionSettings } from "@/features/settings/config"
 import {

@@ -5,7 +5,7 @@ import { useParams, usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { readTournamentLanguage } from '@osutourney/contracts/tournament-language';
 import { resolveLocale, type Locale } from "@osutourney/i18n"
-import { getTournament } from "@/features/dashboard/api"
+import { getTournament } from "@/lib/dashboard-api"
 import { asRecord } from "@/lib/format-record"
 
 type TournamentLocaleValue = {

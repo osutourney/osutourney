@@ -18,7 +18,7 @@ import {
   deleteContributor,
   listContributors,
   patchContributor,
-} from "@/features/dashboard/api"
+} from "@/lib/dashboard-api"
 import { useNotify } from "@/components/notify/toast"
 import { labelOf } from "@/components/resource-list"
 import { DataTable } from "@/components/data-table"

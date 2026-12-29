@@ -53,9 +53,9 @@ import {
   patchPlayerStatus,
   releasePlayer,
   transferPlayer,
-} from "@/features/dashboard/api"
-import { useEditionCan } from "@/features/dashboard/use-edition-access"
-import { useEditionModules } from "@/features/dashboard/use-edition-modules"
+} from "@/lib/dashboard-api"
+import { useEditionCan } from "@/hooks/use-edition-access"
+import { useEditionModules } from "@/hooks/use-edition-modules"
 import { listEditionDivisions } from "@/features/divisions/api"
 import { AssignDivisionDialog } from "@/features/divisions/assign-division-dialog"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"

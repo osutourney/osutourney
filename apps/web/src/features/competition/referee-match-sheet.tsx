@@ -32,7 +32,7 @@ import {
 } from '@/features/competition/node-utils';
 import { type PoolMap } from "@/features/competition/pool-maps"
 import { useAuth } from "@/features/auth/auth-provider"
-import { useEditionTimezone } from "@/features/dashboard/use-edition-timezone"
+import { useEditionTimezone } from "@/hooks/use-edition-timezone"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { asRecord, asRecordArray } from "@/lib/format-record"
 import { toEntityId } from "@/lib/public-id"

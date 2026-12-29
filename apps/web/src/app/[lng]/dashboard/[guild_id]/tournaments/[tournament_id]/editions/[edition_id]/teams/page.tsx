@@ -45,8 +45,8 @@ import {
   listTeams,
   transferPlayer,
   type RosterOverride,
-} from "@/features/dashboard/api"
-import { useEditionModules } from "@/features/dashboard/use-edition-modules"
+} from "@/lib/dashboard-api"
+import { useEditionModules } from "@/hooks/use-edition-modules"
 import { listEditionDivisions } from "@/features/divisions/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"

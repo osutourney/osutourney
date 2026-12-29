@@ -22,7 +22,7 @@ import {
   syncEditionCompetition,
 } from "@/features/competition/api"
 import { lobbiesForNode } from "@/features/competition/node-utils"
-import { getEdition, listTeams } from "@/features/dashboard/api"
+import { getEdition, listTeams } from "@/lib/dashboard-api"
 import { listEditionDivisions } from "@/features/divisions/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { matchesAnyPrefix, useRealtimeRoom } from "@/features/realtime/use-realtime-room"

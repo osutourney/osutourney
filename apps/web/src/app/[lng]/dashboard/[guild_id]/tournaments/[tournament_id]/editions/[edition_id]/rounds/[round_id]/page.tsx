@@ -20,10 +20,10 @@ import {
   roundTypeForCode,
   type RoundCode,
 } from '@/features/competition/round-options';
-import { getEdition } from "@/features/dashboard/api"
+import { getEdition } from "@/lib/dashboard-api"
 import { sameDraft, SettingsSaveBar } from "@/features/settings/settings-card"
-import { useEditionModules } from "@/features/dashboard/use-edition-modules"
-import { useEditionTimezone } from "@/features/dashboard/use-edition-timezone"
+import { useEditionModules } from "@/hooks/use-edition-modules"
+import { useEditionTimezone } from "@/hooks/use-edition-timezone"
 import { listEditionDivisions } from "@/features/divisions/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { listMappools } from "@/features/mappool/api"

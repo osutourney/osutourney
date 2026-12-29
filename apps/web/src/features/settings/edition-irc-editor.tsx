@@ -11,7 +11,7 @@ import {
   getEditionIrcConfig,
   patchEditionIrcConfig,
   testEditionIrc,
-} from "@/features/dashboard/api"
+} from "@/lib/dashboard-api"
 import {
   SettingsActions,
   SettingsCard,

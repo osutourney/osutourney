@@ -18,7 +18,7 @@ import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { createEdition } from "./api"
+import { createEdition } from "@/lib/dashboard-api"
 
 const INITIAL = {
   name: "",

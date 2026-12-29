@@ -1,7 +1,7 @@
 "use client"
 
 import { Badge, Button, Stack, StepButton, Steps, Text, Toolbar } from "@osutourney/ui"
-import { getEdition } from "@/features/dashboard/api"
+import { getEdition } from "@/lib/dashboard-api"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { DateTimeField } from "@/components/datetime-range-field"

@@ -33,9 +33,9 @@ import {
 } from "@/features/competition/api"
 import { lobbyNodeId } from '@/features/competition/node-utils';
 import { useAuth } from "@/features/auth/auth-provider"
-import { useEditionTimezone } from "@/features/dashboard/use-edition-timezone"
-import { useEditionModules } from "@/features/dashboard/use-edition-modules"
-import { getEdition, listPlayers, listStaff, listTeams } from "@/features/dashboard/api"
+import { useEditionTimezone } from "@/hooks/use-edition-timezone"
+import { useEditionModules } from "@/hooks/use-edition-modules"
+import { getEdition, listPlayers, listStaff, listTeams } from "@/lib/dashboard-api"
 import { listEditionDivisions } from "@/features/divisions/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { groupPlayersByTeam, playerAvatar, playerCountry, sortRoster, teamLogo } from '@/features/site/portal-data';

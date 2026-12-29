@@ -1,6 +1,6 @@
 "use client"
 
-import { getEdition } from "@/features/dashboard/api"
+import { getEdition } from "@/lib/dashboard-api"
 import { parseEntityId } from '@osutourney/contracts/ids';
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useMemo } from "react"

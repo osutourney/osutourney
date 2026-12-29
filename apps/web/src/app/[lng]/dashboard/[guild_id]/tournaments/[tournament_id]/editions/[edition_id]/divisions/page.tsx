@@ -13,8 +13,8 @@ import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
 import { labelOf } from "@/components/resource-list"
 import { StatusChip } from "@/components/status-chip"
-import { getEdition } from "@/features/dashboard/api"
-import { useEditionCan } from "@/features/dashboard/use-edition-access"
+import { getEdition } from "@/lib/dashboard-api"
+import { useEditionCan } from "@/hooks/use-edition-access"
 import {
   autoAssignDivisions,
   beginCompetition,

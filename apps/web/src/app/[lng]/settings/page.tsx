@@ -43,7 +43,7 @@ import { replaceLocaleInPath, resolveLocale, type Locale } from "@osutourney/i18
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { detectDeviceTimezone, listIanaTimezones } from "@/lib/tournament-timezone"
 import { searchDiscordGuilds } from "@/features/discord/api"
-import { listDashboardTournaments } from "@/features/dashboard/api"
+import { listDashboardTournaments } from "@/lib/dashboard-api"
 import { asPagedList } from "@/lib/paged-list"
 import "./settings.css"
 import { AccountRow } from '../../../features/settings/account-row';

@@ -32,7 +32,7 @@ import {
   patchBracketNodeState,
 } from "@/features/competition/api"
 import { nodeMode, type NodeMode } from "@/features/competition/node-utils"
-import { useEditionTimezone } from "@/features/dashboard/use-edition-timezone"
+import { useEditionTimezone } from "@/hooks/use-edition-timezone"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 const NONE = "__none"
