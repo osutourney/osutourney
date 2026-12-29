@@ -142,6 +142,7 @@ export const botCommandCatalog: BotCommandGroup[] = [
       command('list', 'List mappools'),
       command('get', 'Show a mappool', undefined, [opt('id', 'Mappool id', true)]),
       command('publish', 'Publish a mappool', 'mappool.manage', [opt('id', 'Mappool id', true)]),
+      command('generate-pack', 'Generate a mappool pack', 'mappool.manage', [opt('id', 'Mappool id', true)]),
     ],
   },
   {

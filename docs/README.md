@@ -55,7 +55,7 @@ per-area detail in [docs/ai/](ai/README.md). No other agent rule files.
 - [Scale](operations/scale.md) · [Media / CDN](operations/media-storage.md)
 - [Security baseline](operations/security.md)
 - [Database](operations/database.md) · [Backup / restore](operations/backup-restore.md)
-- [osu! API](operations/osu-api.md)
+- [osu! API](operations/osu-api.md) · [Mappool pack storage](operations/mappool-pack-storage.md)
 - [OAuth and web sessions](operations/oauth.md)
 - [Bancho host](operations/bancho.md) · [Autoreferee package release](operations/autoreferee-release.md)
 - [Referee desktop builds / GitHub Release](operations/referee-desktop.md)

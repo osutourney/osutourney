@@ -9,7 +9,7 @@ and [docs/operations/paddle.md](../operations/paddle.md).
   Discord guild**. They unlock automation — they do not replace the free core.
 - Every month paid gives at least 30 days (`addPaidMonths`), also when it starts at the end of January.
 - **Donor unlocks (30 days):** Autoreferee concurrency above 1 lobby,
-  auto-schedule / qualifier grids, Discord setup apply,
+  generate map pack, auto-schedule / qualifier grids, Discord setup apply,
   custom tournament fonts, custom mappool cover uploads.
 - **Free Autoreferee cap:** `1` simultaneous IRC lobby per sticky account.
   With an active donation the cap is `BANCHO_MAX_CONCURRENT_LOBBIES` (default 4).

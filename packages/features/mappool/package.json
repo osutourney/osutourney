@@ -13,10 +13,12 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "fflate": "^0.8.2",
     "@osutourney/audit": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:*",
     "@osutourney/domain-kit": "workspace:*",
+    "@osutourney/queue": "workspace:*",
     "drizzle-orm": "^0.45.2"
   },
   "devDependencies": { "typescript": "^5.8.3", "vitest": "^3.2.4" }

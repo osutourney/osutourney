@@ -1,6 +1,7 @@
 import { NotifyService } from '@osutourney/notify';
 import { rebuildRatings } from '@osutourney/ratings';
 import { sendEditionSurveys, sweepFollows } from '@osutourney/community';
+import { createBlobStore, loadStorageConfig, releaseImages } from '@osutourney/media';
 import { loadEnv } from '@osutourney/config';
 import {
   QUEUE_NAMES,
@@ -9,6 +10,8 @@ import {
   healthJobPayloadSchema,
   type HealthJobPayload,
   ircWarmupJobSchema,
+  mappoolPackJobSchema,
+  type MappoolPackJob,
   notificationJobSchema,
   type NotificationJob,
   lifecycleJobSchema,
@@ -38,6 +41,11 @@ import { createLogger, logUnhandledRejections } from '@osutourney/observability'
 import {
   createOsuBeatmapFetcher,
   refreshPendingStarRatings,
+  listPoolBeatmaps,
+  readMappool,
+  buildMappack,
+  mirrorDownload,
+  patchMappoolRules,
 } from '@osutourney/mappool';
 import { deliverDiscord } from '@osutourney/notify';
 import {
@@ -169,6 +177,72 @@ async function main() {
   });
 
   const osuBeatmaps = createOsuBeatmapFetcher(env);
+  const storage = createBlobStore(loadStorageConfig(process.env));
+  const mappoolWorker = createWorker<MappoolPackJob>(
+    QUEUE_NAMES.mappoolGeneratePack,
+    env.REDIS_URL,
+    async (job) => {
+      const parsed = mappoolPackJobSchema.safeParse(job.data);
+      if (!parsed.success) {
+        logger.warn('invalid mappool pack job payload', { jobId: job.id });
+        return;
+      }
+      const data = parsed.data;
+      await updateJobRun(dbWrite, data.job_run_id, {
+        status: 'running',
+        attempts: job.attemptsMade + 1,
+        startedAt: new Date(),
+      });
+      try {
+        const outcome = await withIdempotency(redis, dbWrite, {
+          event_id: data.event_id,
+          jobName: QUEUE_NAMES.mappoolGeneratePack,
+          region: env.REGION,
+          run: async () => {
+            const mappool = await readMappool(dbRead, data.mappool_id);
+            if (!mappool) throw new Error('Mappool not found');
+            const maps = await listPoolBeatmaps(dbRead, data.mappool_id);
+            await patchMappoolRules(dbWrite, data.mappool_id, { mappackStatus: 'building', mappackError: null });
+            const pack = await buildMappack(maps.map((map) => Number(map.osuBeatmapId)), {
+              describe: (id) => {
+                if (!osuBeatmaps) throw new Error('osu! credentials are not configured');
+                return osuBeatmaps.lookupBeatmap(id);
+              },
+              download: mirrorDownload(process.env.MAPPACK_MIRROR_URL || 'https://osu.direct/api/d'),
+            }, storage);
+            await patchMappoolRules(dbWrite, data.mappool_id, { mappackUrl: pack.url, mappackStatus: 'ready' });
+            await releaseImages(dbWrite, storage, [(mappool.rules as Record<string, unknown> | null)?.mappackUrl]);
+            await updateJobRun(dbWrite, data.job_run_id, {
+              status: 'completed',
+              output: { url: pack.url, sets: pack.sets },
+              finishedAt: new Date(),
+            });
+            return pack.url;
+          },
+        });
+        if (outcome.skipped) {
+          await updateJobRun(dbWrite, data.job_run_id, {
+            status: 'completed',
+            output: { skipped: true },
+            finishedAt: new Date(),
+          });
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        await patchMappoolRules(dbWrite, data.mappool_id, { mappackStatus: 'failed', mappackError: message.slice(0, 200) });
+        await updateJobRun(dbWrite, data.job_run_id, {
+          status: 'failed',
+          error: String(error),
+          finishedAt: new Date(),
+        });
+        throw error;
+      }
+    },
+  );
+  mappoolWorker.on('failed', (job, error) => {
+    logger.error('mappool pack job failed', { jobId: job?.id, error: String(error) });
+  });
+
   const starRatingsWorker = createWorker(
     QUEUE_NAMES.mappoolRefreshStarRatings,
     env.REDIS_URL,
@@ -489,7 +563,7 @@ async function main() {
     clearInterval(pruneTimer);
     // Closing a worker waits for the job it is running; queues go after them.
     await Promise.allSettled([
-      worker, competitionWorker, starRatingsWorker, surveysWorker, followsWorker, ratingsWorker, refreshStatsWorker, draftTurnWorker,
+      worker, competitionWorker, mappoolWorker, starRatingsWorker, surveysWorker, followsWorker, ratingsWorker, refreshStatsWorker, draftTurnWorker,
       autoScreenWorker, notificationWorker, lifecycleWorker, ircWarmupWorker,
     ].map((row) => row.close()));
     await Promise.allSettled([
@@ -505,6 +579,7 @@ async function main() {
     queues: [
       QUEUE_NAMES.health,
       QUEUE_NAMES.competitionImportOsuScores,
+      QUEUE_NAMES.mappoolGeneratePack,
       QUEUE_NAMES.mappoolRefreshStarRatings,
       QUEUE_NAMES.rosterAutoScreen,
       QUEUE_NAMES.rosterRefreshStats,

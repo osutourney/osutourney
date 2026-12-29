@@ -1067,6 +1067,7 @@
     "mappoolCreated": "Mappool creado",
     "empty": "Aún no hay mappools",
     "unpublished": "Borrador",
+    "packJobQueued": "Generación del mappack iniciada",
     "deleteMappool": "¿Eliminar este mappool?",
     "beatmapIdPlaceholder": "1234567",
     "slotSearchPlaceholder": "Buscar slot (NM1, HT3, HDHR…)",
@@ -1141,6 +1142,7 @@
     "draft": "Borrador",
     "publish": "Publicar",
     "unpublish": "Despublicar",
+    "generatePack": "Generar pack",
     "deleteBeatmap": "¿Eliminar beatmap?",
     "editBeatmap": "Editar beatmap",
     "addBeatmapHint": "Pega el enlace o el ID de un beatmap de osu! para autocompletar, elige el slot y guarda.",
@@ -1249,7 +1251,9 @@
     "mapGone": "Este mapa ya no está en la pool",
     "backToPool": "Volver a la pool",
     "proposedOnly": "Solo propuesto",
-    "feedback": "Comentarios"
+    "feedback": "Comentarios",
+    "downloadPack": "Descargar mappack",
+    "packFailed": "No se pudo armar el mappack: {error}"
   },
   "players": {
     "title": "Jugadores",

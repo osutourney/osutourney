@@ -135,6 +135,12 @@ export const patchBeatmapFmRulesSchema = z.object({
 });
 export const patchMappoolFmRulesSchema = patchBeatmapFmRulesSchema;
 export type PatchBeatmapFmRulesDto = z.infer<typeof patchBeatmapFmRulesSchema>;
+export const mappoolPackJobSchema = z.object({
+  v: messageVersionSchema,
+  event_id: z.string().min(1),
+  mappool_id: idSchema,
+  job_run_id: idSchema,
+});
 export const refreshStarRatingsJobSchema = z.object({ v: messageVersionSchema, event_id: z.string().min(1) });
 /** Timer: ask for reviews of editions that have just ended. */
 export const surveysJobSchema = z.object({ v: messageVersionSchema, event_id: z.string().min(1) });
@@ -408,6 +414,7 @@ export type CreateMappoolDto = z.infer<typeof createMappoolSchema>;
 export type UpdateMappoolDto = z.infer<typeof updateMappoolSchema>;
 export type CreateBeatmapDto = z.infer<typeof createBeatmapSchema>;
 export type UpdateBeatmapDto = z.infer<typeof updateBeatmapSchema>;
+export type MappoolPackJob = z.infer<typeof mappoolPackJobSchema>;
 export type UpsertTeamSheetDto = z.infer<typeof upsertTeamSheetSchema>;
 export type UpsertWeeklyAvailabilityDto = z.infer<typeof upsertWeeklyAvailabilitySchema>;
 export type UpsertDayOverrideDto = z.infer<typeof upsertDayOverrideSchema>;

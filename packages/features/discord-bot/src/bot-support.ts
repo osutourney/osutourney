@@ -70,7 +70,7 @@ export const implementedBotCommandPaths = [
   'player.list', 'player.get', 'player.register',
   'staff.list', 'staff.add', 'staff.remove',
   'round.list', 'round.get',
-  'mappool.list', 'mappool.get', 'mappool.publish',
+  'mappool.list', 'mappool.get', 'mappool.publish', 'mappool.generate-pack',
   'bracket.list', 'bracket.get',
   'bracket-node.get', 'bracket-node.advance',
   'lobby.list', 'lobby.show', 'lobby.create', 'lobby.schedule', 'lobby.lock-scores',
