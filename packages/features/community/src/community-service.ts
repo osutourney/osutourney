@@ -1,6 +1,7 @@
 /**
  * Threads and votes about anything. It knows nothing about what a subject is: each type brings the
- * rule of who reads, writes and moderates it, so a new use adds a rule and no table.
+ * rule of who reads and writes it, so a new use adds a rule and no table. Nobody hides what another
+ * wrote; only its author deletes a comment.
  */
 import type {
   CommentView, CommunitySubject, CreateCommentDto, Rating, ThreadView, UpdateCommentDto, VoteSummary,
@@ -9,7 +10,7 @@ import { comments, users, votes, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { and, eq, gt, inArray, isNotNull, isNull, sql, desc, type SQL } from 'drizzle-orm';
 
-export type SubjectAccess = { read: boolean; write: boolean; moderate: boolean };
+export type SubjectAccess = { read: boolean; write: boolean };
 
 export type SubjectPolicy = {
   /** `userId` is null for visitors. */
@@ -33,16 +34,16 @@ export class CommunityService {
     const rows = await this.latestComments(subject);
     const summaries = await this.summaries(COMMENT_SUBJECT, rows.map((row) => String(row.comment.id)), userId);
     const rated = rows.flatMap(({ comment }) =>
-      comment.rating != null && !comment.deletedAt && !comment.hiddenAt ? [comment.rating] : []);
+      comment.rating != null && !comment.deletedAt ? [comment.rating] : []);
     return {
       comments: rows.map(({ comment, username, avatarUrl }) => view(
-        comment, { id: comment.author_id, username, avatarUrl }, summaries.get(String(comment.id))!, access.moderate,
+        comment, { id: comment.author_id, username, avatarUrl }, summaries.get(String(comment.id))!,
       )),
       rating: {
         average: rated.length ? Math.round(rated.reduce((sum, value) => sum + value, 0) / rated.length * 100) / 100 : null,
         count: rated.length,
       },
-      can: { write: access.write, moderate: access.moderate },
+      can: { write: access.write },
       reviews: this.policies[subject.type]!.reviews === true,
     };
   }
@@ -119,24 +120,14 @@ export class CommunityService {
     return { id };
   }
 
-  /** Kept as an empty row: its answers still need it. */
+  /** Kept as an empty row: its answers still need it. Only its author may. */
   async deleteComment(id: number, userId: number) {
     const current = await this.comment(id);
-    const access = await this.require(subjectOf(current), userId, 'read');
-    if (current.author_id !== userId && !access.moderate) {
-      throw DomainError.forbidden('Only its author or a moderator can delete a comment');
-    }
+    await this.require(subjectOf(current), userId, 'read');
+    if (current.author_id !== userId) throw DomainError.forbidden('Only its author can delete a comment');
     await this.db.dbWrite.update(comments)
       .set({ body: '', rating: null, deletedAt: new Date(), updatedAt: new Date() }).where(eq(comments.id, id));
     return { id };
-  }
-
-  async setHidden(id: number, userId: number, hidden: boolean) {
-    const current = await this.comment(id);
-    await this.require(subjectOf(current), userId, 'moderate');
-    await this.db.dbWrite.update(comments)
-      .set({ hiddenAt: hidden ? new Date() : null, updatedAt: new Date() }).where(eq(comments.id, id));
-    return { id, hidden };
   }
 
   async castVote(subject: CommunitySubject, userId: number, value: -1 | 0 | 1): Promise<VoteSummary> {
@@ -147,11 +138,11 @@ export class CommunityService {
   async castCommentVote(id: number, userId: number, value: -1 | 0 | 1): Promise<VoteSummary> {
     const current = await this.comment(id);
     await this.require(subjectOf(current), userId, 'write');
-    if (current.deletedAt || current.hiddenAt) throw DomainError.conflict('The comment is no longer there');
+    if (current.deletedAt) throw DomainError.conflict('The comment is no longer there');
     return this.storeVote(COMMENT_SUBJECT, String(id), userId, value);
   }
 
-  /** Average stars of the visible reviews of many subjects of one type. */
+  /** Average stars of the reviews of many subjects of one type. */
   async ratings(type: string, keys: string[]): Promise<Map<string, Rating>> {
     const result = new Map<string, Rating>(keys.map((key) => [key, { average: null, count: 0 }]));
     if (!keys.length) return result;
@@ -161,7 +152,7 @@ export class CommunityService {
       count: sql<number>`count(*)`.mapWith(Number),
     }).from(comments).where(and(
       eq(comments.subjectType, type), inArray(comments.subjectKey, keys),
-      isNotNull(comments.rating), isNull(comments.deletedAt), isNull(comments.hiddenAt),
+      isNotNull(comments.rating), isNull(comments.deletedAt),
     )).groupBy(comments.subjectKey);
     for (const row of rows) result.set(row.key, { average: row.average, count: row.count });
     return result;
@@ -242,21 +233,17 @@ function view(
   row: CommentRow,
   author: { id: number; username: string; avatarUrl: string | null },
   counts: VoteSummary,
-  moderator: boolean,
 ): CommentView {
   const deleted = row.deletedAt != null;
-  const hidden = row.hiddenAt != null;
-  const unreadable = deleted || (hidden && !moderator);
   return {
     id: row.id,
     parent_id: row.parent_id,
-    body: unreadable ? null : row.body,
-    rating: unreadable ? null : row.rating,
+    body: deleted ? null : row.body,
+    rating: deleted ? null : row.rating,
     createdAt: row.createdAt.toISOString(),
     editedAt: row.editedAt?.toISOString() ?? null,
     deleted,
-    hidden,
-    author: unreadable ? null : author,
+    author: deleted ? null : author,
     votes: counts,
   };
 }

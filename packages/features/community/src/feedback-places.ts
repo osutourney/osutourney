@@ -43,23 +43,31 @@ export class FeedbackPlaces {
 
   async overview(tournamentId: number, community: CommunityService): Promise<CommunityOverview | null> {
     if (!await this.tournament(tournamentId)) return null;
-    const editionRows = await this.db.select({ id: editions.id, name: editions.name, status: editions.status })
-      .from(editions)
+    const [tournament] = await this.db.select({ settings: tournaments.settings }).from(tournaments)
+      .where(eq(tournaments.id, tournamentId)).limit(1);
+    // An edition that switched the module off takes no reviews, so it is not offered.
+    const editionRows = (await this.db.select({
+      id: editions.id, name: editions.name, status: editions.status, settings: editions.settings,
+    }).from(editions)
       .where(and(eq(editions.tournament_id, tournamentId), ne(editions.status, 'draft')))
-      .orderBy(desc(editions.index));
+      .orderBy(desc(editions.index)))
+      .filter((row) => communityOn(row.settings, tournament?.settings))
+      .map(({ settings: _settings, ...row }) => row);
     const poolRows = await this.db.select({ id: mappools.id, name: mappools.name, edition_id: mappools.edition_id })
       .from(mappools).innerJoin(editions, eq(editions.id, mappools.edition_id))
       .where(and(eq(editions.tournament_id, tournamentId), ne(editions.status, 'draft'), eq(mappools.published, true)))
       .orderBy(desc(editions.index), asc(mappools.id));
+    const open = new Set(editionRows.map((row) => row.id));
+    const pools = poolRows.filter((row) => open.has(row.edition_id));
     const [editionRatings, poolRatings] = await Promise.all([
       community.ratings('edition_review', editionRows.map((row) => String(row.id))),
-      community.ratings('mappool_review', poolRows.map((row) => String(row.id))),
+      community.ratings('mappool_review', pools.map((row) => String(row.id))),
     ]);
     const list = editionRows.map((row) => ({ ...row, rating: editionRatings.get(String(row.id))! }));
     return {
       rating: meanOfEditions(list.map((row) => row.rating)),
       editions: list,
-      mappools: poolRows.map((row) => ({ ...row, rating: poolRatings.get(String(row.id))! })),
+      mappools: pools.map((row) => ({ ...row, rating: poolRatings.get(String(row.id))! })),
     };
   }
 }

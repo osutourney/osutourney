@@ -205,7 +205,7 @@ async function main() {
             payload: {},
             vars: {
               editionName: `${edition.tournamentName} · ${edition.name}`,
-              surveyUrl: `${site}/${language}/tournaments/${edition.tournamentId}/community?edition=${edition.id}`,
+              surveyUrl: `${site}/${language}/tournaments/${edition.tournamentId}/editions/${edition.id}#reviews`,
             },
           });
         },

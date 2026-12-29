@@ -286,6 +286,8 @@ const poolSummary = mappoolViewSchema.extend({
 export const mappoolListItemViewSchema = poolSummary.extend({
   beatmapCount: z.number().int(),
   slotTallies: z.array(z.object({ prefix: z.string(), count: z.number().int() })),
+  /** Average stars of its public reviews. */
+  rating: z.object({ average: z.number().nullable(), count: z.number().int() }).optional(),
 });
 export type MappoolListItemView = z.infer<typeof mappoolListItemViewSchema>;
 

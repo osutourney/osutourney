@@ -17,6 +17,7 @@ export const comments = pgTable('comments', {
   /** 1–5 stars, only on subjects that are reviews. */
   rating: smallint('rating'),
   editedAt: timestamp('edited_at', { withTimezone: true }),
+  /** Unused: hiding was removed. Kept so no release drops data while it rolls out. */
   hiddenAt: timestamp('hidden_at', { withTimezone: true }),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
   ...timestamps(),

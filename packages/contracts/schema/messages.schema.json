@@ -276,31 +276,6 @@
         "payload"
       ]
     },
-    "MappoolPackJob": {
-      "type": "object",
-      "properties": {
-        "v": {
-          "const": 1
-        },
-        "event_id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "mappool_id": {
-          "type": "integer",
-          "exclusiveMinimum": 0
-        },
-        "job_run_id": {
-          "type": "integer",
-          "exclusiveMinimum": 0
-        }
-      },
-      "required": [
-        "event_id",
-        "mappool_id",
-        "job_run_id"
-      ]
-    },
     "RefreshStarRatingsJob": {
       "type": "object",
       "properties": {

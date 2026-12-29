@@ -40,14 +40,17 @@ and `suggestion` (votes).
 - Files are stored under unguessable keys; the list and its links are for pool viewers only.
 - Who uploads: replayers and playtesters (`uploadReplays`), plus hosts. Who deletes: the
   uploader or a host. The CDN serves a file to whoever has its random name; deleting a replay
-  removes it from the platform but not yet from blob storage.
+  removes the file too (see [media storage](../operations/media-storage.md)).
 - A replay renderer is out of scope (planned for later, once the system is stable).
 
 ## Phase 3 — Public feedback
 
-- Portal section "Community": tournament wall (comments, no rating), mappool reviews (stars,
-  published pools only) and edition reviews (stars).
-- Signed-in users write; staff hide. One rated review per user and subject, editable.
+- The feedback lives where it is about, never in a section of its own: the tournament Home has the
+  average rating, the wall (comments, no rating) and one chip per played edition with its reviews;
+  each edition Home has its reviews; each public mappool has its reviews (stars) and its list card
+  the average.
+- Signed-in users write. Nobody hides a comment; only its author deletes it. One rated review per
+  user and subject, editable.
 - When an edition completes, players, staff and followers get **one** Discord DM inviting them to
   review it (`survey_invites` unique per edition and user). The answer is the edition review.
 - The tournament shows the average rating of its editions.
@@ -92,7 +95,7 @@ rebuilt at any time (worker `ratings.rebuild`, every 15 minutes).
 | --- | --- |
 | 1, 1b | done: `mappool_suggestions`, `@osutourney/community`, `/community/*` and `/mappools/:id/suggestions` |
 | 2 | done: `beatmap_replays`, `/mappools/:id/replays` |
-| 3 | done: `/site/community/*`, `tournaments/:id/community`, worker `community.surveys` |
+| 3 | done: `/site/community/*`, tournament and edition Home, public mappool, worker `community.surveys` |
 | 4 | done: `follows`, `follow_states`, `/community/follows`, `/follow`, worker `community.follows` |
 | 5 | done: `@osutourney/ratings`, `/site/ratings/*`, `/leaderboard`, `/users/:osuId`, worker `ratings.rebuild` |
 
@@ -108,10 +111,9 @@ Decisions taken while building phase 1:
 
 Decisions taken while building phase 3:
 
-- The community section is an edition module (`community`): a host switches it off like the others.
+- Public feedback is an edition module (`community`): a host switches it off like the others.
 - Wall: any signed-in user. Mappool reviews: published pools only. Edition reviews: from the
-  moment the edition is being played. Hosts and guild admins hide comments; ten comments per
-  minute per user.
+  moment the edition is being played. Ten comments per minute per user.
 - The survey is a Discord DM sent by the worker every five minutes to players with a team and
   active staff of editions that became `completed`. Editions already over when it shipped are not
   surveyed. An invite is recorded before sending: a failure never produces a second message.
