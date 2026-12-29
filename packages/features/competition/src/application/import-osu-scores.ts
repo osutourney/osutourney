@@ -163,22 +163,23 @@ export async function importOsuScores(
     }));
     const winningTotal = Math.max(0, ...gameTotals.map((entry) => entry.total));
 
+    const corrected = new Map<number, number>();
+    const rowOf = (entry: (typeof gameTotals)[number], total: number, won: boolean) => ({
+      match_id: match.id!,
+      beatmap_id: null,
+      index: gameIndex,
+      team_id: entry.teamId,
+      score: total,
+      mods: game.mods ?? [],
+      won,
+      details: {
+        osuGameId: String(game.id),
+        osuBeatmapId: game.beatmap_id ? String(game.beatmap_id) : null,
+        multipliersApplied: !skipMultipliers,
+      },
+    });
     for (const entry of gameTotals) {
-      teamTotals.set(entry.teamId, (teamTotals.get(entry.teamId) ?? 0) + entry.total);
-      const matchScore = await repo.upsertMatchScore({
-        match_id: match.id,
-        beatmap_id: null,
-        index: gameIndex,
-        team_id: entry.teamId,
-        score: entry.total,
-        mods: game.mods ?? [],
-        won: entry.total === winningTotal,
-        details: {
-          osuGameId: String(game.id),
-          osuBeatmapId: game.beatmap_id ? String(game.beatmap_id) : null,
-          multipliersApplied: !skipMultipliers,
-        },
-      });
+      const matchScore = await repo.upsertMatchScore(rowOf(entry, entry.total, entry.total === winningTotal));
       if (typeof matchScore.id !== 'number') throw DomainError.conflict('Match score has no id');
 
       for (const score of entry.scores) {
@@ -187,6 +188,12 @@ export async function importOsuScores(
         const accuracy = score.accuracy === undefined
           ? null
           : Math.round(score.accuracy <= 1 ? score.accuracy * 1_000_000 : score.accuracy * 10_000);
+        const current = await repo.getPlayerScore(matchScore.id, player.player_id);
+        // A score corrected by staff stays, and counts instead of the one of the room.
+        if ((current?.statistics as { staffOverride?: boolean } | undefined)?.staffOverride) {
+          corrected.set(entry.teamId, (corrected.get(entry.teamId) ?? 0) + Number(current!.score) - score.score);
+          continue;
+        }
         await repo.upsertPlayerScore({
           match_score_id: matchScore.id,
           player_id: player.player_id,
@@ -201,6 +208,13 @@ export async function importOsuScores(
           },
         });
       }
+    }
+    const totals = gameTotals.map((entry) => entry.total + (corrected.get(entry.teamId) ?? 0));
+    const best = Math.max(0, ...totals);
+    for (const [index, entry] of gameTotals.entries()) {
+      teamTotals.set(entry.teamId, (teamTotals.get(entry.teamId) ?? 0) + totals[index]!);
+      // Written again only when a correction changed the totals of this map.
+      if (corrected.size) await repo.upsertMatchScore(rowOf(entry, totals[index]!, totals[index] === best));
     }
   }
 

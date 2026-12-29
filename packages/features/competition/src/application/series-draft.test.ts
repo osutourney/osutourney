@@ -23,7 +23,7 @@ function setup(state: Record<string, unknown> = {}) {
   const brackets = {
     getNode: vi.fn(async () => node),
     updateNodeState: vi.fn(async (_id: number, next: Record<string, unknown>) => {
-      node = { ...node, state: next };
+      node = { ...node, state: { ...node.state, ...next } };
       return node;
     }),
   } as unknown as BracketRepository;

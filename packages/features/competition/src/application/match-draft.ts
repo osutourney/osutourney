@@ -42,9 +42,22 @@ async function persistDraft(
   editionId?: number,
 ) {
   if (!match.id) throw DomainError.invalid('Match id required');
-  const matchId = match.id;
   // Only the draft key: the autoreferee snapshot of the same match is saved at the same time.
-  const updated = await repo.mergeMatchResult(matchId, writeDraftToResult({}, draft));
+  const updated = await repo.mergeMatchResult(match.id, writeDraftToResult({}, draft));
+  return announceDraft(audit, match, draft, updated, action, actor_id, lobbyId, editionId);
+}
+
+async function announceDraft(
+  audit: AuditWriter,
+  match: { id?: number; result?: unknown },
+  draft: MatchDraft,
+  updated: Awaited<ReturnType<CompetitionRepository['mergeMatchResult']>>,
+  action: string,
+  actor_id?: string,
+  lobbyId?: number,
+  editionId?: number,
+) {
+  const matchId = match.id!;
   const edition_id =
     typeof editionId === 'number' && Number.isInteger(editionId) ? editionId : undefined;
   await audit({
@@ -216,6 +229,32 @@ export async function startLobbyDraft(
   return { ...persisted, team_colors: colors };
 }
 
+/**
+ * Loads, changes and saves the draft of a lobby one request at a time: two clicks, or staff and
+ * the autoreferee, would otherwise overwrite each other. Announced once it is saved.
+ */
+async function changeDraft(
+  repo: CompetitionRepository,
+  audit: AuditWriter,
+  lobbyId: number,
+  action: string,
+  actor_id: string | undefined,
+  change: (draft: MatchDraft) => MatchDraft,
+) {
+  const apply = async (locked: CompetitionRepository) => {
+    const { match, draft, lobby } = await loadMatchDraft(locked, lobbyId);
+    if (!draft) throw DomainError.conflict('Draft not started');
+    const next = ruled(() => change(draft));
+    const updated = await locked.mergeMatchResult(match.id!, writeDraftToResult({}, next));
+    return { match, lobby, next, updated };
+  };
+  const { match, lobby, next, updated } = await (repo.withLobbyLock
+    ? repo.withLobbyLock(lobbyId, apply)
+    : apply(repo));
+  const edition_id = typeof lobby.edition_id === 'number' ? lobby.edition_id : undefined;
+  return announceDraft(audit, match, next, updated, action, actor_id, lobbyId, edition_id);
+}
+
 export async function rollLobbyDraft(
   repo: CompetitionRepository,
   audit: AuditWriter,
@@ -223,19 +262,7 @@ export async function rollLobbyDraft(
   rolls: { red: number; blue: number },
   actor_id?: string,
 ) {
-  const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
-  if (!draft) throw DomainError.conflict('Draft not started');
-  const next = ruled(() => applyRoll(draft, rolls.red, rolls.blue));
-  return persistDraft(
-    repo,
-    audit,
-    match,
-    next,
-    'match.draft.roll',
-    actor_id,
-    lobbyId,
-    typeof lobby.edition_id === 'number' ? lobby.edition_id : undefined,
-  );
+  return changeDraft(repo, audit, lobbyId, 'match.draft.roll', actor_id, (draft) => applyRoll(draft, rolls.red, rolls.blue));
 }
 
 export async function chooseLobbyDraft(
@@ -245,19 +272,7 @@ export async function chooseLobbyDraft(
   choice: RollChoice,
   actor_id?: string,
 ) {
-  const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
-  if (!draft) throw DomainError.conflict('Draft not started');
-  const next = ruled(() => applyRollChoice(draft, choice));
-  return persistDraft(
-    repo,
-    audit,
-    match,
-    next,
-    'match.draft.choice',
-    actor_id,
-    lobbyId,
-    typeof lobby.edition_id === 'number' ? lobby.edition_id : undefined,
-  );
+  return changeDraft(repo, audit, lobbyId, 'match.draft.choice', actor_id, (draft) => applyRollChoice(draft, choice));
 }
 
 export async function draftLobbyAction(
@@ -267,19 +282,7 @@ export async function draftLobbyAction(
   action: { type: 'protect' | 'ban' | 'pick'; side: DraftSide; beatmap_id: number; slot?: string },
   actor_id?: string,
 ) {
-  const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
-  if (!draft) throw DomainError.conflict('Draft not started');
-  const next = ruled(() => applyDraftAction(draft, action));
-  return persistDraft(
-    repo,
-    audit,
-    match,
-    next,
-    `match.draft.${action.type}`,
-    actor_id,
-    lobbyId,
-    typeof lobby.edition_id === 'number' ? lobby.edition_id : undefined,
-  );
+  return changeDraft(repo, audit, lobbyId, `match.draft.${action.type}`, actor_id, (draft) => applyDraftAction(draft, action));
 }
 
 export async function draftPlayResult(
@@ -289,19 +292,7 @@ export async function draftPlayResult(
   winner: DraftSide,
   actor_id?: string,
 ) {
-  const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
-  if (!draft) throw DomainError.conflict('Draft not started');
-  const next = ruled(() => applyPlayResult(draft, winner));
-  return persistDraft(
-    repo,
-    audit,
-    match,
-    next,
-    'match.draft.play',
-    actor_id,
-    lobbyId,
-    typeof lobby.edition_id === 'number' ? lobby.edition_id : undefined,
-  );
+  return changeDraft(repo, audit, lobbyId, 'match.draft.play', actor_id, (draft) => applyPlayResult(draft, winner));
 }
 
 export async function undoLobbyDraft(
@@ -310,19 +301,7 @@ export async function undoLobbyDraft(
   lobbyId: number,
   actor_id?: string,
 ) {
-  const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
-  if (!draft) throw DomainError.conflict('Draft not started');
-  const next = ruled(() => undoLastDraftAction(draft));
-  return persistDraft(
-    repo,
-    audit,
-    match,
-    next,
-    'match.draft.undo',
-    actor_id,
-    lobbyId,
-    typeof lobby.edition_id === 'number' ? lobby.edition_id : undefined,
-  );
+  return changeDraft(repo, audit, lobbyId, 'match.draft.undo', actor_id, undoLastDraftAction);
 }
 
 /** Manual omit of the active protect/ban/pick (timer expired with no response). */
@@ -332,19 +311,7 @@ export async function skipLobbyDraftStep(
   lobbyId: number,
   actor_id?: string,
 ) {
-  const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
-  if (!draft) throw DomainError.conflict('Draft not started');
-  const next = ruled(() => skipActiveDraftStep(draft));
-  return persistDraft(
-    repo,
-    audit,
-    match,
-    next,
-    'match.draft.skip',
-    actor_id,
-    lobbyId,
-    typeof lobby.edition_id === 'number' ? lobby.edition_id : undefined,
-  );
+  return changeDraft(repo, audit, lobbyId, 'match.draft.skip', actor_id, skipActiveDraftStep);
 }
 
 export async function patchLobbyDraftScore(
@@ -354,19 +321,7 @@ export async function patchLobbyDraftScore(
   score: { red: number; blue: number },
   actor_id?: string,
 ) {
-  const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
-  if (!draft) throw DomainError.conflict('Draft not started');
-  const next = { ...draft, score };
-  return persistDraft(
-    repo,
-    audit,
-    match,
-    next,
-    'match.draft.score',
-    actor_id,
-    lobbyId,
-    typeof lobby.edition_id === 'number' ? lobby.edition_id : undefined,
-  );
+  return changeDraft(repo, audit, lobbyId, 'match.draft.score', actor_id, (draft) => ({ ...draft, score }));
 }
 
 export async function appendLobbyMpId(

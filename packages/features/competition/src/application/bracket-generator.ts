@@ -369,6 +369,12 @@ async function buildEditionBracket(
     if (current !== signature && !(await bracketHasProgress(read, existing.id, lobbyRows))) force = true;
   }
 
+  // Asked by hand: results are never thrown away. Staff delete the bracket if they mean to.
+  if (options.force === true && existing
+    && (await bracketHasProgress(read, existing.id, lobbyRows) || await bracketHasResults(read, existing.id))) {
+    throw DomainError.conflict('The bracket already has results or scheduled matches');
+  }
+
   if (force && existing) {
     await removeBracket(write, existing.id, lobbyRows, { matches: options.auto === true });
   }
@@ -527,6 +533,15 @@ export async function removeBracket(
   // Untouched auto matches would otherwise be left orphaned once their nodes are gone.
   if (options.matches) await store.deleteNodeMatches(nodeIds);
   await store.deleteBracket(bracketId);
+}
+
+/** A winner decided by hand between two teams; byes do not count. */
+async function bracketHasResults(store: CompetitionStore, bracketId: number): Promise<boolean> {
+  const nodes = await store.listNodes([bracketId]);
+  return nodes.some((node) => {
+    const state = asObject(node.state);
+    return state.winner_team_id != null && state.home_team_id != null && state.away_team_id != null;
+  });
 }
 
 /** True once anything on the bracket was played, scheduled or scored: it is no longer safe to re-seed. */

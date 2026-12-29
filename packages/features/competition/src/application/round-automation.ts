@@ -77,7 +77,8 @@ export async function syncRoundStatuses(
       const settings = asObject(round.settings);
       const next = deriveRoundStatus(round, edition.status, now);
       if (settings.status === next) continue;
-      await write.updateRound(round.id, { settings: { ...settings, status: next }, updatedAt: new Date() });
+      // Merged: staff may be closing the group stage, which lives in the same settings.
+      await write.mergeRoundSettings(round.id, { status: next });
       editionChanged += 1;
     }
     if (editionChanged > 0) {

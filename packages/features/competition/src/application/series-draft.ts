@@ -99,7 +99,7 @@ async function persist(
   action: string,
   actor?: string,
 ) {
-  const updated = await brackets.updateNodeState(node.id, { ...node.state, [SERIES_KEY]: series });
+  const updated = await brackets.updateNodeState(node.id, { [SERIES_KEY]: series });
   await audit({
     actor_id: actor,
     action,

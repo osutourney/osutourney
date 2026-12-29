@@ -64,7 +64,7 @@ describe('advanceBracketNode', () => {
 
     expect(repo.updateNodeState).toHaveBeenNthCalledWith(1, 1, expect.objectContaining({ winner_team_id: 11 }));
     expect(repo.updateNodeState).toHaveBeenNthCalledWith(2, 2, {
-      home_team_id: 33, away_team_id: 11,
+      away_team_id: 11,
     });
     expect(audit).toHaveBeenCalledOnce();
   });
@@ -87,8 +87,8 @@ describe('forfeitBracketNode', () => {
         return { ...base, state: { ...states.get(id)! } };
       }),
       updateNodeState: vi.fn(async (id: number, state: Record<string, unknown>) => {
-        states.set(id, state);
-        return { id, state };
+        states.set(id, { ...states.get(id), ...state });
+        return { id, state: states.get(id) };
       }),
     };
 
@@ -110,7 +110,7 @@ describe('advanceBracketNode with a second grand final', () => {
     const repo = {
       getNode: vi.fn(async (id: number) => nodes.get(id)),
       updateNodeState: vi.fn(async (id: number, state: Record<string, unknown>) => {
-        nodes.set(id, { ...nodes.get(id)!, state });
+        nodes.set(id, { ...nodes.get(id)!, state: { ...nodes.get(id)!.state, ...state } });
         return nodes.get(id);
       }),
     };
@@ -128,6 +128,18 @@ describe('advanceBracketNode with a second grand final', () => {
     const env = setup(played);
     await advanceBracketNode(env.repo as never, vi.fn(), 1, 11);
     expect(env.reset()).toMatchObject({ skipped: true, winner_team_id: 11 });
+  });
+});
+
+describe('changing a winner', () => {
+  it('is refused once the next match was decided', async () => {
+    const nodes = new Map([
+      [1, { id: 1, next_node_id: 2, state: { home_team_id: 11, away_team_id: 22, winner_team_id: 11 } }],
+      [2, { id: 2, next_node_id: null, state: { home_team_id: 11, away_team_id: 33, winner_team_id: 11 } }],
+    ]);
+    const repo = { getNode: vi.fn(async (id: number) => nodes.get(id)), updateNodeState: vi.fn() };
+    await expect(advanceBracketNode(repo as never, vi.fn(), 1, 22)).rejects.toMatchObject({ domainKind: 'conflict' });
+    expect(repo.updateNodeState).not.toHaveBeenCalled();
   });
 });
 
@@ -357,6 +369,7 @@ describe('importOsuScores', () => {
       }),
       ensureMatch: vi.fn().mockResolvedValue({ id: 100 }),
       patchLobby: vi.fn(),
+      getPlayerScore: vi.fn(async () => undefined),
       importPlayers: vi.fn().mockResolvedValue([
         { player_id: 101, team_id: 11, osu_id: '10' },
         { player_id: 102, team_id: 22, osu_id: '20' },
@@ -396,6 +409,7 @@ describe('importOsuScores', () => {
       }),
       ensureMatch: vi.fn().mockResolvedValue({ id: 100 }),
       patchLobby: vi.fn(),
+      getPlayerScore: vi.fn(async () => undefined),
       importPlayers: vi.fn().mockResolvedValue([
         { player_id: 101, team_id: teamId, osu_id: '10' },
       ]),
