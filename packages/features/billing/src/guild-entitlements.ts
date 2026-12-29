@@ -1,6 +1,6 @@
 import { parseEntityId, parseUserId } from '@osutourney/contracts';
-import { and, eq, lte } from 'drizzle-orm';
-import { billingActions, entitlements, users, type DbPair } from '@osutourney/database';
+import { and, eq, lte, sql } from 'drizzle-orm';
+import { billingActions, entitlements, users, type Database, type DbPair } from '@osutourney/database';
 import {
   FREE_BANCHO_CONCURRENT_LOBBIES,
   GRACE_DAYS_AFTER_EXPIRY,
@@ -22,6 +22,9 @@ import {
 import { DomainError } from '@osutourney/domain-kit';
 import { type BillingEnv, type BillingNotifier } from './billing-types.js';
 import { expiredEntitlementIds } from './entitlement-expiry.js';
+
+/** The primary connection, or a transaction already open on it. */
+export type Writer = Pick<Database, 'select' | 'insert' | 'update' | 'transaction'>;
 
 /** What each Discord guild is entitled to, and how donations extend it. */
 export class GuildEntitlements {
@@ -101,11 +104,11 @@ export class GuildEntitlements {
     cancelsOn?: Date | null;
     source?: string;
     user_id?: number | null;
-  }) {
+  }, db: Writer = this.db.dbWrite) {
     if (!input.guild_id) throw DomainError.invalid('guild_id is required');
     const plan = normalizeGuildPlan(input.plan);
     const status = input.status ?? StatusActive;
-    const [saved] = await this.db.dbWrite
+    const [saved] = await db
       .insert(entitlements)
       .values({
         guild_id: input.guild_id,
@@ -140,49 +143,67 @@ export class GuildEntitlements {
     return saved;
   }
 
-  private async stackExpiresAt(guild_id: string, months: number, now: Date): Promise<Date> {
-    const existing = await this.getGuildEntitlement(guild_id);
-    const base = existing?.expiresAt && existing.expiresAt > now ? existing.expiresAt : now;
-    return addPaidMonths(base, months);
-  }
-
-  /** Extend prepaid months (platform operators only). */
-  async forceExtend(guild_id: string, months: number, actor_id?: string | number) {
+  /**
+   * Extend prepaid months (platform operators only). Payments of one server stack: each reads
+   * the expiry the previous one wrote, under a lock that also covers a server with no row yet.
+   */
+  async forceExtend(guild_id: string, months: number, actor_id?: string | number, within: Writer = this.db.dbWrite) {
     if (months < 1) throw DomainError.invalid('months must be >= 1');
-    const now = new Date();
-    const endsAt = await this.stackExpiresAt(guild_id, months, now);
-    const entitlement = await this.upsertEntitlement({
-      guild_id,
-      plan: PlanDonor,
-      status: StatusActive,
-      expiresAt: endsAt,
-      graceUntil: null,
-      cancelsOn: null,
-      paymentStatus: 'paid',
-      source: actor_id == null ? SourceDonation : 'ops_extend',
-      user_id: actor_id == null ? undefined : (parseUserId(actor_id) ?? undefined),
-      billingInterval: IntervalMonth,
-    });
     const actorUserId = actor_id == null ? undefined : parseUserId(actor_id) ?? undefined;
-    const [action] = await this.db.dbWrite
-      .insert(billingActions)
-      .values({
+    return within.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('guild-entitlement'), hashtext(${guild_id}))`);
+      const [existing] = await tx.select().from(entitlements).where(eq(entitlements.guild_id, guild_id)).limit(1);
+      const now = new Date();
+      const base = existing?.expiresAt && existing.expiresAt > now ? existing.expiresAt : now;
+      const entitlement = await this.upsertEntitlement({
+        guild_id,
+        plan: PlanDonor,
+        status: StatusActive,
+        expiresAt: addPaidMonths(base, months),
+        graceUntil: null,
+        cancelsOn: null,
+        paymentStatus: 'paid',
+        source: actor_id == null ? SourceDonation : 'ops_extend',
         user_id: actorUserId,
-        entitlement_id: entitlement.id,
-        provider: actor_id == null ? 'paddle' : 'ops',
-        type: 'ops_extend',
-        status: 'completed',
-        payload: { guild_id, months },
-        processedAt: now,
-      })
-      .returning();
-    return { action, entitlement };
+        billingInterval: IntervalMonth,
+      }, tx);
+      const [action] = await tx
+        .insert(billingActions)
+        .values({
+          user_id: actorUserId,
+          entitlement_id: entitlement.id,
+          provider: actor_id == null ? 'paddle' : 'ops',
+          type: 'ops_extend',
+          status: 'completed',
+          payload: { guild_id, months },
+          processedAt: now,
+        })
+        .returning();
+      return { action, entitlement };
+    });
   }
 
-  async getByActionId(actionId: string | number) {
+  /** Marks the cancellation without rewriting the paid time, which a payment may be extending. */
+  async markCanceled(guild_id: string, user_id: number) {
+    const [saved] = await this.db.dbWrite
+      .update(entitlements)
+      .set({
+        status: sql`case when ${entitlements.status} = ${StatusGrace} then ${StatusGrace} else ${StatusActive} end`,
+        cancelsOn: sql`coalesce(${entitlements.expiresAt}, now())`,
+        expiresAt: sql`coalesce(${entitlements.expiresAt}, now())`,
+        paymentStatus: 'canceled',
+        user_id: sql`coalesce(${entitlements.user_id}, ${user_id})`,
+        updatedAt: new Date(),
+      })
+      .where(eq(entitlements.guild_id, guild_id))
+      .returning();
+    return saved ?? null;
+  }
+
+  async getByActionId(actionId: string | number, db: Pick<Database, 'select'> = this.db.dbRead) {
     const id = parseEntityId(actionId);
     if (id == null) return null;
-    const [row] = await this.db.dbRead
+    const [row] = await db
       .select()
       .from(billingActions)
       .where(eq(billingActions.id, id))
