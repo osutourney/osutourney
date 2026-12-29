@@ -959,9 +959,6 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
-      '@osutourney/queue':
-        specifier: workspace:*
-        version: link:../../queue
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)

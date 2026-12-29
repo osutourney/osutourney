@@ -11,8 +11,6 @@ import {
   healthJobPayloadSchema,
   type HealthJobPayload,
   ircWarmupJobSchema,
-  mappoolPackJobSchema,
-  type MappoolPackJob,
   notificationJobSchema,
   type NotificationJob,
   lifecycleJobSchema,
@@ -172,67 +170,6 @@ async function main() {
   );
   competitionWorker.on('failed', (job, error) => {
     logger.error('competition import job failed', { jobId: job?.id, error: String(error) });
-  });
-
-  const mappoolWorker = createWorker<MappoolPackJob>(
-    QUEUE_NAMES.mappoolGeneratePack,
-    env.REDIS_URL,
-    async (job) => {
-      const parsed = mappoolPackJobSchema.safeParse(job.data);
-      if (!parsed.success) {
-        logger.warn('invalid mappool pack job payload', { jobId: job.id });
-        return;
-      }
-      const data = parsed.data;
-      await updateJobRun(dbWrite, data.job_run_id, {
-        status: 'running',
-        attempts: job.attemptsMade + 1,
-        startedAt: new Date(),
-      });
-      try {
-        const outcome = await withIdempotency(redis, dbWrite, {
-          event_id: data.event_id,
-          jobName: QUEUE_NAMES.mappoolGeneratePack,
-          region: env.REGION,
-          run: async () => {
-            const mappool = await readMappool(dbRead, data.mappool_id);
-            if (!mappool) throw new Error('Mappool not found');
-            const maps = await listPoolBeatmaps(dbRead, data.mappool_id);
-            const directory = join(env.STORAGE_ROOT, 'mappools', String(data.mappool_id));
-            const file = join(directory, 'pack.json');
-            await mkdir(directory, { recursive: true });
-            await writeFile(file, JSON.stringify({
-              generatedAt: new Date().toISOString(),
-              mappool,
-              beatmaps: maps,
-            }, null, 2), 'utf8');
-            await updateJobRun(dbWrite, data.job_run_id, {
-              status: 'completed',
-              output: { file, beatmapCount: maps.length },
-              finishedAt: new Date(),
-            });
-            return file;
-          },
-        });
-        if (outcome.skipped) {
-          await updateJobRun(dbWrite, data.job_run_id, {
-            status: 'completed',
-            output: { skipped: true },
-            finishedAt: new Date(),
-          });
-        }
-      } catch (error) {
-        await updateJobRun(dbWrite, data.job_run_id, {
-          status: 'failed',
-          error: String(error),
-          finishedAt: new Date(),
-        });
-        throw error;
-      }
-    },
-  );
-  mappoolWorker.on('failed', (job, error) => {
-    logger.error('mappool pack job failed', { jobId: job?.id, error: String(error) });
   });
 
   const osuBeatmaps = createOsuBeatmapFetcher(env);
@@ -572,7 +509,6 @@ async function main() {
     queues: [
       QUEUE_NAMES.health,
       QUEUE_NAMES.competitionImportOsuScores,
-      QUEUE_NAMES.mappoolGeneratePack,
       QUEUE_NAMES.mappoolRefreshStarRatings,
       QUEUE_NAMES.rosterAutoScreen,
       QUEUE_NAMES.rosterRefreshStats,

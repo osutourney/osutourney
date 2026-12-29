@@ -37,17 +37,6 @@ export class MediaService {
       : createBlobStore(storage);
   }
 
-  async saveEditionAsset(id: number, kind: AssetKind, file: { buffer: Buffer; originalname: string }) {
-    await this.assertExists(editions, id, 'Edition');
-    const url = await this.saveAsset('edition', kind, file);
-    const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, id)).limit(1);
-    if (!edition) throw DomainError.notFound('Edition not found');
-    const [updated] = await updateEditionRow(this.db.dbWrite, id, {
-      portal: { ...asObject(edition.portal), [kind]: url },
-    }).returning();
-    return withoutEditionSecrets(updated);
-  }
-
   /** Custom mappool cover image; URL is stored under `mappools.rules.coverUrl`. */
   async saveMappoolCover(id: number, file: { buffer: Buffer; originalname: string }) {
     await this.assertExists(mappools, id, 'Mappool');
@@ -203,17 +192,6 @@ export class MediaService {
     await this.audit?.({ actor_id: actorId, action: 'team_workspace.clear_icon', entityType: 'team_workspace', entityId: String(id), before: workspace, after: updated });
     await this.emitUpdated('team-workspace', id, 'team-workspace.updated', updated, `team-workspace:${id}`);
     return updated;
-  }
-
-  async clearEditionAsset(id: number, kind: AssetKind) {
-    const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, id)).limit(1);
-    if (!edition) throw DomainError.notFound('Edition not found');
-    const portal = asObject(edition.portal);
-    delete portal[kind];
-    const [updated] = await updateEditionRow(this.db.dbWrite, id, {
-      portal,
-    }).returning();
-    return withoutEditionSecrets(updated);
   }
 
   async clearTournamentAsset(id: number, kind: AssetKind) {

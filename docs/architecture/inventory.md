@@ -26,7 +26,7 @@ Status legend: `Done` (implemented and hardened) | `Partial` (usable slice, thin
 | lobby (+ referee/streamer/caster, forfeit, import, draft) | features/competition + bancho-bot | Done — staff join/leave/clear + Nest path aliases, schedule, lock/unlock, forfeit-by-side, client-mapped import-scores (`events`/`osuMatchId` + live fetch via client_credentials when `OSU_CLIENT_*` set; otherwise link-only), match draft/rundown API, bancho-invite → `bancho.commands` queue (osu id); automatic draft available to all guilds; availability auto-schedule |
 | match + match-score + team-score + player-score | features/competition | Done — list/get/update/schedule + score upserts; `GET …/matches/:id/corrections` window |
 | referee | features/competition | Done — create/update/publish + Nest `/referee(s)` `/streamer(s)` `/caster(s)` join/leave aliases; public `GET /referee/releases` catalog + `GET /referee/desktop-policy` (minSupported); marketing `/referee` → GitHub Releases |
-| mappool + beatmap + generate-pack | features/mappool | Done — each beatmap credits its pooler (`beatmaps.pooler_id`, mappooler staff); the pool lists the distinct poolers |
+| mappool + beatmap | features/mappool | Done — each beatmap credits its pooler (`beatmaps.pooler_id`, mappooler staff); the pool lists the distinct poolers |
 | pool suggestions, threads and votes | features/mappool + features/community | Done — suggestions with votes and selection into the pool; threads per map for pool staff; `community` knows no subject, each brings its access rule |
 | pool replays | features/mappool | Done — `.osr` header parsed, map checked against the osu! checksum, stats and download for pool staff |
 | public feedback and edition survey | features/community + worker | Done — tournament wall, mappool and edition reviews with stars, tournament average of its editions, one Discord DM per participant when an edition ends |
@@ -58,7 +58,7 @@ Won’t port: Mongo one-shot `migrate-mongo` only.
 - Staff authorization: capability matrix plus country, region, division, and guild
   scopes on protected roster and competition actions.
 - Realtime: domain-event publication through Redis to the separate Socket.io process.
-- Media and mappools: asset uploads and queued mappool pack generation.
+- Media and mappools: asset uploads.
 - Scheduling: supported request kinds now apply their lobby/match scheduling effects on approval.
 - Screening: create/revert/finalize plus player appeals with evidence files (tournament
   site only) and a staff review thread; accepting an appeal approves the player; see

@@ -56,13 +56,12 @@ export class DiscordBotService {
     private readonly actions: DiscordBotActions,
     private readonly verifyUrl: (language: TournamentLanguage) => string = () => '/settings',
     private readonly importQueue?: QueueLike,
-    private readonly packQueue?: QueueLike,
     private readonly botToken = '',
   ) {
     this.access = new BotAccess(this.db, this.actions, this.verifyUrl);
     this.tournaments = new TournamentCommands(this.db, this.actions, this.access);
     this.roster = new RosterCommands(this.db, this.actions, this.botToken, this.access);
-    this.competition = new CompetitionCommands(this.db, this.actions, this.packQueue, this.access);
+    this.competition = new CompetitionCommands(this.db, this.actions, this.access);
     this.lobbies = new LobbyCommands(this.db, this.actions, this.importQueue, this.access);
     this.schedule = new ScheduleCommands(this.db, this.actions, this.access);
     this.follow = new FollowCommands(this.db, this.access);
@@ -180,8 +179,6 @@ export class DiscordBotService {
         return this.competition.mappoolGet(input.guild_id, slashEntityId(option(options, 'id')) ?? 0);
       case 'mappool.publish':
         return this.competition.mappoolPublish(input, options);
-      case 'mappool.generate-pack':
-        return this.competition.mappoolGeneratePack(input, options);
       case 'bracket.list':
         return this.competition.bracketList(input.guild_id);
       case 'bracket.get':

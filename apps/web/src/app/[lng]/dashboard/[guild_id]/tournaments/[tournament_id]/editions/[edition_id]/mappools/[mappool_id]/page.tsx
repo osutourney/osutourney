@@ -1,14 +1,13 @@
 "use client"
 
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { Button, EmptyState, LoadingState, Segmented, Stack, Toolbar } from "@osutourney/ui"
+import { Button, EmptyState, LoadingState, Segmented, Toolbar } from "@osutourney/ui"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { StatusChip } from "@/components/status-chip"
 import { labelOf } from "@/components/resource-list"
 import { RowMenu } from "@/components/list-row"
 import {
   deleteMappool,
-  generatePack,
   getMappool,
   setMappoolVisibility,
 } from "@/features/mappool/api"
@@ -24,8 +23,6 @@ import { resolveFmRules } from "@osutourney/contracts"
 import { getGuildBilling } from "@/features/billing/api"
 import {
   DonorFeatureGateProvider,
-  PremiumBadge,
-  useRequireDonor,
 } from "@/features/billing/donor-feature-gate"
 import { getEdition } from "@/features/dashboard/api"
 import { useEditionCan } from "@/features/dashboard/use-edition-access"
@@ -58,7 +55,6 @@ function MappoolDetailActions({
   const feedback = useFeedback()
   const router = useRouter()
   const qc = useQueryClient()
-  const requireDonor = useRequireDonor()
 
   return (
     <Toolbar className="dash-page__toolbar">
@@ -90,22 +86,6 @@ function MappoolDetailActions({
           </Button>
           <Button size="sm" variant="outline" onClick={onEdit}>
             {t("dashboard:common.edit")}
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() =>
-              requireDonor(() => {
-                void generatePack(mappoolId)
-                  .then(() => notify.success(t("dashboard:mappools.packJobQueued")))
-                  .catch((e) => notify.error(e))
-              })
-            }
-          >
-            <Stack as="span" row spacing="tight" style={{ alignItems: "center" }}>
-              <span>{t("dashboard:mappools.generatePack")}</span>
-              <PremiumBadge />
-            </Stack>
           </Button>
           <RowMenu
             label={t("dashboard:common.actions")}

@@ -19,7 +19,6 @@ export class CompetitionCommands {
   constructor(
     private readonly db: Database,
     private readonly actions: DiscordBotActions,
-    private readonly packQueue: QueueLike | undefined,
     private readonly access: BotAccess,
   ) {}
 
@@ -51,27 +50,6 @@ export class CompetitionCommands {
     const user = await this.access.linkedUser(input);
     await this.access.audit('mappool.publish', 'mappool', pool?.id, user?.id, pool);
     return say((t) => (pool ? t.mappoolPublished(pool.name) : t.notFound.mappool));
-  }
-
-  async mappoolGeneratePack(input: DiscordInteraction, options?: InteractionOption[]) {
-    const denied = await this.access.requirePermission(input, 'modifyMappools');
-    if (denied) return denied;
-    if (!this.packQueue) return say((t) => t.packUnavailable);
-    const donorDenied = await this.access.requireDonor(input.guild_id);
-    if (donorDenied) return donorDenied;
-    const mappoolId = slashEntityId(option(options, 'id'));
-    if (!mappoolId) return required('id');
-    if (!await this.access.ownMappool(input.guild_id, mappoolId)) return say((t) => t.notFound.mappool);
-    const event_id = crypto.randomUUID();
-    const [run] = await createJobRun(this.db, {
-      jobName: 'mappool.generate-pack', status: 'queued', input: { event_id, mappool_id: mappoolId },
-    });
-    if (!run) return say((t) => t.jobFailed);
-    await this.packQueue.add('generate-pack', {
-      event_id, mappool_id: mappoolId, job_run_id: run.id,
-    }, { jobId: event_id });
-    await this.access.audit('mappool.generate_pack.enqueue', 'mappool', mappoolId, undefined, { event_id });
-    return say((t) => t.packQueued(mappoolId));
   }
 
   async roundList(guildId?: string) {
