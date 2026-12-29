@@ -54,12 +54,17 @@ and `suggestion` (votes).
 
 ## Phase 4 — Follows and reminders
 
-- `follows(user_id, target_type: team|player|match, target_id)`, from the web and Discord commands.
-  Button text: "Notify me" / "Avisarme".
-- Followers of a team or player get: match scheduled or moved, reminder 15 minutes before, result,
-  cancellation. Followers of a match get the reminder, time changes and cancellation.
-- A worker sweep compares matches against what was already sent (`follow_deliveries` unique per user
-  and event), so it is idempotent and needs no hook in every path that edits a match.
+- A signed-in user follows a team, a player (by user, across editions) or a match, from the web
+  (`/community/follows`) or `/follow` in Discord. News arrives by Discord DM.
+- Team and player followers: date set or moved, reminder 15 minutes before, result, cancellation.
+  Match followers: the same without the result. Qualifier lobbies count for the teams they list.
+- The worker (`community.follows`, every minute) compares matches with `follow_states`, one row per
+  user and match or lobby with what was last told. No path that edits a match needs a hook.
+- What is told is stored before it is sent: a failure loses one message and never repeats one.
+- A new follower is told only what changes from then on. A match deleted while its date is ahead
+  counts as cancelled.
+- Web buttons are on the public team and match pages. Following a player has no web button until
+  the profiles of phase 5; in Discord it is `/follow player`.
 
 ## Phase 5 — Profiles and performance points
 
@@ -79,7 +84,7 @@ and `suggestion` (votes).
 | 1, 1b | done: `mappool_suggestions`, `@osutourney/community`, `/community/*` and `/mappools/:id/suggestions` |
 | 2 | done: `beatmap_replays`, `/mappools/:id/replays` |
 | 3 | done: `/site/community/*`, `tournaments/:id/community`, worker `community.surveys` |
-| 4 | pending |
+| 4 | done: `follows`, `follow_states`, `/community/follows`, `/follow`, worker `community.follows` |
 | 5 | pending |
 
 Decisions taken while building phase 1:
@@ -101,5 +106,5 @@ Decisions taken while building phase 3:
 - The survey is a Discord DM sent by the worker every five minutes to players with a team and
   active staff of editions that became `completed`. Editions already over when it shipped are not
   surveyed. An invite is recorded before sending: a failure never produces a second message.
-  Followers join the audience with phase 4.
+  Followers of a team, player or match of the edition are part of the audience.
 

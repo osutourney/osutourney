@@ -22,6 +22,7 @@ type Texts = {
   staffDecision(edition: string, accepted: boolean): string;
   teamInvite(team: string, edition: string, url: string): string;
   editionSurvey(edition: string, url: string): string;
+  follow(event: string, matchup: string, edition: string, at: string, url: string): string;
   teamMemberAdded(team: string, edition: string): string;
   teamMemberVerify(team: string, edition: string, url: string): string;
   registrationsClosed(edition: string, staff: boolean): string;
@@ -45,6 +46,14 @@ const TEXTS: Record<TournamentLanguage, Texts> = {
     edition: 'Edition', team: 'team', someone: 'someone', updated: 'updated', soon: 'soon', tbd: 'TBD', match: 'match',
     staffApply: (edition, name) => `**${edition}** — new staff application: ${name}`,
     staffDecision: (edition, accepted) => `Your staff application for **${edition}** was ${accepted ? 'accepted' : 'rejected'}.`,
+    follow: (event, matchup, edition, at, url) => `${({
+      scheduled: `**${matchup}** is scheduled for ${at}`,
+      rescheduled: `**${matchup}** moved to ${at}`,
+      unscheduled: `**${matchup}** no longer has a date`,
+      cancelled: `A match you follow was cancelled`,
+      reminder: `**${matchup}** starts ${at}`,
+      result: `**${matchup}** is over`,
+    } as Record<string, string>)[event] ?? matchup}${edition ? ` · ${edition}` : ''}${link(url)}`,
     editionSurvey: (edition, url) => `**${edition}** is over. How was it? Leave a short review: stars, what went well and what to improve${link(url)}`,
     teamInvite: (team, edition, url) => `You were invited to **${team}** in **${edition}**. Open the edition portal to accept or decline${link(url)}`,
     teamMemberAdded: (team, edition) => `You are now on team **${team}** in **${edition}**.`,
@@ -68,6 +77,14 @@ const TEXTS: Record<TournamentLanguage, Texts> = {
     edition: 'Edición', team: 'equipo', someone: 'alguien', updated: 'actualizada', soon: 'pronto', tbd: 'por definir', match: 'el match',
     staffApply: (edition, name) => `**${edition}** — nueva solicitud de staff: ${name}`,
     staffDecision: (edition, accepted) => `Tu solicitud de staff para **${edition}** fue ${accepted ? 'aceptada' : 'rechazada'}.`,
+    follow: (event, matchup, edition, at, url) => `${({
+      scheduled: `**${matchup}** quedó para ${at}`,
+      rescheduled: `**${matchup}** cambió a ${at}`,
+      unscheduled: `**${matchup}** se quedó sin fecha`,
+      cancelled: `Se canceló un encuentro que sigues`,
+      reminder: `**${matchup}** empieza ${at}`,
+      result: `**${matchup}** terminó`,
+    } as Record<string, string>)[event] ?? matchup}${edition ? ` · ${edition}` : ''}${link(url)}`,
     editionSurvey: (edition, url) => `**${edition}** terminó. ¿Qué te pareció? Deja una reseña breve: estrellas, lo que salió bien y qué mejorar${link(url)}`,
     teamInvite: (team, edition, url) => `Te invitaron a **${team}** en **${edition}**. Abre el portal de la edición para aceptar o rechazar${link(url)}`,
     teamMemberAdded: (team, edition) => `Ya eres parte del equipo **${team}** en **${edition}**.`,
@@ -117,6 +134,13 @@ export function buildNotificationTemplate(
       return notice(text.teamInvite(team, edition, str(vars, 'inviteUrl')));
     case 'edition_survey':
       return notice(text.editionSurvey(edition, str(vars, 'surveyUrl')));
+    case 'follow_update': {
+      const event = str(vars, 'event');
+      const at = Number(vars.at);
+      // Discord shows the time in each reader's own zone.
+      const moment = Number.isFinite(at) && at > 0 ? `<t:${at}:${event === 'reminder' ? 'R' : 'F'}>` : '';
+      return notice(text.follow(event, str(vars, 'matchup', text.match), edition, moment, str(vars, 'url')));
+    }
     case 'team_member_added':
       return notice(text.teamMemberAdded(team, edition));
     case 'team_member_verify':

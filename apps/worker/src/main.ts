@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { NotifyService } from '@osutourney/notify';
-import { sendEditionSurveys } from '@osutourney/community';
+import { sendEditionSurveys, sweepFollows } from '@osutourney/community';
 import { join } from 'node:path';
 import { loadEnv } from '@osutourney/config';
 import {
@@ -17,6 +17,7 @@ import {
   lifecycleJobSchema,
   refreshStarRatingsJobSchema,
   surveysJobSchema,
+  followsJobSchema,
   noticeLanguage,
   rosterAutoScreenJobSchema,
   rosterRefreshStatsJobSchema,
@@ -67,6 +68,7 @@ const SCHEDULED_JOBS = [
   QUEUE_NAMES.banchoIrcWarmup,
   QUEUE_NAMES.mappoolRefreshStarRatings,
   QUEUE_NAMES.communitySurveys,
+  QUEUE_NAMES.communityFollows,
 ];
 
 async function main() {
@@ -278,6 +280,40 @@ async function main() {
     logger.error('edition surveys failed', { jobId: job?.id, error: String(error) });
   });
 
+  const followsWorker = createWorker(
+    QUEUE_NAMES.communityFollows,
+    env.REDIS_URL,
+    async (job) => {
+      const parsed = followsJobSchema.safeParse(job.data);
+      if (!parsed.success) throw new Error('Invalid follows job payload');
+      return tracked(QUEUE_NAMES.communityFollows, job.id, parsed.data, () => sweepFollows(
+        { dbRead, dbWrite },
+        async ({ event, discordId, userId, item }) => {
+          const site = env.FRONTEND_URL.replace(/\/+$/, '');
+          const language = noticeLanguage(item?.tournamentSettings);
+          const edition = item ? `${site}/${language}/tournaments/${item.tournamentId}/editions/${item.editionId}` : '';
+          await surveyNotify.enqueue({
+            channel: `dm:${discordId}`,
+            edition_id: item?.editionId,
+            user_id: userId,
+            template: 'follow_update',
+            payload: {},
+            vars: {
+              event,
+              matchup: item?.matchup,
+              editionName: item?.editionName ?? '',
+              at: item?.scheduledAt ? Math.floor(item.scheduledAt.getTime() / 1000) : 0,
+              url: !item ? '' : item.key.startsWith('match:') ? `${edition}/matches/${item.key.slice(6)}` : `${edition}/lobbies`,
+            },
+          });
+        },
+      ));
+    },
+  );
+  followsWorker.on('failed', (job, error) => {
+    logger.error('follow notices failed', { jobId: job?.id, error: String(error) });
+  });
+
   const roster = new RosterService({ dbRead, dbWrite }, createAuditWriter(dbWrite), createOsuUserFetcher(process.env));
   const refreshStatsWorker = createWorker<RosterRefreshStatsJob>(
     QUEUE_NAMES.rosterRefreshStats,
@@ -468,6 +504,11 @@ async function main() {
     jobId: 'edition-surveys-scheduled',
     repeat: { every: 5 * 60_000 },
   });
+  const followsQueue = createQueue(QUEUE_NAMES.communityFollows, env.REDIS_URL);
+  await followsQueue.add(QUEUE_NAMES.communityFollows, { event_id: 'community-follows-scheduled' }, {
+    jobId: 'community-follows-scheduled',
+    repeat: { every: 60_000 },
+  });
   // Up to 1.17 the scan was queued on the account queue, where nobody understood it.
   await ircAccountQueue.removeRepeatable(QUEUE_NAMES.banchoIrcWarmup, { every: 60_000 }, 'irc-warmup-scheduled');
   await ircWarmupQueue.add(QUEUE_NAMES.banchoIrcWarmup, {
@@ -492,11 +533,11 @@ async function main() {
     clearInterval(pruneTimer);
     // Closing a worker waits for the job it is running; queues go after them.
     await Promise.allSettled([
-      worker, competitionWorker, mappoolWorker, starRatingsWorker, surveysWorker, refreshStatsWorker, draftTurnWorker,
+      worker, competitionWorker, mappoolWorker, starRatingsWorker, surveysWorker, followsWorker, refreshStatsWorker, draftTurnWorker,
       autoScreenWorker, notificationWorker, lifecycleWorker, ircWarmupWorker,
     ].map((row) => row.close()));
     await Promise.allSettled([
-      draftTurnQueue, ircAccountQueue, ircWarmupQueue, lifecycleQueue, starRatingsQueue, surveysQueue,
+      draftTurnQueue, ircAccountQueue, ircWarmupQueue, lifecycleQueue, starRatingsQueue, surveysQueue, followsQueue,
     ].map((row) => row.close()));
     await Promise.allSettled([stopDiscordPresence(), redis.quit()]);
     process.exit(0);
@@ -515,6 +556,7 @@ async function main() {
       QUEUE_NAMES.rosterDraftTurn,
       QUEUE_NAMES.notifyDeliver,
       QUEUE_NAMES.communitySurveys,
+      QUEUE_NAMES.communityFollows,
       QUEUE_NAMES.editionLifecycle,
       QUEUE_NAMES.banchoIrcWarmup,
       QUEUE_NAMES.banchoIrcAccount,

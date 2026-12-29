@@ -16,3 +16,9 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.follow-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-3) var(--space-4) 0;
+}

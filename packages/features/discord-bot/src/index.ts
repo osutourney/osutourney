@@ -6,6 +6,7 @@ export { startDiscordPresence } from './presence.js';
 export type { BotCapability, BotScheduleRequest, DiscordBotActions } from './actions.js';
 export { StaleCache, type StaleCacheOptions } from './stale-cache.js';
 
+import { FollowCommands } from './commands/follow-commands.js';
 import { createLogger } from '@osutourney/observability';
 import { respondInTime } from './respond-in-time.js';
 import { readTournamentLanguage, type TournamentLanguage } from '@osutourney/contracts';
@@ -48,6 +49,7 @@ export class DiscordBotService {
   private readonly competition: CompetitionCommands;
   private readonly lobbies: LobbyCommands;
   private readonly schedule: ScheduleCommands;
+  private readonly follow: FollowCommands;
 
   constructor(
     private readonly db: Database,
@@ -63,6 +65,7 @@ export class DiscordBotService {
     this.competition = new CompetitionCommands(this.db, this.actions, this.packQueue, this.access);
     this.lobbies = new LobbyCommands(this.db, this.actions, this.importQueue, this.access);
     this.schedule = new ScheduleCommands(this.db, this.actions, this.access);
+    this.follow = new FollowCommands(this.db, this.access);
   }
 
   async handleInteraction(input: DiscordInteraction) {
@@ -137,6 +140,16 @@ export class DiscordBotService {
         return this.tournaments.editionLifecycle(input, 'open');
       case 'edition.close':
         return this.tournaments.editionLifecycle(input, 'close');
+      case 'follow.team':
+        return this.follow.team(input, options);
+      case 'follow.player':
+        return this.follow.player(input, options);
+      case 'follow.match':
+        return this.follow.match(input, options);
+      case 'follow.list':
+        return this.follow.list(input);
+      case 'follow.stop':
+        return this.follow.stop(input, options);
       case 'team.list':
         return this.roster.teamList(input.guild_id);
       case 'team.get':

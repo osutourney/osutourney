@@ -1,7 +1,7 @@
-import { Body, Controller, Delete, ForbiddenException, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
-import { CommunityService } from '@osutourney/community';
+import { Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
+import { CommunityService, FollowService } from '@osutourney/community';
 import {
-  castVoteSchema, communitySubjectSchema, createCommentSchema, hideCommentSchema, updateCommentSchema,
+  castVoteSchema, communitySubjectSchema, createCommentSchema, followTargetSchema, hideCommentSchema, updateCommentSchema,
 } from '@osutourney/contracts';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 import type { AuthRequest } from '../identity/auth-request.js';
@@ -42,6 +42,28 @@ export class CommunityController {
   @Post(':type/:key/vote')
   vote(@Param('type') type: string, @Param('key') key: string, @Req() request: AuthRequest, @Body() body: unknown) {
     return this.community.castVote(subject(type, key), userOf(request), castVoteSchema.parse(body).value);
+  }
+}
+
+/** What the signed-in user wants to hear about. */
+@UseGuards(JwtAuthGuard)
+@Controller('community/follows')
+export class FollowController {
+  constructor(private readonly follows: FollowService) {}
+
+  @Get()
+  list(@Req() request: AuthRequest) {
+    return this.follows.list(userOf(request));
+  }
+
+  @Put(':type/:id')
+  follow(@Param('type') type: string, @Param('id') id: string, @Req() request: AuthRequest) {
+    return this.follows.follow(userOf(request), followTargetSchema.parse({ type, id }));
+  }
+
+  @Delete(':type/:id')
+  unfollow(@Param('type') type: string, @Param('id') id: string, @Req() request: AuthRequest) {
+    return this.follows.unfollow(userOf(request), followTargetSchema.parse({ type, id }));
   }
 }
 
