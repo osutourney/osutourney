@@ -6,7 +6,7 @@
 import type { SitePageDto } from './site-pages.js';
 
 /** Module visibility is configured per tournament and frozen per edition. */
-export const EDITION_MODULE_KEYS = ['stats', 'screenings', 'multiDivision', 'schedule'] as const;
+export const EDITION_MODULE_KEYS = ['stats', 'screenings', 'multiDivision', 'schedule', 'community'] as const;
 export type EditionModuleKey = (typeof EDITION_MODULE_KEYS)[number];
 export type EditionModules = Record<EditionModuleKey, boolean>;
 
@@ -15,6 +15,7 @@ export const DEFAULT_MODULE_VISIBILITY: EditionModules = {
   screenings: true,
   multiDivision: true,
   schedule: true,
+  community: true,
 };
 
 function asObject(value: unknown): Record<string, unknown> {

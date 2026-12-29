@@ -55,4 +55,16 @@ export type ThreadView = {
   /** Average of the stars of the visible reviews. */
   rating: { average: number | null; count: number };
   can: { write: boolean; moderate: boolean };
+  /** Comments of this subject carry stars. */
+  reviews: boolean;
+};
+
+export type Rating = { average: number | null; count: number };
+
+/** Where a tournament takes feedback, with the stars each place has. */
+export type CommunityOverview = {
+  /** Mean of the averages of its reviewed editions. */
+  rating: Rating;
+  editions: Array<{ id: number; name: string; status: string; rating: Rating }>;
+  mappools: Array<{ id: number; name: string; edition_id: number; rating: Rating }>;
 };

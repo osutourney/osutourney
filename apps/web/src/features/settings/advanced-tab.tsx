@@ -25,7 +25,7 @@ import { apiSend } from "@/lib/api"
 
 type Row = Record<string, unknown>
 
-/** Settings → Advanced: the four edition modules (Statistics, Screenings, Divisions, Planner) and maintenance. */
+/** Settings → Advanced: the edition modules (Statistics, Screenings, Divisions, Planner, Community) and maintenance. */
 export function AdvancedTab({
   edition,
   tournament,

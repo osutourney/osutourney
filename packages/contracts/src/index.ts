@@ -77,6 +77,7 @@ export const QUEUE_NAMES = {
   mappoolRefreshStarRatings: 'mappool.refresh-star-ratings',
   notifyDeliver: 'notify.deliver',
   editionLifecycle: 'edition.lifecycle',
+  communitySurveys: 'community.surveys',
   billingReconcile: 'billing.reconcile',
   /** Cron: top_n qualifier standings → bracket when delay elapsed */
   /** Bulk approve players that pass edition eligibility during screening */

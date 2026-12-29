@@ -142,6 +142,8 @@ export const mappoolPackJobSchema = z.object({
   job_run_id: idSchema,
 });
 export const refreshStarRatingsJobSchema = z.object({ v: messageVersionSchema, event_id: z.string().min(1) });
+/** Timer: ask for reviews of editions that have just ended. */
+export const surveysJobSchema = z.object({ v: messageVersionSchema, event_id: z.string().min(1) });
 
 export const ensureTeamSheetSchema = z.object({
   team_id: uuid,

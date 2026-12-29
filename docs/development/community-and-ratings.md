@@ -78,7 +78,7 @@ and `suggestion` (votes).
 | --- | --- |
 | 1, 1b | done: `mappool_suggestions`, `@osutourney/community`, `/community/*` and `/mappools/:id/suggestions` |
 | 2 | done: `beatmap_replays`, `/mappools/:id/replays` |
-| 3 | pending |
+| 3 | done: `/site/community/*`, `tournaments/:id/community`, worker `community.surveys` |
 | 4 | pending |
 | 5 | pending |
 
@@ -91,4 +91,15 @@ Decisions taken while building phase 1:
   change its map, mods or slot; only its description.
 - A pool with a played map cannot be deleted.
 - `/community` takes signed-in people only, never API keys or client tokens.
+
+Decisions taken while building phase 3:
+
+- The community section is an edition module (`community`): a host switches it off like the others.
+- Wall: any signed-in user. Mappool reviews: published pools only. Edition reviews: from the
+  moment the edition is being played. Hosts and guild admins hide comments; ten comments per
+  minute per user.
+- The survey is a Discord DM sent by the worker every five minutes to players with a team and
+  active staff of editions that became `completed`. Editions already over when it shipped are not
+  surveyed. An invite is recorded before sending: a failure never produces a second message.
+  Followers join the audience with phase 4.
 
