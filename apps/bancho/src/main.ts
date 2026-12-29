@@ -73,6 +73,8 @@ async function main() {
   const osuFetcher = createOsuMatchFetcher(process.env);
   const fake = env.BANCHO_FAKE || !env.BANCHO_USERNAME;
   const broker = createIrcSessionBroker({
+    // Another worker referees those matches now: two referees must not share a room.
+    onLeaseLost: (accountKey) => host?.abandonAccount(accountKey) ?? Promise.resolve(),
     dbRead,
     affinity,
     workerId,
@@ -235,7 +237,23 @@ async function main() {
           event_id: parsed.data.event_id,
           jobName: lobbyQueueName,
           region: env.REGION,
-          run: () => processLobbyJob(parsed.data),
+          run: async () => {
+            if (!REFEREE_COMMANDS.has(parsed.data.type)) return processLobbyJob(parsed.data);
+            // A failed start released the lobby: its retry has to take it again.
+            const accountKey = parsed.data.accountKey ?? await accountKeyForLobby(parsed.data.lobby_id);
+            const owner = (await affinity.assignLobby({
+              lobbyId: parsed.data.lobby_id,
+              accountId: accountKey,
+              maxConcurrent: (await broker.capacity(accountKey)).limit,
+              preferredWorkerId: workerId,
+              accountKey,
+            })).workerId;
+            const command = { ...parsed.data, accountKey };
+            if (owner === workerId) return processLobbyJob(command);
+            const queueName = banchoLobbyQueueName(owner);
+            await queues.get(queueName).add(queueName, command, { jobId: command.event_id });
+            return { routed: true, workerId: owner };
+          },
         }));
       },
     );
@@ -373,6 +391,16 @@ async function main() {
       await reclaimLobbyToDispatch(affinity, queues.get(QUEUE_NAMES.banchoLobbyDispatch), lobbyId, 'auto');
     }
     if (orphans.length) logger.info('matches handed over', { lobbyIds: orphans });
+    // Commands still queued for this run would never be read: the next worker gets another id.
+    if (role === 'worker' || role === 'all') {
+      const own = queues.get(banchoLobbyQueueName(workerId));
+      const pending = await own.getJobs(['waiting', 'delayed', 'prioritized']);
+      for (const job of pending) {
+        await queues.get(QUEUE_NAMES.banchoLobbyDispatch)
+          .add(QUEUE_NAMES.banchoLobbyDispatch, job.data, { delay: 2_000 });
+        await job.remove();
+      }
+    }
     await queues.close();
     healthServer.close();
     await redis.quit();

@@ -54,6 +54,8 @@ export function createIrcSessionBroker(input: {
   fallbackUsername?: string;
   fallbackPassword?: string;
   fake?: boolean;
+  /** Another worker holds the account now. */
+  onLeaseLost?: (accountKey: string) => Promise<void>;
 }): IrcSessionBroker {
   const sessions = new Map<string, Session>();
   /** Two lobbies of the same account asking at once share the connection being opened. */
@@ -170,8 +172,12 @@ export function createIrcSessionBroker(input: {
       void input.affinity.heartbeatIrcAccount(accountKey, session.ownerWorkerId)
         // The lease expires if Redis was away for a while: take it back when nobody else did.
         .then(async (ok) => ok || input.affinity.claimIrcAccount(accountKey, session.ownerWorkerId))
-        .then((ok) => {
-          if (!ok) log.warn('session.lease_lost', { accountKey, workerId: session.ownerWorkerId });
+        .then(async (ok) => {
+          if (ok || sessions.get(accountKey) !== session) return;
+          log.warn('session.lease_lost', { accountKey, workerId: session.ownerWorkerId });
+          sessions.delete(accountKey);
+          await input.onLeaseLost?.(accountKey);
+          await session.client.disconnect();
         })
         .catch((error) => log.warn('session.heartbeat_failed', { accountKey, error: String(error) }));
     }
