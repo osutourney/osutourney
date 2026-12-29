@@ -19,7 +19,8 @@ import {
   type SiteBundleSource,
   readTournamentLanguage,
 } from '@osutourney/contracts';
-import { beatmaps, divisions, mappools, matchScores, tournaments } from '@osutourney/database';
+import { listMatchGameScores } from '@osutourney/competition';
+import { listEditionDivisions, readTournament } from '@osutourney/tournament';
 import {
   DrizzleEditionRepository,
   DrizzleSitePageRepository,
@@ -30,7 +31,6 @@ import {
 import { hasPublicDraft, listSitePlayers } from '@osutourney/roster';
 import { DomainError } from '@osutourney/domain-kit';
 import { type StatsService } from '@osutourney/stats';
-import { asc, eq, sql } from 'drizzle-orm';
 import { buildSiteBracketsBundle } from '../competition/build-site-brackets-bundle.js';
 import {
   buildFilters,
@@ -290,10 +290,7 @@ export async function buildBbxEditionContext(
       ? buildSiteBundle(deps, editionId, { sourcesRaw: bundleSources.join(',') })
       : Promise.resolve(null),
     wantsPlayers ? listSitePlayers(deps.dbRead, editionId) : Promise.resolve([]),
-    deps.dbRead.select({
-      id: divisions.id, name: divisions.name, slug: divisions.slug, color: divisions.color, settings: divisions.settings,
-    })
-      .from(divisions).where(eq(divisions.edition_id, editionId)).orderBy(asc(divisions.id)),
+    listEditionDivisions(deps.dbRead, editionId),
     listSitePages(new DrizzleSitePageRepository(deps.dbRead, deps.dbWrite), { tournamentId, editionId }, { publishedOnly: true }),
     sources.has('brackets') ? buildSiteBracketsBundle(deps, editionId) : Promise.resolve(null),
   ]);
@@ -448,18 +445,7 @@ export async function buildBbxEditionContext(
       if (!row) context.match = null;
       else {
         const match = mapMatch(row, ctx);
-        const scores = await deps.dbRead.select({
-          index: matchScores.index,
-          team_id: matchScores.team_id,
-          score: matchScores.score,
-          won: matchScores.won,
-          slot: beatmaps.slot,
-          // The cover would give away a map whose pool is not published.
-          metadata: sql<unknown>`case when ${mappools.published} then ${beatmaps.metadata} end`,
-        }).from(matchScores)
-          .leftJoin(beatmaps, eq(beatmaps.id, matchScores.beatmap_id))
-          .leftJoin(mappools, eq(mappools.id, beatmaps.mappool_id))
-          .where(eq(matchScores.match_id, match.id));
+        const scores = await listMatchGameScores(deps.dbRead, match.id);
         context.match = {
           ...match,
           games: mapGames(scores, match.home?.id ?? null, match.away?.id ?? null, ctx.slotColors),
@@ -514,8 +500,7 @@ export async function buildBbxTournamentContext(
     includeDrafts: false,
     canViewDrafts: false,
   }) as Row[];
-  const [tournament] = await deps.dbRead.select().from(tournaments)
-    .where(eq(tournaments.id, tournamentId)).limit(1);
+  const tournament = await readTournament(deps.dbRead, tournamentId);
   if (!tournament) throw DomainError.notFound('Tournament not found');
   const settings = record(tournament.settings);
   const lng = readTournamentLanguage(settings) ?? urlLng;

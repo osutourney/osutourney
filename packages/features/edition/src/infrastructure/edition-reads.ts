@@ -1,0 +1,37 @@
+import { editions, tournaments, type Database } from '@osutourney/database';
+import { desc, eq } from 'drizzle-orm';
+
+export async function readEditionGuildId(db: Database, editionId: number): Promise<string | null> {
+  const [row] = await db
+    .select({ guild_id: tournaments.guild_id })
+    .from(editions)
+    .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
+    .where(eq(editions.id, editionId))
+    .limit(1);
+  return row?.guild_id ? String(row.guild_id) : null;
+}
+
+/** The edition with what it inherits from its tournament: settings and Discord guild. */
+export async function readEditionWithTournament(db: Database, editionId: number) {
+  const [row] = await db
+    .select({ edition: editions, tournamentSettings: tournaments.settings, guildId: tournaments.guild_id })
+    .from(editions)
+    .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
+    .where(eq(editions.id, editionId))
+    .limit(1);
+  return row;
+}
+
+export async function listTournamentEditionIds(db: Database, tournamentId: number): Promise<number[]> {
+  const rows = await db.select({ id: editions.id }).from(editions).where(eq(editions.tournament_id, tournamentId));
+  return rows.map((row) => row.id);
+}
+
+export async function readLatestEditionId(db: Database, tournamentId: number): Promise<number | undefined> {
+  const [row] = await db.select({ id: editions.id })
+    .from(editions)
+    .where(eq(editions.tournament_id, tournamentId))
+    .orderBy(desc(editions.index))
+    .limit(1);
+  return row?.id;
+}

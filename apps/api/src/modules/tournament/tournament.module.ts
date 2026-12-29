@@ -4,8 +4,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { editions, type Database } from '@osutourney/database';
-import { desc, eq } from 'drizzle-orm';
+import type { Database } from '@osutourney/database';
 import { createAuditWriter, invalidateTournamentReads } from '@osutourney/audit';
 import { StaffCapability } from '@osutourney/roster';
 import { ensureDivisionRounds, refreshEditionCompetition, createCompetitionStore } from '@osutourney/competition';
@@ -17,8 +16,14 @@ import {
   updateTournamentSchema,
 } from '@osutourney/contracts';
 import {
-  deleteSitePage, DrizzleSitePageRepository, getSitePageBySlug, listSitePages,
-  reorderSitePages, upsertSitePage,
+  deleteSitePage,
+  DrizzleSitePageRepository,
+  getSitePageBySlug,
+  listSitePages,
+  reorderSitePages,
+  upsertSitePage,
+  listTournamentEditionIds,
+  readLatestEditionId,
 } from '@osutourney/edition';
 import {
   assertOwnedDivision, buildTournamentCards, createDivision, createTournament, deleteDivision, deleteTournament,
@@ -84,13 +89,9 @@ class TournamentController {
   private async editionForTournament(ref: string | number) {
     const tournamentId = await resolveTournamentId(this.dbRead, ref);
     if (!tournamentId) throw new NotFoundException('Tournament not found');
-    const [row] = await this.dbRead.select({ id: editions.id })
-      .from(editions)
-      .where(eq(editions.tournament_id, tournamentId))
-      .orderBy(desc(editions.index))
-      .limit(1);
-    if (!row) throw new NotFoundException('Edition not found');
-    return row.id;
+    const editionId = await readLatestEditionId(this.dbRead, tournamentId);
+    if (!editionId) throw new NotFoundException('Edition not found');
+    return editionId;
   }
 
   @Get('my-tournaments')
@@ -190,8 +191,7 @@ class TournamentController {
     const resolved = await resolveTournamentId(this.dbRead, requireEntityId(id));
     if (!resolved) throw new NotFoundException('Tournament not found');
     const updated = await updateTournament(this.tournaments(), this.audit(), resolved, updateTournamentSchema.parse(body));
-    const rows = await this.dbRead.select({ id: editions.id }).from(editions).where(eq(editions.tournament_id, resolved));
-    await invalidateTournamentReads(resolved, rows.map((row) => row.id));
+    await invalidateTournamentReads(resolved, await listTournamentEditionIds(this.dbRead, resolved));
     return updated;
   }
 
@@ -396,13 +396,9 @@ class SiteTournamentController {
   @Get('tournaments/:id/divisions')
   async divisionsByTournament(@Param('id') id: string) {
     const tournamentId = await this.requireTournamentId(id);
-    const [edition] = await this.dbRead.select({ id: editions.id })
-      .from(editions)
-      .where(eq(editions.tournament_id, tournamentId))
-      .orderBy(desc(editions.index))
-      .limit(1);
-    if (!edition) return [];
-    return listTournamentDivisionsPublic(this.dbRead, edition.id);
+    const editionId = await readLatestEditionId(this.dbRead, tournamentId);
+    if (!editionId) return [];
+    return listTournamentDivisionsPublic(this.dbRead, editionId);
   }
 
   /** V1 has no tryouts. Legacy clients get an empty read-only list. */

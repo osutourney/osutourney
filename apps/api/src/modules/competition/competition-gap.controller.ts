@@ -6,10 +6,9 @@ import {
 } from '../../lib/referee-releases.service.js';
 import { assertEditionDonorAccess } from '../../billing-gates.js';
 import { autoScheduleBodySchema, generateQualifierLobbiesBodySchema } from '@osutourney/contracts';
-import { divisions, rounds, type Database } from '@osutourney/database';
-import { getMatchCorrections, runAutoSchedule, createCompetitionStore } from '@osutourney/competition';
+import type { Database } from '@osutourney/database';
+import { getMatchCorrections, runAutoSchedule, createCompetitionStore, readDivisionRoundEditionId } from '@osutourney/competition';
 import { StaffCapability } from '@osutourney/roster';
-import { eq } from 'drizzle-orm';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { RequireStaffCapability } from '../roster/require-staff-capability.decorator.js';
 import { requireEntityId } from '../../entity-id.js';
@@ -34,16 +33,12 @@ export class CompetitionGapController {
   @RequireStaffCapability(StaffCapability.ModifyLobbies)
   async autoScheduleRound(@Param('roundId') roundId: string, @Body() body: unknown) {
     const resolvedRoundId = requireEntityId(roundId);
-    const [row] = await this.dbRead.select({ edition_id: divisions.edition_id })
-      .from(rounds)
-      .innerJoin(divisions, eq(rounds.division_id, divisions.id))
-      .where(eq(rounds.id, resolvedRoundId))
-      .limit(1);
-    if (!row?.edition_id) throw new NotFoundException('Round not found');
-    await assertEditionDonorAccess(this.billing, this.dbRead, row.edition_id);
+    const editionId = await readDivisionRoundEditionId(this.dbRead, resolvedRoundId);
+    if (!editionId) throw new NotFoundException('Round not found');
+    await assertEditionDonorAccess(this.billing, this.dbRead, editionId);
     return runAutoSchedule(
       createCompetitionStore(this.dbWrite),
-      row.edition_id,
+      editionId,
       autoScheduleBodySchema.parse(body ?? {}),
       { roundId: resolvedRoundId },
     );
@@ -53,16 +48,12 @@ export class CompetitionGapController {
   @RequireStaffCapability(StaffCapability.ModifyLobbies)
   async generateQualifierLobbies(@Param('roundId') roundId: string, @Body() body: unknown) {
     const resolvedRoundId = requireEntityId(roundId);
-    const [row] = await this.dbRead.select({ edition_id: divisions.edition_id })
-      .from(rounds)
-      .innerJoin(divisions, eq(rounds.division_id, divisions.id))
-      .where(eq(rounds.id, resolvedRoundId))
-      .limit(1);
-    if (!row?.edition_id) throw new NotFoundException('Round not found');
+    const editionId = await readDivisionRoundEditionId(this.dbRead, resolvedRoundId);
+    if (!editionId) throw new NotFoundException('Round not found');
     // Free core path: qualifier grid is not donation-gated (unlike full auto-schedule).
     return runAutoSchedule(
       createCompetitionStore(this.dbWrite),
-      row.edition_id,
+      editionId,
       generateQualifierLobbiesBodySchema.parse(body ?? {}),
       { freeQualifier: true, roundId: resolvedRoundId },
     );

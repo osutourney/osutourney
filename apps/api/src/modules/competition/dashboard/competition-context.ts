@@ -1,14 +1,15 @@
-import { Inject, NotFoundException, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { createAuditWriter } from '@osutourney/audit';
-import { divisions, phases, players, rounds, users, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
 import {
   refreshEditionCompetition,
   DrizzleBracketRepository,
   DrizzleCompetitionRepository,
   DrizzleRoundRepository,
   createCompetitionStore,
+  readRoundEditionId,
 } from '@osutourney/competition';
-import { eq, sql } from 'drizzle-orm';
+import { readScreeningPlayer } from '@osutourney/roster';
 import { DB_READ, DB_WRITE } from '../../data.module.js';
 import { competitionLog } from '../competition-runtime.js';
 
@@ -28,15 +29,8 @@ export class CompetitionContext {
 
   audit() { return createAuditWriter(this.dbWrite); }
 
-  /** Edition of a round whether it hangs from a division (V1) or a legacy phase. */
-  async findEditionIdForRound(roundId: number): Promise<number | null> {
-    const [row] = await this.dbRead.select({ edition_id: sql<number | null>`coalesce(${divisions.edition_id}, ${phases.edition_id})` })
-      .from(rounds)
-      .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-      .leftJoin(phases, eq(rounds.phase_id, phases.id))
-      .where(eq(rounds.id, roundId))
-      .limit(1);
-    return row?.edition_id ?? null;
+  findEditionIdForRound(roundId: number): Promise<number | null> {
+    return readRoundEditionId(this.dbRead, roundId);
   }
 
   /** Rounds drive statuses and brackets: any change here refreshes both, never failing the request. */
@@ -49,32 +43,9 @@ export class CompetitionContext {
     }
   }
 
-  private async editionIdForRound(roundId: number): Promise<number> {
-    const [row] = await this.dbRead.select({ edition_id: divisions.edition_id })
-      .from(rounds)
-      .innerJoin(divisions, eq(rounds.division_id, divisions.id))
-      .where(eq(rounds.id, roundId))
-      .limit(1);
-    if (!row?.edition_id) throw new NotFoundException('Round not found');
-    return row.edition_id;
-  }
-
   screening() {
     return {
-      getPlayer: async (playerId: number) => {
-        const [row] = await this.dbRead.select({
-          id: players.id,
-          status: players.status,
-          edition_id: players.edition_id,
-          osuId: users.osuId,
-        }).from(players)
-          .innerJoin(users, eq(players.user_id, users.id))
-          .where(eq(players.id, playerId))
-          .limit(1);
-        return row
-          ? { id: row.id, status: row.status, edition_id: row.edition_id, osu_id: row.osuId }
-          : undefined;
-      },
+      getPlayer: (playerId: number) => readScreeningPlayer(this.dbRead, playerId),
     };
   }
 }

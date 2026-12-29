@@ -1,11 +1,9 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import type { Database } from '@osutourney/database';
-import { RosterService, listSitePlayers, listSiteStaff } from '@osutourney/roster';
+import { RosterService, listEditionTeamNames, listSitePlayers, listSiteStaff } from '@osutourney/roster';
 import { DB_READ } from '../data.module.js';
 import { requireEntityId } from '../../entity-id.js';
 import { respondList } from '../../list-page.js';
-import { teams } from '@osutourney/database';
-import { inArray } from 'drizzle-orm';
 
 @Controller('site')
 export class SiteRosterController {
@@ -43,10 +41,7 @@ export class SiteRosterController {
       ? rows.filter((row) => row.team_id != null && teamIds.includes(Number(row.team_id)))
       : rows;
     if (teamIds.length && !query.page) return scoped;
-    const teamRows = await this.dbRead
-      .select({ id: teams.id, name: teams.name })
-      .from(teams)
-      .where(inArray(teams.edition_id, [id]));
+    const teamRows = await listEditionTeamNames(this.dbRead, id);
     const names = new Map(teamRows.map((team) => [team.id, team.name]));
     const enriched = scoped.map((row) => ({
       ...row,

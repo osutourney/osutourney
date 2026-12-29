@@ -46,6 +46,9 @@ must not import Nest/Drizzle/Redis; side effects belong in observers.
   must be given an owner. Everyone else calls a use case or helper of that module.
 - Features read no `process.env`; apps never import each other; files stay under
   700 lines.
+- Apps import no table or query operator: they call a read or use case of the
+  owning feature (`*-reads.ts`). What `apps/bancho`, `apps/worker` and
+  `apps/ws` still query is recorded in the baseline.
 
 A use case receives its port, not a `Database`: competition rules take a
 `CompetitionStore` (`createCompetitionStore(db)` in apps) and the public

@@ -1,7 +1,6 @@
 import { Controller, Get, Inject, NotFoundException, Param, Query } from '@nestjs/common';
-import { mappools, type Database } from '@osutourney/database';
-import { MappoolService } from '@osutourney/mappool';
-import { eq } from 'drizzle-orm';
+import type { Database } from '@osutourney/database';
+import { MappoolService, readMappool } from '@osutourney/mappool';
 import { DB_READ } from '../data.module.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 import { respondList } from '../../list-page.js';
@@ -38,7 +37,7 @@ export class SiteMappoolController {
   @Get('mappools/:id/beatmaps')
   async listBeatmaps(@Param('id') id: string, @Query() query: Record<string, string>) {
     const mappoolId = requireEntityId(id);
-    const [pool] = await this.dbRead.select().from(mappools).where(eq(mappools.id, mappoolId)).limit(1);
+    const pool = await readMappool(this.dbRead, mappoolId);
     if (!pool || pool.published === false) throw new NotFoundException('Mappool not found');
     const beatmaps = (await this.mappools.listBeatmaps(mappoolId)).beatmaps;
     return respondList(beatmaps as Array<Record<string, unknown>>, query, {

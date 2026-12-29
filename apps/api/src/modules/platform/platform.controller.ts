@@ -1,3 +1,4 @@
+import { findTournamentIds } from '@osutourney/tournament';
 import {
   Body,
   CanActivate,
@@ -39,8 +40,7 @@ import {
 import { createAuditWriter, listJobRuns } from '@osutourney/audit';
 import { BillingService } from '@osutourney/billing';
 import { ContributorService } from '@osutourney/contributor';
-import { tournaments, type Database } from '@osutourney/database';
-import { inArray } from 'drizzle-orm';
+import type { Database } from '@osutourney/database';
 import { NotifyService } from '@osutourney/notify';
 import { OperationsService, requirePlatformRole, TicketService } from '@osutourney/operations';
 import { isStagingExemptPath, StagingAccessService } from '@osutourney/staging-access';
@@ -406,8 +406,7 @@ export class OperationsController {
     const input = createClientTokenSchema.parse(body ?? {});
     const tournamentIds = input.tournament_ids === 'all' ? null : [...new Set(input.tournament_ids)];
     if (tournamentIds) {
-      const found = await this.dbRead.select({ id: tournaments.id }).from(tournaments)
-        .where(inArray(tournaments.id, tournamentIds));
+      const found = await findTournamentIds(this.dbRead, tournamentIds);
       if (found.length !== tournamentIds.length) throw new NotFoundException('Unknown tournament_ids');
     }
     const { row, token } = await createClientToken(

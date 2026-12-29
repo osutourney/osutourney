@@ -353,3 +353,4 @@ export type { PoolerView } from './poolers.js';
 export { ratingMods, refreshPendingStarRatings } from './star-ratings.js';
 export { createOsuBeatmapFetcher } from './osu-beatmap-fetcher.js';
 export type { OsuBeatmapClient, OsuBeatmapLookup, OsuBeatmapSnapshot } from './osu-beatmap-fetcher.js';
+export * from './mappool-reads.js';

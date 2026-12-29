@@ -185,3 +185,4 @@ export class ProductService {
   rejectScheduleRequest: ScheduleRequests['rejectScheduleRequest'] = (...args) => this.schedule.rejectScheduleRequest(...args);
 }
 export * from './team-access.js';
+export * from './product-reads.js';
