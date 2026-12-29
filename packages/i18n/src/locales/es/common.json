@@ -16,5 +16,26 @@
     "dialogBody": "Este diálogo usa el kit de UI compartido y estilos BEM de @osutourney/ui.",
     "nameLabel": "Nombre",
     "namePlaceholder": "Escribe algo…"
+  },
+  "community": {
+    "discuss": "Comentar",
+    "voteUp": "Me gusta",
+    "voteDown": "No me gusta",
+    "noVotes": "Sin votos",
+    "approval": "{{approval}}% de aprobación · votos: {{total}}",
+    "edited": "(editado)",
+    "hidden": "Comentario oculto",
+    "deleted": "Comentario eliminado",
+    "reply": "Responder",
+    "hide": "Ocultar",
+    "show": "Mostrar",
+    "delete": "Eliminar",
+    "cancel": "Cancelar",
+    "deleteComment": "¿Eliminar comentario?",
+    "unavailable": "No se pudo cargar la discusión",
+    "empty": "Sin comentarios todavía",
+    "replyingTo": "Respondiendo a {{name}}",
+    "write": "Escribe un comentario",
+    "send": "Publicar"
   }
 }

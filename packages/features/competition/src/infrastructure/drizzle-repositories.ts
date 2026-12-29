@@ -183,7 +183,11 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
     const bound = sql`coalesce(${lobbies.settings}->>'mappool_id', ${rounds.settings}->>'mappool_id')`;
     const [row] = await this.dbRead.select({ id: beatmaps.id }).from(matches)
       .innerJoin(mappools, eq(mappools.edition_id, matches.edition_id))
-      .innerJoin(beatmaps, and(eq(beatmaps.mappool_id, mappools.id), eq(beatmaps.osuBeatmapId, osuId)))
+      // Maps retired after being played still score when an old match is imported again.
+      .innerJoin(beatmaps, and(
+        or(eq(beatmaps.mappool_id, mappools.id), eq(beatmaps.retired_from_mappool_id, mappools.id)),
+        eq(beatmaps.osuBeatmapId, osuId),
+      ))
       .leftJoin(rounds, eq(rounds.id, matches.round_id))
       .leftJoin(lobbies, eq(lobbies.id, matches.lobby_id))
       .where(and(
@@ -193,6 +197,7 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
       .orderBy(
         sql`coalesce(${bound} = ${mappools.id}::text, false) desc`,
         sql`coalesce(${mappools.round_id} = ${matches.round_id}, false) desc`,
+        sql`${beatmaps.retiredAt} is null desc`,
         asc(beatmaps.id),
       ).limit(1);
     return row?.id ?? null;

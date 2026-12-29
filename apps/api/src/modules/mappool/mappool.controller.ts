@@ -4,7 +4,10 @@ import {
 import type { Request } from 'express';
 import { BillingService } from '@osutourney/billing';
 import {
-  createBeatmapSchema,
+  addBeatmapSchema,
+  selectSuggestionSchema,
+  suggestBeatmapSchema,
+  slotTakeoverSchema,
   createMappoolSchema,
   patchBeatmapFmRulesSchema,
   patchMappoolFmRulesSchema,
@@ -14,6 +17,7 @@ import {
   withFmRules,
 } from '@osutourney/contracts';
 import type { Database } from '@osutourney/database';
+import { CommunityService } from '@osutourney/community';
 import { MappoolService } from '@osutourney/mappool';
 import { StaffCapability } from '@osutourney/roster';
 import { assertEditionDonorAccess } from '../../billing-gates.js';
@@ -31,6 +35,7 @@ export class MappoolController {
     private readonly service: MappoolService,
     private readonly billing: BillingService,
     @Inject(DB_READ) private readonly dbRead: Database,
+    private readonly community: CommunityService,
   ) {}
 
   @RequireStaffCapability(StaffCapability.ReadDashboard)
@@ -76,6 +81,35 @@ export class MappoolController {
       }),
     });
   }
+  /** Proposed maps, newest first, with their votes. */
+  @RequireStaffCapability(StaffCapability.ViewHiddenMappools)
+  @Get(':id/suggestions')
+  async suggestions(@Param('id') id: string, @Req() request: AuthRequest) {
+    const rows = await this.service.suggestions.list(requireEntityId(id));
+    const votes = await this.community.summaries(
+      'suggestion', rows.map((row) => String(row.id)), requireUserId(request.userId ?? ''),
+    );
+    return rows.map((row) => ({ ...row, votes: votes.get(String(row.id)) }));
+  }
+  @RequireStaffCapability(StaffCapability.ModifyMappools)
+  @Post(':id/suggestions')
+  suggest(@Param('id') id: string, @Req() request: AuthRequest, @Body() body: unknown) {
+    return this.service.suggestions.add(
+      requireEntityId(id), suggestBeatmapSchema.parse(body), requireUserId(request.userId ?? ''),
+    );
+  }
+  @RequireStaffCapability(StaffCapability.ModifyMappools)
+  @Delete(':id/suggestions/:suggestionId')
+  removeSuggestion(@Param('id') id: string, @Param('suggestionId') suggestionId: string) {
+    return this.service.suggestions.remove(requireEntityId(id), requireEntityId(suggestionId, 'Suggestion'));
+  }
+  @RequireStaffCapability(StaffCapability.ModifyMappools)
+  @Post(':id/suggestions/:suggestionId/select')
+  selectSuggestion(@Param('id') id: string, @Param('suggestionId') suggestionId: string, @Body() body: unknown) {
+    return this.service.suggestions.select(
+      requireEntityId(id), requireEntityId(suggestionId, 'Suggestion'), selectSuggestionSchema.parse(body ?? {}),
+    );
+  }
   @RequireStaffCapability(StaffCapability.ReadDashboard)
   @Get(':id') get(@Param('id') id: string) { return this.service.get(requireEntityId(id)); }
   @RequireStaffCapability(StaffCapability.ModifyMappools)
@@ -95,7 +129,7 @@ export class MappoolController {
     if (!request.userId) throw new UnauthorizedException('Authentication required');
     const actorId = requireUserId(request.userId);
     // The person adding the map is the pooler; clients cannot spoof credit.
-    return this.service.addBeatmap(createBeatmapSchema.parse({
+    return this.service.addBeatmap(addBeatmapSchema.parse({
       ...asObject(body),
       mappool_id,
       pooler_id: actorId,
@@ -123,7 +157,9 @@ export class MappoolController {
     return this.service.update(requireEntityId(id), { rules: withFmRules(pool.rules, fmRules) });
   }
   @RequireStaffCapability(StaffCapability.ModifyMappools)
-  @Delete('beatmaps/:id') removeBeatmap(@Param('id') id: string) { return this.service.removeBeatmap(requireEntityId(id)); }
+  @Delete('beatmaps/:id') removeBeatmap(@Param('id') id: string, @Query('reason') reason?: string) {
+    return this.service.removeBeatmap(requireEntityId(id), slotTakeoverSchema.shape.reason.parse(reason));
+  }
   @RequireStaffCapability(StaffCapability.ModifyMappools)
   @Post(':id/generate-pack')
   async generatePack(@Param('id') id: string) {

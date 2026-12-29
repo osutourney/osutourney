@@ -16,5 +16,26 @@
     "dialogBody": "This dialog uses the shared UI kit and BEM styles from @osutourney/ui.",
     "nameLabel": "Name",
     "namePlaceholder": "Type something…"
+  },
+  "community": {
+    "discuss": "Discuss",
+    "voteUp": "Upvote",
+    "voteDown": "Downvote",
+    "noVotes": "No votes",
+    "approval": "{{approval}}% approval · votes: {{total}}",
+    "edited": "(edited)",
+    "hidden": "Hidden comment",
+    "deleted": "Deleted comment",
+    "reply": "Reply",
+    "hide": "Hide",
+    "show": "Show",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "deleteComment": "Delete comment?",
+    "unavailable": "The discussion could not be loaded",
+    "empty": "No comments yet",
+    "replyingTo": "Replying to {{name}}",
+    "write": "Write a comment",
+    "send": "Post"
   }
 }

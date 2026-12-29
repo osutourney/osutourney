@@ -1,0 +1,18 @@
+.thread {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.thread__comment > .thread {
+  margin-top: var(--space-3);
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--border);
+}
+
+.thread__body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

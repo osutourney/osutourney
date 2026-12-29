@@ -1218,7 +1218,20 @@
     "fmWeightsHint": "Write the combination and how much it adds, for example EZHD=2.",
     "fieldModMultipliers": "Multipliers of this map",
     "fieldModMultipliersHint": "Score multiplier per mod or combination, on this map only. For example EZ=1.8. The Autoreferee applies it.",
-    "modMultipliersInvalid": "Write each multiplier as EZ=1.8."
+    "modMultipliersInvalid": "Write each multiplier as EZ=1.8.",
+    "viewToggle": "Pool view",
+    "tabSelected": "Selected",
+    "tabSuggestions": "Suggestions",
+    "suggest": "Suggest a map",
+    "allMods": "All",
+    "noSuggestions": "No suggestions",
+    "selectSuggestion": "Select",
+    "suggestionSelected": "Map added to the pool",
+    "removeSuggestion": "Delete suggestion?",
+    "replaceTitle": "Replace the map in this slot?",
+    "replace": "Replace",
+    "playedTitle": "This map was already played",
+    "playedHint": "Say why it leaves the pool. Its results are kept."
   },
   "players": {
     "title": "Players",

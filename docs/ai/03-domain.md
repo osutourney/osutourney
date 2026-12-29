@@ -125,6 +125,10 @@ Tournament (brand / guild)
   `mappool.refresh-star-ratings` (every 5 min, needs `OSU_CLIENT_*`) retries it hourly.
   `metadata` keeps the base BPM, length, CS, AR, OD and HP; show them with
   `playedBeatmapStats` (contracts).
+- **A pool has one map per slot.** Proposals live apart (`mappool_suggestions`) until selected;
+  taking an occupied slot needs `replace: true` (`409 SLOT_TAKEN`). A played map is retired with a
+  reason, never deleted (`409 BEATMAP_PLAYED`); see
+  [community and ratings](../development/community-and-ratings.md).
 - **Maps are played in the mode of the edition.** Mappool rows carry `gamemode` (the edition's);
   `metadata.mode` is the one the map was made for. An osu! map in another mode is a convert:
   osu! rates it with that `ruleset` and `!mp map <id> <mode>` loads it. Maps of any other mode are

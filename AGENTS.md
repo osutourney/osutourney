@@ -65,7 +65,7 @@ packages/
                     (tournament, edition, roster, competition, mappool,
                     identity, billing, bancho-bot, discord-bot, notify, stats,
                     media, operations, product, catalogs, audit, ladder,
-                    contributor, staging-access)
+                    contributor, staging-access, community)
   autoreferee/      internal IRC client + MatchReferee FSM (no Nest/Drizzle/Redis)
   config/           env loading (loadEnv / loadPublicEnv)
   domain-kit/       shared domain primitives (AES-GCM crypto, …)
