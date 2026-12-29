@@ -8,7 +8,7 @@ import { extname } from 'node:path';
 import { emitDomainEvent, type AuditRecorder } from '@osutourney/audit';
 import { asRecord, pickThemeColors, sanitizeSiteTheme } from '@osutourney/contracts';
 import { editions, mappools, players, teamWorkspaces, teams, tournaments, type DbPair } from '@osutourney/database';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql, type SQLWrapper } from 'drizzle-orm';
 import { withoutEditionSecrets } from '@osutourney/contracts';
 import { optimizeImageAsset, type AssetKind } from './optimize.js';
 import {
@@ -38,6 +38,7 @@ export class MediaService {
   }
 
   async saveEditionAsset(id: number, kind: AssetKind, file: { buffer: Buffer; originalname: string }) {
+    await this.assertExists(editions, id, 'Edition');
     const url = await this.saveAsset('edition', kind, file);
     const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, id)).limit(1);
     if (!edition) throw DomainError.notFound('Edition not found');
@@ -49,6 +50,7 @@ export class MediaService {
 
   /** Custom mappool cover image; URL is stored under `mappools.rules.coverUrl`. */
   async saveMappoolCover(id: number, file: { buffer: Buffer; originalname: string }) {
+    await this.assertExists(mappools, id, 'Mappool');
     const url = await this.saveAsset('mappool', 'cover', file);
     const [before] = await this.db.dbRead.select().from(mappools).where(eq(mappools.id, id)).limit(1);
     if (!before) throw DomainError.notFound('Mappool not found');
@@ -69,6 +71,7 @@ export class MediaService {
 
   /** Upload an image into the portal media library (for block image/hero URLs). */
   async saveEditionPortalMedia(id: number, file: { buffer: Buffer; originalname: string }) {
+    await this.assertExists(editions, id, 'Edition');
     const url = await this.saveAsset('edition', 'cover', file);
     const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, id)).limit(1);
     if (!edition) throw DomainError.notFound('Edition not found');
@@ -82,6 +85,7 @@ export class MediaService {
 
   /** Upload an image into the tournament hub portal media library. */
   async saveTournamentPortalMedia(id: number, file: { buffer: Buffer; originalname: string }) {
+    await this.assertExists(tournaments, id, 'Tournament');
     const url = await this.saveAsset('tournament', 'cover', file);
     const [tournament] = await this.db.dbRead.select().from(tournaments).where(eq(tournaments.id, id)).limit(1);
     if (!tournament) throw DomainError.notFound('Tournament not found');
@@ -96,12 +100,13 @@ export class MediaService {
   }
 
   async saveTournamentAsset(id: number, kind: AssetKind, file: { buffer: Buffer; originalname: string }) {
+    await this.assertExists(tournaments, id, 'Tournament');
     const url = await this.saveAsset('tournament', kind, file);
     const [tournament] = await this.db.dbRead.select().from(tournaments).where(eq(tournaments.id, id)).limit(1);
     if (!tournament) throw DomainError.notFound('Tournament not found');
     const [updated] = await updateTournamentRow(this.db.dbWrite, id, {
       ...(kind === 'icon' ? { logoUrl: url } : {}),
-      settings: { ...asObject(tournament.settings), [kind]: url },
+      settings: patchJson(tournaments.settings, { [kind]: url }),
     }).returning();
     return updated;
   }
@@ -153,7 +158,7 @@ export class MediaService {
     const [before] = await this.db.dbRead.select().from(teams).where(eq(teams.id, id)).limit(1);
     if (!before) throw DomainError.notFound('Team not found');
     const [updated] = await updateTeam(this.db.dbWrite, id, {
-      settings: { ...asObject(before.settings), banner: url },
+      settings: patchJson(teams.settings, { banner: url }),
     }).returning();
     await this.audit?.({ actor_id: actorId, action: 'team.upload_banner', entityType: 'team', entityId: String(id), before, after: updated });
     await this.emitUpdated('team', id, 'team.updated', updated, `team:${id}`);
@@ -164,9 +169,9 @@ export class MediaService {
     await this.assertTeamEditor(id, actorId);
     const [before] = await this.db.dbRead.select().from(teams).where(eq(teams.id, id)).limit(1);
     if (!before) throw DomainError.notFound('Team not found');
-    const settings = { ...asObject(before.settings) };
-    delete settings.banner;
-    const [updated] = await updateTeam(this.db.dbWrite, id, { settings  }).returning();
+    const [updated] = await updateTeam(this.db.dbWrite, id, {
+      settings: patchJson(teams.settings, {}, 'banner'),
+    }).returning();
     await this.audit?.({ actor_id: actorId, action: 'team.clear_banner', entityType: 'team', entityId: String(id), before, after: updated });
     await this.emitUpdated('team', id, 'team.updated', updated, `team:${id}`);
     return updated;
@@ -214,11 +219,9 @@ export class MediaService {
   async clearTournamentAsset(id: number, kind: AssetKind) {
     const [tournament] = await this.db.dbRead.select().from(tournaments).where(eq(tournaments.id, id)).limit(1);
     if (!tournament) throw DomainError.notFound('Tournament not found');
-    const settings = asObject(tournament.settings);
-    delete settings[kind];
     const [updated] = await updateTournamentRow(this.db.dbWrite, id, {
       ...(kind === 'icon' ? { logoUrl: null } : {}),
-      settings,
+      settings: patchJson(tournaments.settings, {}, kind),
     }).returning();
     return updated;
   }
@@ -241,6 +244,13 @@ export class MediaService {
       },
     }).returning();
     return updated;
+  }
+
+  private async assertExists(
+    table: typeof editions | typeof tournaments | typeof mappools, id: number, label: string,
+  ) {
+    const [row] = await this.db.dbRead.select({ id: table.id }).from(table).where(eq(table.id, id)).limit(1);
+    if (!row) throw DomainError.notFound(`${label} not found`);
   }
 
   private async workspaceWithTeam(id: number) {
@@ -282,6 +292,14 @@ export class MediaService {
     await this.storage.put(relativePath, optimized.buffer, optimized.contentType);
     return this.storage.publicUrl(relativePath);
   }
+}
+
+/** Writes only the named keys, so two uploads at once do not undo each other. */
+function patchJson(column: SQLWrapper, values: JsonObject, remove?: string): JsonObject {
+  const kept = remove
+    ? sql`(coalesce(${column}, '{}'::jsonb) - ${remove}::text)`
+    : sql`coalesce(${column}, '{}'::jsonb)`;
+  return sql`${kept} || ${JSON.stringify(values)}::jsonb` as unknown as JsonObject;
 }
 
 export function nextIconLibrary(value: unknown, url: string): string[] {

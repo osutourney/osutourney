@@ -143,9 +143,11 @@ export class TeamDraftService {
   pick(edition_id: number, id: number, input: TeamDraftPickDto, actor: { user_id: number; staff: boolean }) {
     return this.change('pick', edition_id, id, ['live'], async (tx, state) => {
       const seat = state.sequence[state.picks.length]!;
-      if (!actor.staff && this.captain(state, seat)?.user_id !== actor.user_id) {
+      const captain = this.captain(state, seat);
+      if (!actor.staff && captain?.user_id !== actor.user_id) {
         throw new RosterError('It is not your turn', 'NOT_YOUR_TURN');
       }
+      if (!actor.staff && !captain?.free) throw new RosterError('You can no longer be a captain', 'CAPTAIN_TAKEN');
       if (input.number !== state.picks.length) throw new RosterError('That turn is already over', 'TURN_OVER');
       const player = this.pool(state).find((row) => row.id === input.player_id);
       if (!player) throw new RosterError('That player is no longer available', 'PLAYER_TAKEN');
@@ -193,6 +195,9 @@ export class TeamDraftService {
     const placed: number[] = [];
     const view = await this.change('finish', edition_id, id, ['review'], async (tx, state) => {
       const { draft, seats } = state;
+      if (['active', 'completed'].includes(state.edition.status)) {
+        throw new RosterError('The tournament has already started', 'INVALID_STATE');
+      }
       const rules = readRosterRules(state.edition.settings);
       const now = new Date();
       const division = draft.division_id == null ? {} : {

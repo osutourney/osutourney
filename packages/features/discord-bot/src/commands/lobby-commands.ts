@@ -82,7 +82,7 @@ export class LobbyCommands {
     if (!before) return say((t) => t.notFound.lobby);
     const at = new Date(scheduleAt);
     // Correcting the time of a played lobby must not open it again.
-    const played = ['closed', 'completed'].includes(before.status);
+    const played = ['closed', 'completed', 'forfeit'].includes(before.status);
     const [lobby] = await updateLobbyRow(this.db, id, { scheduledAt: at, ...(played ? {} : { status: 'scheduled' }) }).returning();
     await rescheduleMatchOfLobby(this.db, id, at);
     const user = await this.access.linkedUser(input);

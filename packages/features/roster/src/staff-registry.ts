@@ -1,7 +1,7 @@
 import type { AuditRecorder } from '@osutourney/audit';
 import type { CreateStaffMemberDto, UpdateStaffMemberDto } from '@osutourney/contracts';
 import { editions, staffMembers, users, type DbPair } from '@osutourney/database';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { StaffCapability, StaffRole, staffHasCapability } from './staff-capabilities.js';
 import { asJson, RosterError, type StaffActorOptions } from './roster-support.js';
 
@@ -37,15 +37,17 @@ export class StaffRegistry {
     await this.assertStaffRegistrationOpen(edition_id);
     const cleaned = roles.map(String).filter(Boolean);
     if (cleaned.length === 0) throw new RosterError('At least one role is required', 'INVALID');
-    if (cleaned.includes(StaffRole.Host)) {
-      throw new RosterError('Cannot apply for host', 'FORBIDDEN');
-    }
+    // Approving an application must never hand over the edition.
+    const known = new Set<string>(Object.values(StaffRole));
+    if (cleaned.some((role) => !known.has(role))) throw new RosterError('Unknown role', 'INVALID');
+    if (this.isManageAllRoles(cleaned)) throw new RosterError('Cannot apply for host or co-host', 'FORBIDDEN');
     const [existing] = await this.db.dbRead.select().from(staffMembers)
       .where(and(eq(staffMembers.edition_id, edition_id), eq(staffMembers.user_id, user_id))).limit(1);
     if (existing?.active) throw new RosterError('Already staff on this edition', 'DUPLICATE');
     if (existing && !existing.active) {
       const [updated] = await this.db.dbWrite.update(staffMembers).set({
         roles: cleaned,
+        permissions: [],
         updatedAt: new Date(),
       }).where(eq(staffMembers.id, existing.id)).returning();
       await this.audit({
@@ -76,8 +78,8 @@ export class StaffRegistry {
     if (!before) throw new RosterError('Staff member not found', 'NOT_FOUND');
     if (actor_user_id != null) await this.assertCanMutateStaff(actor_user_id, before, { nextActive: active, ...options });
     if (before.active === active) return before;
-    const [updated] = await this.db.dbWrite.update(staffMembers).set({ active, updatedAt: new Date() })
-      .where(eq(staffMembers.id, id)).returning();
+    const [updated] = await this.keepingAHost(before, { active }, (db) => db.update(staffMembers)
+      .set({ active, updatedAt: new Date() }).where(eq(staffMembers.id, id)).returning());
     await this.audit({ action: 'staff.status', entityType: 'staff_member', entityId: String(id), before, after: updated });
     return updated;
   }
@@ -95,7 +97,7 @@ export class StaffRegistry {
         ...options,
       });
     }
-    const [updated] = await this.db.dbWrite.update(staffMembers).set({
+    const [updated] = await this.keepingAHost(before, input, (db) => db.update(staffMembers).set({
       ...(input.roles !== undefined ? { roles: input.roles } : {}),
       ...(input.permissions !== undefined ? { permissions: input.permissions } : {}),
       ...(input.scopeType !== undefined ? { scopeType: input.scopeType } : {}),
@@ -104,7 +106,7 @@ export class StaffRegistry {
       ...(input.hostGuildId !== undefined ? { hostGuildId: input.hostGuildId } : {}),
       ...(input.active !== undefined ? { active: input.active } : {}),
       updatedAt: new Date(),
-    }).where(eq(staffMembers.id, id)).returning();
+    }).where(eq(staffMembers.id, id)).returning());
     await this.audit({ action: 'staff.update', entityType: 'staff_member', entityId: String(id), before, after: updated });
     return updated;
   }
@@ -115,13 +117,14 @@ export class StaffRegistry {
     user_id: number,
     input: { roles?: string[]; active: boolean },
     actor_user_id: number,
+    options: StaffActorOptions = {},
   ) {
     const known = new Set<string>(Object.values(StaffRole));
     const unknown = input.roles?.find((role) => !known.has(role));
     if (unknown) throw new RosterError(`Unknown role: ${unknown}`, 'INVALID');
     const [existing] = await this.db.dbRead.select().from(staffMembers)
       .where(and(eq(staffMembers.edition_id, edition_id), eq(staffMembers.user_id, user_id))).limit(1);
-    if (existing) return this.updateStaffMember(existing.id, input, actor_user_id);
+    if (existing) return this.updateStaffMember(existing.id, input, actor_user_id, options);
     if (!input.active) throw new RosterError('Staff member not found', 'NOT_FOUND');
     if (this.isManageAllRoles(input.roles ?? [])) {
       throw new RosterError('Hosts and co-hosts are added on the website', 'FORBIDDEN');
@@ -200,17 +203,34 @@ export class StaffRegistry {
     if (this.isManageAllStaff(next) && !actor.isHost) {
       throw new RosterError('Only host can grant host or co-host', 'FORBIDDEN');
     }
-    const deactivating = options.nextActive === false && target.active;
-    const strippingHost = this.isHostRoles(targetRoles) && !this.isHostRoles(nextRoles);
-    if ((deactivating || strippingHost) && this.isHostRoles(targetRoles)) {
-      const hosts = await this.db.dbRead.select({ id: staffMembers.id, roles: staffMembers.roles })
+  }
+
+  private removesHost(target: typeof staffMembers.$inferSelect, next: { roles?: string[]; active?: boolean }) {
+    const roles = this.staffRolesOf(target);
+    if (!this.isHostRoles(roles) || !target.active) return false;
+    return next.active === false || !this.isHostRoles(next.roles ?? roles);
+  }
+
+  /**
+   * Writes a staff change without leaving the edition without a host. Two hosts removing each other
+   * at once would both pass a check made before writing, so it is counted under a lock.
+   */
+  private async keepingAHost<T>(
+    target: typeof staffMembers.$inferSelect,
+    next: { roles?: string[]; active?: boolean },
+    write: (db: DbPair['dbWrite']) => Promise<T>,
+  ): Promise<T> {
+    if (!this.removesHost(target, next)) return write(this.db.dbWrite);
+    return this.db.dbWrite.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('edition-hosts'), ${target.edition_id}::int)`);
+      const rows = await tx.select({ id: staffMembers.id, roles: staffMembers.roles })
         .from(staffMembers)
         .where(and(eq(staffMembers.edition_id, target.edition_id), eq(staffMembers.active, true)));
-      const hostCount = hosts.filter((row) => this.isHostRoles(this.staffRolesOf(row))).length;
-      if (hostCount <= 1) {
+      if (!rows.some((row) => row.id !== target.id && this.isHostRoles(this.staffRolesOf(row)))) {
         throw new RosterError('Cannot remove the last host', 'FORBIDDEN');
       }
-    }
+      return write(tx as unknown as DbPair['dbWrite']);
+    });
   }
 
   async listStaff(edition_id: number) {
