@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
+import { CommunityService } from '@osutourney/community';
 import { loadEnv } from '@osutourney/config';
 import type { Database } from '@osutourney/database';
 import { createOsuBeatmapFetcher, MappoolService } from '@osutourney/mappool';
@@ -14,6 +15,11 @@ import { SiteMappoolController } from './site-mappool.controller.js';
   imports: [IdentityModule, RosterModule, PlatformModule],
   controllers: [MappoolController, SiteMappoolController],
   providers: [{
+    // Vote counts only: the access rules live with CommunityModule, which depends on this module.
+    provide: CommunityService,
+    inject: [DB_READ, DB_WRITE],
+    useFactory: (dbRead: Database, dbWrite: Database) => new CommunityService({ dbRead, dbWrite }, {}),
+  }, {
     provide: MappoolService,
     inject: [DB_READ, DB_WRITE],
     useFactory: (dbRead: Database, dbWrite: Database) => {

@@ -10,6 +10,7 @@ export * from './product.js';
 export * from './billing.js';
 export * from './ops.js';
 export * from './platform.js';
+export * from './community.js';
 
 import { identitySchema } from './identity.js';
 import { tournamentSchema } from './tournament.js';
@@ -23,6 +24,7 @@ import { productSchema } from './product.js';
 import { billingSchema } from './billing.js';
 import { opsSchema } from './ops.js';
 import { platformSchema } from './platform.js';
+import { communitySchema } from './community.js';
 
 export const schema = {
   ...identitySchema,
@@ -37,4 +39,5 @@ export const schema = {
   ...billingSchema,
   ...opsSchema,
   ...platformSchema,
+  ...communitySchema,
 };

@@ -19,6 +19,7 @@
     "@osutourney/billing": "workspace:*",
     "@osutourney/catalogs": "workspace:*",
     "@osutourney/coalesce": "workspace:*",
+    "@osutourney/community": "workspace:*",
     "@osutourney/competition": "workspace:*",
     "@osutourney/config": "workspace:*",
     "@osutourney/contracts": "workspace:*",

@@ -12,6 +12,7 @@ import { AuditModule } from './modules/audit/audit.module.js';
 import { RosterModule } from './modules/roster/roster.module.js';
 import { LadderModule } from './modules/ladder/ladder.module.js';
 import { CompetitionModule } from './modules/competition/competition.module.js';
+import { CommunityModule } from './modules/community/community.module.js';
 import { MappoolModule } from './modules/mappool/mappool.module.js';
 import { ProductModule } from './modules/product/product.module.js';
 import { CatalogsModule } from './modules/catalogs/catalogs.module.js';
@@ -37,6 +38,7 @@ import { DivisionModule } from './modules/division/division.module.js';
     LadderModule,
     CompetitionModule,
     MappoolModule,
+    CommunityModule,
     ProductModule,
     CatalogsModule,
     DiscordBotModule,
