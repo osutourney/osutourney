@@ -4,9 +4,9 @@
  */
 import { resolveEditionModules } from '@osutourney/contracts';
 import {
-  editions, editionSurveys, players, staffMembers, surveyInvites, tournaments, users, type DbPair,
+  editions, editionSurveys, follows, matches, players, staffMembers, surveyInvites, teams, tournaments, users, type DbPair,
 } from '@osutourney/database';
-import { and, eq, inArray, isNotNull, notExists, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, notExists, or, sql } from 'drizzle-orm';
 
 export type SurveyEdition = {
   id: number;
@@ -60,7 +60,7 @@ export async function sendEditionSurveys(db: DbPair, send: SendSurvey): Promise<
   return { editions: surveyed, invites };
 }
 
-/** Players who were in a team, and active staff. */
+/** Players who were in a team, active staff and those who followed. */
 async function participants(db: DbPair, editionId: number) {
   const [played, staff] = await Promise.all([
     db.dbRead.select({ id: players.user_id }).from(players)
@@ -68,7 +68,16 @@ async function participants(db: DbPair, editionId: number) {
     db.dbRead.select({ id: staffMembers.user_id }).from(staffMembers)
       .where(and(eq(staffMembers.edition_id, editionId), eq(staffMembers.active, true))),
   ]);
-  const ids = [...new Set([...played, ...staff].flatMap((row) => (row.id == null ? [] : [row.id])))];
+  // Spectators count when they followed a team, a player or a match of this edition.
+  const followers = await db.dbRead.select({ id: follows.user_id }).from(follows).where(or(
+    and(eq(follows.targetType, 'team'), inArray(follows.target_id,
+      db.dbRead.select({ id: teams.id }).from(teams).where(eq(teams.edition_id, editionId)))),
+    and(eq(follows.targetType, 'match'), inArray(follows.target_id,
+      db.dbRead.select({ id: matches.id }).from(matches).where(eq(matches.edition_id, editionId)))),
+    and(eq(follows.targetType, 'player'), inArray(follows.target_id,
+      db.dbRead.select({ id: players.user_id }).from(players).where(eq(players.edition_id, editionId)))),
+  ));
+  const ids = [...new Set([...played, ...staff, ...followers].flatMap((row) => (row.id == null ? [] : [row.id])))];
   if (!ids.length) return [];
   const rows = await db.dbRead.select({ id: users.id, discordId: users.discordId }).from(users)
     .where(inArray(users.id, ids));

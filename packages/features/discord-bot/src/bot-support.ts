@@ -65,6 +65,7 @@ export const implementedBotCommandPaths = [
   'help', 'bot.ping', 'bot.about', 'verify', 'account.me', 'account.unlink',
   'tournament.list', 'tournament.get', 'tournament.create', 'tournament.update',
   'edition.list', 'edition.get', 'edition.set-status', 'edition.create', 'edition.open', 'edition.close',
+  'follow.team', 'follow.player', 'follow.match', 'follow.list', 'follow.stop',
   'team.list', 'team.get', 'team.create', 'team.invite',
   'player.list', 'player.get', 'player.register',
   'staff.list', 'staff.add', 'staff.remove',

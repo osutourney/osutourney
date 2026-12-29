@@ -68,3 +68,10 @@ export type CommunityOverview = {
   editions: Array<{ id: number; name: string; status: string; rating: Rating }>;
   mappools: Array<{ id: number; name: string; edition_id: number; rating: Rating }>;
 };
+
+/** `player` is followed by user id, across editions. */
+export const followTargetSchema = z.object({
+  type: z.enum(['team', 'player', 'match']),
+  id: z.coerce.number().int().positive(),
+});
+export type FollowTarget = z.infer<typeof followTargetSchema>;

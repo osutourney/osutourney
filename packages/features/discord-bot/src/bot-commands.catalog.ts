@@ -85,6 +85,18 @@ export const botCommandCatalog: BotCommandGroup[] = [
     ],
   },
   {
+    name: 'follow', description: 'Hear about teams, players and matches',
+    commands: [
+      command('team', 'Follow a team of the active edition', undefined, [opt('name', 'Team name', true)]),
+      command('player', 'Follow a player', undefined, [opt('user', 'Player', true, 'user')]),
+      command('match', 'Get reminded of a match', undefined, [opt('id', 'Match id', true)]),
+      command('list', 'List what you follow'),
+      command('stop', 'Stop following', undefined, [
+        opt('type', 'team|player|match', true), opt('id', 'Id from /follow list', true),
+      ]),
+    ],
+  },
+  {
     name: 'team', description: 'Team management',
     commands: [
       command('list', 'List teams'),

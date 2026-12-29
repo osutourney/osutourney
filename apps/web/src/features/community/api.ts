@@ -1,4 +1,4 @@
-import type { CommunityOverview, CommunitySubject, CreateCommentDto, ThreadView, VoteSummary } from "@osutourney/contracts"
+import type { CommunityOverview, CommunitySubject, CreateCommentDto, FollowTarget, ThreadView, VoteSummary } from "@osutourney/contracts"
 import { apiGet, apiSend } from "@/lib/api"
 
 type Vote = -1 | 0 | 1
@@ -18,3 +18,7 @@ export const editComment = (id: number, body: string) => apiSend(`/community/com
 export const deleteComment = (id: number) => apiSend(`/community/comments/${id}`, "DELETE")
 export const hideComment = (id: number, hidden: boolean) =>
   apiSend(`/community/comments/${id}/hidden`, "POST", { hidden })
+
+export const listFollows = () => apiGet<FollowTarget[]>("/community/follows")
+export const follow = ({ type, id }: FollowTarget) => apiSend(`/community/follows/${type}/${id}`, "PUT", {})
+export const unfollow = ({ type, id }: FollowTarget) => apiSend(`/community/follows/${type}/${id}`, "DELETE")

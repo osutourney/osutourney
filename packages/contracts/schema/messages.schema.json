@@ -331,6 +331,21 @@
         "event_id"
       ]
     },
+    "FollowsJob": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "event_id"
+      ]
+    },
     "IrcWarmupJob": {
       "type": "object",
       "properties": {
