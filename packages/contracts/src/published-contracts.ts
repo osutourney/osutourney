@@ -3,11 +3,13 @@ import type { z } from 'zod';
 import { banchoIrcAccountCommandSchema, ircWarmupJobSchema } from './bancho-irc.js';
 import {
   bracketNodeViewSchema, bracketViewSchema, lobbyViewSchema, matchListItemViewSchema,
-  matchScoreViewSchema, matchViewSchema, roundViewSchema,
+  matchScoreViewSchema, matchViewSchema, playerScoreViewSchema,
+  refereeReleaseViewSchema, roundViewSchema, teamScoreViewSchema,
 } from './competition-views.js';
 import { banchoIrcCommandSchema, banchoLobbyCommandSchema, competitionImportJobSchema } from './competition.js';
 import {
-  divisionListItemViewSchema, editionDetailViewSchema, editionListItemViewSchema,
+  divisionListItemViewSchema, divisionViewSchema, editionDetailViewSchema, editionListItemViewSchema,
+  editionViewSchema, eligibilityPolicyViewSchema,
   mappoolDetailViewSchema, mappoolListItemViewSchema, beatmapListItemViewSchema,
   publicPlayerViewSchema, publicStaffViewSchema,
   playerListItemViewSchema, playerViewSchema, staffListItemViewSchema, teamListItemViewSchema,
@@ -73,6 +75,71 @@ export type PublishedEndpoint = {
   shape: 'one' | 'maybe' | 'array' | 'list';
 };
 
+/**
+ * Writes whose answer the code cannot tell on its own (it passes through a port that hides the
+ * type): the view each one returns. The body is empty when there is nothing to change.
+ */
+export const writeResponseViews: Record<string, string> = {
+  'post /dashboard/competition/brackets': 'Bracket',
+  'patch /dashboard/competition/brackets/{id}': 'Bracket',
+  'delete /dashboard/competition/brackets/{id}': 'Bracket',
+  'post /dashboard/competition/brackets/{bracketId}/nodes': 'BracketNode',
+  'patch /dashboard/competition/bracket-nodes/{id}': 'BracketNode',
+  'post /dashboard/competition/bracket-nodes/{id}/advance': 'BracketNode',
+  'post /dashboard/competition/bracket-nodes/{id}/forfeit': 'BracketNode',
+  'post /dashboard/competition/lobbies': 'Lobby',
+  'patch /dashboard/competition/lobbies/{id}': 'Lobby',
+  'delete /dashboard/competition/lobbies/{id}': 'Lobby',
+  'post /dashboard/competition/lobbies/{id}/schedule': 'Lobby',
+  'post /dashboard/competition/lobbies/{id}/close': 'Lobby',
+  'post /dashboard/competition/lobbies/{id}/lock-scores': 'Lobby',
+  'post /dashboard/competition/lobbies/{id}/unlock-scores': 'Lobby',
+  'post /dashboard/competition/lobbies/{id}/roles/{role}': 'Lobby',
+  'post /dashboard/competition/lobbies/{id}/roles/{role}/join': 'Lobby',
+  'post /dashboard/competition/lobbies/{id}/roles/{role}/leave': 'Lobby',
+  'delete /dashboard/competition/lobbies/{id}/roles/{role}': 'Lobby',
+  'delete /dashboard/competition/lobbies/{id}/roles': 'Lobby',
+  'post /dashboard/competition/lobbies/{id}/teams': 'Lobby',
+  'delete /dashboard/competition/lobbies/{id}/teams/{teamId}': 'Lobby',
+  'post /dashboard/competition/lobbies/{id}/forfeit': 'Match',
+  'post /dashboard/competition/lobbies/{id}/match': 'Match',
+  'patch /dashboard/competition/matches/{id}': 'Match',
+  'patch /dashboard/competition/matches/{id}/meta': 'Match',
+  'post /dashboard/competition/matches/{id}/schedule': 'Match',
+  'post /dashboard/competition/team-scores': 'TeamScore',
+  'post /dashboard/competition/match-scores': 'MatchScore',
+  'post /dashboard/competition/player-scores': 'PlayerScore',
+  'patch /dashboard/competition/player-scores/{matchScoreId}/{playerId}': 'PlayerScore',
+  'post /dashboard/competition/referee-releases': 'RefereeRelease',
+  'patch /dashboard/competition/referee-releases/{id}': 'RefereeRelease',
+  'post /dashboard/competition/referee-releases/{id}/publish': 'RefereeRelease',
+  'patch /dashboard/competition/rounds/{id}': 'Round',
+  'delete /dashboard/competition/rounds/{id}': 'Round',
+  'patch /dashboard/editions/{id}': 'Edition',
+  'delete /dashboard/editions/{id}': 'Edition',
+  'patch /dashboard/editions/{id}/status': 'Edition',
+  'patch /dashboard/editions/{id}/theme': 'Edition',
+  'patch /dashboard/editions/{id}/structure': 'Edition',
+  'patch /dashboard/editions/{id}/match-rules': 'Edition',
+  'patch /dashboard/editions/{id}/discord-setup': 'Edition',
+  'post /dashboard/editions/{editionId}/eligibility-policies': 'EligibilityPolicy',
+  'patch /dashboard/eligibility-policies/{id}': 'EligibilityPolicy',
+  'delete /dashboard/eligibility-policies/{id}': 'EligibilityPolicy',
+  'post /dashboard/tournaments': 'Tournament',
+  'patch /dashboard/tournaments/{id}': 'Tournament',
+  'delete /dashboard/tournaments/{id}': 'Tournament',
+  'delete /dashboard/divisions/{id}': 'Division',
+};
+
+/** Writes whose answer is deliberately not described. */
+export const undescribedWrites: Record<string, string> = {
+  'post /auth/dev-login': 'Sets the session cookies.',
+  'post /auth/discord/refresh': 'Rotates the session cookies.',
+  'post /auth/discord/logout': 'Clears the session cookies.',
+  'post /dashboard/team-sheets/{id}/rounds': 'Echoes the free-form item of the sheet.',
+  'post /dashboard/team-sheets/{id}/beatmaps': 'Echoes the free-form item of the sheet.',
+};
+
 /** Called lazily: `index.ts` and this module import each other's schemas. */
 export function publishedContracts(): {
   views: Record<string, z.ZodTypeAny>;
@@ -91,13 +158,19 @@ export function publishedContracts(): {
       Player: playerViewSchema,
       PlayerListItem: playerListItemViewSchema,
       StaffListItem: staffListItemViewSchema,
+      Edition: editionViewSchema,
+      Division: divisionViewSchema,
+      EligibilityPolicy: eligibilityPolicyViewSchema,
       Round: roundViewSchema,
       Bracket: bracketViewSchema,
       BracketNode: bracketNodeViewSchema,
       Lobby: lobbyViewSchema,
       Match: matchViewSchema,
       MatchListItem: matchListItemViewSchema,
+      TeamScore: teamScoreViewSchema,
       MatchScore: matchScoreViewSchema,
+      PlayerScore: playerScoreViewSchema,
+      RefereeRelease: refereeReleaseViewSchema,
       MyTeamCard: myTeamCardViewSchema,
       AvailabilityCalendar: availabilityCalendarViewSchema,
       SiteBundle: siteBundleViewSchema,

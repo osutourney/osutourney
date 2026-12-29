@@ -66,6 +66,28 @@ export const teamScoreViewSchema = z.object({
   ...stored,
 });
 
+export const playerScoreViewSchema = z.object({
+  id,
+  match_score_id: id,
+  player_id: id,
+  score: z.number(),
+  accuracy: z.number().nullable(),
+  combo: z.number().nullable(),
+  statistics: z.record(z.unknown()),
+  ...stored,
+});
+
+export const refereeReleaseViewSchema = z.object({
+  id,
+  match_id: id,
+  referee_id: nullableId,
+  status: z.string(),
+  payload: z.record(z.unknown()),
+  releasedAt: nullableTimestamp,
+  notes: z.string().nullable(),
+  ...stored,
+});
+
 export const matchScoreViewSchema = z.object({
   id,
   match_id: id,
@@ -114,3 +136,5 @@ export type LobbyView = z.infer<typeof lobbyViewSchema>;
 export type MatchView = z.infer<typeof matchViewSchema>;
 export type TeamScoreView = z.infer<typeof teamScoreViewSchema>;
 export type MatchScoreView = z.infer<typeof matchScoreViewSchema>;
+export type PlayerScoreView = z.infer<typeof playerScoreViewSchema>;
+export type RefereeReleaseView = z.infer<typeof refereeReleaseViewSchema>;
