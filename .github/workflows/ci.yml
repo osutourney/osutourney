@@ -104,7 +104,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           name: database
-          filter: --filter=@osutourney/competition... --filter=@osutourney/tournament...
+          filter: --filter=@osutourney/competition... --filter=@osutourney/tournament... --filter=@osutourney/billing...
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.2"
