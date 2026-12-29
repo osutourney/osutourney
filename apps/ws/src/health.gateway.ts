@@ -7,14 +7,14 @@ import {
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
 import { wsPingSchema } from '@osutourney/contracts';
-import { loadEnv } from '@osutourney/config';
+import { loadWsEnv } from '@osutourney/config';
 
 /**
  * Shares the Socket.IO server with DomainGateway (CORS / allowRequest live there).
  */
 @WebSocketGateway()
 export class HealthGateway {
-  private readonly env = loadEnv();
+  private readonly env = loadWsEnv();
 
   @WebSocketServer()
   server!: Server;

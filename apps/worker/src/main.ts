@@ -3,7 +3,7 @@ import { NotifyService } from '@osutourney/notify';
 import { rebuildRatings } from '@osutourney/ratings';
 import { sendEditionSurveys, sweepFollows } from '@osutourney/community';
 import { createBlobStore, loadStorageConfig } from '@osutourney/media';
-import { loadEnv } from '@osutourney/config';
+import { loadWorkerEnv } from '@osutourney/config';
 import {
   QUEUE_NAMES,
   competitionImportJobSchema,
@@ -83,7 +83,7 @@ const SCHEDULED_JOBS = [
 ];
 
 async function main() {
-  const env = loadEnv();
+  const env = loadWorkerEnv();
   configureRealtime(env.REDIS_URL);
   const logger = createLogger('worker', env.LOG_LEVEL);
   logUnhandledRejections(logger);
@@ -184,7 +184,7 @@ async function main() {
   });
 
   const osuBeatmaps = createOsuBeatmapFetcher(env);
-  const storage = createBlobStore(loadStorageConfig(loadEnv()));
+  const storage = createBlobStore(loadStorageConfig(loadWorkerEnv()));
   const packBilling = new BillingService({ dbRead, dbWrite }, env);
   async function packPolicyOf(editionId: number) {
     const row = await readEditionWithTournament(dbRead, editionId);
@@ -234,7 +234,7 @@ async function main() {
                 if (!osuBeatmaps) throw new Error('osu! credentials are not configured');
                 return osuBeatmaps.lookupBeatmap(id);
               },
-              download: mirrorDownload(loadEnv().MAPPACK_MIRROR_URL || 'https://osu.direct/api/d'),
+              download: mirrorDownload(loadWorkerEnv().MAPPACK_MIRROR_URL || 'https://osu.direct/api/d'),
             }, storage);
             await updateJobRun(dbWrite, data.job_run_id, {
               status: 'completed',
@@ -364,7 +364,7 @@ async function main() {
     logger.error('ratings rebuild failed', { jobId: job?.id, error: String(error) });
   });
 
-  const roster = new RosterService({ dbRead, dbWrite }, createAuditWriter(dbWrite), createOsuUserFetcher(loadEnv()));
+  const roster = new RosterService({ dbRead, dbWrite }, createAuditWriter(dbWrite), createOsuUserFetcher(loadWorkerEnv()));
   const refreshStatsWorker = createWorker<RosterRefreshStatsJob>(
     QUEUE_NAMES.rosterRefreshStats,
     env.REDIS_URL,

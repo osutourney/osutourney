@@ -1,9 +1,9 @@
 import { Controller, Get } from '@nestjs/common';
-import { loadEnv } from '@osutourney/config';
+import { loadWsEnv } from '@osutourney/config';
 
 @Controller()
 export class HealthController {
-  private readonly env = loadEnv();
+  private readonly env = loadWsEnv();
 
   @Get('health')
   getHealth() {

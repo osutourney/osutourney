@@ -182,6 +182,23 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   return envSchema.parse(source);
 }
 
+
+/**
+ * What each process may read. The whole environment is still parsed (production checks stay
+ * fail-closed); the narrow type is what stops a process from depending on another's settings.
+ */
+export type WsEnv = Pick<AppEnv,
+  'CORS_ORIGINS' | 'DATABASE_READ_URL' | 'FRONTEND_URL' | 'JWT_ACCESS_TTL' | 'JWT_REFRESH_TTL' | 'JWT_SECRET' | 'LOG_LEVEL' | 'NODE_ENV' | 'REDIS_URL' | 'REGION' | 'WS_PORT'>;
+export const loadWsEnv = (source?: NodeJS.ProcessEnv): WsEnv => loadEnv(source);
+
+export type WorkerEnv = Pick<AppEnv,
+  'BANCHO_MAX_CONCURRENT_LOBBIES' | 'BILLING_PRICE_DONATION' | 'BILLING_PRICE_GUILD_PRO' | 'BILLING_PRICE_GUILD_PRO_12M' | 'BILLING_PRICE_GUILD_PRO_3M' | 'BILLING_PRICE_GUILD_PRO_6M' | 'BLOBGATE_APP' | 'BLOBGATE_TOKEN' | 'BLOBGATE_URL' | 'DATABASE_READ_URL' | 'DATABASE_WRITE_URL' | 'DISCORD_BOT_TOKEN' | 'FRONTEND_URL' | 'LOG_LEVEL' | 'MAPPACK_MIRROR_URL' | 'OSU_CLIENT_ID' | 'OSU_CLIENT_SECRET' | 'PADDLE_API_KEY' | 'PADDLE_API_URL' | 'PADDLE_CLIENT_TOKEN' | 'PADDLE_WEBHOOK_SECRET' | 'REDIS_URL' | 'REGION' | 'STORAGE_DRIVER' | 'STORAGE_PUBLIC_BASE_URL' | 'STORAGE_ROOT'>;
+export const loadWorkerEnv = (source?: NodeJS.ProcessEnv): WorkerEnv => loadEnv(source);
+
+export type BanchoEnv = Pick<AppEnv,
+  'BANCHO_ACCOUNT_ID' | 'BANCHO_FAKE' | 'BANCHO_HEALTH_PORT' | 'BANCHO_MAX_CONCURRENT_LOBBIES' | 'BANCHO_PASSWORD' | 'BANCHO_ROLE' | 'BANCHO_USERNAME' | 'DATABASE_READ_URL' | 'DATABASE_WRITE_URL' | 'LOG_LEVEL' | 'OSU_CLIENT_ID' | 'OSU_CLIENT_SECRET' | 'REDIS_URL' | 'REGION'>;
+export const loadBanchoEnv = (source?: NodeJS.ProcessEnv): BanchoEnv => loadEnv(source);
+
 export const DESKTOP_CORS_ORIGINS = [
   'http://tauri.localhost',
   'https://tauri.localhost',
@@ -190,23 +207,25 @@ export const DESKTOP_CORS_ORIGINS = [
   'http://127.0.0.1:1420',
 ] as const;
 
+type CorsEnv = Pick<AppEnv, 'FRONTEND_URL' | 'CORS_ORIGINS'>;
+
 function normalizeOrigin(value: string): string {
   return value.trim().replace(/\/+$/, '');
 }
 
-export function corsOriginList(env: AppEnv = loadEnv()): string[] {
+export function corsOriginList(env: CorsEnv = loadEnv()): string[] {
   const extras = env.CORS_ORIGINS.split(',').map(normalizeOrigin).filter(Boolean);
   return Array.from(new Set([normalizeOrigin(env.FRONTEND_URL), ...extras]));
 }
 
 /** Browser origins (`corsOriginList`) plus desktop Tauri origins. */
-export function trustedOriginList(env: AppEnv = loadEnv()): string[] {
+export function trustedOriginList(env: CorsEnv = loadEnv()): string[] {
   return Array.from(new Set([...corsOriginList(env), ...DESKTOP_CORS_ORIGINS]));
 }
 
 export function isAllowedCorsOrigin(
   origin: string | undefined,
-  env: AppEnv = loadEnv(),
+  env: CorsEnv = loadEnv(),
 ): boolean {
   if (!origin) return true;
   return trustedOriginList(env).includes(normalizeOrigin(origin));
@@ -236,7 +255,7 @@ export type CorsDecision =
 export function decideCors(
   origin: string | undefined,
   cookieHeader: string | undefined | null,
-  env: AppEnv = loadEnv(),
+  env: CorsEnv = loadEnv(),
 ): CorsDecision {
   if (!origin) return { allow: true, origin: null, credentials: false, publicApi: false };
   const normalized = normalizeOrigin(origin);
@@ -286,7 +305,7 @@ export const CORS_METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'O
  * the static Socket.io options path; HTTP uses `applyCorsHeaders` instead.
  */
 export function buildCorsOptions(
-  env: AppEnv = loadEnv(),
+  env: CorsEnv = loadEnv(),
   options: { allowPublicApiOrigin?: (origin: string) => boolean } = {},
 ) {
   const allowed = new Set(trustedOriginList(env));
@@ -329,7 +348,7 @@ export function applyCorsHeaders(
     status?: (code: number) => { end: () => void };
     end?: () => void;
   },
-  env: AppEnv = loadEnv(),
+  env: CorsEnv = loadEnv(),
 ): 'next' | 'preflight' | 'deny' {
   const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
   const cookie = typeof req.headers.cookie === 'string' ? req.headers.cookie : undefined;
