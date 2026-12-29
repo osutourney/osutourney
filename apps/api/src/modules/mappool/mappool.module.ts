@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
 import { CommunityService } from '@osutourney/community';
-import { createBlobStore, loadStorageConfig } from '@osutourney/media';
+import { createBlobStore, loadStorageConfig, releaseImages } from '@osutourney/media';
 import { loadEnv } from '@osutourney/config';
 import type { Database } from '@osutourney/database';
 import { createOsuBeatmapFetcher, MappoolService } from '@osutourney/mappool';
@@ -33,7 +33,9 @@ import { SiteMappoolController } from './site-mappool.controller.js';
         (entry) => recordAudit(dbWrite, entry),
         osu,
       );
-      service.useReplayStore(createBlobStore(loadStorageConfig(process.env)));
+      const storage = createBlobStore(loadStorageConfig(process.env));
+      service.useReplayStore(storage);
+      service.useImageRelease((urls) => releaseImages(dbWrite, storage, urls));
       return service;
     },
   }],

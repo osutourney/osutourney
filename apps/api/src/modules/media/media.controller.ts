@@ -42,19 +42,6 @@ export class MediaController {
   }
 
   @RequireStaffCapability(StaffCapability.CustomizePortal)
-  @Post('editions/:id/:asset')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
-  saveEditionAsset(@Param('id') id: string, @Param('asset') asset: string, @UploadedFile() file?: Upload) {
-    return this.media.saveEditionAsset(requireEntityId(id), parseAsset(asset), requiredFile(file));
-  }
-
-  @RequireStaffCapability(StaffCapability.CustomizePortal)
-  @Delete('editions/:id/:asset')
-  clearEditionAsset(@Param('id') id: string, @Param('asset') asset: string) {
-    return this.media.clearEditionAsset(requireEntityId(id), parseAsset(asset));
-  }
-
-  @RequireStaffCapability(StaffCapability.CustomizePortal)
   @Post('tournaments/:id/media')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
   saveTournamentPortalMedia(@Param('id') id: string, @UploadedFile() file?: Upload) {

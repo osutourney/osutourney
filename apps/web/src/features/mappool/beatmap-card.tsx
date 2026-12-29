@@ -1,9 +1,11 @@
 "use client"
 
 import { difficultyStatsOf, gamemodeIndex, playedBeatmapStats } from "@osutourney/contracts"
-import { Button, SlotChip, sortBySlot } from "@osutourney/ui"
+import { SlotChip, sortBySlot } from "@osutourney/ui"
+import { IconCheck, IconExternalLink, IconHash, IconTerminal2 } from "@tabler/icons-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { AudioPlayer } from "@/components/audio-player/audio-player"
+import { IconAction } from "@/components/icon-action"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { asRecord } from "@/lib/format-record"
 import {
@@ -112,6 +114,8 @@ export type BeatmapCardProps = {
   actions?: BeatmapCardAction[]
   /** Extra controls (dashboard: slot / FM / delete). */
   extraActions?: ReactNode
+  /** Shown above the actions. */
+  footer?: ReactNode
   /** Locale override for routes outside a tournament. */
   lng?: string
   /** Feedback hooks (toasts). */
@@ -126,6 +130,7 @@ export function BeatmapCard({
   variant = "portal",
   actions = ALL_ACTIONS,
   extraActions,
+  footer,
   lng,
   onCopied,
 }: BeatmapCardProps) {
@@ -204,22 +209,20 @@ export function BeatmapCard({
         {has("preview") ? (
           <AudioPlayer url={previewUrl} lng={lng} className="beatmap-card__player" />
         ) : null}
+        {footer}
         <div className="beatmap-card__actions">
           {has("osu") && osuId != null ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              render={
-                <a href={`https://osu.ppy.sh/b/${osuId}`} target="_blank" rel="noreferrer" />
-              }
+            <IconAction
+              label={t("dashboard:mappools.openOsu")}
+              nativeButton={false}
+              render={<a href={`https://osu.ppy.sh/b/${osuId}`} target="_blank" rel="noreferrer" />}
             >
-              osu!
-            </Button>
+              <IconExternalLink size={16} />
+            </IconAction>
           ) : null}
           {has("mp") ? (
-            <Button
-              size="sm"
-              variant="ghost"
+            <IconAction
+              label={t("dashboard:mappools.copyMp")}
               disabled={osuId == null}
               onClick={() => {
                 writeClipboard(
@@ -232,21 +235,20 @@ export function BeatmapCard({
                 onCopied?.("mp")
               }}
             >
-              {copied === "mp" ? t("dashboard:mappools.copied") : "MP"}
-            </Button>
+              {copied === "mp" ? <IconCheck size={16} /> : <IconTerminal2 size={16} />}
+            </IconAction>
           ) : null}
           {has("id") && osuId != null ? (
-            <Button
-              size="sm"
-              variant="ghost"
+            <IconAction
+              label={t("dashboard:mappools.copyId")}
               onClick={() => {
                 writeClipboard(String(osuId))
                 setCopied("id")
                 onCopied?.("id")
               }}
             >
-              {copied === "id" ? t("dashboard:mappools.copied") : t("dashboard:mappools.copyId")}
-            </Button>
+              {copied === "id" ? <IconCheck size={16} /> : <IconHash size={16} />}
+            </IconAction>
           ) : null}
           {extraActions}
         </div>

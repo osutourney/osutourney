@@ -33,6 +33,7 @@ none gets a welcome screen. API guards stay the authority.
 | Teams | `teams`, `teams/:team_id` | roster capabilities | Row menu has **Assign division** |
 | Players | `players` | roster capabilities | Row menu has **Assign division** |
 | Mappools | `mappools`, `mappools/:mappool_id` | mappool capabilities | Edit actions gated by `useEditionCan`; the beatmap form credits a pooler (active staff with the `mappooler` role) and the pool lists the distinct poolers of its maps |
+| Mappools | `mappools/:mappool_id/maps/:osu_beatmap_id` | pool viewers (`viewHiddenMappools`) | Sheet of one map (osu!, download, osu!direct, `!mp`, average stars), tabs for replays and comments (`?tab=`), previous / next map |
 | Screenings | `screenings` | `manageScreenings`, module `screenings` | Sheet with the appeal thread, reply, accept / deny appeal (accepting approves the player), "allow appeal" on reject |
 | Eligibility | `eligibility` | roster capabilities, module `screenings` | `?division=` deep link |
 | Scheduling | `scheduling` | `modifyLobbies`, module `schedule` | |
@@ -56,6 +57,8 @@ editor (see `docs/architecture/site-pages-bbcode.md`).
 | `/tournaments` | Directory with URL filters (team size, country, time zone, game mode, rank) |
 | `/tournaments/:tournament_id` | Tournament hub and editions |
 | `/tournaments/:tournament_id/editions/:edition_id/...` | Portal: schedule, matches, standings, stats, my team; mappool pages show each pool's poolers and each map's pooler and per-slot map counts |
+| `/tournaments/:tournament_id` (Home) | Below the sheet: average rating, one chip per played edition with its reviews, and the wall (`features/community/feedback-sections.tsx`). `/community` redirects here |
+| `.../editions/:edition_id` (Home), `.../mappools/:mappool_id` | Reviews of the edition (while played or over) and of the published pool |
 | `/tournaments/:tournament_id/editions/:edition_id/rounds` | Public rounds: dates, format, linked published Mappool and mod slot counts (`slotPrefixOf`) |
 | `/tournaments/:tournament_id/editions/:edition_id/register` | Registration hub: free agent / individual player, team (icon+banner+members), staff application (signed-in) |
 | `/tournaments/:tournament_id/editions/:edition_id/draft` | Captain draft room (`?draft=`): anyone watches, the captain on turn picks. Staff run it from `teams/draft` in the dashboard |

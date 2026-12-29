@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { BbxEditionPage, type BbxSearchParams } from "@/features/site-pages/bbx-edition-page"
+import { EditionReviews } from "@/features/community/feedback-sections"
 import { JsonLd } from "@/components/seo/json-ld"
 import {
   breadcrumbJsonLd,
@@ -69,6 +70,7 @@ export default async function EditionPortalHomePage({
         view="home"
         searchParams={await searchParams}
       />
+      <EditionReviews tournamentId={tournament_id} editionId={edition_id} />
     </>
   )
 }

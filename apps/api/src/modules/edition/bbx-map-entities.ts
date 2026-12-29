@@ -248,8 +248,10 @@ export function mapMappool(row: Row, ctx: BbxMapContext) {
   const rules = record(row.rules);
   const meta = record(row.metadata);
   const mappackUrl = str(rules.mappackUrl) ?? str(meta.mappackUrl) ?? str(row.mappackUrl);
+  const rating = ctx.poolRatings?.get(String(id));
   return {
     id,
+    ratingLabel: rating?.average == null ? null : `${rating.average.toFixed(1)} / 5 · ${rating.count}`,
     name: str(row.name) ?? `#${id}`,
     roundId,
     roundName: roundId == null ? null : str(ctx.rounds.get(roundId)?.name),

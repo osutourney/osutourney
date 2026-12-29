@@ -1,8 +1,7 @@
-import { mkdir, writeFile } from 'node:fs/promises';
 import { NotifyService } from '@osutourney/notify';
 import { rebuildRatings } from '@osutourney/ratings';
 import { sendEditionSurveys, sweepFollows } from '@osutourney/community';
-import { join } from 'node:path';
+import { createBlobStore, loadStorageConfig, releaseImages } from '@osutourney/media';
 import { loadEnv } from '@osutourney/config';
 import {
   QUEUE_NAMES,
@@ -44,6 +43,9 @@ import {
   refreshPendingStarRatings,
   listPoolBeatmaps,
   readMappool,
+  buildMappack,
+  mirrorDownload,
+  patchMappoolRules,
 } from '@osutourney/mappool';
 import { deliverDiscord } from '@osutourney/notify';
 import {
@@ -174,6 +176,8 @@ async function main() {
     logger.error('competition import job failed', { jobId: job?.id, error: String(error) });
   });
 
+  const osuBeatmaps = createOsuBeatmapFetcher(env);
+  const storage = createBlobStore(loadStorageConfig(process.env));
   const mappoolWorker = createWorker<MappoolPackJob>(
     QUEUE_NAMES.mappoolGeneratePack,
     env.REDIS_URL,
@@ -198,20 +202,22 @@ async function main() {
             const mappool = await readMappool(dbRead, data.mappool_id);
             if (!mappool) throw new Error('Mappool not found');
             const maps = await listPoolBeatmaps(dbRead, data.mappool_id);
-            const directory = join(env.STORAGE_ROOT, 'mappools', String(data.mappool_id));
-            const file = join(directory, 'pack.json');
-            await mkdir(directory, { recursive: true });
-            await writeFile(file, JSON.stringify({
-              generatedAt: new Date().toISOString(),
-              mappool,
-              beatmaps: maps,
-            }, null, 2), 'utf8');
+            await patchMappoolRules(dbWrite, data.mappool_id, { mappackStatus: 'building', mappackError: null });
+            const pack = await buildMappack(maps.map((map) => Number(map.osuBeatmapId)), {
+              describe: (id) => {
+                if (!osuBeatmaps) throw new Error('osu! credentials are not configured');
+                return osuBeatmaps.lookupBeatmap(id);
+              },
+              download: mirrorDownload(process.env.MAPPACK_MIRROR_URL || 'https://osu.direct/api/d'),
+            }, storage);
+            await patchMappoolRules(dbWrite, data.mappool_id, { mappackUrl: pack.url, mappackStatus: 'ready' });
+            await releaseImages(dbWrite, storage, [(mappool.rules as Record<string, unknown> | null)?.mappackUrl]);
             await updateJobRun(dbWrite, data.job_run_id, {
               status: 'completed',
-              output: { file, beatmapCount: maps.length },
+              output: { url: pack.url, sets: pack.sets },
               finishedAt: new Date(),
             });
-            return file;
+            return pack.url;
           },
         });
         if (outcome.skipped) {
@@ -222,6 +228,8 @@ async function main() {
           });
         }
       } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        await patchMappoolRules(dbWrite, data.mappool_id, { mappackStatus: 'failed', mappackError: message.slice(0, 200) });
         await updateJobRun(dbWrite, data.job_run_id, {
           status: 'failed',
           error: String(error),
@@ -235,7 +243,6 @@ async function main() {
     logger.error('mappool pack job failed', { jobId: job?.id, error: String(error) });
   });
 
-  const osuBeatmaps = createOsuBeatmapFetcher(env);
   const starRatingsWorker = createWorker(
     QUEUE_NAMES.mappoolRefreshStarRatings,
     env.REDIS_URL,
@@ -272,7 +279,7 @@ async function main() {
             payload: {},
             vars: {
               editionName: `${edition.tournamentName} · ${edition.name}`,
-              surveyUrl: `${site}/${language}/tournaments/${edition.tournamentId}/community?edition=${edition.id}`,
+              surveyUrl: `${site}/${language}/tournaments/${edition.tournamentId}/editions/${edition.id}#reviews`,
             },
           });
         },

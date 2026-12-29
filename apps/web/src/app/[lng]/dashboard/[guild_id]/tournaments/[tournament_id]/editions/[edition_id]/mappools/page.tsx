@@ -1,5 +1,8 @@
 "use client"
 
+import type { Rating } from "@osutourney/contracts"
+import { RatingSummary } from "@/features/community/stars"
+
 import type { MappoolListItemView } from "@osutourney/contracts"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { Button, EmptyState, LoadingState, Stack } from "@osutourney/ui"
@@ -37,6 +40,8 @@ import { readEditionSettings, resolveSlotColors } from "@/features/settings/conf
 
 
 const FILTER_KEYS = ["q", "visibility"] as const
+
+const isRating = (value: unknown): value is Rating => typeof value === "object" && value !== null
 
 export default function MappoolsPage() {
   const { t } = useSiteI18n()
@@ -199,6 +204,9 @@ export default function MappoolsPage() {
                         }
                       />
                     </Stack>
+                    {isRating(row.rating) && row.rating.average != null ? (
+                      <RatingSummary rating={row.rating} />
+                    ) : null}
                     <span className="mappool-card__meta">
                       <span>
                         {t("dashboard:rows.average")}: {summaryByPool.get(String(row.id))?.average?.toFixed(2) ?? "—"}
