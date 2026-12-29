@@ -1,3 +1,4 @@
+import { toEntityId } from "@/lib/public-id"
 import type { AutorefStateView, LobbyDraftView, MatchCorrectionStateView } from "@osutourney/contracts"
 import type {
   BracketNodeView,
@@ -66,7 +67,11 @@ export async function generateEditionBracket(
   edition_id: string,
   body: { round_id?: string; division_id?: string; mode?: "sync" | "async"; force?: boolean } = {},
 ) {
-  return apiSend(`${base}/editions/${edition_id}/bracket/generate`, "POST", body)
+  return apiSend(`${base}/editions/${edition_id}/bracket/generate`, "POST", {
+    ...body,
+    round_id: body.round_id ? toEntityId(body.round_id) : undefined,
+    division_id: body.division_id ? toEntityId(body.division_id) : undefined,
+  })
 }
 
 /** Idempotent refresh of round statuses and brackets for an edition. */
@@ -91,7 +96,10 @@ export async function forfeitLobby(
   lobby_id: string,
   body: { side?: "home" | "away"; winner_team_id?: string },
 ) {
-  return apiSend(`${base}/lobbies/${lobby_id}/forfeit`, "POST", body)
+  return apiSend(`${base}/lobbies/${lobby_id}/forfeit`, "POST", {
+    ...body,
+    winner_team_id: body.winner_team_id ? toEntityId(body.winner_team_id) : undefined,
+  })
 }
 
 export async function patchBracketNodeState(
@@ -136,7 +144,7 @@ export async function assignLobbyRole(
   role: "referee" | "streamer" | "caster",
   user_id: string,
 ) {
-  return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}`, "POST", { user_id })
+  return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}`, "POST", { user_id: toEntityId(user_id) })
 }
 
 /** Adds `user_id` to the lobby's role list without replacing other staff. */
@@ -145,7 +153,7 @@ export async function joinLobbyRole(
   role: "referee" | "streamer" | "caster",
   user_id: string,
 ) {
-  return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}/join`, "POST", { user_id })
+  return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}/join`, "POST", { user_id: toEntityId(user_id) })
 }
 
 export async function leaveLobbyRole(
@@ -153,7 +161,7 @@ export async function leaveLobbyRole(
   role: "referee" | "streamer" | "caster",
   user_id: string,
 ) {
-  return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}/leave`, "POST", { user_id })
+  return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}/leave`, "POST", { user_id: toEntityId(user_id) })
 }
 
 export async function clearLobbyRole(
@@ -205,7 +213,7 @@ export async function importOsuScores(lobby_id: string, body: unknown) {
 }
 
 export async function addLobbyTeam(lobby_id: string, team_id: string) {
-  return apiSend(`${base}/lobbies/${lobby_id}/teams`, "POST", { team_id })
+  return apiSend(`${base}/lobbies/${lobby_id}/teams`, "POST", { team_id: toEntityId(team_id) })
 }
 
 export async function removeLobbyTeam(lobby_id: string, team_id: string) {
@@ -216,7 +224,10 @@ export async function banchoInvite(
   lobby_id: string,
   body: { player_id?: string; playerId?: string },
 ) {
-  return apiSend(`${base}/lobbies/${lobby_id}/bancho-invite`, "POST", body)
+  return apiSend(`${base}/lobbies/${lobby_id}/bancho-invite`, "POST", {
+    player_id: body.player_id ? toEntityId(body.player_id) : undefined,
+    playerId: body.playerId ? toEntityId(body.playerId) : undefined,
+  })
 }
 
 export async function generateQualifierLobbies(round_id: string, body?: unknown) {
@@ -247,7 +258,10 @@ export async function patchDraftSides(
   lobby_id: string,
   body: { red_team_id: string; blue_team_id: string },
 ) {
-  return apiSend(`${base}/lobbies/${lobby_id}/draft/sides`, "PATCH", body)
+  return apiSend(`${base}/lobbies/${lobby_id}/draft/sides`, "PATCH", {
+    red_team_id: toEntityId(body.red_team_id),
+    blue_team_id: toEntityId(body.blue_team_id),
+  })
 }
 
 /** Async series: one shared draft per bracket node, played in both lobbies. */

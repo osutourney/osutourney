@@ -1,3 +1,4 @@
+import { toEntityId } from "@/lib/public-id"
 import type { JobRunView, OpsDirectoryView, OpsMeView, OpsMemberView, OpsOverviewView, OpsPaymentView, OpsServerView, OpsTournamentView, OpsUserView, PlatformRequestView, StagingGrantView } from "@osutourney/contracts"
 import type {
   ClientTokenDto,
@@ -51,7 +52,7 @@ export async function listOpsMembers(params?: Record<string, string>) {
 }
 
 export async function createOpsMember(body: { user_id: string; role: string }) {
-  return apiSend("/ops/members", "POST", body)
+  return apiSend("/ops/members", "POST", { ...body, user_id: toEntityId(body.user_id) })
 }
 
 export async function patchOpsMember(

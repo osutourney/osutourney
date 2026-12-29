@@ -1,5 +1,6 @@
 "use client"
 
+import { toEntityId } from "@/lib/public-id"
 import { rowsOf } from "@/lib/paged-list"
 import {
   Button,
@@ -159,10 +160,10 @@ export function LobbyManualScoreForm({
       let matchScoreId = forTeam?.id != null ? String(forTeam.id) : null
       if (!matchScoreId) {
         const created = (await upsertMatchScore({
-          match_id: matchId,
-          beatmap_id: beatmapId || null,
+          match_id: toEntityId(matchId),
+          beatmap_id: beatmapId ? toEntityId(beatmapId) : null,
           index: idx,
-          team_id: teamId,
+          team_id: teamId ? toEntityId(teamId) : null,
           score: scoreValue,
           mods: freemodEnabled ? mods : [],
           won: false,
@@ -182,8 +183,8 @@ export function LobbyManualScoreForm({
         combo.trim() && Number.isFinite(comboVal) && comboVal >= 0 ? Math.round(comboVal) : null
 
       await upsertPlayerScore({
-        match_score_id: matchScoreId,
-        player_id: playerId,
+        match_score_id: toEntityId(matchScoreId),
+        player_id: toEntityId(playerId),
         score: scoreValue,
         accuracy,
         combo: comboOut,

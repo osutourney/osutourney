@@ -1,3 +1,4 @@
+import { toEntityId } from "@/lib/public-id"
 import type { AvailabilityCalendarView, SiteBundleView } from "@osutourney/contracts"
 import type { AvailabilityView, ScheduleRequestView, TeamInviteView, TeamSheetView, TeamWorkspaceDetailView, TeamWorkspaceView, WorkspaceJoinLinkView } from "@osutourney/contracts"
 import { openQualifierLobbies } from "@/lib/qualifier-lobbies"
@@ -73,14 +74,17 @@ export async function createStandaloneWorkspace(body: {
   qualifier_map_slots?: string[]
   invite_user_id?: string
 }) {
-  return apiSend<Record<string, unknown>>("/user/team-workspaces", "POST", body)
+  return apiSend<Record<string, unknown>>("/user/team-workspaces", "POST", {
+    ...body,
+    invite_user_id: body.invite_user_id ? toEntityId(body.invite_user_id) : undefined,
+  })
 }
 
 export async function ensureEditionTeamWorkspace(edition_id: string) {
   return apiSend<Record<string, unknown>>(
     "/user/team-workspaces/ensure-edition-team",
     "POST",
-    { edition_id },
+    { edition_id: toEntityId(edition_id) },
   )
 }
 
@@ -122,7 +126,7 @@ export async function acceptWorkspaceOpenToken(token: string) {
 
 /** Answer a personal invite; the API only takes the signed-in user's own. */
 export async function answerWorkspaceInvite(workspace_id: string, user_id: string, answer: "accept" | "decline") {
-  return apiSend(`/dashboard/team-workspaces/${workspace_id}/invites/${answer}`, "POST", { user_id })
+  return apiSend(`/dashboard/team-workspaces/${workspace_id}/invites/${answer}`, "POST", { user_id: toEntityId(user_id) })
 }
 
 export async function listWorkspaceInvites(workspace_id: string) {
@@ -147,8 +151,8 @@ export async function bulkAddWorkspaceRoundBeatmaps(
   beatmap_ids: string[],
 ) {
   return apiSend(`/dashboard/team-workspaces/${workspace_id}/round-beatmaps`, "POST", {
-    round_id,
-    beatmap_ids,
+    round_id: toEntityId(round_id),
+    beatmap_ids: beatmap_ids.map(toEntityId),
   })
 }
 
@@ -204,11 +208,11 @@ function beatmapIdPath(value: string) {
 }
 
 export async function removeWorkspaceMember(workspace_id: string, user_id: string) {
-  return apiSend(`/dashboard/team-workspaces/${workspace_id}/members/remove`, "POST", { user_id })
+  return apiSend(`/dashboard/team-workspaces/${workspace_id}/members/remove`, "POST", { user_id: toEntityId(user_id) })
 }
 
 export async function transferTeamCaptain(team_id: string, user_id: string) {
-  return apiSend(`/dashboard/teams/${team_id}/captain`, "PATCH", { user_id })
+  return apiSend(`/dashboard/teams/${team_id}/captain`, "PATCH", { user_id: toEntityId(user_id) })
 }
 
 export async function getWorkspaceJoinLink(workspace_id: string) {
@@ -312,7 +316,7 @@ export async function joinQualifierLobby(
   return apiSend(
     `/user/editions/${encodeURIComponent(edition_id)}/qualifier-lobbies/${encodeURIComponent(lobby_id)}/join`,
     "POST",
-    body ?? {},
+    { team_id: body?.team_id ? toEntityId(body.team_id) : undefined },
   )
 }
 
@@ -324,7 +328,10 @@ export async function switchQualifierLobby(
   return apiSend(
     `/user/editions/${encodeURIComponent(edition_id)}/qualifier-lobbies/${encodeURIComponent(lobby_id)}/switch`,
     "POST",
-    body ?? {},
+    {
+      team_id: body?.team_id ? toEntityId(body.team_id) : undefined,
+      from_lobby_id: body?.from_lobby_id ? toEntityId(body.from_lobby_id) : undefined,
+    },
   )
 }
 

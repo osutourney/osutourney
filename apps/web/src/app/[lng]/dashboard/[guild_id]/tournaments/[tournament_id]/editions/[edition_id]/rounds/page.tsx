@@ -492,7 +492,7 @@ function CreateRoundDialog({
     mutationFn: () => {
       const roundCode = code as RoundCode
       return createRound({
-        division_id: effectiveDivision,
+        division_id: effectiveDivision ? toEntityId(effectiveDivision) : undefined,
         index: nextIndex,
         name: roundCodeLabel(roundCode),
         settings: { code: roundCode, type: roundTypeForCode(roundCode), format: roundFormatForCode(roundCode) },

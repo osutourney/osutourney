@@ -1,5 +1,6 @@
 "use client"
 
+import { toEntityId } from "@/lib/public-id"
 import {
   Badge,
   Button,
@@ -148,7 +149,7 @@ export function WorkspaceMembersPanel({
   const inviteMutation = useMutation({
     mutationFn: () => {
       const target = inviteTarget.trim()
-      const body = /^\d{1,10}$/.test(target) ? { user_id: target } : { discord_id: target }
+      const body = /^\d{1,10}$/.test(target) ? { user_id: toEntityId(target) } : { discord_id: target }
       return createWorkspaceInvite(workspaceId, body)
     },
     onSuccess: (result) => {

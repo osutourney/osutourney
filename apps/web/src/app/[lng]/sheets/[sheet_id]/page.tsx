@@ -1,5 +1,6 @@
 "use client"
 
+import { toEntityId } from "@/lib/public-id"
 import {
   Button,
   EmptyState,
@@ -125,8 +126,8 @@ export default function SheetDetailPage() {
   const saveComment = useMutation({
     mutationFn: ({ beatmap_id, comment }: { beatmap_id: string; comment: string }) =>
       putTeamSheetComment(sheet_id, {
-        player_id: user!.id,
-        beatmap_id,
+        player_id: toEntityId(user!.id),
+        beatmap_id: toEntityId(beatmap_id),
         comment,
       }),
     onSuccess: () => {
@@ -234,8 +235,8 @@ export default function SheetDetailPage() {
           roundBeatmaps={activeRoundId ? roundBeatmaps : undefined}
           onComfort={(beatmap_id, comfort) =>
             void putTeamSheetComfort(sheet_id, {
-              player_id: user!.id,
-              beatmap_id,
+              player_id: toEntityId(user!.id),
+              beatmap_id: toEntityId(beatmap_id),
               comfort,
             })
               .then(() => void qc.invalidateQueries({ queryKey: ["sheet", sheet_id] }))
@@ -243,8 +244,8 @@ export default function SheetDetailPage() {
           }
           onVote={(beatmap_id, vote) =>
             void putTeamSheetVote(sheet_id, {
-              player_id: user!.id,
-              beatmap_id,
+              player_id: toEntityId(user!.id),
+              beatmap_id: toEntityId(beatmap_id),
               vote: vote === "none" ? null : vote,
             })
               .then(() => {
@@ -255,7 +256,7 @@ export default function SheetDetailPage() {
           }
           onMark={(beatmap_id, mark) =>
             void putTeamSheetMark(sheet_id, {
-              beatmap_id,
+              beatmap_id: toEntityId(beatmap_id),
               mark: mark ?? null,
             })
               .then(() => {
