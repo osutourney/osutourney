@@ -1,8 +1,6 @@
-import { mkdir, writeFile } from 'node:fs/promises';
 import { NotifyService } from '@osutourney/notify';
 import { rebuildRatings } from '@osutourney/ratings';
 import { sendEditionSurveys, sweepFollows } from '@osutourney/community';
-import { join } from 'node:path';
 import { loadEnv } from '@osutourney/config';
 import {
   QUEUE_NAMES,
@@ -40,8 +38,6 @@ import { createLogger, logUnhandledRejections } from '@osutourney/observability'
 import {
   createOsuBeatmapFetcher,
   refreshPendingStarRatings,
-  listPoolBeatmaps,
-  readMappool,
 } from '@osutourney/mappool';
 import { deliverDiscord } from '@osutourney/notify';
 import {
@@ -493,7 +489,7 @@ async function main() {
     clearInterval(pruneTimer);
     // Closing a worker waits for the job it is running; queues go after them.
     await Promise.allSettled([
-      worker, competitionWorker, mappoolWorker, starRatingsWorker, surveysWorker, followsWorker, ratingsWorker, refreshStatsWorker, draftTurnWorker,
+      worker, competitionWorker, starRatingsWorker, surveysWorker, followsWorker, ratingsWorker, refreshStatsWorker, draftTurnWorker,
       autoScreenWorker, notificationWorker, lifecycleWorker, ircWarmupWorker,
     ].map((row) => row.close()));
     await Promise.allSettled([
