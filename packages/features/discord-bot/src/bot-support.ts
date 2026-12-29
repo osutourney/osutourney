@@ -10,6 +10,9 @@ export type InteractionOption = { name: string; value?: string | number | boolea
 
 export type DiscordInteraction = {
   type: number;
+  /** With `token`, where a late answer is sent. */
+  application_id?: string;
+  token?: string;
   guild_id?: string;
   /** `permissions` of the member in the server, signed by Discord with the rest. */
   member?: { user?: { id?: string }; permissions?: string };
