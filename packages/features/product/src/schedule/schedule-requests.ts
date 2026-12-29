@@ -184,7 +184,8 @@ export class ScheduleRequests {
     };
     const [updated] = await this.db.dbWrite.update(scheduleRequests)
       .set({ status: 'peer_accepted', resolution, updatedAt: new Date() })
-      .where(eq(scheduleRequests.id, id)).returning();
+      .where(and(eq(scheduleRequests.id, id), eq(scheduleRequests.status, before.status))).returning();
+    if (!updated) throw DomainError.conflict('Schedule request was just resolved');
     await this.audit({
       action: 'schedule_request.peer_accept',
       entityType: 'schedule_request',
@@ -237,7 +238,8 @@ export class ScheduleRequests {
         resolution: { ...asObject(before.resolution), ...resolution },
         updatedAt: new Date(),
       })
-      .where(eq(scheduleRequests.id, id)).returning();
+      .where(and(eq(scheduleRequests.id, id), eq(scheduleRequests.status, before.status))).returning();
+    if (!updated) throw DomainError.conflict('Schedule request was just resolved');
     await this.audit({
       action: 'schedule_request.reject',
       entityType: 'schedule_request',

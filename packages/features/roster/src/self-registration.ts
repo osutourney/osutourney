@@ -150,7 +150,13 @@ export class SelfRegistration {
       status: 'active',
       settings: banner ? { banner } : {},
     });
-    await this.teams.assignToTeam(player.id, team.id, false);
+    try {
+      await this.teams.assignToTeam(player.id, team.id, false, { onlyIfFree: true });
+    } catch (error) {
+      // A second request took the player first: no team is left without its captain.
+      await this.teams.deleteTeam(team.id);
+      throw error;
+    }
 
     for (const memberUserId of memberUserIds) {
       await this.invites.openInvite({ team_id: team.id, user_id: memberUserId, invited_by: user_id });
