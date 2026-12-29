@@ -18,7 +18,7 @@ describe.skipIf(!url)('pool curation (real Postgres)', () => {
     await db.insert(editions).values({ tournament_id: 1, index: 1, name: 'First' });
     await db.execute(sql`insert into mappools (edition_id, name) values (1, 'QF')`);
     const pool = 1;
-    const suggestions = new MappoolSuggestions({ dbRead: db, dbWrite: db }, async () => {}, wasMapPlayed, async () => ({}));
+    const suggestions = new MappoolSuggestions({ dbRead: db, dbWrite: db }, async () => {}, wasMapPlayed, async () => ({}), { profiles: async () => [] });
     const [first, second] = await Promise.all([101, 102].map((osuBeatmapId) =>
       suggestions.add(pool, { osuBeatmapId, slot: 'NM1', mods: [] }, 1)));
     const inPool = () => db.select().from(beatmaps).where(sql`${beatmaps.mappool_id} = ${pool}`);

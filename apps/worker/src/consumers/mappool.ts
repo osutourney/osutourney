@@ -1,3 +1,4 @@
+import { mappoolDirectory } from '../mappool-directory.js';
 import { billingDirectory } from '../billing-directory.js';
 import { createBlobStore, loadStorageConfig } from '@osutourney/media';
 import { loadWorkerEnv } from '@osutourney/config';
@@ -115,7 +116,7 @@ export async function startMappool(context: WorkerContext) {
       if (!parsed.success) throw new Error('Invalid star ratings job payload');
       if (!osuBeatmaps) return;
       return tracked(QUEUE_NAMES.mappoolRefreshStarRatings, job.id, parsed.data, () => (
-        refreshPendingStarRatings({ dbRead, dbWrite }, osuBeatmaps, createAuditWriter(dbWrite))
+        refreshPendingStarRatings({ dbRead, dbWrite }, osuBeatmaps, createAuditWriter(dbWrite), mappoolDirectory(dbRead))
       ));
     },
   );

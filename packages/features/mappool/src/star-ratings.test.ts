@@ -64,8 +64,8 @@ describe('refreshPendingStarRatings', () => {
   it('rates each pending map with its slot mods and goes on after a failure', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const rows = [
-      { id: 1, osuBeatmapId: 10, slot: 'HR1', mods: [], gamemode: 'osu' },
-      { id: 2, osuBeatmapId: 20, slot: 'DT1', mods: [], gamemode: 'mania' },
+      { id: 1, osuBeatmapId: 10, slot: 'HR1', mods: [], edition_id: 1 },
+      { id: 2, osuBeatmapId: 20, slot: 'DT1', mods: [], edition_id: 2 },
     ];
     const saved: Array<Record<string, unknown>> = [];
     const select = { from: () => select, innerJoin: () => select, where: () => select, orderBy: () => select, limit: async () => rows };
@@ -81,7 +81,9 @@ describe('refreshPendingStarRatings', () => {
     const audit = vi.fn(async () => undefined);
     const pause = vi.fn(async () => undefined);
 
-    const result = await refreshPendingStarRatings(db, { resolveBeatmap }, audit as never, { pause });
+    const result = await refreshPendingStarRatings(db, { resolveBeatmap }, audit as never, {
+      editionGamemodes: async () => new Map([[1, 'osu'], [2, 'mania']]),
+    }, { pause });
 
     expect(resolveBeatmap.mock.calls).toEqual([[10, ['HR'], 'osu'], [20, ['DT'], 'mania']]);
     expect(result).toEqual({ pending: 2, refreshed: 1, failed: 1 });
