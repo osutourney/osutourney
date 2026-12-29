@@ -328,7 +328,7 @@ export class EditionResolverService {
       case 'round': {
         // V1 rounds hang from divisions; legacy rows still use phases.
         const [row] = await db.select({
-          edition_id: sql<number | null>`coalesce(${divisions.edition_id}, ${phases.edition_id})`,
+          edition_id: sql<number | null>`coalesce(${divisions.edition_id}, ${phases.edition_id})`.mapWith(Number),
         })
           .from(rounds)
           .leftJoin(divisions, eq(rounds.division_id, divisions.id))
@@ -338,7 +338,7 @@ export class EditionResolverService {
       }
       case 'bracket': {
         const [row] = await db.select({
-          edition_id: sql<number | null>`coalesce(${divisions.edition_id}, ${phases.edition_id})`,
+          edition_id: sql<number | null>`coalesce(${divisions.edition_id}, ${phases.edition_id})`.mapWith(Number),
         })
           .from(brackets)
           .leftJoin(divisions, eq(brackets.division_id, divisions.id))
@@ -348,7 +348,7 @@ export class EditionResolverService {
       }
       case 'node': {
         const [row] = await db.select({
-          edition_id: sql<number | null>`coalesce(${divisions.edition_id}, ${phases.edition_id})`,
+          edition_id: sql<number | null>`coalesce(${divisions.edition_id}, ${phases.edition_id})`.mapWith(Number),
         })
           .from(bracketNodes)
           .innerJoin(brackets, eq(bracketNodes.bracket_id, brackets.id))
