@@ -38,7 +38,8 @@ import {
   type CreatedClientTokenDto,
   type PlatformRole,
 } from '@osutourney/contracts';
-import { createAuditWriter, listJobRuns } from '@osutourney/audit';
+import { createAuditWriter } from '@osutourney/audit';
+import { listJobRuns } from '@osutourney/jobs';
 import { BillingService } from '@osutourney/billing';
 import { ContributorService } from '@osutourney/contributor';
 import type { Database } from '@osutourney/database';

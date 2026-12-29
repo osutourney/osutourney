@@ -19,7 +19,7 @@ import {
   EMPTY_BROADCAST_TEMPLATES,
   type BroadcastTemplatesDraft,
 } from "@/components/broadcast-templates-fields"
-import { MatchRuleExtras, WarmupsSwitch } from "@/components/match-rule-extras"
+import { MatchRuleExtras, WarmupsSwitch } from "@/features/settings/match-rule-extras"
 import { RollOutcomeField } from "@/components/roll-outcome-field"
 import { useNotify } from "@/components/notify/toast"
 import { listEditionDivisions } from "@/features/divisions/api"

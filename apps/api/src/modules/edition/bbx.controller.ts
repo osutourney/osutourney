@@ -1,5 +1,5 @@
 import { BadRequestException, Controller, Get, Inject, NotFoundException, Param, Query, Req, Res, UseGuards } from '@nestjs/common';
-import { editionGenerationKey, tournamentGenerationKey } from '@osutourney/audit';
+import { editionGenerationKey, tournamentGenerationKey } from '@osutourney/realtime';
 import {
   BBX_CONTEXT_VERSION,
   BBX_SITE_ACTIONS,

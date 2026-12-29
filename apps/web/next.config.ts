@@ -18,6 +18,7 @@ const nextConfig: NextConfig = {
     "@osutourney/config",
     "@osutourney/i18n",
     "@osutourney/contracts",
+    "@osutourney/slots",
   ],
 }
 

@@ -1,5 +1,8 @@
+import { readEditionWithTournament } from '@osutourney/edition';
+import { readGuildTournamentSettings } from '@osutourney/tournament';
 import { randomUUID } from 'node:crypto';
-import { configureRealtime, createAuditWriter } from '@osutourney/audit';
+import { createAuditWriter } from '@osutourney/audit';
+import { configureRealtime } from '@osutourney/realtime';
 import {
   createBanchoAffinityStore,
   reclaimLobbyToDispatch,
@@ -23,16 +26,10 @@ import {
   type BanchoIrcCommand,
   type BanchoLobbyCommand,
 } from '@osutourney/contracts';
-import { createDbPair, } from '@osutourney/database';
+import { createDbPair } from '@osutourney/database';
 import { createLogger, logUnhandledRejections } from '@osutourney/observability';
-import {
-  createQueuePool,
-  createQueue,
-  createRedisConnection,
-  createWorker,
-  withIdempotency,
-  createJobRun, updateJobRun,
-} from '@osutourney/queue';
+import { createQueuePool, createQueue, createRedisConnection, createWorker, withIdempotency } from '@osutourney/queue';
+import { createProcessedLedger, createJobRun, updateJobRun } from '@osutourney/jobs';
 
 import { NotifyService } from '@osutourney/notify';
 import { createAutorefereeHost } from './autoreferee-host.js';
@@ -68,12 +65,14 @@ async function main() {
   }
 
   const { dbRead, dbWrite } = createDbPair(env.DATABASE_WRITE_URL, env.DATABASE_READ_URL);
+
+  const ledger = createProcessedLedger(dbWrite);
   const redis = createRedisConnection(env.REDIS_URL);
   const affinity = createBanchoAffinityStore(redis);
   const repo = new DrizzleCompetitionRepository(dbRead, dbWrite);
   const audit = createAuditWriter(dbWrite);
 
-  const osuFetcher = createOsuMatchFetcher(process.env);
+  const osuFetcher = createOsuMatchFetcher(loadEnv());
   const fake = env.BANCHO_FAKE || !env.BANCHO_USERNAME;
   const broker = createIrcSessionBroker({
     // Another worker referees those matches now: two referees must not share a room.
@@ -106,7 +105,10 @@ async function main() {
       alertStaff: createStaffAlert({
         db: dbRead,
         repo,
-        notify: new NotifyService({ dbRead, dbWrite }, createQueue(QUEUE_NAMES.notifyDeliver, env.REDIS_URL)),
+        notify: new NotifyService({ dbRead, dbWrite }, createQueue(QUEUE_NAMES.notifyDeliver, env.REDIS_URL), {
+            ofEdition: async (id) => (await readEditionWithTournament(dbRead, id))?.tournamentSettings,
+            ofGuild: (guildId) => readGuildTournamentSettings(dbRead, guildId),
+          }),
       }),
       resolveIrc: async (accountKey, lobbyId) => {
         const key = accountKey ?? await accountKeyForLobby(lobbyId);
@@ -188,7 +190,7 @@ async function main() {
           logger.warn('invalid irc command', { jobId: job.id });
           return;
         }
-        await tracked(QUEUE_NAMES.banchoIrcCommands, job.id, parsed.data, () => withIdempotency(redis, dbWrite, {
+        await tracked(QUEUE_NAMES.banchoIrcCommands, job.id, parsed.data, () => withIdempotency(redis, ledger, {
           event_id: parsed.data.event_id,
           jobName: QUEUE_NAMES.banchoIrcCommands,
           region: env.REGION,
@@ -241,7 +243,7 @@ async function main() {
           logger.warn('invalid lobby command', { jobId: job.id });
           return;
         }
-        await tracked(lobbyQueueName, job.id, parsed.data, () => withIdempotency(redis, dbWrite, {
+        await tracked(lobbyQueueName, job.id, parsed.data, () => withIdempotency(redis, ledger, {
           event_id: parsed.data.event_id,
           jobName: lobbyQueueName,
           region: env.REGION,
@@ -296,7 +298,7 @@ async function main() {
           logger.warn('invalid dispatch command', { jobId: job.id });
           return;
         }
-        await tracked(QUEUE_NAMES.banchoLobbyDispatch, job.id, parsed.data, () => withIdempotency(redis, dbWrite, {
+        await tracked(QUEUE_NAMES.banchoLobbyDispatch, job.id, parsed.data, () => withIdempotency(redis, ledger, {
           event_id: parsed.data.event_id,
           jobName: QUEUE_NAMES.banchoLobbyDispatch,
           region: env.REGION,

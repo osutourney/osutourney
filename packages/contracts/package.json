@@ -20,6 +20,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@osutourney/slots": "workspace:*",
     "zod": "^3.25.28"
   },
   "devDependencies": {

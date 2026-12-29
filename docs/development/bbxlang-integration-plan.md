@@ -62,7 +62,7 @@ Hecho también (fases B y C, 2026-12-21):
   `buildSiteBundle` vive en el API y compone varios features), endpoints
   `/bbx/manifest`, `/bbx/editions/:id/context|schema|theme`,
   `/bbx/tournaments/:id/context`. Caché Redis bajo el contador
-  `ot:edition-gen:{id}` que `@osutourney/audit` incrementa en cada fan-out
+  `ot:edition-gen:{id}` que `@osutourney/realtime` incrementa en cada fan-out
   realtime de la edición; ETag/304 de Express. Doc para Miliastry:
   [bbx-context.md](../architecture/bbx-context.md).
 - Movido a `contracts` (`edition-modules.ts`): módulos de edición y secciones

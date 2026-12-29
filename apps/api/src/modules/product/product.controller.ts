@@ -1,3 +1,4 @@
+import { loadEnv } from '@osutourney/config';
 import {
   Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, Req, UnauthorizedException, UseGuards,
 } from '@nestjs/common';
@@ -57,7 +58,7 @@ import { respondList } from '../../list-page.js';
 
 type AuthRequest = Request & { userId?: string };
 
-const osuMatchFetcher = createOsuMatchFetcher(process.env);
+const osuMatchFetcher = createOsuMatchFetcher(loadEnv());
 
 /** Authenticated user id as a numeric entity id; 401 when the request carries no auth. */
 function authUserId(request: AuthRequest): number {

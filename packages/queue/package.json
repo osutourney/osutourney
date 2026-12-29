@@ -19,9 +19,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@osutourney/database": "workspace:*",
     "bullmq": "^5.53.0",
-    "drizzle-orm": "^0.45.2",
     "ioredis": "^5.6.1"
   },
   "devDependencies": {

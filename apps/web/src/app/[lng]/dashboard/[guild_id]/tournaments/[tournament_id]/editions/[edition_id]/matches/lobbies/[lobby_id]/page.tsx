@@ -10,7 +10,7 @@ import {
   Text,
   Toolbar,
 } from "@osutourney/ui"
-import { EditionPageChrome } from "@/components/edition-page-chrome"
+import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
 import { EntitySelect } from "@/components/entity-select"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
@@ -40,7 +40,7 @@ import { asRecord } from "@/lib/format-record"
 import { useRealtimeRoom } from "@/features/realtime/use-realtime-room"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
-import { CatalogSearch } from "@/components/catalog-search"
+import { CatalogSearch } from "@/features/catalogs/catalog-search"
 import { LobbyRoleAssign } from "@/features/competition/lobby-role-assign"
 import { useLobbyRoleAccess } from "@/features/competition/lobby-roles"
 import { useAuth } from "@/features/auth/auth-provider"
@@ -50,7 +50,7 @@ import {
   lobbyStaffIds,
   type LobbyStaffRole,
 } from "@/features/competition/node-utils"
-import { RefereeMatchSheet } from "@/components/referee-match-sheet"
+import { RefereeMatchSheet } from "@/features/competition/referee-match-sheet"
 import { StatusChip } from "@/components/status-chip"
 import { toEntityId } from "@/lib/public-id"
 

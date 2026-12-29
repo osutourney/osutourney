@@ -1,5 +1,5 @@
 import { Button, EmptyState, LoadingState, Stack, Switch, TabsContent, Text } from '@osutourney/ui';
-import { MatchStaffCard, type MatchStaffPerson } from '@/components/match-staff-card';
+import { MatchStaffCard, type MatchStaffPerson } from '@/features/matches/match-staff-card';
 import { useLobbyRoleAccess } from '@/features/competition/lobby-roles';
 import { matchTimersFor } from '@/features/competition/match-timers';
 import { FilterSelect, ListCount, ListFilters } from '@/components/list-filters';

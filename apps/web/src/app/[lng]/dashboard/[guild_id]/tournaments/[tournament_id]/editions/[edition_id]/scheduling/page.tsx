@@ -17,7 +17,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
 import { useMemo, useState } from "react"
-import { EditionPageChrome } from "@/components/edition-page-chrome"
+import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
 import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
 import { ListPagination } from "@/components/list-pagination"
 import { asPagedList, withPageParams } from "@/lib/paged-list"

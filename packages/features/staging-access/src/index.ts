@@ -1,5 +1,5 @@
 import { parseUserId } from '@osutourney/contracts';
-import { stagingAccess, users, type DbPair } from '@osutourney/database';
+import { stagingAccess, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { and, desc, eq, gt, isNull, or } from 'drizzle-orm';
 
@@ -48,6 +48,8 @@ export class StagingAccessService {
     private readonly db: DbPair,
     private readonly enabled: boolean,
     private readonly audit: AuditPort,
+    /** Who signs in with a Discord account; identity answers it. */
+    private readonly userOfDiscord: (discordId: string) => Promise<number | null>,
   ) {}
 
   private async log<T extends { id: number }>(action: string, row: T | undefined): Promise<T | undefined> {
@@ -87,10 +89,9 @@ export class StagingAccessService {
     if (direct != null && direct > 0) return direct;
     const discordId = input.discord_id?.trim();
     if (!discordId) throw DomainError.invalid('user_id or discord_id is required');
-    const [user] = await this.db.dbRead.select({ id: users.id }).from(users)
-      .where(eq(users.discordId, discordId)).limit(1);
-    if (!user) throw DomainError.notFound('User not found for discord_id');
-    return user.id;
+    const userId = await this.userOfDiscord(discordId);
+    if (userId == null) throw DomainError.notFound('User not found for discord_id');
+    return userId;
   }
 
   async allow(input: StagingGrantInput) {

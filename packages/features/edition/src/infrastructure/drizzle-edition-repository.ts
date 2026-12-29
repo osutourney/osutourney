@@ -2,7 +2,7 @@ import { updatePlayer } from '@osutourney/roster';
 import { clearStarRatingsOfEdition } from '@osutourney/mappool';
 import { updatePlacement } from '@osutourney/ladder';
 import { appendDomainEvent } from '@osutourney/audit';
-import { createJobRun } from '@osutourney/queue';
+import { createJobRun } from '@osutourney/jobs';
 import { and, asc, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import {
   beatmaps, compositionTemplates, divisions, domainEvents, editionPlacements, editions, eligibilityPolicies,

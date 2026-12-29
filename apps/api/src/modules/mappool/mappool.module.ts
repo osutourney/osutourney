@@ -34,7 +34,7 @@ import { PackDownloadController } from './pack-download.controller.js';
         (entry) => recordAudit(dbWrite, entry),
         osu,
       );
-      const storage = createBlobStore(loadStorageConfig(process.env));
+      const storage = createBlobStore(loadStorageConfig(loadEnv()));
       service.useReplayStore(storage);
       service.useImageRelease((urls) => releaseImages(dbWrite, storage, urls));
       return service;

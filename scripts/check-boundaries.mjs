@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Architecture boundaries. Existing debt lives in boundaries-baseline.json and may only shrink.
+// The phases that pay it off are in docs/architecture/decoupling-plan.md.
 //   node scripts/check-boundaries.mjs            check (CI)
 //   node scripts/check-boundaries.mjs --update   record debt that went down
 import { execFileSync } from 'node:child_process';
@@ -31,7 +32,7 @@ const TABLE_OWNERS = {
   notify: ['notifications'],
   operations: ['platformMembers', 'platformRequests', 'supportTickets', 'supportTicketMessages'],
   product: ['teamSheets', 'teamWorkspaces', 'userAvailabilities', 'scheduleRequests'],
-  queue: ['jobRuns', 'processedEvents', 'versionedEntities'],
+  jobs: ['jobRuns', 'processedEvents', 'versionedEntities'],
   roster: ['teams', 'players', 'staffMembers', 'teamInvites', 'screenings', 'teamDrafts', 'teamDraftPicks'],
   'staging-access': ['stagingAccess'],
   tournament: ['tournaments', 'divisions'],
@@ -41,9 +42,43 @@ const ownerOf = new Map(
   Object.entries(TABLE_OWNERS).flatMap(([owner, tables]) => tables.map((table) => [table, owner])),
 );
 
+/** Reporting modules: reading across owners is what they are for. They write none of it. */
+const READ_MODULES = new Set(['catalogs', 'stats', 'ratings']);
+
+/** Platform packages any feature may depend on. Every other feature dependency is debt. */
+const SHARED_FEATURES = new Set(['audit', 'jobs']);
+
+const DATABASE_HANDLE = /\b(?:db|dbRead|dbWrite)\??:\s*(?:Pick<)?Database\b|:\s*DbPair\b/g;
+// Type-only imports (view conformance checks) query nothing.
+const DRIZZLE_IMPORT = /^(?:import|export)\s+(?!type\b)[^;]*?from ['"](?:drizzle-orm|@osutourney\/database)['"]/gm;
+const RAW_SQL = /\bsql(?:<[^>]*>)?`/g;
 const INFRA_IMPORT = /from ['"](?:(?:drizzle-orm|@osutourney\/database|@nestjs\/|ioredis|bullmq)[^'"]*|(?:\.\.\/)+infrastructure\/[^'"]*)['"]/g;
 const APP_IMPORT = /from ['"](?:@osutourney\/(?:api|ws|worker|bancho|web|referee)|(?:\.\.\/)+(?:apps\/)?(?:api|ws|worker|bancho|web|referee)\/src)(?:\/[^'"]*)?['"]/g;
 const TABLE_WRITE = /\.(?:insert|update|delete)\(\s*(?:schema\.)?(\w+)\s*\)/g;
+
+/** Tables a file imports as values. */
+function tableImports(source) {
+  const tables = [];
+  for (const [, names] of source.matchAll(/^import\s+(?!type\b)\{([^}]*)\}\s+from\s+['"]@osutourney\/database['"]/gm)) {
+    for (const name of names.split(',').map((part) => part.trim())) {
+      const table = name.split(' ')[0];
+      if (ownerOf.has(table)) tables.push(table);
+    }
+  }
+  return tables;
+}
+
+/** A dependency between two features, as their package.json declares it. */
+function featureDependencies() {
+  const manifests = execFileSync('git', ['ls-files', 'packages/features/*/package.json'], { cwd: root, encoding: 'utf8' })
+    .split('\n')
+    .filter(Boolean)
+    .map((file) => JSON.parse(readFileSync(join(root, file), 'utf8')));
+  const features = new Set(manifests.map((manifest) => manifest.name));
+  return manifests.flatMap((manifest) => Object.keys(manifest.dependencies ?? {})
+    .filter((name) => features.has(name) && !SHARED_FEATURES.has(name.replace('@osutourney/', '')))
+    .map((name) => `feature-dep ${manifest.name.replace('@osutourney/', '')}>${name.replace('@osutourney/', '')}`));
+}
 
 /** Table objects or query operators: apps ask a feature for data instead of querying. */
 function queryImports(source) {
@@ -91,6 +126,28 @@ function collect() {
     add(`app-import ${file}`, source.match(APP_IMPORT)?.length ?? 0);
     if (file.startsWith('apps/')) add(`app-query ${file}`, queryImports(source));
 
+    // Counted per module, so moving code inside one does not look like new debt.
+    if (module !== 'database' && !READ_MODULES.has(module)) {
+      for (const table of new Set(tableImports(source))) {
+        if (ownerOf.get(table) !== module) add(`table-read ${module}>${ownerOf.get(table)}.${table}`);
+      }
+    }
+    if (file.startsWith('packages/features/') && !file.includes('/infrastructure/')) {
+      add(`db-handle ${module}`, source.match(DATABASE_HANDLE)?.length ?? 0);
+      add(`drizzle-outside-infrastructure ${module}`, source.match(DRIZZLE_IMPORT) ? 1 : 0);
+      add(`raw-sql ${module}`, source.match(RAW_SQL)?.length ?? 0);
+    }
+    // Server processes: web and referee read their build-time public variables directly.
+    if (/^apps\/(api|ws|worker|bancho)\//.test(file)) {
+      add(`app-repository ${module}`, source.match(/new Drizzle\w+\(/g)?.length ?? 0);
+      add(`app-env ${module}`, source.match(/process\.env\b/g)?.length ?? 0);
+      add(`controller-database ${module}`, /\.controller\.ts$/.test(file) ? source.match(/@Inject\(DB_(?:READ|WRITE)\)/g)?.length ?? 0 : 0);
+    }
+    // Shells compose the app, so they may know features; so may everyone know the platform ones.
+    if (/^apps\/web\/src\/(components|lib|hooks)\//.test(file) && !file.startsWith('apps/web/src/components/shells/')) {
+      add('web-shared-imports-feature web', source.match(/from ['"]@\/features\/(?!(?:i18n|auth|realtime)\/)/g)?.length ?? 0);
+    }
+
     if (module !== 'database') {
       for (const [, table] of source.matchAll(TABLE_WRITE)) {
         const owner = ownerOf.get(table);
@@ -101,6 +158,7 @@ function collect() {
     const lines = source.split('\n').length;
     if (lines > MAX_LINES) add(`file-size ${file}`, lines);
   }
+  for (const dependency of featureDependencies()) add(dependency);
   return found;
 }
 
@@ -122,6 +180,15 @@ const HINTS = {
   'app-query': 'put the query in the feature that reads it and call that',
   'table-write': 'call a use case of the module that owns the table',
   'file-size': `keep files under ${MAX_LINES} lines; split by responsibility`,
+  'table-read': 'ask the module that owns the table for a read, or take it through a port',
+  'feature-dep': 'depend on a port the app wires up, not on another feature',
+  'db-handle': 'take a port; the Database stays in infrastructure/',
+  'drizzle-outside-infrastructure': 'queries live in infrastructure/',
+  'raw-sql': 'SQL lives in infrastructure/',
+  'app-repository': 'ask the feature for a factory instead of building its repository',
+  'app-env': 'read configuration through @osutourney/config',
+  'controller-database': 'inject a service or use case, not the database',
+  'web-shared-imports-feature': 'shared components, lib and hooks do not know features; move the piece into its feature',
 };
 
 const update = process.argv.includes('--update');
@@ -151,5 +218,10 @@ if (update || !baseline) {
   for (const [key, count] of better) console.error(`  ${key} (${count} -> ${found[key] ?? 0})`);
   process.exit(1);
 } else {
-  console.log(`Boundaries OK (${Object.keys(found).length} known debts).`);
+  const totals = {};
+  for (const [key, count] of Object.entries(found)) {
+    const kind = key.split(' ')[0];
+    totals[kind] = (totals[kind] ?? 0) + count;
+  }
+  console.log(`Boundaries OK. Known debt: ${Object.entries(totals).map(([kind, count]) => `${kind} ${count}`).join(', ') || 'none'}.`);
 }

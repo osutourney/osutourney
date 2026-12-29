@@ -7,7 +7,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { beatmaps, mappackFiles, mappools, mappoolPackFiles, type Database } from '@osutourney/database';
 import { and, eq, sql } from 'drizzle-orm';
 import { Zip, ZipPassThrough } from 'fflate';
-import { patchMappoolRules } from './writes.js';
+import { patchMappoolRules } from './infrastructure/writes.js';
 
 /** A pool of marathons stays below this; fflate writes no ZIP64. */
 const MAX_PACK_BYTES = 600 * 1024 * 1024;

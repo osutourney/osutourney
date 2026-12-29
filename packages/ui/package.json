@@ -4,7 +4,9 @@
   "license": "LicenseRef-Osutourney-Community-1.0",
   "private": true,
   "type": "module",
-  "sideEffects": ["**/*.css"],
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -24,9 +26,9 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
-    "@osutourney/contracts": "workspace:*",
     "@osutourney/tokens": "workspace:*",
-    "@tabler/icons-react": "^3.45.0"
+    "@tabler/icons-react": "^3.45.0",
+    "@osutourney/slots": "workspace:*"
   },
   "devDependencies": {
     "@osutourney/typescript-config": "workspace:*",

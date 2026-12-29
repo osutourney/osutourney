@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const processed = new Set<string>();
-vi.mock('@osutourney/database', () => ({
-  wasEventProcessed: async (_db: unknown, id: string) => processed.has(id),
-  markEventProcessed: async (_db: unknown, { event_id }: { event_id: string }) => {
+const ledger = {
+  wasProcessed: async (id: string) => processed.has(id),
+  markProcessed: async ({ event_id }: { event_id: string }) => {
     if (processed.has(event_id)) return false;
     processed.add(event_id);
     return true;
   },
-}));
+};
 
 const { processedKey, withIdempotency } = await import('./idempotency.js');
 
@@ -22,7 +22,7 @@ function memoryRedis() {
 }
 
 const call = (redis: ReturnType<typeof memoryRedis>, jobName: string, run: () => Promise<unknown>) =>
-  withIdempotency(redis as never, {} as never, { event_id: 'e1', jobName, run });
+  withIdempotency(redis as never, ledger, { event_id: 'e1', jobName, run });
 
 describe('withIdempotency', () => {
   beforeEach(() => processed.clear());

@@ -13,7 +13,7 @@ import {
   Text,
   Toolbar,
 } from "@osutourney/ui"
-import { EditionPageChrome } from "@/components/edition-page-chrome"
+import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"

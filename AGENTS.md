@@ -60,16 +60,18 @@ apps/
 packages/
   contracts/        Zod DTOs, WS payloads, pure domain helpers (draft, mod-score,
                     referee helpers, site-pages schema). Types via z.infer.
+  realtime/         publishes to `ot:realtime` and counts read-cache generations (Redis only)
+  slots/            mappool slot names, colors and order; used by contracts and ui
   database/         Drizzle schema (src/schema/*.ts) + forward-only migrations (drizzle/)
   features/<name>/  DDD bounded contexts: domain/ application/ infrastructure/
                     (tournament, edition, roster, competition, mappool,
                     identity, billing, bancho-bot, discord-bot, notify, stats,
-                    media, operations, product, catalogs, audit, ladder,
+                    media, operations, product, catalogs, audit, jobs, ladder,
                     contributor, staging-access, community, ratings)
   autoreferee/      internal IRC client + MatchReferee FSM (no Nest/Drizzle/Redis)
   config/           env loading (loadEnv / loadPublicEnv)
   domain-kit/       shared domain primitives (AES-GCM crypto, …)
-  queue/            BullMQ producers/helpers
+  queue/            BullMQ producers/helpers (no database; idempotency takes a ledger)
   site-templates/   factory bbxlang sheets (.bbx), copied to the `site_templates` table by the API
   coalesce/         singleflight for hot reads
   observability/    logging hooks
@@ -120,7 +122,8 @@ What is implemented per area: [docs/architecture/inventory.md](docs/architecture
 - **One writer per table**, and no new coupling: `pnpm boundaries:check`
   ([enforced boundaries](docs/ai/01-architecture.md#enforced-boundaries)).
 - **Mutations** write AuditLog and/or emit DomainEvent; side effects (WS,
-  notifications, jobs) live in observers, not controllers.
+  notifications, jobs) live in observers, not controllers (not built yet:
+  [decoupling plan](docs/architecture/decoupling-plan.md)).
 - **IDs:** bigint identity PK/FK, same numeric `id` in URLs/APIs (no UUID, no `sid`).
   API/domain fields `camelCase`; FK fields `snake_case` (`edition_id`). Files kebab-case.
 - **Web UI:** **no Tailwind**; BEM + `@osutourney/tokens` + `@osutourney/ui`. No

@@ -21,7 +21,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
-import { EditionStatusSelect } from "@/components/edition-status-select"
+import { EditionStatusSelect } from "@/features/screening/edition-status-select"
 import { FormField } from "@/components/form-field"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"

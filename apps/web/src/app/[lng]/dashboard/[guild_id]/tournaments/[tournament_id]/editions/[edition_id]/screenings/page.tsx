@@ -6,7 +6,7 @@ import { appealsOpenForEdition } from "@osutourney/contracts"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { EditionPageChrome } from "@/components/edition-page-chrome"
+import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
 import { rowUserAvatar, rowUserCountry, rowUserDisplayName, rowUserRank } from '@/components/entity';
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"

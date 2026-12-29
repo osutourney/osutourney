@@ -42,7 +42,7 @@ Canonical detail lives under [docs/web/](../web/) — start with
   `Select`s with only valid transitions, and moving back, completing or
   archiving asks for `useFeedback().confirm`.
 - Route map and per-role visibility: [route-map.md](../web/architecture/route-map.md).
-  Edition surfaces come from `lib/edition-surfaces.ts` (each staff role only sees
+  Edition surfaces come from `features/dashboard/edition-surfaces.ts` (each staff role only sees
   what it uses); gate individual actions with `useEditionCan`, never by hiding
   alone.
 - Control heights come from `--control-h-xs/sm/md/lg` and `--chip-h` in

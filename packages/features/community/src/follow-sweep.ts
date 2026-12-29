@@ -4,7 +4,7 @@
  */
 import { followStates, follows, users, type DbPair } from '@osutourney/database';
 import { eq, inArray } from 'drizzle-orm';
-import { existingItems, itemsFor, teamsOfUsers, type FollowItem } from './follow-items.js';
+import { existingItems, itemsFor, teamsOfUsers, type FollowItem } from './infrastructure/follow-items.js';
 
 export type FollowEvent = 'scheduled' | 'rescheduled' | 'unscheduled' | 'cancelled' | 'reminder' | 'result';
 

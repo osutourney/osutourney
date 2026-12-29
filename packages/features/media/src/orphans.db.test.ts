@@ -2,7 +2,7 @@
 import { createDb, sitePages, tournaments } from '@osutourney/database';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
-import { ownedImageKey, releaseImages } from './orphans.js';
+import { ownedImageKey, releaseImages } from './infrastructure/orphans.js';
 
 const url = process.env.TEST_DATABASE_URL;
 const uuid = (digit: string) => `${digit.repeat(8)}-${digit.repeat(4)}-${digit.repeat(4)}-${digit.repeat(4)}-${digit.repeat(12)}`;

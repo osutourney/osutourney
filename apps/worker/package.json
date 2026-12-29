@@ -12,22 +12,25 @@
   },
   "dependencies": {
     "@osutourney/audit": "workspace:*",
-    "@osutourney/community": "workspace:*",
     "@osutourney/billing": "workspace:*",
+    "@osutourney/community": "workspace:*",
     "@osutourney/competition": "workspace:*",
     "@osutourney/config": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:*",
     "@osutourney/discord-bot": "workspace:*",
     "@osutourney/edition": "workspace:*",
+    "@osutourney/jobs": "workspace:*",
     "@osutourney/mappool": "workspace:*",
     "@osutourney/media": "workspace:*",
     "@osutourney/notify": "workspace:*",
     "@osutourney/observability": "workspace:*",
     "@osutourney/queue": "workspace:*",
+    "@osutourney/ratings": "workspace:*",
+    "@osutourney/realtime": "workspace:*",
     "@osutourney/roster": "workspace:*",
-    "drizzle-orm": "^0.45.2",
-    "@osutourney/ratings": "workspace:*"
+    "@osutourney/tournament": "workspace:*",
+    "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {
     "@types/node": "^22.15.21",

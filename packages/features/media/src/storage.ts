@@ -29,7 +29,12 @@ export type StorageConfig = {
 
 const UPLOAD_TIMEOUT_MS = 60_000;
 
-export function loadStorageConfig(env: NodeJS.ProcessEnv): StorageConfig {
+export type StorageEnv = Partial<Record<
+  'STORAGE_DRIVER' | 'STORAGE_PUBLIC_BASE_URL' | 'STORAGE_ROOT' | 'BLOBGATE_URL' | 'BLOBGATE_APP' | 'BLOBGATE_TOKEN',
+  string
+>>;
+
+export function loadStorageConfig(env: StorageEnv): StorageConfig {
   const driver = (env.STORAGE_DRIVER || 'local').toLowerCase();
   const publicBaseUrl = (env.STORAGE_PUBLIC_BASE_URL ?? '/uploads').replace(/\/$/, '');
   const root = env.STORAGE_ROOT ?? './storage';

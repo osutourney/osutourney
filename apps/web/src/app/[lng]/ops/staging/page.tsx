@@ -12,7 +12,7 @@ import {
 } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
-import { CatalogSearch } from "@/components/catalog-search"
+import { CatalogSearch } from "@/features/catalogs/catalog-search"
 import { DataTable } from "@/components/data-table"
 import { OpsPageChrome } from "@/components/ops-page-chrome"
 import { useNotify } from "@/components/notify/toast"

@@ -1,10 +1,10 @@
-import { createJobRun, updateJobRun } from '@osutourney/queue';
+import { createJobRun, updateJobRun, findJobRun } from '@osutourney/jobs';
 import { randomUUID } from 'node:crypto';
 import type { AuditRecorder } from '@osutourney/audit';
 import type { RosterAutoScreenProgress, ScreenPlayerDto } from '@osutourney/contracts';
-import { publishRealtime } from '@osutourney/audit';
+import { publishRealtime } from '@osutourney/realtime';
 import { QUEUE_NAMES } from '@osutourney/contracts';
-import { editions, jobRuns, players, screenings, type DbPair } from '@osutourney/database';
+import { editions, players, screenings, type DbPair } from '@osutourney/database';
 import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import { RosterError, checkEditionEligibility } from './roster-support.js';
 
@@ -158,7 +158,7 @@ export class Screenings {
   }
 
   getJobRun(id: number) {
-    return this.db.dbRead.select().from(jobRuns).where(eq(jobRuns.id, id)).limit(1)
+    return findJobRun(this.db.dbRead, id)
       .then((rows) => rows[0] ?? null);
   }
 

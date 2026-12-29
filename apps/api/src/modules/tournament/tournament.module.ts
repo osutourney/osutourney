@@ -6,7 +6,8 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import type { Database } from '@osutourney/database';
-import { createAuditWriter, invalidateTournamentReads } from '@osutourney/audit';
+import { createAuditWriter } from '@osutourney/audit';
+import { invalidateTournamentReads } from '@osutourney/realtime';
 import { StaffCapability } from '@osutourney/roster';
 import { ensureDivisionRounds, refreshEditionCompetition, createCompetitionStore } from '@osutourney/competition';
 import { loadEnv } from '@osutourney/config';

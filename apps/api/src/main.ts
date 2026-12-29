@@ -9,7 +9,8 @@ import { configureAuth } from '@osutourney/identity';
 import { applyCorsHeaders, loadEnv } from '@osutourney/config';
 import { createLogger, logUnhandledRejections } from '@osutourney/observability';
 import { createRedisConnection } from '@osutourney/queue';
-import { configureRealtime, runWithAuditContext } from '@osutourney/audit';
+import { runWithAuditContext } from '@osutourney/audit';
+import { configureRealtime } from '@osutourney/realtime';
 import { createRateLimitMiddleware } from './rate-limit.js';
 
 async function bootstrap() {

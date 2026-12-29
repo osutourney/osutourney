@@ -109,16 +109,18 @@ describe('language of the notices', () => {
     [{}, [{ settings: { language: 'en' } }], 'Te invitaron'],
   ])('uses the one of the tournament (%#)', async (input, rows, expected) => {
     const inserted: Array<Record<string, unknown>> = [];
-    const query = { innerJoin: () => query, where: () => query, limit: async () => rows };
     const db = {
-      select: () => ({ from: () => query }),
       insert: () => ({ values: (values: Record<string, unknown>) => {
         inserted.push(values);
         return { returning: async () => [{ id: 1, ...values }] };
       } }),
       update: () => ({ set: () => ({ where: async () => undefined }) }),
     };
-    const service = new NotifyService({ dbRead: db, dbWrite: db } as unknown as DbPair, { add: async () => undefined });
+    const read = async () => rows[0]?.settings;
+    const service = new NotifyService(
+      { dbRead: db, dbWrite: db } as unknown as DbPair, { add: async () => undefined },
+      { ofEdition: read, ofGuild: read },
+    );
     await service.enqueue({ channel: 'dm:1', payload: {}, template: 'team_invite', ...input });
     expect((inserted[0]!.payload as { content: string }).content).toContain(expected);
   });

@@ -14,7 +14,7 @@ import { optimizeImageAsset, type AssetKind } from './optimize.js';
 import {
   createBlobStore, type BlobStore, type StorageConfig,
 } from './storage.js';
-import { releaseImages } from './orphans.js';
+import { releaseImages } from './infrastructure/orphans.js';
 import { DomainError } from '@osutourney/domain-kit';
 
 export {
@@ -22,7 +22,7 @@ export {
   type BlobStore, type StorageConfig,
 } from './storage.js';
 export { optimizeImageAsset, type AssetKind } from './optimize.js';
-export { IMAGE_REFERENCES, isImageReferenced, ownedImageKey, releaseImages } from './orphans.js';
+export { IMAGE_REFERENCES, isImageReferenced, ownedImageKey, releaseImages } from './infrastructure/orphans.js';
 
 type JsonObject = Record<string, unknown>;
 

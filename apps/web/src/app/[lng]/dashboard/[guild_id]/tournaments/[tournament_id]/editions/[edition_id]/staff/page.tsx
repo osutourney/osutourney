@@ -18,8 +18,8 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
 import { useMemo, useState } from "react"
-import { CatalogSearch } from "@/components/catalog-search"
-import { EditionPageChrome } from "@/components/edition-page-chrome"
+import { CatalogSearch } from "@/features/catalogs/catalog-search"
+import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
 import {
   rowUserAvatar,
   rowUserCountry,
@@ -32,7 +32,7 @@ import { useListPage } from "@/lib/use-list-page"
 import { type RowAction } from "@/components/list-row"
 import { useNotify } from "@/components/notify/toast"
 import { StaffMemberCard } from "@/components/staff-member-card"
-import { StaffRoleChecklist } from "@/components/staff-role-checklist"
+import { StaffRoleChecklist } from "@/features/dashboard/staff-role-checklist"
 import { useAuth } from "@/features/auth/auth-provider"
 import {
   approveStaffMember,
