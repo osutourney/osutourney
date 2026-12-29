@@ -1,4 +1,11 @@
-import { parseEntityId, type LobbyView, type MatchScoreView, type MatchView, type RoundView } from "@osutourney/contracts"
+import {
+  parseEntityId,
+  type LobbyView,
+  type MatchScoreView,
+  type MatchView,
+  type RoundView,
+  type updateLobbySchema,
+} from "@osutourney/contracts"
 import {
   ApiError,
   authApi,
@@ -11,6 +18,7 @@ import {
   type AuthUser,
 } from "@osutourney/api-client"
 import type { Socket } from "socket.io-client"
+import type { z } from "zod"
 
 export const DEFAULT_API_URL =
   import.meta.env.VITE_API_URL ?? "https://api.osutourney.com"
@@ -180,15 +188,13 @@ export type RefereeRemoteClient = {
   auth: ReturnType<typeof authApi>
   desktopExchange: (code: string) => Promise<{ accessToken: string; refreshToken: string }>
   desktopRefresh: (refreshToken: string) => Promise<{ accessToken: string; refreshToken: string }>
-  listMyTournaments: (params?: Record<string, string>) => Promise<unknown>
   listMyEditions: (params?: Record<string, string>) => Promise<unknown>
-  listEditions: (tournamentId?: string) => Promise<StaffEdition[]>
   getEdition: (editionId: string) => Promise<StaffEdition>
   listDivisions: (editionId: string) => Promise<RemoteDivision[]>
   listRounds: (editionId: string) => Promise<RemoteRound[]>
   listLobbies: (editionId: string, params?: Record<string, string>) => Promise<unknown>
   getLobby: (lobbyId: string) => Promise<RemoteLobby>
-  patchLobby: (lobbyId: string, body: Record<string, unknown>) => Promise<RemoteLobby>
+  patchLobby: (lobbyId: string, body: z.input<typeof updateLobbySchema>) => Promise<RemoteLobby>
   addLobbyTeam: (lobbyId: string, teamId: string) => Promise<RemoteLobby>
   removeLobbyTeam: (lobbyId: string, teamId: string) => Promise<RemoteLobby>
   listMatches: (editionId: string, params?: Record<string, string>) => Promise<unknown>
@@ -207,7 +213,6 @@ export type RefereeRemoteClient = {
     action: DraftActionType,
     body?: Record<string, unknown>,
   ) => Promise<unknown>
-  patchDraftScore: (lobbyId: string, body: { red: number; blue: number }) => Promise<unknown>
   patchDraftSides: (
     lobbyId: string,
     body: { red_team_id: string; blue_team_id: string },
@@ -222,18 +227,11 @@ export type RefereeRemoteClient = {
     role: "referee" | "streamer" | "caster",
     userId: string,
   ) => Promise<unknown>
-  importOsuScores: (lobbyId: string, body: { osuMatchId: string }) => Promise<unknown>
-  upsertMatchScore: (body: Record<string, unknown>) => Promise<{ id?: string | number }>
-  upsertPlayerScore: (body: Record<string, unknown>) => Promise<unknown>
-  upsertTeamScore: (body: Record<string, unknown>) => Promise<unknown>
-  lockLobbyScores: (lobbyId: string) => Promise<unknown>
-  unlockLobbyScores: (lobbyId: string) => Promise<unknown>
   closeLobby: (lobbyId: string, advance?: boolean) => Promise<unknown>
   forfeitLobby: (
     lobbyId: string,
     body: { side?: "home" | "away"; winner_team_id?: string },
   ) => Promise<unknown>
-  listStaff: (editionId: string) => Promise<Record<string, unknown>[]>
   connectRealtime: (token?: string) => Socket
   subscribeLobbyRoom: (socket: Socket, lobbyId: number) => Promise<{ ok: boolean }>
   unsubscribeLobbyRoom: (socket: Socket, lobbyId: number) => Promise<{ ok: boolean }>
@@ -302,18 +300,9 @@ export function createRefereeRemoteClient(options: {
       api.post<{ accessToken: string; refreshToken: string }>("/auth/desktop/refresh", {
         refreshToken,
       }),
-    listMyTournaments: (params = {}) => {
-      const qs = new URLSearchParams(params)
-      const suffix = qs.toString() ? `?${qs}` : ""
-      return request<unknown>(`/dashboard/my-tournaments${suffix}`)
-    },
     listMyEditions: async (params = {}) => {
       const qs = new URLSearchParams({ involvement: "staff", ...params })
       return request<unknown>(`/dashboard/my-tournaments?${qs}`)
-    },
-    listEditions: (tournamentId) => {
-      const qs = tournamentId ? `?tournamentId=${encodeURIComponent(tournamentId)}` : ""
-      return request<StaffEdition[]>(`/dashboard/editions${qs}`)
     },
     getEdition: (editionId) =>
       request<StaffEdition>(
@@ -383,11 +372,6 @@ export function createRefereeRemoteClient(options: {
         method: "POST",
         body,
       }),
-    patchDraftScore: (lobbyId, body) =>
-      request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/draft/score`, {
-        method: "PATCH",
-        body,
-      }),
     patchDraftSides: (lobbyId, body) =>
       request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/draft/sides`, {
         method: "PATCH",
@@ -403,36 +387,6 @@ export function createRefereeRemoteClient(options: {
         method: "POST",
         body: { user_id: toId(userId) },
       }),
-    importOsuScores: (lobbyId, body) =>
-      request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/import-osu-scores`, {
-        method: "POST",
-        body,
-      }),
-    upsertMatchScore: (body) =>
-      request<{ id?: string | number }>(`${COMP}/match-scores`, {
-        method: "POST",
-        body,
-      }),
-    upsertPlayerScore: (body) =>
-      request(`${COMP}/player-scores`, {
-        method: "POST",
-        body,
-      }),
-    upsertTeamScore: (body) =>
-      request(`${COMP}/team-scores`, {
-        method: "POST",
-        body,
-      }),
-    lockLobbyScores: (lobbyId) =>
-      request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/lock-scores`, {
-        method: "POST",
-        body: {},
-      }),
-    unlockLobbyScores: (lobbyId) =>
-      request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/unlock-scores`, {
-        method: "POST",
-        body: {},
-      }),
     closeLobby: (lobbyId, advance = true) =>
       request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/close${advance ? "?advance=true" : ""}`, {
         method: "POST",
@@ -443,10 +397,6 @@ export function createRefereeRemoteClient(options: {
         method: "POST",
         body: { ...body, winner_team_id: body.winner_team_id ? toId(body.winner_team_id) : undefined },
       }),
-    listStaff: (editionId) =>
-      request<Record<string, unknown>[]>(
-        `/dashboard/staff-members?edition_id=${encodeURIComponent(editionId)}`,
-      ),
     connectRealtime: (token) => createRealtimeClient({ wsUrl, token }),
     subscribeLobbyRoom: (socket, lobbyId) => subscribeRoom(socket, { lobby_id: lobbyId }),
     unsubscribeLobbyRoom: (socket, lobbyId) => unsubscribeRoom(socket, { lobby_id: lobbyId }),
