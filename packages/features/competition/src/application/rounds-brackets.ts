@@ -18,8 +18,11 @@ export const getRound = (repo: RoundRepository, id: number) => repo.get(id);
 export const listRoundsByPhase = (repo: RoundRepository, phaseId: number) => repo.listByPhase(phaseId);
 export const listRoundsByDivision = (repo: RoundRepository, divisionId: number) => repo.listByDivision(divisionId);
 export const listRoundsByEdition = (repo: RoundRepository, editionId: number) => repo.listByEdition(editionId);
-export const createRound = async (repo: RoundRepository, audit: AuditWriter, input: CreateRoundDto, actor?: string) =>
-  audited(audit, 'round.create', 'round', await repo.create(input), actor);
+export const createRound = async (repo: RoundRepository, audit: AuditWriter, input: CreateRoundDto, actor?: string) => {
+  // A round belongs to an edition only through one of them.
+  if (!input.division_id && !input.phase_id) throw DomainError.invalid('division_id is required');
+  return audited(audit, 'round.create', 'round', await repo.create(input), actor);
+};
 export const updateRound = async (repo: RoundRepository, audit: AuditWriter, id: number, input: UpdateRoundDto, actor?: string) =>
   audited(audit, 'round.update', 'round', await repo.update(id, input), actor);
 export const deleteRound = async (repo: RoundRepository, audit: AuditWriter, id: number, actor?: string) =>
