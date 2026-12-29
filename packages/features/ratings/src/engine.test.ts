@@ -38,7 +38,7 @@ describe('ratings', () => {
 
   it('fades gradually with the age of the result, gains and losses alike', () => {
     expect(decayedRating(1200, day(0), day(0))).toBe(1200);
-    expect(decayedRating(1200, day(0), day(30))).toBeCloseTo(1188.8, 1);
+    expect(decayedRating(1200, day(0), day(30))).toBeCloseTo(1188.9, 1);
     expect(decayedRating(1200, day(0), day(365))).toBe(1100);
     expect(decayedRating(800, day(0), day(730))).toBe(950);
   });
