@@ -47530,9 +47530,6 @@
                             }
                           ]
                         },
-                        "duplicate": {
-                          "type": "object"
-                        },
                         "entitlement_id": {
                           "type": "number"
                         },
