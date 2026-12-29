@@ -60,3 +60,9 @@ export function listTeamPlayers(db: Database, teamId: number, editionId: number)
     .innerJoin(users, eq(players.user_id, users.id))
     .where(and(eq(players.team_id, teamId), eq(players.edition_id, editionId)));
 }
+
+export async function readStaffMember(db: Database, editionId: number, userId: number) {
+  const [row] = await db.select({ active: staffMembers.active, roles: staffMembers.roles }).from(staffMembers)
+    .where(and(eq(staffMembers.edition_id, editionId), eq(staffMembers.user_id, userId))).limit(1);
+  return row;
+}

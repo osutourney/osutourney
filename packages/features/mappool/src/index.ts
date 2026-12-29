@@ -1,3 +1,4 @@
+import type { MappoolDirectory } from './directory.js';
 import { randomUUID } from 'node:crypto';
 import { MappoolReplays, type ReplayStore } from './replays.js';
 import { MappoolSuggestions } from './suggestions.js';
@@ -13,7 +14,7 @@ import {
   type UpdateBeatmapDto,
   type UpdateMappoolDto,
 } from '@osutourney/contracts/features';
-import { beatmaps, editions, mappools, staffMembers, users, type DbPair } from '@osutourney/database';
+import { beatmaps, mappools, type DbPair } from '@osutourney/database';
 import { createQueue } from '@osutourney/queue';
 import { createJobRun, updateJobRun } from '@osutourney/jobs';
 import { and, asc, eq, inArray, or } from 'drizzle-orm';
@@ -43,16 +44,17 @@ export class MappoolService {
     redisUrl: string,
     private readonly audit: AuditRecorder,
     private readonly wasPlayed: PlayHistory,
+    private readonly directory: MappoolDirectory,
     private readonly osuBeatmaps?: OsuBeatmapClient,
   ) {
     this.queue = createQueue(QUEUE_NAMES.mappoolGeneratePack, redisUrl);
-    this.suggestions = new MappoolSuggestions(db, audit, wasPlayed, (poolId, input) => this.describeForPool(poolId, input));
+    this.suggestions = new MappoolSuggestions(db, audit, wasPlayed, (poolId, input) => this.describeForPool(poolId, input), directory);
   }
 
   /** Replays need blob storage, which only the API has. */
   useReplayStore(store: ReplayStore) {
     this.replayService = new MappoolReplays(
-      this.db, store, this.audit, async (id) => this.osuBeatmaps?.checksum(id),
+      this.db, store, this.audit, async (id) => this.osuBeatmaps?.checksum(id), this.directory,
     );
   }
 
@@ -140,16 +142,12 @@ export class MappoolService {
   }
 
   private async gamemodeOfEdition(edition_id: number): Promise<string> {
-    const [edition] = await this.db.dbRead.select({ gamemode: editions.gamemode }).from(editions)
-      .where(eq(editions.id, edition_id)).limit(1);
-    return edition?.gamemode ?? 'osu';
+    return (await this.directory.editionGamemodes([edition_id])).get(edition_id) ?? 'osu';
   }
 
   private async gamemodeOfMappool(mappool_id: number): Promise<string> {
-    const [edition] = await this.db.dbRead.select({ gamemode: editions.gamemode }).from(mappools)
-      .innerJoin(editions, eq(editions.id, mappools.edition_id))
-      .where(eq(mappools.id, mappool_id)).limit(1);
-    return edition?.gamemode ?? 'osu';
+    const edition_id = await this.editionOfPool(mappool_id);
+    return edition_id === null ? 'osu' : this.gamemodeOfEdition(edition_id);
   }
 
   /**
@@ -174,23 +172,15 @@ export class MappoolService {
   private async loadPoolers(maps: ReadonlyArray<{ pooler_id: number | null }>): Promise<Map<number, PoolerView>> {
     const ids = [...new Set(maps.flatMap((map) => (map.pooler_id == null ? [] : [map.pooler_id])))];
     if (!ids.length) return new Map();
-    const rows = await this.db.dbRead.select({
-      id: users.id,
-      name: users.username,
-      avatarUrl: users.avatarUrl,
-      countryCode: users.countryCode,
-    }).from(users).where(inArray(users.id, ids));
+    const rows = await this.directory.profiles(ids);
     return new Map(rows.map((row) => [row.id, row]));
   }
 
   /** The credited pooler must be an active mappooler of the pool's edition. */
   private async assertPooler(mappool_id: number, pooler_id: number | null | undefined) {
     if (pooler_id == null) return;
-    const [staff] = await this.db.dbRead.select({ active: staffMembers.active, roles: staffMembers.roles })
-      .from(staffMembers)
-      .innerJoin(mappools, eq(mappools.edition_id, staffMembers.edition_id))
-      .where(and(eq(mappools.id, mappool_id), eq(staffMembers.user_id, pooler_id)))
-      .limit(1);
+    const edition_id = await this.editionOfPool(mappool_id);
+    const staff = edition_id === null ? undefined : await this.directory.staffMember(edition_id, pooler_id);
     if (!isActivePooler(staff)) throw new InvalidPoolerError();
   }
 
@@ -447,3 +437,4 @@ export * from './infrastructure/mappool-reads.js';
 
 export { parseOsr, osrAccuracy, osrMods } from './osr.js';
 export type { ReplayStore } from './replays.js';
+export type { MappoolDirectory } from './directory.js';

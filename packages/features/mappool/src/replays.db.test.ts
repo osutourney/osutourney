@@ -21,6 +21,7 @@ describe.skipIf(!url)('pool replays (real Postgres)', () => {
     const replays = new MappoolReplays(
       { dbRead: db, dbWrite: db }, { put, publicUrl: (path) => `/uploads/${path}`, delete: async () => {} }, async () => {},
       async () => 'a'.repeat(32),
+      { profiles: async () => [], editionGamemodes: async () => new Map([[1, 'osu']]), staffMember: async () => undefined },
     );
 
     const added = await replays.add(1, 101, osrFile({}), 1);

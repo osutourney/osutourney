@@ -1,7 +1,8 @@
+import type { MappoolDirectory } from './directory.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import { modsFromSlot } from '@osutourney/contracts';
 import { normalizeModsFromUnknown } from '@osutourney/contracts/mod-score';
-import { beatmaps, editions, mappools, type DbPair } from '@osutourney/database';
+import { beatmaps, mappools, type DbPair } from '@osutourney/database';
 import { and, asc, eq, isNull, lt, sql } from 'drizzle-orm';
 import type { OsuBeatmapClient } from './osu-beatmap-fetcher.js';
 
@@ -21,6 +22,7 @@ export async function refreshPendingStarRatings(
   db: DbPair,
   osu: Pick<OsuBeatmapClient, 'resolveBeatmap'>,
   audit: AuditRecorder,
+  directory: Pick<MappoolDirectory, 'editionGamemodes'>,
   options: { pause?: (ms: number) => Promise<void>; now?: Date } = {},
 ): Promise<{ pending: number; refreshed: number; failed: number }> {
   const pause = options.pause ?? ((ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); }));
@@ -30,16 +32,17 @@ export async function refreshPendingStarRatings(
     osuBeatmapId: beatmaps.osuBeatmapId,
     slot: beatmaps.slot,
     mods: beatmaps.mods,
-    gamemode: editions.gamemode,
+    edition_id: mappools.edition_id,
   }).from(beatmaps)
     .innerJoin(mappools, eq(mappools.id, beatmaps.mappool_id))
-    .innerJoin(editions, eq(editions.id, mappools.edition_id))
     .where(and(
       isNull(beatmaps.starRatingMods),
       lt(beatmaps.updatedAt, new Date(now.getTime() - RETRY_AFTER_MS)),
     ))
     .orderBy(asc(beatmaps.updatedAt))
     .limit(BATCH_SIZE);
+
+  const gamemodes = await directory.editionGamemodes([...new Set(rows.map((row) => row.edition_id))]);
 
   let refreshed = 0;
   for (const [index, row] of rows.entries()) {
@@ -48,7 +51,7 @@ export async function refreshPendingStarRatings(
     let stars: { starRating?: number; starRatingMods?: number } = {};
     let mode: string | undefined;
     try {
-      const snap = await osu.resolveBeatmap(row.osuBeatmapId, mods, row.gamemode);
+      const snap = await osu.resolveBeatmap(row.osuBeatmapId, mods, gamemodes.get(row.edition_id) ?? 'osu');
       mode = snap.mode;
       stars = { starRating: snap.starRating, starRatingMods: snap.starRatingMods };
     } catch (error) {

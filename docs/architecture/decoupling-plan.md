@@ -97,12 +97,12 @@ Esto es lo que no vigilaba, medido entonces:
 
 | Regla de CI | Al empezar | Ahora | Fase |
 | --- | --- | --- | --- |
-| `table-read` | 272 | 247 | 2 |
+| `table-read` | 272 | 240 | 2 |
 | `db-handle` | 144 | 93 | 4 |
 | `raw-sql` | 106 | 84 | 4 |
 | `drizzle-outside-infrastructure` | 91 | 68 | 4 |
 | `app-repository` | 55 | 0 | 5 |
-| `controller-database` | 24 | 24 | 5 |
+| `controller-database` | 24 | 0 | 5 |
 | `feature-dep` | 24 | 24 | 3 y 4 |
 | `app-env` | 15 | 1 | 1 |
 | `web-shared-imports-feature` | 171 | 0 | 7 |
@@ -110,10 +110,10 @@ Esto es lo que no vigilaba, medido entonces:
 | Fase | Hecho | Falta |
 | --- | --- | --- |
 | 1 | `jobs`, `realtime` y `slots` aparte; tipos de entorno por proceso; `contracts` con una entrada por archivo | que `audit` deje de leer tablas ajenas; mover a su dominio lo que aún declara `contracts/src/index.ts`. El punto 6 (`database` por módulo) lo cubre la regla `table-read` |
-| 2 | `identity`, `staging-access`, `notify`, `bancho-bot`, `ladder` y `billing` no leen tablas ajenas; `mappool` pregunta a `competition` si un mapa se jugó | `roster`, `discord-bot`, `product`, `media`, `tournament`, `edition`, `competition`, `community`, `mappool`, `operations`, `audit`, y declarar `catalogs`, `stats` y `ratings` como lectura |
+| 2 | `identity`, `staging-access`, `notify`, `bancho-bot`, `ladder`, `billing` y `mappool` no leen tablas ajenas | `roster`, `discord-bot`, `product`, `media`, `tournament`, `edition`, `competition`, `community`, `operations`, `audit`, y declarar `catalogs`, `stats` y `ratings` como lectura |
 | 3 | los efectos de Discord de `roster.controller` pasan por `RosterObserver`, sin cambiar cuándo ocurren | outbox sobre `domain_events`, consumidor en `worker` y los demás controladores |
 | 4 | los archivos que solo consultaban pasaron a `infrastructure/` | separar reglas y consultas en el resto; partir `product` y `community` |
-| 5 | las apps piden los repositorios a su feature | los 24 controladores con base de datos; partir `worker`, `autoreferee-host` y la autorización de `ws` |
+| 5 | las apps piden los repositorios a su feature; ningún controlador recibe la base de datos; el `worker` tiene un archivo por grupo de consumidores | partir `autoreferee-host` y la autorización de `ws` |
 | 6 | esquema de `lobby.settings` (escritura tipada) y del estado del ZIP en `mappool.rules` | ajustes de edición y torneo; usar `readLobbySettings` en los lectores que aún convierten a mano; decidir qué pasa a columnas |
 | 7 | puntos 1 y 4; el API de `dashboard` y sus hooks salieron de la feature; `mappool` y `settings` ya no dependen entre sí | las páginas largas y `referee` |
 | 8 | sin empezar | va después de las fases 1 a 5 y necesita Docker para probarse |

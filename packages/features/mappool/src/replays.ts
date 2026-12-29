@@ -1,9 +1,10 @@
 /** Replays of the maps of a pool, proposed or selected, checked against the map they claim. */
+import type { MappoolDirectory } from './directory.js';
 import { createHash, randomUUID } from 'node:crypto';
 import type { AuditRecorder } from '@osutourney/audit';
 import { gamemodeIndex } from '@osutourney/contracts/beatmap-stats';
 import { type ReplayView } from '@osutourney/contracts/features';
-import { beatmapReplays, beatmaps, editions, mappools, mappoolSuggestions, users, type DbPair } from '@osutourney/database';
+import { beatmapReplays, beatmaps, mappools, mappoolSuggestions, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { and, desc, eq } from 'drizzle-orm';
 import { osrAccuracy, osrMods, parseOsr } from './osr.js';
@@ -23,15 +24,15 @@ export class MappoolReplays {
     private readonly store: ReplayStore,
     private readonly audit: AuditRecorder,
     private readonly checksumOf: ChecksumOf,
+    private readonly directory: MappoolDirectory,
   ) {}
 
   async list(mappoolId: number, osuBeatmapId: number): Promise<ReplayView[]> {
-    const rows = await this.db.dbRead.select({ replay: beatmapReplays, username: users.username })
-      .from(beatmapReplays)
-      .leftJoin(users, eq(users.id, beatmapReplays.uploaded_by))
+    const rows = await this.db.dbRead.select().from(beatmapReplays)
       .where(and(eq(beatmapReplays.mappool_id, mappoolId), eq(beatmapReplays.osuBeatmapId, osuBeatmapId)))
       .orderBy(desc(beatmapReplays.score), desc(beatmapReplays.id));
-    return rows.map(({ replay, username }) => this.view(replay, username));
+    const names = await this.usernames(rows.map((row) => row.uploaded_by));
+    return rows.map((row) => this.view(row, names.get(Number(row.uploaded_by)) ?? null));
   }
 
   async add(mappoolId: number, osuBeatmapId: number, file: Buffer, userId: number): Promise<ReplayView> {
@@ -95,19 +96,25 @@ export class MappoolReplays {
 
   /** Returns the game mode of the edition. */
   private async assertMapOfPool(mappoolId: number, osuBeatmapId: number): Promise<string> {
-    const [pool] = await this.db.dbRead.select({ gamemode: editions.gamemode }).from(mappools)
-      .innerJoin(editions, eq(editions.id, mappools.edition_id))
+    const [pool] = await this.db.dbRead.select({ edition_id: mappools.edition_id }).from(mappools)
       .where(eq(mappools.id, mappoolId)).limit(1);
     if (!pool) throw DomainError.notFound('Mappool not found');
+    const gamemode = (await this.directory.editionGamemodes([pool.edition_id])).get(pool.edition_id) ?? 'osu';
     const [selected] = await this.db.dbRead.select({ id: beatmaps.id }).from(beatmaps)
       .where(and(eq(beatmaps.mappool_id, mappoolId), eq(beatmaps.osuBeatmapId, osuBeatmapId))).limit(1);
-    if (selected) return pool.gamemode;
+    if (selected) return gamemode;
     const [proposed] = await this.db.dbRead.select({ id: mappoolSuggestions.id }).from(mappoolSuggestions)
       .where(and(
         eq(mappoolSuggestions.mappool_id, mappoolId), eq(mappoolSuggestions.osuBeatmapId, osuBeatmapId),
       )).limit(1);
     if (!proposed) throw DomainError.notFound('That map is not in this pool');
-    return pool.gamemode;
+    return gamemode;
+  }
+
+  private async usernames(ids: Array<number | null>): Promise<Map<number, string>> {
+    const known = [...new Set(ids.flatMap((id) => (id == null ? [] : [id])))];
+    if (!known.length) return new Map();
+    return new Map((await this.directory.profiles(known)).map((profile) => [profile.id, profile.name]));
   }
 
   private view(row: typeof beatmapReplays.$inferSelect, uploader: string | null): ReplayView {

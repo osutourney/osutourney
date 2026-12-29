@@ -1,7 +1,8 @@
 /** Maps proposed for a pool, apart from the maps that make it. */
+import type { MappoolDirectory } from './directory.js';
 import type { SelectSuggestionDto, SuggestBeatmapDto } from '@osutourney/contracts/features';
 import type { AuditRecorder } from '@osutourney/audit';
-import { beatmaps, mappoolSuggestions, users, type DbPair } from '@osutourney/database';
+import { beatmaps, mappoolSuggestions, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { and, desc, eq } from 'drizzle-orm';
 import { nextIndex, takeSlot, withPoolLock, type PlayHistory } from './curation.js';
@@ -19,20 +20,24 @@ export class MappoolSuggestions {
     private readonly audit: AuditRecorder,
     private readonly wasPlayed: PlayHistory,
     private readonly describe: Describe,
+    private readonly directory: Pick<MappoolDirectory, 'profiles'>,
   ) {}
 
   /** Newest first, each with who proposed it. */
   async list(mappoolId: number) {
-    const rows = await this.db.dbRead.select({
-      suggestion: mappoolSuggestions, username: users.username, avatarUrl: users.avatarUrl,
-    }).from(mappoolSuggestions)
-      .leftJoin(users, eq(users.id, mappoolSuggestions.suggested_by))
+    const rows = await this.db.dbRead.select().from(mappoolSuggestions)
       .where(eq(mappoolSuggestions.mappool_id, mappoolId))
       .orderBy(desc(mappoolSuggestions.createdAt), desc(mappoolSuggestions.id));
-    return rows.map(({ suggestion, username, avatarUrl }) => ({
-      ...suggestion,
-      suggestedBy: suggestion.suggested_by == null ? null : { id: suggestion.suggested_by, username, avatarUrl },
-    }));
+    const ids = [...new Set(rows.flatMap((row) => (row.suggested_by == null ? [] : [row.suggested_by])))];
+    const profiles = new Map((ids.length ? await this.directory.profiles(ids) : []).map((profile) => [profile.id, profile]));
+    return rows.map((suggestion) => {
+      const by = suggestion.suggested_by;
+      const profile = by == null ? undefined : profiles.get(by);
+      return {
+        ...suggestion,
+        suggestedBy: by == null ? null : { id: by, username: profile?.name ?? null, avatarUrl: profile?.avatarUrl ?? null },
+      };
+    });
   }
 
   async poolOf(id: number): Promise<number | null> {

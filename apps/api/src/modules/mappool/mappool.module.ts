@@ -1,3 +1,4 @@
+import { mappoolDirectory } from './mappool-directory.js';
 import { PoolReads } from './pool-reads.js';
 import { wasMapPlayed } from '@osutourney/competition';
 import { Module } from '@nestjs/common';
@@ -35,6 +36,7 @@ import { PackDownloadController } from './pack-download.controller.js';
         env.REDIS_URL,
         (entry) => recordAudit(dbWrite, entry),
         wasMapPlayed,
+        mappoolDirectory(dbRead),
         osu,
       );
       const storage = createBlobStore(loadStorageConfig(loadEnv()));
