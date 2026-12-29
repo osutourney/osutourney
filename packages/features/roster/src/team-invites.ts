@@ -180,7 +180,7 @@ export class TeamInvites {
       if (!register) throw new RosterError('Invited user is not registered', 'NOT_FOUND');
       player = await this.registrar.registerPlayer(team.edition_id, invite.user_id);
     }
-    await this.teams.assignToTeam(player.id, team.id);
+    await this.teams.assignToTeam(player.id, team.id, false, { onlyIfFree: true });
     return this.setInviteStatus(invite, 'accepted');
   }
 

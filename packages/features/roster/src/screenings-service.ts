@@ -5,7 +5,7 @@ import type { RosterAutoScreenProgress, ScreenPlayerDto } from '@osutourney/cont
 import { publishRealtime } from '@osutourney/audit';
 import { QUEUE_NAMES } from '@osutourney/contracts';
 import { editions, jobRuns, players, screenings, type DbPair } from '@osutourney/database';
-import { and, asc, eq, isNotNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import { RosterError, checkEditionEligibility } from './roster-support.js';
 
 /** Review of registrations, by staff or by the automatic rules. */
@@ -46,9 +46,18 @@ export class Screenings {
     if (!before) throw new RosterError('Screening not found', 'NOT_FOUND');
     await this.assertEditionStage(before.edition_id, ['screening'], 'SCREENING_CLOSED');
     if (before.status === 'pending') return before;
-    const [updated] = await this.db.dbWrite.update(screenings)
-      .set({ status: 'pending', result: {}, notes: null, reviewedAt: null, updatedAt: new Date() })
-      .where(eq(screenings.id, id)).returning();
+    const [updated] = await this.db.dbWrite.transaction(async (tx) => {
+      // The player goes back with the review: an accepted one could still be drafted or assigned.
+      if (before.player_id != null) {
+        await tx.update(players).set({ status: 'registered', updatedAt: new Date() })
+          .where(and(eq(players.id, before.player_id), inArray(players.status, ['accepted', 'rejected'])));
+      }
+      return tx.update(screenings).set({
+        status: 'pending', result: {}, notes: null, reviewedAt: null, updatedAt: new Date(),
+        // An open appeal was against the decision being undone, and would block the edition start.
+        appealStatus: before.appealStatus === 'pending' ? null : before.appealStatus,
+      }).where(eq(screenings.id, id)).returning();
+    });
     await this.audit({ action: 'screening.revert', entityType: 'screening', entityId: String(id), before, after: updated });
     return updated;
   }
@@ -88,6 +97,29 @@ export class Screenings {
       await this.audit({ action: 'screening.finalize', entityType: 'screening', entityId: String(id), before, after: updated });
     }
     return updated;
+  }
+
+  /**
+   * Automatic approval of a player nobody has decided on. The conditions are part of the writes:
+   * staff keep reviewing while the job runs, and their decision stays.
+   */
+  private async approvePending(edition_id: number, player_id: number) {
+    return this.db.dbWrite.transaction(async (tx) => {
+      const result = { auto: true, reasons: [] };
+      await tx.insert(screenings).values({ edition_id, player_id, status: 'pending', result: {} })
+        .onConflictDoNothing();
+      const [player] = await tx.update(players).set({ status: 'accepted', updatedAt: new Date() })
+        .where(and(eq(players.id, player_id), eq(players.status, 'registered'))).returning({ id: players.id });
+      if (!player) return false;
+      const [screening] = await tx.update(screenings)
+        .set({ status: 'approved', result, reviewedAt: new Date(), updatedAt: new Date() })
+        .where(and(
+          eq(screenings.edition_id, edition_id), eq(screenings.player_id, player_id), eq(screenings.status, 'pending'),
+        )).returning({ id: screenings.id });
+      // Rolls the player back too.
+      if (!screening) throw new RosterError('Screening was already decided', 'INVALID_STATE');
+      return true;
+    });
   }
 
   /**
@@ -157,7 +189,7 @@ export class Screenings {
 
     const pending = allPlayers.filter((player) => {
       const screening = screeningByPlayer.get(player.id);
-      return !screening || screening.status === 'pending';
+      return player.status === 'registered' && (!screening || screening.status === 'pending');
     });
 
     const progress: RosterAutoScreenProgress = {
@@ -208,19 +240,8 @@ export class Screenings {
           await publish();
           continue;
         }
-        let screening = screeningByPlayer.get(player.id);
-        if (!screening) {
-          screening = await this.screenPlayer({
-            edition_id,
-            player_id: player.id,
-            status: 'pending',
-            result: {},
-          }, { quiet: true });
-        }
-        await this.finalizeScreening(screening.id, 'approved', {
-          result: { auto: true, reasons: [] },
-        }, { quiet: true });
-        progress.approved += 1;
+        if (await this.approvePending(edition_id, player.id)) progress.approved += 1;
+        else progress.skipped += 1;
       } catch {
         progress.failed += 1;
       }

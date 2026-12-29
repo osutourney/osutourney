@@ -1,8 +1,8 @@
 import type { AuditRecorder } from '@osutourney/audit';
 import type { CreateTeamDto, UpdateTeamDto } from '@osutourney/contracts';
 import { normalizeTeamFormationMode, rosterBlock } from '@osutourney/contracts';
-import { editions, players, teams, users, type DbPair } from '@osutourney/database';
-import { and, asc, count, eq, isNull, ne } from 'drizzle-orm';
+import { editions, matches, players, teamScores, teams, users, type DbPair } from '@osutourney/database';
+import { and, asc, count, eq, isNull, ne, or } from 'drizzle-orm';
 import { asJson, playerPp, normalizeTeamInput, RosterError, type RosterOverride, type Tx } from './roster-support.js';
 
 /** Teams of an edition, their players and the room left in them. */
@@ -187,6 +187,14 @@ export class RosterTeams {
     }
     const [updated] = await this.db.dbWrite.transaction(async (tx) => {
       if (!override.force && player.team_id !== teamId) await this.assertTeamHasRoom(tx, teamId, playerId, player.tier);
+      if (override.onlyIfFree) {
+        // Joining on their own never moves a player: two invites accepted at once take one.
+        const [current] = await tx.select({ team_id: players.team_id }).from(players)
+          .where(eq(players.id, playerId)).limit(1).for('update');
+        if (current?.team_id != null && current.team_id !== teamId) {
+          throw new RosterError('That player already belongs to a team', 'DUPLICATE');
+        }
+      }
       return tx.update(players)
         .set({ team_id: teamId, isReserve, updatedAt: new Date() })
         .where(eq(players.id, playerId)).returning();
@@ -236,6 +244,12 @@ export class RosterTeams {
   async deleteTeam(id: number) {
     const [before] = await this.db.dbRead.select().from(teams).where(eq(teams.id, id)).limit(1);
     if (!before) return false;
+    // Deleting cascades to scores and unlinks the matches: history of a team that played stays.
+    const [played] = await this.db.dbRead.select({ id: matches.id }).from(matches)
+      .where(or(eq(matches.home_team_id, id), eq(matches.away_team_id, id), eq(matches.winner_team_id, id))).limit(1);
+    const [scored] = played ? [] : await this.db.dbRead.select({ id: teamScores.match_id }).from(teamScores)
+      .where(eq(teamScores.team_id, id)).limit(1);
+    if (played || scored) throw new RosterError('A team with played matches cannot be deleted', 'INVALID_STATE');
     await this.db.dbWrite.delete(teams).where(eq(teams.id, id));
     await this.audit({ action: 'team.delete', entityType: 'team', entityId: String(id), before });
     return true;

@@ -59,16 +59,12 @@ export class WorkspaceMembers {
     const team = await this.lookups.team(workspace.team_id);
     if (team.edition_id != null) await this.joinEditionTeamAs(user_id, team.edition_id, workspace.team_id);
 
-    const members = Array.isArray(asObject(workspace.settings).members)
-      ? asObject(workspace.settings).members as unknown[]
-      : asArray(asObject(workspace.settings).member_user_ids);
+    const ids = (list: unknown) => asArray(list).map(Number).filter((n) => Number.isFinite(n));
+    // Built from the settings read under the lock: two people may open the link at once.
     const updated = await this.store.patchWorkspace(workspace.id, (settings) => ({
       ...settings,
-      members: [...new Set([...members.map(Number).filter((n) => Number.isFinite(n)), user_id])],
-      member_user_ids: [...new Set([
-        ...asArray(settings.member_user_ids).map(Number).filter((n) => Number.isFinite(n)),
-        user_id,
-      ])],
+      members: [...new Set([...ids(settings.members ?? settings.member_user_ids), user_id])],
+      member_user_ids: [...new Set([...ids(settings.member_user_ids), user_id])],
     }), 'team_workspace.accept_open_token');
     await this.audit({
       action: 'team_workspace.accept_open_token',
@@ -105,6 +101,9 @@ export class WorkspaceMembers {
       const members = await tx.select({ tier: players.tier }).from(players).where(eq(players.team_id, team_id));
       const block = rosterBlock(edition, members.map((member) => member.tier), player.tier);
       if (block) throw DomainError.conflict(block.message, block.code);
+      const [current] = await tx.select({ team_id: players.team_id }).from(players)
+        .where(eq(players.id, player.id)).limit(1).for('update');
+      if (current?.team_id != null) throw DomainError.conflict('You already belong to a team', 'DUPLICATE');
       await updatePlayer(tx, player.id, { team_id });
     });
   }

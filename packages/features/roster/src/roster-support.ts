@@ -154,7 +154,8 @@ export const statsFrozen = (rules: RosterRules | null, now = Date.now()) =>
   rules?.statsFrozenAt != null && Date.parse(rules.statsFrozenAt) <= now;
 
 /** Lets staff exceed the roster cap; the reason goes to the audit log. */
-export type RosterOverride = { force?: boolean; reason?: string };
+/** `force` exceeds the roster size (staff); `onlyIfFree` refuses to move a player out of a team. */
+export type RosterOverride = { force?: boolean; reason?: string; onlyIfFree?: boolean };
 
 export type TeamInviteNotice = {
   user_id: number;
