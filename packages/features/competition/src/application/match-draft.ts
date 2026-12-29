@@ -18,6 +18,7 @@ import {
   type RollChoice,
 } from '../domain/match-draft.js';
 import { DomainError } from '@osutourney/domain-kit';
+import { ruled } from './draft-rules.js';
 
 async function loadMatchDraft(repo: CompetitionRepository, lobbyId: number) {
   const lobby = await repo.getLobby(lobbyId);
@@ -196,12 +197,12 @@ export async function startLobbyDraft(
       lineupMode: input.rules?.lineupMode,
     },
   );
-  const draft = createMatchDraft({
+  const draft = ruled(() => createMatchDraft({
     mode: input.mode,
     mappool_id: input.mappool_id,
     rules: input.rules,
     locks: input.locks,
-  });
+  }));
   const persisted = await persistDraft(
     repo,
     audit,
@@ -224,7 +225,7 @@ export async function rollLobbyDraft(
 ) {
   const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
   if (!draft) throw DomainError.conflict('Draft not started');
-  const next = applyRoll(draft, rolls.red, rolls.blue);
+  const next = ruled(() => applyRoll(draft, rolls.red, rolls.blue));
   return persistDraft(
     repo,
     audit,
@@ -246,7 +247,7 @@ export async function chooseLobbyDraft(
 ) {
   const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
   if (!draft) throw DomainError.conflict('Draft not started');
-  const next = applyRollChoice(draft, choice);
+  const next = ruled(() => applyRollChoice(draft, choice));
   return persistDraft(
     repo,
     audit,
@@ -268,7 +269,7 @@ export async function draftLobbyAction(
 ) {
   const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
   if (!draft) throw DomainError.conflict('Draft not started');
-  const next = applyDraftAction(draft, action);
+  const next = ruled(() => applyDraftAction(draft, action));
   return persistDraft(
     repo,
     audit,
@@ -290,7 +291,7 @@ export async function draftPlayResult(
 ) {
   const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
   if (!draft) throw DomainError.conflict('Draft not started');
-  const next = applyPlayResult(draft, winner);
+  const next = ruled(() => applyPlayResult(draft, winner));
   return persistDraft(
     repo,
     audit,
@@ -311,7 +312,7 @@ export async function undoLobbyDraft(
 ) {
   const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
   if (!draft) throw DomainError.conflict('Draft not started');
-  const next = undoLastDraftAction(draft);
+  const next = ruled(() => undoLastDraftAction(draft));
   return persistDraft(
     repo,
     audit,
@@ -333,7 +334,7 @@ export async function skipLobbyDraftStep(
 ) {
   const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
   if (!draft) throw DomainError.conflict('Draft not started');
-  const next = skipActiveDraftStep(draft);
+  const next = ruled(() => skipActiveDraftStep(draft));
   return persistDraft(
     repo,
     audit,
@@ -376,7 +377,7 @@ export async function appendLobbyMpId(
   actor_id?: string,
 ) {
   const { match, draft, lobby } = await loadMatchDraft(repo, lobbyId);
-  const base = draft ?? createMatchDraft({ mode: 'manual' });
+  const base = draft ?? ruled(() => createMatchDraft({ mode: 'manual' }));
   const next = { ...base, mpIds: [...new Set([...base.mpIds, mpId])] };
   const mpUrl = `https://osu.ppy.sh/mp/${mpId}`;
   const settings = {

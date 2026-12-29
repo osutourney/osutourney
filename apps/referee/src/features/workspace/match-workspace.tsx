@@ -473,7 +473,7 @@ export function MatchWorkspace({
     await runDraftAction(async () => {
       await remote.draftAction(lobbyId, action, {
         side,
-        beatmap_id: Number(beatmapOsuId(bm)),
+        beatmap_id: beatmapOsuId(bm),
         slot: bm.slot,
       })
     })
