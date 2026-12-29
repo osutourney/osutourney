@@ -1,3 +1,4 @@
+import type { LobbySettingsPatch } from '@osutourney/contracts/lobby-settings';
 import { and, asc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 import { emitDomainEvent } from '@osutourney/audit';
 import type {
@@ -134,7 +135,7 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
   patchLobby(id: number, values: Record<string, unknown>) {
     return this.saveLobby(id, values);
   }
-  patchLobbySettings(id: number, values: Record<string, unknown>) {
+  patchLobbySettings(id: number, values: LobbySettingsPatch) {
     return one(this.dbWrite.update(lobbies).set({
       settings: sql`coalesce(${lobbies.settings}, '{}'::jsonb) || ${JSON.stringify(values)}::jsonb`,
     }).where(eq(lobbies.id, id)).returning());

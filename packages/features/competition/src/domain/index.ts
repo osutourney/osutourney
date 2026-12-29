@@ -1,3 +1,4 @@
+import { readLobbySettings, type LobbySettings, type LobbySettingsPatch } from '@osutourney/contracts/lobby-settings';
 import type {
   CreateBracketDto,
   CreateBracketNodeDto,
@@ -86,7 +87,7 @@ export interface CompetitionRepository {
   updateLobby(id: number, input: UpdateLobbyDto): Promise<Entity | undefined>;
   deleteLobby(id: number): Promise<Entity | undefined>;
   patchLobby(id: number, values: Record<string, unknown>): Promise<Entity | undefined>;
-  patchLobbySettings(id: number, values: Record<string, unknown>): Promise<Entity | undefined>;
+  patchLobbySettings(id: number, values: LobbySettingsPatch): Promise<Entity | undefined>;
   ensureMatch(lobbyId: number, input?: EnsureMatchDto): Promise<Entity>;
   getMatch(id: number): Promise<Entity | undefined>;
   getMatchByLobby(lobbyId: number): Promise<Entity | undefined>;
@@ -150,10 +151,8 @@ export function resolveForfeitWinner(
   return side === 'home' ? awayTeamId : homeTeamId;
 }
 
-export function asLobbySettings(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? { ...(value as Record<string, unknown>) }
-    : {};
+export function asLobbySettings(value: unknown): LobbySettings {
+  return readLobbySettings(value);
 }
 
 function staffIds(settings: Record<string, unknown>, role: LobbyRole): number[] {

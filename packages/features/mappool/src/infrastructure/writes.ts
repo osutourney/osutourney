@@ -1,3 +1,4 @@
+import type { MappackStatePatch } from '@osutourney/contracts/mappool-rules';
 import { beatmaps, mappools, type Database } from '@osutourney/database';
 import { eq, inArray, sql } from 'drizzle-orm';
 
@@ -8,7 +9,7 @@ export function updateMappool(db: Pick<Database, 'update'>, id: number, values: 
 }
 
 /** Writes only the named keys of `rules`, so it does not undo an edit made meanwhile. */
-export function patchMappoolRules(db: Pick<Database, 'update'>, id: number, patch: Record<string, unknown>) {
+export function patchMappoolRules(db: Pick<Database, 'update'>, id: number, patch: MappackStatePatch) {
   return db.update(mappools).set({
     updatedAt: new Date(),
     rules: sql`coalesce(${mappools.rules}, '{}'::jsonb) || ${JSON.stringify(patch)}::jsonb` as unknown as Record<string, unknown>,
