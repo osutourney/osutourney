@@ -19,7 +19,7 @@ describe.skipIf(!url)('pool replays (real Postgres)', () => {
     await db.insert(mappoolSuggestions).values({ mappool_id: 1, osuBeatmapId: 101, slot: 'NM1' });
     const put = vi.fn(async () => {});
     const replays = new MappoolReplays(
-      { dbRead: db, dbWrite: db }, { put, publicUrl: (path) => `/uploads/${path}` }, async () => {},
+      { dbRead: db, dbWrite: db }, { put, publicUrl: (path) => `/uploads/${path}`, delete: async () => {} }, async () => {},
       async () => 'a'.repeat(32),
     );
 

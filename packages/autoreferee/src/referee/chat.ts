@@ -2,6 +2,9 @@ export type ParsedRefereeChat =
   | { kind: 'si' }
   | { kind: 'no' }
   | { kind: 'abort' }
+  | { kind: 'panic' }
+  | { kind: 'release' }
+  | { kind: 'score_set'; red: number; blue: number }
   | { kind: 'timeout' }
   | { kind: 'undo' }
   | { kind: 'continue' }
@@ -28,6 +31,12 @@ export function parseRefereeChat(message: string): ParsedRefereeChat {
 
   const banchoRoll = parseBanchoRoll(text);
   if (banchoRoll) return { kind: 'bancho_roll', user: banchoRoll.user, value: banchoRoll.value };
+
+  // Both only with `!`: a word in the chat must not stop or restart the referee.
+  if (lower === '!panic') return { kind: 'panic' };
+  if (lower === '!bot') return { kind: 'release' };
+  const score = lower.match(/^!score\s+(\d+)[\s:-]+(\d+)$/);
+  if (score) return { kind: 'score_set', red: Number(score[1]), blue: Number(score[2]) };
 
   if (lower === '!si' || lower === '!yes' || lower === 'si' || lower === 'yes') return { kind: 'si' };
   if (lower === '!no' || lower === 'no') return { kind: 'no' };

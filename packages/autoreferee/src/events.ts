@@ -12,6 +12,10 @@ export type RefereeEventMap = {
   phase: { phase: RefereePhase; detail?: string };
   chat: { channel: string; user: string; message: string };
   lobby_created: LobbyCreatedEvent;
+  /** `!panic`: the bot stopped and waits for staff. */
+  hold: { by: string };
+  /** The room was given back to the bot. */
+  release: { by: string };
   announce: { message: string };
   /** Bancho map ended — host should fetch osu API and `score.apply`. */
   map_finished: {

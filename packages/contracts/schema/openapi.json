@@ -2306,6 +2306,19 @@
                     "enabled": {
                       "type": "boolean"
                     },
+                    "held": {
+                      "type": "boolean"
+                    },
+                    "heldBy": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "object"
+                        }
+                      ]
+                    },
                     "last_autoref_score": {
                       "anyOf": [
                         {
@@ -2385,6 +2398,8 @@
                     "awaitingScoreSince",
                     "channel",
                     "enabled",
+                    "held",
+                    "heldBy",
                     "last_autoref_score",
                     "mapsPlayed",
                     "mpId",
@@ -22544,7 +22559,10 @@
                               "replay.yes",
                               "replay.no",
                               "start",
-                              "referee_override_start"
+                              "referee_override_start",
+                              "panic",
+                              "resume",
+                              "score.set"
                             ]
                           }
                         },
@@ -22581,7 +22599,10 @@
                           "replay.yes",
                           "replay.no",
                           "start",
-                          "referee_override_start"
+                          "referee_override_start",
+                          "panic",
+                          "resume",
+                          "score.set"
                         ]
                       }
                     },
@@ -27011,6 +27032,9 @@
                               }
                             ]
                           },
+                          "captainBlocked": {
+                            "type": "boolean"
+                          },
                           "seat": {
                             "type": "number"
                           },
@@ -27030,6 +27054,7 @@
                         },
                         "required": [
                           "captain",
+                          "captainBlocked",
                           "seat",
                           "team_id",
                           "teamName"
@@ -27671,6 +27696,9 @@
                               }
                             ]
                           },
+                          "captainBlocked": {
+                            "type": "boolean"
+                          },
                           "seat": {
                             "type": "number"
                           },
@@ -27690,6 +27718,7 @@
                         },
                         "required": [
                           "captain",
+                          "captainBlocked",
                           "seat",
                           "team_id",
                           "teamName"
@@ -28225,6 +28254,9 @@
                                   }
                                 ]
                               },
+                              "captainBlocked": {
+                                "type": "boolean"
+                              },
                               "seat": {
                                 "type": "number"
                               },
@@ -28244,6 +28276,7 @@
                             },
                             "required": [
                               "captain",
+                              "captainBlocked",
                               "seat",
                               "team_id",
                               "teamName"
@@ -28807,6 +28840,9 @@
                                   }
                                 ]
                               },
+                              "captainBlocked": {
+                                "type": "boolean"
+                              },
                               "seat": {
                                 "type": "number"
                               },
@@ -28826,6 +28862,7 @@
                             },
                             "required": [
                               "captain",
+                              "captainBlocked",
                               "seat",
                               "team_id",
                               "teamName"
@@ -29386,6 +29423,9 @@
                               }
                             ]
                           },
+                          "captainBlocked": {
+                            "type": "boolean"
+                          },
                           "seat": {
                             "type": "number"
                           },
@@ -29405,6 +29445,7 @@
                         },
                         "required": [
                           "captain",
+                          "captainBlocked",
                           "seat",
                           "team_id",
                           "teamName"
@@ -46969,6 +47010,9 @@
                               }
                             ]
                           },
+                          "captainBlocked": {
+                            "type": "boolean"
+                          },
                           "seat": {
                             "type": "number"
                           },
@@ -46988,6 +47032,7 @@
                         },
                         "required": [
                           "captain",
+                          "captainBlocked",
                           "seat",
                           "team_id",
                           "teamName"
@@ -55074,7 +55119,20 @@
               }
             ]
           },
-          "last_autoref_score": {}
+          "last_autoref_score": {},
+          "held": {
+            "type": "boolean"
+          },
+          "heldBy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
         },
         "required": [
           "enabled",
@@ -55084,7 +55142,9 @@
           "url",
           "awaitingScoreApply",
           "awaitingScoreSince",
-          "updatedAt"
+          "updatedAt",
+          "held",
+          "heldBy"
         ]
       },
       "MatchCorrectionState": {

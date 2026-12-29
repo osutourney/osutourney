@@ -182,6 +182,11 @@ export async function patchLobbyAutoref(
   return apiSend<Record<string, unknown>>(`${base}/lobbies/${lobby_id}/autoref`, "PATCH", body)
 }
 
+/** `panic` stops the autoreferee for people to run the room; `resume` gives it back. */
+export async function dispatchReferee(lobby_id: string, type: "panic" | "resume") {
+  return apiSend(`${base}/lobbies/${lobby_id}/referee_dispatch`, "POST", { type })
+}
+
 export async function listMatches(editionId: number, params?: Record<string, string>) {
   const qs = new URLSearchParams({ editionId: String(editionId), ...(params ?? {}) })
   return apiGet<MatchListItemView[] | Paged<MatchListItemView>>(`${base}/matches?${qs}`)

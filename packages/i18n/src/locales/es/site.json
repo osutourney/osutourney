@@ -1346,6 +1346,7 @@
       "DRAFT_TOO_LONG": "Hay más elecciones por equipo de las que admite el roster.",
       "DRAFT_EMPTY": "No hay jugadores libres para elegir.",
       "INVALID_STATE": "El draft cambió y esa acción ya no es posible."
-    }
+    },
+    "replaceCaptain": "Cambiar capitán"
   }
 }

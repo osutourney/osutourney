@@ -1,9 +1,11 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 
 export type BlobStore = {
   put(relativePath: string, body: Buffer, contentType?: string): Promise<void>;
   publicUrl(relativePath: string): string;
+  /** A file that is already gone is not an error. */
+  delete(relativePath: string): Promise<void>;
 };
 
 export type BlobgateConfig = {
@@ -65,6 +67,10 @@ export class LocalDiskStorage implements BlobStore {
     return joinUrl(this.publicBase, relativePath);
   }
 
+  async delete(relativePath: string): Promise<void> {
+    await rm(this.safePath(relativePath), { force: true });
+  }
+
   private safePath(path: string): string {
     if (isAbsolute(path)) throw new Error('Storage path must be relative');
     const target = resolve(this.root, path);
@@ -95,6 +101,19 @@ export class BlobgateStore implements BlobStore {
 
   publicUrl(relativePath: string): string {
     return joinUrl(this.publicBase, encodePath(relativePath));
+  }
+
+  /** The token needs the delete permission of the app, besides write. */
+  async delete(relativePath: string): Promise<void> {
+    const { url, app, token } = this.config;
+    const response = await fetch(`${url}/v1/apps/${encodeURIComponent(app)}/objects/${encodePath(relativePath)}`, {
+      method: 'DELETE',
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+    });
+    if (!response.ok && response.status !== 404) {
+      throw new Error(`Blobgate DELETE ${relativePath} failed: ${response.status} ${await response.text()}`);
+    }
   }
 }
 

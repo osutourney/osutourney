@@ -1,6 +1,6 @@
 {
   "name": "@osutourney/bancho",
-  "version": "1.20.1",
+  "version": "1.21.0",
   "license": "LicenseRef-Osutourney-Community-1.0",
   "private": true,
   "type": "module",
@@ -21,6 +21,7 @@
     "@osutourney/database": "workspace:*",
     "@osutourney/edition": "workspace:*",
     "@osutourney/mappool": "workspace:*",
+    "@osutourney/notify": "workspace:*",
     "@osutourney/observability": "workspace:*",
     "@osutourney/queue": "workspace:*",
     "@osutourney/roster": "workspace:*",

@@ -499,6 +499,8 @@ export function getLobbyAutorefSnapshot(
     awaitingScoreApply: snap?.awaitingScoreApply ?? false,
     awaitingScoreSince: snap?.awaitingScoreSince ?? null,
     updatedAt: snap?.updatedAt ?? null,
+    held: snap?.held === true,
+    heldBy: snap?.heldBy ?? null,
     last_autoref_score: settings.last_autoref_score ?? null,
   };
 }

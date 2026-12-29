@@ -36,6 +36,7 @@ import {
 import { readEditionWithTournament } from '@osutourney/edition';
 import { listPoolBeatmaps, readMappool } from '@osutourney/mappool';
 import { listTeamPlayers, readTeam } from '@osutourney/roster';
+import { listLobbyReferees } from './lobby-referees.js';
 import { readDivision } from '@osutourney/tournament';
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -440,8 +441,13 @@ export async function buildMatchRefereeOptions(input: {
     || editionWc === 'score_v2'
   ) ? editionWc as 'score' | 'accuracy' | 'combo' | 'score_v2' : undefined;
 
+  const referees = editionId
+    ? await listLobbyReferees(input.db, editionId, lobbySettings)
+    : [];
+
   return {
     lobbyName,
+    referees: referees.map(({ osuId, username }) => ({ osuId, username })),
     rules,
     rankingMetric,
     teams: { red, blue },

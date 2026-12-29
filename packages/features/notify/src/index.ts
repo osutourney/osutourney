@@ -191,12 +191,31 @@ async function resolveDiscordPostUrl(
   return { url: `https://discord.com/api/v10/channels/${channel.id}/messages`, note: 'discord-dm' };
 }
 
+const MAX_RETRY_AFTER_MS = 30_000;
+const RATE_LIMIT_TRIES = 4;
+
+/** Repeats a request Discord refused with 429, after the time it asks for. */
+export function honoringRateLimit(
+  request: typeof fetch,
+  sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+): typeof fetch {
+  return async (input, init) => {
+    for (let attempt = 1; ; attempt += 1) {
+      const response = await request(input, init);
+      if (response.status !== 429 || attempt === RATE_LIMIT_TRIES) return response;
+      const seconds = Number(response.headers.get('retry-after') ?? 1);
+      await sleep(Math.min(MAX_RETRY_AFTER_MS, Math.max(0, Number.isFinite(seconds) ? seconds : 1) * 1000));
+    }
+  };
+}
+
 export async function deliverDiscord(
   db: DbPair,
   input: NotificationJob,
   token: string,
   request: typeof fetch = fetch,
 ) {
+  const call = honoringRateLimit(request);
   await updateJobRun(db.dbWrite, input.job_run_id, { status: 'running', attempts: 1 });
   const [notification] = await db.dbRead.select().from(notifications)
     .where(eq(notifications.id, input.notification_id)).limit(1);
@@ -210,12 +229,12 @@ export async function deliverDiscord(
     let deliveryNote = 'dry-run';
     if (token) {
       const target = parseDeliveryTarget(notification.channel);
-      const { url, note } = await resolveDiscordPostUrl(target, token, request);
+      const { url, note } = await resolveDiscordPostUrl(target, token, call);
       const body = buildDiscordMessageBody(
         (typeof notification.payload === 'object' && notification.payload && !Array.isArray(notification.payload)
           ? notification.payload : { content: String(notification.payload) }) as Record<string, unknown>,
       );
-      const response = await request(url, {
+      const response = await call(url, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',

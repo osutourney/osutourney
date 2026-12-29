@@ -13,7 +13,6 @@ import {
 import { parseRefereeChat } from './chat.js';
 import {
   createMatchRefereeOptionsSchema,
-  type AutorefSnapshot,
   type CreateMatchRefereeOptions,
   type RefereeDispatch,
   type RefereePhase,
@@ -22,7 +21,6 @@ import {
 import {
   type Internal,
   isQualFormat,
-  setLobbyMap,
   announce,
   snapshot,
   fsmSnapshot,
@@ -30,8 +28,9 @@ import {
   guard,
   setPhase,
 } from './state.js';
+import { restoreSnapshot, continuePhase, addReferees, holdMatch, releaseMatch, takeBack, setHeldScore, onHeldChat, maySetPanic } from './hold.js';
 import { nameKey, teamName, sideForUser, isCaptain } from './players.js';
-import { isMapPhase, tryStartIfReady, beginReadyGate, startShortHanded, handleStartGate } from './start-gate.js';
+import { tryStartIfReady, startShortHanded, handleStartGate } from './start-gate.js';
 import {
   handleLagAbortCommand,
   ackLagAbortSide,
@@ -42,17 +41,13 @@ import {
 import {
   beginJoin,
   maybeAdvanceOnJoin,
-  beginWarmupVote,
-  beginRollChoice,
   recordCaptainRoll,
-  settleFirstTurn,
   applyChoice,
   maybeFinishWarmupVote,
   endWarmups,
 } from './opening.js';
 import {
   beginDrafting,
-  promptDraftStep,
   sideOnTurn,
   blindPhase,
   setBlindProtect,
@@ -62,17 +57,13 @@ import {
 } from './drafting.js';
 import {
   onMapFinished,
-  awaitScores,
   applyMapScores,
-  promptNextQualReplay,
   canAnswerReplay,
   acceptQualReplay,
   declineQualReplay,
   playTiebreaker,
-  advancePlayAll,
   finishMatch,
   safeClose,
-  askOptionalTiebreaker,
 } from './scoring.js';
 
 export type QualReplayItem = {
@@ -164,6 +155,8 @@ export function createMatchReferee(
     checkingReady: false,
     replayAccepted: false,
     closed: false,
+    held: false,
+    heldMaps: 0,
   };
   /** The socket is shared by every match of the account and outlives this one. */
   const isOurs = (channel: string) => !ctx.closed && ctx.channel === channel;
@@ -174,6 +167,10 @@ export function createMatchReferee(
       return;
     }
     emitter.emit('chat', { channel, user, message });
+    if (ctx.held) {
+      await guard(ctx, 'chat', () => dispatchInternal(ctx, { type: 'chat', user, message }));
+      return;
+    }
     // Individual ready or BanchoBot "All players are ready" → !mp settings + rules, then start (abort countdown).
     if (/changed to\s+Ready\b/i.test(message) || isAllPlayersReadyMessage(message)) {
       void tryStartIfReady(ctx);
@@ -183,6 +180,11 @@ export function createMatchReferee(
 
   irc.onMatchFinished(async ({ channel, scores }) => {
     if (!isOurs(channel)) return;
+    // Stopped: the result of the map the bot had started is kept for when it is back.
+    if (ctx.held) {
+      if (ctx.mapInProgress) ctx.heldFinish = scores;
+      return;
+    }
     await guard(ctx, 'map_finished', () => onMapFinished(ctx, scores));
   });
 
@@ -191,16 +193,21 @@ export function createMatchReferee(
     const reason = ctx.abortPending
       ? (ctx.lastAbortReason ?? 'bot_or_referee_abort')
       : 'referee_abort';
+    if (ctx.held) {
+      ctx.mapInProgress = false;
+      ctx.abortPending = false;
+      return;
+    }
     await guard(ctx, 'abort', () => onMatchAborted(ctx, { reason, byBot: ctx.abortPending }));
   });
 
   irc.onPlayerJoined(async ({ channel }) => {
-    if (!isOurs(channel)) return;
+    if (!isOurs(channel) || ctx.held) return;
     await guard(ctx, 'player_joined', () => maybeAdvanceOnJoin(ctx));
   });
 
   irc.onPlayerLeft(async ({ channel, username, osuId }) => {
-    if (!isOurs(channel)) return;
+    if (!isOurs(channel) || ctx.held) return;
     await guard(ctx, 'player_left', () => onPlayerLeftDuringMap(ctx, username ?? osuId));
   });
 
@@ -228,6 +235,15 @@ export function createMatchReferee(
         });
         const phase = (snap?.phase as RefereePhase | undefined) ?? 'joining';
         setPhase(ctx, phase, 'resumed');
+        await addReferees(ctx);
+        if (opts.resume.takeBack) {
+          await takeBack(ctx, phase, snap, opts.resume.takeBack.score);
+          return;
+        }
+        if (ctx.held) {
+          await announce(ctx, `Referee back, still stopped. Staff: !bot to give me the room. ${ctx.url}`);
+          return;
+        }
         await announce(ctx, `Resumed ${ctx.url}`);
         await continuePhase(ctx, phase, snap);
         return;
@@ -257,6 +273,8 @@ export function createMatchReferee(
       const winCond = winConditionCode(String(rules.mp.winCondition || 'Score'));
       await irc.mpSet(created.channel, `${resolvedTeam} ${winCond}`);
       await announce(ctx, created.url);
+      // They can run the room at any moment, without asking the bot for it.
+      await addReferees(ctx);
       await beginJoin(ctx);
     },
     async close() {
@@ -271,70 +289,30 @@ export function createMatchReferee(
   };
 }
 
-/** Puts back what the previous worker had saved. */
-function restoreSnapshot(ctx: Internal, snap?: AutorefSnapshot) {
-  if (!snap) return;
-  if (snap.draft) Object.assign(ctx.draft, snap.draft);
-  if (snap.score) ctx.draft.score = { ...snap.score };
-  if (snap.mapsPlayed != null) ctx.draft.mapsPlayed = snap.mapsPlayed;
-  if (snap.timeoutsUsed) ctx.timeoutsUsed = { ...snap.timeoutsUsed };
-  ctx.abortsThisMap = snap.abortsThisMap ?? 0;
-  ctx.replayAccepted = snap.replayAccepted ?? false;
-  ctx.currentSlot = ctx.pool.find((row) => row.slot === snap.currentSlot);
-  ctx.qualReplayQueue = [
-    // The question to the player was open: ask it again.
-    ...(snap.currentReplay ? [snap.currentReplay] : []),
-    ...(snap.qualReplayQueue ?? []),
-  ] as QualReplayItem[];
-}
-
-/** Goes on from the phase in which the previous worker stopped. */
-async function continuePhase(ctx: Internal, phase: RefereePhase, snap?: AutorefSnapshot) {
-  if (ctx.currentSlot && isMapPhase(ctx)) {
-    if (snap?.awaitingScoreApply) {
-      await awaitScores(ctx, []);
-      return;
-    }
-    // Still being played: its end is read as usual, and nothing restarts it meanwhile.
-    if (snap?.mapInProgress) {
-      ctx.mapInProgress = true;
-      ctx.mapStartedAt = Date.now();
-      await announce(ctx, 'Referee back. Waiting for the map to finish. If it already ended: staff, abort and start again.');
-      return;
-    }
-    await setLobbyMap(ctx, ctx.currentSlot);
-    await beginReadyGate(ctx);
-    return;
-  }
-  switch (phase) {
-    case 'setup':
-    case 'joining':
-      return beginJoin(ctx);
-    case 'warmup_vote':
-    case 'warmups':
-      return beginWarmupVote(ctx);
-    case 'roll_choice':
-      return ctx.draft.rollWinner ? settleFirstTurn(ctx, ctx.draft.rollWinner) : beginRollChoice(ctx);
-    case 'drafting':
-    case 'playing':
-      return promptDraftStep(ctx);
-    case 'playing_all':
-      return advancePlayAll(ctx);
-    case 'qual_replay':
-      return promptNextQualReplay(ctx);
-    case 'tb_mandatory':
-      return playTiebreaker(ctx);
-    case 'tb_optional':
-      return askOptionalTiebreaker(ctx);
-    default:
-      // Already decided: there is nothing left to referee.
-      await safeClose(ctx);
-  }
-}
-
 async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
   if (ctx.closed) return;
 
+  if (action.type === 'panic') {
+    await holdMatch(ctx, action.by ?? 'staff');
+    return;
+  }
+  if (action.type === 'resume') {
+    await releaseMatch(ctx, action.by ?? 'staff');
+    return;
+  }
+  if (action.type === 'score.set') {
+    await setHeldScore(ctx, action.red, action.blue);
+    return;
+  }
+  if (ctx.held) {
+    if (action.type === 'score.apply') ctx.heldScores = action.scores;
+    else if (action.type === 'chat') await onHeldChat(ctx, action);
+    return;
+  }
+  if (action.type === 'map.finished') {
+    if (ctx.mapInProgress) await onMapFinished(ctx, []);
+    return;
+  }
   if (action.type === 'score.apply') {
     await applyMapScores(ctx, action.scores);
     return;
@@ -411,6 +389,10 @@ async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
 
   if (action.type !== 'chat') return;
   const parsed = parseRefereeChat(action.message);
+  if (parsed.kind === 'panic') {
+    if (maySetPanic(ctx, action.user, action.osuId)) await holdMatch(ctx, action.user);
+    return;
+  }
   const side = sideForUser(ctx, action.user, action.osuId);
 
   // Anyone can write "X rolled 100 points": only BanchoBot's line is a roll.
