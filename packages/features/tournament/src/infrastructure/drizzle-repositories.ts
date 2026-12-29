@@ -54,3 +54,13 @@ export class DrizzleDivisionRepository implements DivisionRepository {
   }
   private async one<T>(query: Promise<T[]>): Promise<T | undefined> { return (await query)[0]; }
 }
+
+/** Callers get the port, never the class. */
+export function createTournamentRepository(...args: ConstructorParameters<typeof DrizzleTournamentRepository>): TournamentRepository {
+  return new DrizzleTournamentRepository(...args);
+}
+
+/** Callers get the port, never the class. */
+export function createDivisionRepository(...args: ConstructorParameters<typeof DrizzleDivisionRepository>): DivisionRepository {
+  return new DrizzleDivisionRepository(...args);
+}

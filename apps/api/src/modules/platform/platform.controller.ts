@@ -66,7 +66,7 @@ import { OperationsService, requirePlatformRole, TicketService } from '@osutourn
 import { isStagingExemptPath, StagingAccessService } from '@osutourney/staging-access';
 import {
   createClientToken,
-  DrizzleClientTokenRepository,
+  createClientTokenRepository,
   extractTokenFromRequest,
   revokeClientToken,
   verifyAccessJwt,
@@ -435,7 +435,7 @@ export class OperationsController {
   /** Read-only `otc_` tokens for partner editors. The secret is returned once, on create. */
   @Get('client-tokens') @PlatformRoles('owner', 'operations')
   async listClientTokens(): Promise<ClientTokenDto[]> {
-    const rows = await new DrizzleClientTokenRepository(this.dbWrite, this.dbRead).list();
+    const rows = await createClientTokenRepository(this.dbWrite, this.dbRead).list();
     return rows.map(serializeClientToken);
   }
 
@@ -448,7 +448,7 @@ export class OperationsController {
       if (found.length !== tournamentIds.length) throw new NotFoundException('Unknown tournament_ids');
     }
     const { row, token } = await createClientToken(
-      new DrizzleClientTokenRepository(this.dbWrite, this.dbRead),
+      createClientTokenRepository(this.dbWrite, this.dbRead),
       createAuditWriter(this.dbWrite),
       String(requireUserId(request.userId ?? '')),
       {
@@ -464,7 +464,7 @@ export class OperationsController {
   @Delete('client-tokens/:id') @PlatformRoles('owner', 'operations')
   async revokeClientToken(@Req() request: PlatformRequest, @Param('id') id: string): Promise<ClientTokenDto> {
     const row = await revokeClientToken(
-      new DrizzleClientTokenRepository(this.dbWrite, this.dbRead),
+      createClientTokenRepository(this.dbWrite, this.dbRead),
       createAuditWriter(this.dbWrite),
       String(requireUserId(request.userId ?? '')),
       id,

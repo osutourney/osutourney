@@ -3,7 +3,7 @@ import { createAuditWriter } from '@osutourney/audit';
 import { loadEnv } from '@osutourney/config';
 import {
   createCompetitionStore,
-  DrizzleRoundRepository,
+  createRoundRepository,
   finalizeGroupStage,
   finalizeQualifierRound,
   getGroupStage,
@@ -32,7 +32,7 @@ export class CompetitionStageController {
   ) {}
   private read() { return createCompetitionStore(this.dbRead); }
   private write() { return createCompetitionStore(this.dbWrite); }
-  private rounds() { return new DrizzleRoundRepository(this.dbRead, this.dbWrite); }
+  private rounds() { return createRoundRepository(this.dbRead, this.dbWrite); }
   private audit() { return createAuditWriter(this.dbWrite); }
   /** A stage change refreshes statuses and brackets, never failing the request. */
   private async refreshCompetition(editionId: number) {

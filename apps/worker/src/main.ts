@@ -32,7 +32,7 @@ import { createAuditWriter } from '@osutourney/audit';
 import { configureRealtime } from '@osutourney/realtime';
 import {
   createOsuMatchFetcher,
-  DrizzleCompetitionRepository,
+  createCompetitionRepository,
   importOsuScores,
   runCompetitionAutomation,
   createCompetitionStore,
@@ -54,7 +54,7 @@ import {
 import { deliverDiscord } from '@osutourney/notify';
 import {
   accountKeyForEdition,
-  DrizzleEditionRepository,
+  createEditionRepository,
   readStoredIrcConfig,
   refreshEditionLifecycle,
   readEditionWithTournament,
@@ -169,7 +169,7 @@ async function main() {
         jobName: QUEUE_NAMES.competitionImportOsuScores,
         region: env.REGION,
         run: () => importOsuScores(
-          new DrizzleCompetitionRepository(dbRead, dbWrite),
+          createCompetitionRepository(dbRead, dbWrite),
           createAuditWriter(dbWrite),
           parsed.data.lobby_id,
           parsed.data.payload,
@@ -476,7 +476,7 @@ async function main() {
       if (!parsed.success) throw new Error('Invalid edition lifecycle job payload');
       return tracked(QUEUE_NAMES.editionLifecycle, job.id, parsed.data, async () => {
         const result = await refreshEditionLifecycle(
-          new DrizzleEditionRepository(dbRead, dbWrite),
+          createEditionRepository(dbRead, dbWrite),
           createAuditWriter(dbWrite),
           undefined,
           new Date(),

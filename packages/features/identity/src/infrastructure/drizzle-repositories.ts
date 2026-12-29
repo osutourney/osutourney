@@ -383,3 +383,18 @@ export class DrizzleClientTokenRepository implements ClientTokenRepository {
     return row ? mapClientToken(row) : undefined;
   }
 }
+
+/** Callers get the port, never the class. */
+export function createUserRepository(...args: ConstructorParameters<typeof DrizzleUserRepository>): UserRepository {
+  return new DrizzleUserRepository(...args);
+}
+
+/** Callers get the port, never the class. */
+export function createApiKeyRepository(...args: ConstructorParameters<typeof DrizzleApiKeyRepository>): ApiKeyRepository {
+  return new DrizzleApiKeyRepository(...args);
+}
+
+/** Callers get the port, never the class. */
+export function createClientTokenRepository(...args: ConstructorParameters<typeof DrizzleClientTokenRepository>): ClientTokenRepository {
+  return new DrizzleClientTokenRepository(...args);
+}

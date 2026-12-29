@@ -6,7 +6,7 @@ import { createBanchoIrcClient, type BanchoIrcClient } from '@osutourney/autoref
 import type { BanchoAffinityStore } from '@osutourney/bancho-bot';
 import {
   accountKeyForEdition,
-  DrizzleEditionRepository,
+  createEditionRepository,
   editionIdForAccountKey,
   readStoredIrcConfig,
   resolveIrcCredentials,
@@ -60,7 +60,7 @@ export function createIrcSessionBroker(input: {
   const sessions = new Map<string, Session>();
   /** Two lobbies of the same account asking at once share the connection being opened. */
   const opening = new Map<string, Promise<Session>>();
-  const editionRepo = new DrizzleEditionRepository(input.dbRead, input.dbRead);
+  const editionRepo = createEditionRepository(input.dbRead, input.dbRead);
   let closed = false;
 
   async function credentialsFor(accountKey: string) {

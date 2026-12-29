@@ -1,7 +1,7 @@
 import { loadEnv } from '@osutourney/config';
 import { createAuditWriter } from '@osutourney/audit';
 import {
-  advanceNodeWithResult, DrizzleBracketRepository, DrizzleCompetitionRepository, forfeitLobby, refreshEditionCompetition,
+  advanceNodeWithResult, createBracketRepository, createCompetitionRepository, forfeitLobby, refreshEditionCompetition,
   createCompetitionStore,
 } from '@osutourney/competition';
 import { createEditionSchema, updateEditionStatusSchema } from '@osutourney/contracts/dashboard';
@@ -9,7 +9,7 @@ import type { Database } from '@osutourney/database';
 import type { DiscordBotActions } from '@osutourney/discord-bot';
 import type { DiscordRoleSyncService } from '../roster/discord-role-sync.service.js';
 import { createEditionWithDefaults } from '../edition/create-edition-with-defaults.js';
-import { DrizzleEditionRepository, updateEditionStatus } from '@osutourney/edition';
+import { createEditionRepository, updateEditionStatus } from '@osutourney/edition';
 import { createLogger } from '@osutourney/observability';
 import { ProductService } from '@osutourney/product';
 import { StaffScopeError, type RosterService, type StaffCapability, type StaffPermissionService } from '@osutourney/roster';
@@ -60,7 +60,7 @@ export function createDiscordBotActions(deps: {
     },
     async setEditionStatus(editionId, status) {
       const next = updateEditionStatusSchema.parse({ status }).status;
-      const updated = await updateEditionStatus(new DrizzleEditionRepository(dbRead, dbWrite), audit, editionId, next);
+      const updated = await updateEditionStatus(createEditionRepository(dbRead, dbWrite), audit, editionId, next);
       try {
         await refreshEditionCompetition(createCompetitionStore(dbRead), createCompetitionStore(dbWrite), audit, editionId);
       } catch (error) {
@@ -70,13 +70,13 @@ export function createDiscordBotActions(deps: {
     },
     advanceNode: (nodeId, winnerTeamId, actorId) =>
       advanceNodeWithResult(
-        new DrizzleCompetitionRepository(dbRead, dbWrite), new DrizzleBracketRepository(dbRead, dbWrite),
+        createCompetitionRepository(dbRead, dbWrite), createBracketRepository(dbRead, dbWrite),
         audit, nodeId, winnerTeamId, String(actorId),
       ),
     forfeitLobby: (lobbyId, winnerTeamId, actorId) =>
       forfeitLobby(
-        new DrizzleCompetitionRepository(dbRead, dbWrite), audit, lobbyId, { winner_team_id: winnerTeamId },
-        String(actorId), new DrizzleBracketRepository(dbRead, dbWrite),
+        createCompetitionRepository(dbRead, dbWrite), audit, lobbyId, { winner_team_id: winnerTeamId },
+        String(actorId), createBracketRepository(dbRead, dbWrite),
       ),
     requestSchedule: (input) => product.createScheduleRequest(input),
     approveSchedule: (requestId) => product.approveScheduleRequest(requestId, {}),

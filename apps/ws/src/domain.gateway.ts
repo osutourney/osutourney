@@ -16,7 +16,7 @@ import { loadWsEnv } from '@osutourney/config';
 import { createDb, type Database } from '@osutourney/database';
 import { readEditionWithTournament } from '@osutourney/edition';
 import {
-  DrizzleApiKeyRepository,
+  createApiKeyRepository,
   extractApiKeyFromRequest,
   extractTokenFromRequest,
   isApiKeyToken,
@@ -47,7 +47,7 @@ function wsDb(): Database {
 function wsApiKeys(): ApiKeyRepository {
   if (!apiKeys) {
     const db = wsDb();
-    apiKeys = new DrizzleApiKeyRepository(db, db);
+    apiKeys = createApiKeyRepository(db, db);
   }
   return apiKeys;
 }

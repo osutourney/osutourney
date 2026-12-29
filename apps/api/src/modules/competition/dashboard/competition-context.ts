@@ -3,9 +3,9 @@ import { createAuditWriter } from '@osutourney/audit';
 import type { Database } from '@osutourney/database';
 import {
   refreshEditionCompetition,
-  DrizzleBracketRepository,
-  DrizzleCompetitionRepository,
-  DrizzleRoundRepository,
+  createBracketRepository,
+  createCompetitionRepository,
+  createRoundRepository,
   createCompetitionStore,
   readRoundEditionId,
 } from '@osutourney/competition';
@@ -21,11 +21,11 @@ export class CompetitionContext {
     @Inject(DB_WRITE) private readonly dbWrite: Database,
   ) {}
 
-  rounds() { return new DrizzleRoundRepository(this.dbRead, this.dbWrite); }
+  rounds() { return createRoundRepository(this.dbRead, this.dbWrite); }
 
-  brackets() { return new DrizzleBracketRepository(this.dbRead, this.dbWrite); }
+  brackets() { return createBracketRepository(this.dbRead, this.dbWrite); }
 
-  competition() { return new DrizzleCompetitionRepository(this.dbRead, this.dbWrite); }
+  competition() { return createCompetitionRepository(this.dbRead, this.dbWrite); }
 
   audit() { return createAuditWriter(this.dbWrite); }
 

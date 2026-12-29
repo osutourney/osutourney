@@ -31,7 +31,7 @@ import { reorderSitePagesSchema, upsertSitePageSchema } from '@osutourney/contra
 import {
   accountKeyForEdition, applyDiscordSetup, applyEligibilityToPlayer, createEdition,
   createEligibilityPolicy, deleteEdition, deleteEligibilityPolicy,
-  deleteSitePage, DrizzleEditionRepository, DrizzleSitePageRepository, evaluateEligibilityForPlayer, evaluateEligibilityPolicy,
+  deleteSitePage, createEditionRepository, createSitePageRepository, evaluateEligibilityForPlayer, evaluateEligibilityPolicy,
   getDiscordSetup, getEditionIrcConfig, getEditionPortal, getEditionViewer, getEligibilityPolicy,
   getSitePageBySlug, getStructure, listEditionsByTournament, listSitePages, reorderSitePages, upsertSitePage, listEligibilityPolicies,
   listVisibleEditionsByTournament, patchDiscordSetup,
@@ -75,7 +75,7 @@ class EditionController {
     private readonly billing: BillingService,
     private readonly roster: RosterService,
   ) {}
-  private repo() { return new DrizzleEditionRepository(this.dbRead, this.dbWrite); }
+  private repo() { return createEditionRepository(this.dbRead, this.dbWrite); }
   private audit() { return createAuditWriter(this.dbWrite); }
   private async requireEditionId(ref: string | number) {
     const id = await resolveEditionId(this.dbRead, ref);
@@ -174,7 +174,7 @@ class EditionController {
     }
     return updated;
   }
-  private sitePages() { return new DrizzleSitePageRepository(this.dbRead, this.dbWrite); }
+  private sitePages() { return createSitePageRepository(this.dbRead, this.dbWrite); }
   private async sitePageScope(id: string) {
     const editionId = await this.requireEditionId(requireEntityId(id));
     const row = await this.repo().get(editionId);
@@ -376,7 +376,7 @@ class SiteEditionController {
     private readonly mappools: MappoolService,
     private readonly ladder: LadderService,
   ) {}
-  private repo() { return new DrizzleEditionRepository(this.dbRead, this.dbWrite); }
+  private repo() { return createEditionRepository(this.dbRead, this.dbWrite); }
 
   @Get('editions')
   async list(
@@ -393,7 +393,7 @@ class SiteEditionController {
     return respondList(rows as Array<Record<string, unknown>>, query, { keys: ['name', 'status', 'gamemode'] });
   }
 
-  private sitePages() { return new DrizzleSitePageRepository(this.dbRead, this.dbWrite); }
+  private sitePages() { return createSitePageRepository(this.dbRead, this.dbWrite); }
   private async publicPageScope(id: string) {
     const editionId = await resolveEditionId(this.dbRead, requireEntityId(id));
     if (!editionId) throw new NotFoundException('Edition not found');

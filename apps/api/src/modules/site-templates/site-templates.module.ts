@@ -11,7 +11,7 @@ import {
 } from '@osutourney/contracts/site-templates';
 import type { Database } from '@osutourney/database';
 import {
-  DrizzleEditionRepository, DrizzleSitePageRepository, DrizzleSiteTemplateRepository, getSiteSheet, getSiteTemplate,
+  createEditionRepository, createSitePageRepository, createSiteTemplateRepository, getSiteSheet, getSiteTemplate,
   listSiteTemplates, restoreSiteTemplate, saveSiteTemplate, type FactoryTemplates,
 } from '@osutourney/edition';
 import { createLogger } from '@osutourney/observability';
@@ -45,7 +45,7 @@ export class SiteTemplatesService implements OnApplicationBootstrap {
     @Inject(DB_WRITE) private readonly dbWrite: Database,
   ) {}
 
-  private templates() { return new DrizzleSiteTemplateRepository(this.dbRead, this.dbWrite); }
+  private templates() { return createSiteTemplateRepository(this.dbRead, this.dbWrite); }
 
   async onApplicationBootstrap() {
     try {
@@ -76,7 +76,7 @@ export class SiteTemplatesService implements OnApplicationBootstrap {
 
   async editionSheet(id: string, view: string) {
     const editionId = await resolveEditionId(this.dbRead, requireEntityId(id, 'Edition'));
-    const row = editionId ? await new DrizzleEditionRepository(this.dbRead, this.dbWrite).get(editionId) : undefined;
+    const row = editionId ? await createEditionRepository(this.dbRead, this.dbWrite).get(editionId) : undefined;
     if (!editionId || !row) throw new NotFoundException('Edition not found');
     return this.sheet({ tournamentId: Number(row.edition.tournament_id), editionId }, templateKey(`edition:${view}`));
   }
@@ -85,7 +85,7 @@ export class SiteTemplatesService implements OnApplicationBootstrap {
   }
   private async sheet(scope: { tournamentId: number; editionId: number | null }, key: SiteTemplateKey) {
     const factory = await this.fresh();
-    const pages = new DrizzleSitePageRepository(this.dbRead, this.dbWrite);
+    const pages = createSitePageRepository(this.dbRead, this.dbWrite);
     return getSiteSheet({ pages, templates: this.templates(), factory }, scope, key);
   }
 }

@@ -35,8 +35,8 @@ import {
   createRefreshDenylist,
   decodeOAuthState,
   discordOAuth,
-  DrizzleApiKeyRepository,
-  DrizzleUserRepository,
+  createApiKeyRepository,
+  createUserRepository,
   encodeOAuthState,
   extractRefreshTokenFromRequest,
   getMe,
@@ -237,7 +237,7 @@ class IdentityController {
 
   private users() {
     const db = this.dbWrite;
-    return new DrizzleUserRepository(db, this.dbRead, async (userId) => (await Promise.all(
+    return createUserRepository(db, this.dbRead, async (userId) => (await Promise.all(
       [hasRosterActivity, hasBillingActivity, hasOperationsActivity].map((has) => has(db, userId)),
     )).some(Boolean));
   }
@@ -346,7 +346,7 @@ class IdentityController {
   async listKeys(@Req() request: AuthRequest) {
     assertNotApiKeyAuth(request);
     const rows = await listApiKeys(
-      new DrizzleApiKeyRepository(this.dbWrite, this.dbRead),
+      createApiKeyRepository(this.dbWrite, this.dbRead),
       request.userId!,
     );
     return rows.map(serializeApiKey);
@@ -363,7 +363,7 @@ class IdentityController {
     }
     const tournamentIds = await resolveApiKeyTournamentIds(this.dbRead, input.guild_id, input.tournament_ids);
     const created = await createApiKey(
-      new DrizzleApiKeyRepository(this.dbWrite, this.dbRead),
+      createApiKeyRepository(this.dbWrite, this.dbRead),
       createAuditWriter(this.dbWrite),
       request.userId!,
       {
@@ -381,7 +381,7 @@ class IdentityController {
   async regenerateKey(@Req() request: AuthRequest, @Param('id') id: string) {
     assertNotApiKeyAuth(request);
     const created = await regenerateApiKey(
-      new DrizzleApiKeyRepository(this.dbWrite, this.dbRead),
+      createApiKeyRepository(this.dbWrite, this.dbRead),
       createAuditWriter(this.dbWrite),
       request.userId!,
       id,
@@ -394,7 +394,7 @@ class IdentityController {
   async revokeKey(@Req() request: AuthRequest, @Param('id') id: string) {
     assertNotApiKeyAuth(request);
     const row = await revokeApiKey(
-      new DrizzleApiKeyRepository(this.dbWrite, this.dbRead),
+      createApiKeyRepository(this.dbWrite, this.dbRead),
       createAuditWriter(this.dbWrite),
       request.userId!,
       id,

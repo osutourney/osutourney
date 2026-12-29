@@ -19,7 +19,7 @@ import type { Database } from '@osutourney/database';
 import { StaffCapability } from '@osutourney/roster';
 import {
   assignDivisions, autoAssignDivisions, beginCompetition, completeDivision,
-  confirmDivisionWinner, DrizzleDivisionAssignmentRepository, finalizeAssignment,
+  confirmDivisionWinner, createDivisionAssignmentRepository, finalizeAssignment,
   listDivisionPool, previewDivisionAssignment, startDivision,
 } from '@osutourney/tournament';
 import { ZodError, type ZodTypeAny } from 'zod';
@@ -52,7 +52,7 @@ class DivisionAssignmentController {
     @Inject(DB_WRITE) private readonly dbWrite: Database,
   ) {}
 
-  private repo() { return new DrizzleDivisionAssignmentRepository(this.dbRead, this.dbWrite); }
+  private repo() { return createDivisionAssignmentRepository(this.dbRead, this.dbWrite); }
   private audit() { return createAuditWriter(this.dbWrite); }
 
   @Get('pool')

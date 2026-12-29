@@ -25,7 +25,7 @@ import { parseEntityId } from '@osutourney/contracts/ids';
 import { reorderSitePagesSchema, upsertSitePageSchema } from '@osutourney/contracts/site-pages';
 import {
   deleteSitePage,
-  DrizzleSitePageRepository,
+  createSitePageRepository,
   getSitePageBySlug,
   listSitePages,
   reorderSitePages,
@@ -35,7 +35,7 @@ import {
 } from '@osutourney/edition';
 import {
   assertOwnedDivision, buildTournamentCards, createDivision, createTournament, deleteDivision, deleteTournament,
-  DrizzleDivisionRepository, DrizzleTournamentRepository, ensureDefaultDivision, getDivision,
+  createDivisionRepository, createTournamentRepository, ensureDefaultDivision, getDivision,
   getTournament, listDivisions, listFreeAgentsPublic, createMyTeamsReader, listMyTeamCards, listMyTournamentCards, listTournamentDivisionsPublic,
   listTournamentsByGuild, reorderDivisions, resolveEditionId,
   resolveTournamentId, searchTournamentsPublic, updateDivision, updateTournament,
@@ -77,8 +77,8 @@ class TournamentController {
     @Inject(DB_WRITE) private readonly dbWrite: Database,
     private readonly guildAdmin: GuildAdminAccessService,
   ) {}
-  private tournaments() { return new DrizzleTournamentRepository(this.dbRead, this.dbWrite); }
-  private divisions() { return new DrizzleDivisionRepository(this.dbRead, this.dbWrite); }
+  private tournaments() { return createTournamentRepository(this.dbRead, this.dbWrite); }
+  private divisions() { return createDivisionRepository(this.dbRead, this.dbWrite); }
   private audit() { return createAuditWriter(this.dbWrite); }
 
   /** A new division starts with its rounds and an up-to-date bracket; never fails the request. */
@@ -220,7 +220,7 @@ class TournamentController {
     }
   }
 
-  private sitePages() { return new DrizzleSitePageRepository(this.dbRead, this.dbWrite); }
+  private sitePages() { return createSitePageRepository(this.dbRead, this.dbWrite); }
   private async sitePageScope(id: string) {
     const tournamentId = await resolveTournamentId(this.dbRead, requireEntityId(id));
     if (!tournamentId) throw new NotFoundException('Tournament not found');
@@ -382,7 +382,7 @@ class SiteTournamentController {
   constructor(@Inject(DB_READ) private readonly dbRead: Database) {}
 
   private tournaments() {
-    return new DrizzleTournamentRepository(this.dbRead, this.dbRead);
+    return createTournamentRepository(this.dbRead, this.dbRead);
   }
 
   private async requireTournamentId(ref: string | number) {
@@ -434,13 +434,13 @@ class SiteTournamentController {
   @Get('tournaments/:id/pages')
   async pages(@Param('id') id: string) {
     const scope = { tournamentId: await this.requireTournamentId(id), editionId: null };
-    return listSitePages(new DrizzleSitePageRepository(this.dbRead, this.dbRead), scope, { publishedOnly: true });
+    return listSitePages(createSitePageRepository(this.dbRead, this.dbRead), scope, { publishedOnly: true });
   }
 
   @Get('tournaments/:id/pages/:slug')
   async page(@Param('id') id: string, @Param('slug') slug: string) {
     const scope = { tournamentId: await this.requireTournamentId(id), editionId: null };
-    const page = await getSitePageBySlug(new DrizzleSitePageRepository(this.dbRead, this.dbRead), scope, slug, { publishedOnly: true });
+    const page = await getSitePageBySlug(createSitePageRepository(this.dbRead, this.dbRead), scope, slug, { publishedOnly: true });
     if (!page) throw new NotFoundException('Page not found');
     return page;
   }

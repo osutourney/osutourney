@@ -36,3 +36,8 @@ export class DrizzleSiteTemplateRepository implements SiteTemplateRepository {
       });
   }
 }
+
+/** Callers get the port, never the class. */
+export function createSiteTemplateRepository(...args: ConstructorParameters<typeof DrizzleSiteTemplateRepository>): SiteTemplateRepository {
+  return new DrizzleSiteTemplateRepository(...args);
+}

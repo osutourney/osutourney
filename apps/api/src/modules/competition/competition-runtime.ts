@@ -1,3 +1,4 @@
+import type { CompetitionRepository } from '@osutourney/competition';
 import { ForbiddenException } from '@nestjs/common';
 import { createBanchoAffinityStore, enqueueRefereeDispatch } from '@osutourney/bancho-bot';
 import { loadEnv } from '@osutourney/config';
@@ -33,7 +34,7 @@ export const banchoCapacityExceeded = (maxConcurrent: number) => new ForbiddenEx
 export const competitionLog = createLogger('api:competition', banchoEnv.LOG_LEVEL);
 
 export async function dispatchToAutorefereeIfAuto(
-  competition: { getMatchByLobby(lobbyId: number): Promise<{ result?: unknown } | undefined> },
+  competition: Pick<CompetitionRepository, 'getMatchByLobby'>,
   lobbyId: number,
   action: Record<string, unknown>,
 ): Promise<{ dispatched: boolean; reason?: string }> {
