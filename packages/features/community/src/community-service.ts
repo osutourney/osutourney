@@ -35,7 +35,9 @@ export class CommunityService {
     const summaries = await this.summaries(COMMENT_SUBJECT, rows.map((row) => String(row.comment.id)), userId);
     const rated = rows.flatMap(({ comment }) =>
       comment.rating != null && !comment.deletedAt ? [comment.rating] : []);
+    const own = await this.summaries(subject.type, [subject.key], userId);
     return {
+      votes: own.get(subject.key)!,
       comments: rows.map(({ comment, username, avatarUrl }) => view(
         comment, { id: comment.author_id, username, avatarUrl }, summaries.get(String(comment.id))!,
       )),
@@ -90,19 +92,10 @@ export class CommunityService {
       }
     }
     if (input.rating == null) return this.insert(this.db.dbWrite, values);
-    // One review per user: sending it again replaces it, also when both arrive at once.
-    return this.db.dbWrite.transaction(async (tx) => {
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`review:${subject.type}:${subject.key}`}), ${userId}::int)`);
-      const [previous] = await tx.select({ id: comments.id }).from(comments).where(and(
-        eq(comments.subjectType, subject.type), eq(comments.subjectKey, subject.key),
-        eq(comments.author_id, userId), isNull(comments.deletedAt), sql`${comments.rating} is not null`,
-      )).limit(1);
-      if (!previous) return this.insert(tx, values);
-      await tx.update(comments).set({
-        body: input.body, rating: input.rating, editedAt: new Date(), updatedAt: new Date(),
-      }).where(eq(comments.id, previous.id));
-      return previous;
-    });
+    // One rating per user: with a review already there, this one is written without stars, so
+    // nothing they wrote before is replaced. Editing the review is how the stars change.
+    return this.withReviewLock(subject, userId, async (tx, reviewed) =>
+      this.insert(tx, reviewed == null ? values : { ...values, rating: null }));
   }
 
   async updateComment(id: number, userId: number, input: UpdateCommentDto) {
@@ -110,14 +103,36 @@ export class CommunityService {
     await this.require(subjectOf(current), userId, 'write');
     if (current.author_id !== userId) throw DomainError.forbidden('Only its author can edit a comment');
     if (current.deletedAt) throw DomainError.conflict('The comment was deleted');
-    if (input.rating != null && current.rating == null) throw DomainError.invalid('Only a review takes a rating');
-    await this.db.dbWrite.update(comments).set({
-      body: input.body,
-      ...(input.rating != null ? { rating: input.rating } : {}),
-      editedAt: new Date(),
-      updatedAt: new Date(),
-    }).where(eq(comments.id, id));
+    const changes = { body: input.body, editedAt: new Date(), updatedAt: new Date() };
+    if (input.rating == null) {
+      await this.db.dbWrite.update(comments).set(changes).where(eq(comments.id, id));
+      return { id };
+    }
+    const subject = subjectOf(current);
+    if (!this.policies[subject.type]!.reviews || current.parent_id != null) {
+      throw DomainError.invalid('Only a review takes a rating');
+    }
+    await this.withReviewLock(subject, userId, async (tx, reviewed) => {
+      if (reviewed != null && reviewed !== id) throw DomainError.conflict('You already reviewed this');
+      await tx.update(comments).set({ ...changes, rating: input.rating }).where(eq(comments.id, id));
+    });
     return { id };
+  }
+
+  /** Runs with the id of the user's review of the subject, if any; one writer at a time. */
+  private withReviewLock<T>(
+    subject: CommunitySubject,
+    userId: number,
+    work: (tx: Pick<DbPair['dbWrite'], 'insert' | 'update'>, reviewed: number | null) => Promise<T>,
+  ): Promise<T> {
+    return this.db.dbWrite.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`review:${subject.type}:${subject.key}`}), ${userId}::int)`);
+      const [review] = await tx.select({ id: comments.id }).from(comments).where(and(
+        eq(comments.subjectType, subject.type), eq(comments.subjectKey, subject.key),
+        eq(comments.author_id, userId), isNull(comments.deletedAt), sql`${comments.rating} is not null`,
+      )).limit(1);
+      return work(tx, review?.id ?? null);
+    });
   }
 
   /** Kept as an empty row: its answers still need it. Only its author may. */

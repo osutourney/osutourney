@@ -17,40 +17,38 @@ import {
 } from "@osutourney/ui"
 import {
   IconArrowLeft,
-  IconBolt,
   IconChevronLeft,
   IconChevronRight,
   IconClock,
   IconDeviceGamepad2,
-  IconDownload,
-  IconExternalLink,
-  IconHash,
   IconMessageCircle,
   IconMusic,
   IconStar,
-  IconTerminal2,
   IconUser,
 } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
+import { useState } from "react"
 import { AudioPlayer } from "@/components/audio-player/audio-player"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { IconAction } from "@/components/icon-action"
 import { useNotify } from "@/components/notify/toast"
 import { RatingSummary } from "@/features/community/stars"
+import { VoteButtons } from "@/features/community/vote-buttons"
 import { Thread, threadKey } from "@/features/community/thread"
-import { getThread } from "@/features/community/api"
+import { getThread, voteSubject } from "@/features/community/api"
 import { getEdition } from "@/features/dashboard/api"
 import { useEditionCan } from "@/features/dashboard/use-edition-access"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { getMappool, listSuggestions, lookupOsuBeatmap } from "@/features/mappool/api"
+import { MapActions } from "@/features/mappool/map-actions"
 import { Replays } from "@/features/mappool/replays"
 import { listReplays } from "@/features/mappool/replays-api"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
 import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
 import { asRecord } from "@/lib/format-record"
-import { beatmapPreviewUrl, formatBeatmapDuration, mpCommandsForBeatmap } from "@/lib/osu-beatmap"
+import { beatmapPreviewUrl, formatBeatmapDuration } from "@/lib/osu-beatmap"
 import "./beatmap-view.css"
 
 type Tab = "replays" | "comments"
@@ -73,7 +71,10 @@ export function BeatmapView({
   const { t } = useSiteI18n()
   const notify = useNotify()
   const router = useRouter()
-  const tab: Tab = useSearchParams().get("tab") === "comments" ? "comments" : "replays"
+  const params = useSearchParams()
+  const tab: Tab = params.get("tab") === "comments" ? "comments" : "replays"
+  const asked = params.get("suggestion")
+  const [busy, setBusy] = useState(false)
   const canSeeSuggestions = useEditionCan(editionId, ["viewHiddenMappools"])
   const canUpload = useEditionCan(editionId, ["uploadReplays"])
   const canManage = useEditionCan(editionId, ["manageAll"])
@@ -102,8 +103,14 @@ export function BeatmapView({
 
   const maps = sortBySlot(pool.data?.beatmaps ?? [], (row) => String(row.slot ?? ""))
   const position = maps.findIndex((row) => Number(row.osuBeatmapId) === osuBeatmapId)
-  const selected = position >= 0 ? maps[position] : undefined
-  const suggested: SuggestionView | undefined = (suggestions.data ?? []).find((row) => row.osuBeatmapId === osuBeatmapId)
+  const proposals = (suggestions.data ?? []).filter((row) => row.osuBeatmapId === osuBeatmapId)
+  // The card of a proposal links here with its id: the same map may be proposed for several slots.
+  const suggested: SuggestionView | undefined =
+    proposals.find((row) => String(row.id) === asked) ?? proposals[0]
+  // Opened from a proposal for another slot, the sheet is the proposal's.
+  const inPool = position >= 0 ? maps[position] : undefined
+  const other = proposals.find((row) => String(row.id) === asked && row.slot !== String(inPool?.slot ?? ""))
+  const selected = other ? undefined : inPool
 
   if (pool.isLoading || (!selected && suggestions.isLoading)) return <LoadingState />
 
@@ -133,7 +140,6 @@ export function BeatmapView({
   const difficulty = text(row.difficulty, row.version, osu?.difficulty)
   const mapper = text(row.mapper, meta.mapper, osu?.mapper)
   const stars = Number(text(row.starRatingMods, row.starRating, osu?.starRating) || Number.NaN)
-  const command = mpCommandsForBeatmap(osuBeatmapId, slot)
   const colors = resolveSlotColors(readEditionSettings(edition.data?.settings))
   const facts: Array<[string, string]> = [
     ["BPM", text(played.bpm)],
@@ -141,9 +147,25 @@ export function BeatmapView({
     ...(["cs", "ar", "od", "hp"] as const).map((key): [string, string] => [key.toUpperCase(), text(played[key])]),
   ]
 
-  const copy = (value: string, done: string) => {
-    void navigator.clipboard.writeText(value)
-    notify.success(done)
+  // A proposed map is voted on its proposal; any other, on the map in this pool.
+  const proposal = (suggestions.data ?? []).find((item) => item.osuBeatmapId === osuBeatmapId && item.slot === slot)
+  const voting = !canSeeSuggestions
+    ? null
+    : proposal
+      ? { subject: { type: "suggestion", key: String(proposal.id) }, votes: proposal.votes }
+      : thread.data ? { subject, votes: thread.data.votes } : null
+
+  async function vote(value: -1 | 0 | 1) {
+    if (!voting) return
+    setBusy(true)
+    try {
+      await voteSubject(voting.subject, value)
+      await Promise.all([suggestions.refetch(), thread.refetch()])
+    } catch (error) {
+      notify.error(error)
+    } finally {
+      setBusy(false)
+    }
   }
   const mapHref = (id: unknown) => `${base}/maps/${String(id)}?tab=${tab}`
   const previous = position > 0 ? maps[position - 1] : undefined
@@ -201,55 +223,19 @@ export function BeatmapView({
             {facts.filter(([, value]) => value).map(([label, value]) => <li key={label}><small>{label}</small>{value}</li>)}
           </ul>
           <AudioPlayer url={beatmapPreviewUrl(text(meta.songUrl, osu?.songUrl) || null, setId || null)} />
-          <Stack row wrap spacing="tight">
-            <IconAction
-              variant="secondary"
-              label={t("dashboard:mappools.openOsu")}
-              nativeButton={false}
-              render={<a href={`https://osu.ppy.sh/b/${osuBeatmapId}`} target="_blank" rel="noreferrer" />}
-            >
-              <IconExternalLink size={18} />
-            </IconAction>
-            {setId ? (
-              <IconAction
-                variant="secondary"
-                label={t("dashboard:mappools.downloadSet")}
-                nativeButton={false}
-                render={<a href={`https://osu.ppy.sh/beatmapsets/${setId}/download`} target="_blank" rel="noreferrer" />}
-              >
-                <IconDownload size={18} />
-              </IconAction>
-            ) : null}
-            <IconAction
-              variant="secondary"
-              label="osu!direct"
-              nativeButton={false}
-              render={<a href={setId ? `osu://dl/${setId}` : `osu://b/${osuBeatmapId}`} />}
-            >
-              <IconBolt size={18} />
-            </IconAction>
-            {command ? (
-              <IconAction
-                variant="secondary"
-                label={t("dashboard:mappools.copyMp")}
-                onClick={() => copy(command, t("dashboard:mappools.mpCopied"))}
-              >
-                <IconTerminal2 size={18} />
-              </IconAction>
-            ) : null}
-            <IconAction
-              variant="secondary"
-              label={t("dashboard:mappools.copyId")}
-              onClick={() => copy(String(osuBeatmapId), t("dashboard:mappools.idCopied"))}
-            >
-              <IconHash size={18} />
-            </IconAction>
-          </Stack>
+          {voting ? (
+            <VoteButtons votes={voting.votes} disabled={busy} onVote={(value) => void vote(value)} />
+          ) : null}
+          <MapActions osuBeatmapId={osuBeatmapId} slot={slot} setId={setId} />
         </div>
       </article>
 
       {canSeeSuggestions ? (
-        <Tabs value={tab} onValueChange={(value) => router.replace(`?tab=${String(value)}`, { scroll: false })}>
+        <Tabs value={tab} onValueChange={(value) => {
+          const next = new URLSearchParams(params)
+          next.set("tab", String(value))
+          router.replace(`?${next.toString()}`, { scroll: false })
+        }}>
           <TabsList>
             <TabsTrigger value="replays">
               <IconDeviceGamepad2 size={16} aria-hidden />

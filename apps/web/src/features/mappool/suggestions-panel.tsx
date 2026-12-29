@@ -4,31 +4,24 @@ import type { SuggestionView } from "@osutourney/contracts"
 import {
   Button,
   EmptyState,
-  EntityAvatar,
   LoadingState,
   Panel,
   Segmented,
-  SlotChip,
   slotPrefixOf,
   Stack,
   Text,
 } from "@osutourney/ui"
-import { IconCheck, IconMessageCircle, IconPlus, IconTerminal2, IconTrash } from "@tabler/icons-react"
+import { IconPlus } from "@tabler/icons-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import Link from "next/link"
 import { useState } from "react"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
-import { IconAction } from "@/components/icon-action"
 import { useNotify } from "@/components/notify/toast"
 import { voteSubject } from "@/features/community/api"
-import { RatingSummary } from "@/features/community/stars"
-import { VoteButtons } from "@/features/community/vote-buttons"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { addSuggestion, getMapRatings, listSuggestions, removeSuggestion, selectSuggestion } from "@/features/mappool/api"
 import { BeatmapFormDialog, type BeatmapFormResult } from "@/features/mappool/beatmap-form-dialog"
+import { SuggestionCard } from "@/features/mappool/suggestion-card"
 import { withSlotTakeover } from "@/features/mappool/slot-takeover"
-import { formatDate } from "@/lib/format-date"
-import { mpCommandsForBeatmap } from "@/lib/osu-beatmap"
 
 const ALL = "all"
 const NO_RATING = { average: null, count: 0 }
@@ -48,7 +41,7 @@ export function SuggestionsPanel({
   slotColors?: Record<string, string> | null
   gamemode?: unknown
 }) {
-  const { t, lng } = useSiteI18n()
+  const { t } = useSiteI18n()
   const notify = useNotify()
   const feedback = useFeedback()
   const qc = useQueryClient()
@@ -132,77 +125,21 @@ export function SuggestionsPanel({
           {!query.isLoading && !visible.length ? (
             <EmptyState title={t("dashboard:mappools.noSuggestions")} />
           ) : null}
-          {visible.map((row) => {
-            const stars = row.starRatingMods ?? row.starRating
-            const command = mpCommandsForBeatmap(row.osuBeatmapId, row.slot)
-            return (
-              <Stack key={row.id} spacing="tight">
-                <Stack row wrap spacing="tight" style={{ alignItems: "center" }}>
-                  <SlotChip slot={row.slot} colors={slotColors} />
-                  <a href={`https://osu.ppy.sh/b/${row.osuBeatmapId}`} target="_blank" rel="noreferrer">
-                    {row.artist ? `${row.artist} - ` : ""}
-                    {row.title ?? row.osuBeatmapId}
-                    {row.difficulty ? ` [${row.difficulty}]` : ""}
-                  </a>
-                  {stars != null ? <Text muted>★ {stars.toFixed(2)}</Text> : null}
-                  {row.mapper ? <Text muted>{row.mapper}</Text> : null}
-                </Stack>
-                <Stack row wrap spacing="tight" style={{ alignItems: "center" }}>
-                  {row.suggestedBy ? (
-                    <>
-                      <EntityAvatar
-                        size="sm"
-                        name={row.suggestedBy.username ?? "?"}
-                        src={row.suggestedBy.avatarUrl}
-                      />
-                      <Text muted>{row.suggestedBy.username}</Text>
-                    </>
-                  ) : null}
-                  <Text muted>{formatDate(row.createdAt, { locale: lng })}</Text>
-                  {row.note ? <Text>{row.note}</Text> : null}
-                </Stack>
-                <Stack row wrap spacing="tight" style={{ alignItems: "center" }}>
-                  <VoteButtons
-                    votes={row.votes}
-                    disabled={busy}
-                    onVote={(value) =>
-                      void run(() => voteSubject({ type: "suggestion", key: String(row.id) }, value))
-                    }
-                  />
-                  <RatingSummary rating={ratings.data?.[String(row.osuBeatmapId)] ?? NO_RATING} />
-                  <IconAction
-                    label={t("dashboard:mappools.openMap")}
-                    nativeButton={false}
-                    render={<Link href={`${base}/maps/${row.osuBeatmapId}`} />}
-                  >
-                    <IconMessageCircle size={16} />
-                  </IconAction>
-                  {command ? (
-                    <IconAction
-                      label={t("dashboard:mappools.copyMp")}
-                      onClick={() => {
-                        void navigator.clipboard.writeText(command)
-                        notify.success(t("dashboard:mappools.mpCopied"))
-                      }}
-                    >
-                      <IconTerminal2 size={16} />
-                    </IconAction>
-                  ) : null}
-                  {canModify ? (
-                    <>
-                      <Button size="sm" disabled={busy} onClick={() => void select(row)}>
-                        <IconCheck size={14} aria-hidden />
-                        {t("dashboard:mappools.selectSuggestion")}
-                      </Button>
-                      <IconAction label={t("dashboard:common.delete")} disabled={busy} onClick={() => void remove(row)}>
-                        <IconTrash size={16} />
-                      </IconAction>
-                    </>
-                  ) : null}
-                </Stack>
-              </Stack>
-            )
-          })}
+          {visible.map((row) => (
+            <SuggestionCard
+              key={row.id}
+              suggestion={row}
+              href={`${base}/maps/${row.osuBeatmapId}?suggestion=${row.id}`}
+              rating={ratings.data?.[String(row.osuBeatmapId)] ?? NO_RATING}
+              votes={row.votes}
+              slotColors={slotColors}
+              busy={busy}
+              canModify={canModify}
+              onVote={(value) => void run(() => voteSubject({ type: "suggestion", key: String(row.id) }, value))}
+              onSelect={() => void select(row)}
+              onRemove={() => void remove(row)}
+            />
+          ))}
         </Stack>
       </Panel.Body>
 
