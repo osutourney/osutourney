@@ -1,4 +1,5 @@
 import { botCommandRegistrationSchema, guildMemberSearchSchema } from '@osutourney/contracts';
+import { DiscordRoleSyncService } from '../roster/discord-role-sync.service.js';
 import {
   BadRequestException,
   Body,
@@ -328,12 +329,15 @@ class DiscordBotController {
   providers: [
     {
       provide: DiscordBotService,
-      inject: [DB_READ, DB_WRITE, RosterService, StaffPermissionService],
-      useFactory: (dbRead: Database, dbWrite: Database, roster: RosterService, permissions: StaffPermissionService) => {
+      inject: [DB_READ, DB_WRITE, RosterService, StaffPermissionService, DiscordRoleSyncService],
+      useFactory: (
+        dbRead: Database, dbWrite: Database, roster: RosterService, permissions: StaffPermissionService,
+        discordRoles: DiscordRoleSyncService,
+      ) => {
         const { REDIS_URL: redisUrl, FRONTEND_URL, DISCORD_BOT_TOKEN } = loadEnv();
         return new DiscordBotService(
           dbWrite,
-          createDiscordBotActions({ dbRead, dbWrite, roster, permissions }),
+          createDiscordBotActions({ dbRead, dbWrite, roster, permissions, discordRoles }),
           (language) => `${FRONTEND_URL.replace(/\/+$/, '')}/${language}/settings`,
           createQueue(QUEUE_NAMES.competitionImportOsuScores, redisUrl),
           createQueue(QUEUE_NAMES.mappoolGeneratePack, redisUrl),

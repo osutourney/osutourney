@@ -3,6 +3,8 @@ import {
   Body, Controller, Delete, Inject, Param, Patch, Post, Req, UploadedFile, UseGuards, UseInterceptors, BadRequestException
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { invalidateTournamentReads } from '@osutourney/audit';
+import { listTournamentEditionIds } from '@osutourney/edition';
 import { BillingService } from '@osutourney/billing';
 import type { Database } from '@osutourney/database';
 import { type AssetKind, MediaService } from '@osutourney/media';
@@ -24,6 +26,13 @@ export class MediaController {
     private readonly billing: BillingService,
     @Inject(DB_READ) private readonly dbRead: Database,
   ) {}
+
+  /** Public pages cache the tournament and its editions: a new image shows right away. */
+  private async refreshing<T>(tournamentId: number, write: Promise<T>): Promise<T> {
+    const result = await write;
+    await invalidateTournamentReads(tournamentId, await listTournamentEditionIds(this.dbRead, tournamentId));
+    return result;
+  }
 
   @RequireStaffCapability(StaffCapability.CustomizePortal)
   @Post('editions/:id/media')
@@ -56,13 +65,15 @@ export class MediaController {
   @Post('tournaments/:id/:asset')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
   saveTournamentAsset(@Param('id') id: string, @Param('asset') asset: string, @UploadedFile() file?: Upload) {
-    return this.media.saveTournamentAsset(requireEntityId(id), parseAsset(asset), requiredFile(file));
+    const tournamentId = requireEntityId(id);
+    return this.refreshing(tournamentId, this.media.saveTournamentAsset(tournamentId, parseAsset(asset), requiredFile(file)));
   }
 
   @RequireStaffCapability(StaffCapability.CustomizePortal)
   @Delete('tournaments/:id/:asset')
   clearTournamentAsset(@Param('id') id: string, @Param('asset') asset: string) {
-    return this.media.clearTournamentAsset(requireEntityId(id), parseAsset(asset));
+    const tournamentId = requireEntityId(id);
+    return this.refreshing(tournamentId, this.media.clearTournamentAsset(tournamentId, parseAsset(asset)));
   }
 
   @RequireStaffCapability(StaffCapability.ModifyMappools)
@@ -80,7 +91,8 @@ export class MediaController {
   applyTournamentTheme(@Param('id') id: string, @Body() body: unknown) {
     const input = applyThemeSchema.parse(body ?? {});
     const theme = applyThemeSchema.parse(input.theme ?? input);
-    return this.media.applyThemeToTournament(requireEntityId(id), theme);
+    const tournamentId = requireEntityId(id);
+    return this.refreshing(tournamentId, this.media.applyThemeToTournament(tournamentId, theme));
   }
 
   @UseGuards(JwtAuthGuard)
