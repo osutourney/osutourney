@@ -1,7 +1,8 @@
 import {
-  beatmaps, bracketNodes, brackets, divisions, mappools, matches, matchScores, phases, rounds, type Database,
+  beatmaps, bracketNodes, brackets, divisions, editions, lobbies, mappools, matches, matchScores, phases, rounds,
+  type Database,
 } from '@osutourney/database';
-import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
 
 export async function listBracketsByDivisions(db: Database, divisionIds: number[]) {
   if (!divisionIds.length) return [];
@@ -68,4 +69,21 @@ export function listMatchGameScores(db: Database, matchId: number) {
     .leftJoin(beatmaps, eq(beatmaps.id, matchScores.beatmap_id))
     .leftJoin(mappools, eq(mappools.id, beatmaps.mappool_id))
     .where(eq(matchScores.match_id, matchId));
+}
+
+/** Scheduled lobbies starting within a window, with the settings that decide their IRC warmup. */
+export function listScheduledLobbiesBetween(db: Database, from: Date, to: Date) {
+  return db.select({
+    lobbyId: lobbies.id,
+    editionId: lobbies.edition_id,
+    scheduledAt: lobbies.scheduledAt,
+    editionSettings: editions.settings,
+    lobbySettings: lobbies.settings,
+  }).from(lobbies)
+    .innerJoin(editions, eq(editions.id, lobbies.edition_id))
+    .where(and(
+      eq(lobbies.status, 'scheduled'),
+      gte(lobbies.scheduledAt, from),
+      lte(lobbies.scheduledAt, to),
+    ));
 }

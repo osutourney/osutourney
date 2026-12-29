@@ -19,3 +19,8 @@ export function listEditionDivisions(db: Database, editionId: number) {
     id: divisions.id, name: divisions.name, slug: divisions.slug, color: divisions.color, settings: divisions.settings,
   }).from(divisions).where(eq(divisions.edition_id, editionId)).orderBy(asc(divisions.id));
 }
+
+export async function readDivision(db: Database, divisionId: number) {
+  const [row] = await db.select().from(divisions).where(eq(divisions.id, divisionId)).limit(1);
+  return row;
+}

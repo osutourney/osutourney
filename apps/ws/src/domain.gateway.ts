@@ -11,7 +11,8 @@ import {
   type PresenceAvatar,
 } from '@osutourney/contracts';
 import { loadEnv } from '@osutourney/config';
-import { createDb, editions, tournaments, type Database } from '@osutourney/database';
+import { createDb, type Database } from '@osutourney/database';
+import { readEditionWithTournament } from '@osutourney/edition';
 import {
   DrizzleApiKeyRepository,
   extractApiKeyFromRequest,
@@ -23,7 +24,6 @@ import {
   type ApiKeyAuthContext,
   type ApiKeyRepository,
 } from '@osutourney/identity';
-import { eq } from 'drizzle-orm';
 import type { Server, Socket } from 'socket.io';
 
 const editionRoom = (id: number | string) => `edition:${id}`;
@@ -197,15 +197,9 @@ export class DomainGateway implements OnGatewayConnection {
 
   private async apiKeyMayJoinEdition(auth: ApiKeyAuthContext, editionId: number): Promise<boolean> {
     if (!Number.isInteger(editionId) || editionId <= 0) return false;
-    const [row] = await wsDb().select({
-      tournamentId: editions.tournament_id,
-      guildId: tournaments.guild_id,
-    }).from(editions)
-      .innerJoin(tournaments, eq(tournaments.id, editions.tournament_id))
-      .where(eq(editions.id, editionId))
-      .limit(1);
+    const row = await readEditionWithTournament(wsDb(), editionId);
     if (!row || row.guildId !== auth.guildId) return false;
-    return apiKeyAllowsTournament(auth, row.tournamentId);
+    return apiKeyAllowsTournament(auth, row.edition.tournament_id);
   }
 
   /** Rebuild the viewer list through the Redis adapter so every WS replica agrees. */

@@ -1,5 +1,5 @@
 import { editions, players, staffMembers, teams, tournaments, users, type Database } from '@osutourney/database';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 export async function readScreeningPlayer(db: Database, playerId: number) {
   const [row] = await db.select({
@@ -46,4 +46,17 @@ export function listEditionTeamNames(db: Database, editionId: number) {
 export async function listTeamMemberUserIds(db: Database, teamId: number): Promise<number[]> {
   const rows = await db.select({ user_id: players.user_id }).from(players).where(eq(players.team_id, teamId));
   return rows.map((row) => row.user_id);
+}
+
+/** The players of a team in its edition, with the osu! account each one plays with. */
+export function listTeamPlayers(db: Database, teamId: number, editionId: number) {
+  return db.select({
+    osuId: users.osuId,
+    username: users.username,
+    userId: users.id,
+    playerId: players.id,
+    tier: players.tier,
+  }).from(players)
+    .innerJoin(users, eq(players.user_id, users.id))
+    .where(and(eq(players.team_id, teamId), eq(players.edition_id, editionId)));
 }
