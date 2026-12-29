@@ -589,10 +589,11 @@ async function main() {
     // Closing a worker waits for the job it is running; queues go after them.
     await Promise.allSettled([
       worker, competitionWorker, mappoolWorker, starRatingsWorker, surveysWorker, followsWorker, ratingsWorker, refreshStatsWorker, draftTurnWorker,
-      autoScreenWorker, notificationWorker, lifecycleWorker, ircWarmupWorker,
+      autoScreenWorker, notificationWorker, lifecycleWorker, ircWarmupWorker, packSweepWorker,
     ].map((row) => row.close()));
     await Promise.allSettled([
       draftTurnQueue, ircAccountQueue, ircWarmupQueue, lifecycleQueue, starRatingsQueue, surveysQueue, followsQueue, ratingsQueue,
+      packSweepQueue,
     ].map((row) => row.close()));
     await Promise.allSettled([stopDiscordPresence(), redis.quit()]);
     process.exit(0);

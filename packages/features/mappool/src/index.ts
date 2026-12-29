@@ -372,7 +372,14 @@ export class MappoolService {
     if (!run) throw new Error('Job run could not be created');
     await patchMappoolRules(this.db.dbWrite, mappool_id, { mappackStatus: 'building', mappackError: null });
     const payload: MappoolPackJob = { event_id, mappool_id, job_run_id: run.id };
-    const job = await this.queue.add(QUEUE_NAMES.mappoolGeneratePack, payload, { jobId: event_id });
+    const job = await this.queue.add(QUEUE_NAMES.mappoolGeneratePack, payload, { jobId: event_id })
+      // No job means no worker to end it: a pool left as "building" could never be asked again.
+      .catch(async (error: unknown) => {
+        const message = error instanceof Error ? error.message : String(error);
+        await patchMappoolRules(this.db.dbWrite, mappool_id, { mappackStatus: 'failed', mappackError: message.slice(0, 200) });
+        await updateJobRun(this.db.dbWrite, run.id, { status: 'failed', error: message, finishedAt: new Date() });
+        throw error;
+      });
     await updateJobRun(this.db.dbWrite, run.id, { jobId: String(job.id) });
     await this.audit({ action: 'mappool.generate_pack.enqueue', entityType: 'mappool', entityId: String(mappool_id), after: payload });
     return { ...run, jobId: String(job.id) };
