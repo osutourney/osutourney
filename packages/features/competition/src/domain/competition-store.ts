@@ -29,6 +29,8 @@ type Patch<Row> = Partial<Row> & { updatedAt?: Date };
 
 /** Lists come in no particular order unless the method says otherwise. */
 export interface CompetitionStore {
+  /** Runs `work` while nobody else changes the rounds of the division. */
+  withDivisionLock?<T>(divisionId: number, work: (store: CompetitionStore) => Promise<T>): Promise<T>;
   findEdition(id: number): Promise<EditionRecord | null>;
   listActiveEditions(): Promise<EditionRecord[]>;
   findGuildId(editionId: number): Promise<string | null>;

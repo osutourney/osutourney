@@ -16199,17 +16199,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "division_id": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "exclusiveMinimum": 0
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -16223,6 +16212,10 @@
                   "state": {
                     "type": "object",
                     "additionalProperties": {}
+                  },
+                  "division_id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
                   }
                 }
               }
@@ -23023,17 +23016,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "division_id": {
-                    "anyOf": [
-                      {
-                        "type": "integer",
-                        "exclusiveMinimum": 0
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
                   "index": {
                     "type": "integer",
                     "minimum": 0
@@ -23068,6 +23050,10 @@
                   "settings": {
                     "type": "object",
                     "additionalProperties": {}
+                  },
+                  "division_id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
                   }
                 }
               }
