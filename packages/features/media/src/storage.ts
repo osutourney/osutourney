@@ -93,7 +93,8 @@ export class BlobgateStore implements BlobStore {
       method: 'PUT',
       headers: { authorization: `Bearer ${token}`, 'content-type': contentType },
       body: new Uint8Array(body),
-      signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+      // A mappack weighs hundreds of MB: allow for 1 MB/s on top of the base.
+      signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS + Math.ceil(body.length / 1000)),
     });
     const answer = await response.text();
     if (!response.ok) throw new Error(`Blobgate PUT ${relativePath} failed: ${response.status} ${answer}`);
