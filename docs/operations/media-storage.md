@@ -29,7 +29,7 @@ In development `STORAGE_DRIVER=local` (default) writes to `STORAGE_ROOT` and the
 In its panel:
 
 1. **Apps:** create `osutourney` on your bucket, with its own prefix.
-2. **Users:** create `osutourney-api`, type Application, with only **write** on that app, and its token.
+2. **Users:** create `osutourney-api`, type Application, with **write** and **delete** on that app, and its token.
 3. **Users:** create `osutourney-cdn`, type Application, with only **read**, and its token.
 
 ## Move files from another server
@@ -43,7 +43,9 @@ old media directory to your PC and drop its folders into the root of the app in 
 - Every upload gets a new random name, so the CDN caches for 30 days and browsers for 7. A file replaced by hand under
   the same name needs `docker service update --force osutourney_cdn` after emptying the `osutourney_cdncache` volume,
   and a purge in Cloudflare.
-- Files that are no longer used are not deleted.
+- A deleted replay is removed from storage. That needs the **delete** permission on the `osutourney-api` user;
+  without it the file stays and the API logs `replay.file_not_deleted`. The CDN may serve a cached copy for 30 days.
+  Replaced images are not deleted: their URLs may be copied elsewhere (portal blocks, sheets).
 - Appeal attachments are public to whoever has their unguessable URL.
 
 ## Portal media library

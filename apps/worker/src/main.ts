@@ -427,6 +427,8 @@ async function main() {
       if (!parsed.success) throw new Error('Invalid notification job payload');
       await deliverDiscord({ dbRead, dbWrite }, parsed.data, env.DISCORD_BOT_TOKEN);
     },
+    // A survey or a followed match queues hundreds at once; opening DMs that fast gets a bot flagged.
+    { max: 5, duration: 1000 },
   );
   notificationWorker.on('failed', (job, error) => {
     logger.error('notification delivery failed', { jobId: job?.id, error: String(error) });
