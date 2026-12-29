@@ -47,6 +47,7 @@ export class BillingService {
   /** Alias kept for older callers — means donor access, not a separate Pro SKU. */
   guildHasPro: GuildEntitlements['guildHasPro'] = (...args) => this.entitlements.guildHasPro(...args);
   assertGuildDonor: GuildEntitlements['assertGuildDonor'] = (...args) => this.entitlements.assertGuildDonor(...args);
+  donorLapsedAt: GuildEntitlements['donorLapsedAt'] = (...args) => this.entitlements.donorLapsedAt(...args);
   /** Alias for assertGuildDonor. */
   assertGuildPro: GuildEntitlements['assertGuildPro'] = (...args) => this.entitlements.assertGuildPro(...args);
   getGuildPlanCode: GuildEntitlements['getGuildPlanCode'] = (...args) => this.entitlements.getGuildPlanCode(...args);

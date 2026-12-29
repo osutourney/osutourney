@@ -1253,7 +1253,9 @@
     "proposedOnly": "Solo propuesto",
     "feedback": "Comentarios",
     "downloadPack": "Descargar mappack",
-    "packFailed": "No se pudo armar el mappack: {error}"
+    "packFailed": "No se pudo armar el mappack: {error}",
+    "packPaused": "Mappack en pausa: la donación venció. Renuévala en los 7 días siguientes o se borrará.",
+    "packOutdated": "Los mapas cambiaron desde el último mappack: vuelve a generarlo."
   },
   "players": {
     "title": "Jugadores",

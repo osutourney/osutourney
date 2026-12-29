@@ -1,4 +1,4 @@
-import { boolean, doublePrecision, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
+import { bigint, boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { fkColumn, idColumn, timestamps } from './common.js';
 import { editions } from './edition.js';
 import { users } from './identity.js';
@@ -94,3 +94,27 @@ export const beatmapReplays = pgTable('beatmap_replays', {
 }, (t) => [uniqueIndex('beatmap_replays_file_idx').on(t.mappool_id, t.osuBeatmapId, t.fileHash)]);
 
 export const mappoolSchema = { mappools, beatmaps, mappoolSuggestions, beatmapReplays };
+
+/** One `.osz` in blob storage, shared by every mappack that holds that set. */
+export const mappackFiles = pgTable('mappack_files', {
+  id: idColumn(),
+  beatmapsetId: integer('beatmapset_id').notNull(),
+  /** When osu! says the set last changed: the same value means the stored file still serves. */
+  version: varchar('version', { length: 40 }).notNull(),
+  sha256: varchar('sha256', { length: 64 }).notNull(),
+  path: text('path').notNull(),
+  fileName: text('file_name').notNull(),
+  size: bigint('size', { mode: 'number' }).notNull(),
+  /** Last time a build took it: an unreferenced file is kept a while after that. */
+  usedAt: timestamp('used_at', { withTimezone: true }).notNull().defaultNow(),
+  ...timestamps(),
+}, (t) => [uniqueIndex('mappack_files_set_version_idx').on(t.beatmapsetId, t.version)]);
+
+/** The files of each pool's mappack. */
+export const mappoolPackFiles = pgTable('mappool_pack_files', {
+  mappool_id: fkColumn('mappool_id').notNull().references(() => mappools.id, { onDelete: 'cascade' }),
+  file_id: fkColumn('file_id').notNull().references(() => mappackFiles.id),
+}, (t) => [
+  primaryKey({ columns: [t.mappool_id, t.file_id] }),
+  index('mappool_pack_files_file_idx').on(t.file_id),
+]);

@@ -40,6 +40,10 @@ export async function setMappoolVisibility(mappool_id: string, published: boolea
   return apiSend(`/mappools/${mappool_id}/visibility`, "PATCH", { published })
 }
 
+export async function getPackLink(mappool_id: string) {
+  return apiSend<{ url: string }>(`/mappools/${mappool_id}/pack-link`, "POST", {})
+}
+
 export async function generatePack(mappool_id: string) {
   return apiSend(`/mappools/${mappool_id}/generate-pack`, "POST", {})
 }

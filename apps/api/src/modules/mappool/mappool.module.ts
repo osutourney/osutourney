@@ -12,10 +12,11 @@ import { RosterModule } from '../roster/roster.module.js';
 import { ReplayController } from './replay.controller.js';
 import { MappoolController } from './mappool.controller.js';
 import { SiteMappoolController } from './site-mappool.controller.js';
+import { PackDownloadController } from './pack-download.controller.js';
 
 @Module({
   imports: [IdentityModule, RosterModule, PlatformModule],
-  controllers: [MappoolController, ReplayController, SiteMappoolController],
+  controllers: [MappoolController, ReplayController, SiteMappoolController, PackDownloadController],
   providers: [{
     // Vote counts only: the access rules live with CommunityModule, which depends on this module.
     provide: CommunityService,

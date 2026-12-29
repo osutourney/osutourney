@@ -1253,7 +1253,9 @@
     "proposedOnly": "Proposed only",
     "feedback": "Comments",
     "downloadPack": "Download mappack",
-    "packFailed": "The mappack could not be built: {error}"
+    "packFailed": "The mappack could not be built: {error}",
+    "packPaused": "Mappack paused: the donation ended. Renew it within 7 days or it will be deleted.",
+    "packOutdated": "The maps changed since the last mappack: generate it again."
   },
   "players": {
     "title": "Players",
