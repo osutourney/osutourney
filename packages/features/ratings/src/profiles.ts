@@ -12,12 +12,16 @@ import { RATED_EDITIONS } from './rebuild.js';
 /** Editions the public sees. */
 const PUBLIC_EDITIONS = ['registration', 'screening', 'assignment', ...RATED_EDITIONS];
 
+const CACHE_MS = 60_000;
+
 const person = {
   userId: users.id, osuId: users.osuId, username: users.username,
   avatarUrl: users.avatarUrl, countryCode: users.countryCode,
 };
 
 export class ProfileReads {
+  private readonly cache = new Map<number, { at: number; rows: Promise<Leaderboard['items']> }>();
+
   constructor(private readonly db: Database, private readonly now: () => Date = () => new Date()) {}
 
   async leaderboard(query: LeaderboardQuery): Promise<Leaderboard> {
@@ -52,8 +56,19 @@ export class ProfileReads {
     };
   }
 
+  /** One read for every visitor of the same minute. */
+  private ranked(period: number): Promise<Leaderboard['items']> {
+    const at = this.now().getTime();
+    const cached = this.cache.get(period);
+    if (cached && at - cached.at < CACHE_MS) return cached.rows;
+    const rows = this.rank(period);
+    this.cache.set(period, { at, rows });
+    rows.catch(() => this.cache.delete(period));
+    return rows;
+  }
+
   /** Decay depends on the day, so it is applied and ordered here, not stored. */
-  private async ranked(period: number): Promise<Leaderboard['items']> {
+  private async rank(period: number): Promise<Leaderboard['items']> {
     const rows = await this.db.select({
       ...person, rating: playerRatings.rating, matches: playerRatings.matches,
       wins: playerRatings.wins, lastPlayedAt: playerRatings.lastPlayedAt,

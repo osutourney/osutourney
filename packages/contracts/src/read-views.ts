@@ -150,6 +150,8 @@ export const autorefStateViewSchema = z.object({
   qualReplayQueue: z.array(z.unknown()), mpId: z.unknown(), channel: text.nullable(), url: text.nullable(),
   awaitingScoreApply: bool, awaitingScoreSince: text.nullable(), updatedAt: text.nullable(),
   last_autoref_score: z.unknown(),
+  /** Stopped by `!panic`: staff are running the room. */
+  held: bool, heldBy: text.nullable(),
 });
 export type AutorefStateView = z.infer<typeof autorefStateViewSchema>;
 

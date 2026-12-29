@@ -512,3 +512,62 @@ describe('places and hand over', () => {
     expect(irc.commands).not.toContain('!mp close');
   });
 });
+
+describe('handing the room over', () => {
+  const room = () => stubRepo({
+    externalId: '5555',
+    settings: {
+      autorefereeEnabled: true,
+      autoref_snapshot: { phase: 'joining', score: { red: 0, blue: 0 }, mapsPlayed: 0, qualReplayQueue: [] },
+    },
+  });
+
+  async function hostFor(repo: CompetitionRepository, ended: string | null = null) {
+    const irc = await connectedFakeIrc();
+    const alertStaff = vi.fn(async () => undefined);
+    const host = await createAutorefereeHost({
+      irc,
+      accountId: 'acct',
+      db: stubDb(),
+      repo,
+      brackets: stubBrackets(),
+      audit: vi.fn(async () => undefined),
+      affinity: stubAffinity(),
+      osuFetcher: { getMatch: vi.fn(async () => ({ match: { id: 5555, end_time: ended }, events: [] })) },
+      alertStaff,
+    });
+    return { host, irc, alertStaff };
+  }
+
+  const start = (lobby_id: string | number) => ({
+    event_id: 'e1', type: 'start_auto_ref' as const, lobby_id: lobby_id as number, payload: {},
+  });
+
+  it('goes back to the same room when it is turned on again', async () => {
+    const { repo, lobby } = room();
+    const { host } = await hostFor(repo);
+    await host.handleLobbyCommand(start(lobby.id));
+    expect(host.getMatch(lobby.id as unknown as number)?.getState().mpId).toBe('5555');
+    await host.close();
+  }, 10_000);
+
+  it('opens a new room when Bancho already closed the old one', async () => {
+    const { repo, lobby } = room();
+    const { host } = await hostFor(repo, '2026-01-01T00:00:00Z');
+    await host.handleLobbyCommand(start(lobby.id));
+    expect(host.getMatch(lobby.id as unknown as number)?.getState().mpId).not.toBe('5555');
+    await host.close();
+  }, 10_000);
+
+  it('calls the staff on !panic and resumes when the bot is turned on again', async () => {
+    const { repo, lobby } = room();
+    const { host, alertStaff } = await hostFor(repo);
+    await host.handleLobbyCommand(start(lobby.id));
+    await host.dispatch(lobby.id as unknown as number, { type: 'panic', by: 'ref' });
+    await vi.waitFor(() => expect(alertStaff).toHaveBeenCalledWith(lobby.id, 'ref'));
+    expect(lobby.settings.autoref_panic).toMatchObject({ by: 'ref' });
+    await host.handleLobbyCommand(start(lobby.id));
+    await vi.waitFor(() => expect(lobby.settings.autoref_panic).toBeNull());
+    await host.close();
+  }, 10_000);
+});

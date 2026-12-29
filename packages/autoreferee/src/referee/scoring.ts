@@ -212,6 +212,11 @@ export async function applyMapScores(ctx: Internal, scores: MapScoreLine[]) {
 
   await announce(ctx, statusLine(ctx.opts, ctx.draft.score, ctx.rules.bestOf, `Map: ${mapWinner}`));
 
+  await advanceByScore(ctx);
+}
+
+/** What comes after a map of a team match, from the score it left. */
+export async function advanceByScore(ctx: Internal) {
   // One map away for both: the last one is the tiebreaker, when the pool has it.
   const tied = ctx.draft.score.red === ctx.rules.firstTo - 1 && ctx.draft.score.blue === ctx.rules.firstTo - 1;
   if (tied && ctx.pool.some((row) => row.tiebreaker)) {

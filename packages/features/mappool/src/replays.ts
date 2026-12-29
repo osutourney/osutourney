@@ -10,6 +10,7 @@ import { osrAccuracy, osrMods, parseOsr } from './osr.js';
 export type ReplayStore = {
   put(path: string, body: Buffer, contentType?: string): Promise<void>;
   publicUrl(path: string): string;
+  delete(path: string): Promise<void>;
 };
 
 /** MD5 of the .osu file as osu! has it today, or undefined when osu! cannot be asked. */
@@ -84,6 +85,10 @@ export class MappoolReplays {
     }
     await this.db.dbWrite.delete(beatmapReplays).where(where);
     await this.audit({ action: 'mappool.replay_delete', entityType: 'mappool', entityId: String(mappoolId), before: current });
+    // The row is already gone: a file left behind is only wasted space, never a failed delete.
+    await this.store.delete(current.storageKey).catch((error: unknown) => {
+      console.warn('replay.file_not_deleted', { storageKey: current.storageKey, error: String(error) });
+    });
     return { id };
   }
 

@@ -1,5 +1,5 @@
 import type {
-  SaveTeamDraftDto, TeamDraftAction, TeamDraftPickDto, TeamDraftSummary, TeamDraftView,
+  SaveTeamDraftDto, TeamDraftAction, TeamDraftCaptainDto, TeamDraftPickDto, TeamDraftSummary, TeamDraftView,
 } from "@osutourney/contracts"
 import { apiGet, apiSend } from "@/lib/api"
 
@@ -30,6 +30,10 @@ export function deleteTeamDraft(editionId: string, draftId: number) {
 
 export function runTeamDraftAction(editionId: string, draftId: number, action: TeamDraftAction) {
   return apiSend<{ draft: TeamDraftView; leftOut: string[] }>(`${staffBase(editionId)}/${draftId}/${action}`, "POST", {})
+}
+
+export function replaceTeamDraftCaptain(editionId: string, draftId: number, body: TeamDraftCaptainDto) {
+  return apiSend<{ draft: TeamDraftView }>(`${staffBase(editionId)}/${draftId}/captain`, "POST", body)
 }
 
 export function pickTeamDraftPlayer(scope: DraftScope, editionId: string, draftId: number, body: TeamDraftPickDto) {

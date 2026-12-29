@@ -33,9 +33,12 @@ export function createWorker<T = unknown>(
   name: string,
   redisUrl: string,
   processor: Processor<T>,
+  /** At most `max` jobs every `duration` ms, across every process of this queue. */
+  limiter?: { max: number; duration: number },
 ) {
   return new Worker<T>(name, processor, {
     connection: createRedisConnection(redisUrl),
+    limiter,
   });
 }
 

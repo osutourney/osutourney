@@ -1015,7 +1015,7 @@
     "opsTitle": "Lobby controls",
     "banchoImport": "Invites & import",
     "useAutoreferee": "Use Autoreferee for this lobby",
-    "useAutorefereeHint": "When on, Bancho runs the match. Turning it off stops the bot but keeps the multiplayer lobby so you can continue by hand.",
+    "useAutorefereeHint": "While on, Bancho runs the match. Turning it off stops the bot and the room stays open to go on by hand; turning it on again returns to the same room.",
     "autorefEnabled": "Autoreferee turned on",
     "autorefDisabled": "Autoreferee turned off",
     "banchoInviteSent": "Invite sent",
@@ -1055,7 +1055,11 @@
     "correctionsNoMatch": "Link a match to this lobby to check corrections.",
     "refereeDispatchHint": "Command Autoreferee runs for this lobby.",
     "bracketIdHint": "Bracket that receives these qualifier standings.",
-    "roundIdHint": "Optional: limit seeding to one round."
+    "roundIdHint": "Optional: limit seeding to one round.",
+    "autorefHeld": "Bot stopped by {by}: staff are running the room.",
+    "autorefPanic": "Stop the bot (!panic)",
+    "autorefResume": "Give it back to the bot",
+    "autorefOrderSent": "Order sent to the referee"
   },
   "mappools": {
     "title": "Mappools",

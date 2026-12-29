@@ -4,12 +4,13 @@ import type { TeamDraftPlayer, TeamDraftView } from "@osutourney/contracts"
 import { Badge, Button, CountryFlag, EmptyState, Input, Panel, Segmented, Stack, Text } from "@osutourney/ui"
 import { useMutation } from "@tanstack/react-query"
 import { useMemo, useState, type ReactNode } from "react"
+import { EntitySelect } from "@/components/entity-select"
 import { EntityThumb } from "@/components/entity-thumb"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
 import { useAuth } from "@/features/auth/auth-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { pickTeamDraftPlayer, type DraftScope } from "./api"
+import { pickTeamDraftPlayer, replaceTeamDraftCaptain, type DraftScope } from "./api"
 import { clockLabel, playerFacts, upcomingSeats } from "./draft-format"
 import { useDraftError, useStoreDraft, useTurnClock } from "./use-team-draft"
 import "./draft-room.css"
@@ -46,7 +47,7 @@ export function DraftRoom({
       <TurnPanel draft={draft} myTurn={myTurn && draft.status === "live"} mySeat={mySeat} actions={actions} />
       <div className={canPick ? "draft-room__layout draft-room__layout--picking" : "draft-room__layout"}>
         <section aria-label={t("teamDraft.teams")}>
-          <Teams draft={draft} mySeat={mySeat} />
+          <Teams draft={draft} mySeat={mySeat} scope={scope} editionId={editionId} />
         </section>
         <section aria-label={t("teamDraft.pool")}>
           <Pool draft={draft} scope={scope} editionId={editionId} canPick={canPick} />
@@ -128,8 +129,19 @@ function PlayerName({ player }: { player: TeamDraftPlayer }) {
   )
 }
 
-function Teams({ draft, mySeat }: { draft: TeamDraftView; mySeat: number | null }) {
+function Teams({
+  draft,
+  mySeat,
+  scope,
+  editionId,
+}: {
+  draft: TeamDraftView
+  mySeat: number | null
+  scope: DraftScope
+  editionId: string
+}) {
   const { t } = useSiteI18n()
+  const canReplace = scope === "staff" && ["live", "paused", "review"].includes(draft.status)
   const last = draft.picks.at(-1)?.number
   return (
     <ol className="draft-teams">
@@ -152,6 +164,11 @@ function Teams({ draft, mySeat }: { draft: TeamDraftView; mySeat: number | null 
               {seat.captain ? <PlayerName player={seat.captain} /> : <Text muted>—</Text>}
               <span className="draft-team__note">{t("teamDraft.captain")}</span>
             </li>
+            {canReplace && seat.captainBlocked ? (
+              <li className="draft-team__slot">
+                <ReplaceCaptain draft={draft} seat={seat.seat} editionId={editionId} />
+              </li>
+            ) : null}
             {draft.picks.filter((pick) => pick.seat === seat.seat).map((pick) => (
               <li key={pick.number} className={pick.number === last ? "draft-team__slot draft-team__slot--new" : "draft-team__slot"}>
                 {pick.player ? <PlayerName player={pick.player} /> : <Text muted>{t("teamDraft.skipped")}</Text>}
@@ -164,6 +181,32 @@ function Teams({ draft, mySeat }: { draft: TeamDraftView; mySeat: number | null 
         </li>
       ))}
     </ol>
+  )
+}
+
+function ReplaceCaptain({ draft, seat, editionId }: { draft: TeamDraftView; seat: number; editionId: string }) {
+  const { t } = useSiteI18n()
+  const notify = useNotify()
+  const errorText = useDraftError()
+  const store = useStoreDraft("staff", editionId)
+  const replace = useMutation({
+    mutationFn: (player_id: number) => replaceTeamDraftCaptain(editionId, draft.id, { seat, player_id }),
+    onSuccess: (result) => store(result.draft),
+    onError: (error) => notify.error(errorText(error)),
+  })
+
+  return (
+    <EntitySelect
+      size="sm"
+      aria-label={t("teamDraft.replaceCaptain")}
+      placeholder={t("teamDraft.replaceCaptain")}
+      disabled={replace.isPending}
+      value={null}
+      onValueChange={(value) => {
+        if (value) replace.mutate(Number(value))
+      }}
+      options={draft.pool.map((player) => ({ value: String(player.id), label: player.username }))}
+    />
   )
 }
 

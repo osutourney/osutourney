@@ -465,6 +465,7 @@ export class TeamDraftService {
           teamName: seat.teamName || captain?.username || `#${index + 1}`,
           team_id: seat.team_id,
           captain: captain ? person(captain) : null,
+          captainBlocked: !captain?.free,
         };
       }),
       picks: picks.map(({ number, seat, player_id, auto }) => {

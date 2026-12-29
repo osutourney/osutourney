@@ -7,7 +7,7 @@ import type {
 } from '@osutourney/contracts';
 import { comments, users, votes, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
-import { and, asc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNotNull, isNull, sql, desc, type SQL } from 'drizzle-orm';
 
 export type SubjectAccess = { read: boolean; write: boolean; moderate: boolean };
 
@@ -30,13 +30,7 @@ export class CommunityService {
 
   async thread(subject: CommunitySubject, userId: number | null): Promise<ThreadView> {
     const access = await this.require(subject, userId, 'read');
-    const rows = await this.db.dbRead.select({
-      comment: comments, username: users.username, avatarUrl: users.avatarUrl,
-    }).from(comments)
-      .innerJoin(users, eq(users.id, comments.author_id))
-      .where(and(eq(comments.subjectType, subject.type), eq(comments.subjectKey, subject.key)))
-      .orderBy(asc(comments.createdAt), asc(comments.id))
-      .limit(MAX_THREAD);
+    const rows = await this.latestComments(subject);
     const summaries = await this.summaries(COMMENT_SUBJECT, rows.map((row) => String(row.comment.id)), userId);
     const rated = rows.flatMap(({ comment }) =>
       comment.rating != null && !comment.deletedAt && !comment.hiddenAt ? [comment.rating] : []);
@@ -51,6 +45,30 @@ export class CommunityService {
       can: { write: access.write, moderate: access.moderate },
       reviews: this.policies[subject.type]!.reviews === true,
     };
+  }
+
+  /** The newest comments, oldest first, plus the older ones they answer. */
+  private async latestComments(subject: CommunitySubject) {
+    const read = (where: SQL | undefined) => this.db.dbRead.select({
+      comment: comments, username: users.username, avatarUrl: users.avatarUrl,
+    }).from(comments)
+      .innerJoin(users, eq(users.id, comments.author_id))
+      .where(where)
+      .orderBy(desc(comments.createdAt), desc(comments.id))
+      .limit(MAX_THREAD);
+    const rows = await read(and(eq(comments.subjectType, subject.type), eq(comments.subjectKey, subject.key)));
+    if (rows.length < MAX_THREAD) return rows.reverse();
+    const known = new Set(rows.map((row) => row.comment.id));
+    let missing = rows;
+    while (missing.length) {
+      const parents = [...new Set(missing.flatMap(({ comment }) =>
+        comment.parent_id != null && !known.has(comment.parent_id) ? [comment.parent_id] : []))];
+      if (!parents.length) break;
+      missing = await read(inArray(comments.id, parents));
+      for (const row of missing) known.add(row.comment.id);
+      rows.push(...missing);
+    }
+    return rows.sort((a, b) => +a.comment.createdAt - +b.comment.createdAt || a.comment.id - b.comment.id);
   }
 
   async addComment(subject: CommunitySubject, userId: number, input: CreateCommentDto): Promise<{ id: number }> {

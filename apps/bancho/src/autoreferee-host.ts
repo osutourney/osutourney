@@ -37,6 +37,7 @@ import type { Database } from '@osutourney/database';
 import type { BanchoAffinityStore } from '@osutourney/bancho-bot';
 import { createLogger } from '@osutourney/observability';
 import { buildMatchRefereeOptions } from './build-match-options.js';
+import { isRoomClosed, resumeFromLobby } from './resume-room.js';
 
 const log = createLogger('bancho:autoref');
 
@@ -126,6 +127,8 @@ export async function createAutorefereeHost(input: {
   affinity: BanchoAffinityStore;
   /** osu! API fetcher — required for live score enrichment after each map. */
   osuFetcher?: OsuMatchFetcher;
+  /** Calls people to a room the bot stopped refereeing. */
+  alertStaff?: (lobbyId: number, by: string) => Promise<void>;
 }): Promise<AutorefereeHost> {
   if (!input.irc && !input.resolveIrc) throw new Error('irc client or resolveIrc required');
 
@@ -172,6 +175,18 @@ export async function createAutorefereeHost(input: {
     });
   }
 
+  /** Who stopped or restarted the bot, for disputes and for the dashboard to refresh. */
+  async function recordPanic(lobbyId: number, action: string, by: string) {
+    const editionId = (await input.repo.getLobby(lobbyId))?.edition_id;
+    await input.audit({
+      action,
+      entityType: 'lobby',
+      entityId: String(lobbyId),
+      after: { by },
+      metadata: { room: `lobby:${lobbyId}`, lobby_id: lobbyId, edition_id: editionId },
+    });
+  }
+
   type StartArgs = {
     lobbyId: number;
     options?: CreateMatchRefereeOptions;
@@ -215,7 +230,36 @@ export async function createAutorefereeHost(input: {
     const irc = await clientFor(accountKey, args.lobbyId);
     const match = createMatchReferee(irc, options, { capacity: gate });
     live.set(args.lobbyId, match);
-    const countedGameIds = new Set<string>();
+    // Saved with the lobby: after a restart, a map already counted must not count again.
+    const saved = recordOf((await input.repo.getLobby(args.lobbyId))?.settings).autoref_counted_games;
+    const countedGameIds = new Set<string>(args.resume && Array.isArray(saved) ? saved.map(String) : []);
+
+    /** Reads the end of a map Bancho announced while nobody was listening. */
+    const catchUp = () => bestEffort('catch_up', args.lobbyId, async () => {
+      const snap = match.getSnapshot();
+      const mpId = match.getState().mpId;
+      if (!input.osuFetcher || !mpId || snap.mapInProgress !== true) return;
+      const beatmapId = options.mappool.slots.find((row) => row.slot === snap.currentSlot)?.beatmapId;
+      if (!beatmapId) return;
+      const finished = await fetchLatestMapScores(input.osuFetcher, mpId, { beatmapId, countedGameIds });
+      if (finished.length) await match.dispatch({ type: 'map.finished' });
+    });
+
+    match.on('hold', async ({ by }) => {
+      await bestEffort('panic', args.lobbyId, async () => {
+        await input.repo.patchLobbySettings(args.lobbyId, { autoref_panic: { by, at: new Date().toISOString() } });
+        await recordPanic(args.lobbyId, 'lobby.autoreferee-panic', by);
+      });
+      await bestEffort('alert_staff', args.lobbyId, async () => input.alertStaff?.(args.lobbyId, by));
+    });
+
+    match.on('release', async ({ by }) => {
+      await bestEffort('release_panic', args.lobbyId, async () => {
+        await input.repo.patchLobbySettings(args.lobbyId, { autoref_panic: null });
+        await recordPanic(args.lobbyId, 'lobby.autoreferee-resume', by);
+      });
+      await catchUp();
+    });
 
     match.on('error', ({ message, cause }) => {
       log.warn('referee.error', { lobbyId: args.lobbyId, message, error: String(cause) });
@@ -268,6 +312,8 @@ export async function createAutorefereeHost(input: {
         });
         if (!fetched.length) log.warn('score.apply.not_published', base);
         for (const row of fetched) countedGameIds.add(row.gameId);
+        await bestEffort('counted_games', args.lobbyId, async () =>
+          input.repo.patchLobbySettings(args.lobbyId, { autoref_counted_games: [...countedGameIds] }));
         // Any WC: missing metric already 0 from fetch; DC / absent player → 0.
         const byId = new Map(fetched.map(({ gameId: _gameId, ...row }) => [row.osuId, row]));
         for (const osuId of event.disconnectedOsuIds) {
@@ -369,6 +415,7 @@ export async function createAutorefereeHost(input: {
     });
 
     await match.start();
+    await catchUp();
     return match;
   }
 
@@ -480,7 +527,20 @@ export async function createAutorefereeHost(input: {
           // Turned off and on again: left as manual, a deploy would drop the match.
           await setLobbyDraftMode(input.repo, input.audit, command.lobby_id, 'auto');
         }
-        const match = await startMatch({ lobbyId: command.lobby_id, payload, accountKey: command.accountKey });
+        const running = live.get(command.lobby_id);
+        if (running) {
+          await running.dispatch({ type: 'resume', by: 'staff' });
+          return { ok: true, referee_id: running.id, state: running.getState() };
+        }
+        // Turned on again: it goes back to the room it left, if that is still open.
+        const lobbyNow = await input.repo.getLobby(command.lobby_id);
+        const matchNow = await input.repo.getMatchByLobby(command.lobby_id);
+        let resume = lobbyNow ? resumeFromLobby(lobbyNow, matchNow) : undefined;
+        if (resume?.snapshot && await isRoomClosed(input.osuFetcher, resume.mpId)) resume = undefined;
+        if (resume) {
+          resume = { ...resume, takeBack: { score: readDraftFromResult(matchNow?.result)?.score } };
+        }
+        const match = await startMatch({ lobbyId: command.lobby_id, payload, accountKey: command.accountKey, resume });
         return { ok: true, referee_id: match.id, state: match.getState() };
       }
       case 'stop_auto_ref': {
@@ -549,32 +609,8 @@ export async function createAutorefereeHost(input: {
           await releaseLobby(command.lobby_id, undefined, command.accountKey);
           return { ok: true, resumed: false, reason: 'not_auto_or_closed' };
         }
-        const mpId = typeof lobby.externalId === 'string' && lobby.externalId
-          ? String(lobby.externalId).replace(/^#?mp_?/i, '')
-          : typeof settings.osuLobbyId === 'string'
-            ? String(settings.osuLobbyId)
-            : undefined;
-        const result = matchRow?.result && typeof matchRow.result === 'object'
-          ? matchRow.result as Record<string, unknown>
-          : {};
-        const rawSnap = settings.autoref_snapshot ?? result.autoref;
-        const snapshot = rawSnap && typeof rawSnap === 'object'
-          ? rawSnap as NonNullable<NonNullable<CreateMatchRefereeOptions['resume']>['snapshot']>
-          : undefined;
-
         // Reattach existing MP when we have an id — never createMultiLobby on reclaim.
-        const resume = mpId
-          ? {
-              mpId,
-              channel: `#mp_${mpId}`,
-              url: typeof settings.mp_url === 'string'
-                ? settings.mp_url
-                : typeof settings.osuLobbyUrl === 'string'
-                  ? settings.osuLobbyUrl
-                  : `https://osu.ppy.sh/mp/${mpId}`,
-              snapshot,
-            }
-          : undefined;
+        const resume = resumeFromLobby(lobby, matchRow);
 
         const match = await startMatch({
           lobbyId: command.lobby_id,

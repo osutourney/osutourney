@@ -89,6 +89,8 @@ export type TeamDraftSeatView = {
   team_id: number | null;
   /** `null` when the captain is no longer registered. */
   captain: TeamDraftPlayer | null;
+  /** The captain can no longer pick (gone, disqualified or in another team): staff may replace them. */
+  captainBlocked: boolean;
 };
 
 export type TeamDraftPickView = {
