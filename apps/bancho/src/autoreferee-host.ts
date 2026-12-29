@@ -2,6 +2,7 @@
  * Host adapter for `@osutourney/autoreferee`.
  * DB persistence + Redis affinity stay in osutourney; match FSM lives in the library.
  */
+import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
 import {
   createLobbyCapacityGate,
   createMatchReferee,
@@ -80,9 +81,7 @@ function channelFromLobby(lobby: Record<string, unknown> | undefined): string | 
   if (typeof lobby.externalId === 'string' && lobby.externalId) {
     return channelFromExternalId(lobby.externalId);
   }
-  const settings = lobby.settings && typeof lobby.settings === 'object'
-    ? lobby.settings as Record<string, unknown>
-    : {};
+  const settings = readLobbySettings(lobby.settings);
   if (typeof settings.osuLobbyId === 'string') return `#mp_${settings.osuLobbyId}`;
   return undefined;
 }
@@ -502,9 +501,7 @@ export async function createAutorefereeHost(input: {
       case 'start_auto_ref': {
         const payload = command.payload ?? {};
         const lobbyRow = await input.repo.getLobby(command.lobby_id);
-        const lobbySettings = lobbyRow?.settings && typeof lobbyRow.settings === 'object'
-          ? lobbyRow.settings as Record<string, unknown>
-          : {};
+        const lobbySettings = readLobbySettings(lobbyRow?.settings);
         if (lobbySettings.autorefereeEnabled !== true) {
           await releaseLobby(command.lobby_id, undefined, command.accountKey);
           return { skipped: true, reason: 'autoreferee_disabled' };
@@ -593,9 +590,7 @@ export async function createAutorefereeHost(input: {
         }
         const matchRow = await input.repo.getMatchByLobby(command.lobby_id);
         const draft = readDraftFromResult(matchRow?.result);
-        const settings = lobby.settings && typeof lobby.settings === 'object'
-          ? lobby.settings as Record<string, unknown>
-          : {};
+        const settings = readLobbySettings(lobby.settings);
         if (
           settings.autorefereeEnabled !== true ||
           draft?.mode !== 'auto' ||

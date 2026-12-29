@@ -1,3 +1,4 @@
+import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
 import type { AuditWriter } from '@osutourney/audit';
 import { osuMatchPayloadSchema, type OsuMatchPayload } from '@osutourney/contracts/competition';
 import type { CompetitionRepository, OsuMatchFetcher } from '../domain/index.js';
@@ -121,9 +122,7 @@ export async function importOsuScores(
   const match = await repo.ensureMatch(lobbyId);
   if (typeof match.id !== 'number') throw DomainError.conflict('Match has no id');
 
-  const lobbySettings = lobby.settings && typeof lobby.settings === 'object'
-    ? lobby.settings as Record<string, unknown>
-    : {};
+  const lobbySettings = readLobbySettings(lobby.settings);
   // Staff may set `settings.skip_mod_multipliers: true` to import raw (then patch manually).
   const skipMultipliers = lobbySettings.skip_mod_multipliers === true;
 

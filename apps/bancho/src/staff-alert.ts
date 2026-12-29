@@ -1,3 +1,4 @@
+import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
 import type { Database } from '@osutourney/database';
 import type { CompetitionRepository } from '@osutourney/competition';
 import type { NotifyService } from '@osutourney/notify';
@@ -13,9 +14,7 @@ export function createStaffAlert(deps: {
     const lobby = await deps.repo.getLobby(lobbyId);
     const editionId = Number(lobby?.edition_id);
     if (!lobby || !Number.isInteger(editionId) || editionId <= 0) return;
-    const settings = lobby.settings && typeof lobby.settings === 'object'
-      ? lobby.settings as Record<string, unknown>
-      : {};
+    const settings = readLobbySettings(lobby.settings);
     const referees = await listLobbyReferees(deps.db, editionId, settings);
     const assigned = referees.filter((row) => row.assigned);
     const mpId = typeof lobby.externalId === 'string' ? lobby.externalId.replace(/^#?mp_?/i, '') : '';
