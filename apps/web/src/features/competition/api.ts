@@ -1,11 +1,25 @@
-import type { FinalizeGroupStageInput, GroupStageView } from "@osutourney/contracts"
+import { toEntityId } from "@/lib/public-id"
+import type { AutorefStateView, LobbyDraftView, MatchCorrectionStateView } from "@osutourney/contracts"
+import type {
+  BracketNodeView,
+  BracketView,
+  FinalizeGroupStageInput,
+  GroupStageView,
+  LobbyView,
+  MatchListItemView,
+  MatchScoreView,
+  MatchView,
+  Paged,
+  RoundView,
+} from "@osutourney/contracts"
 import { apiGet, apiSend } from "@/lib/api"
+
 
 const base = "/dashboard/competition"
 
 export async function listRounds(editionId: number, params?: Record<string, string>) {
   const qs = new URLSearchParams({ editionId: String(editionId), ...(params ?? {}) })
-  return apiGet<unknown>(`${base}/rounds?${qs}`)
+  return apiGet<RoundView[] | Paged<RoundView>>(`${base}/rounds?${qs}`)
 }
 
 export async function createRound(body: unknown) {
@@ -41,11 +55,11 @@ export async function finalizeGroupStage(round_id: number, input: Partial<Finali
 }
 
 export async function listBrackets(divisionId: number) {
-  return apiGet<unknown[]>(`${base}/brackets?divisionId=${encodeURIComponent(divisionId)}`)
+  return apiGet<BracketView[]>(`${base}/brackets?divisionId=${encodeURIComponent(divisionId)}`)
 }
 
 export async function listBracketNodes(bracket_id: string) {
-  return apiGet<unknown[]>(`${base}/brackets/${bracket_id}/nodes`)
+  return apiGet<BracketNodeView[]>(`${base}/brackets/${bracket_id}/nodes`)
 }
 
 /** Auto-generate the edition bracket (nodes + sync/async lobbies). */
@@ -53,7 +67,11 @@ export async function generateEditionBracket(
   edition_id: string,
   body: { round_id?: string; division_id?: string; mode?: "sync" | "async"; force?: boolean } = {},
 ) {
-  return apiSend(`${base}/editions/${edition_id}/bracket/generate`, "POST", body)
+  return apiSend(`${base}/editions/${edition_id}/bracket/generate`, "POST", {
+    ...body,
+    round_id: body.round_id ? toEntityId(body.round_id) : undefined,
+    division_id: body.division_id ? toEntityId(body.division_id) : undefined,
+  })
 }
 
 /** Idempotent refresh of round statuses and brackets for an edition. */
@@ -78,7 +96,10 @@ export async function forfeitLobby(
   lobby_id: string,
   body: { side?: "home" | "away"; winner_team_id?: string },
 ) {
-  return apiSend(`${base}/lobbies/${lobby_id}/forfeit`, "POST", body)
+  return apiSend(`${base}/lobbies/${lobby_id}/forfeit`, "POST", {
+    ...body,
+    winner_team_id: body.winner_team_id ? toEntityId(body.winner_team_id) : undefined,
+  })
 }
 
 export async function patchBracketNodeState(
@@ -90,7 +111,7 @@ export async function patchBracketNodeState(
 
 export async function listLobbies(editionId: number, params?: Record<string, string>) {
   const qs = new URLSearchParams({ editionId: String(editionId), ...(params ?? {}) })
-  return apiGet<unknown>(`${base}/lobbies?${qs}`)
+  return apiGet<LobbyView[] | Paged<LobbyView>>(`${base}/lobbies?${qs}`)
 }
 
 export async function createLobby(body: unknown) {
@@ -98,7 +119,7 @@ export async function createLobby(body: unknown) {
 }
 
 export async function getLobby(lobby_id: string) {
-  return apiGet<Record<string, unknown>>(`${base}/lobbies/${lobby_id}`)
+  return apiGet<LobbyView>(`${base}/lobbies/${lobby_id}`)
 }
 
 export async function patchLobby(lobby_id: string, body: unknown) {
@@ -123,7 +144,7 @@ export async function assignLobbyRole(
   role: "referee" | "streamer" | "caster",
   user_id: string,
 ) {
-  return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}`, "POST", { user_id })
+  return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}`, "POST", { user_id: toEntityId(user_id) })
 }
 
 /** Adds `user_id` to the lobby's role list without replacing other staff. */
@@ -132,7 +153,7 @@ export async function joinLobbyRole(
   role: "referee" | "streamer" | "caster",
   user_id: string,
 ) {
-  return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}/join`, "POST", { user_id })
+  return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}/join`, "POST", { user_id: toEntityId(user_id) })
 }
 
 export async function leaveLobbyRole(
@@ -140,7 +161,7 @@ export async function leaveLobbyRole(
   role: "referee" | "streamer" | "caster",
   user_id: string,
 ) {
-  return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}/leave`, "POST", { user_id })
+  return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}/leave`, "POST", { user_id: toEntityId(user_id) })
 }
 
 export async function clearLobbyRole(
@@ -151,7 +172,7 @@ export async function clearLobbyRole(
 }
 
 export async function getLobbyAutoref(lobby_id: string) {
-  return apiGet<Record<string, unknown>>(`${base}/lobbies/${lobby_id}/autoref`)
+  return apiGet<AutorefStateView>(`${base}/lobbies/${lobby_id}/autoref`)
 }
 
 export async function patchLobbyAutoref(
@@ -163,11 +184,16 @@ export async function patchLobbyAutoref(
 
 export async function listMatches(editionId: number, params?: Record<string, string>) {
   const qs = new URLSearchParams({ editionId: String(editionId), ...(params ?? {}) })
-  return apiGet<unknown>(`${base}/matches?${qs}`)
+  return apiGet<MatchListItemView[] | Paged<MatchListItemView>>(`${base}/matches?${qs}`)
+}
+
+/** Empty when the lobby has no match yet. */
+export async function getMatchByLobby(lobby_id: string) {
+  return apiGet<MatchView | undefined>(`${base}/lobbies/${lobby_id}/match`)
 }
 
 export async function getMatch(match_id: string) {
-  return apiGet<Record<string, unknown>>(`${base}/matches/${match_id}`)
+  return apiGet<MatchView>(`${base}/matches/${match_id}`)
 }
 
 export async function upsertMatchScore(body: unknown) {
@@ -179,7 +205,7 @@ export async function upsertPlayerScore(body: unknown) {
 }
 
 export async function listMatchScores(match_id: string) {
-  return apiGet(`${base}/matches/${match_id}/match-scores`)
+  return apiGet<MatchScoreView[]>(`${base}/matches/${match_id}/match-scores`)
 }
 
 export async function importOsuScores(lobby_id: string, body: unknown) {
@@ -187,7 +213,7 @@ export async function importOsuScores(lobby_id: string, body: unknown) {
 }
 
 export async function addLobbyTeam(lobby_id: string, team_id: string) {
-  return apiSend(`${base}/lobbies/${lobby_id}/teams`, "POST", { team_id })
+  return apiSend(`${base}/lobbies/${lobby_id}/teams`, "POST", { team_id: toEntityId(team_id) })
 }
 
 export async function removeLobbyTeam(lobby_id: string, team_id: string) {
@@ -198,7 +224,10 @@ export async function banchoInvite(
   lobby_id: string,
   body: { player_id?: string; playerId?: string },
 ) {
-  return apiSend(`${base}/lobbies/${lobby_id}/bancho-invite`, "POST", body)
+  return apiSend(`${base}/lobbies/${lobby_id}/bancho-invite`, "POST", {
+    player_id: body.player_id ? toEntityId(body.player_id) : undefined,
+    playerId: body.playerId ? toEntityId(body.playerId) : undefined,
+  })
 }
 
 export async function generateQualifierLobbies(round_id: string, body?: unknown) {
@@ -210,11 +239,11 @@ export async function autoScheduleEdition(edition_id: string, body?: unknown) {
 }
 
 export async function getMatchCorrections(match_id: string) {
-  return apiGet(`/dashboard/matches/${match_id}/corrections`)
+  return apiGet<MatchCorrectionStateView>(`/dashboard/matches/${match_id}/corrections`)
 }
 
 export async function getLobbyDraft(lobby_id: string) {
-  return apiGet(`${base}/lobbies/${lobby_id}/draft`)
+  return apiGet<LobbyDraftView>(`${base}/lobbies/${lobby_id}/draft`)
 }
 
 export async function draftAction(
@@ -229,12 +258,15 @@ export async function patchDraftSides(
   lobby_id: string,
   body: { red_team_id: string; blue_team_id: string },
 ) {
-  return apiSend(`${base}/lobbies/${lobby_id}/draft/sides`, "PATCH", body)
+  return apiSend(`${base}/lobbies/${lobby_id}/draft/sides`, "PATCH", {
+    red_team_id: toEntityId(body.red_team_id),
+    blue_team_id: toEntityId(body.blue_team_id),
+  })
 }
 
 /** Async series: one shared draft per bracket node, played in both lobbies. */
 export async function getSeriesDraft(node_id: string) {
-  return apiGet(`${base}/bracket-nodes/${node_id}/series-draft`)
+  return apiGet<LobbyDraftView>(`${base}/bracket-nodes/${node_id}/series-draft`)
 }
 
 export async function seriesDraftAction(

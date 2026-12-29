@@ -1,4 +1,12 @@
 import {
+  parseEntityId,
+  type LobbyView,
+  type MatchScoreView,
+  type MatchView,
+  type RoundView,
+  type updateLobbySchema,
+} from "@osutourney/contracts"
+import {
   ApiError,
   authApi,
   createApiClient,
@@ -10,6 +18,7 @@ import {
   type AuthUser,
 } from "@osutourney/api-client"
 import type { Socket } from "socket.io-client"
+import type { z } from "zod"
 
 export const DEFAULT_API_URL =
   import.meta.env.VITE_API_URL ?? "https://api.osutourney.com"
@@ -62,13 +71,15 @@ type RemoteDivision = {
   [key: string]: unknown
 }
 
-export type RemoteRound = {
-  id: string | number
-  name: string
-  mappool_id?: string | number | null
-  settings?: Record<string, unknown>
-  [key: string]: unknown
-}
+/**
+ * A published competition view as this app holds it. Field names come from the server contracts;
+ * offline mode fills the same shapes from its local bundle, with text ids and fewer fields.
+ */
+type ClientView<View> = {
+  [Key in keyof View]?: Key extends "id" | `${string}_id` ? string | number | null : View[Key]
+} & { id: string | number }
+
+export type RemoteRound = ClientView<RoundView> & { name: string }
 
 export type RemoteTeam = {
   id: string | number
@@ -115,8 +126,8 @@ export type RemoteBeatmap = {
   beatmapId?: string | number
   slot?: string
   mod?: string
-  title?: string
-  artist?: string
+  title?: string | null
+  artist?: string | null
   version?: string
   diffName?: string
   sr?: number
@@ -133,32 +144,9 @@ export type RemoteMappool = {
   [key: string]: unknown
 }
 
-export type RemoteMatch = {
-  id: string | number
-  round_id?: string | number | null
-  home_team_id?: string | number | null
-  away_team_id?: string | number | null
-  status?: string
-  scheduledAt?: string | null
-  result?: unknown
-  [key: string]: unknown
-}
+export type RemoteMatch = ClientView<MatchView>
 
-export type RemoteLobby = {
-  id: string | number
-  name: string
-  status?: string
-  externalId?: string | null
-  external_id?: string | null
-  match_id?: string | number | null
-  matchId?: string | number | null
-  edition_id?: string | number | null
-  round_id?: string | number | null
-  scheduledAt?: string | null
-  scheduled_at?: string | null
-  settings?: Record<string, unknown>
-  [key: string]: unknown
-}
+export type RemoteLobby = ClientView<LobbyView> & { name: string }
 
 export type DraftActionType =
   | "start"
@@ -175,8 +163,8 @@ export type DraftActionType =
 export type OsuBeatmapLookup = {
   id: number
   beatmapSetId?: number | null
-  title?: string
-  artist?: string
+  title?: string | null
+  artist?: string | null
   difficulty?: string
   mapper?: string
   starRating?: number
@@ -200,20 +188,20 @@ export type RefereeRemoteClient = {
   auth: ReturnType<typeof authApi>
   desktopExchange: (code: string) => Promise<{ accessToken: string; refreshToken: string }>
   desktopRefresh: (refreshToken: string) => Promise<{ accessToken: string; refreshToken: string }>
-  listMyTournaments: (params?: Record<string, string>) => Promise<unknown>
   listMyEditions: (params?: Record<string, string>) => Promise<unknown>
-  listEditions: (tournamentId?: string) => Promise<StaffEdition[]>
   getEdition: (editionId: string) => Promise<StaffEdition>
   listDivisions: (editionId: string) => Promise<RemoteDivision[]>
   listRounds: (editionId: string) => Promise<RemoteRound[]>
   listLobbies: (editionId: string, params?: Record<string, string>) => Promise<unknown>
   getLobby: (lobbyId: string) => Promise<RemoteLobby>
-  patchLobby: (lobbyId: string, body: Record<string, unknown>) => Promise<RemoteLobby>
+  patchLobby: (lobbyId: string, body: z.input<typeof updateLobbySchema>) => Promise<RemoteLobby>
   addLobbyTeam: (lobbyId: string, teamId: string) => Promise<RemoteLobby>
   removeLobbyTeam: (lobbyId: string, teamId: string) => Promise<RemoteLobby>
   listMatches: (editionId: string, params?: Record<string, string>) => Promise<unknown>
   getMatch: (matchId: string) => Promise<RemoteMatch>
-  listMatchScores: (matchId: string) => Promise<unknown[]>
+  listMatchScores: (matchId: string) => Promise<ClientView<MatchScoreView>[]>
+  /** `null` when the lobby has no match yet. */
+  getMatchByLobby: (lobbyId: string) => Promise<RemoteMatch | null>
   listTeams: (editionId: string) => Promise<RemoteTeam[]>
   listPlayers: (editionId: string) => Promise<RemotePlayer[]>
   listMappools: (editionId: string) => Promise<RemoteMappool[]>
@@ -225,7 +213,6 @@ export type RefereeRemoteClient = {
     action: DraftActionType,
     body?: Record<string, unknown>,
   ) => Promise<unknown>
-  patchDraftScore: (lobbyId: string, body: { red: number; blue: number }) => Promise<unknown>
   patchDraftSides: (
     lobbyId: string,
     body: { red_team_id: string; blue_team_id: string },
@@ -240,24 +227,24 @@ export type RefereeRemoteClient = {
     role: "referee" | "streamer" | "caster",
     userId: string,
   ) => Promise<unknown>
-  importOsuScores: (lobbyId: string, body: { matchId: string }) => Promise<unknown>
-  upsertMatchScore: (body: Record<string, unknown>) => Promise<{ id?: string | number }>
-  upsertPlayerScore: (body: Record<string, unknown>) => Promise<unknown>
-  upsertTeamScore: (body: Record<string, unknown>) => Promise<unknown>
-  lockLobbyScores: (lobbyId: string) => Promise<unknown>
-  unlockLobbyScores: (lobbyId: string) => Promise<unknown>
   closeLobby: (lobbyId: string, advance?: boolean) => Promise<unknown>
   forfeitLobby: (
     lobbyId: string,
     body: { side?: "home" | "away"; winner_team_id?: string },
   ) => Promise<unknown>
-  listStaff: (editionId: string) => Promise<Record<string, unknown>[]>
   connectRealtime: (token?: string) => Socket
   subscribeLobbyRoom: (socket: Socket, lobbyId: number) => Promise<{ ok: boolean }>
   unsubscribeLobbyRoom: (socket: Socket, lobbyId: number) => Promise<{ ok: boolean }>
 }
 
 const COMP = "/dashboard/competition"
+
+/** The screens keep ids as text; the API contract takes numbers. */
+function toId(ref: string | number): number {
+  const id = parseEntityId(ref)
+  if (!id) throw new Error("Invalid id")
+  return id
+}
 
 export function createRefereeRemoteClient(options: {
   apiUrl?: string
@@ -313,18 +300,9 @@ export function createRefereeRemoteClient(options: {
       api.post<{ accessToken: string; refreshToken: string }>("/auth/desktop/refresh", {
         refreshToken,
       }),
-    listMyTournaments: (params = {}) => {
-      const qs = new URLSearchParams(params)
-      const suffix = qs.toString() ? `?${qs}` : ""
-      return request<unknown>(`/dashboard/my-tournaments${suffix}`)
-    },
     listMyEditions: async (params = {}) => {
       const qs = new URLSearchParams({ involvement: "staff", ...params })
       return request<unknown>(`/dashboard/my-tournaments?${qs}`)
-    },
-    listEditions: (tournamentId) => {
-      const qs = tournamentId ? `?tournamentId=${encodeURIComponent(tournamentId)}` : ""
-      return request<StaffEdition[]>(`/dashboard/editions${qs}`)
     },
     getEdition: (editionId) =>
       request<StaffEdition>(
@@ -349,7 +327,7 @@ export function createRefereeRemoteClient(options: {
     addLobbyTeam: (lobbyId, teamId) =>
       request<RemoteLobby>(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/teams`, {
         method: "POST",
-        body: { team_id: teamId },
+        body: { team_id: toId(teamId) },
       }),
     removeLobbyTeam: (lobbyId, teamId) =>
       request<RemoteLobby>(
@@ -361,8 +339,10 @@ export function createRefereeRemoteClient(options: {
       return request<unknown>(`${COMP}/matches?${qs}`)
     },
     getMatch: (matchId) => request<RemoteMatch>(`${COMP}/matches/${encodeURIComponent(matchId)}`),
+    getMatchByLobby: async (lobbyId) =>
+      (await request<RemoteMatch | undefined>(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/match`)) ?? null,
     listMatchScores: (matchId) =>
-      request<unknown[]>(
+      request<ClientView<MatchScoreView>[]>(
         `${COMP}/matches/${encodeURIComponent(matchId)}/match-scores`,
       ),
     listTeams: (editionId) =>
@@ -392,55 +372,20 @@ export function createRefereeRemoteClient(options: {
         method: "POST",
         body,
       }),
-    patchDraftScore: (lobbyId, body) =>
-      request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/draft/score`, {
-        method: "PATCH",
-        body,
-      }),
     patchDraftSides: (lobbyId, body) =>
       request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/draft/sides`, {
         method: "PATCH",
-        body,
+        body: { red_team_id: toId(body.red_team_id), blue_team_id: toId(body.blue_team_id) },
       }),
     joinLobbyRole: (lobbyId, role, userId) =>
       request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/roles/${role}/join`, {
         method: "POST",
-        body: { user_id: userId },
+        body: { user_id: toId(userId) },
       }),
     leaveLobbyRole: (lobbyId, role, userId) =>
       request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/roles/${role}/leave`, {
         method: "POST",
-        body: { user_id: userId },
-      }),
-    importOsuScores: (lobbyId, body) =>
-      request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/import-osu-scores`, {
-        method: "POST",
-        body,
-      }),
-    upsertMatchScore: (body) =>
-      request<{ id?: string | number }>(`${COMP}/match-scores`, {
-        method: "POST",
-        body,
-      }),
-    upsertPlayerScore: (body) =>
-      request(`${COMP}/player-scores`, {
-        method: "POST",
-        body,
-      }),
-    upsertTeamScore: (body) =>
-      request(`${COMP}/team-scores`, {
-        method: "POST",
-        body,
-      }),
-    lockLobbyScores: (lobbyId) =>
-      request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/lock-scores`, {
-        method: "POST",
-        body: {},
-      }),
-    unlockLobbyScores: (lobbyId) =>
-      request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/unlock-scores`, {
-        method: "POST",
-        body: {},
+        body: { user_id: toId(userId) },
       }),
     closeLobby: (lobbyId, advance = true) =>
       request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/close${advance ? "?advance=true" : ""}`, {
@@ -450,12 +395,8 @@ export function createRefereeRemoteClient(options: {
     forfeitLobby: (lobbyId, body) =>
       request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/forfeit`, {
         method: "POST",
-        body,
+        body: { ...body, winner_team_id: body.winner_team_id ? toId(body.winner_team_id) : undefined },
       }),
-    listStaff: (editionId) =>
-      request<Record<string, unknown>[]>(
-        `/dashboard/staff-members?edition_id=${encodeURIComponent(editionId)}`,
-      ),
     connectRealtime: (token) => createRealtimeClient({ wsUrl, token }),
     subscribeLobbyRoom: (socket, lobbyId) => subscribeRoom(socket, { lobby_id: lobbyId }),
     unsubscribeLobbyRoom: (socket, lobbyId) => unsubscribeRoom(socket, { lobby_id: lobbyId }),

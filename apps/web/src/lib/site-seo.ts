@@ -1,3 +1,4 @@
+import type { EditionDetailView, EditionListItemView, SiteBundleView } from "@osutourney/contracts"
 import type { Metadata } from "next"
 import { readTournamentLanguage, type SitePageDto } from "@osutourney/contracts"
 import { cache } from "react"
@@ -135,7 +136,7 @@ export async function tournamentLanguage(tournamentId: string | number, urlLng: 
 export async function fetchSiteEdition(editionId: string | number) {
   try {
     const id = toEntityId(editionId)
-    return await serverApiGet<Record<string, unknown>>(`/site/editions/${id}`, {
+    return await serverApiGet<EditionDetailView>(`/site/editions/${id}`, {
       revalidate: 60,
       tags: [`edition:${id}`],
     })
@@ -147,7 +148,7 @@ export async function fetchSiteEdition(editionId: string | number) {
 /** Public editions of a tournament, or null when they could not be read. */
 export async function fetchSiteTournamentEditions(tournamentId: string) {
   try {
-    const rows = await serverApiGet<Record<string, unknown>[]>(
+    const rows = await serverApiGet<EditionListItemView[]>(
       `/site/editions?tournamentId=${encodeURIComponent(tournamentId)}`,
       { revalidate: 60 },
     )
@@ -212,7 +213,7 @@ export async function fetchSiteTournamentPages(tournamentId: string | number) {
 export async function fetchSiteBundle(editionId: string | number) {
   try {
     const id = toEntityId(editionId)
-    return await serverApiGet<Record<string, unknown>>(
+    return await serverApiGet<SiteBundleView>(
       `/site/editions/${id}/site-bundle`,
       { revalidate: 30, tags: [`edition:${id}`, `site-bundle:${id}`] },
     )
@@ -274,11 +275,7 @@ export async function editionPageMetadata(
   const title =
     extras?.title ??
     (extras?.titleSuffix ? `${extras.titleSuffix} · ${name}` : name)
-  const description =
-    extras?.description ??
-    (typeof edition?.description === "string" && edition.description
-      ? edition.description
-      : `Public portal for ${name}`)
+  const description = extras?.description ?? `Public portal for ${name}`
   const pathSuffix = extras?.pathSuffix ?? ""
   const pathWithoutLng = `/tournaments/${tournamentId}/editions/${editionId}${pathSuffix}`
   const brand =

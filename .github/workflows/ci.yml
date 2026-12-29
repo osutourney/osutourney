@@ -81,6 +81,41 @@ jobs:
           cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
           cache-to: ${{ inputs.publish && format('type=registry,ref={0}:buildcache,mode=max', env.IMAGE) || '' }}
 
+  # Tournament flows against a real Postgres: every row they write is compared with a snapshot.
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: osutourney
+          POSTGRES_DB: osutourney_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_WRITE_URL: postgres://postgres:osutourney@127.0.0.1:5432/osutourney_test
+      TEST_DATABASE_URL: postgres://postgres:osutourney@127.0.0.1:5432/osutourney_test
+      FILTER: --filter=@osutourney/competition... --filter=@osutourney/tournament... --filter=@osutourney/billing...
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          name: database
+          filter: --filter=@osutourney/competition... --filter=@osutourney/tournament... --filter=@osutourney/billing...
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.2"
+      - name: Build
+        # shellcheck disable=SC2086
+        run: pnpm exec turbo run build ${FILTER}
+      - name: Migrate
+        run: pnpm db:migrate
+      - name: Database tests
+        run: pnpm test:db
+
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -94,8 +129,12 @@ jobs:
           bun-version: "1.2"
       - name: Autoreferee helpers in sync
         run: pnpm autoreferee:check-helpers
+      - name: Published contract schemas in sync
+        run: pnpm contracts:check
       - name: Locale keys
         run: pnpm i18n:check
+      - name: Architecture boundaries
+        run: pnpm boundaries:check
       - name: No Tailwind
         run: pnpm grep:no-tailwind
       - name: Packages outside the images

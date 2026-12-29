@@ -1,6 +1,6 @@
 {
   "name": "@osutourney/bancho",
-  "version": "1.20.0",
+  "version": "1.20.1",
   "license": "LicenseRef-Osutourney-Community-1.0",
   "private": true,
   "type": "module",
@@ -20,8 +20,11 @@
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:*",
     "@osutourney/edition": "workspace:*",
+    "@osutourney/mappool": "workspace:*",
     "@osutourney/observability": "workspace:*",
     "@osutourney/queue": "workspace:*",
+    "@osutourney/roster": "workspace:*",
+    "@osutourney/tournament": "workspace:*",
     "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {

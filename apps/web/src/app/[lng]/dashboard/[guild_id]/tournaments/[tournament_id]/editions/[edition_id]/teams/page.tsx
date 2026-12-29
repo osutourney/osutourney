@@ -1,5 +1,6 @@
 "use client"
 
+import type { PlayerListItemView, TeamListItemView } from "@osutourney/contracts"
 import { isApiError } from "@osutourney/api-client"
 import {
   Button,
@@ -124,7 +125,7 @@ export default function TeamsPage() {
 
   const edition = useQuery({ queryKey: ["dash-edition", edition_id], queryFn: () => getEdition(edition_id) })
 
-  const page = useMemo(() => asPagedList<Row>(query.data, paging.limit), [query.data, paging.limit])
+  const page = useMemo(() => asPagedList<TeamListItemView>(query.data, paging.limit), [query.data, paging.limit])
   const all = page.items
   const recordByTeam = useMemo(
     () => new Map((records.data ?? []).map((record) => [String(record.team_id), record])),
@@ -212,19 +213,17 @@ export default function TeamsPage() {
           {rows.map((row) => {
             const record = recordByTeam.get(String(row.id))
             const seed = row.seed
-            const averageRank = row.averageRank ?? row.average_rank ?? rowUserRank(row)
+            const averageRank = row.averageRank ?? rowUserRank(row)
             const division = divisionIdOf(row)
             const countries = Array.isArray(row.countries) ? row.countries : []
             const primaryCountry = typeof countries[0] === "string" ? countries[0] : null
-            const created = row.createdAt ?? row.created_at
+            const created = row.createdAt
             const settings =
               row.settings && typeof row.settings === "object" && !Array.isArray(row.settings)
                 ? (row.settings as Record<string, unknown>)
                 : {}
             const cover =
               (typeof settings.banner === "string" && settings.banner) ||
-              (typeof row.banner === "string" && row.banner) ||
-              (typeof row.coverUrl === "string" && row.coverUrl) ||
               (typeof row.logoUrl === "string" && row.logoUrl) ||
               rowTeamIcon(row)
             return (
@@ -347,9 +346,9 @@ function AssignOrMovePlayerDialog({
     enabled: Boolean(teamId),
   })
 
-  const freeRows = useMemo(() => asPagedList<Row>(freeAgents.data, 200).items, [freeAgents.data])
+  const freeRows = useMemo(() => asPagedList<PlayerListItemView>(freeAgents.data, 200).items, [freeAgents.data])
   const otherTeamRows = useMemo(() => {
-    const page = asPagedList<Row>(allPlayers.data, 200)
+    const page = asPagedList<PlayerListItemView>(allPlayers.data, 200)
     return page.items.filter((row) => {
       const current = teamIdOf(row)
       return current != null && current !== teamId
@@ -364,7 +363,7 @@ function AssignOrMovePlayerDialog({
   async function submit() {
     if (!playerId || !teamId || !selected) return
     if (isMove) {
-      const fromName = String(selected.team_name ?? selected.teamName ?? selectedTeamId ?? "")
+      const fromName = String(selected.team_name ?? selectedTeamId ?? "")
       const ok = await feedback.confirm({
         title: t("dashboard:teams.changeTeamTitle", { name: rowUserDisplayName(selected) }),
         description: t("dashboard:teams.changeTeamBody", {
@@ -448,7 +447,7 @@ function AssignOrMovePlayerDialog({
                 })),
                 ...otherTeamRows.map((row) => ({
                   value: String(row.id),
-                  label: `${rowUserDisplayName(row)} · ${String(row.team_name ?? row.teamName ?? teamIdOf(row) ?? "")}`,
+                  label: `${rowUserDisplayName(row)} · ${String(row.team_name ?? teamIdOf(row) ?? "")}`,
                 })),
               ]}
             />

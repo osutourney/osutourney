@@ -21,7 +21,7 @@ import {
 } from "react"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
-type ConfirmOptions = {
+export type ConfirmOptions = {
   title: string
   description?: string
   confirmLabel?: string

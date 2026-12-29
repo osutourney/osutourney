@@ -1,11 +1,18 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
 import type { Database } from '@osutourney/database';
-import { RosterService, listSitePlayers, listSiteStaff } from '@osutourney/roster';
+import { RosterService, listEditionTeamNames, listSitePlayers, listSiteStaff } from '@osutourney/roster';
 import { DB_READ } from '../data.module.js';
 import { requireEntityId } from '../../entity-id.js';
 import { respondList } from '../../list-page.js';
-import { teams } from '@osutourney/database';
-import { inArray } from 'drizzle-orm';
+
+/** Rows read by anyone: without what only staff write or need about a player or team. */
+function publicRow<Row extends object>(row: Row) {
+  const {
+    division_assigned_by, division_assigned_at, division_assignment_reason, division_assignment_source,
+    profile, timezone, ...rest
+  } = row as Row & Record<string, unknown>;
+  return rest;
+}
 
 @Controller('site')
 export class SiteRosterController {
@@ -18,7 +25,8 @@ export class SiteRosterController {
   async listTeams(@Param('editionId') editionId: string, @Query() query: Record<string, string>) {
     const rows = await this.roster.listTeamsByEdition(requireEntityId(editionId, 'Edition'));
     const ids = (query.ids ?? '').split(',').map((id) => id.trim()).filter(Boolean);
-    const scoped = ids.length ? rows.filter((row) => ids.includes(String(row.id))) : rows;
+    const visible = rows.map(publicRow);
+    const scoped = ids.length ? visible.filter((row) => ids.includes(String(row.id))) : visible;
     if (ids.length && !query.page) return scoped;
     return respondList(scoped, query, { keys: ['name', 'status', 'captainUsername'] });
   }
@@ -30,11 +38,10 @@ export class SiteRosterController {
     @Query() query: Record<string, string> = {},
   ) {
     const id = requireEntityId(editionId, 'Edition');
-    if (withoutTeam === 'true' || withoutTeam === '1') {
-      const rows = await this.roster.listPlayers(id, true);
-      return respondList(rows, query, { keys: ['username', 'status'] });
-    }
     const rows = await listSitePlayers(this.dbRead, id);
+    if (withoutTeam === 'true' || withoutTeam === '1') {
+      return respondList(rows.filter((row) => row.team_id == null), query, { keys: ['username', 'status'] });
+    }
     const teamIds = (query.team_ids ?? '')
       .split(',')
       .map((value) => Number(value))
@@ -43,10 +50,7 @@ export class SiteRosterController {
       ? rows.filter((row) => row.team_id != null && teamIds.includes(Number(row.team_id)))
       : rows;
     if (teamIds.length && !query.page) return scoped;
-    const teamRows = await this.dbRead
-      .select({ id: teams.id, name: teams.name })
-      .from(teams)
-      .where(inArray(teams.edition_id, [id]));
+    const teamRows = await listEditionTeamNames(this.dbRead, id);
     const names = new Map(teamRows.map((team) => [team.id, team.name]));
     const enriched = scoped.map((row) => ({
       ...row,
@@ -62,12 +66,14 @@ export class SiteRosterController {
   }
 
   @Get('teams/:id')
-  getTeam(@Param('id') id: string) {
-    return this.roster.getTeam(requireEntityId(id, 'Team'));
+  async getTeam(@Param('id') id: string) {
+    const team = await this.roster.getTeam(requireEntityId(id, 'Team'));
+    return team && publicRow(team);
   }
 
   @Get('players/:id')
-  getPlayer(@Param('id') id: string) {
-    return this.roster.getPlayer(requireEntityId(id, 'Player'));
+  async getPlayer(@Param('id') id: string) {
+    const player = await this.roster.getPlayer(requireEntityId(id, 'Player'));
+    return player && publicRow(player);
   }
 }

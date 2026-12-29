@@ -28,7 +28,8 @@ export function rankQualifierStandings(
     const avgA = a.averageScore ?? a.score;
     const avgB = b.averageScore ?? b.score;
     if (avgB !== avgA) return avgB - avgA;
-    return a.seed - b.seed;
+    // Without a registration seed the order of the rows must not decide who advances.
+    return a.seed - b.seed || (a.teamId ?? 0) - (b.teamId ?? 0);
   });
   const topN = opts?.topN;
   return sorted.map((row, index) => ({

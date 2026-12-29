@@ -78,7 +78,10 @@ export class DrizzleBracketRepository implements BracketRepository {
       .orderBy(asc(bracketNodes.index)) as Promise<BracketNode[]>;
   }
   async updateNodeState(id: number, state: Record<string, unknown>) {
-    const node = await one(this.dbWrite.update(bracketNodes).set({ state }).where(eq(bracketNodes.id, id)).returning());
+    const node = await one(this.dbWrite.update(bracketNodes)
+      // Only the keys given change: two matches finishing at once each fill their own slot.
+      .set({ state: sql`coalesce(${bracketNodes.state}, '{}'::jsonb) || ${JSON.stringify(state)}::jsonb` })
+      .where(eq(bracketNodes.id, id)).returning());
     await syncNodeTeams(this.dbWrite, id);
     return node as BracketNode | undefined;
   }
@@ -86,6 +89,14 @@ export class DrizzleBracketRepository implements BracketRepository {
 
 export class DrizzleCompetitionRepository implements CompetitionRepository {
   constructor(private readonly dbRead: Database, private readonly dbWrite: Database) {}
+
+  withLobbyLock<T>(lobbyId: number, work: (repo: CompetitionRepository) => Promise<T>): Promise<T> {
+    return this.dbWrite.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('lobby-draft'), ${lobbyId}::int)`);
+      const connection = tx as unknown as Database;
+      return work(new DrizzleCompetitionRepository(connection, connection));
+    });
+  }
 
   createLobby(input: CreateLobbyDto) { return one(this.dbWrite.insert(lobbies).values(input).returning()); }
   getLobby(id: number) { return one(this.dbRead.select().from(lobbies).where(eq(lobbies.id, id)).limit(1)); }

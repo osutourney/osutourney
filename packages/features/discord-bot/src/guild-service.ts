@@ -1,0 +1,218 @@
+import { createHash } from 'node:crypto';
+import { StaleCache } from './stale-cache.js';
+
+export type AccessibleGuildDto = {
+  id: string;
+  name: string;
+  icon_url: string | null;
+  owner: boolean;
+  is_admin: boolean;
+  is_staff: boolean;
+  staff_pending: boolean;
+  bot_in_guild: boolean;
+  pro: boolean;
+  plan_code: string;
+};
+
+export type DiscordUserGuild = {
+  id: string;
+  name: string;
+  icon: string | null;
+  owner: boolean;
+  permissions: string;
+};
+
+/** Requests wait on these calls: better an error than a page that hangs. */
+const DISCORD_TIMEOUT_MS = 5_000;
+
+const discordStatus = (error: unknown): number | null => {
+  const match = /^discord_api_error:(\d+)$/.exec(error instanceof Error ? error.message : '');
+  return match ? Number(match[1]) : null;
+};
+
+export class DiscordGuildService {
+  /**
+   * Guilds of a user, by a digest of their OAuth token. Every guarded dashboard request of a
+   * guild admin asks for them and Discord allows about one call per second: without this each
+   * request waits for Discord. An admin removed in Discord keeps access for one minute, or for
+   * one more request when idle, five minutes at most.
+   */
+  private readonly guildsByToken = new StaleCache<DiscordUserGuild[]>({
+    freshMs: 60_000,
+    maxAgeMs: 5 * 60_000,
+    invalidates: (error) => [401, 403].includes(discordStatus(error) ?? 0),
+  });
+  private readonly botGuilds = new StaleCache<boolean>({ freshMs: 60_000, maxAgeMs: 10 * 60_000 });
+
+  constructor(private readonly token: string) {}
+
+  async roles(guildId: string, q = '') {
+    const rows = await this.get<Array<{ id: string; name: string }>>(`/guilds/${guildId}/roles`);
+    return this.search(rows, q);
+  }
+
+  async channels(guildId: string, q = '') {
+    const rows = await this.get<Array<{ id: string; name?: string; type?: number }>>(`/guilds/${guildId}/channels`);
+    // Go parity: text (0) + announcement (5)
+    const filtered = rows.filter((row): row is { id: string; name: string; type?: number } =>
+      Boolean(row.name) && (row.type === undefined || row.type === 0 || row.type === 5));
+    return this.search(filtered, q);
+  }
+
+  async categories(guildId: string, q = '') {
+    const rows = await this.get<Array<{ id: string; name?: string; type?: number }>>(`/guilds/${guildId}/channels`);
+    const filtered = rows.filter((row): row is { id: string; name: string; type?: number } =>
+      Boolean(row.name) && row.type === 4);
+    return this.search(filtered, q);
+  }
+
+  async guild(guildId: string) {
+    return this.get<Record<string, unknown>>(`/guilds/${guildId}?with_counts=true`);
+  }
+
+  async botInGuild(guildId: string): Promise<boolean> {
+    try {
+      return await this.botGuilds.get(guildId, async () => {
+        try {
+          await this.guild(guildId);
+          return true;
+        } catch (error) {
+          if ([403, 404].includes(discordStatus(error) ?? 0)) return false;
+          throw error;
+        }
+      });
+    } catch {
+      return false;
+    }
+  }
+
+  async searchMembers(guildId: string, query: string) {
+    const q = query.trim();
+    if (!q) return { total: 0, items: [] as Array<Record<string, unknown>> };
+    const rows = await this.get<Array<Record<string, unknown>>>(
+      `/guilds/${guildId}/members/search?query=${encodeURIComponent(q)}&limit=25`,
+    );
+    const items = rows.map((row) => {
+      const user = (row.user ?? {}) as Record<string, unknown>;
+      const nick = typeof row.nick === 'string' ? row.nick : undefined;
+      const username = typeof user.username === 'string' ? user.username : '';
+      return {
+        id: String(user.id ?? ''),
+        username,
+        discriminator: typeof user.discriminator === 'string' ? user.discriminator : '0',
+        display_name: nick || username,
+        avatar: typeof user.avatar === 'string' ? user.avatar : '',
+        roles: Array.isArray(row.roles) ? row.roles : [],
+        permissions: [],
+      };
+    });
+    return { total: items.length, items };
+  }
+
+  /** Create a guild role; returns Discord role id or null on skip/failure. */
+  async createRole(guildId: string, body: { name: string; color?: number; mentionable?: boolean }) {
+    try {
+      const created = await this.request<{ id?: string }>('POST', `/guilds/${guildId}/roles`, body);
+      return typeof created.id === 'string' ? created.id : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async renameRole(guildId: string, roleId: string, name: string) {
+    try {
+      await this.request('PATCH', `/guilds/${guildId}/roles/${roleId}`, { name });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async deleteRole(guildId: string, roleId: string) {
+    try {
+      await this.request('DELETE', `/guilds/${guildId}/roles/${roleId}`);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async addMemberRole(guildId: string, discordUserId: string, roleId: string) {
+    try {
+      await this.request('PUT', `/guilds/${guildId}/members/${discordUserId}/roles/${roleId}`);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async removeMemberRole(guildId: string, discordUserId: string, roleId: string) {
+    try {
+      await this.request('DELETE', `/guilds/${guildId}/members/${discordUserId}/roles/${roleId}`);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Guilds of the owner of a user OAuth token (cached, see `guildsByToken`). */
+  async userGuilds(userAccessToken: string): Promise<DiscordUserGuild[]> {
+    const key = createHash('sha256').update(userAccessToken).digest('hex');
+    return this.guildsByToken.get(key, async () => {
+      const response = await fetch('https://discord.com/api/v10/users/@me/guilds', {
+        headers: { Authorization: `Bearer ${userAccessToken}` },
+        signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
+      });
+      if (!response.ok) throw new Error(`discord_api_error:${response.status}`);
+      return response.json() as Promise<DiscordUserGuild[]>;
+    });
+  }
+
+  private search<T extends { name: string }>(rows: T[], q: string) {
+    const normalized = q.trim().toLowerCase();
+    return normalized ? rows.filter((row) => row.name.toLowerCase().includes(normalized)) : rows;
+  }
+
+  private async get<T>(path: string): Promise<T> {
+    return this.request<T>('GET', path);
+  }
+
+  private async request<T = unknown>(
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    path: string,
+    body?: unknown,
+  ): Promise<T> {
+    if (!this.token) throw new Error('discord_bot_token_not_configured');
+    const response = await fetch(`https://discord.com/api/v10${path}`, {
+      method,
+      headers: {
+        Authorization: `Bot ${this.token}`,
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error(`discord_api_error:${response.status}`);
+    if (response.status === 204) return undefined as T;
+    const text = await response.text();
+    if (!text) return undefined as T;
+    return JSON.parse(text) as T;
+  }
+}
+
+export function isDiscordAdminPermissions(permissions: string | number | bigint): boolean {
+  try {
+    const bits = BigInt(permissions);
+    const ADMINISTRATOR = 1n << 3n;
+    const MANAGE_GUILD = 1n << 5n;
+    return (bits & ADMINISTRATOR) !== 0n || (bits & MANAGE_GUILD) !== 0n;
+  } catch {
+    return false;
+  }
+}
+
+export function discordIconUrl(guildId: string, icon: string | null | undefined): string | null {
+  if (!icon) return null;
+  const ext = icon.startsWith('a_') ? 'gif' : 'png';
+  return `https://cdn.discordapp.com/icons/${guildId}/${icon}.${ext}`;
+}

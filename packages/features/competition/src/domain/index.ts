@@ -64,6 +64,8 @@ export interface OsuMatchFetcher {
 }
 
 export interface CompetitionRepository {
+  /** Runs `work` in a transaction that no other request on the lobby overlaps. */
+  withLobbyLock?<T>(lobbyId: number, work: (repo: CompetitionRepository) => Promise<T>): Promise<T>;
   createLobby(input: CreateLobbyDto): Promise<Entity | undefined>;
   getLobby(id: number): Promise<Entity | undefined>;
   listLobbies(editionId: number): Promise<Entity[]>;

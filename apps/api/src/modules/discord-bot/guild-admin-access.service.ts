@@ -1,12 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { parseUserId } from '@osutourney/contracts';
-import { platformMembers, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
 import {
   DiscordGuildService,
   isDiscordAdminPermissions,
 } from '@osutourney/discord-bot';
 import { DrizzleUserRepository, getDiscordAccessToken } from '@osutourney/identity';
-import { and, eq } from 'drizzle-orm';
+import { isActivePlatformMember } from '@osutourney/operations';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 
 /**
@@ -26,12 +26,7 @@ export class GuildAdminAccessService {
     const gid = guildId.trim();
     if (uid == null || !gid) return false;
 
-    const [platform] = await this.dbRead
-      .select({ id: platformMembers.id })
-      .from(platformMembers)
-      .where(and(eq(platformMembers.user_id, uid), eq(platformMembers.active, true)))
-      .limit(1);
-    if (platform) return true;
+    if (await isActivePlatformMember(this.dbRead, uid)) return true;
 
     try {
       const accessToken = await getDiscordAccessToken(new DrizzleUserRepository(this.dbWrite, this.dbRead), uid);

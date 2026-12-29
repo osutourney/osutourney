@@ -159,7 +159,7 @@ export function SheetSettingsPanel({
     enabled: Boolean(editionId),
   })
   const parsed = useMemo(
-    () => draftFromSheet(sheet, edition.data as Record<string, unknown> | undefined, workspace ?? undefined),
+    () => draftFromSheet(sheet, edition.data, workspace ?? undefined),
     [edition.data, sheet, workspace],
   )
   const metaDraft = useMemo(() => metaDraftFromRecord(parsed.meta).draft, [parsed.meta])

@@ -1,6 +1,7 @@
 import type { AuditWriter } from '@osutourney/audit';
 import type { DiscordUserInput, OsuUserInput, UserRepository } from '../domain/index.js';
 import { linkDiscordAccount, linkOsuAccount, signInWithOsu } from './link-accounts.js';
+import { authConfig, requireSetting } from './auth-config.js';
 import { encryptTokenBag } from './token-crypto.js';
 
 type Fetch = typeof globalThis.fetch;
@@ -13,10 +14,13 @@ type OAuthTokenResponse = {
   scope?: string;
 };
 
-function required(name: string): string {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is not configured`);
-  return value;
+const settingKeys = { CLIENT_ID: 'clientId', CLIENT_SECRET: 'clientSecret', REDIRECT_URI: 'redirectUri' } as const;
+
+/** `name` is the environment variable the app reads it from, so errors point there. */
+function required(name: `${'DISCORD' | 'OSU'}_${keyof typeof settingKeys}`): string {
+  const [provider, ...rest] = name.split('_');
+  const client = authConfig().oauth?.[provider === 'OSU' ? 'osu' : 'discord'];
+  return requireSetting(client?.[settingKeys[rest.join('_') as keyof typeof settingKeys]], name);
 }
 
 async function checkedJson<T>(response: Response, provider: string): Promise<T> {

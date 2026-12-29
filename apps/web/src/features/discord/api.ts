@@ -1,4 +1,8 @@
+import type { DiscordEntityView } from "@osutourney/contracts"
 import { apiGet, apiSend } from "@/lib/api"
+
+/** List endpoints answer with a page when asked for one. */
+type Paged<T> = { items: T[] }
 
 export async function searchDiscordGuilds(body: unknown, params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
@@ -7,17 +11,17 @@ export async function searchDiscordGuilds(body: unknown, params?: Record<string,
 
 export async function listDiscordCategories(guildId: string, q = "") {
   const qs = q ? `?q=${encodeURIComponent(q)}` : ""
-  return apiGet(`/discord/guilds/${guildId}/categories${qs}`)
+  return apiGet<DiscordEntityView[] | Paged<DiscordEntityView>>(`/discord/guilds/${guildId}/categories${qs}`)
 }
 
 export async function listDiscordChannels(guildId: string, q = "") {
   const qs = q ? `?q=${encodeURIComponent(q)}` : ""
-  return apiGet(`/discord/guilds/${guildId}/channels${qs}`)
+  return apiGet<DiscordEntityView[] | Paged<DiscordEntityView>>(`/discord/guilds/${guildId}/channels${qs}`)
 }
 
 export async function listDiscordRoles(guildId: string, q = "") {
   const qs = q ? `?q=${encodeURIComponent(q)}` : ""
-  return apiGet(`/discord/guilds/${guildId}/roles${qs}`)
+  return apiGet<DiscordEntityView[] | Paged<DiscordEntityView>>(`/discord/guilds/${guildId}/roles${qs}`)
 }
 
 export async function getBotInvite(guildId?: string, returnTo?: string) {

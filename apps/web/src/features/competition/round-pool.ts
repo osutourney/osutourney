@@ -1,5 +1,6 @@
 "use client"
 
+import { rowsOf } from "@/lib/paged-list"
 import { useQuery } from "@tanstack/react-query"
 import { sortBySlot } from "@osutourney/ui"
 import { useMemo, useState } from "react"
@@ -48,7 +49,7 @@ export function useRoundPool(
     queryKey: ["mappools", editionId],
     queryFn: () => listMappools(editionId),
   })
-  const poolRows = asRecordArray(pools.data)
+  const poolRows = rowsOf(pools.data)
   const roundSettings = asRecord(round?.settings) ?? {}
   const defaultPoolId = useMemo(() => {
     const fromRound = roundSettings.mappool_id

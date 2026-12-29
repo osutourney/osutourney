@@ -1,6 +1,8 @@
+import { loadEnv } from '@osutourney/config';
 import { createAuditWriter } from '@osutourney/audit';
 import {
   advanceNodeWithResult, DrizzleBracketRepository, DrizzleCompetitionRepository, forfeitLobby, refreshEditionCompetition,
+  createCompetitionStore,
 } from '@osutourney/competition';
 import { updateEditionStatusSchema } from '@osutourney/contracts';
 import type { Database } from '@osutourney/database';
@@ -21,7 +23,7 @@ export function createDiscordBotActions(deps: {
 }): DiscordBotActions {
   const { dbRead, dbWrite, roster, permissions } = deps;
   const audit = createAuditWriter(dbWrite);
-  const product = new ProductService({ dbRead, dbWrite }, audit);
+  const product = new ProductService({ dbRead, dbWrite }, audit, undefined, loadEnv().FRONTEND_URL);
   return {
     async hasCapability(editionId, userId, capability) {
       try {
@@ -42,7 +44,7 @@ export function createDiscordBotActions(deps: {
       const next = updateEditionStatusSchema.parse({ status }).status;
       const updated = await updateEditionStatus(new DrizzleEditionRepository(dbRead, dbWrite), audit, editionId, next);
       try {
-        await refreshEditionCompetition(dbRead, dbWrite, audit, editionId);
+        await refreshEditionCompetition(createCompetitionStore(dbRead), createCompetitionStore(dbWrite), audit, editionId);
       } catch (error) {
         log.warn('edition.competition_refresh_failed', { editionId, error: String(error) });
       }

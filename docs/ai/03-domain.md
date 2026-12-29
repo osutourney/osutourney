@@ -144,6 +144,10 @@ when porting behavior from older projects.
   on its matches and advances the bracket. The Autoreferee calls it when it finishes; staff call it
   with "Finish match". Without a clear winner the lobby closes and staff pick it on the bracket.
 - A forfeit in a lobby or on the node, and a winner picked by hand, also update both.
+- A decided winner cannot change once the match it feeds was decided, and "regenerate" refuses a
+  bracket with results or scheduled matches. Importing scores again keeps staff corrections.
+- Automatic approval only takes undecided players; reverting a screening returns the player to
+  `registered`. A team with played matches cannot be deleted.
 - Node lobbies exist before their teams are known: `updateNodeState` copies the teams to the lobbies
   and matches of the node (`syncNodeTeams`). Never write `bracket_nodes.state` past the repository.
 

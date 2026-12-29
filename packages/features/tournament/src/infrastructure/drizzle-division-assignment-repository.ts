@@ -1,3 +1,5 @@
+import { updatePlayer, updatePlayersOfTeam, updateTeam } from '@osutourney/roster';
+import { transitionEditionStatus } from '@osutourney/edition';
 import { and, count, eq, inArray, isNull, sql } from 'drizzle-orm';
 import {
   bracketNodes,
@@ -195,13 +197,13 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
       updatedAt: new Date(),
     };
     if (params.type === 'player') {
-      await this.dbWrite.update(players).set(values).where(eq(players.id, params.entryId));
+      await updatePlayer(this.dbWrite, params.entryId, values);
       return;
     }
     // The players of a team play in its division.
     await this.dbWrite.transaction(async (tx) => {
-      await tx.update(teams).set(values).where(eq(teams.id, params.entryId));
-      await tx.update(players).set(values).where(eq(players.team_id, params.entryId));
+      await updateTeam(tx, params.entryId, values);
+      await updatePlayersOfTeam(tx, params.entryId, values);
     });
   }
 
@@ -294,11 +296,8 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
   }
 
   async setEditionStatus(editionId: number, status: string): Promise<void> {
-    await this.dbWrite.update(editions).set({
-      status,
-      ...(status === 'completed' ? await this.completedBranding(editionId) : {}),
-      version: sql`${editions.version} + 1`,
-      updatedAt: new Date(),
-    }).where(eq(editions.id, editionId));
+    await transitionEditionStatus(
+      this.dbWrite, editionId, status, status === 'completed' ? await this.completedBranding(editionId) : {},
+    );
   }
 }

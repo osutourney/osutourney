@@ -1,3 +1,4 @@
+import { updateJobRun, createJobRun } from '@osutourney/queue';
 import { randomUUID } from 'node:crypto';
 import {
   noticeLanguage,
@@ -7,7 +8,7 @@ import {
   type NotificationTemplateKind,
   type TournamentLanguage,
 } from '@osutourney/contracts';
-import { editions, jobRuns, notifications, tournaments, type DbPair } from '@osutourney/database';
+import { editions, notifications, tournaments, type DbPair } from '@osutourney/database';
 import { desc, eq } from 'drizzle-orm';
 import { DomainError } from '@osutourney/domain-kit';
 import { buildNotificationTemplate } from './templates.js';
@@ -99,9 +100,7 @@ export async function markNotificationSent(
   await db.dbWrite.update(notifications)
     .set(deliveryPatch('sent', deliveryNote, now))
     .where(eq(notifications.id, notification_id));
-  await db.dbWrite.update(jobRuns)
-    .set(jobRunPatch('completed', deliveryNote, now))
-    .where(eq(jobRuns.id, job_run_id));
+  await updateJobRun(db.dbWrite, job_run_id, jobRunPatch('completed', deliveryNote, now));
 }
 
 export async function markNotificationFailed(
@@ -112,9 +111,7 @@ export async function markNotificationFailed(
   await db.dbWrite.update(notifications)
     .set(deliveryPatch('failed', note, now))
     .where(eq(notifications.id, notification_id));
-  await db.dbWrite.update(jobRuns)
-    .set(jobRunPatch('failed', note, now))
-    .where(eq(jobRuns.id, job_run_id));
+  await updateJobRun(db.dbWrite, job_run_id, jobRunPatch('failed', note, now));
 }
 
 export class NotifyService {
@@ -126,10 +123,10 @@ export class NotifyService {
     }).returning();
     if (!notification) throw new Error('Notification could not be created');
     const event_id = randomUUID();
-    const [run] = await this.db.dbWrite.insert(jobRuns).values({
+    const [run] = await createJobRun(this.db.dbWrite, {
       jobName: QUEUE_NAMES.notifyDeliver, jobId: event_id, status: 'queued',
       input: { notification_id: notification.id, channel, type: notification.type },
-    }).returning();
+    });
     if (!run) throw new Error('Notification job run could not be created');
     const job = buildNotifyJobPayload(notification.id, run.id, event_id);
     await this.db.dbWrite.update(notifications).set({
@@ -200,11 +197,15 @@ export async function deliverDiscord(
   token: string,
   request: typeof fetch = fetch,
 ) {
-  await db.dbWrite.update(jobRuns).set({ status: 'running', attempts: 1, updatedAt: new Date() })
-    .where(eq(jobRuns.id, input.job_run_id));
+  await updateJobRun(db.dbWrite, input.job_run_id, { status: 'running', attempts: 1 });
   const [notification] = await db.dbRead.select().from(notifications)
     .where(eq(notifications.id, input.notification_id)).limit(1);
   if (!notification) throw DomainError.notFound('Notification not found');
+  // A retry after Discord accepted the message must not post it again.
+  if (notification.status === 'sent') {
+    await updateJobRun(db.dbWrite, input.job_run_id, { status: 'completed' });
+    return { deliveryNote: 'already-sent' };
+  }
   try {
     let deliveryNote = 'dry-run';
     if (token) {

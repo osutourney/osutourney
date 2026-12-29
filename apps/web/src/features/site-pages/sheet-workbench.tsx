@@ -1,5 +1,6 @@
 "use client"
 
+import type { BbxEditionContext, BbxTournamentContext } from "@osutourney/contracts"
 import { BBX_EDITION_VIEWS, BBX_SITE_ACTIONS, SITE_PAGE_BBCODE_MAX, type SiteViewKey } from "@osutourney/contracts"
 import {
   Button,
@@ -44,7 +45,7 @@ function useSheetContext(scope: SitePagesScope | null, view: SiteViewKey | null,
       : `/bbx/tournaments/${encodeURIComponent(scope?.id ?? "")}/context?view=home&lng=${query.get("lng")}`
   return useQuery({
     queryKey: ["bbx-editor-context", path],
-    queryFn: () => apiGet<Record<string, unknown>>(path),
+    queryFn: () => apiGet<BbxEditionContext | BbxTournamentContext>(path),
     enabled: scope !== null,
     staleTime: 30_000,
   })

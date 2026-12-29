@@ -16,7 +16,7 @@ When the primary room is not `edition:{id}` but the edition is known (metadata, 
 
 Public site viewers may join **edition rooms only** as anonymous/read-only guests (no presence). Lobby/match/staff rooms still require a signed JWT.
 
-Redis publication is a post-persistence notification. A temporary Redis failure is logged and does not roll back the successful database mutation; durable consumers must use the `domain_events` table rather than this channel.
+Redis publication is a post-persistence notification. A temporary Redis failure is logged and does not roll back the successful database mutation; durable consumers must use the `domain_events` table rather than this channel. A write waits at most one second per command for Redis, and does not wait at all while the connection is known to be down.
 # Realtime (Socket.io)
 
 Process: `apps/ws` (separate from API).

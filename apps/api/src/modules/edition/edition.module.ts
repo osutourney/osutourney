@@ -1,3 +1,4 @@
+import { evaluateEligibilitySchema } from '@osutourney/contracts';
 import {
   BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
   UseGuards,
@@ -30,7 +31,7 @@ import {
   updateEdition, updateEditionStatus,
   updateEligibilityPolicy,
 } from '@osutourney/edition';
-import { refreshEditionCompetition } from '@osutourney/competition';
+import { refreshEditionCompetition, createCompetitionStore } from '@osutourney/competition';
 import { LadderService } from '@osutourney/ladder';
 import { MappoolService } from '@osutourney/mappool';
 import { createLogger } from '@osutourney/observability';
@@ -185,7 +186,7 @@ class EditionController {
     const updated = await updateEditionStatus(this.repo(), this.audit(), editionId, status);
     // Going active starts the rounds with the edition (or by their dates); completing finishes them.
     try {
-      await refreshEditionCompetition(this.dbRead, this.dbWrite, this.audit(), editionId);
+      await refreshEditionCompetition(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.audit(), editionId);
     } catch (error) {
       editionLog.warn('edition.competition_refresh_failed', { editionId, error: String(error) });
     }
@@ -324,7 +325,7 @@ class EditionController {
   async applyDiscordSetup(@Param('id') id: string) {
     const editionId = await this.requireEditionId(requireEntityId(id));
     await assertEditionDonorAccess(this.billing, this.dbRead, editionId);
-    const result = await applyDiscordSetup(this.repo(), editionId);
+    const result = await applyDiscordSetup(this.repo(), editionId, loadEnv().DISCORD_BOT_TOKEN);
     const errors = Array.isArray(result.output.errors) ? result.output.errors : [];
     if (errors.length) {
       throw new BadRequestException({
@@ -370,10 +371,11 @@ class EditionController {
   @Post('eligibility-policies/:id/evaluate')
   evaluatePolicy(
     @Param('id') id: string,
-    @Body() body: { player_id?: string; status?: string; rank?: number; pp?: number; performance?: number },
+    @Body() body: unknown,
   ) {
-    if (body?.player_id) return evaluateEligibilityForPlayer(this.repo(), requireEntityId(id), requireEntityId(body.player_id));
-    return evaluateEligibilityPolicy(this.repo(), requireEntityId(id), body ?? {});
+    const { player_id, ...subject } = evaluateEligibilitySchema.parse(body ?? {});
+    if (player_id) return evaluateEligibilityForPlayer(this.repo(), requireEntityId(id), player_id);
+    return evaluateEligibilityPolicy(this.repo(), requireEntityId(id), subject);
   }
   @RequireStaffCapability(StaffCapability.ManageAll)
   @Post('eligibility-policies/:id/apply-to-player')

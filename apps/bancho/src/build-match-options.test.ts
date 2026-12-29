@@ -64,7 +64,7 @@ function stubRepo(options: {
 
 const editionRow = [{
   edition: { shortName: 'ED', settings: { match_rules: {} } },
-  tournamentShort: 'OT',
+  tournamentShortName: 'OT',
 }];
 
 async function resolvedMappool(options: {
@@ -172,7 +172,7 @@ describe('buildMatchRefereeOptions rules', () => {
       db: stubDb([
         [{
           edition: { shortName: 'ED', settings: { ...editionSettings, match_rules: matchRules } },
-          tournamentShort: 'OT',
+          tournamentShortName: 'OT',
         }],
         [{ id: 10, settings: roundSettings }],
       ]),

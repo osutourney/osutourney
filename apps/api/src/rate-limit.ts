@@ -23,6 +23,14 @@ export const RATE_LIMITS: Record<RateTier, number> = {
 
 export const RATE_WINDOW_MS = 60_000;
 
+/**
+ * Tokens are not verified here, so a made up one opens a fresh bucket. All the tokens of one
+ * address also share this ceiling, set above what several people behind one router send.
+ */
+export const CREDENTIALS_PER_IP_LIMIT = 1800;
+
+const CREDENTIAL_TIERS: RateTier[] = ['client', 'apikey', 'jwt'];
+
 export const WEB_TOKEN_HEADER = 'x-web-token';
 
 type Headers = Record<string, string | string[] | undefined>;
@@ -143,8 +151,12 @@ export function createRateLimitMiddleware(
     const resetSeconds = Math.max(1, Math.ceil(((window + 1) * RATE_WINDOW_MS - at) / 1000));
 
     let count: number;
+    let fromAddress = 0;
     try {
       count = Number(await store.eval(INCR_SCRIPT, 1, `ot:rl:${tier}:${identity}:${window}`, RATE_WINDOW_MS));
+      if (CREDENTIAL_TIERS.includes(tier)) {
+        fromAddress = Number(await store.eval(INCR_SCRIPT, 1, `ot:rl:credentials:${clientIp(req)}:${window}`, RATE_WINDOW_MS));
+      }
     } catch (error) {
       if (at - lastRedisDownLog >= REDIS_DOWN_LOG_EVERY_MS) {
         lastRedisDownLog = at;
@@ -159,8 +171,10 @@ export function createRateLimitMiddleware(
     res.setHeader('RateLimit-Limit', String(max));
     res.setHeader('RateLimit-Remaining', String(Math.max(0, max - count)));
     res.setHeader('RateLimit-Reset', String(resetSeconds));
-    if (count > max) {
-      if (count === max + 1) logger.warn('security.rate_limit', { tier, path, max });
+    if (count > max || fromAddress > CREDENTIALS_PER_IP_LIMIT) {
+      if (count === max + 1 || fromAddress === CREDENTIALS_PER_IP_LIMIT + 1) {
+        logger.warn('security.rate_limit', { tier, path, max });
+      }
       res.setHeader('Retry-After', String(resetSeconds));
       res.status(429).json({ message: 'Too many requests' });
       return;

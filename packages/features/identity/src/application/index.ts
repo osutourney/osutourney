@@ -96,6 +96,7 @@ export async function getMe(repo: UserRepository, userId: string) {
 }
 
 export * from './api-key-auth.js';
+export * from './auth-config.js';
 export * from './client-token-auth.js';
 export * from './client-tokens.js';
 export * from './csrf.js';

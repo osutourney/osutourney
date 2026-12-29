@@ -21,17 +21,23 @@ import {
   teamDraftTurnJobSchema,
   type TeamDraftTurnJob,
 } from '@osutourney/contracts';
-import { createAuditWriter } from '@osutourney/audit';
+import { configureRealtime, createAuditWriter } from '@osutourney/audit';
 import {
   createOsuMatchFetcher,
   DrizzleCompetitionRepository,
   importOsuScores,
   runCompetitionAutomation,
+  createCompetitionStore,
+  listScheduledLobbiesBetween,
 } from '@osutourney/competition';
-import { beatmaps, createDbPair, editions, jobRuns, lobbies, mappools, pruneScheduledRuns } from '@osutourney/database';
-import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { createDbPair, pruneScheduledRuns, type jobRuns } from '@osutourney/database';
 import { createLogger, logUnhandledRejections } from '@osutourney/observability';
-import { createOsuBeatmapFetcher, refreshPendingStarRatings } from '@osutourney/mappool';
+import {
+  createOsuBeatmapFetcher,
+  refreshPendingStarRatings,
+  listPoolBeatmaps,
+  readMappool,
+} from '@osutourney/mappool';
 import { deliverDiscord } from '@osutourney/notify';
 import {
   accountKeyForEdition,
@@ -46,6 +52,7 @@ import {
   createTurnScheduler,
   createWorker,
   withIdempotency,
+  createJobRun, updateJobRun,
 } from '@osutourney/queue';
 import { startDiscordPresence } from '@osutourney/discord-bot';
 import { createOsuUserFetcher, RosterService, TeamDraftService } from '@osutourney/roster';
@@ -59,6 +66,7 @@ const SCHEDULED_JOBS = [
 
 async function main() {
   const env = loadEnv();
+  configureRealtime(env.REDIS_URL);
   const logger = createLogger('worker', env.LOG_LEVEL);
   logUnhandledRejections(logger);
   const { dbRead, dbWrite } = createDbPair(env.DATABASE_WRITE_URL, env.DATABASE_READ_URL);
@@ -74,21 +82,21 @@ async function main() {
     input: unknown,
     run: () => Promise<T>,
   ) {
-    const [record] = await dbWrite.insert(jobRuns).values({
+    const [record] = await createJobRun(dbWrite, {
       jobName, jobId, status: 'running', attempts: 1, input: input as Record<string, unknown>,
-    }).returning();
+    });
     if (!record) throw new Error('Job run could not be created');
     try {
       const result = await run();
-      await dbWrite.update(jobRuns).set({
+      await updateJobRun(dbWrite, record.id, {
         status: 'completed', output: result as Record<string, unknown>,
-        finishedAt: new Date(), updatedAt: new Date(),
-      }).where(eq(jobRuns.id, record.id));
+        finishedAt: new Date(),
+      });
       return result;
     } catch (error) {
-      await dbWrite.update(jobRuns).set({
-        status: 'failed', error: String(error), finishedAt: new Date(), updatedAt: new Date(),
-      }).where(eq(jobRuns.id, record.id));
+      await updateJobRun(dbWrite, record.id, {
+        status: 'failed', error: String(error), finishedAt: new Date(),
+      });
       throw error;
     }
   }
@@ -166,23 +174,20 @@ async function main() {
         return;
       }
       const data = parsed.data;
-      await dbWrite.update(jobRuns).set({
+      await updateJobRun(dbWrite, data.job_run_id, {
         status: 'running',
         attempts: job.attemptsMade + 1,
         startedAt: new Date(),
-        updatedAt: new Date(),
-      }).where(eq(jobRuns.id, data.job_run_id));
+      });
       try {
         const outcome = await withIdempotency(redis, dbWrite, {
           event_id: data.event_id,
           jobName: QUEUE_NAMES.mappoolGeneratePack,
           region: env.REGION,
           run: async () => {
-            const [mappool] = await dbRead.select().from(mappools)
-              .where(eq(mappools.id, data.mappool_id)).limit(1);
+            const mappool = await readMappool(dbRead, data.mappool_id);
             if (!mappool) throw new Error('Mappool not found');
-            const maps = await dbRead.select().from(beatmaps)
-              .where(eq(beatmaps.mappool_id, data.mappool_id)).orderBy(asc(beatmaps.index));
+            const maps = await listPoolBeatmaps(dbRead, data.mappool_id);
             const directory = join(env.STORAGE_ROOT, 'mappools', String(data.mappool_id));
             const file = join(directory, 'pack.json');
             await mkdir(directory, { recursive: true });
@@ -191,30 +196,27 @@ async function main() {
               mappool,
               beatmaps: maps,
             }, null, 2), 'utf8');
-            await dbWrite.update(jobRuns).set({
+            await updateJobRun(dbWrite, data.job_run_id, {
               status: 'completed',
               output: { file, beatmapCount: maps.length },
               finishedAt: new Date(),
-              updatedAt: new Date(),
-            }).where(eq(jobRuns.id, data.job_run_id));
+            });
             return file;
           },
         });
         if (outcome.skipped) {
-          await dbWrite.update(jobRuns).set({
+          await updateJobRun(dbWrite, data.job_run_id, {
             status: 'completed',
             output: { skipped: true },
             finishedAt: new Date(),
-            updatedAt: new Date(),
-          }).where(eq(jobRuns.id, data.job_run_id));
+          });
         }
       } catch (error) {
-        await dbWrite.update(jobRuns).set({
+        await updateJobRun(dbWrite, data.job_run_id, {
           status: 'failed',
           error: String(error),
           finishedAt: new Date(),
-          updatedAt: new Date(),
-        }).where(eq(jobRuns.id, data.job_run_id));
+        });
         throw error;
       }
     },
@@ -240,14 +242,14 @@ async function main() {
     logger.error('star ratings refresh failed', { jobId: job?.id, error: String(error) });
   });
 
-  const roster = new RosterService({ dbRead, dbWrite }, createAuditWriter(dbWrite), createOsuUserFetcher());
+  const roster = new RosterService({ dbRead, dbWrite }, createAuditWriter(dbWrite), createOsuUserFetcher(process.env));
   const refreshStatsWorker = createWorker<RosterRefreshStatsJob>(
     QUEUE_NAMES.rosterRefreshStats,
     env.REDIS_URL,
     async (job) => {
       const data = rosterRefreshStatsJobSchema.parse(job.data);
       const mark = (patch: Partial<typeof jobRuns.$inferInsert>) =>
-        dbWrite.update(jobRuns).set({ ...patch, updatedAt: new Date() }).where(eq(jobRuns.id, data.job_run_id));
+        updateJobRun(dbWrite, data.job_run_id, { ...patch });
       await mark({ status: 'running', attempts: job.attemptsMade + 1, startedAt: new Date() });
       try {
         const outcome = await withIdempotency(redis, dbWrite, {
@@ -297,12 +299,11 @@ async function main() {
         return;
       }
       const data = parsed.data;
-      await dbWrite.update(jobRuns).set({
+      await updateJobRun(dbWrite, data.job_run_id, {
         status: 'running',
         attempts: job.attemptsMade + 1,
         startedAt: new Date(),
-        updatedAt: new Date(),
-      }).where(eq(jobRuns.id, data.job_run_id));
+      });
       try {
         const outcome = await withIdempotency(redis, dbWrite, {
           event_id: data.event_id,
@@ -311,19 +312,17 @@ async function main() {
           lockTtlMs: 15 * 60_000,
           run: () => roster.runAutoScreen(data.edition_id, { job_run_id: data.job_run_id }),
         });
-        await dbWrite.update(jobRuns).set({
+        await updateJobRun(dbWrite, data.job_run_id, {
           status: 'completed',
           output: outcome.result ?? { skipped: true },
           finishedAt: new Date(),
-          updatedAt: new Date(),
-        }).where(eq(jobRuns.id, data.job_run_id));
+        });
       } catch (error) {
-        await dbWrite.update(jobRuns).set({
+        await updateJobRun(dbWrite, data.job_run_id, {
           status: 'failed',
           error: String(error),
           finishedAt: new Date(),
-          updatedAt: new Date(),
-        }).where(eq(jobRuns.id, data.job_run_id));
+        });
         throw error;
       }
     },
@@ -361,7 +360,7 @@ async function main() {
           { persistJobRun: false },
         );
         // Rounds follow their dates and brackets follow rounds and teams, without manual steps.
-        await runCompetitionAutomation(dbRead, dbWrite, createAuditWriter(dbWrite), new Date(), (editionId, error) => {
+        await runCompetitionAutomation(createCompetitionStore(dbRead), createCompetitionStore(dbWrite), createAuditWriter(dbWrite), new Date(), (editionId, error) => {
           logger.error('competition automation failed', { editionId, error: String(error) });
         });
         return result.output;
@@ -385,19 +384,7 @@ async function main() {
       return tracked(QUEUE_NAMES.banchoIrcWarmup, job.id, parsed.data, async () => {
         const now = new Date();
         const windowEnd = new Date(now.getTime() + 10 * 60_000);
-        const rows = await dbRead.select({
-          lobbyId: lobbies.id,
-          editionId: lobbies.edition_id,
-          scheduledAt: lobbies.scheduledAt,
-          editionSettings: editions.settings,
-          lobbySettings: lobbies.settings,
-        }).from(lobbies)
-          .innerJoin(editions, eq(editions.id, lobbies.edition_id))
-          .where(and(
-            eq(lobbies.status, 'scheduled'),
-            gte(lobbies.scheduledAt, now),
-            lte(lobbies.scheduledAt, windowEnd),
-          ));
+        const rows = await listScheduledLobbiesBetween(dbRead, now, windowEnd);
         let warmed = 0;
         for (const row of rows) {
           const config = readStoredIrcConfig(

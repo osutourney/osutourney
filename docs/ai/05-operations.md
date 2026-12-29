@@ -44,6 +44,7 @@ Before merging to `main` (it deploys), the **local build must exit 0**
 ```bash
 pnpm install --frozen-lockfile
 pnpm autoreferee:check-helpers
+pnpm contracts:check
 pnpm audit --prod --audit-level=high
 pnpm i18n:check
 pnpm exec turbo run build lint test typecheck

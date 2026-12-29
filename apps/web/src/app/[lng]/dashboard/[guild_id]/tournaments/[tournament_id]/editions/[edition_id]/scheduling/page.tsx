@@ -1,5 +1,6 @@
 "use client"
 
+import type { ScheduleRequestView, TeamListItemView } from "@osutourney/contracts"
 import {
   Button,
   Dialog,
@@ -133,10 +134,10 @@ export default function EditionSchedulingPage() {
     onError: (e) => notify.error(e),
   })
 
-  const page = useMemo(() => asPagedList<Row>(query.data, paging.limit), [query.data, paging.limit])
+  const page = useMemo(() => asPagedList<ScheduleRequestView>(query.data, paging.limit), [query.data, paging.limit])
   const all = page.items
   const teamName = useMemo(
-    () => new Map(asPagedList<Row>(teams.data ?? []).items.map((team) => [String(team.id), labelOf(team)])),
+    () => new Map(asPagedList<TeamListItemView>(teams.data ?? []).items.map((team) => [String(team.id), labelOf(team)])),
     [teams.data],
   )
 
@@ -213,10 +214,10 @@ export default function EditionSchedulingPage() {
             return (
               <ScheduleRequestCard
                 key={String(row.id)}
-                title={humanizeOptionLabel(String(row.type ?? row.kind ?? "request"))}
+                title={humanizeOptionLabel(row.type)}
                 teamLabel={team ? (teamName.get(team) ?? team) : "—"}
                 whenLabel={formatCell(
-                  row.proposed_at ?? row.proposedAt ?? row.requested_at ?? row.created_at,
+                  row.requestedAt ?? row.createdAt,
                 )}
                 status={String(row.status ?? "pending")}
                 pending={pending}

@@ -24,6 +24,7 @@ import {
 } from '../domain/series.js';
 import { advanceBracketNode } from './rounds-brackets.js';
 import { DomainError } from '@osutourney/domain-kit';
+import { ruled } from './draft-rules.js';
 
 const SERIES_KEY = 'series_draft';
 
@@ -98,7 +99,7 @@ async function persist(
   action: string,
   actor?: string,
 ) {
-  const updated = await brackets.updateNodeState(node.id, { ...node.state, [SERIES_KEY]: series });
+  const updated = await brackets.updateNodeState(node.id, { [SERIES_KEY]: series });
   await audit({
     actor_id: actor,
     action,
@@ -128,12 +129,12 @@ export async function startSeriesDraft(
   }
   const current = readSeries(node);
   if (current?.finalizedAt) throw DomainError.conflict('The series is already finalized');
-  const draft = createMatchDraft({
+  const draft = ruled(() => createMatchDraft({
     mode: 'manual',
     mappool_id: input.mappool_id,
     rules: { firstPick: 'roll', ...input.rules },
     locks: input.locks,
-  });
+  }));
   return persist(deps, node, { draft, results: [] }, 'series.draft.start', actor);
 }
 
@@ -153,13 +154,13 @@ async function mutateDraft(
 export const rollSeriesDraft = (deps: Deps, nodeId: number, roll: { red: number; blue: number }, actor?: string) =>
   mutateDraft(deps, nodeId, 'series.draft.roll', (series) => ({
     ...series,
-    draft: skipPlaySteps(applyRoll(series.draft, roll.red, roll.blue)),
+    draft: skipPlaySteps(ruled(() => applyRoll(series.draft, roll.red, roll.blue))),
   }), actor);
 
 export const chooseSeriesDraft = (deps: Deps, nodeId: number, choice: RollChoice, actor?: string) =>
   mutateDraft(deps, nodeId, 'series.draft.choice', (series) => ({
     ...series,
-    draft: skipPlaySteps(applyRollChoice(series.draft, choice)),
+    draft: skipPlaySteps(ruled(() => applyRollChoice(series.draft, choice))),
   }), actor);
 
 export type SeriesDraftAction = {
@@ -172,7 +173,7 @@ export type SeriesDraftAction = {
 export const applySeriesDraftAction = (deps: Deps, nodeId: number, action: SeriesDraftAction, actor?: string) =>
   mutateDraft(deps, nodeId, `series.draft.${action.type}`, (series) => ({
     ...series,
-    draft: skipPlaySteps(applyDraftAction(series.draft, action)),
+    draft: skipPlaySteps(ruled(() => applyDraftAction(series.draft, action))),
   }), actor);
 
 export const setSeriesTiebreaker = (deps: Deps, nodeId: number, beatmapId: number, actor?: string) =>

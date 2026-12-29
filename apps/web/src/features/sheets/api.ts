@@ -1,9 +1,15 @@
+import { toEntityId } from "@/lib/public-id"
+import type { AvailabilityCalendarView, SiteBundleView } from "@osutourney/contracts"
+import type { AvailabilityView, ScheduleRequestView, TeamInviteView, TeamSheetView, TeamWorkspaceDetailView, TeamWorkspaceView, WorkspaceJoinLinkView } from "@osutourney/contracts"
 import { openQualifierLobbies } from "@/lib/qualifier-lobbies"
 import type { AddWorkspaceOsuBeatmapDto } from "@osutourney/contracts"
 import { apiGet, apiSend, request } from "@/lib/api"
 
+/** List endpoints answer with a page when asked for one. */
+type Paged<T> = { items: T[] }
+
 export async function getTeamSheet(sheet_id: string) {
-  return apiGet<Record<string, unknown>>(`/dashboard/team-sheets/${sheet_id}`)
+  return apiGet<TeamSheetView>(`/dashboard/team-sheets/${sheet_id}`)
 }
 
 export async function patchTeamSheetField(
@@ -49,14 +55,14 @@ export async function generateLineup(sheet_id: string, body?: unknown) {
 }
 
 export async function getUserWorkspaceByTeam(team_id: string) {
-  return apiGet<Record<string, unknown>>(
+  return apiGet<TeamWorkspaceDetailView>(
     `/user/team-workspaces?team_id=${encodeURIComponent(team_id)}`,
   )
 }
 
 export async function listMyWorkspaces(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/user/team-workspaces${qs}`)
+  return apiGet<TeamWorkspaceView[] | Paged<TeamWorkspaceView>>(`/user/team-workspaces${qs}`)
 }
 
 export async function createStandaloneWorkspace(body: {
@@ -68,19 +74,22 @@ export async function createStandaloneWorkspace(body: {
   qualifier_map_slots?: string[]
   invite_user_id?: string
 }) {
-  return apiSend<Record<string, unknown>>("/user/team-workspaces", "POST", body)
+  return apiSend<Record<string, unknown>>("/user/team-workspaces", "POST", {
+    ...body,
+    invite_user_id: body.invite_user_id ? toEntityId(body.invite_user_id) : undefined,
+  })
 }
 
 export async function ensureEditionTeamWorkspace(edition_id: string) {
   return apiSend<Record<string, unknown>>(
     "/user/team-workspaces/ensure-edition-team",
     "POST",
-    { edition_id },
+    { edition_id: toEntityId(edition_id) },
   )
 }
 
 export async function getWorkspace(workspace_id: string) {
-  return apiGet<Record<string, unknown>>(`/user/team-workspaces/${workspace_id}`)
+  return apiGet<TeamWorkspaceDetailView>(`/user/team-workspaces/${workspace_id}`)
 }
 
 /** General workspace edit; settings are deep-merged on the server. */
@@ -117,11 +126,11 @@ export async function acceptWorkspaceOpenToken(token: string) {
 
 /** Answer a personal invite; the API only takes the signed-in user's own. */
 export async function answerWorkspaceInvite(workspace_id: string, user_id: string, answer: "accept" | "decline") {
-  return apiSend(`/dashboard/team-workspaces/${workspace_id}/invites/${answer}`, "POST", { user_id })
+  return apiSend(`/dashboard/team-workspaces/${workspace_id}/invites/${answer}`, "POST", { user_id: toEntityId(user_id) })
 }
 
 export async function listWorkspaceInvites(workspace_id: string) {
-  return apiGet<unknown[]>(`/dashboard/team-workspaces/${workspace_id}/invites`)
+  return apiGet<TeamInviteView[]>(`/dashboard/team-workspaces/${workspace_id}/invites`)
 }
 
 export async function createWorkspaceInvite(workspace_id: string, body: unknown) {
@@ -142,8 +151,8 @@ export async function bulkAddWorkspaceRoundBeatmaps(
   beatmap_ids: string[],
 ) {
   return apiSend(`/dashboard/team-workspaces/${workspace_id}/round-beatmaps`, "POST", {
-    round_id,
-    beatmap_ids,
+    round_id: toEntityId(round_id),
+    beatmap_ids: beatmap_ids.map(toEntityId),
   })
 }
 
@@ -199,15 +208,15 @@ function beatmapIdPath(value: string) {
 }
 
 export async function removeWorkspaceMember(workspace_id: string, user_id: string) {
-  return apiSend(`/dashboard/team-workspaces/${workspace_id}/members/remove`, "POST", { user_id })
+  return apiSend(`/dashboard/team-workspaces/${workspace_id}/members/remove`, "POST", { user_id: toEntityId(user_id) })
 }
 
 export async function transferTeamCaptain(team_id: string, user_id: string) {
-  return apiSend(`/dashboard/teams/${team_id}/captain`, "PATCH", { user_id })
+  return apiSend(`/dashboard/teams/${team_id}/captain`, "PATCH", { user_id: toEntityId(user_id) })
 }
 
 export async function getWorkspaceJoinLink(workspace_id: string) {
-  return apiGet<Record<string, unknown> | null>(
+  return apiGet<WorkspaceJoinLinkView | null>(
     `/dashboard/team-workspaces/${workspace_id}/join-link`,
   )
 }
@@ -222,7 +231,7 @@ export async function revokeWorkspaceJoinLink(workspace_id: string) {
 
 export async function getMyAvailability(edition_id?: string) {
   const qs = edition_id ? `?edition_id=${encodeURIComponent(edition_id)}` : ""
-  return apiGet(`/user/users/me/availability${qs}`)
+  return apiGet<AvailabilityView[]>(`/user/users/me/availability${qs}`)
 }
 
 export async function putMyAvailability(body: unknown) {
@@ -273,25 +282,23 @@ export async function getTeamAvailabilityCalendar(
   const qs = new URLSearchParams(
     Object.entries(params).filter(([, v]) => v != null) as [string, string][],
   )
-  return apiGet<{
-    cells?: Array<{ viewKey: string; color?: string; players?: unknown[] }>
-  }>(`/user/teams/${team_id}/availability-calendar?${qs}`)
+  return apiGet<AvailabilityCalendarView>(`/user/teams/${team_id}/availability-calendar?${qs}`)
 }
 
 export async function listScheduleRequests(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/dashboard/schedule-requests${qs}`)
+  return apiGet<ScheduleRequestView[] | Paged<ScheduleRequestView>>(`/dashboard/schedule-requests${qs}`)
 }
 
 export async function listUserScheduleRequests(edition_id: string) {
-  return apiGet<unknown[]>(
+  return apiGet<ScheduleRequestView[]>(
     `/user/schedule-requests?edition_id=${encodeURIComponent(edition_id)}`,
   )
 }
 
 /** Qualifier lobbies of the public site that teams can still join. */
 export async function listOpenQualifierLobbies(edition_id: string): Promise<Record<string, unknown>[]> {
-  const bundle = await apiGet<{ lobbies?: Record<string, unknown>[]; rounds?: Record<string, unknown>[] }>(
+  const bundle = await apiGet<SiteBundleView>(
     `/site/editions/${encodeURIComponent(edition_id)}/site-bundle?sources=lobbies,rounds`,
   )
   return openQualifierLobbies(bundle.lobbies ?? [], bundle.rounds ?? [])
@@ -309,7 +316,7 @@ export async function joinQualifierLobby(
   return apiSend(
     `/user/editions/${encodeURIComponent(edition_id)}/qualifier-lobbies/${encodeURIComponent(lobby_id)}/join`,
     "POST",
-    body ?? {},
+    { team_id: body?.team_id ? toEntityId(body.team_id) : undefined },
   )
 }
 
@@ -321,7 +328,10 @@ export async function switchQualifierLobby(
   return apiSend(
     `/user/editions/${encodeURIComponent(edition_id)}/qualifier-lobbies/${encodeURIComponent(lobby_id)}/switch`,
     "POST",
-    body ?? {},
+    {
+      team_id: body?.team_id ? toEntityId(body.team_id) : undefined,
+      from_lobby_id: body?.from_lobby_id ? toEntityId(body.from_lobby_id) : undefined,
+    },
   )
 }
 

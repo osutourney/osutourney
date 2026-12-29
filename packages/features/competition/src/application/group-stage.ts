@@ -18,20 +18,7 @@ import {
   type GroupStageView,
   type GroupTable,
 } from '@osutourney/contracts';
-import {
-  bracketNodes,
-  brackets,
-  divisions,
-  editions,
-  lobbies,
-  matches,
-  matchScores,
-  rounds,
-  teams,
-  type Database,
-} from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
-import { asc, eq, inArray, sql } from 'drizzle-orm';
 import {
   buildGroupTable,
   drawShape,
@@ -51,9 +38,11 @@ import {
   type BracketLobbyMode,
 } from './bracket-generator.js';
 import { readQualifierResult } from './qualifier-round.js';
+import type { CompetitionStore } from '../domain/competition-store.js';
+import type { BracketRecord } from '../domain/competition-records.js';
 import { isGroupsRound, isQualifierRound, sameJson } from './round-helpers.js';
 
-type BracketRow = Pick<typeof brackets.$inferSelect, 'id' | 'name' | 'type' | 'state' | 'division_id'>;
+type BracketRow = Pick<BracketRecord, 'id' | 'name' | 'type' | 'state' | 'division_id'>;
 
 function asObject(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -72,57 +61,36 @@ function mapsToWin(roundSettings: unknown, editionSettings: unknown): number {
   return facts.firstTo ?? (facts.bestOf != null ? Math.ceil(facts.bestOf / 2) : 0);
 }
 
-const matchColumns = {
-  id: matches.id,
-  bracket_node_id: matches.bracket_node_id,
-  home_team_id: matches.home_team_id,
-  away_team_id: matches.away_team_id,
-  winner_team_id: matches.winner_team_id,
-  status: matches.status,
-  result: matches.result,
-};
-
-async function loadScores(db: Database, rows: GroupMatchRow[]): Promise<GroupScoreRow[]> {
+async function loadScores(store: CompetitionStore, rows: GroupMatchRow[]): Promise<GroupScoreRow[]> {
   // The maps are only needed when the match has a winner but no stored series score.
-  const ids = rows
+  return store.listMatchScores(rows
     .filter((row) => typeof asObject(row.result).home_score !== 'number')
-    .map((row) => row.id);
-  if (ids.length === 0) return [];
-  return db.select({
-    match_id: matchScores.match_id, team_id: matchScores.team_id, won: matchScores.won, details: matchScores.details,
-  }).from(matchScores).where(inArray(matchScores.match_id, ids));
+    .map((row) => row.id));
 }
 
 /**
  * Ranked table of every group bracket. The dashboard, the public site and the closing of
  * the stage all read this one.
  */
-export async function loadGroupTables(db: Database, rows: readonly BracketRow[]): Promise<GroupTable[]> {
+export async function loadGroupTables(store: CompetitionStore, rows: readonly BracketRow[]): Promise<GroupTable[]> {
   const groupRows = rows.filter((row) => isGroupBracket(row));
   if (groupRows.length === 0) return [];
   const divisionIds = [...new Set(groupRows.flatMap((row) => row.division_id == null ? [] : [row.division_id]))];
   const [nodeRows, divisionRows] = await Promise.all([
-    db.select({
-      id: bracketNodes.id, bracket_id: bracketNodes.bracket_id, round_id: bracketNodes.round_id, state: bracketNodes.state,
-    }).from(bracketNodes)
-      .where(inArray(bracketNodes.bracket_id, groupRows.map((row) => row.id)))
-      .orderBy(asc(bracketNodes.index)),
-    divisionIds.length
-      ? db.select({ id: divisions.id, settings: divisions.settings, edition_settings: editions.settings })
-        .from(divisions).innerJoin(editions, eq(editions.id, divisions.edition_id))
-        .where(inArray(divisions.id, divisionIds))
-      : [],
+    store.listNodes(groupRows.map((row) => row.id)),
+    Promise.all(divisionIds.map(async (id) => {
+      const division = await store.findDivision(id);
+      if (!division) return [];
+      const edition = await store.findEdition(division.edition_id);
+      return edition ? [{ id, settings: division.settings, edition_settings: edition.settings }] : [];
+    })).then((found) => found.flat()),
   ]);
   const roundIds = [...new Set(nodeRows.flatMap((node) => node.round_id == null ? [] : [node.round_id]))];
   const [matchRows, roundRows] = await Promise.all([
-    nodeRows.length
-      ? db.select(matchColumns).from(matches).where(inArray(matches.bracket_node_id, nodeRows.map((node) => node.id)))
-      : [],
-    roundIds.length
-      ? db.select({ id: rounds.id, settings: rounds.settings }).from(rounds).where(inArray(rounds.id, roundIds))
-      : [],
+    store.listNodeMatches(nodeRows.map((node) => node.id)),
+    store.listRounds(roundIds),
   ]);
-  const scores = await loadScores(db, matchRows);
+  const scores = await loadScores(store, matchRows);
 
   return groupRows.map((bracket) => {
     const state = asObject(bracket.state);
@@ -154,23 +122,18 @@ export async function loadGroupTables(db: Database, rows: readonly BracketRow[])
 }
 
 /** Everything about one group round, read in one go. */
-async function loadGroupRound(db: Database, roundId: number) {
-  const [row] = await db.select({ round: rounds, division: divisions, edition: editions })
-    .from(rounds)
-    .innerJoin(divisions, eq(divisions.id, rounds.division_id))
-    .innerJoin(editions, eq(editions.id, divisions.edition_id))
-    .where(eq(rounds.id, roundId)).limit(1);
-  if (!row) throw DomainError.notFound('Round not found');
-  if (!isGroupsRound(row.round)) throw DomainError.invalid('This is not a group stage round');
-  const { round, division, edition } = row;
+async function loadGroupRound(store: CompetitionStore, roundId: number) {
+  const [round] = await store.listRounds([roundId]);
+  const division = round?.division_id != null ? await store.findDivision(round.division_id) : null;
+  const edition = division ? await store.findEdition(division.edition_id) : null;
+  if (!round || !division || !edition) throw DomainError.notFound('Round not found');
+  if (!isGroupsRound(round)) throw DomainError.invalid('This is not a group stage round');
 
   const [siblings, teamRows, editionDivisions, bracketRows] = await Promise.all([
-    db.select({ id: rounds.id, name: rounds.name, settings: rounds.settings }).from(rounds)
-      .where(eq(rounds.division_id, division.id)).orderBy(asc(rounds.index)),
-    db.select({ id: teams.id, name: teams.name, seed: teams.seed, division_id: teams.division_id })
-      .from(teams).where(eq(teams.edition_id, edition.id)),
-    db.select({ id: divisions.id }).from(divisions).where(eq(divisions.edition_id, edition.id)),
-    db.select().from(brackets).where(eq(brackets.division_id, division.id)).orderBy(asc(brackets.id)),
+    store.listDivisionRounds(division.id),
+    store.listTeams(edition.id),
+    store.listDivisions(edition.id),
+    store.listDivisionBrackets(division.id),
   ]);
 
   const settings = asObject(division.settings);
@@ -219,29 +182,19 @@ async function loadGroupRound(db: Database, roundId: number) {
 type GroupRound = Awaited<ReturnType<typeof loadGroupRound>>;
 
 /** Scheduled, played or decided matches: from here the draw is final. */
-async function groupsStarted(db: Database, state: GroupRound): Promise<boolean> {
+async function groupsStarted(store: CompetitionStore, state: GroupRound): Promise<boolean> {
   if (state.groups.length === 0) return false;
   const ids = state.groups.map((group) => group.id);
-  const nodes = await db.select({ state: bracketNodes.state }).from(bracketNodes)
-    .where(inArray(bracketNodes.bracket_id, ids));
+  const nodes = await store.listNodes(ids);
   if (nodes.some((node) => asObject(node.state).winner_team_id != null)) return true;
-  const lobbyRows = await editionLobbies(db, state.edition.id);
-  for (const id of ids) if (await bracketHasProgress(db, id, lobbyRows)) return true;
+  const lobbyRows = await store.listEditionLobbies(state.edition.id);
+  for (const id of ids) if (await bracketHasProgress(store, id, lobbyRows)) return true;
   return false;
 }
 
-function editionLobbies(db: Database, editionId: number) {
-  return db.select({
-    id: lobbies.id, settings: lobbies.settings, status: lobbies.status, scheduledAt: lobbies.scheduledAt,
-  }).from(lobbies).where(eq(lobbies.edition_id, editionId));
-}
-
-async function saveResult(db: Database, roundId: number, groupStage: GroupStageResult) {
-  // Merge in SQL so a rule edit saved at the same time is not lost.
-  await db.update(rounds).set({
-    settings: sql`coalesce(${rounds.settings}, '{}'::jsonb) || ${JSON.stringify({ groupStage })}::jsonb`,
-    updatedAt: new Date(),
-  }).where(eq(rounds.id, roundId));
+async function saveResult(store: CompetitionStore, roundId: number, groupStage: GroupStageResult) {
+  // Merged by the store so a rule edit saved at the same time is not lost.
+  await store.mergeRoundSettings(roundId, { groupStage });
 }
 
 const groupState = (state: GroupRound, draw: number[][]) => groupSlots(state.config!).map((slot) => ({
@@ -267,21 +220,21 @@ function groupsMatch(state: GroupRound, draw: number[][]): boolean {
 }
 
 /** Replaces the groups of the round with the ones of `draw`, their matches and lobbies. */
-async function writeGroups(db: Database, state: GroupRound, draw: number[][]): Promise<void> {
-  const lobbyRows = await editionLobbies(db, state.edition.id);
-  for (const group of state.groups) await removeBracket(db, group.id, lobbyRows, { matches: true });
-  await saveResult(db, state.round.id, {
+async function writeGroups(store: CompetitionStore, state: GroupRound, draw: number[][]): Promise<void> {
+  const lobbyRows = await store.listEditionLobbies(state.edition.id);
+  for (const group of state.groups) await removeBracket(store, group.id, lobbyRows, { matches: true });
+  await saveResult(store, state.round.id, {
     draw, shape: drawShape(state.config!), closed: false, bypass: [], winners: [], losers: [],
   });
 
   for (const group of groupState(state, draw)) {
-    const [bracket] = await db.insert(brackets).values({
+    const bracket = await store.insertBracket({
       division_id: state.division.id, name: group.name, type: 'group', state: group.state,
-    }).returning();
+    });
     if (!bracket) throw new Error('Unable to create group');
     const pairings = groupPairings(group.state.team_ids);
     if (pairings.length === 0) continue;
-    const nodes = await db.insert(bracketNodes).values(pairings.map((pairing, index) => ({
+    const nodes = await store.insertNodes(pairings.map((pairing, index) => ({
       bracket_id: bracket.id,
       round_id: state.round.id,
       index,
@@ -294,19 +247,11 @@ async function writeGroups(db: Database, state: GroupRound, draw: number[][]): P
         side: 'group',
         auto_generated: true,
       },
-    }))).returning();
+    })));
     // The teams are known from the start, so they can schedule their matches right away.
-    const ctx = await lobbyContext(db, db, state.edition.id, bracket.id);
+    const ctx = await lobbyContext(store, store, state.edition.id, bracket.id);
     for (const node of nodes.sort((a, b) => a.index - b.index)) await ensureLobbiesForNode(ctx, node, state.mode);
   }
-}
-
-/** Runs `work` alone for the round: two draws at once would create every group twice. */
-async function withRoundLock<T>(dbWrite: Database, roundId: number, work: (db: Database) => Promise<T>): Promise<T> {
-  return dbWrite.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('group-stage'), ${roundId}::int)`);
-    return work(tx as unknown as Database);
-  });
 }
 
 /**
@@ -314,18 +259,19 @@ async function withRoundLock<T>(dbWrite: Database, roundId: number, work: (db: D
  * setup until something is scheduled or played. Only writes when something changed.
  */
 export async function syncGroupStages(
-  dbRead: Database,
-  dbWrite: Database,
+  read: CompetitionStore,
+  write: CompetitionStore,
   audit: AuditWriter,
   editionId: number,
 ): Promise<{ changed: number }> {
-  const roundRows = (await dbRead.select({ round: rounds, division: divisions })
-    .from(rounds).innerJoin(divisions, eq(divisions.id, rounds.division_id))
-    .where(eq(divisions.edition_id, editionId)))
-    .filter(({ round, division }) => isEnabled(round) && isGroupsRound(round) && readGroupStageConfig(division.settings));
+  const divisionRows = await read.listDivisions(editionId);
+  const roundRows = (await read.listEditionRounds(editionId)).filter((round) => {
+    const division = divisionRows.find((row) => row.id === round.division_id);
+    return division && isEnabled(round) && isGroupsRound(round) && readGroupStageConfig(division.settings);
+  });
 
   let changed = 0;
-  for (const { round } of roundRows) {
+  for (const round of roundRows) {
     const pendingDraw = (state: GroupRound): number[][] | null => {
       if (!state.config || !state.ready || state.stored?.closed) return null;
       // Without qualifiers teams keep registering until the edition starts.
@@ -333,12 +279,12 @@ export async function syncGroupStages(
       const draw = resolveDraw({ config: state.config, entrants: state.entrants, stored: state.stored });
       return draw && !groupsMatch(state, draw) ? draw : null;
     };
-    if (!pendingDraw(await loadGroupRound(dbRead, round.id))) continue;
-    const written = await withRoundLock(dbWrite, round.id, async (db) => {
-      const state = await loadGroupRound(db, round.id);
+    if (!pendingDraw(await loadGroupRound(read, round.id))) continue;
+    const written = await write.withLock('group-stage', round.id, async (store) => {
+      const state = await loadGroupRound(store, round.id);
       const draw = pendingDraw(state);
-      if (!draw || await groupsStarted(db, state)) return null;
-      await writeGroups(db, state, draw);
+      if (!draw || await groupsStarted(store, state)) return null;
+      await writeGroups(store, state, draw);
       return draw;
     });
     if (!written) continue;
@@ -356,18 +302,18 @@ export async function syncGroupStages(
 
 /** Staff draws the groups again, or saves the ones they made by hand. */
 export async function setGroupDraw(
-  dbWrite: Database,
+  write: CompetitionStore,
   audit: AuditWriter,
   roundId: number,
   input: { groups?: number[][] },
   actor?: string,
 ): Promise<{ edition_id: number }> {
-  const { editionId, draw } = await withRoundLock(dbWrite, roundId, async (db) => {
-    const state = await loadGroupRound(db, roundId);
+  const { editionId, draw } = await write.withLock('group-stage', roundId, async (store) => {
+    const state = await loadGroupRound(store, roundId);
     if (!state.config) throw DomainError.invalid('Set up the groups of the division first', 'groups_not_configured');
     if (!state.ready) throw DomainError.conflict('Qualifiers are not final yet', 'groups_not_ready');
     if (state.stored?.closed) throw DomainError.conflict('The group stage is closed', 'groups_closed');
-    if (await groupsStarted(db, state)) {
+    if (await groupsStarted(store, state)) {
       throw DomainError.conflict('Group matches are already scheduled or played', 'groups_started');
     }
     if (input.groups) {
@@ -376,7 +322,7 @@ export async function setGroupDraw(
     }
     const next = input.groups ?? resolveDraw({ config: state.config, entrants: state.entrants, stored: null });
     if (!next) throw DomainError.invalid('There are not enough teams for these groups', 'groups_not_enough_teams');
-    await writeGroups(db, state, next);
+    await writeGroups(store, state, next);
     return { editionId: state.edition.id, draw: next };
   });
   await audit({
@@ -391,11 +337,11 @@ export async function setGroupDraw(
 }
 
 /** Tables of the round, falling back to matches staff created without groups. */
-async function roundTables(db: Database, state: GroupRound): Promise<GroupTable[]> {
-  if (state.groups.length > 0) return loadGroupTables(db, state.groups);
-  if (state.handmade.length > 0) return loadGroupTables(db, state.handmade);
-  const matchRows = await db.select(matchColumns).from(matches).where(eq(matches.round_id, state.round.id));
-  const scores = await loadScores(db, matchRows);
+async function roundTables(store: CompetitionStore, state: GroupRound): Promise<GroupTable[]> {
+  if (state.groups.length > 0) return loadGroupTables(store, state.groups);
+  if (state.handmade.length > 0) return loadGroupTables(store, state.handmade);
+  const matchRows = await store.listRoundMatches(state.round.id);
+  const scores = await loadScores(store, matchRows);
   const forfeitMaps = mapsToWin(state.round.settings, state.edition.settings);
   const results = matchRows.flatMap((match): GroupMatchResult[] => {
     const result = readGroupMatch({ matches: [match], scores, forfeitMaps });
@@ -428,9 +374,9 @@ function qualified(state: GroupRound, tables: GroupTable[]) {
 }
 
 /** Staff view of a group round: draw, tables, ties and who would qualify right now. */
-export async function getGroupStage(db: Database, roundId: number): Promise<GroupStageView> {
-  const state = await loadGroupRound(db, roundId);
-  const [tables, started] = await Promise.all([roundTables(db, state), groupsStarted(db, state)]);
+export async function getGroupStage(store: CompetitionStore, roundId: number): Promise<GroupStageView> {
+  const state = await loadGroupRound(store, roundId);
+  const [tables, started] = await Promise.all([roundTables(store, state), groupsStarted(store, state)]);
   const closed = state.stored?.closed === true;
   const live = closed ? state.stored! : qualified(state, tables);
   const order = new Map(state.groups.map((group) => [group.id, Number(asObject(group.state).group_index)]));
@@ -456,23 +402,23 @@ export async function getGroupStage(db: Database, roundId: number): Promise<Grou
  * bracket is untouched. Callers refresh the competition afterwards.
  */
 export async function finalizeGroupStage(
-  dbWrite: Database,
+  write: CompetitionStore,
   audit: AuditWriter,
   roundId: number,
   input: FinalizeGroupStageInput,
   actor?: string,
 ): Promise<{ edition_id: number }> {
-  const { editionId, result } = await withRoundLock(dbWrite, roundId, async (db) => {
-    const state = await loadGroupRound(db, roundId);
+  const { editionId, result } = await write.withLock('group-stage', roundId, async (store) => {
+    const state = await loadGroupRound(store, roundId);
     if (!state.config || !state.stored || state.groups.length === 0) {
       throw DomainError.conflict('The groups are not drawn yet', 'groups_not_drawn');
     }
     if (!input.closed) {
-      if (state.main && await bracketHasProgress(db, state.main.id, await editionLobbies(db, state.edition.id))) {
+      if (state.main && await bracketHasProgress(store, state.main.id, await store.listEditionLobbies(state.edition.id))) {
         throw DomainError.conflict('Bracket matches are already scheduled or played', 'bracket_started');
       }
       const reopened: GroupStageResult = { ...state.stored, closed: false, bypass: [], winners: [], losers: [] };
-      await saveResult(db, roundId, reopened);
+      await saveResult(store, roundId, reopened);
       return { editionId: state.edition.id, result: reopened };
     }
 
@@ -483,9 +429,9 @@ export async function finalizeGroupStage(
         throw DomainError.invalid('The tie order has teams of another group', 'groups_invalid_tie');
       }
       group.state = { ...asObject(group.state), tie_order: tie.team_ids };
-      await db.update(brackets).set({ state: group.state, updatedAt: new Date() }).where(eq(brackets.id, group.id));
+      await store.updateBracket(group.id, { state: group.state, updatedAt: new Date() });
     }
-    const tables = await loadGroupTables(db, state.groups);
+    const tables = await loadGroupTables(store, state.groups);
     if (!input.allowPending && tables.some((table) => table.pending > 0)) {
       throw DomainError.conflict('Some group matches have no result', 'groups_pending');
     }
@@ -500,7 +446,7 @@ export async function finalizeGroupStage(
       );
     }
     const closed: GroupStageResult = { ...state.stored, closed: true, bypass: state.bypass, ...seeds };
-    await saveResult(db, roundId, closed);
+    await saveResult(store, roundId, closed);
     return { editionId: state.edition.id, result: closed };
   });
   await audit({

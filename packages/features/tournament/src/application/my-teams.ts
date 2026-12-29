@@ -1,19 +1,11 @@
 import { parseUserId } from '@osutourney/contracts';
-import { editions, players, teams, tournaments, type Database } from '@osutourney/database';
-import { desc, eq } from 'drizzle-orm';
+import type { MyTeamsReader } from '../domain/my-teams.js';
 
 /** Competition teams the user plays on, with enough edition context to render a card. */
-export async function listMyTeamCards(db: Database, userId: string) {
+export async function listMyTeamCards(reader: MyTeamsReader, userId: string) {
   const uid = parseUserId(userId);
   if (!uid) return [];
-  const rows = await db
-    .select({ team: teams, edition: editions, tournament: tournaments })
-    .from(players)
-    .innerJoin(teams, eq(teams.id, players.team_id))
-    .innerJoin(editions, eq(editions.id, teams.edition_id))
-    .innerJoin(tournaments, eq(tournaments.id, editions.tournament_id))
-    .where(eq(players.user_id, uid))
-    .orderBy(desc(editions.createdAt));
+  const rows = await reader.teamsOfUser(uid);
 
   return rows.map(({ team, edition, tournament }) => ({
     id: team.id,

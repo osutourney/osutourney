@@ -35,6 +35,66 @@ presentation/    controllers (apps only)
 Lives in `packages/features/<name>` or `apps/*/src/modules/<name>`. Domain code
 must not import Nest/Drizzle/Redis; side effects belong in observers.
 
+## Enforced boundaries
+
+`pnpm boundaries:check` (CI) fails when coupling grows:
+
+- `domain/` and `application/` import no Drizzle, database, Nest, Redis or BullMQ,
+  and nothing from `infrastructure/`.
+- Each table has one writing module (`TABLE_OWNERS` in
+  [scripts/check-boundaries.mjs](../../scripts/check-boundaries.mjs)); a new table
+  must be given an owner. Everyone else calls a use case or helper of that module.
+- Features read no `process.env`; apps never import each other; files stay under
+  700 lines.
+- Apps import no table or query operator: they call a read or use case of the
+  owning feature (`*-reads.ts`). What `apps/bancho`, `apps/worker` and
+  `apps/ws` still query is recorded in the baseline.
+
+A use case receives its port, not a `Database`: competition rules take a
+`CompetitionStore` (`createCompetitionStore(db)` in apps) and the public
+directory a `TournamentDirectoryReader`. SQL lives only in the Drizzle adapter.
+
+Existing debt is listed in `scripts/boundaries-baseline.json` and may only
+shrink: after removing some, run `pnpm boundaries:update`. Never add entries by
+hand to get a change through.
+
+## Contracts between processes
+
+- **Responses:** shapes clients depend on live in `contracts`
+  (`competition-views.ts`, `entity-views.ts`). The `view-conformance.ts` files
+  in the features (and in `apps/referee/src/lib`) stop compiling if a column, a
+  joined list field or a client type drifts from them.
+  Clients type their reads with those views (`features/*/api.ts` in web,
+  `lib/remote-api.ts` in the referee app) and keep the type to the point of
+  use: casting a response to `Record<string, unknown>` hides a field the server
+  never sends. Declare the view in `contracts` (`entity-views.ts`, `competition-views.ts`,
+  `read-views.ts`), register the endpoint in `published-contracts.ts` and use the
+  type in `apiGet<View>`. Only free-form JSON settings stay as records. The views
+  in `read-views.ts`, and the edition and pool ones, have no compile-time proof:
+  check them against a live response when the endpoint changes.
+- **Requests:** every body is parsed with a `contracts` schema
+  (`api-inputs.ts` for the small ones). The generator reads each controller to
+  publish that body, so parse `@Body()` with a schema exported by `contracts`
+  (`schema.parse(body)` or `parseBody(schema, body)`, in the handler or a private
+  method of it) and write route paths as plain strings, or the check fails.
+  Clients send ids as JSON numbers (`toEntityId`), as the OpenAPI says; that
+  `idSchema` also accepts text is tolerance, not part of the contract.
+- **Write responses:** the OpenAPI takes each one from the handler's TypeScript
+  type, so a change in what the code returns shows up as a diff of the file.
+  Where the type is lost behind a port, declare the view in
+  `writeResponseViews` (or `undescribedWrites`, with the reason); the check fails
+  on a route with neither.
+- **Ids computed in SQL** (`sql<number>`) arrive as text for `bigint` columns:
+  add `.mapWith(Number)`.
+- **Auth settings:** features never read the environment; `api` and `ws` pass
+  them to `configureAuth` at boot.
+- **Outside TypeScript:** `packages/contracts/schema/` publishes those views as
+  OpenAPI and the messages below as JSON Schema
+  (`pnpm contracts:generate`; see the package README).
+- **Messages:** jobs, commands and realtime envelopes carry `v` (absent = 1,
+  `contracts/messaging.ts`). An incompatible change takes the next number.
+- **Realtime:** each writing process calls `configureRealtime(redisUrl)` at boot.
+
 ## Resource REST vs view REST
 
 - Resource endpoints for CRUD/detail; mutations always resource REST + Zod.

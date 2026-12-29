@@ -1,14 +1,14 @@
 import {
+  ForbiddenException,
   BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { editions, type Database } from '@osutourney/database';
-import { desc, eq } from 'drizzle-orm';
+import type { Database } from '@osutourney/database';
 import { createAuditWriter, invalidateTournamentReads } from '@osutourney/audit';
 import { StaffCapability } from '@osutourney/roster';
-import { ensureDivisionRounds, refreshEditionCompetition } from '@osutourney/competition';
+import { ensureDivisionRounds, refreshEditionCompetition, createCompetitionStore } from '@osutourney/competition';
 import { loadEnv } from '@osutourney/config';
 import { createLogger } from '@osutourney/observability';
 import {
@@ -17,18 +17,26 @@ import {
   updateTournamentSchema,
 } from '@osutourney/contracts';
 import {
-  deleteSitePage, DrizzleSitePageRepository, getSitePageBySlug, listSitePages,
-  reorderSitePages, upsertSitePage,
+  deleteSitePage,
+  DrizzleSitePageRepository,
+  getSitePageBySlug,
+  listSitePages,
+  reorderSitePages,
+  upsertSitePage,
+  listTournamentEditionIds,
+  readLatestEditionId,
 } from '@osutourney/edition';
 import {
   assertOwnedDivision, buildTournamentCards, createDivision, createTournament, deleteDivision, deleteTournament,
   DrizzleDivisionRepository, DrizzleTournamentRepository, ensureDefaultDivision, getDivision,
-  getTournament, listDivisions, listFreeAgentsPublic, listMyTeamCards, listMyTournamentCards, listTournamentDivisionsPublic,
+  getTournament, listDivisions, listFreeAgentsPublic, createMyTeamsReader, listMyTeamCards, listMyTournamentCards, listTournamentDivisionsPublic,
   listTournamentsByGuild, reorderDivisions, resolveEditionId,
   resolveTournamentId, searchTournamentsPublic, updateDivision, updateTournament,
+  createTournamentDirectoryReader,
 } from '@osutourney/tournament';
 import { ZodError, type ZodTypeAny } from 'zod';
 import { DB_READ, DB_WRITE } from '../data.module.js';
+import { GuildAdminAccessService } from '../discord-bot/guild-admin-access.service.js';
 import { DiscordLinkedGuard } from '../identity/discord-linked.guard.js';
 import { RequireStaffCapability } from '../roster/require-staff-capability.decorator.js';
 import { RosterModule } from '../roster/roster.module.js';
@@ -57,7 +65,11 @@ const tournamentLog = createLogger('api:tournament', loadEnv().LOG_LEVEL);
 
 @Controller('dashboard')
 class TournamentController {
-  constructor(@Inject(DB_READ) private readonly dbRead: Database, @Inject(DB_WRITE) private readonly dbWrite: Database) {}
+  constructor(
+    @Inject(DB_READ) private readonly dbRead: Database,
+    @Inject(DB_WRITE) private readonly dbWrite: Database,
+    private readonly guildAdmin: GuildAdminAccessService,
+  ) {}
   private tournaments() { return new DrizzleTournamentRepository(this.dbRead, this.dbWrite); }
   private divisions() { return new DrizzleDivisionRepository(this.dbRead, this.dbWrite); }
   private audit() { return createAuditWriter(this.dbWrite); }
@@ -66,8 +78,8 @@ class TournamentController {
   private async prepareDivision(editionId: number, divisionId: number | undefined) {
     if (divisionId == null) return;
     try {
-      await ensureDivisionRounds(this.dbRead, this.dbWrite, this.audit(), divisionId);
-      await refreshEditionCompetition(this.dbRead, this.dbWrite, this.audit(), editionId);
+      await ensureDivisionRounds(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.audit(), divisionId);
+      await refreshEditionCompetition(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.audit(), editionId);
     } catch (error) {
       tournamentLog.warn('division.auto_rounds_failed', { editionId, divisionId, error: String(error) });
     }
@@ -83,19 +95,15 @@ class TournamentController {
   private async editionForTournament(ref: string | number) {
     const tournamentId = await resolveTournamentId(this.dbRead, ref);
     if (!tournamentId) throw new NotFoundException('Tournament not found');
-    const [row] = await this.dbRead.select({ id: editions.id })
-      .from(editions)
-      .where(eq(editions.tournament_id, tournamentId))
-      .orderBy(desc(editions.index))
-      .limit(1);
-    if (!row) throw new NotFoundException('Edition not found');
-    return row.id;
+    const editionId = await readLatestEditionId(this.dbRead, tournamentId);
+    if (!editionId) throw new NotFoundException('Edition not found');
+    return editionId;
   }
 
   @Get('my-tournaments')
   async myTournaments(@Req() request: AuthRequest, @Query() query: Record<string, string>) {
     if (!request.userId) throw new UnauthorizedException('Authentication required');
-    const rows = await listMyTournamentCards(this.dbRead, request.userId);
+    const rows = await listMyTournamentCards(createTournamentDirectoryReader(this.dbRead), request.userId);
     return respondList(rows as Array<Record<string, unknown>>, query, {
       keys: ['name', 'edition_name', 'status', 'tournament_name'],
       filter: (row, record) => {
@@ -118,7 +126,7 @@ class TournamentController {
   @Get('my-teams')
   async myTeams(@Req() request: AuthRequest, @Query() query: Record<string, string>) {
     if (!request.userId) throw new UnauthorizedException('Authentication required');
-    const rows = await listMyTeamCards(this.dbRead, request.userId);
+    const rows = await listMyTeamCards(createMyTeamsReader(this.dbRead), request.userId);
     return respondList(rows as Array<Record<string, unknown>>, query, {
       keys: ['name', 'tournament_name', 'edition_name', 'gamemode'],
       filter: (row, record) => {
@@ -168,7 +176,7 @@ class TournamentController {
     for (let index = 0; index < window.length; index += 80) {
       const chunk = window.slice(index, index + 80);
       cards.push(...await buildTournamentCards(
-        this.dbRead,
+        createTournamentDirectoryReader(this.dbRead),
         { tournament_ids: chunk.map((row) => row.id) },
         { includeDrafts: true, allowWithoutEdition: true },
       ));
@@ -185,13 +193,24 @@ class TournamentController {
   }
   @RequireStaffCapability(StaffCapability.ManageAll)
   @Patch('tournaments/:id')
-  async updateTournament(@Param('id') id: string, @Body() body: unknown) {
+  async updateTournament(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
     const resolved = await resolveTournamentId(this.dbRead, requireEntityId(id));
     if (!resolved) throw new NotFoundException('Tournament not found');
-    const updated = await updateTournament(this.tournaments(), this.audit(), resolved, updateTournamentSchema.parse(body));
-    const rows = await this.dbRead.select({ id: editions.id }).from(editions).where(eq(editions.tournament_id, resolved));
-    await invalidateTournamentReads(resolved, rows.map((row) => row.id));
+    const input = updateTournamentSchema.parse(body);
+    await this.assertMayMove(resolved, input.guild_id, request.userId);
+    const updated = await updateTournament(this.tournaments(), this.audit(), resolved, input);
+    await invalidateTournamentReads(resolved, await listTournamentEditionIds(this.dbRead, resolved));
     return updated;
+  }
+
+  /** The bot acts in the server of a tournament: moving it there takes administering that server. */
+  private async assertMayMove(tournamentId: number, guildId: string | undefined, userId: string | undefined) {
+    if (guildId === undefined) return;
+    const current = await getTournament(this.tournaments(), tournamentId) as { guild_id?: string } | undefined;
+    if (current?.guild_id === guildId) return;
+    if (!await this.guildAdmin.isGuildAdmin(userId, guildId)) {
+      throw new ForbiddenException('You must administer the Discord server to move the tournament to it');
+    }
   }
 
   private sitePages() { return new DrizzleSitePageRepository(this.dbRead, this.dbWrite); }
@@ -379,12 +398,12 @@ class SiteTournamentController {
       Promise.all((parsed.tournament_ids ?? []).map((ref) => resolveTournamentId(this.dbRead, ref))).then(known),
       Promise.all((parsed.edition_ids ?? []).map((ref) => resolveEditionId(this.dbRead, ref))).then(known),
     ]);
-    return buildTournamentCards(this.dbRead, { tournament_ids, edition_ids });
+    return buildTournamentCards(createTournamentDirectoryReader(this.dbRead), { tournament_ids, edition_ids });
   }
 
   @Post('tournaments/search')
   search(@Body() body: unknown) {
-    return searchTournamentsPublic(this.dbRead, parseBody(searchTournamentsBodySchema, body));
+    return searchTournamentsPublic(createTournamentDirectoryReader(this.dbRead), parseBody(searchTournamentsBodySchema, body));
   }
 
   @Get('editions/:editionId/divisions')
@@ -395,13 +414,9 @@ class SiteTournamentController {
   @Get('tournaments/:id/divisions')
   async divisionsByTournament(@Param('id') id: string) {
     const tournamentId = await this.requireTournamentId(id);
-    const [edition] = await this.dbRead.select({ id: editions.id })
-      .from(editions)
-      .where(eq(editions.tournament_id, tournamentId))
-      .orderBy(desc(editions.index))
-      .limit(1);
-    if (!edition) return [];
-    return listTournamentDivisionsPublic(this.dbRead, edition.id);
+    const editionId = await readLatestEditionId(this.dbRead, tournamentId);
+    if (!editionId) return [];
+    return listTournamentDivisionsPublic(this.dbRead, editionId);
   }
 
   /** V1 has no tryouts. Legacy clients get an empty read-only list. */

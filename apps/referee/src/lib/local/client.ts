@@ -225,9 +225,7 @@ export function createLocalRefereeClient(): RefereeRemoteClient {
     } as unknown as RefereeRemoteClient["auth"],
     desktopExchange: async () => notSupported("desktopExchange"),
     desktopRefresh: async () => notSupported("desktopRefresh"),
-    listMyTournaments: async () => ({ items: [] }),
     listMyEditions: async () => ({ items: [] }),
-    listEditions: async () => listLocalBundles().map(bundleToStaffEdition),
     getEdition: async (editionId) => bundleToStaffEdition(findBundleByEdition(editionId)),
     listDivisions: async () => [],
     listRounds: async (editionId) => {
@@ -253,14 +251,9 @@ export function createLocalRefereeClient(): RefereeRemoteClient {
       const next = updateLocalBundle(bundle.edition.id, (b) => {
         const lobby = b.lobbies.find((l) => l.id === lobbyId)
         if (!lobby) throw new Error("Local lobby not found")
-        const externalId = body.externalId !== undefined ? body.externalId : body.external_id
-        if (externalId !== undefined) {
-          lobby.externalId = externalId == null ? null : String(externalId)
-        }
-        if (body.name != null) lobby.name = String(body.name)
-        if (body.settings && typeof body.settings === "object") {
-          lobby.settings = { ...lobby.settings, ...(body.settings as Record<string, unknown>) }
-        }
+        if (body.externalId !== undefined) lobby.externalId = body.externalId
+        if (body.name != null) lobby.name = body.name
+        if (body.settings) lobby.settings = { ...lobby.settings, ...body.settings }
         return b
       })
       const lobby = next.lobbies.find((l) => l.id === lobbyId)!
@@ -304,6 +297,11 @@ export function createLocalRefereeClient(): RefereeRemoteClient {
       const { bundle, match } = findBundleByMatch(matchId)
       const lobby = bundle.lobbies.find((l) => l.matchId === match.id)
       return toRemoteMatch(match, lobby)
+    },
+    getMatchByLobby: async (lobbyId) => {
+      const { bundle, lobby } = findBundleByLobby(lobbyId)
+      const match = bundle.matches.find((m) => m.id === lobby.matchId)
+      return match ? toRemoteMatch(match, lobby) : null
     },
     listMatchScores: async () => [],
     listTeams: async (editionId) =>
@@ -368,16 +366,6 @@ export function createLocalRefereeClient(): RefereeRemoteClient {
       }
       return draftResponse(persistLobbyDraft(editionId, lobbyId, next))
     },
-    patchDraftScore: async (lobbyId, body) => {
-      const { bundle, lobby } = findBundleByLobby(lobbyId)
-      const current = asDraft(lobby.draft)
-      if (!current) throw new Error("Draft not started")
-      const next: MatchDraft = {
-        ...current,
-        score: { red: body.red, blue: body.blue },
-      }
-      return draftResponse(persistLobbyDraft(bundle.edition.id, lobbyId, next))
-    },
     patchDraftSides: async (lobbyId, body) => {
       const { bundle } = findBundleByLobby(lobbyId)
       updateLocalBundle(bundle.edition.id, (b) => {
@@ -415,12 +403,6 @@ export function createLocalRefereeClient(): RefereeRemoteClient {
       })
       return { ok: true }
     },
-    importOsuScores: async () => ({ ok: false }),
-    upsertMatchScore: async () => ({}),
-    upsertPlayerScore: async () => ({}),
-    upsertTeamScore: async () => ({}),
-    lockLobbyScores: async () => ({ ok: true }),
-    unlockLobbyScores: async () => ({ ok: true }),
     closeLobby: async (lobbyId) => {
       const { bundle } = findBundleByLobby(lobbyId)
       const closedAt = nowIso()
@@ -465,7 +447,6 @@ export function createLocalRefereeClient(): RefereeRemoteClient {
       })
       return { ok: true }
     },
-    listStaff: async () => [],
     connectRealtime: () => noopSocket(),
     subscribeLobbyRoom: async () => ({ ok: true }),
     unsubscribeLobbyRoom: async () => ({ ok: true }),

@@ -45,7 +45,7 @@ import { StaffCapabilityGuard } from './staff-capability.guard.js';
         new RosterService(
           { dbRead, dbWrite },
           (entry) => recordAudit(dbWrite, entry),
-          createOsuUserFetcher(),
+          createOsuUserFetcher(process.env),
           async ({ user_id, discord_id, teamName, edition, language }) => {
             const site = loadEnv().FRONTEND_URL.replace(/\/+$/, '');
             await notify.enqueue({

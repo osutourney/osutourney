@@ -1,3 +1,4 @@
+import { rescheduleLobbies, rescheduleMatchesOfLobbies } from '@osutourney/competition';
 import {
   bracketNodes, brackets, divisions, lobbies, matches, phases, rounds, type DbPair,
 } from '@osutourney/database';
@@ -77,7 +78,6 @@ export async function scheduleNode(tx: Writer, editionId: number, nodeId: number
   ));
   const movable = rows.filter((row) => row.status === MOVABLE_LOBBY).map((row) => row.id);
   if (movable.length === 0) throw DomainError.invalid('That match has no lobby left to schedule');
-  await tx.update(lobbies).set({ scheduledAt, updatedAt }).where(inArray(lobbies.id, movable));
-  await tx.update(matches).set({ scheduledAt, updatedAt })
-    .where(and(eq(matches.edition_id, editionId), inArray(matches.lobby_id, movable)));
+  await rescheduleLobbies(tx, movable, scheduledAt, updatedAt);
+  await rescheduleMatchesOfLobbies(tx, editionId, movable, scheduledAt, updatedAt);
 }

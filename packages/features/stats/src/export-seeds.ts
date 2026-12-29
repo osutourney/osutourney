@@ -1,4 +1,4 @@
-import { loadSeedBreakdown, type EditionSeedBreakdown } from '@osutourney/competition';
+import { createSeedBreakdownSource, loadSeedBreakdown, type EditionSeedBreakdown } from '@osutourney/competition';
 import type { Database } from '@osutourney/database';
 import { toCsv } from './export-edition.js';
 
@@ -36,6 +36,6 @@ export function seedsToCsv(breakdown: EditionSeedBreakdown): string {
 export async function exportEditionSeeds(
   db: Database, editionId: number, format: 'csv' | 'json', roundId?: number,
 ) {
-  const breakdown = await loadSeedBreakdown(db, editionId, roundId);
+  const breakdown = await loadSeedBreakdown(createSeedBreakdownSource(db), editionId, roundId);
   return format === 'json' ? breakdown : seedsToCsv(breakdown);
 }

@@ -1,18 +1,16 @@
 import type { BracketsBundleResponse } from '@osutourney/contracts';
-import {
-  brackets as bracketsTable,
-  bracketNodes,
-  type Database,
-} from '@osutourney/database';
+import type { Database } from '@osutourney/database';
 import {
   DrizzleCompetitionRepository,
   DrizzleRoundRepository,
   listMatches,
   listRoundsByEdition,
   loadGroupTables,
+  createCompetitionStore,
+  listBracketsByDivisions,
+  listNodesOfBrackets,
 } from '@osutourney/competition';
 import type { RosterService } from '@osutourney/roster';
-import { asc, inArray } from 'drizzle-orm';
 import { inActiveRounds, publicMatches, publicRounds } from './site-rounds.js';
 
 export type BracketsBundleDeps = {
@@ -49,23 +47,11 @@ export async function buildSiteBracketsBundle(
     ),
   ];
 
-  const allBrackets = divisionIds.length
-    ? await deps.dbRead
-      .select()
-      .from(bracketsTable)
-      .where(inArray(bracketsTable.division_id, divisionIds))
-      .orderBy(asc(bracketsTable.createdAt))
-    : [];
+  const allBrackets = await listBracketsByDivisions(deps.dbRead, divisionIds);
 
-  const groupTables = await loadGroupTables(deps.dbRead, allBrackets);
+  const groupTables = await loadGroupTables(createCompetitionStore(deps.dbRead), allBrackets);
   const allIds = allBrackets.map((row) => row.id);
-  const allNodes = allIds.length
-    ? await deps.dbRead
-      .select()
-      .from(bracketNodes)
-      .where(inArray(bracketNodes.bracket_id, allIds))
-      .orderBy(asc(bracketNodes.index))
-    : [];
+  const allNodes = await listNodesOfBrackets(deps.dbRead, allIds);
 
   const nodes = inActiveRounds(allNodes, allRounds);
   // A bracket played only in rounds that are off is not public yet; an empty one still shows.

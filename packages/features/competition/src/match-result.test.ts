@@ -46,7 +46,7 @@ function setup(result: Record<string, unknown>, settings: Record<string, unknown
   const brackets = {
     getNode: vi.fn(async (id: number) => nodes.get(id)),
     updateNodeState: vi.fn(async (id: number, state: Record<string, unknown>) => {
-      const node = { ...nodes.get(id)!, state };
+      const node = { ...nodes.get(id)!, state: { ...nodes.get(id)!.state, ...state } };
       nodes.set(id, node);
       return node;
     }),

@@ -1,3 +1,4 @@
+import { toEntityId } from "@/lib/public-id"
 import { apiSend } from "@/lib/api"
 import type { Paginated, TournamentCard } from "@/features/site/api"
 
@@ -56,7 +57,7 @@ export async function loadTournamentDirectoryCards(
       cards.push(
         ...asCardList(
           await send<TournamentCard[]>("/site/tournament-cards", "POST", {
-            tournament_ids: ids.slice(index, index + 80),
+            tournament_ids: ids.slice(index, index + 80).map(toEntityId),
           }),
         ),
       )

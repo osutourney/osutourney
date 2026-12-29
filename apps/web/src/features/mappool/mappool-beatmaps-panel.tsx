@@ -1,5 +1,6 @@
 "use client"
 
+import type { BeatmapListItemView } from "@osutourney/contracts"
 import type { FmRules, FmRulesSource } from "@osutourney/contracts"
 import {
   Button,
@@ -96,7 +97,7 @@ export function MappoolBeatmapsPanel({
         ),
       ),
   })
-  const page = useMemo(() => asPagedList<Row>(pageQuery.data, paging.limit), [pageQuery.data, paging.limit])
+  const page = useMemo(() => asPagedList<BeatmapListItemView>(pageQuery.data, paging.limit), [pageQuery.data, paging.limit])
   const visible = useMemo(
     () => sortBySlot(page.items, (row) => String(row.slot ?? "")),
     [page.items],

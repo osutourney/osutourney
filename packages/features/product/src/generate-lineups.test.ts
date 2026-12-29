@@ -39,7 +39,7 @@ function setup(input: {
     return { where: () => ({ returning: async () => [sheet] }) };
   } }));
   const dbWrite = { update, transaction: async (run: (tx: unknown) => Promise<unknown>) => run({ ...dbRead, update }) };
-  const service = new ProductService({ dbRead, dbWrite } as unknown as DbPair, vi.fn(async () => undefined));
+  const service = new ProductService({ dbRead, dbWrite } as unknown as DbPair, vi.fn(async () => undefined), undefined, 'https://app.test');
   return { service, sheet, update };
 }
 

@@ -26,29 +26,20 @@ import {
   type RoundDraftSettings,
   type RoundMatchSettings,
 } from '@osutourney/contracts';
+import type { Database } from '@osutourney/database';
 import {
-  beatmaps,
-  bracketNodes,
-  divisions,
-  editions,
-  mappools,
-  players,
-  rounds,
-  teams,
-  tournaments,
-  users,
-  type Database,
-} from '@osutourney/database';
-import { and, eq } from 'drizzle-orm';
-import { readDraftFromResult, type CompetitionRepository } from '@osutourney/competition';
+  listBracketNodesByIds,
+  listRoundsByIds,
+  readDraftFromResult,
+  type CompetitionRepository,
+} from '@osutourney/competition';
+import { readEditionWithTournament } from '@osutourney/edition';
+import { listPoolBeatmaps, readMappool } from '@osutourney/mappool';
+import { listTeamPlayers, readTeam } from '@osutourney/roster';
+import { readDivision } from '@osutourney/tournament';
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? value as Record<string, unknown> : {};
-}
-
-/** Avoid duplicate drizzle-orm type instances across workspace packages. */
-function whereEq(column: unknown, value: unknown) {
-  return eq(column as never, value as never) as never;
 }
 
 async function loadTeamRef(
@@ -56,21 +47,10 @@ async function loadTeamRef(
   teamId: number | undefined,
 ): Promise<TeamRef | undefined> {
   if (!teamId) return undefined;
-  const [team] = await db.select().from(teams).where(whereEq(teams.id, teamId)).limit(1);
+  const team = await readTeam(db, teamId);
   if (!team) return undefined;
 
-  const rows = await db.select({
-    osuId: users.osuId,
-    username: users.username,
-    userId: users.id,
-    playerId: players.id,
-    tier: players.tier,
-  }).from(players)
-    .innerJoin(users, whereEq(players.user_id, users.id))
-    .where(and(
-      whereEq(players.team_id, teamId),
-      whereEq(players.edition_id, team.edition_id),
-    ) as never);
+  const rows = team.edition_id == null ? [] : await listTeamPlayers(db, teamId, team.edition_id);
 
   const captainUserId = team.captain_id;
   const roster: PlayerRef[] = rows
@@ -274,27 +254,17 @@ export async function buildMatchRefereeOptions(input: {
   if (!lobby?.id) throw new Error('Lobby not found');
 
   const editionId = typeof lobby.edition_id === 'number' ? lobby.edition_id : undefined;
-  const [editionRow] = editionId
-    ? await input.db.select({
-      edition: editions,
-      tournamentShort: tournaments.shortName,
-    }).from(editions)
-      .innerJoin(tournaments, whereEq(editions.tournament_id, tournaments.id))
-      .where(whereEq(editions.id, editionId))
-      .limit(1)
-    : [];
+  const editionRow = editionId ? await readEditionWithTournament(input.db, editionId) : undefined;
 
   const editionShort = editionRow
     ? String((editionRow.edition as { shortName?: string | null }).shortName ?? '').trim()
     : '';
   const shortName = editionShort
-    || editionRow?.tournamentShort?.trim()
+    || editionRow?.tournamentShortName?.trim()
     || 'OT';
 
   const roundId = typeof lobby.round_id === 'number' ? lobby.round_id : undefined;
-  const [round] = roundId
-    ? await input.db.select().from(rounds).where(whereEq(rounds.id, roundId)).limit(1)
-    : [];
+  const [round] = roundId ? await listRoundsByIds(input.db, [roundId]) : [];
 
   const editionSettings = asRecord(editionRow?.edition.settings);
   const editionRulesParsed = editionMatchRulesSchema.safeParse(editionSettings.match_rules ?? {});
@@ -310,9 +280,7 @@ export async function buildMatchRefereeOptions(input: {
 
   // "How many advance" is derived from the division structure, never from a stored/manual value.
   const divisionId = typeof round?.division_id === 'number' ? round.division_id : undefined;
-  const [division] = divisionId
-    ? await input.db.select().from(divisions).where(whereEq(divisions.id, divisionId)).limit(1)
-    : [];
+  const division = divisionId ? await readDivision(input.db, divisionId) : undefined;
   const divisionSettings = asRecord(division?.settings);
   const qualifierTopN = computeQualifierTopN({
     enabledCodes: Array.isArray(divisionSettings.enabledRoundCodes)
@@ -335,13 +303,9 @@ export async function buildMatchRefereeOptions(input: {
 
   // The bracket node owns the round, so its mappool wins over a stale lobby round.
   const nodeId = typeof match?.bracket_node_id === 'number' ? match.bracket_node_id : undefined;
-  const [node] = nodeId
-    ? await input.db.select().from(bracketNodes).where(whereEq(bracketNodes.id, nodeId)).limit(1)
-    : [];
+  const [node] = nodeId ? await listBracketNodesByIds(input.db, [nodeId]) : [];
   const nodeRoundId = typeof node?.round_id === 'number' ? node.round_id : undefined;
-  const nodeRound = nodeRoundId
-    ? await input.db.select().from(rounds).where(whereEq(rounds.id, nodeRoundId)).limit(1)
-    : [];
+  const nodeRound = nodeRoundId ? await listRoundsByIds(input.db, [nodeRoundId]) : [];
   const nodeRoundSettings = asRecord(nodeRound[0]?.settings);
   const nodeMappoolId = typeof nodeRoundSettings.mappool_id === 'number'
     ? nodeRoundSettings.mappool_id
@@ -372,14 +336,10 @@ export async function buildMatchRefereeOptions(input: {
           ? roundMatchSettings.mappool_id
           : lobbySettingMappoolId;
 
-  const [mappoolRow] = mappoolId
-    ? await input.db.select().from(mappools).where(whereEq(mappools.id, mappoolId)).limit(1)
-    : [];
+  const mappoolRow = mappoolId ? await readMappool(input.db, mappoolId) : undefined;
 
   const slots = mappoolId
-    ? (await input.db.select().from(beatmaps).where(whereEq(beatmaps.mappool_id, mappoolId))
-      // Qualifiers are played in this order.
-      .orderBy(beatmaps.index as never))
+    ? (await listPoolBeatmaps(input.db, mappoolId))
       .map((row) => {
         const mods = Array.isArray(row.mods) ? row.mods.map(String) : [];
         const meta = asRecord(row.metadata);

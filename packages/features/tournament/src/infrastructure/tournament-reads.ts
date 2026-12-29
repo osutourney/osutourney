@@ -1,0 +1,26 @@
+import { divisions, tournaments, type Database } from '@osutourney/database';
+import { and, asc, eq, inArray } from 'drizzle-orm';
+
+export async function readTournament(db: Database, tournamentId: number) {
+  const [row] = await db.select().from(tournaments).where(eq(tournaments.id, tournamentId)).limit(1);
+  return row;
+}
+
+/** Those of the ids that exist, within one guild when it is given. */
+export async function findTournamentIds(db: Database, ids: number[], guildId?: string): Promise<number[]> {
+  const rows = await db.select({ id: tournaments.id })
+    .from(tournaments)
+    .where(and(guildId === undefined ? undefined : eq(tournaments.guild_id, guildId), inArray(tournaments.id, ids)));
+  return rows.map((row) => row.id);
+}
+
+export function listEditionDivisions(db: Database, editionId: number) {
+  return db.select({
+    id: divisions.id, name: divisions.name, slug: divisions.slug, color: divisions.color, settings: divisions.settings,
+  }).from(divisions).where(eq(divisions.edition_id, editionId)).orderBy(asc(divisions.id));
+}
+
+export async function readDivision(db: Database, divisionId: number) {
+  const [row] = await db.select().from(divisions).where(eq(divisions.id, divisionId)).limit(1);
+  return row;
+}

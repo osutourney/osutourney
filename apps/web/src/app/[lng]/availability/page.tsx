@@ -1,5 +1,7 @@
 "use client"
 
+import { toEntityId } from "@/lib/public-id"
+import type { ScheduleRequestView } from "@osutourney/contracts"
 import "@osutourney/i18n/dashboard"
 import {
   Button,
@@ -65,8 +67,8 @@ function AvailabilityInner() {
       if (!editionId) throw new Error(t("dashboard:availability.selectEditionForRequests"))
       if (!proposedAt) throw new Error(t("dashboard:availability.timeRequired"))
       return createUserScheduleRequest({
-        edition_id: editionId,
-        team_id: reqTeamId || null,
+        edition_id: toEntityId(editionId),
+        team_id: reqTeamId ? toEntityId(reqTeamId) : null,
         kind: reqKind,
         payload: {
           schedule_at: proposedAt,
@@ -81,7 +83,7 @@ function AvailabilityInner() {
   })
 
   const requestPage = useMemo(
-    () => asPagedList<Record<string, unknown>>(requests.data ?? [], paging.limit),
+    () => asPagedList<ScheduleRequestView>(requests.data ?? [], paging.limit),
     [requests.data, paging.limit],
   )
   const requestRows = requestPage.items
@@ -177,7 +179,7 @@ function AvailabilityInner() {
                       {
                         key: "kind",
                         header: t("dashboard:availability.requestKind"),
-                        cell: (row) => String(row.type ?? row.kind ?? "—"),
+                        cell: (row) => row.type,
                       },
                       {
                         key: "status",
@@ -187,7 +189,7 @@ function AvailabilityInner() {
                       {
                         key: "team",
                         header: t("dashboard:sheets.teamColumn"),
-                        cell: (row) => String(row.team_id ?? row.teamId ?? "—"),
+                        cell: (row) => String(row.team_id ?? "—"),
                       },
                     ]}
                   />

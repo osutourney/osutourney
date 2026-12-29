@@ -1,3 +1,4 @@
+import type { MappoolDetailView } from "@osutourney/contracts"
 import type { Metadata } from "next"
 import { t } from "@osutourney/i18n"
 import { editionPageMetadata, tournamentLanguage } from "@/lib/site-seo"
@@ -7,7 +8,7 @@ import { BbxEditionPage, type BbxSearchParams } from "@/features/site-pages/bbx-
 type Params = { lng: string; tournament_id: string; edition_id: string; mappool_id: string }
 
 async function fetchPool(mappoolId: string) {
-  return serverApiGet<Record<string, unknown>>(`/site/mappools/${mappoolId}`, {
+  return serverApiGet<MappoolDetailView>(`/site/mappools/${mappoolId}`, {
     revalidate: 30,
   }).catch(() => null)
 }

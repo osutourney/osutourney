@@ -17,7 +17,8 @@ Canonical detail: [docs/operations/security.md](../operations/security.md),
   hashed), `RateLimit-*` headers and `Retry-After` on 429. Tiers: `/auth/*`
   30/min per IP, anonymous 60/min per IP, API key 60/min, client token 180/min,
   JWT 300/min, web server 300/min per visitor (uncached page renders) and 6000/min for
-  its shared cache. The IP is `CF-Connecting-IP` when the peer the proxy reports is a
+  its shared cache. Client token, API key and JWT buckets are keyed by a token that is not
+  verified here, so all of them from one IP also share 1800/min. The IP is `CF-Connecting-IP` when the peer the proxy reports is a
   Cloudflare edge, else that peer (`apps/api/src/client-ip.ts`); headers sent by the client
   are never trusted. The web server identifies itself with `X-Web-Token` (`WEB_API_TOKEN`,
   same value in api and web; read at runtime, never `NEXT_PUBLIC_`) and forwards its
@@ -93,6 +94,11 @@ Security-specific additions:
   from a value read earlier. Generating a bracket holds an advisory lock per edition.
 - Platform members, requests, staging access and contributors are audited with their actor. The last
   active owner cannot be removed or demoted, and a request is decided once.
+- A staff request is authorized on one id and may name others: every id in path, body and query
+  (tournament and guild included) has to belong to that scope (`StaffCapabilityGuard`). Moving a
+  tournament to another guild takes administering it.
+- Drafts change under a lock per lobby, donation extensions under a lock per guild, and a Paddle
+  event is applied in one transaction.
 - Messages to Discord built from user text send `allowed_mentions: { parse: [] }`.
 - Never put OAuth tokens or secrets into audit payloads or logs.
 - Redis leases (heartbeat) protect single-owner resources such as the Bancho

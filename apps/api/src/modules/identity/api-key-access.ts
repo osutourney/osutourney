@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
-import { tournaments, type Database } from '@osutourney/database';
-import { and, eq, inArray } from 'drizzle-orm';
+import type { Database } from '@osutourney/database';
+import { findTournamentIds } from '@osutourney/tournament';
 import type { AuthRequest } from './auth-request.js';
 
 /** API keys can never mint, rotate or revoke API keys. */
@@ -18,10 +18,8 @@ export async function resolveApiKeyTournamentIds(
   if (requested === 'all') return null;
   const ids = [...new Set(requested.map(Number))].filter((id) => Number.isInteger(id) && id > 0);
   if (ids.length === 0) throw new BadRequestException('tournament_ids must be non-empty');
-  const rows = await db.select({ id: tournaments.id })
-    .from(tournaments)
-    .where(and(eq(tournaments.guild_id, guildId), inArray(tournaments.id, ids)));
-  if (rows.length !== ids.length) {
+  const found = await findTournamentIds(db, ids, guildId);
+  if (found.length !== ids.length) {
     throw new BadRequestException('tournament_ids must belong to the selected guild');
   }
   return ids;

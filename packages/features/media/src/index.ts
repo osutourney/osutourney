@@ -1,3 +1,8 @@
+import { updateEditionRow } from '@osutourney/edition';
+import { updateMappool } from '@osutourney/mappool';
+import { updateWorkspace } from '@osutourney/product';
+import { updateTeam } from '@osutourney/roster';
+import { updateTournamentRow } from '@osutourney/tournament';
 import { randomUUID } from 'node:crypto';
 import { extname } from 'node:path';
 import { emitDomainEvent, type AuditRecorder } from '@osutourney/audit';
@@ -24,24 +29,21 @@ export class MediaService {
 
   constructor(
     private readonly db: DbPair,
-    storage?: BlobStore | StorageConfig,
+    storage: BlobStore | StorageConfig,
     private readonly audit?: AuditRecorder,
   ) {
-    this.storage = !storage
-      ? createBlobStore()
-      : 'put' in storage
+    this.storage = 'put' in storage
         ? storage
-        : createBlobStore(storage);
+      : createBlobStore(storage);
   }
 
   async saveEditionAsset(id: number, kind: AssetKind, file: { buffer: Buffer; originalname: string }) {
     const url = await this.saveAsset('edition', kind, file);
     const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, id)).limit(1);
     if (!edition) throw DomainError.notFound('Edition not found');
-    const [updated] = await this.db.dbWrite.update(editions).set({
+    const [updated] = await updateEditionRow(this.db.dbWrite, id, {
       portal: { ...asObject(edition.portal), [kind]: url },
-      updatedAt: new Date(),
-    }).where(eq(editions.id, id)).returning();
+    }).returning();
     return withoutEditionSecrets(updated);
   }
 
@@ -56,10 +58,9 @@ export class MediaService {
       coverSource: 'custom',
     };
     delete rules.coverBeatmapId;
-    const [updated] = await this.db.dbWrite.update(mappools).set({
+    const [updated] = await updateMappool(this.db.dbWrite, id, {
       rules,
-      updatedAt: new Date(),
-    }).where(eq(mappools.id, id)).returning();
+    }).returning();
     await this.audit?.({
       action: 'mappool.upload_cover', entityType: 'mappool', entityId: String(id), before, after: updated,
     });
@@ -73,10 +74,9 @@ export class MediaService {
     if (!edition) throw DomainError.notFound('Edition not found');
     const portal = asObject(edition.portal);
     const nextLibrary = nextIconLibrary(portal.mediaLibrary, url);
-    const [updated] = await this.db.dbWrite.update(editions).set({
+    const [updated] = await updateEditionRow(this.db.dbWrite, id, {
       portal: { ...portal, mediaLibrary: nextLibrary },
-      updatedAt: new Date(),
-    }).where(eq(editions.id, id)).returning();
+    }).returning();
     return { url, portal: updated?.portal ?? { ...portal, mediaLibrary: nextLibrary }, edition: withoutEditionSecrets(updated) };
   }
 
@@ -89,10 +89,9 @@ export class MediaService {
     const portal = asObject(settings.portal);
     const nextLibrary = nextIconLibrary(portal.mediaLibrary, url);
     const nextPortal = { ...portal, mediaLibrary: nextLibrary };
-    const [updated] = await this.db.dbWrite.update(tournaments).set({
+    const [updated] = await updateTournamentRow(this.db.dbWrite, id, {
       settings: { ...settings, portal: nextPortal },
-      updatedAt: new Date(),
-    }).where(eq(tournaments.id, id)).returning();
+    }).returning();
     return { url, portal: nextPortal, tournament: updated };
   }
 
@@ -100,11 +99,10 @@ export class MediaService {
     const url = await this.saveAsset('tournament', kind, file);
     const [tournament] = await this.db.dbRead.select().from(tournaments).where(eq(tournaments.id, id)).limit(1);
     if (!tournament) throw DomainError.notFound('Tournament not found');
-    const [updated] = await this.db.dbWrite.update(tournaments).set({
+    const [updated] = await updateTournamentRow(this.db.dbWrite, id, {
       ...(kind === 'icon' ? { logoUrl: url } : {}),
       settings: { ...asObject(tournament.settings), [kind]: url },
-      updatedAt: new Date(),
-    }).where(eq(tournaments.id, id)).returning();
+    }).returning();
     return updated;
   }
 
@@ -129,11 +127,10 @@ export class MediaService {
     const url = await this.saveAsset('team', 'icon', file);
     const [before] = await this.db.dbRead.select().from(teams).where(eq(teams.id, id)).limit(1);
     if (!before) throw DomainError.notFound('Team not found');
-    const [updated] = await this.db.dbWrite.update(teams).set({
+    const [updated] = await updateTeam(this.db.dbWrite, id, {
       logoUrl: url,
       settings: { ...asObject(before.settings), iconLibrary: nextIconLibrary(asObject(before.settings).iconLibrary, url) },
-      updatedAt: new Date(),
-    }).where(eq(teams.id, id)).returning();
+    }).returning();
     await this.audit?.({ actor_id: actorId, action: 'team.upload_icon', entityType: 'team', entityId: String(id), before, after: updated });
     await this.emitUpdated('team', id, 'team.updated', updated, `team:${id}`);
     return { url, team: updated };
@@ -143,8 +140,7 @@ export class MediaService {
     await this.assertTeamEditor(id, actorId);
     const [before] = await this.db.dbRead.select().from(teams).where(eq(teams.id, id)).limit(1);
     if (!before) throw DomainError.notFound('Team not found');
-    const [updated] = await this.db.dbWrite.update(teams).set({ logoUrl: null, updatedAt: new Date() })
-      .where(eq(teams.id, id)).returning();
+    const [updated] = await updateTeam(this.db.dbWrite, id, { logoUrl: null  }).returning();
     await this.audit?.({ actor_id: actorId, action: 'team.clear_icon', entityType: 'team', entityId: String(id), before, after: updated });
     await this.emitUpdated('team', id, 'team.updated', updated, `team:${id}`);
     return updated;
@@ -156,10 +152,9 @@ export class MediaService {
     const url = await this.saveAsset('team', 'banner', file);
     const [before] = await this.db.dbRead.select().from(teams).where(eq(teams.id, id)).limit(1);
     if (!before) throw DomainError.notFound('Team not found');
-    const [updated] = await this.db.dbWrite.update(teams).set({
+    const [updated] = await updateTeam(this.db.dbWrite, id, {
       settings: { ...asObject(before.settings), banner: url },
-      updatedAt: new Date(),
-    }).where(eq(teams.id, id)).returning();
+    }).returning();
     await this.audit?.({ actor_id: actorId, action: 'team.upload_banner', entityType: 'team', entityId: String(id), before, after: updated });
     await this.emitUpdated('team', id, 'team.updated', updated, `team:${id}`);
     return { url, team: updated };
@@ -171,8 +166,7 @@ export class MediaService {
     if (!before) throw DomainError.notFound('Team not found');
     const settings = { ...asObject(before.settings) };
     delete settings.banner;
-    const [updated] = await this.db.dbWrite.update(teams).set({ settings, updatedAt: new Date() })
-      .where(eq(teams.id, id)).returning();
+    const [updated] = await updateTeam(this.db.dbWrite, id, { settings  }).returning();
     await this.audit?.({ actor_id: actorId, action: 'team.clear_banner', entityType: 'team', entityId: String(id), before, after: updated });
     await this.emitUpdated('team', id, 'team.updated', updated, `team:${id}`);
     return updated;
@@ -183,14 +177,13 @@ export class MediaService {
     const workspace = await this.workspaceWithTeam(id);
     await this.assertTeamEditor(workspace.team_id, actorId);
     const url = await this.saveAsset('team-workspace', 'icon', file);
-    const [updated] = await this.db.dbWrite.update(teamWorkspaces).set({
+    const [updated] = await updateWorkspace(this.db.dbWrite, id, {
       settings: {
         ...asObject(workspace.settings),
         iconUrl: url,
         iconLibrary: nextIconLibrary(asObject(workspace.settings).iconLibrary, url),
       },
-      updatedAt: new Date(),
-    }).where(eq(teamWorkspaces.id, id)).returning();
+    }).returning();
     await this.audit?.({ actor_id: actorId, action: 'team_workspace.upload_icon', entityType: 'team_workspace', entityId: String(id), before: workspace, after: updated });
     await this.emitUpdated('team-workspace', id, 'team-workspace.updated', updated, `team-workspace:${id}`);
     return { url, workspace: updated };
@@ -201,8 +194,7 @@ export class MediaService {
     await this.assertTeamEditor(workspace.team_id, actorId);
     const settings = asObject(workspace.settings);
     delete settings.iconUrl;
-    const [updated] = await this.db.dbWrite.update(teamWorkspaces).set({ settings, updatedAt: new Date() })
-      .where(eq(teamWorkspaces.id, id)).returning();
+    const [updated] = await updateWorkspace(this.db.dbWrite, id, { settings  }).returning();
     await this.audit?.({ actor_id: actorId, action: 'team_workspace.clear_icon', entityType: 'team_workspace', entityId: String(id), before: workspace, after: updated });
     await this.emitUpdated('team-workspace', id, 'team-workspace.updated', updated, `team-workspace:${id}`);
     return updated;
@@ -213,9 +205,9 @@ export class MediaService {
     if (!edition) throw DomainError.notFound('Edition not found');
     const portal = asObject(edition.portal);
     delete portal[kind];
-    const [updated] = await this.db.dbWrite.update(editions).set({
-      portal, updatedAt: new Date(),
-    }).where(eq(editions.id, id)).returning();
+    const [updated] = await updateEditionRow(this.db.dbWrite, id, {
+      portal,
+    }).returning();
     return withoutEditionSecrets(updated);
   }
 
@@ -224,11 +216,10 @@ export class MediaService {
     if (!tournament) throw DomainError.notFound('Tournament not found');
     const settings = asObject(tournament.settings);
     delete settings[kind];
-    const [updated] = await this.db.dbWrite.update(tournaments).set({
+    const [updated] = await updateTournamentRow(this.db.dbWrite, id, {
       ...(kind === 'icon' ? { logoUrl: null } : {}),
       settings,
-      updatedAt: new Date(),
-    }).where(eq(tournaments.id, id)).returning();
+    }).returning();
     return updated;
   }
 
@@ -242,14 +233,13 @@ export class MediaService {
     const { colors: _colors, ...themeRest } = theme;
     const cleanTheme = sanitizeSiteTheme(themeRest);
     const existingTheme = asObject(settings.theme);
-    const [updated] = await this.db.dbWrite.update(tournaments).set({
+    const [updated] = await updateTournamentRow(this.db.dbWrite, id, {
       settings: {
         ...settings,
         theme: { ...existingTheme, ...cleanTheme },
         ...(hasColors ? { colors } : {}),
       },
-      updatedAt: new Date(),
-    }).where(eq(tournaments.id, id)).returning();
+    }).returning();
     return updated;
   }
 

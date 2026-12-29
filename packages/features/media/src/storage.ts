@@ -24,7 +24,7 @@ export type StorageConfig = {
 
 const UPLOAD_TIMEOUT_MS = 60_000;
 
-export function loadStorageConfig(env: NodeJS.ProcessEnv = process.env): StorageConfig {
+export function loadStorageConfig(env: NodeJS.ProcessEnv): StorageConfig {
   const driver = (env.STORAGE_DRIVER || 'local').toLowerCase();
   const publicBaseUrl = (env.STORAGE_PUBLIC_BASE_URL ?? '/uploads').replace(/\/$/, '');
   const root = env.STORAGE_ROOT ?? './storage';
@@ -40,7 +40,7 @@ export function loadStorageConfig(env: NodeJS.ProcessEnv = process.env): Storage
   return { driver, root, publicBaseUrl, blobgate: { url, app, token } };
 }
 
-export function createBlobStore(config: StorageConfig = loadStorageConfig()): BlobStore {
+export function createBlobStore(config: StorageConfig): BlobStore {
   if (config.driver === 'blobgate') {
     if (!config.blobgate) throw new Error('blobgate storage config is incomplete');
     return new BlobgateStore(config.blobgate, config.publicBaseUrl);

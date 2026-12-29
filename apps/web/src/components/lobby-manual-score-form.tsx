@@ -1,5 +1,7 @@
 "use client"
 
+import { toEntityId } from "@/lib/public-id"
+import { rowsOf } from "@/lib/paged-list"
 import {
   Button,
   Checkbox,
@@ -14,7 +16,7 @@ import {
   Text,
   Toolbar,
 } from "@osutourney/ui"
-import { useQuery } from "@tanstack/react-query"
+import { useQueries, useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
@@ -25,9 +27,9 @@ import {
   upsertPlayerScore,
 } from "@/features/competition/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { listMappools } from "@/features/mappool/api"
+import { listMappoolBeatmaps, listMappools } from "@/features/mappool/api"
 import { listPlayers, listTeams } from "@/features/dashboard/api"
-import { asRecord, asRecordArray } from "@/lib/format-record"
+import { asRecord } from "@/lib/format-record"
 import "./lobby-import-scores.css"
 
 const FREE_MODS = ["HD", "HR", "EZ", "DT", "HT", "FL", "NF"] as const
@@ -91,13 +93,13 @@ export function LobbyManualScoreForm({
   const awayTeamId = strId(match, "away_team_id", "awayTeamId")
 
   const matchTeams = useMemo(() => {
-    const all = asRecordArray(teamsQuery.data)
+    const all = rowsOf(teamsQuery.data)
     const ids = new Set([homeTeamId, awayTeamId].filter(Boolean))
     return ids.size > 0 ? all.filter((tm) => ids.has(String(tm.id))) : all.slice(0, 2)
   }, [teamsQuery.data, homeTeamId, awayTeamId])
 
   const rosterPlayers = useMemo(() => {
-    const all = asRecordArray(playersQuery.data)
+    const all = rowsOf(playersQuery.data)
     const teamIds = new Set(matchTeams.map((tm) => String(tm.id)))
     return all.filter((p) => {
       const tid = strId(p, "team_id", "teamId")
@@ -105,24 +107,19 @@ export function LobbyManualScoreForm({
     })
   }, [playersQuery.data, matchTeams])
 
-  const beatmaps = useMemo(() => {
-    const pools = asRecordArray(mappoolsQuery.data)
-    const out: { id: string; label: string; slot: string }[] = []
-    for (const pool of pools) {
-      const maps = Array.isArray(pool.beatmaps) ? asRecordArray(pool.beatmaps) : []
-      for (const bm of maps) {
-        if (bm.id == null) continue
-        const slot = String(bm.slot ?? "").trim()
-        const title = String(bm.title ?? bm.osu_beatmap_id ?? bm.id)
-        out.push({
-          id: String(bm.id),
-          slot,
-          label: slot ? `${slot} · ${title}` : title,
-        })
-      }
-    }
-    return out
-  }, [mappoolsQuery.data])
+  // The pool list carries no maps: they are read pool by pool.
+  const beatmaps = useQueries({
+    queries: rowsOf(mappoolsQuery.data).map((pool) => ({
+      queryKey: ["mappool-beatmaps", pool.id],
+      queryFn: () => listMappoolBeatmaps(String(pool.id)),
+    })),
+  }).flatMap((query) =>
+    rowsOf(query.data).map((bm) => {
+      const slot = bm.slot.trim()
+      const title = String(bm.title ?? bm.osuBeatmapId)
+      return { id: String(bm.id), slot, label: slot ? `${slot} · ${title}` : title }
+    }),
+  )
 
   function toggleMod(mod: string) {
     setMods((current) =>
@@ -149,7 +146,7 @@ export function LobbyManualScoreForm({
     try {
       const player = rosterPlayers.find((row) => String(row.id) === playerId)
       const teamId = player ? strId(player, "team_id", "teamId") : null
-      const existing = asRecordArray(existingScoresQuery.data)
+      const existing = rowsOf(existingScoresQuery.data)
       // The map has one row per team, all with the same index.
       const played = existing.filter((row) => String(row.beatmap_id ?? "") === beatmapId)
       const forTeam = played.find((row) => String(row.team_id ?? "") === String(teamId ?? ""))
@@ -163,10 +160,10 @@ export function LobbyManualScoreForm({
       let matchScoreId = forTeam?.id != null ? String(forTeam.id) : null
       if (!matchScoreId) {
         const created = (await upsertMatchScore({
-          match_id: matchId,
-          beatmap_id: beatmapId || null,
+          match_id: toEntityId(matchId),
+          beatmap_id: beatmapId ? toEntityId(beatmapId) : null,
           index: idx,
-          team_id: teamId,
+          team_id: teamId ? toEntityId(teamId) : null,
           score: scoreValue,
           mods: freemodEnabled ? mods : [],
           won: false,
@@ -186,8 +183,8 @@ export function LobbyManualScoreForm({
         combo.trim() && Number.isFinite(comboVal) && comboVal >= 0 ? Math.round(comboVal) : null
 
       await upsertPlayerScore({
-        match_score_id: matchScoreId,
-        player_id: playerId,
+        match_score_id: toEntityId(matchScoreId),
+        player_id: toEntityId(playerId),
         score: scoreValue,
         accuracy,
         combo: comboOut,
@@ -245,7 +242,7 @@ export function LobbyManualScoreForm({
             <SelectContent>
               {rosterPlayers.map((p) => (
                 <SelectItem key={String(p.id)} value={String(p.id)}>
-                  {String(p.osuUsername ?? p.osu_username ?? p.username ?? p.id)}
+                  {String(p.osuUsername ?? p.username ?? p.id)}
                 </SelectItem>
               ))}
             </SelectContent>
