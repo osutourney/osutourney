@@ -68,7 +68,11 @@ export class MappoolService {
     const gamemode = await this.gamemodeOfMappool(poolId);
     const { fields, mode } = await this.enrichFromOsu(input, gamemode);
     assertPlayable(mode, gamemode);
-    return { ...fields, metadata: withMapMode({}, mode) };
+    // Cover and stats, for the card of the proposal and of the map once selected.
+    const details = await this.osuBeatmaps?.lookupBeatmap(input.osuBeatmapId).catch(() => undefined);
+    const { coverUrl, beatmapSetId, songUrl, duration, bpm, cs, ar, od, hp, maxCombo } = details ?? {};
+    const metadata = { coverUrl, beatmapSetId, songUrl, duration, bpm, cs, ar, od, hp, maxCombo };
+    return { ...fields, metadata: withMapMode(metadata, mode) };
   }
 
   /**
