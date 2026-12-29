@@ -29,6 +29,8 @@ import {
   poolStarSpread,
 } from "@/features/mappool/beatmap-card"
 import { BeatmapFormDialog } from "@/features/mappool/beatmap-form-dialog"
+import { withSlotTakeover } from "@/features/mappool/slot-takeover"
+import { ThreadDialog } from "@/features/community/thread-dialog"
 import { optionValues } from "@/lib/list-filters"
 import { useUrlFilters } from "@/lib/use-url-filters"
 
@@ -76,6 +78,8 @@ export function MappoolBeatmapsPanel({
     { mode: "create" } | { mode: "edit"; beatmap: Row } | null
   >(null)
 
+  const [discussing, setDiscussing] = useState<Row | null>(null)
+
   const beatmaps = useMemo(
     () => sortBySlot(rawBeatmaps, (row) => String(row.slot ?? "")),
     [rawBeatmaps],
@@ -121,7 +125,7 @@ export function MappoolBeatmapsPanel({
     })
     if (!ok) return
     try {
-      await deleteBeatmap(String(bm.id))
+      if (!await withSlotTakeover(feedback, t, ({ reason }) => deleteBeatmap(String(bm.id), reason))) return
       notify.success(t("dashboard:common.deleted"))
       refresh()
     } catch (e) {
@@ -243,7 +247,11 @@ export function MappoolBeatmapsPanel({
                   )
                 }
                 extraActions={
-                  canEdit ? (
+                  <>
+                    <Button size="sm" variant="outline" onClick={() => setDiscussing(bm)}>
+                      {t("common:community.discuss")}
+                    </Button>
+                    {canEdit ? (
                     <>
                       <Button
                         size="sm"
@@ -256,7 +264,8 @@ export function MappoolBeatmapsPanel({
                         {t("dashboard:common.delete")}
                       </Button>
                     </>
-                  ) : undefined
+                    ) : null}
+                  </>
                 }
               />
             ))}
@@ -273,6 +282,12 @@ export function MappoolBeatmapsPanel({
           />
         </Stack>
       </Panel.Body>
+
+      <ThreadDialog
+        subject={discussing ? { type: "pool_map", key: `${mappoolId}:${String(discussing.osuBeatmapId)}` } : null}
+        title={discussing ? `${String(discussing.slot)} · ${String(discussing.title ?? discussing.osuBeatmapId)}` : ""}
+        onClose={() => setDiscussing(null)}
+      />
 
       <BeatmapFormDialog
         mode={formState?.mode ?? "create"}

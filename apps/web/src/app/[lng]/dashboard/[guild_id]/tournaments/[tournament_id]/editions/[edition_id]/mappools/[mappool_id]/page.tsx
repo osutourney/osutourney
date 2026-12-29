@@ -1,7 +1,7 @@
 "use client"
 
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { Button, EmptyState, LoadingState, Stack, Toolbar } from "@osutourney/ui"
+import { Button, EmptyState, LoadingState, Segmented, Stack, Toolbar } from "@osutourney/ui"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { StatusChip } from "@/components/status-chip"
 import { labelOf } from "@/components/resource-list"
@@ -16,6 +16,7 @@ import { MappoolFormDialog } from "@/features/mappool/mappool-form-dialog"
 import { isPoolPublished } from "@/features/mappool/beatmap-card"
 import { MappoolBeatmapsPanel } from "@/features/mappool/mappool-beatmaps-panel"
 import { EditionSlotColorsPanel } from "@/features/mappool/edition-slot-colors-panel"
+import { SuggestionsPanel } from "@/features/mappool/suggestions-panel"
 import { MappoolFmRulesPanel } from "@/features/mappool/mappool-fm-rules-panel"
 import { poolersFromApi } from "@/features/mappool/poolers"
 import { PoolersStrip } from "@/features/mappool/poolers-strip"
@@ -150,6 +151,7 @@ export default function MappoolDetailPage() {
   const base = `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}`
   const qc = useQueryClient()
   const [editOpen, setEditOpen] = useState(false)
+  const [tab, setTab] = useState<"selected" | "suggestions">("selected")
   useEditionRealtime(edition_id, ["mappool", mappool_id], ["mappool", "beatmap"])
 
   const detail = useQuery({
@@ -167,6 +169,7 @@ export default function MappoolDetailPage() {
   })
   const slotColors = resolveSlotColors(readEditionSettings(edition.data?.settings))
   const canModify = useEditionCan(edition_id, ["modifyMappools"])
+  const canSeeSuggestions = useEditionCan(edition_id, ["viewHiddenMappools"])
   const canEditBeatmaps = useEditionCan(edition_id, ["modifyMappools", "modifyOwnMappedBeatmaps"])
   const donorActive = Boolean(billing.data?.donorActive ?? billing.data?.pro)
 
@@ -224,19 +227,39 @@ export default function MappoolDetailPage() {
               editionSettings={edition.data?.settings}
             />
           ) : null}
-          <MappoolBeatmapsPanel
-            canEdit={canEditBeatmaps}
-            mappoolId={mappool_id}
-            title={t("dashboard:mappools.beatmaps")}
-            beatmaps={beatmaps}
-            loading={detail.isFetching && beatmaps.length === 0}
-            slotColors={slotColors}
-            gamemode={detail.data.gamemode}
-            inheritedFmRules={resolveFmRules({
-              mappoolRules: detail.data.rules,
-              editionSettings: edition.data?.settings,
-            })}
-          />
+          {canSeeSuggestions ? (
+            <Segmented
+              aria-label={t("dashboard:mappools.viewToggle")}
+              value={tab}
+              onValueChange={setTab}
+              options={[
+                { value: "selected", label: t("dashboard:mappools.tabSelected") },
+                { value: "suggestions", label: t("dashboard:mappools.tabSuggestions") },
+              ]}
+            />
+          ) : null}
+          {tab === "suggestions" && canSeeSuggestions ? (
+            <SuggestionsPanel
+              mappoolId={mappool_id}
+              canModify={canModify}
+              slotColors={slotColors}
+              gamemode={detail.data.gamemode}
+            />
+          ) : (
+            <MappoolBeatmapsPanel
+              canEdit={canEditBeatmaps}
+              mappoolId={mappool_id}
+              title={t("dashboard:mappools.beatmaps")}
+              beatmaps={beatmaps}
+              loading={detail.isFetching && beatmaps.length === 0}
+              slotColors={slotColors}
+              gamemode={detail.data.gamemode}
+              inheritedFmRules={resolveFmRules({
+                mappoolRules: detail.data.rules,
+                editionSettings: edition.data?.settings,
+              })}
+            />
+          )}
         </div>
         <MappoolFormDialog
           mode="edit"

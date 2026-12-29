@@ -23,7 +23,7 @@ export function createSeedBreakdownSource(db: Database): SeedBreakdownSource {
         }).from(players).innerJoin(users, eq(players.user_id, users.id))
           .where(eq(players.edition_id, editionId)).orderBy(asc(players.id)),
         db.select({
-          round_id: mappools.round_id, mappool_id: beatmaps.mappool_id, osuBeatmapId: beatmaps.osuBeatmapId,
+          round_id: mappools.round_id, mappool_id: mappools.id, osuBeatmapId: beatmaps.osuBeatmapId,
           slot: beatmaps.slot, title: beatmaps.title, artist: beatmaps.artist, difficulty: beatmaps.difficulty,
         }).from(beatmaps).innerJoin(mappools, eq(beatmaps.mappool_id, mappools.id))
           .where(eq(mappools.edition_id, editionId)).orderBy(asc(beatmaps.index), asc(beatmaps.id)),

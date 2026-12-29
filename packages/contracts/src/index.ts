@@ -25,6 +25,7 @@ export * from './node-draft.js';
 export * from './draft-phase-order.js';
 export * from './match-draft-domain.js';
 export * from './divisions.js';
+export * from './community.js';
 export * from './mod-score.js';
 export * from './beatmap-stats.js';
 export * from './fm-rules-inheritance.js';

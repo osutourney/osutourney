@@ -27,6 +27,7 @@ Status legend: `Done` (implemented and hardened) | `Partial` (usable slice, thin
 | match + match-score + team-score + player-score | features/competition | Done — list/get/update/schedule + score upserts; `GET …/matches/:id/corrections` window |
 | referee | features/competition | Done — create/update/publish + Nest `/referee(s)` `/streamer(s)` `/caster(s)` join/leave aliases; public `GET /referee/releases` catalog + `GET /referee/desktop-policy` (minSupported); marketing `/referee` → GitHub Releases |
 | mappool + beatmap + generate-pack | features/mappool | Done — each beatmap credits its pooler (`beatmaps.pooler_id`, mappooler staff); the pool lists the distinct poolers |
+| pool suggestions, threads and votes | features/mappool + features/community | Done — suggestions with votes and selection into the pool; threads per map for pool staff; `community` knows no subject, each brings its access rule |
 | team-sheet | features/product | Done — field parity + meta rounds/beatmaps + lineup generate + mappool-linked ensure/sync (published pools of active rounds only); sheets with no edition add their own rounds and maps |
 | team-workspace | features/product | Done — join-link CRUD, invite by user_id/discord_id with optional Discord DM notify, open-token accept, round/beatmap/sheet surfaces, realtime events |
 | user-availability | features/product | Done — weekly + overrides + user/team calendar resolve; JwtAuthGuard `/users/me` routes bind user_id from auth |

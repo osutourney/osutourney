@@ -1,4 +1,4 @@
-import { boolean, doublePrecision, index, integer, jsonb, pgTable, text, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
+import { boolean, doublePrecision, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { fkColumn, idColumn, timestamps } from './common.js';
 import { editions } from './edition.js';
 import { users } from './identity.js';
@@ -17,7 +17,11 @@ export const mappools = pgTable('mappools', {
 
 export const beatmaps = pgTable('beatmaps', {
   id: idColumn(),
-  mappool_id: fkColumn('mappool_id').notNull().references(() => mappools.id, { onDelete: 'cascade' }),
+  /** Null once a played map is replaced: it leaves the pool and keeps its results. */
+  mappool_id: fkColumn('mappool_id').references(() => mappools.id, { onDelete: 'cascade' }),
+  retired_from_mappool_id: fkColumn('retired_from_mappool_id').references(() => mappools.id, { onDelete: 'cascade' }),
+  retiredAt: timestamp('retired_at', { withTimezone: true }),
+  retiredReason: text('retired_reason'),
   osuBeatmapId: integer('osu_beatmap_id').notNull(),
   slot: varchar('slot', { length: 16 }).notNull(),
   index: integer('index').notNull(),
@@ -42,6 +46,26 @@ export const beatmaps = pgTable('beatmaps', {
   uniqueIndex('beatmaps_mappool_slot_index_idx').on(t.mappool_id, t.slot, t.index),
   index('beatmaps_osu_beatmap_id_idx').on(t.osuBeatmapId),
   index('beatmaps_pooler_id_idx').on(t.pooler_id),
+  index('beatmaps_retired_from_idx').on(t.retired_from_mappool_id),
 ]);
 
-export const mappoolSchema = { mappools, beatmaps };
+/** Maps proposed for a pool. The same slot and the same map may be proposed many times. */
+export const mappoolSuggestions = pgTable('mappool_suggestions', {
+  id: idColumn(),
+  mappool_id: fkColumn('mappool_id').notNull().references(() => mappools.id, { onDelete: 'cascade' }),
+  osuBeatmapId: integer('osu_beatmap_id').notNull(),
+  slot: varchar('slot', { length: 16 }).notNull(),
+  mods: jsonb('mods').notNull().default([]),
+  title: text('title'),
+  artist: text('artist'),
+  difficulty: text('difficulty'),
+  mapper: text('mapper'),
+  starRating: doublePrecision('star_rating'),
+  starRatingMods: doublePrecision('star_rating_mods'),
+  metadata: jsonb('metadata').notNull().default({}),
+  note: text('note'),
+  suggested_by: fkColumn('suggested_by').references(() => users.id, { onDelete: 'set null' }),
+  ...timestamps(),
+}, (t) => [index('mappool_suggestions_mappool_id_idx').on(t.mappool_id, t.createdAt)]);
+
+export const mappoolSchema = { mappools, beatmaps, mappoolSuggestions };

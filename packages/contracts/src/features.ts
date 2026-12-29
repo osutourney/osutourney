@@ -1,3 +1,4 @@
+import type { VoteSummary } from './community.js';
 import { z } from 'zod';
 import { messageVersionSchema } from './messaging.js';
 import { editionWinConditionSchema } from './dashboard.js';
@@ -68,6 +69,45 @@ export const createBeatmapSchema = z.object({
   metadata: beatmapMetadataSchema.optional(),
 });
 export const updateBeatmapSchema = createBeatmapSchema.omit({ mappool_id: true }).partial();
+/** How to take a place that already has a map. A played one needs a reason to leave. */
+export const slotTakeoverSchema = z.object({
+  replace: z.boolean().default(false),
+  reason: z.string().trim().max(300).optional(),
+});
+export type SlotTakeoverDto = z.infer<typeof slotTakeoverSchema>;
+export const addBeatmapSchema = createBeatmapSchema.merge(slotTakeoverSchema);
+export type AddBeatmapDto = z.infer<typeof addBeatmapSchema>;
+
+/** A map proposed for a pool; it is not part of it until selected. */
+export const suggestBeatmapSchema = z.object({
+  osuBeatmapId: z.number().int().positive(),
+  slot: z.string().trim().min(1).max(16).transform((slot) => slot.toUpperCase()),
+  mods: z.array(z.string().min(1).max(8)).max(8).default([]),
+  note: z.string().trim().max(500).optional(),
+});
+export type SuggestBeatmapDto = z.infer<typeof suggestBeatmapSchema>;
+export type SuggestionView = {
+  id: number;
+  osuBeatmapId: number;
+  slot: string;
+  mods: unknown;
+  title: string | null;
+  artist: string | null;
+  difficulty: string | null;
+  mapper: string | null;
+  starRating: number | null;
+  starRatingMods: number | null;
+  note: string | null;
+  createdAt: string;
+  suggestedBy: { id: number; username: string | null; avatarUrl: string | null } | null;
+  votes: VoteSummary;
+};
+export const selectSuggestionSchema = slotTakeoverSchema.extend({
+  /** Order in the pool; omitted keeps the replaced one, or goes last. */
+  index: z.number().int().nonnegative().optional(),
+});
+export type SelectSuggestionDto = z.infer<typeof selectSuggestionSchema>;
+
 /** PATCH beatmap metadata.fmRules only (typed). */
 /** `fmRules: null` clears the override so the level inherits from the one above. */
 export const patchBeatmapFmRulesSchema = z.object({

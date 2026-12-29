@@ -1218,7 +1218,20 @@
     "fmWeightsHint": "Escribe la combinación y cuánto suma, por ejemplo EZHD=2.",
     "fieldModMultipliers": "Multiplicadores de este mapa",
     "fieldModMultipliersHint": "Multiplicador de score por mod o combinación, solo en este mapa. Por ejemplo EZ=1.8. Lo aplica el Autoreferee.",
-    "modMultipliersInvalid": "Escribe cada multiplicador como EZ=1.8."
+    "modMultipliersInvalid": "Escribe cada multiplicador como EZ=1.8.",
+    "viewToggle": "Vista de la pool",
+    "tabSelected": "Seleccionados",
+    "tabSuggestions": "Recomendaciones",
+    "suggest": "Recomendar mapa",
+    "allMods": "Todos",
+    "noSuggestions": "Sin recomendaciones",
+    "selectSuggestion": "Seleccionar",
+    "suggestionSelected": "Mapa añadido a la pool",
+    "removeSuggestion": "¿Eliminar recomendación?",
+    "replaceTitle": "¿Reemplazar el mapa de este slot?",
+    "replace": "Reemplazar",
+    "playedTitle": "Este mapa ya se jugó",
+    "playedHint": "Escribe el motivo para retirarlo. Sus resultados se conservan."
   },
   "players": {
     "title": "Jugadores",

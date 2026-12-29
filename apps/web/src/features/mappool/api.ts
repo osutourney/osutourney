@@ -1,4 +1,4 @@
-import type { BeatmapListItemView, MappoolDetailView, MappoolListItemView } from "@osutourney/contracts"
+import type { BeatmapListItemView, MappoolDetailView, MappoolListItemView, SuggestionView } from "@osutourney/contracts"
 import { apiGet, apiSend, request } from "@/lib/api"
 import type { OsuBeatmapLookup } from "@/lib/osu-beatmap"
 
@@ -52,8 +52,25 @@ export async function patchBeatmap(beatmap_id: string, body: unknown) {
   return apiSend(`/mappools/beatmaps/${beatmap_id}`, "PATCH", body)
 }
 
-export async function deleteBeatmap(beatmap_id: string) {
-  return apiSend(`/mappools/beatmaps/${beatmap_id}`, "DELETE")
+export async function deleteBeatmap(beatmap_id: string, reason?: string) {
+  const qs = reason ? `?${new URLSearchParams({ reason })}` : ""
+  return apiSend(`/mappools/beatmaps/${beatmap_id}${qs}`, "DELETE")
+}
+
+export async function listSuggestions(mappool_id: string) {
+  return apiGet<SuggestionView[]>(`/mappools/${mappool_id}/suggestions`)
+}
+
+export async function addSuggestion(mappool_id: string, body: unknown) {
+  return apiSend(`/mappools/${mappool_id}/suggestions`, "POST", body)
+}
+
+export async function removeSuggestion(mappool_id: string, id: number) {
+  return apiSend(`/mappools/${mappool_id}/suggestions/${id}`, "DELETE")
+}
+
+export async function selectSuggestion(mappool_id: string, id: number, body: unknown) {
+  return apiSend(`/mappools/${mappool_id}/suggestions/${id}/select`, "POST", body)
 }
 
 /** `{ fmRules: null }` makes the mappool inherit the edition rules again. */

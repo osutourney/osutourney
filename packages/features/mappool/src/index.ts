@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { MappoolSuggestions } from './suggestions.js';
+import type { SlotTakeoverDto } from '@osutourney/contracts';
+import { removeFromPool, takeSlot, wasPlayed, withPoolLock } from './curation.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import {
   QUEUE_NAMES,
@@ -11,7 +14,7 @@ import {
 } from '@osutourney/contracts';
 import { beatmaps, editions, mappools, staffMembers, users, type DbPair } from '@osutourney/database';
 import { createQueue, createJobRun, updateJobRun } from '@osutourney/queue';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import type { OsuBeatmapClient, OsuBeatmapLookup } from './osu-beatmap-fetcher.js';
 import { ratingMods } from './star-ratings.js';
 import {
@@ -26,6 +29,7 @@ import { DomainError } from '@osutourney/domain-kit';
 export * from './writes.js';
 export class MappoolService {
   private readonly queue;
+  readonly suggestions: MappoolSuggestions;
 
   constructor(
     private readonly db: DbPair,
@@ -34,6 +38,14 @@ export class MappoolService {
     private readonly osuBeatmaps?: OsuBeatmapClient,
   ) {
     this.queue = createQueue(QUEUE_NAMES.mappoolGeneratePack, redisUrl);
+    this.suggestions = new MappoolSuggestions(db, audit, (poolId, input) => this.describeForPool(poolId, input));
+  }
+
+  private async describeForPool(poolId: number, input: { osuBeatmapId: number; slot: string; mods: string[] }) {
+    const gamemode = await this.gamemodeOfMappool(poolId);
+    const { fields, mode } = await this.enrichFromOsu(input, gamemode);
+    assertPlayable(mode, gamemode);
+    return { ...fields, metadata: withMapMode({}, mode) };
   }
 
   /**
@@ -58,9 +70,9 @@ export class MappoolService {
     const gamemode = await this.gamemodeOfEdition(edition_id);
     const byPool = new Map<number, typeof maps>();
     for (const map of maps) {
-      const list = byPool.get(map.mappool_id) ?? [];
+      const list = byPool.get(map.mappool_id!) ?? [];
       list.push(map);
-      byPool.set(map.mappool_id, list);
+      byPool.set(map.mappool_id!, list);
     }
     return pools.map((pool) => {
       const poolMaps = byPool.get(pool.id) ?? [];
@@ -73,7 +85,7 @@ export class MappoolService {
         slotTallies: slotTalliesFromBeatmaps(poolMaps),
         poolers: distinctPoolers(poolMaps, poolersById),
         ...(options.includeBeatmaps
-          ? { beatmaps: poolMaps.map((map) => ({ ...attachPooler(map, poolersById), gamemode })) }
+          ? { beatmaps: poolMaps.map((map) => ({ ...attachPooler(map, poolersById), mappool_id: pool.id, gamemode })) }
           : {}),
       };
     });
@@ -85,6 +97,17 @@ export class MappoolService {
     const maps = await this.listBeatmaps(id);
     const coverUrl = readStoredCover(mappool) ?? coverFromBeatmaps(maps.beatmaps);
     return { ...mappool, gamemode: maps.gamemode, coverUrl, beatmaps: maps.beatmaps, poolers: maps.poolers };
+  }
+
+  async editionOfPool(id: number): Promise<number | null> {
+    const [row] = await this.db.dbRead.select({ edition_id: mappools.edition_id }).from(mappools)
+      .where(eq(mappools.id, id)).limit(1);
+    return row?.edition_id ?? null;
+  }
+
+  async editionOfSuggestion(id: number): Promise<number | null> {
+    const poolId = await this.suggestions.poolOf(id);
+    return poolId == null ? null : this.editionOfPool(poolId);
   }
 
   private async gamemodeOfEdition(edition_id: number): Promise<string> {
@@ -113,7 +136,8 @@ export class MappoolService {
     const poolersById = await this.loadPoolers(maps);
     return {
       gamemode,
-      beatmaps: maps.map((map) => ({ ...attachPooler(map, poolersById), gamemode })),
+      // Read by pool, so they have one: only retired maps do not.
+      beatmaps: maps.map((map) => ({ ...attachPooler(map, poolersById), mappool_id, gamemode })),
       poolers: distinctPoolers(maps, poolersById),
     };
   }
@@ -158,6 +182,12 @@ export class MappoolService {
   }
 
   async remove(id: number) {
+    for (const map of await this.db.dbWrite.select({ id: beatmaps.id }).from(beatmaps)
+      .where(or(eq(beatmaps.mappool_id, id), eq(beatmaps.retired_from_mappool_id, id)))) {
+      if (await wasPlayed(this.db.dbWrite, map.id)) {
+        throw DomainError.conflict('This pool was already played: it cannot be deleted', 'BEATMAP_PLAYED');
+      }
+    }
     const [deleted] = await this.db.dbWrite.delete(mappools).where(eq(mappools.id, id)).returning();
     if (!deleted) throw DomainError.notFound('Mappool not found');
     await this.audit({ action: 'mappool.delete', entityType: 'mappool', entityId: String(id), before: deleted });
@@ -217,7 +247,8 @@ export class MappoolService {
     }
   }
 
-  async addBeatmap(input: CreateBeatmapDto) {
+  async addBeatmap(dto: CreateBeatmapDto & Partial<SlotTakeoverDto>) {
+    const { replace = false, reason, ...input } = dto;
     // Credit the actor when they are an active mappooler; otherwise leave uncredited.
     let pooler_id = input.pooler_id ?? null;
     try {
@@ -229,12 +260,15 @@ export class MappoolService {
     const gamemode = await this.gamemodeOfMappool(input.mappool_id);
     const { fields, mode } = await this.enrichFromOsu(input, gamemode);
     assertPlayable(mode, gamemode);
-    const [created] = await this.db.dbWrite.insert(beatmaps).values({
-      ...input,
-      ...fields,
-      metadata: withMapMode(input.metadata, mode),
-      pooler_id,
-    }).returning();
+    const [created] = await withPoolLock(this.db.dbWrite, input.mappool_id, async (tx) => {
+      await takeSlot(tx, input.mappool_id, input.slot, { replace, reason });
+      return tx.insert(beatmaps).values({
+        ...input,
+        ...fields,
+        metadata: withMapMode(input.metadata, mode),
+        pooler_id,
+      }).returning();
+    });
     if (!created) throw new Error('Beatmap could not be created');
     await this.audit({ action: 'beatmap.create', entityType: 'beatmap', entityId: String(created.id), after: created });
     return created;
@@ -250,15 +284,22 @@ export class MappoolService {
     const [before] = await this.db.dbRead.select().from(beatmaps).where(eq(beatmaps.id, id)).limit(1);
     if (!before) throw DomainError.notFound('Beatmap not found');
     if (input.pooler_id != null && input.pooler_id !== before.pooler_id) {
-      await this.assertPooler(before.mappool_id, input.pooler_id);
+      await this.assertPooler(before.mappool_id!, input.pooler_id);
     }
     const next = { ...before, ...input };
+    const poolId = before.mappool_id;
+    if (poolId == null) throw DomainError.conflict('This map is no longer in the pool');
     const mapChanged = next.osuBeatmapId !== before.osuBeatmapId;
     const modsChanged = ratingMods(next.slot, next.mods).join() !== ratingMods(before.slot, before.mods).join();
+    const slotChanged = next.slot.toUpperCase() !== before.slot.toUpperCase();
+    // What was played keeps being what it was; only how it is described can be corrected.
+    if ((mapChanged || modsChanged || slotChanged) && await wasPlayed(this.db.dbWrite, id)) {
+      throw DomainError.conflict('This map was already played: replace it instead of editing it', 'BEATMAP_PLAYED');
+    }
     // The saved rating is of the old map or mods: drop it, so the worker retries if osu! fails now.
     let osuFields = {};
     if (mapChanged || modsChanged) {
-      const gamemode = await this.gamemodeOfMappool(before.mappool_id);
+      const gamemode = await this.gamemodeOfMappool(poolId);
       const { fields, mode } = await this.enrichFromOsu(next, gamemode);
       if (mapChanged) assertPlayable(mode, gamemode);
       osuFields = {
@@ -268,17 +309,25 @@ export class MappoolService {
         ...(mapChanged || mode ? { metadata: withMapMode(next.metadata, mode) } : {}),
       };
     }
-    const [updated] = await this.db.dbWrite.update(beatmaps)
-      .set({ ...input, ...osuFields, updatedAt: new Date() }).where(eq(beatmaps.id, id)).returning();
+    const [updated] = await withPoolLock(this.db.dbWrite, poolId, async (tx) => {
+      if (slotChanged) await takeSlot(tx, poolId, next.slot, { replace: false }, id);
+      return tx.update(beatmaps)
+        .set({ ...input, ...osuFields, updatedAt: new Date() }).where(eq(beatmaps.id, id)).returning();
+    });
     await this.audit({ action: 'beatmap.update', entityType: 'beatmap', entityId: String(id), before, after: updated });
     return updated;
   }
 
-  async removeBeatmap(id: number) {
-    const [deleted] = await this.db.dbWrite.delete(beatmaps).where(eq(beatmaps.id, id)).returning();
-    if (!deleted) throw DomainError.notFound('Beatmap not found');
-    await this.audit({ action: 'beatmap.delete', entityType: 'beatmap', entityId: String(id), before: deleted });
-    return deleted;
+  async removeBeatmap(id: number, reason?: string) {
+    const current = await this.getBeatmap(id);
+    const poolId = current.mappool_id;
+    if (poolId == null) throw DomainError.conflict('This map is no longer in the pool');
+    const outcome = await withPoolLock(this.db.dbWrite, poolId, (tx) => removeFromPool(tx, current, reason));
+    await this.audit({
+      action: outcome === 'retired' ? 'beatmap.retire' : 'beatmap.delete',
+      entityType: 'beatmap', entityId: String(id), before: current, metadata: reason ? { reason } : undefined,
+    });
+    return current;
   }
 
   async enqueueGeneratePack(mappool_id: number) {
