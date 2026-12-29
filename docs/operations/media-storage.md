@@ -45,7 +45,12 @@ old media directory to your PC and drop its folders into the root of the app in 
   and a purge in Cloudflare.
 - A deleted replay is removed from storage. That needs the **delete** permission on the `osutourney-api` user;
   without it the file stays and the API logs `replay.file_not_deleted`. The CDN may serve a cached copy for 30 days.
-  Replaced images are not deleted: their URLs may be copied elsewhere (portal blocks, sheets).
+- A replaced or removed image (branding, team and workspace art, mappool cover, a file that drops out of a
+  library) is deleted when **no stored text mentions it**: settings, libraries, pages, sheets, shared templates,
+  team sheets and comments are searched (`packages/features/media/src/orphans.ts`, `IMAGE_REFERENCES`). A new
+  column that can hold an image URL goes in that list. A link copied outside the platform cannot be seen, and
+  the CDN may serve its cached copy for 30 days. If the delete fails the API logs `image.release_failed`
+  and the file stays.
 - Appeal attachments are public to whoever has their unguessable URL.
 
 ## Portal media library

@@ -14,6 +14,7 @@ import { optimizeImageAsset, type AssetKind } from './optimize.js';
 import {
   createBlobStore, type BlobStore, type StorageConfig,
 } from './storage.js';
+import { releaseImages } from './orphans.js';
 import { DomainError } from '@osutourney/domain-kit';
 
 export {
@@ -21,6 +22,7 @@ export {
   type BlobStore, type StorageConfig,
 } from './storage.js';
 export { optimizeImageAsset, type AssetKind } from './optimize.js';
+export { IMAGE_REFERENCES, isImageReferenced, ownedImageKey, releaseImages } from './orphans.js';
 
 type JsonObject = Record<string, unknown>;
 
@@ -35,6 +37,11 @@ export class MediaService {
     this.storage = 'put' in storage
         ? storage
       : createBlobStore(storage);
+  }
+
+  /** Deletes the replaced images nothing mentions any more. Call it once the change is saved. */
+  release(urls: readonly unknown[]): Promise<void> {
+    return releaseImages(this.db.dbWrite, this.storage, urls);
   }
 
   /** Custom mappool cover image; URL is stored under `mappools.rules.coverUrl`. */
@@ -55,6 +62,7 @@ export class MediaService {
     await this.audit?.({
       action: 'mappool.upload_cover', entityType: 'mappool', entityId: String(id), before, after: updated,
     });
+    await this.release([asObject(before.rules).coverUrl]);
     return { url, mappool: updated };
   }
 
@@ -69,6 +77,7 @@ export class MediaService {
     const [updated] = await updateEditionRow(this.db.dbWrite, id, {
       portal: { ...portal, mediaLibrary: nextLibrary },
     }).returning();
+    await this.release(droppedFrom(portal.mediaLibrary, nextLibrary));
     return { url, portal: updated?.portal ?? { ...portal, mediaLibrary: nextLibrary }, edition: withoutEditionSecrets(updated) };
   }
 
@@ -85,6 +94,7 @@ export class MediaService {
     const [updated] = await updateTournamentRow(this.db.dbWrite, id, {
       settings: { ...settings, portal: nextPortal },
     }).returning();
+    await this.release(droppedFrom(portal.mediaLibrary, nextLibrary));
     return { url, portal: nextPortal, tournament: updated };
   }
 
@@ -97,6 +107,7 @@ export class MediaService {
       ...(kind === 'icon' ? { logoUrl: url } : {}),
       settings: patchJson(tournaments.settings, { [kind]: url }),
     }).returning();
+    await this.release(tournamentAssetUrls(tournament, kind));
     return updated;
   }
 
@@ -125,6 +136,9 @@ export class MediaService {
       logoUrl: url,
       settings: { ...asObject(before.settings), iconLibrary: nextIconLibrary(asObject(before.settings).iconLibrary, url) },
     }).returning();
+    await this.release([before.logoUrl, ...droppedFrom(
+      asObject(before.settings).iconLibrary, nextIconLibrary(asObject(before.settings).iconLibrary, url),
+    )]);
     await this.audit?.({ actor_id: actorId, action: 'team.upload_icon', entityType: 'team', entityId: String(id), before, after: updated });
     await this.emitUpdated('team', id, 'team.updated', updated, `team:${id}`);
     return { url, team: updated };
@@ -135,6 +149,7 @@ export class MediaService {
     const [before] = await this.db.dbRead.select().from(teams).where(eq(teams.id, id)).limit(1);
     if (!before) throw DomainError.notFound('Team not found');
     const [updated] = await updateTeam(this.db.dbWrite, id, { logoUrl: null  }).returning();
+    await this.release([before.logoUrl]);
     await this.audit?.({ actor_id: actorId, action: 'team.clear_icon', entityType: 'team', entityId: String(id), before, after: updated });
     await this.emitUpdated('team', id, 'team.updated', updated, `team:${id}`);
     return updated;
@@ -149,6 +164,7 @@ export class MediaService {
     const [updated] = await updateTeam(this.db.dbWrite, id, {
       settings: patchJson(teams.settings, { banner: url }),
     }).returning();
+    await this.release([asObject(before.settings).banner]);
     await this.audit?.({ actor_id: actorId, action: 'team.upload_banner', entityType: 'team', entityId: String(id), before, after: updated });
     await this.emitUpdated('team', id, 'team.updated', updated, `team:${id}`);
     return { url, team: updated };
@@ -161,6 +177,7 @@ export class MediaService {
     const [updated] = await updateTeam(this.db.dbWrite, id, {
       settings: patchJson(teams.settings, {}, 'banner'),
     }).returning();
+    await this.release([asObject(before.settings).banner]);
     await this.audit?.({ actor_id: actorId, action: 'team.clear_banner', entityType: 'team', entityId: String(id), before, after: updated });
     await this.emitUpdated('team', id, 'team.updated', updated, `team:${id}`);
     return updated;
@@ -178,6 +195,9 @@ export class MediaService {
         iconLibrary: nextIconLibrary(asObject(workspace.settings).iconLibrary, url),
       },
     }).returning();
+    await this.release([asObject(workspace.settings).iconUrl, ...droppedFrom(
+      asObject(workspace.settings).iconLibrary, nextIconLibrary(asObject(workspace.settings).iconLibrary, url),
+    )]);
     await this.audit?.({ actor_id: actorId, action: 'team_workspace.upload_icon', entityType: 'team_workspace', entityId: String(id), before: workspace, after: updated });
     await this.emitUpdated('team-workspace', id, 'team-workspace.updated', updated, `team-workspace:${id}`);
     return { url, workspace: updated };
@@ -186,9 +206,9 @@ export class MediaService {
   async clearWorkspaceIcon(id: number, actorId?: string | number) {
     const workspace = await this.workspaceWithTeam(id);
     await this.assertTeamEditor(workspace.team_id, actorId);
-    const settings = asObject(workspace.settings);
-    delete settings.iconUrl;
+    const { iconUrl, ...settings } = asObject(workspace.settings);
     const [updated] = await updateWorkspace(this.db.dbWrite, id, { settings  }).returning();
+    await this.release([iconUrl]);
     await this.audit?.({ actor_id: actorId, action: 'team_workspace.clear_icon', entityType: 'team_workspace', entityId: String(id), before: workspace, after: updated });
     await this.emitUpdated('team-workspace', id, 'team-workspace.updated', updated, `team-workspace:${id}`);
     return updated;
@@ -201,6 +221,7 @@ export class MediaService {
       ...(kind === 'icon' ? { logoUrl: null } : {}),
       settings: patchJson(tournaments.settings, {}, kind),
     }).returning();
+    await this.release(tournamentAssetUrls(tournament, kind));
     return updated;
   }
 
@@ -278,6 +299,15 @@ function patchJson(column: SQLWrapper, values: JsonObject, remove?: string): Jso
     ? sql`(coalesce(${column}, '{}'::jsonb) - ${remove}::text)`
     : sql`coalesce(${column}, '{}'::jsonb)`;
   return sql`${kept} || ${JSON.stringify(values)}::jsonb` as unknown as JsonObject;
+}
+
+function droppedFrom(previous: unknown, next: string[]): unknown[] {
+  return Array.isArray(previous) ? previous.filter((url) => !next.includes(url)) : [];
+}
+
+/** The icon lives in two places; both hold what is being replaced. */
+function tournamentAssetUrls(row: { logoUrl: string | null; settings: unknown }, kind: AssetKind): unknown[] {
+  return [asRecord(row.settings)[kind], ...(kind === 'icon' ? [row.logoUrl] : [])];
 }
 
 export function nextIconLibrary(value: unknown, url: string): string[] {
