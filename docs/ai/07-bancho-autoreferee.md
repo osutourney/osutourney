@@ -111,7 +111,10 @@ bracket by itself ([03 — Domain](./03-domain.md#match-results)).
 - Captains may call `!timeout` **between maps** (drafting or ready gate, never
   mid-map). Quota is `timeoutsPerTeam` (default 1); duration is
   `timers.timeoutSec` (default 120). No opponent ack; staff can force via
-  `timeout.grant`.
+  `timeout.grant`. No map starts during a timeout unless staff force it.
+- Only captains roll (0–100) and answer the optional tiebreaker; only players end warmups.
+- A referee that takes over a running map waits for it to finish; if it had already ended, staff
+  abort and start again.
 - Captains may `!undo` / `!repick` before the map starts to clear a wrong pick
   (and last ban/protect while drafting). Dashboard `draft/undo` also dispatches
   `draft.undo` when the lobby is in auto mode.
