@@ -1,4 +1,4 @@
-import type { LobbyView, MatchScoreView, MatchView, RoundView } from "@osutourney/contracts"
+import { parseEntityId, type LobbyView, type MatchScoreView, type MatchView, type RoundView } from "@osutourney/contracts"
 import {
   ApiError,
   authApi,
@@ -222,7 +222,7 @@ export type RefereeRemoteClient = {
     role: "referee" | "streamer" | "caster",
     userId: string,
   ) => Promise<unknown>
-  importOsuScores: (lobbyId: string, body: { matchId: string }) => Promise<unknown>
+  importOsuScores: (lobbyId: string, body: { osuMatchId: string }) => Promise<unknown>
   upsertMatchScore: (body: Record<string, unknown>) => Promise<{ id?: string | number }>
   upsertPlayerScore: (body: Record<string, unknown>) => Promise<unknown>
   upsertTeamScore: (body: Record<string, unknown>) => Promise<unknown>
@@ -240,6 +240,13 @@ export type RefereeRemoteClient = {
 }
 
 const COMP = "/dashboard/competition"
+
+/** The screens keep ids as text; the API contract takes numbers. */
+function toId(ref: string | number): number {
+  const id = parseEntityId(ref)
+  if (!id) throw new Error("Invalid id")
+  return id
+}
 
 export function createRefereeRemoteClient(options: {
   apiUrl?: string
@@ -331,7 +338,7 @@ export function createRefereeRemoteClient(options: {
     addLobbyTeam: (lobbyId, teamId) =>
       request<RemoteLobby>(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/teams`, {
         method: "POST",
-        body: { team_id: teamId },
+        body: { team_id: toId(teamId) },
       }),
     removeLobbyTeam: (lobbyId, teamId) =>
       request<RemoteLobby>(
@@ -384,17 +391,17 @@ export function createRefereeRemoteClient(options: {
     patchDraftSides: (lobbyId, body) =>
       request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/draft/sides`, {
         method: "PATCH",
-        body,
+        body: { red_team_id: toId(body.red_team_id), blue_team_id: toId(body.blue_team_id) },
       }),
     joinLobbyRole: (lobbyId, role, userId) =>
       request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/roles/${role}/join`, {
         method: "POST",
-        body: { user_id: userId },
+        body: { user_id: toId(userId) },
       }),
     leaveLobbyRole: (lobbyId, role, userId) =>
       request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/roles/${role}/leave`, {
         method: "POST",
-        body: { user_id: userId },
+        body: { user_id: toId(userId) },
       }),
     importOsuScores: (lobbyId, body) =>
       request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/import-osu-scores`, {
@@ -434,7 +441,7 @@ export function createRefereeRemoteClient(options: {
     forfeitLobby: (lobbyId, body) =>
       request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/forfeit`, {
         method: "POST",
-        body,
+        body: { ...body, winner_team_id: body.winner_team_id ? toId(body.winner_team_id) : undefined },
       }),
     listStaff: (editionId) =>
       request<Record<string, unknown>[]>(

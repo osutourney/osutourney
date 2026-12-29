@@ -74,6 +74,8 @@ hand to get a change through.
   publish that body, so parse `@Body()` with a schema exported by `contracts`
   (`schema.parse(body)` or `parseBody(schema, body)`, in the handler or a private
   method of it) and write route paths as plain strings, or the check fails.
+  Clients send ids as JSON numbers (`toEntityId`), as the OpenAPI says; that
+  `idSchema` also accepts text is tolerance, not part of the contract.
 - **Auth settings:** features never read the environment; `api` and `ws` pass
   them to `configureAuth` at boot.
 - **Outside TypeScript:** `packages/contracts/schema/` publishes those views as

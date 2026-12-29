@@ -1,3 +1,4 @@
+import { toEntityId } from "@/lib/public-id"
 import type { DivisionPoolEntryView, DivisionRecommendationView } from "@osutourney/contracts"
 import type { DivisionListItemView } from "@osutourney/contracts"
 import { apiGet, apiSend } from "@/lib/api"
@@ -12,7 +13,7 @@ export function listEditionDivisions(editionId: string) {
 export function createEditionDivision(editionId: string, body: Record<string, unknown>) {
   return apiSend<Record<string, unknown>>("/dashboard/divisions", "POST", {
     ...body,
-    edition_id: editionId,
+    edition_id: toEntityId(editionId),
   })
 }
 
@@ -48,14 +49,14 @@ export function getDivisionRecommendations(editionId: string, type?: DivisionPoo
 
 export function previewAutoAssignment(editionId: string, type?: DivisionPoolType) {
   return apiSend<Record<string, unknown>>("/dashboard/divisions/preview", "POST", {
-    edition_id: editionId,
+    edition_id: toEntityId(editionId),
     ...(type ? { type } : {}),
   })
 }
 
 export function autoAssignDivisions(editionId: string, type?: DivisionPoolType) {
   return apiSend<Record<string, unknown>>("/dashboard/divisions/auto", "POST", {
-    edition_id: editionId,
+    edition_id: toEntityId(editionId),
     ...(type ? { type } : {}),
   })
 }
@@ -66,15 +67,19 @@ export function assignDivisions(
   mode: DivisionAssignmentMode,
 ) {
   return apiSend<Record<string, unknown>>("/dashboard/divisions/assign", "POST", {
-    edition_id: editionId,
-    targets,
+    edition_id: toEntityId(editionId),
+    targets: targets.map((target) => ({
+      ...target,
+      id: toEntityId(target.id),
+      division_id: target.division_id ? toEntityId(target.division_id) : null,
+    })),
     mode,
   })
 }
 
 export function finalizeDivisionAssignment(editionId: string, requireComplete = true) {
   return apiSend<Record<string, unknown>>("/dashboard/divisions/finalize", "POST", {
-    edition_id: editionId,
+    edition_id: toEntityId(editionId),
     requireComplete,
   })
 }
@@ -85,7 +90,7 @@ export function beginCompetition(
   options?: { startDivisions?: boolean; forceLeftovers?: boolean },
 ) {
   return apiSend<Record<string, unknown>>("/dashboard/divisions/begin-competition", "POST", {
-    edition_id: editionId,
+    edition_id: toEntityId(editionId),
     ...(options?.startDivisions != null ? { startDivisions: options.startDivisions } : {}),
     ...(options?.forceLeftovers != null ? { forceLeftovers: options.forceLeftovers } : {}),
   })
@@ -93,21 +98,21 @@ export function beginCompetition(
 
 export function startDivision(editionId: string, divisionId: string) {
   return apiSend<Record<string, unknown>>(`/dashboard/divisions/start/${divisionId}`, "POST", {
-    edition_id: editionId,
+    edition_id: toEntityId(editionId),
   })
 }
 
 export function completeDivision(editionId: string, divisionId: string, winnerTeamId?: string) {
   return apiSend<Record<string, unknown>>(`/dashboard/divisions/complete/${divisionId}`, "POST", {
-    edition_id: editionId,
-    ...(winnerTeamId ? { winner_team_id: winnerTeamId } : {}),
+    edition_id: toEntityId(editionId),
+    ...(winnerTeamId ? { winner_team_id: toEntityId(winnerTeamId) } : {}),
   })
 }
 
 export function confirmDivisionWinner(editionId: string, divisionId: string, winnerTeamId: string) {
   return apiSend<Record<string, unknown>>(`/dashboard/divisions/confirm-winner/${divisionId}`, "POST", {
-    edition_id: editionId,
-    winner_team_id: winnerTeamId,
+    edition_id: toEntityId(editionId),
+    winner_team_id: toEntityId(winnerTeamId),
     source: "bracket",
   })
 }

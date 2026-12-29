@@ -1,5 +1,6 @@
 "use client"
 
+import { toEntityId } from "@/lib/public-id"
 import {
   Button,
   FilterBar,
@@ -48,7 +49,7 @@ export default function OpsStagingPage() {
   const grant = useMutation({
     mutationFn: () =>
       grantStagingAccess({
-        user_id: userId,
+        user_id: toEntityId(userId),
         ...(reason.trim() ? { reason: reason.trim() } : {}),
       }),
     onSuccess: () => {
@@ -61,7 +62,7 @@ export default function OpsStagingPage() {
     onError: (e) => notify.error(e),
   })
   const deny = useMutation({
-    mutationFn: (id: string) => denyStagingAccess({ user_id: id }),
+    mutationFn: (id: string) => denyStagingAccess({ user_id: toEntityId(id) }),
     onSuccess: () => {
       notify.success(t("dashboard:ops.denied"))
       void qc.invalidateQueries({ queryKey: ["ops-staging"] })

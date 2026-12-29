@@ -1,3 +1,4 @@
+import { toEntityId } from "@/lib/public-id"
 import type { MyTeamCardView } from "@osutourney/contracts"
 import type { AuditLogView, ContributorView, MyTournamentView, ScreeningQueueItemView, ScreeningView, TournamentSummaryView } from "@osutourney/contracts"
 import type {
@@ -172,7 +173,7 @@ export async function assignPlayerTeam(
   player_id: string,
   body: { team_id: string; isReserve?: boolean } & RosterOverride,
 ) {
-  return apiSend(`/dashboard/players/${player_id}/assign-team`, "POST", body)
+  return apiSend(`/dashboard/players/${player_id}/assign-team`, "POST", { ...body, team_id: toEntityId(body.team_id) })
 }
 
 export async function refreshPlayerOsu(player_id: string) {
@@ -215,7 +216,11 @@ export async function transferPlayer(body: {
   to_team_id: string
   as_reserve?: boolean
 } & RosterOverride) {
-  return apiSend("/dashboard/rosters/transfer", "POST", body)
+  return apiSend("/dashboard/rosters/transfer", "POST", {
+    ...body,
+    player_id: toEntityId(body.player_id),
+    to_team_id: toEntityId(body.to_team_id),
+  })
 }
 
 export async function listStaff(params?: Record<string, string>) {
@@ -262,11 +267,16 @@ export async function createScreening(body: {
   player_id: string
   reviewer_id?: string
   status?: string
-  result?: string
+  result?: Record<string, unknown>
   notes?: string
   appealable?: boolean
 }) {
-  return apiSend("/dashboard/screenings", "POST", body)
+  return apiSend("/dashboard/screenings", "POST", {
+    ...body,
+    edition_id: toEntityId(body.edition_id),
+    player_id: toEntityId(body.player_id),
+    reviewer_id: body.reviewer_id ? toEntityId(body.reviewer_id) : undefined,
+  })
 }
 
 export async function finalizeScreening(
@@ -274,12 +284,15 @@ export async function finalizeScreening(
   body: {
     status: "approved" | "rejected"
     reviewer_id?: string
-    result?: Record<string, unknown> | string
+    result?: Record<string, unknown>
     notes?: string
     appealable?: boolean
   },
 ) {
-  return apiSend(`/dashboard/screenings/${screening_id}/finalize`, "POST", body)
+  return apiSend(`/dashboard/screenings/${screening_id}/finalize`, "POST", {
+    ...body,
+    reviewer_id: body.reviewer_id ? toEntityId(body.reviewer_id) : undefined,
+  })
 }
 
 /** Enqueue worker job to auto-approve eligibility passers. Poll with getJobRun. */

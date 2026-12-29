@@ -1,5 +1,6 @@
 "use client"
 
+import { toEntityId } from "@/lib/public-id"
 import "@osutourney/i18n/dashboard"
 import {
   Button,
@@ -108,9 +109,8 @@ export function EditionMyTeamSchedulingClient({
       }
       if (!proposedAt) throw new Error(t("dashboard:availability.timeRequired"))
       return createUserScheduleRequest({
-        edition_id: editionId,
+        edition_id: toEntityId(editionId),
         team_id: null,
-        requested_by: user.id,
         kind: reqKind,
         payload: {
           schedule_at: proposedAt || undefined,

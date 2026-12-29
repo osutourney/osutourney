@@ -1,3 +1,4 @@
+import { toEntityId } from "@/lib/public-id"
 import type { ContributorView, RoundView, StagingSelfView } from "@osutourney/contracts"
 import type { EditionDetailView, EditionListItemView, MappoolDetailView, MappoolListItemView } from "@osutourney/contracts"
 import type { InviteResponse, ScreeningAppealMessage, SitePageDto } from "@osutourney/contracts"
@@ -27,8 +28,8 @@ export async function getTournamentCards(body: {
   edition_ids?: string[]
 }) {
   return apiSend<TournamentCard[]>("/site/tournament-cards", "POST", {
-    tournament_ids: body.tournament_ids ?? [],
-    edition_ids: body.edition_ids ?? [],
+    tournament_ids: (body.tournament_ids ?? []).map(toEntityId),
+    edition_ids: (body.edition_ids ?? []).map(toEntityId),
   })
 }
 
@@ -49,7 +50,7 @@ export async function registerAsPlayer(edition_id: string, body: { teamId?: stri
   return apiSend<Record<string, unknown>>(
     `/user/editions/${encodeURIComponent(edition_id)}/register`,
     "POST",
-    body,
+    { teamId: body.teamId ? toEntityId(body.teamId) : undefined },
   )
 }
 

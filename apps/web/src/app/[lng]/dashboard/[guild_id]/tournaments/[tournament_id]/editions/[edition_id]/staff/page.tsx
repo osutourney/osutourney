@@ -1,5 +1,6 @@
 "use client"
 
+import { toEntityId } from "@/lib/public-id"
 import type { StaffListItemView } from "@osutourney/contracts"
 import {
   Button,
@@ -132,8 +133,8 @@ export default function StaffPage() {
   const create = useMutation({
     mutationFn: () =>
       createStaffMember({
-        edition_id,
-        user_id: userId,
+        edition_id: toEntityId(edition_id),
+        user_id: toEntityId(userId),
         roles: createRoles.length ? createRoles : ["referee"],
         permissions: [],
         active: true,

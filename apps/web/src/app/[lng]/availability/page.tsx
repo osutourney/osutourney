@@ -1,5 +1,6 @@
 "use client"
 
+import { toEntityId } from "@/lib/public-id"
 import type { ScheduleRequestView } from "@osutourney/contracts"
 import "@osutourney/i18n/dashboard"
 import {
@@ -66,8 +67,8 @@ function AvailabilityInner() {
       if (!editionId) throw new Error(t("dashboard:availability.selectEditionForRequests"))
       if (!proposedAt) throw new Error(t("dashboard:availability.timeRequired"))
       return createUserScheduleRequest({
-        edition_id: editionId,
-        team_id: reqTeamId || null,
+        edition_id: toEntityId(editionId),
+        team_id: reqTeamId ? toEntityId(reqTeamId) : null,
         kind: reqKind,
         payload: {
           schedule_at: proposedAt,
