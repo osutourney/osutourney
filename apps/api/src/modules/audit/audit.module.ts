@@ -1,3 +1,4 @@
+import { auditDirectory } from './audit-directory.js';
 import { Controller, Get, Inject, Module, NotFoundException, Param, Query } from '@nestjs/common';
 import {
   getAuditByEdition,
@@ -19,13 +20,13 @@ class EditionAuditController {
   @RequireStaffCapability(StaffCapability.ReadDashboard)
   @Get('audit-logs')
   auditLogs(@Param('id') id: string, @Query() query: Record<string, string>) {
-    return listAuditByEdition(this.dbRead, requireEntityId(id), query);
+    return listAuditByEdition(this.dbRead, auditDirectory(this.dbRead), requireEntityId(id), query);
   }
 
   @RequireStaffCapability(StaffCapability.ReadDashboard)
   @Get('audit-logs/:logId')
   async auditLog(@Param('id') id: string, @Param('logId') logId: string) {
-    const row = await getAuditByEdition(this.dbRead, requireEntityId(id), requireEntityId(logId));
+    const row = await getAuditByEdition(this.dbRead, auditDirectory(this.dbRead), requireEntityId(id), requireEntityId(logId));
     if (!row) throw new NotFoundException('Audit log not found');
     return row;
   }
@@ -44,7 +45,7 @@ class GuildAuditController {
   @RequireStaffCapability(StaffCapability.ReadDashboard)
   @Get('audit-logs')
   auditLogs(@Param('guildId') guildId: string, @Query('limit') _limit?: string) {
-    return listAuditByGuild(this.dbRead, guildId);
+    return listAuditByGuild(this.dbRead, auditDirectory(this.dbRead), guildId);
   }
 }
 

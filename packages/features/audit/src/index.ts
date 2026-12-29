@@ -1,13 +1,10 @@
 import { parseUserId } from '@osutourney/contracts/ids';
 import { publishRealtimeFanout, realtimePayload, realtimeRoom } from '@osutourney/realtime';
-import { and, desc, eq, or, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import {
   auditLogs,
   domainEvents,
-  editions,
   isUniqueViolation,
-  tournaments,
-  users,
   type Database,
 } from '@osutourney/database';
 import { auditActorId, auditEditionId } from './context.js';
@@ -161,8 +158,28 @@ const editionOfLog = sql`coalesce(
   case when ${auditLogs.entityType} = 'edition' then ${auditLogs.entityId} end
 )`;
 
+/** What the audit views ask the modules that own people, editions and tournaments. */
+export type AuditDirectory = {
+  people(userIds: number[]): Promise<Array<{ id: number; name: string; avatarUrl: string | null }>>;
+  userIdsNamed(needle: string): Promise<number[]>;
+  editionsOfGuild(guildId: string): Promise<Array<{
+    editionId: number; editionName: string; tournamentId: number; tournamentName: string;
+  }>>;
+};
+
+/** Each row with its actor, when the actor is a user. */
+async function presentRows(directory: AuditDirectory, rows: Array<typeof auditLogs.$inferSelect>) {
+  const ids = [...new Set(rows.flatMap((row) => (row.actor_id == null ? [] : [row.actor_id])))];
+  const people = new Map((ids.length ? await directory.people(ids) : []).map((person) => [person.id, person]));
+  return rows.map((row) => {
+    const person = row.actor_id == null ? undefined : people.get(row.actor_id);
+    return presentAuditRow(row, person ? { username: person.name, avatarUrl: person.avatarUrl } : null);
+  });
+}
+
 export async function listAuditByEdition(
   dbRead: Database,
+  directory: AuditDirectory,
   editionId: number,
   query: Record<string, string> = {},
 ) {
@@ -173,11 +190,13 @@ export async function listAuditByEdition(
   const needle = (query.q ?? '').trim();
   const filters = [where];
   if (needle) {
-    filters.push(sql`(
-      ${auditLogs.action} ilike ${`%${needle}%`}
-      or ${auditLogs.entityType} ilike ${`%${needle}%`}
-      or coalesce(${users.username}, '') ilike ${`%${needle}%`}
-    )`);
+    const pattern = `%${needle}%`;
+    const actors = await directory.userIdsNamed(needle);
+    filters.push(or(
+      ilike(auditLogs.action, pattern),
+      ilike(auditLogs.entityType, pattern),
+      actors.length ? inArray(auditLogs.actor_id, actors) : undefined,
+    )!);
   }
   if (query.action) filters.push(eq(auditLogs.action, query.action));
   if (query.resource) filters.push(eq(auditLogs.entityType, query.resource));
@@ -185,26 +204,16 @@ export async function listAuditByEdition(
   if (query.to) filters.push(sql`${auditLogs.createdAt} < (${query.to}::date + interval '1 day')`);
   const scoped = filters.length === 1 ? filters[0]! : and(...filters);
   const [totalRow] = paged
-    ? await dbRead.select({ count: sql<number>`count(*)` }).from(auditLogs).leftJoin(users, eq(auditLogs.actor_id, users.id)).where(scoped)
+    ? await dbRead.select({ count: sql<number>`count(*)` }).from(auditLogs).where(scoped)
     : [{ count: 0 }];
   const rows = await dbRead
-    .select({
-      log: auditLogs,
-      username: users.username,
-      avatarUrl: users.avatarUrl,
-    })
+    .select()
     .from(auditLogs)
-    .leftJoin(users, eq(auditLogs.actor_id, users.id))
     .where(scoped)
     .orderBy(desc(auditLogs.createdAt))
     .limit(limit)
     .offset(paged ? (page - 1) * limit : 0);
-  const items = rows.map((row) =>
-    presentAuditRow(
-      row.log,
-      row.username ? { username: row.username, avatarUrl: row.avatarUrl } : null,
-    ),
-  );
+  const items = await presentRows(directory, rows);
   if (!paged) return items;
   const total = Number(totalRow?.count ?? 0);
   const facetRows = await dbRead
@@ -228,57 +237,35 @@ export async function listAuditByEdition(
 
 export async function getAuditByEdition(
   dbRead: Database,
+  directory: AuditDirectory,
   editionId: number,
   logId: number,
 ) {
-  const [row] = await dbRead
-    .select({
-      log: auditLogs,
-      username: users.username,
-      avatarUrl: users.avatarUrl,
-    })
-    .from(auditLogs)
-    .leftJoin(users, eq(auditLogs.actor_id, users.id))
-    .where(and(
-      eq(auditLogs.id, logId),
-      sql`${editionOfLog} = ${String(editionId)}`,
-    ))
+  const rows = await dbRead.select().from(auditLogs)
+    .where(and(eq(auditLogs.id, logId), sql`${editionOfLog} = ${String(editionId)}`))
     .limit(1);
-  if (!row) return null;
-  return presentAuditRow(
-    row.log,
-    row.username ? { username: row.username, avatarUrl: row.avatarUrl } : null,
-  );
+  const [item] = await presentRows(directory, rows);
+  return item ?? null;
 }
 
-export async function listAuditByGuild(dbRead: Database, guildId: string) {
-  const rows = await dbRead
-    .select({
-      log: auditLogs,
-      username: users.username,
-      avatarUrl: users.avatarUrl,
-      editionId: editions.id,
-      editionName: editions.name,
-      tournamentId: tournaments.id,
-      tournamentName: tournaments.name,
-    })
-    .from(auditLogs)
-    .innerJoin(editions, sql`${editionOfLog} = ${editions.id}::text`)
-    .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
-    .leftJoin(users, eq(auditLogs.actor_id, users.id))
-    .where(eq(tournaments.guild_id, guildId))
+export async function listAuditByGuild(dbRead: Database, directory: AuditDirectory, guildId: string) {
+  const editions = new Map((await directory.editionsOfGuild(guildId)).map((row) => [String(row.editionId), row]));
+  if (!editions.size) return [];
+  const rows = await dbRead.select({ log: auditLogs, edition: sql<string>`${editionOfLog}` }).from(auditLogs)
+    .where(inArray(editionOfLog, [...editions.keys()]))
     .orderBy(desc(auditLogs.createdAt))
     .limit(200);
-  return rows.map((row) => ({
-    ...presentAuditRow(
-      row.log,
-      row.username ? { username: row.username, avatarUrl: row.avatarUrl } : null,
-    ),
-    edition_id: row.editionId,
-    edition_name: row.editionName,
-    tournament_id: row.tournamentId,
-    tournament_name: row.tournamentName,
-  }));
+  const items = await presentRows(directory, rows.map((row) => row.log));
+  return items.map((item, index) => {
+    const edition = editions.get(rows[index]!.edition)!;
+    return {
+      ...item,
+      edition_id: edition.editionId,
+      edition_name: edition.editionName,
+      tournament_id: edition.tournamentId,
+      tournament_name: edition.tournamentName,
+    };
+  });
 }
 
 export async function listEventsByEdition(dbRead: Database, editionId: number) {
