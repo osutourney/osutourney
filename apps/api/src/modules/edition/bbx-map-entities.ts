@@ -239,6 +239,10 @@ export function mapBeatmap(row: Row, slotColors?: Record<string, string>) {
   };
 }
 
+function mappackDownloadUrl(mappoolId: number) {
+  return `${(process.env.API_PUBLIC_URL ?? 'http://localhost:3000').replace(/\/$/, '')}/site/mappools/${mappoolId}/pack`;
+}
+
 export function mapMappool(row: Row, ctx: BbxMapContext) {
   const id = int(row.id) ?? 0;
   const roundId = int(row.round_id);
@@ -247,7 +251,7 @@ export function mapMappool(row: Row, ctx: BbxMapContext) {
   const stars = beatmaps.map((map) => map.starRating).filter((value): value is number => value != null);
   const rules = record(row.rules);
   const meta = record(row.metadata);
-  const mappackUrl = str(rules.mappackUrl) ?? str(meta.mappackUrl) ?? str(row.mappackUrl);
+  const mappackUrl = rules.mappackStatus === 'ready' ? mappackDownloadUrl(id) : null;
   const rating = ctx.poolRatings?.get(String(id));
   return {
     id,

@@ -29,6 +29,8 @@ export type OsuBeatmapLookup = {
   /** Mode the map was made for. */
   mode?: Gamemode;
   beatmapSetId?: number;
+  /** When osu! says the whole set last changed. */
+  setUpdatedAt?: string;
   title?: string;
   artist?: string;
   difficulty?: string;
@@ -71,6 +73,7 @@ type BeatmapJson = {
     creator?: string;
     user_id?: number;
     preview_url?: string;
+    last_updated?: string;
     covers?: Record<string, string | undefined>;
   };
 };
@@ -154,6 +157,7 @@ export class OsuBeatmapClient {
       id: beatmapId,
       mode: readGamemode(json.mode) ?? undefined,
       beatmapSetId: setId,
+      setUpdatedAt: set?.last_updated,
       title: set?.title,
       artist: set?.artist,
       difficulty: json.version,

@@ -1,7 +1,7 @@
 import { NotifyService } from '@osutourney/notify';
 import { rebuildRatings } from '@osutourney/ratings';
 import { sendEditionSurveys, sweepFollows } from '@osutourney/community';
-import { createBlobStore, loadStorageConfig, releaseImages } from '@osutourney/media';
+import { createBlobStore, loadStorageConfig } from '@osutourney/media';
 import { loadEnv } from '@osutourney/config';
 import {
   QUEUE_NAMES,
@@ -41,10 +41,11 @@ import { createLogger, logUnhandledRejections } from '@osutourney/observability'
 import {
   createOsuBeatmapFetcher,
   refreshPendingStarRatings,
-  listPoolBeatmaps,
   readMappool,
   buildMappack,
   mirrorDownload,
+  packPolicy,
+  sweepMappacks,
   patchMappoolRules,
 } from '@osutourney/mappool';
 import { deliverDiscord } from '@osutourney/notify';
@@ -53,8 +54,10 @@ import {
   DrizzleEditionRepository,
   readStoredIrcConfig,
   refreshEditionLifecycle,
+  readEditionWithTournament,
   shouldWarmupLobbyIrc,
 } from '@osutourney/edition';
+import { BillingService } from '@osutourney/billing';
 import {
   createQueue,
   createRedisConnection,
@@ -74,6 +77,7 @@ const SCHEDULED_JOBS = [
   QUEUE_NAMES.communitySurveys,
   QUEUE_NAMES.communityFollows,
   QUEUE_NAMES.ratingsRebuild,
+  QUEUE_NAMES.mappoolSweepPacks,
 ];
 
 async function main() {
@@ -178,6 +182,22 @@ async function main() {
 
   const osuBeatmaps = createOsuBeatmapFetcher(env);
   const storage = createBlobStore(loadStorageConfig(process.env));
+  const packBilling = new BillingService({ dbRead, dbWrite }, env);
+  async function packPolicyOf(editionId: number) {
+    const row = await readEditionWithTournament(dbRead, editionId);
+    if (!row?.guildId) return 'drop' as const;
+    return packPolicy({ status: row.edition.status, donorLapsedAt: await packBilling.donorLapsedAt(String(row.guildId)) });
+  }
+  const packSweepWorker = createWorker(
+    QUEUE_NAMES.mappoolSweepPacks,
+    env.REDIS_URL,
+    async (job) => tracked(QUEUE_NAMES.mappoolSweepPacks, job.id, job.data, () => (
+      sweepMappacks({ dbRead, dbWrite }, storage, packPolicyOf)
+    )),
+  );
+  packSweepWorker.on('failed', (job, error) => {
+    logger.error('mappack sweep failed', { jobId: job?.id, error: String(error) });
+  });
   const mappoolWorker = createWorker<MappoolPackJob>(
     QUEUE_NAMES.mappoolGeneratePack,
     env.REDIS_URL,
@@ -201,23 +221,23 @@ async function main() {
           run: async () => {
             const mappool = await readMappool(dbRead, data.mappool_id);
             if (!mappool) throw new Error('Mappool not found');
-            const maps = await listPoolBeatmaps(dbRead, data.mappool_id);
+            if (await packPolicyOf(mappool.edition_id) !== 'keep') {
+              throw new Error('Mappacks need an active donation and an edition that is not over');
+            }
             await patchMappoolRules(dbWrite, data.mappool_id, { mappackStatus: 'building', mappackError: null });
-            const pack = await buildMappack(maps.map((map) => Number(map.osuBeatmapId)), {
+            const pack = await buildMappack({ dbRead, dbWrite }, data.mappool_id, {
               describe: (id) => {
                 if (!osuBeatmaps) throw new Error('osu! credentials are not configured');
                 return osuBeatmaps.lookupBeatmap(id);
               },
               download: mirrorDownload(process.env.MAPPACK_MIRROR_URL || 'https://osu.direct/api/d'),
             }, storage);
-            await patchMappoolRules(dbWrite, data.mappool_id, { mappackUrl: pack.url, mappackStatus: 'ready' });
-            await releaseImages(dbWrite, storage, [(mappool.rules as Record<string, unknown> | null)?.mappackUrl]);
             await updateJobRun(dbWrite, data.job_run_id, {
               status: 'completed',
-              output: { url: pack.url, sets: pack.sets },
+              output: { sets: pack.sets, downloaded: pack.downloaded },
               finishedAt: new Date(),
             });
-            return pack.url;
+            return pack.sets;
           },
         });
         if (outcome.skipped) {
@@ -529,6 +549,11 @@ async function main() {
     jobId: 'edition-surveys-scheduled',
     repeat: { every: 5 * 60_000 },
   });
+  const packSweepQueue = createQueue(QUEUE_NAMES.mappoolSweepPacks, env.REDIS_URL);
+  await packSweepQueue.add(QUEUE_NAMES.mappoolSweepPacks, { event_id: 'mappool-sweep-packs-scheduled' }, {
+    jobId: 'mappool-sweep-packs-scheduled',
+    repeat: { every: 60 * 60_000 },
+  });
   const followsQueue = createQueue(QUEUE_NAMES.communityFollows, env.REDIS_URL);
   await followsQueue.add(QUEUE_NAMES.communityFollows, { event_id: 'community-follows-scheduled' }, {
     jobId: 'community-follows-scheduled',
@@ -588,6 +613,7 @@ async function main() {
       QUEUE_NAMES.communitySurveys,
       QUEUE_NAMES.communityFollows,
       QUEUE_NAMES.ratingsRebuild,
+      QUEUE_NAMES.mappoolSweepPacks,
       QUEUE_NAMES.editionLifecycle,
       QUEUE_NAMES.banchoIrcWarmup,
       QUEUE_NAMES.banchoIrcAccount,

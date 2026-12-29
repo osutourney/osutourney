@@ -29,6 +29,7 @@ import { DomainError } from '@osutourney/domain-kit';
 
 import { patchMappoolRules } from './writes.js';
 export * from './pack.js';
+export * from './pack-sweep.js';
 export * from './writes.js';
 export class MappoolService {
   private readonly queue;
@@ -202,8 +203,7 @@ export class MappoolService {
     await this.audit({ action: 'mappool.update', entityType: 'mappool', entityId: String(id), before, after: updated });
     const previous = asRecord(before.rules);
     const next = asRecord(updated?.rules);
-    await this.releaseImages(['coverUrl', 'mappackUrl'].flatMap((key) =>
-      previous[key] === next[key] ? [] : [previous[key]]));
+    if (previous.coverUrl !== next.coverUrl) await this.releaseImages([previous.coverUrl]);
     return updated;
   }
 
@@ -217,7 +217,7 @@ export class MappoolService {
     const [deleted] = await this.db.dbWrite.delete(mappools).where(eq(mappools.id, id)).returning();
     if (!deleted) throw DomainError.notFound('Mappool not found');
     await this.audit({ action: 'mappool.delete', entityType: 'mappool', entityId: String(id), before: deleted });
-    await this.releaseImages([asRecord(deleted.rules).coverUrl, asRecord(deleted.rules).mappackUrl]);
+    await this.releaseImages([asRecord(deleted.rules).coverUrl]);
     return deleted;
   }
 

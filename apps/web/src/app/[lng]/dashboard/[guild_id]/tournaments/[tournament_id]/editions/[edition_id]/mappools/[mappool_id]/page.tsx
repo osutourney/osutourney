@@ -13,6 +13,7 @@ import { RowMenu } from "@/components/list-row"
 import {
   deleteMappool,
   generatePack,
+  getPackLink,
   getMappool,
   setMappoolVisibility,
 } from "@/features/mappool/api"
@@ -45,11 +46,21 @@ import { useState } from "react"
 function packOf(pool: unknown) {
   const rules = asRecord(asRecord(pool)?.rules) ?? {}
   return {
-    url: String(rules.mappackUrl ?? ""),
     status: String(rules.mappackStatus ?? ""),
     error: String(rules.mappackError ?? ""),
+    maps: String(rules.mappackMaps ?? ""),
   }
 }
+
+/** The maps changed since the pack was built. */
+function isPackOutdated(pool: unknown) {
+  const beatmaps = asRecord(pool)?.beatmaps
+  if (!Array.isArray(beatmaps)) return false
+  const ids = beatmaps.map((map) => Number(asRecord(map)?.osuBeatmapId))
+  return mappackSignatureOf(ids) !== packOf(pool).maps
+}
+
+const mappackSignatureOf = (ids: number[]) => [...new Set(ids)].sort((a, b) => a - b).join(",")
 
 function MappoolDetailActions({
   mappoolId,
@@ -61,7 +72,7 @@ function MappoolDetailActions({
   pack,
 }: {
   /** The mappack of the pool: where it is and how its last build went. */
-  pack: { url: string; status: string }
+  pack: { status: string }
   mappoolId: string
   editionId: string
   listHref: string
@@ -82,12 +93,15 @@ function MappoolDetailActions({
         status={published ? "published" : "draft"}
         label={published ? t("dashboard:common.published") : t("dashboard:mappools.draft")}
       />
-      {pack.url ? (
+      {pack.status === "ready" ? (
         <IconAction
           variant="outline"
           label={t("dashboard:mappools.downloadPack")}
-          nativeButton={false}
-          render={<a href={pack.url} target="_blank" rel="noreferrer" />}
+          onClick={() => {
+            void getPackLink(mappoolId)
+              .then(({ url }) => window.location.assign(url))
+              .catch((e) => notify.error(e))
+          }}
         >
           <IconDownload size={16} />
         </IconAction>
@@ -251,6 +265,16 @@ export default function MappoolDetailPage() {
           {packOf(detail.data).status === "failed" ? (
             <Text role="alert" style={{ color: "var(--destructive)" }}>
               <IconAlertTriangle size={14} aria-hidden /> {t("dashboard:mappools.packFailed", { error: packOf(detail.data).error })}
+            </Text>
+          ) : null}
+          {packOf(detail.data).status === "paused" ? (
+            <Text role="alert" style={{ color: "var(--destructive)" }}>
+              <IconAlertTriangle size={14} aria-hidden /> {t("dashboard:mappools.packPaused")}
+            </Text>
+          ) : null}
+          {packOf(detail.data).status === "ready" && isPackOutdated(detail.data) ? (
+            <Text role="status">
+              <IconAlertTriangle size={14} aria-hidden /> {t("dashboard:mappools.packOutdated")}
             </Text>
           ) : null}
           <PoolersStrip poolers={poolersFromApi(detail.data.poolers)} />
