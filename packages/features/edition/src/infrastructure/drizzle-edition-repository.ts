@@ -64,9 +64,11 @@ export class DrizzleEditionRepository implements EditionRepository {
       settings: (row.settings ?? {}) as Record<string, unknown>,
     }));
   }
-  async update(id: number, input: UpdateEditionDto) {
+  async update(id: number, input: UpdateEditionDto, fromStatus?: string) {
     const save = async (db: Pick<Database, 'update'>) => {
-      const [row] = await db.update(editions).set({ ...input, version: editions.version }).where(eq(editions.id, id)).returning();
+      const [row] = await db.update(editions).set({ ...input, version: editions.version })
+        .where(and(eq(editions.id, id), fromStatus === undefined ? undefined : eq(editions.status, fromStatus)))
+        .returning();
       return row;
     };
     if (input.gamemode === undefined) return save(this.dbWrite);

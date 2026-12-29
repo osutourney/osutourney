@@ -146,6 +146,9 @@ when porting behavior from older projects.
 - A forfeit in a lobby or on the node, and a winner picked by hand, also update both.
 - A decided winner cannot change once the match it feeds was decided, and "regenerate" refuses a
   bracket with results or scheduled matches. Importing scores again keeps staff corrections.
+- An edition starts as `draft`, with a default division and its creator as host, from the website
+  and from `/edition create`. A status change applies only over the status it was checked against.
+- A division cannot be deleted once its edition is `active` or later.
 - Automatic approval only takes undecided players; reverting a screening returns the player to
   `registered`. A team with played matches cannot be deleted.
 - Node lobbies exist before their teams are known: `updateNodeState` copies the teams to the lobbies

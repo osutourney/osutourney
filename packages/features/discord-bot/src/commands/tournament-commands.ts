@@ -1,5 +1,4 @@
 import { insertTournament, updateTournamentRow } from '@osutourney/tournament';
-import { insertEdition } from '@osutourney/edition';
 import { editions, staffMembers, tournaments, users, type Database } from '@osutourney/database';
 import { and, desc, eq } from 'drizzle-orm';
 import type { DiscordBotActions } from '../actions.js';
@@ -59,7 +58,11 @@ export class TournamentCommands {
     const denied = await this.access.requirePermission(input, 'manageAll');
     if (denied) return denied;
     if (!input.guild_id) return say((t) => t.serverOnly);
-    const [row] = await this.db.select().from(tournaments).where(eq(tournaments.guild_id, input.guild_id)).limit(1);
+    // A server can have several: the one of the edition the permission was checked on.
+    const edition = await this.access.activeEdition(input.guild_id);
+    const [row] = edition
+      ? await this.db.select().from(tournaments).where(eq(tournaments.id, edition.tournament_id)).limit(1)
+      : [];
     if (!row) return say((t) => t.notFound.tournament);
     const name = option(options, 'name');
     const shortName = option(options, 'short_name') ?? option(options, 'shortName');
@@ -94,7 +97,11 @@ export class TournamentCommands {
     const userId = slashEntityId(option(options, 'user_id'));
     const role = String(option(options, 'role') ?? '');
     if (userId == null || !role) return required('user_id', 'role');
-    await this.actions.setStaff(edition.id, userId, { roles: [role], active: true }, actor.id);
+    // Adding a role keeps the ones the person already has.
+    const [current] = await this.db.select().from(staffMembers)
+      .where(and(eq(staffMembers.edition_id, edition.id), eq(staffMembers.user_id, userId), eq(staffMembers.active, true)));
+    const roles = [...new Set([...(Array.isArray(current?.roles) ? current.roles.map(String) : []), role])];
+    await this.actions.setStaff(edition.id, userId, { roles, active: true }, actor.id);
     return say((t) => t.staffAdded(userId, role));
   }
 
@@ -143,14 +150,8 @@ export class TournamentCommands {
     if (!tournament) return say((t) => t.createTournamentFirst);
     const name = String(option(options, 'name') ?? '');
     if (!name) return required('name');
-    const existing = await this.db.select({ index: editions.index }).from(editions)
-      .where(eq(editions.tournament_id, tournament.id)).orderBy(desc(editions.index)).limit(1);
-    const index = (existing[0]?.index ?? 0) + 1;
-    const [edition] = await insertEdition(this.db, {
-      tournament_id: tournament.id, name, index, status: 'draft', gamemode: 'osu',
-    }).returning();
     const user = await this.access.linkedUser(input);
-    await this.access.audit('edition.create', 'edition', edition?.id, user?.id, edition);
+    const edition = await this.actions.createEdition(tournament.id, name, user?.id);
     return say((t) => (edition ? t.editionCreated(edition.name, edition.id) : t.notFound.edition));
   }
 

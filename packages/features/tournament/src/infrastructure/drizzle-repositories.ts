@@ -1,5 +1,5 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { divisions, tournaments, type Database } from '@osutourney/database';
+import { editions, divisions, tournaments, type Database } from '@osutourney/database';
 import type { CreateTournamentDto, UpdateTournamentDto } from '@osutourney/contracts';
 import type { DivisionRepository, DivisionRow, TournamentRepository } from '../domain/index.js';
 
@@ -35,6 +35,11 @@ export class DrizzleDivisionRepository implements DivisionRepository {
   }
   async update(id: number, input: DivisionUpdate) {
     return this.one(this.dbWrite.update(divisions).set(input).where(eq(divisions.id, id)).returning()) as Promise<DivisionRow | undefined>;
+  }
+  async isEditionUnderway(editionId: number) {
+    const [row] = await this.dbWrite.select({ status: editions.status }).from(editions)
+      .where(eq(editions.id, editionId)).limit(1);
+    return ['active', 'completed', 'archived'].includes(row?.status ?? '');
   }
   async delete(id: number) {
     return this.one(this.dbWrite.delete(divisions).where(eq(divisions.id, id)).returning()) as Promise<DivisionRow | undefined>;

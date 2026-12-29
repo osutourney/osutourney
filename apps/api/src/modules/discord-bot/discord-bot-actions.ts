@@ -4,9 +4,10 @@ import {
   advanceNodeWithResult, DrizzleBracketRepository, DrizzleCompetitionRepository, forfeitLobby, refreshEditionCompetition,
   createCompetitionStore,
 } from '@osutourney/competition';
-import { updateEditionStatusSchema } from '@osutourney/contracts';
+import { createEditionSchema, updateEditionStatusSchema } from '@osutourney/contracts';
 import type { Database } from '@osutourney/database';
 import type { DiscordBotActions } from '@osutourney/discord-bot';
+import { createEditionWithDefaults } from '../edition/create-edition-with-defaults.js';
 import { DrizzleEditionRepository, updateEditionStatus } from '@osutourney/edition';
 import { createLogger } from '@osutourney/observability';
 import { ProductService } from '@osutourney/product';
@@ -38,7 +39,17 @@ export function createDiscordBotActions(deps: {
     createTeam: (editionId, captainId, input) => roster.selfCreateTeam(editionId, captainId, input),
     invitePlayer: (editionId, captainId, member) => roster.invitePlayer(editionId, captainId, member),
     async setStaff(editionId, userId, input, actorId) {
-      return roster.setStaffByUser(editionId, userId, input, actorId);
+      // The command already checked who asks: a server admin may not be staff of the edition.
+      return roster.setStaffByUser(editionId, userId, input, actorId, { guarded: true });
+    },
+    async createEdition(tournamentId, name, actorId) {
+      const result = await createEditionWithDefaults(
+        { dbRead, dbWrite, roster, audit },
+        createEditionSchema.parse({ tournament_id: tournamentId, name }),
+        actorId == null ? undefined : { id: actorId, auditId: String(actorId) },
+      );
+      const edition = result.edition;
+      return edition?.id ? { id: edition.id, name: edition.name ?? name } : undefined;
     },
     async setEditionStatus(editionId, status) {
       const next = updateEditionStatusSchema.parse({ status }).status;
