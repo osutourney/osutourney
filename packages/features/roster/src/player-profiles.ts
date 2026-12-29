@@ -1,5 +1,5 @@
 import { updateUser } from '@osutourney/identity';
-import { createJobRun, updateJobRun } from '@osutourney/queue';
+import { createJobRun, updateJobRun } from '@osutourney/jobs';
 import { randomUUID } from 'node:crypto';
 import type { AuditRecorder } from '@osutourney/audit';
 import { QUEUE_NAMES, derivePlayerStats, readBadgeDates, readRosterRules, type RatingRow } from '@osutourney/contracts';

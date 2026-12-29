@@ -3,7 +3,7 @@ import {
   Body, Controller, Delete, Inject, Param, Patch, Post, Req, UploadedFile, UseGuards, UseInterceptors, BadRequestException
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { invalidateTournamentReads } from '@osutourney/audit';
+import { invalidateTournamentReads } from '@osutourney/realtime';
 import { listTournamentEditionIds } from '@osutourney/edition';
 import { BillingService } from '@osutourney/billing';
 import type { Database } from '@osutourney/database';

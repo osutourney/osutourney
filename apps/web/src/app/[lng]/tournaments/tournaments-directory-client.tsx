@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react"
 import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
 import { ListPagination } from "@/components/list-pagination"
 import { useListPage } from "@/lib/use-list-page"
-import { TournamentSummaryCard } from "@/components/tournament-summary-card"
+import { TournamentSummaryCard } from "@/features/dashboard/tournament-summary-card"
 import {
   loadTournamentDirectoryCards,
 } from "@/features/site/load-tournament-directory"

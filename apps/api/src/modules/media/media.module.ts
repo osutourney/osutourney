@@ -1,3 +1,4 @@
+import { loadEnv } from '@osutourney/config';
 import { Module } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
 import type { Database } from '@osutourney/database';
@@ -15,7 +16,7 @@ import { MediaController } from './media.controller.js';
     provide: MediaService,
     inject: [DB_READ, DB_WRITE],
     useFactory: (dbRead: Database, dbWrite: Database) =>
-      new MediaService({ dbRead, dbWrite }, loadStorageConfig(process.env), (entry) => recordAudit(dbWrite, entry)),
+      new MediaService({ dbRead, dbWrite }, loadStorageConfig(loadEnv()), (entry) => recordAudit(dbWrite, entry)),
   }],
 })
 export class MediaModule {}

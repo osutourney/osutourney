@@ -1,4 +1,4 @@
-import { updateJobRun, createJobRun } from '@osutourney/queue';
+import { updateJobRun, createJobRun } from '@osutourney/jobs';
 import { randomUUID } from 'node:crypto';
 import {
   noticeLanguage,
@@ -8,7 +8,7 @@ import {
   type NotificationTemplateKind,
   type TournamentLanguage,
 } from '@osutourney/contracts';
-import { editions, notifications, tournaments, type DbPair } from '@osutourney/database';
+import { notifications, type DbPair } from '@osutourney/database';
 import { desc, eq } from 'drizzle-orm';
 import { DomainError } from '@osutourney/domain-kit';
 import { buildNotificationTemplate } from './templates.js';
@@ -115,7 +115,15 @@ export async function markNotificationFailed(
 }
 
 export class NotifyService {
-  constructor(private readonly db: DbPair, private readonly queue: JobQueue) {}
+  constructor(
+    private readonly db: DbPair,
+    private readonly queue: JobQueue,
+    /** Tournament settings, which carry the language of a notice. */
+    private readonly settings: {
+      ofEdition(editionId: number): Promise<unknown>;
+      ofGuild(guildId: string): Promise<unknown>;
+    },
+  ) {}
 
   async enqueueNotification(channel: string, payload: Record<string, unknown>, edition_id?: number, user_id?: number) {
     const [notification] = await this.db.dbWrite.insert(notifications).values({
@@ -146,13 +154,10 @@ export class NotifyService {
   private async language(input: EnqueueNotificationDto): Promise<TournamentLanguage> {
     const guildId = input.vars?.guild_id;
     if (input.edition_id == null && typeof guildId !== 'string') return noticeLanguage(null);
-    const [row] = input.edition_id != null
-      ? await this.db.dbRead.select({ settings: tournaments.settings }).from(editions)
-        .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
-        .where(eq(editions.id, input.edition_id)).limit(1)
-      : await this.db.dbRead.select({ settings: tournaments.settings }).from(tournaments)
-        .where(eq(tournaments.guild_id, String(guildId))).limit(1);
-    return noticeLanguage(row?.settings);
+    const settings = input.edition_id != null
+      ? await this.settings.ofEdition(input.edition_id)
+      : await this.settings.ofGuild(String(guildId));
+    return noticeLanguage(settings);
   }
 
   listNotifications() {

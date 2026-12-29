@@ -6,20 +6,29 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "lint": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "fflate": "^0.8.2",
     "@osutourney/audit": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:*",
     "@osutourney/domain-kit": "workspace:*",
+    "@osutourney/jobs": "workspace:*",
     "@osutourney/queue": "workspace:*",
-    "drizzle-orm": "^0.45.2"
+    "drizzle-orm": "^0.45.2",
+    "fflate": "^0.8.2"
   },
-  "devDependencies": { "typescript": "^5.8.3", "vitest": "^3.2.4" }
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  }
 }

@@ -90,6 +90,9 @@ importers:
       '@osutourney/identity':
         specifier: workspace:*
         version: link:../../packages/features/identity
+      '@osutourney/jobs':
+        specifier: workspace:*
+        version: link:../../packages/features/jobs
       '@osutourney/ladder':
         specifier: workspace:*
         version: link:../../packages/features/ladder
@@ -117,6 +120,9 @@ importers:
       '@osutourney/ratings':
         specifier: workspace:*
         version: link:../../packages/features/ratings
+      '@osutourney/realtime':
+        specifier: workspace:*
+        version: link:../../packages/realtime
       '@osutourney/roster':
         specifier: workspace:*
         version: link:../../packages/features/roster
@@ -187,6 +193,9 @@ importers:
       '@osutourney/edition':
         specifier: workspace:*
         version: link:../../packages/features/edition
+      '@osutourney/jobs':
+        specifier: workspace:*
+        version: link:../../packages/features/jobs
       '@osutourney/mappool':
         specifier: workspace:*
         version: link:../../packages/features/mappool
@@ -199,6 +208,9 @@ importers:
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../packages/queue
+      '@osutourney/realtime':
+        specifier: workspace:*
+        version: link:../../packages/realtime
       '@osutourney/roster':
         specifier: workspace:*
         version: link:../../packages/features/roster
@@ -403,6 +415,9 @@ importers:
       '@osutourney/edition':
         specifier: workspace:*
         version: link:../../packages/features/edition
+      '@osutourney/jobs':
+        specifier: workspace:*
+        version: link:../../packages/features/jobs
       '@osutourney/mappool':
         specifier: workspace:*
         version: link:../../packages/features/mappool
@@ -421,9 +436,15 @@ importers:
       '@osutourney/ratings':
         specifier: workspace:*
         version: link:../../packages/features/ratings
+      '@osutourney/realtime':
+        specifier: workspace:*
+        version: link:../../packages/realtime
       '@osutourney/roster':
         specifier: workspace:*
         version: link:../../packages/features/roster
+      '@osutourney/tournament':
+        specifier: workspace:*
+        version: link:../../packages/features/tournament
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -574,6 +595,9 @@ importers:
 
   packages/contracts:
     dependencies:
+      '@osutourney/slots':
+        specifier: workspace:*
+        version: link:../slots
       zod:
         specifier: ^3.25.28
         version: 3.25.76
@@ -648,12 +672,12 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../database
+      '@osutourney/realtime':
+        specifier: workspace:*
+        version: link:../../realtime
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
-      ioredis:
-        specifier: ^5.6.1
-        version: 5.11.1
     devDependencies:
       typescript:
         specifier: ^5.8.3
@@ -832,6 +856,9 @@ importers:
       '@osutourney/identity':
         specifier: workspace:*
         version: link:../identity
+      '@osutourney/jobs':
+        specifier: workspace:*
+        version: link:../jobs
       '@osutourney/mappool':
         specifier: workspace:*
         version: link:../mappool
@@ -875,6 +902,9 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/jobs':
+        specifier: workspace:*
+        version: link:../jobs
       '@osutourney/ladder':
         specifier: workspace:*
         version: link:../ladder
@@ -926,6 +956,25 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
+  packages/features/jobs:
+    dependencies:
+      '@osutourney/database':
+        specifier: workspace:*
+        version: link:../../database
+      '@osutourney/queue':
+        specifier: workspace:*
+        version: link:../../queue
+      drizzle-orm:
+        specifier: ^0.45.2
+        version: 0.45.4(postgres@3.4.9)
+    devDependencies:
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+
   packages/features/ladder:
     dependencies:
       '@osutourney/audit':
@@ -965,6 +1014,9 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/jobs':
+        specifier: workspace:*
+        version: link:../jobs
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../queue
@@ -1042,6 +1094,9 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/jobs':
+        specifier: workspace:*
+        version: link:../jobs
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../queue
@@ -1151,9 +1206,15 @@ importers:
       '@osutourney/identity':
         specifier: workspace:*
         version: link:../identity
+      '@osutourney/jobs':
+        specifier: workspace:*
+        version: link:../jobs
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../queue
+      '@osutourney/realtime':
+        specifier: workspace:*
+        version: link:../../realtime
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -1263,15 +1324,25 @@ importers:
 
   packages/queue:
     dependencies:
-      '@osutourney/database':
-        specifier: workspace:*
-        version: link:../database
       bullmq:
         specifier: ^5.53.0
         version: 5.81.5
-      drizzle-orm:
-        specifier: ^0.45.2
-        version: 0.45.4(postgres@3.4.9)
+      ioredis:
+        specifier: ^5.6.1
+        version: 5.11.1
+    devDependencies:
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+
+  packages/realtime:
+    dependencies:
+      '@osutourney/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       ioredis:
         specifier: ^5.6.1
         version: 5.11.1
@@ -1308,6 +1379,15 @@ importers:
         specifier: ^3.25.28
         version: 3.25.76
 
+  packages/slots:
+    devDependencies:
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+
   packages/tokens:
     devDependencies:
       '@osutourney/typescript-config':
@@ -1324,9 +1404,9 @@ importers:
       '@base-ui/react':
         specifier: ^1.6.0
         version: 1.9.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@osutourney/contracts':
+      '@osutourney/slots':
         specifier: workspace:*
-        version: link:../contracts
+        version: link:../slots
       '@osutourney/tokens':
         specifier: workspace:*
         version: link:../tokens

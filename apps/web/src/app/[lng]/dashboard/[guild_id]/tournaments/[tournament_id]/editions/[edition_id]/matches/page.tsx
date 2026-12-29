@@ -7,13 +7,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { readMatchMeta } from "@osutourney/contracts"
-import { MatchMetaDialog } from "@/components/match-meta-dialog"
+import { MatchMetaDialog } from "@/features/competition/match-meta-dialog"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
 import { CreateQualifierLobbyDialog } from "@/features/competition/create-qualifier-lobby-dialog"
 import { GenerateQualifierLobbiesDialog } from "@/features/competition/generate-qualifier-lobbies-dialog"
 import { EditionOpsNextBanner } from "@/features/ops-guide/edition-ops-guide"
-import { EditionPageChrome } from "@/components/edition-page-chrome"
+import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
 import {
   rowUserAvatar,
   rowUserCountry,

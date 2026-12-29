@@ -7,7 +7,7 @@ import { createOsuMatchFetcher, getMatchByLobby, readDraftFromResult } from '@os
 import { createQueuePool } from '@osutourney/queue';
 import { createLogger } from '@osutourney/observability';
 
-export const osuMatchFetcher = createOsuMatchFetcher(process.env);
+export const osuMatchFetcher = createOsuMatchFetcher(loadEnv());
 
 export const banchoEnv = loadEnv();
 

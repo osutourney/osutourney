@@ -4,7 +4,7 @@ import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import { CommunityService } from './community-service.js';
 import { sendEditionSurveys } from './edition-surveys.js';
-import { FeedbackPlaces } from './feedback-places.js';
+import { FeedbackPlaces } from './infrastructure/feedback-places.js';
 
 const url = process.env.TEST_DATABASE_URL;
 

@@ -3,7 +3,7 @@ import { matches, rounds, type Database } from '@osutourney/database';
 import { and, desc, eq, or, sql } from 'drizzle-orm';
 
 import { countHeadToHeadWins, asRecord } from './stats-shared.js';
-import { RoundVisibility } from './round-visibility.js';
+import { RoundVisibility } from './infrastructure/round-visibility.js';
 import { EditionStats } from './edition-stats.js';
 import { SiteStats } from './site-stats.js';
 export { SiteStatsVisibilityError, countHeadToHeadWins, collectDraftSources } from './stats-shared.js';

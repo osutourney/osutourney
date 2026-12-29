@@ -1,5 +1,5 @@
 export * from './community-service.js';
-export * from './feedback-places.js';
+export * from './infrastructure/feedback-places.js';
 export * from './edition-surveys.js';
 export * from './follows.js';
 export * from './follow-sweep.js';

@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import {
-  apiKeys, billingActions, clientTokens, entitlements, platformMembers, players, staffMembers, supportTickets, teamInvites, teams,
+  apiKeys, clientTokens, teams,
   users, type Database,
 } from '@osutourney/database';
 import type {
@@ -111,6 +111,8 @@ export class DrizzleUserRepository implements UserRepository {
   constructor(
     private readonly dbWrite: Database,
     private readonly dbRead: Database = dbWrite,
+    /** Asks the modules that own user rows. Unwired, nothing is assumed safe to retire. */
+    private readonly activityOf: (userId: number) => Promise<boolean> = async () => true,
   ) {}
 
   async upsertDiscord(input: DiscordUserInput): Promise<User> {
@@ -202,19 +204,8 @@ export class DrizzleUserRepository implements UserRepository {
       .where(eq(users.id, id));
   }
 
-  async hasActivity(id: number): Promise<boolean> {
-    const db = this.dbWrite;
-    const found = await Promise.all([
-      db.select({ id: players.id }).from(players).where(eq(players.user_id, id)).limit(1),
-      db.select({ id: staffMembers.id }).from(staffMembers).where(eq(staffMembers.user_id, id)).limit(1),
-      db.select({ id: teams.id }).from(teams).where(eq(teams.captain_id, id)).limit(1),
-      db.select({ id: teamInvites.id }).from(teamInvites).where(eq(teamInvites.user_id, id)).limit(1),
-      db.select({ id: platformMembers.id }).from(platformMembers).where(eq(platformMembers.user_id, id)).limit(1),
-      db.select({ id: entitlements.id }).from(entitlements).where(eq(entitlements.user_id, id)).limit(1),
-      db.select({ id: billingActions.id }).from(billingActions).where(eq(billingActions.user_id, id)).limit(1),
-      db.select({ id: supportTickets.id }).from(supportTickets).where(eq(supportTickets.user_id, id)).limit(1),
-    ]);
-    return found.some((rows) => rows.length > 0);
+  hasActivity(id: number): Promise<boolean> {
+    return this.activityOf(id);
   }
 
   async moveOsuIdentity(fromId: number, toId: number, discord: DiscordUserInput): Promise<User | undefined> {

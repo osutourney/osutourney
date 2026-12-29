@@ -16,7 +16,8 @@ vi.mock('ioredis', () => ({
   },
 }));
 
-import { configureRealtime, emitDomainEvent, publishRealtime, recordAudit, runWithAuditContext } from './index.js';
+import { emitDomainEvent, recordAudit, runWithAuditContext } from '\./index\.js';
+import { configureRealtime, publishRealtime } from '@osutourney/realtime';
 
 configureRealtime('redis://test');
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canPlayBeatmap, isConvertedBeatmap, playedBeatmapStats } from './beatmap-stats';
-import { mpCommandsForBeatmap } from './mappool-slots';
+import { mpCommandsForBeatmap } from '@osutourney/slots';
 import { mpMapBlock } from './referee-helpers';
 
 const base = { bpm: 180, duration: 150, cs: 4, ar: 9, od: 8, hp: 5 };

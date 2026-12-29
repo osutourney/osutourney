@@ -14,7 +14,7 @@ import { ScheduleRequests } from './schedule/schedule-requests.js';
 export { lobbySchedulePatch } from './product-support.js';
 export type { WorkspaceInviteNotifier } from './product-support.js';
 
-export * from './writes.js';
+export * from './infrastructure/writes.js';
 export {
   aggregateTeamCalendarCells,
   buildUserCalendarCells,
@@ -186,4 +186,4 @@ export class ProductService {
   rejectScheduleRequest: ScheduleRequests['rejectScheduleRequest'] = (...args) => this.schedule.rejectScheduleRequest(...args);
 }
 export * from './team-access.js';
-export * from './product-reads.js';
+export * from './infrastructure/product-reads.js';

@@ -1,4 +1,4 @@
-export * from './writes.js';
+export * from './infrastructure/writes.js';
 export * from './domain/index.js';
 export * from './application/index.js';
 export * from './infrastructure/drizzle-repositories.js';
@@ -9,3 +9,4 @@ export * from './domain/tournament-directory.js';
 export * from './infrastructure/drizzle-tournament-directory.js';
 export * from './infrastructure/drizzle-public-lists.js';
 export * from './infrastructure/tournament-reads.js';
+export { readGuildTournamentSettings } from './infrastructure/tournament-settings.js';

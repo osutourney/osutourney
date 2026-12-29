@@ -5,7 +5,7 @@
 import { mappackFiles, mappools, mappoolPackFiles } from '@osutourney/database';
 import { and, eq, lt, notExists } from 'drizzle-orm';
 import type { PackDb, PackStore } from './pack.js';
-import { patchMappoolRules } from './writes.js';
+import { patchMappoolRules } from './infrastructure/writes.js';
 
 export const PACK_RENEWAL_DAYS = 7;
 /** Longer than any build: a set just stored is not yet in a pack. */

@@ -1,5 +1,5 @@
 /** Beatmap stats as they are played: base values with the slot's mods, in the edition's game mode. Pure. */
-import { modsFromSlot } from './mappool-slots.js';
+import { modsFromSlot } from '@osutourney/slots';
 
 export type Gamemode = 'osu' | 'taiko' | 'fruits' | 'mania';
 

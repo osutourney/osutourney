@@ -42,7 +42,7 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useEditionAccess } from "@/features/dashboard/use-edition-access"
 import { useEditionModules } from "@/features/dashboard/use-edition-modules"
 import { useUiPortalHost } from "@/hooks/use-ui-portal-host"
-import { surfaceForSegment, visibleEditionSurfaces } from "@/lib/edition-surfaces"
+import { surfaceForSegment, visibleEditionSurfaces } from "@/features/dashboard/edition-surfaces"
 import { labelOf } from "@/components/resource-list"
 import { canAny } from "@/lib/staff-access"
 import {

@@ -12,7 +12,7 @@ import {
   isSurfaceAllowed,
   surfaceForSegment,
   visibleEditionSurfaces,
-} from "@/lib/edition-surfaces"
+} from "@/features/dashboard/edition-surfaces"
 import { canAny } from "@/lib/staff-access"
 
 /**

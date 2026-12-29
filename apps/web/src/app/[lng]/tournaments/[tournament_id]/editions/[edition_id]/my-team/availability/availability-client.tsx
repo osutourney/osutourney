@@ -3,7 +3,7 @@
 import "@osutourney/i18n/dashboard"
 import { Button, EmptyState, LoadingState, PageHeader, Stack, Toolbar } from "@osutourney/ui"
 import Link from "next/link"
-import { AvailabilitySchedulePanel } from "@/components/availability-schedule-panel"
+import { AvailabilitySchedulePanel } from "@/features/sheets/availability-schedule-panel"
 import { useAuth } from "@/features/auth/auth-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 

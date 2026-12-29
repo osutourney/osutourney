@@ -457,4 +457,5 @@ export class OperationsService {
     return member;
   }
 }
-export * from './platform-reads.js';
+export * from './infrastructure/platform-reads.js';
+export { hasOperationsActivity } from './infrastructure/user-activity.js';

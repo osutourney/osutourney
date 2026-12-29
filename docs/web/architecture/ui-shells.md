@@ -54,7 +54,7 @@ Calls `POST /user/editions/:id/register`, `POST /user/editions/:id/teams` and
 
 | Component | File | Where |
 |-----------|------|--------|
-| `EditionPageChrome` | `components/edition-page-chrome.tsx` | dashboard edition feature pages (+ lobby detail; portal editor uses its own fullscreen chrome) |
+| `EditionPageChrome` | `features/dashboard/edition-page-chrome.tsx` | dashboard edition feature pages (+ lobby detail; portal editor uses its own fullscreen chrome) |
 | `OpsPageChrome` | `components/ops-page-chrome.tsx` | `/ops/*` entity pages |
 
 Both use breadcrumb + `PageHeader` from `@osutourney/ui`. In the dashboard the **topbar breadcrumb is the global context**; `EditionPageChrome` only adds an **in-section** crumb (`Section › Detail`) on detail pages.
@@ -62,7 +62,7 @@ Both use breadcrumb + `PageHeader` from `@osutourney/ui`. In the dashboard the *
 ## Dashboard access model (staff roles)
 
 - `GET /user/editions/:id/capabilities` returns the caller's `StaffAccess` (`@osutourney/contracts`); guild admins of the host guild get full host access.
-- `lib/edition-surfaces.ts` is the single table of edition surfaces (segment, capabilities that unlock it, optional edition module). The sidebar, the route gate and the tests all read it.
+- `features/dashboard/edition-surfaces.ts` is the single table of edition surfaces (segment, capabilities that unlock it, optional edition module). The sidebar, the route gate and the tests all read it.
 - `dashboard/.../editions/[edition_id]/layout.tsx` is the gate: loading, "not staff" (403), retry, "no permission" for a surface the role does not use, and landing redirect to the first allowed surface (a role with none sees a welcome screen). The API guards stay the authority.
 - Views not in the table (legacy or secondary) are host-only until replaced.
 - Lists keep filters in the URL (`useUrlFilters`) and render them with `ListFilters` / `FilterSelect` / `ListCount`.

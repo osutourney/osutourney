@@ -6,7 +6,12 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsc -p tsconfig.json --watch",
@@ -14,12 +19,14 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@osutourney/identity": "workspace:*",
-    "@osutourney/queue": "workspace:*",
     "@osutourney/audit": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:*",
     "@osutourney/domain-kit": "workspace:*",
+    "@osutourney/identity": "workspace:*",
+    "@osutourney/jobs": "workspace:*",
+    "@osutourney/queue": "workspace:*",
+    "@osutourney/realtime": "workspace:*",
     "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {

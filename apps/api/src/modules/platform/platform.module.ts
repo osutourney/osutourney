@@ -1,3 +1,6 @@
+import { findUserIdByDiscordId } from '@osutourney/identity';
+import { readEditionWithTournament } from '@osutourney/edition';
+import { readGuildTournamentSettings } from '@osutourney/tournament';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { BillingService } from '@osutourney/billing';
@@ -33,7 +36,12 @@ const env = loadEnv();
     {
       provide: NotifyService, inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
-        new NotifyService({ dbRead, dbWrite }, createQueue('notify.deliver', env.REDIS_URL)),
+        new NotifyService(
+          { dbRead, dbWrite }, createQueue('notify.deliver', env.REDIS_URL), {
+            ofEdition: async (id) => (await readEditionWithTournament(dbRead, id))?.tournamentSettings,
+            ofGuild: (guildId) => readGuildTournamentSettings(dbRead, guildId),
+          },
+        ),
     },
     {
       provide: BillingService, inject: [DB_READ, DB_WRITE, NotifyService],
@@ -78,7 +86,10 @@ const env = loadEnv();
     {
       provide: StagingAccessService, inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
-        new StagingAccessService({ dbRead, dbWrite }, env.STAGING_ACCESS_ENABLED, createAuditWriter(dbWrite)),
+        new StagingAccessService(
+          { dbRead, dbWrite }, env.STAGING_ACCESS_ENABLED, createAuditWriter(dbWrite),
+          (discordId) => findUserIdByDiscordId(dbRead, discordId),
+        ),
     },
     {
       provide: ContributorService, inject: [DB_READ, DB_WRITE],

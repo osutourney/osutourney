@@ -1,4 +1,4 @@
-export * from './writes.js';
+export * from './infrastructure/writes.js';
 export * from './domain/competition-records.js';
 export * from './domain/competition-store.js';
 export * from './infrastructure/drizzle-competition-store.js';

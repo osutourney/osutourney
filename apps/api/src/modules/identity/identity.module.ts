@@ -1,3 +1,6 @@
+import { hasBillingActivity } from '@osutourney/billing';
+import { hasOperationsActivity } from '@osutourney/operations';
+import { hasRosterActivity } from '@osutourney/roster';
 import { desktopCodeSchema, desktopRefreshSchema, devLoginSchema } from '@osutourney/contracts';
 import {
   Body,
@@ -128,7 +131,7 @@ class IdentityController {
     @Body() body: unknown,
     @Res() response: Response,
   ) {
-    if (process.env.NODE_ENV === 'production') throw new UnauthorizedException('Dev login is disabled');
+    if (loadEnv().NODE_ENV === 'production') throw new UnauthorizedException('Dev login is disabled');
     const input = devLoginSchema.parse(body);
     const repo = this.users();
     const user = await registerOrUpsertDiscordUser(repo, createAuditWriter(this.dbWrite), {
@@ -233,7 +236,10 @@ class IdentityController {
   }
 
   private users() {
-    return new DrizzleUserRepository(this.dbWrite, this.dbRead);
+    const db = this.dbWrite;
+    return new DrizzleUserRepository(db, this.dbRead, async (userId) => (await Promise.all(
+      [hasRosterActivity, hasBillingActivity, hasOperationsActivity].map((has) => has(db, userId)),
+    )).some(Boolean));
   }
 
   private oauth(provider: 'osu'): ReturnType<typeof osuOAuth>;

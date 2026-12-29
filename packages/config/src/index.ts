@@ -26,6 +26,8 @@ export const envSchema = z.object({
     .min(1)
     .default('postgres://osutourney:osutourney@localhost:5432/osutourney'),
   REDIS_URL: z.string().min(1).default('redis://localhost:6379'),
+  /** Where beatmap sets are downloaded from to build mappacks. */
+  MAPPACK_MIRROR_URL: z.string().default(''),
   STORAGE_ROOT: z.string().min(1).default('./storage'),
   STORAGE_PUBLIC_BASE_URL: z.string().default('/uploads'),
   /** `blobgate` in production; `local` writes to STORAGE_ROOT (development). */

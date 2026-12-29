@@ -19,8 +19,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
-import { CatalogSearch } from "@/components/catalog-search"
-import { EditionPageChrome } from "@/components/edition-page-chrome"
+import { CatalogSearch } from "@/features/catalogs/catalog-search"
+import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
 import {
   rowUserAvatar,
   rowUserCountry,

@@ -119,7 +119,7 @@ the site actions (`BBX_SITE_ACTIONS`).
 ## Caching and versioning
 
 - Edition contexts are cached in Redis for 5 min under the **edition generation**
-  (`ot:edition-gen:{id}`), a counter that `@osutourney/audit` bumps on every realtime fan-out
+  (`ot:edition-gen:{id}`), a counter that `@osutourney/realtime` bumps on every realtime fan-out
   to `edition:{id}` (every audited change and domain event of the edition). Any change to the
   edition is visible on the next request. Tournament-level changes (name, logo) reach edition
   contexts within the 5 min TTL; the tournament hub context is cached 2 min.

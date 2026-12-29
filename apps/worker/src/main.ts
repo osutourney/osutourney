@@ -1,3 +1,4 @@
+import { readGuildTournamentSettings } from '@osutourney/tournament';
 import { NotifyService } from '@osutourney/notify';
 import { rebuildRatings } from '@osutourney/ratings';
 import { sendEditionSurveys, sweepFollows } from '@osutourney/community';
@@ -27,7 +28,8 @@ import {
   teamDraftTurnJobSchema,
   type TeamDraftTurnJob,
 } from '@osutourney/contracts';
-import { configureRealtime, createAuditWriter } from '@osutourney/audit';
+import { createAuditWriter } from '@osutourney/audit';
+import { configureRealtime } from '@osutourney/realtime';
 import {
   createOsuMatchFetcher,
   DrizzleCompetitionRepository,
@@ -36,7 +38,8 @@ import {
   createCompetitionStore,
   listScheduledLobbiesBetween,
 } from '@osutourney/competition';
-import { createDbPair, pruneScheduledRuns, type jobRuns } from '@osutourney/database';
+import { createDbPair, type jobRuns } from '@osutourney/database';
+import { createJobRun, createProcessedLedger, pruneScheduledRuns, updateJobRun } from '@osutourney/jobs';
 import { createLogger, logUnhandledRejections } from '@osutourney/observability';
 import {
   createOsuBeatmapFetcher,
@@ -64,7 +67,6 @@ import {
   createTurnScheduler,
   createWorker,
   withIdempotency,
-  createJobRun, updateJobRun,
 } from '@osutourney/queue';
 import { startDiscordPresence } from '@osutourney/discord-bot';
 import { createOsuUserFetcher, RosterService, TeamDraftService } from '@osutourney/roster';
@@ -86,6 +88,7 @@ async function main() {
   const logger = createLogger('worker', env.LOG_LEVEL);
   logUnhandledRejections(logger);
   const { dbRead, dbWrite } = createDbPair(env.DATABASE_WRITE_URL, env.DATABASE_READ_URL);
+  const ledger = createProcessedLedger(dbWrite);
   const redis = createRedisConnection(env.REDIS_URL);
   const stopDiscordPresence = await startDiscordPresence({
     token: env.DISCORD_BOT_TOKEN,
@@ -127,7 +130,7 @@ async function main() {
         return;
       }
 
-      const outcome = await tracked(QUEUE_NAMES.health, job.id, parsed.data, () => withIdempotency(redis, dbWrite, {
+      const outcome = await tracked(QUEUE_NAMES.health, job.id, parsed.data, () => withIdempotency(redis, ledger, {
         event_id: parsed.data.event_id,
         jobName: QUEUE_NAMES.health,
         region: env.REGION,
@@ -161,7 +164,7 @@ async function main() {
         logger.warn('invalid competition import job payload', { jobId: job.id });
         return;
       }
-      await tracked(QUEUE_NAMES.competitionImportOsuScores, job.id, parsed.data, () => withIdempotency(redis, dbWrite, {
+      await tracked(QUEUE_NAMES.competitionImportOsuScores, job.id, parsed.data, () => withIdempotency(redis, ledger, {
         event_id: parsed.data.event_id,
         jobName: QUEUE_NAMES.competitionImportOsuScores,
         region: env.REGION,
@@ -181,7 +184,7 @@ async function main() {
   });
 
   const osuBeatmaps = createOsuBeatmapFetcher(env);
-  const storage = createBlobStore(loadStorageConfig(process.env));
+  const storage = createBlobStore(loadStorageConfig(loadEnv()));
   const packBilling = new BillingService({ dbRead, dbWrite }, env);
   async function packPolicyOf(editionId: number) {
     const row = await readEditionWithTournament(dbRead, editionId);
@@ -214,7 +217,7 @@ async function main() {
         startedAt: new Date(),
       });
       try {
-        const outcome = await withIdempotency(redis, dbWrite, {
+        const outcome = await withIdempotency(redis, ledger, {
           event_id: data.event_id,
           jobName: QUEUE_NAMES.mappoolGeneratePack,
           region: env.REGION,
@@ -231,7 +234,7 @@ async function main() {
                 if (!osuBeatmaps) throw new Error('osu! credentials are not configured');
                 return osuBeatmaps.lookupBeatmap(id);
               },
-              download: mirrorDownload(process.env.MAPPACK_MIRROR_URL || 'https://osu.direct/api/d'),
+              download: mirrorDownload(loadEnv().MAPPACK_MIRROR_URL || 'https://osu.direct/api/d'),
             }, storage);
             await updateJobRun(dbWrite, data.job_run_id, {
               status: 'completed',
@@ -280,7 +283,10 @@ async function main() {
     logger.error('star ratings refresh failed', { jobId: job?.id, error: String(error) });
   });
 
-  const surveyNotify = new NotifyService({ dbRead, dbWrite }, createQueue(QUEUE_NAMES.notifyDeliver, env.REDIS_URL));
+  const surveyNotify = new NotifyService({ dbRead, dbWrite }, createQueue(QUEUE_NAMES.notifyDeliver, env.REDIS_URL), {
+            ofEdition: async (id) => (await readEditionWithTournament(dbRead, id))?.tournamentSettings,
+            ofGuild: (guildId) => readGuildTournamentSettings(dbRead, guildId),
+          });
   const surveysWorker = createWorker(
     QUEUE_NAMES.communitySurveys,
     env.REDIS_URL,
@@ -358,7 +364,7 @@ async function main() {
     logger.error('ratings rebuild failed', { jobId: job?.id, error: String(error) });
   });
 
-  const roster = new RosterService({ dbRead, dbWrite }, createAuditWriter(dbWrite), createOsuUserFetcher(process.env));
+  const roster = new RosterService({ dbRead, dbWrite }, createAuditWriter(dbWrite), createOsuUserFetcher(loadEnv()));
   const refreshStatsWorker = createWorker<RosterRefreshStatsJob>(
     QUEUE_NAMES.rosterRefreshStats,
     env.REDIS_URL,
@@ -368,7 +374,7 @@ async function main() {
         updateJobRun(dbWrite, data.job_run_id, { ...patch });
       await mark({ status: 'running', attempts: job.attemptsMade + 1, startedAt: new Date() });
       try {
-        const outcome = await withIdempotency(redis, dbWrite, {
+        const outcome = await withIdempotency(redis, ledger, {
           event_id: data.event_id,
           jobName: QUEUE_NAMES.rosterRefreshStats,
           region: env.REGION,
@@ -421,7 +427,7 @@ async function main() {
         startedAt: new Date(),
       });
       try {
-        const outcome = await withIdempotency(redis, dbWrite, {
+        const outcome = await withIdempotency(redis, ledger, {
           event_id: data.event_id,
           jobName: QUEUE_NAMES.rosterAutoScreen,
           region: env.REGION,

@@ -3,7 +3,7 @@ import { NumberStepper, PropGrid, PropSwitch, Section, Segmented } from '@osutou
 import { EntitySelect } from '@/components/entity-select';
 import { FormField } from '@/components/form-field';
 import { BroadcastTemplatesFields } from '@/components/broadcast-templates-fields';
-import { MatchRuleExtras } from '@/components/match-rule-extras';
+import { MatchRuleExtras } from '@/features/settings/match-rule-extras';
 import { RollOutcomeField } from '@/components/roll-outcome-field';
 import { firstToFromSeries } from '@/lib/rule-extras';
 import type { RoundDraft } from './round-draft';

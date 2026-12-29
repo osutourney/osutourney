@@ -29,7 +29,7 @@ import {
   isQualifierSettings,
   collectDraftSources,
 } from './stats-shared.js';
-import type { RoundVisibility } from './round-visibility.js';
+import type { RoundVisibility } from './infrastructure/round-visibility.js';
 
 /** Numbers of an edition as staff see them. */
 export class EditionStats {

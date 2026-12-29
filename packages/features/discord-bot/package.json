@@ -18,22 +18,23 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@osutourney/observability": "workspace:*",
-    "@osutourney/tournament": "workspace:*",
-    "@osutourney/roster": "workspace:*",
-    "@osutourney/mappool": "workspace:*",
-    "@osutourney/identity": "workspace:*",
-    "@osutourney/competition": "workspace:*",
-    "@osutourney/queue": "workspace:*",
     "@osutourney/audit": "workspace:*",
     "@osutourney/billing": "workspace:*",
+    "@osutourney/community": "workspace:*",
+    "@osutourney/competition": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:*",
     "@osutourney/domain-kit": "workspace:*",
     "@osutourney/edition": "workspace:*",
+    "@osutourney/identity": "workspace:*",
+    "@osutourney/jobs": "workspace:*",
+    "@osutourney/mappool": "workspace:*",
+    "@osutourney/observability": "workspace:*",
     "@osutourney/product": "workspace:*",
-    "drizzle-orm": "^0.45.2",
-    "@osutourney/community": "workspace:*"
+    "@osutourney/queue": "workspace:*",
+    "@osutourney/roster": "workspace:*",
+    "@osutourney/tournament": "workspace:*",
+    "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {
     "typescript": "^5.8.3",

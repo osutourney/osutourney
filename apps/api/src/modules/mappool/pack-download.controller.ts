@@ -18,7 +18,7 @@ const MAX_DOWNLOADS = 8;
 @Controller('site/mappools')
 export class PackDownloadController {
   private active = 0;
-  private readonly storage: BlobStore = createBlobStore(loadStorageConfig(process.env));
+  private readonly storage: BlobStore = createBlobStore(loadStorageConfig(loadEnv()));
   private readonly secret = loadEnv().JWT_SECRET;
 
   constructor(

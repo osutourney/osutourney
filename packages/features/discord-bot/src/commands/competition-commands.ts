@@ -1,5 +1,5 @@
 import { updateMappool } from '@osutourney/mappool';
-import { createJobRun } from '@osutourney/queue';
+import { createJobRun } from '@osutourney/jobs';
 import { brackets, divisions, mappools, phases, rounds, type Database } from '@osutourney/database';
 import { and, asc, eq, or } from 'drizzle-orm';
 import type { DiscordBotActions } from '../actions.js';

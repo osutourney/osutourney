@@ -11,9 +11,9 @@ import {
   Text,
   Toolbar,
 } from "@osutourney/ui"
-import { EditionPageChrome } from "@/components/edition-page-chrome"
+import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
 import { StatusChip } from "@/components/status-chip"
-import { StaffRoleChecklist } from "@/components/staff-role-checklist"
+import { StaffRoleChecklist } from "@/features/dashboard/staff-role-checklist"
 import { labelOf } from "@/components/resource-list"
 import { useAuth } from "@/features/auth/auth-provider"
 import { listStaff, patchStaffStatus, updateStaffMember } from "@/features/dashboard/api"

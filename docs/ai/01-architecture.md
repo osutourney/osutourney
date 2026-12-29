@@ -33,7 +33,8 @@ presentation/    controllers (apps only)
 ```
 
 Lives in `packages/features/<name>` or `apps/*/src/modules/<name>`. Domain code
-must not import Nest/Drizzle/Redis; side effects belong in observers.
+must not import Nest/Drizzle/Redis. Side effects belong in observers; none exists yet (they are
+chained in controllers), see [decoupling plan](../architecture/decoupling-plan.md) phase 3.
 
 ## Enforced boundaries
 
@@ -47,8 +48,14 @@ must not import Nest/Drizzle/Redis; side effects belong in observers.
 - Features read no `process.env`; apps never import each other; files stay under
   700 lines.
 - Apps import no table or query operator: they call a read or use case of the
-  owning feature (`*-reads.ts`). What `apps/bancho`, `apps/worker` and
-  `apps/ws` still query is recorded in the baseline.
+  owning feature (`*-reads.ts`).
+- A module reads only its own tables. `catalogs`, `stats` and `ratings` are the declared
+  reporting modules and may read any.
+- A feature depends on no other feature (`audit` aside).
+- `Database` handles, Drizzle and raw SQL stay in `infrastructure/`.
+- Apps build no repository, read no `process.env` and inject no database into controllers.
+- Web `components/`, `lib/` and `hooks/` import no feature, except the platform ones
+  (`i18n`, `auth`, `realtime`). `components/shells/` composes the app and may import any.
 
 A use case receives its port, not a `Database`: competition rules take a
 `CompetitionStore` (`createCompetitionStore(db)` in apps) and the public

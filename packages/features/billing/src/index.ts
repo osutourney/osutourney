@@ -280,3 +280,4 @@ export class BillingService {
     return false;
   }
 }
+export { hasBillingActivity } from './infrastructure/user-activity.js';

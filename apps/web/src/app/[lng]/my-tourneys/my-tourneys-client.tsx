@@ -13,7 +13,7 @@ import {
 import Link from "next/link"
 import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { EditionSummaryCard } from "@/components/edition-summary-card"
+import { EditionSummaryCard } from "@/features/dashboard/edition-summary-card"
 import { ListCount, ListFilters, FilterSelect } from "@/components/list-filters"
 import { ListPagination } from "@/components/list-pagination"
 import { useAuth } from "@/features/auth/auth-provider"

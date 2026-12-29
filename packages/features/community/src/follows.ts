@@ -3,7 +3,7 @@ import type { FollowTarget } from '@osutourney/contracts';
 import { editions, followStates, follows, matches, teams, users, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { and, asc, eq } from 'drizzle-orm';
-import { itemsFor, teamsOfUsers } from './follow-items.js';
+import { itemsFor, teamsOfUsers } from './infrastructure/follow-items.js';
 
 export class FollowService {
   constructor(private readonly db: DbPair) {}
