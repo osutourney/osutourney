@@ -2,16 +2,14 @@ import { DomainError } from '@osutourney/domain-kit';
 import type { AuditRecorder } from '@osutourney/audit';
 import type { UpsertPlacementDto } from '@osutourney/contracts';
 import {
-  divisions,
   editionPlacements,
-  editions,
-  teams,
   type DbPair,
 } from '@osutourney/database';
 import { and, asc, eq } from 'drizzle-orm';
 
 type JsonObject = Record<string, unknown>;
-type DivisionRow = typeof divisions.$inferSelect;
+type DivisionRow = { id: number; name: string; color: string | null; settings: unknown };
+type TeamRow = { id: number; edition_id: number | null; franchise_id: number; name: string; logoUrl: string | null };
 type PlacementRow = typeof editionPlacements.$inferSelect;
 
 type LadderConfig = {
@@ -63,14 +61,23 @@ export class LadderError extends DomainError {
   }
 }
 
+/** What standings need from the modules that own teams, editions and divisions. */
+export type LadderSources = {
+  readTeam(teamId: number): Promise<TeamRow | undefined>;
+  listTeams(ids: number[]): Promise<TeamRow[]>;
+  readEdition(editionId: number): Promise<{ id: number; tournament_id: number } | undefined>;
+  listActiveDivisions(editionId: number): Promise<DivisionRow[]>;
+};
+
 export class LadderService {
   constructor(
     private readonly db: DbPair,
     private readonly audit: AuditRecorder,
+    private readonly sources: LadderSources,
   ) {}
 
   async upsertPlacement(input: UpsertPlacementDto) {
-    const [team] = await this.db.dbRead.select().from(teams).where(eq(teams.id, input.team_id)).limit(1);
+    const team = await this.sources.readTeam(input.team_id);
     if (!team) throw new LadderError('Team not found', 'NOT_FOUND');
     if (team.edition_id !== input.edition_id) throw new LadderError('Team belongs to another edition', 'EDITION_MISMATCH');
     const [placement] = await this.db.dbWrite.insert(editionPlacements).values(input)
@@ -94,12 +101,20 @@ export class LadderService {
     return placement;
   }
 
-  listStandings(edition_id: number, division_id: number) {
-    return this.db.dbRead.select({ placement: editionPlacements, team: teams })
-      .from(editionPlacements)
-      .innerJoin(teams, eq(editionPlacements.team_id, teams.id))
+  async listStandings(edition_id: number, division_id: number) {
+    const rows = await this.db.dbRead.select().from(editionPlacements)
       .where(and(eq(editionPlacements.edition_id, edition_id), eq(editionPlacements.division_id, division_id)))
       .orderBy(asc(editionPlacements.createdAt));
+    return this.withTeams(rows);
+  }
+
+  private async withTeams(placements: PlacementRow[]) {
+    const teams = new Map((await this.sources.listTeams(placements.map((row) => row.team_id)))
+      .map((team) => [team.id, team]));
+    return placements.flatMap((placement) => {
+      const team = teams.get(placement.team_id);
+      return team ? [{ placement, team }] : [];
+    });
   }
 
   /**
@@ -107,18 +122,14 @@ export class LadderService {
    * stays in its own division; no promotion, relegation or playoff materialisation.
    */
   async listLadderBoard(edition_id: number): Promise<LadderBoard> {
-    const [edition] = await this.db.dbRead.select().from(editions)
-      .where(eq(editions.id, edition_id)).limit(1);
+    const edition = await this.sources.readEdition(edition_id);
     if (!edition) throw new LadderError('Edition not found', 'NOT_FOUND');
 
-    const divisionRows = await this.db.dbRead.select().from(divisions)
-      .where(and(eq(divisions.edition_id, edition_id), eq(divisions.active, true)));
+    const divisionRows = await this.sources.listActiveDivisions(edition_id);
     const ordered = orderDivisions(divisionRows);
 
-    const placementRows = await this.db.dbRead.select({ placement: editionPlacements, team: teams })
-      .from(editionPlacements)
-      .innerJoin(teams, eq(editionPlacements.team_id, teams.id))
-      .where(eq(editionPlacements.edition_id, edition_id));
+    const placementRows = await this.withTeams(await this.db.dbRead.select().from(editionPlacements)
+      .where(eq(editionPlacements.edition_id, edition_id)));
 
     const byDivision = new Map<number, LadderBoardTeam[]>();
     for (const row of placementRows) {

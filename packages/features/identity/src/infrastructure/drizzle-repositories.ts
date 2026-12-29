@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import {
-  apiKeys, clientTokens, teams,
+  apiKeys, clientTokens,
   users, type Database,
 } from '@osutourney/database';
 import type {
