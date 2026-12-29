@@ -279,6 +279,7 @@ function restoreSnapshot(ctx: Internal, snap?: AutorefSnapshot) {
   if (snap.mapsPlayed != null) ctx.draft.mapsPlayed = snap.mapsPlayed;
   if (snap.timeoutsUsed) ctx.timeoutsUsed = { ...snap.timeoutsUsed };
   ctx.abortsThisMap = snap.abortsThisMap ?? 0;
+  ctx.replayAccepted = snap.replayAccepted ?? false;
   ctx.currentSlot = ctx.pool.find((row) => row.slot === snap.currentSlot);
   ctx.qualReplayQueue = [
     // The question to the player was open: ask it again.
@@ -294,8 +295,14 @@ async function continuePhase(ctx: Internal, phase: RefereePhase, snap?: AutorefS
       await awaitScores(ctx, []);
       return;
     }
-    // If the map is still on, its end is read as usual; if not, the teams ready up again.
-    if (!snap?.mapInProgress) await setLobbyMap(ctx, ctx.currentSlot);
+    // Still being played: its end is read as usual, and nothing restarts it meanwhile.
+    if (snap?.mapInProgress) {
+      ctx.mapInProgress = true;
+      ctx.mapStartedAt = Date.now();
+      await announce(ctx, 'Referee back. Waiting for the map to finish. If it already ended: staff, abort and start again.');
+      return;
+    }
+    await setLobbyMap(ctx, ctx.currentSlot);
     await beginReadyGate(ctx);
     return;
   }
@@ -410,7 +417,10 @@ async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
   if (parsed.kind === 'bancho_roll') {
     if (nameKey(action.user) !== 'banchobot') return;
     const rollSide = sideForUser(ctx, parsed.user, parsed.user);
-    if (rollSide) await recordCaptainRoll(ctx, rollSide, parsed.value);
+    // Only the captain rolls for the side, and a roll above 100 had a custom maximum.
+    if (rollSide && isCaptain(ctx, rollSide, parsed.user, parsed.user) && parsed.value <= 100) {
+      await recordCaptainRoll(ctx, rollSide, parsed.value);
+    }
     return;
   }
   if (parsed.kind === 'roll' && side && isCaptain(ctx, side, action.user, action.osuId)) {
@@ -469,7 +479,7 @@ async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
     return;
   }
 
-  if (ctx.phase === 'warmups' && parsed.kind === 'si') {
+  if (ctx.phase === 'warmups' && parsed.kind === 'si' && side) {
     await endWarmups(ctx);
     return;
   }
@@ -484,12 +494,14 @@ async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
     return;
   }
 
-  if (ctx.phase === 'tb_optional' && (parsed.kind === 'tb_yes' || parsed.kind === 'si')) {
+  // The optional tiebreaker is the captains' call; staff have their own actions.
+  const captain = side !== undefined && side !== null && isCaptain(ctx, side, action.user, action.osuId);
+  if (ctx.phase === 'tb_optional' && captain && (parsed.kind === 'tb_yes' || parsed.kind === 'si')) {
     await abortIrcTimer(ctx);
     await playTiebreaker(ctx);
     return;
   }
-  if (ctx.phase === 'tb_optional' && (parsed.kind === 'tb_no' || parsed.kind === 'no')) {
+  if (ctx.phase === 'tb_optional' && captain && (parsed.kind === 'tb_no' || parsed.kind === 'no')) {
     await abortIrcTimer(ctx);
     await finishMatch(ctx, 'first_to_no_tb');
     return;

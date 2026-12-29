@@ -324,6 +324,7 @@ export async function playTiebreaker(ctx: Internal) {
     await finishMatch(ctx, 'no_tb_map');
     return;
   }
+  ctx.currentSlot = tb;
   setPhase(ctx, 'tb_mandatory', tb.slot);
   resetAbortsForNewMap(ctx);
   await setLobbyMap(ctx, tb);
@@ -359,6 +360,7 @@ export async function advancePlayAll(ctx: Internal) {
   }
   const next = playable[ctx.draft.mapsPlayed % playable.length]!;
   const run = Math.floor(ctx.draft.mapsPlayed / playable.length) + 1;
+  ctx.currentSlot = next;
   setPhase(ctx, 'playing_all', next.slot);
   resetAbortsForNewMap(ctx);
   await setLobbyMap(ctx, next);
