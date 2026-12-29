@@ -169,19 +169,9 @@ export class BillingService {
   async startCancel(user_id: string | number, guild_id: string) {
     if (!guild_id) throw DomainError.invalid('guild_id is required');
     const actorId = requireUserId(user_id);
-    const existing = await this.entitlements.getGuildEntitlement(guild_id);
-    if (!existing) throw DomainError.notFound('Guild entitlement not found');
-    const endsAt = existing.expiresAt ?? new Date();
-    const entitlement = await this.entitlements.upsertEntitlement({
-      guild_id,
-      plan: existing.plan,
-      status: existing.status === StatusGrace ? StatusGrace : StatusActive,
-      expiresAt: endsAt,
-      graceUntil: existing.graceUntil,
-      cancelsOn: endsAt,
-      paymentStatus: 'canceled',
-      user_id: existing.user_id ?? actorId,
-    });
+    const entitlement = await this.entitlements.markCanceled(guild_id, actorId);
+    if (!entitlement) throw DomainError.notFound('Guild entitlement not found');
+    const endsAt = entitlement.expiresAt ?? new Date();
     const [action] = await this.db.dbWrite
       .insert(billingActions)
       .values({

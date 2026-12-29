@@ -99,9 +99,16 @@ describe('billing donor mode', () => {
       onConflictDoNothing: () => ({ returning: async () => (options.claimed ? [] : [{ id: 3 }]) }),
     }));
     const dbWrite = {
+      select,
       insert: vi.fn(() => ({ values })),
-      update: vi.fn(() => ({ set: () => ({ where: () => Object.assign(Promise.resolve([]), { returning: async () => [] }) }) })),
+      update: vi.fn(() => ({
+        set: (patch: { status?: string }) => ({
+          // Closing the event matches its claim; taking over a stale claim matches nothing.
+          where: () => Object.assign(Promise.resolve([]), { returning: async () => (patch.status ? [{ id: 3 }] : []) }),
+        }),
+      })),
       delete: vi.fn(() => ({ where: async () => [] })),
+      transaction: vi.fn(async (work: (tx: unknown) => unknown): Promise<unknown> => work(dbWrite)),
     };
     const service = new BillingService(
       { dbRead: { select }, dbWrite } as unknown as DbPair, { ...env, ...options.env }, vi.fn(),
@@ -117,25 +124,31 @@ describe('billing donor mode', () => {
   });
 
   it('a payment extends the servers and months of our checkout', async () => {
-    const { service, extend } = webhookService({
+    const { service, extend, dbWrite } = webhookService({
       checkout: { id: 7, providerActionId: 'txn_1', payload: { guild_ids: ['g1', 'g2'], months: 3 } },
     });
     const result = await service.handlePaddleWebhook(payment({ billing_action_id: '7', user_id: '9', months: 1 }));
     expect(result).toMatchObject({ status: 'completed', entitlement_id: 9 });
-    expect(extend.mock.calls).toEqual([['g1', 3, 9], ['g2', 3, 9]]);
+    expect(extend.mock.calls).toEqual([['g1', 3, 9, dbWrite], ['g2', 3, 9, dbWrite]]);
   });
 
   it('without our checkout the price decides, not the data sent by the browser', async () => {
-    const { service, extend } = webhookService({
+    const { service, extend, dbWrite } = webhookService({
       checkout: { id: 7, providerActionId: 'txn_other', payload: { guild_ids: ['g1'], months: 12 } },
     });
     await service.handlePaddleWebhook(payment({ billing_action_id: '7', guild_ids: ['g1', 'g2'], months: 12 }));
-    expect(extend.mock.calls).toEqual([['g1', 1, undefined]]);
+    expect(extend.mock.calls).toEqual([['g1', 1, undefined, dbWrite]]);
   });
 
   it('counts a repeated event once', async () => {
     const { service, extend } = webhookService({ claimed: true });
     await expect(service.handlePaddleWebhook(payment({ guild_id: 'g1' }))).resolves.toEqual({ duplicate: true });
+    expect(extend).not.toHaveBeenCalled();
+  });
+
+  it('asks Paddle to retry an event that is still being applied', async () => {
+    const { service, extend } = webhookService({ claimed: true, checkout: { status: 'processing' } });
+    await expect(service.handlePaddleWebhook(payment({ guild_id: 'g1' }))).rejects.toThrow('still being processed');
     expect(extend).not.toHaveBeenCalled();
   });
 
