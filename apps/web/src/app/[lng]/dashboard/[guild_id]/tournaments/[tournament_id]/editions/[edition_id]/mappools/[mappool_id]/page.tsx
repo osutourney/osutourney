@@ -1,7 +1,11 @@
 "use client"
 
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { Button, EmptyState, LoadingState, Segmented, Stack, Toolbar } from "@osutourney/ui"
+import { Button, EmptyState, LoadingState, Panel, Segmented, Stack, Text, Toolbar } from "@osutourney/ui"
+import { IconAlertTriangle, IconDownload, IconPackage, IconStar } from "@tabler/icons-react"
+import { IconAction } from "@/components/icon-action"
+import { asRecord } from "@/lib/format-record"
+import { Thread } from "@/features/community/thread"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { StatusChip } from "@/components/status-chip"
 import { labelOf } from "@/components/resource-list"
@@ -38,6 +42,15 @@ import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useState } from "react"
 
+function packOf(pool: unknown) {
+  const rules = asRecord(asRecord(pool)?.rules) ?? {}
+  return {
+    url: String(rules.mappackUrl ?? ""),
+    status: String(rules.mappackStatus ?? ""),
+    error: String(rules.mappackError ?? ""),
+  }
+}
+
 function MappoolDetailActions({
   mappoolId,
   editionId,
@@ -45,7 +58,10 @@ function MappoolDetailActions({
   published,
   canModify,
   onEdit,
+  pack,
 }: {
+  /** The mappack of the pool: where it is and how its last build went. */
+  pack: { url: string; status: string }
   mappoolId: string
   editionId: string
   listHref: string
@@ -66,6 +82,16 @@ function MappoolDetailActions({
         status={published ? "published" : "draft"}
         label={published ? t("dashboard:common.published") : t("dashboard:mappools.draft")}
       />
+      {pack.url ? (
+        <IconAction
+          variant="outline"
+          label={t("dashboard:mappools.downloadPack")}
+          nativeButton={false}
+          render={<a href={pack.url} target="_blank" rel="noreferrer" />}
+        >
+          <IconDownload size={16} />
+        </IconAction>
+      ) : null}
       {canModify ? (
         <>
           <Button
@@ -94,14 +120,19 @@ function MappoolDetailActions({
           <Button
             size="sm"
             variant="ghost"
+            loading={pack.status === "building"}
             onClick={() =>
               requireDonor(() => {
                 void generatePack(mappoolId)
-                  .then(() => notify.success(t("dashboard:mappools.packJobQueued")))
+                  .then(() => {
+                    notify.success(t("dashboard:mappools.packJobQueued"))
+                    void qc.invalidateQueries({ queryKey: ["mappool", mappoolId] })
+                  })
                   .catch((e) => notify.error(e))
               })
             }
           >
+            <IconPackage size={14} aria-hidden />
             <Stack as="span" row spacing="tight" style={{ alignItems: "center" }}>
               <span>{t("dashboard:mappools.generatePack")}</span>
               <PremiumBadge />
@@ -157,6 +188,8 @@ export default function MappoolDetailPage() {
   const detail = useQuery({
     queryKey: ["mappool", mappool_id],
     queryFn: () => getMappool(mappool_id),
+    // The worker builds the pack: ask again until it says how it went.
+    refetchInterval: (query) => (packOf(query.state.data).status === "building" ? 5000 : false),
   })
 
   const edition = useQuery({
@@ -170,8 +203,6 @@ export default function MappoolDetailPage() {
   const slotColors = resolveSlotColors(readEditionSettings(edition.data?.settings))
   const canModify = useEditionCan(edition_id, ["modifyMappools"])
   const canSeeSuggestions = useEditionCan(edition_id, ["viewHiddenMappools"])
-  const canUploadReplays = useEditionCan(edition_id, ["uploadReplays"])
-  const canManageEdition = useEditionCan(edition_id, ["manageAll"])
   const canEditBeatmaps = useEditionCan(edition_id, ["modifyMappools", "modifyOwnMappedBeatmaps"])
   const donorActive = Boolean(billing.data?.donorActive ?? billing.data?.pro)
 
@@ -212,10 +243,16 @@ export default function MappoolDetailPage() {
             published={isPoolPublished(detail.data)}
             canModify={canModify}
             onEdit={() => setEditOpen(true)}
+            pack={packOf(detail.data)}
           />
         }
       >
         <div className="dash-page">
+          {packOf(detail.data).status === "failed" ? (
+            <Text role="alert" style={{ color: "var(--destructive)" }}>
+              <IconAlertTriangle size={14} aria-hidden /> {t("dashboard:mappools.packFailed", { error: packOf(detail.data).error })}
+            </Text>
+          ) : null}
           <PoolersStrip poolers={poolersFromApi(detail.data.poolers)} />
           <EditionSlotColorsPanel
             editionId={edition_id}
@@ -244,16 +281,15 @@ export default function MappoolDetailPage() {
             <SuggestionsPanel
               mappoolId={mappool_id}
               canModify={canModify}
-              canUploadReplays={canUploadReplays}
-              canManageReplays={canManageEdition}
+              base={`${base}/mappools/${mappool_id}`}
               slotColors={slotColors}
               gamemode={detail.data.gamemode}
             />
           ) : (
             <MappoolBeatmapsPanel
               canEdit={canEditBeatmaps}
-              canUploadReplays={canUploadReplays}
-              canManageReplays={canManageEdition}
+              canSeeFeedback={canSeeSuggestions}
+              base={`${base}/mappools/${mappool_id}`}
               mappoolId={mappool_id}
               title={t("dashboard:mappools.beatmaps")}
               beatmaps={beatmaps}
@@ -266,6 +302,19 @@ export default function MappoolDetailPage() {
               })}
             />
           )}
+          {isPoolPublished(detail.data) ? (
+            <Panel>
+              <Panel.Header>
+                <Stack row spacing="tight" style={{ alignItems: "center" }}>
+                  <IconStar size={16} aria-hidden />
+                  <Text style={{ fontWeight: 600 }}>{t("common:community.mappoolReviews")}</Text>
+                </Stack>
+              </Panel.Header>
+              <Panel.Body>
+                <Thread subject={{ type: "mappool_review", key: mappool_id }} />
+              </Panel.Body>
+            </Panel>
+          ) : null}
         </div>
         <MappoolFormDialog
           mode="edit"

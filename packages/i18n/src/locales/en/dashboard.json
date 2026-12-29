@@ -1243,7 +1243,17 @@
     "deleteReplay": "Delete replay?",
     "misses": "Misses",
     "uploadedBy": "Uploaded by {{name}}",
-    "download": "Download"
+    "download": "Download",
+    "openOsu": "Open on osu!",
+    "downloadSet": "Download the set",
+    "copyMp": "Copy !mp command",
+    "openMap": "Sheet, replays and comments",
+    "mapGone": "This map is no longer in the pool",
+    "backToPool": "Back to the pool",
+    "proposedOnly": "Proposed only",
+    "feedback": "Comments",
+    "downloadPack": "Download mappack",
+    "packFailed": "The mappack could not be built: {error}"
   },
   "players": {
     "title": "Players",

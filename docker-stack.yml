@@ -249,12 +249,17 @@ services:
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
       OSU_CLIENT_ID: ${OSU_CLIENT_ID:-}
       OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET:-}
-      # Generated mappool packs only; uploads go to Blobgate from the API.
-      STORAGE_ROOT: /data
-    volumes:
-      - workerdata:/data
+      # Mappool packs go to Blobgate like the API uploads.
+      STORAGE_DRIVER: blobgate
+      STORAGE_PUBLIC_BASE_URL: ${STORAGE_PUBLIC_BASE_URL:-https://cdn.osutourney.com}
+      BLOBGATE_URL: ${BLOBGATE_URL:-http://blobgate:2563}
+      BLOBGATE_APP: ${BLOBGATE_APP:-osutourney}
+      BLOBGATE_TOKEN: ${BLOBGATE_WRITE_TOKEN:?BLOBGATE_WRITE_TOKEN required}
+      MAPPACK_MIRROR_URL: ${MAPPACK_MIRROR_URL:-https://osu.direct/api/d}
     networks:
       - internal
+      # Blobgate lives on the shared network.
+      - proxy_net
     stop_grace_period: 120s
     deploy:
       replicas: 2
@@ -370,7 +375,6 @@ volumes:
   pgdata:
   redisdata:
   cdncache:
-  workerdata:
 
 configs:
   # Swarm configs are immutable: the name changes with the content.

@@ -23,6 +23,7 @@
     "@osutourney/product": "workspace:*",
     "@osutourney/mappool": "workspace:*",
     "@osutourney/edition": "workspace:*",
+    "@osutourney/observability": "workspace:*",
     "@osutourney/audit": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:*",

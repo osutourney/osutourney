@@ -30,7 +30,7 @@ describe.skipIf(!url)('public feedback (real Postgres)', () => {
     ]);
     const pair = { dbRead: db, dbWrite: db };
     const community = new CommunityService(pair, {
-      edition_review: { reviews: true, access: async () => ({ read: true, write: true, moderate: false }) },
+      edition_review: { reviews: true, access: async () => ({ read: true, write: true }) },
     });
     const review = (edition: number, user: number, rating: number) => community.addComment(
       { type: 'edition_review', key: String(edition) }, user, { body: 'ok', rating },
@@ -58,7 +58,7 @@ describe.skipIf(!url)('public feedback (real Postgres)', () => {
   it('stops someone who writes too fast', async () => {
     const db = createDb(`${url!}?client_min_messages=warning`);
     const community = new CommunityService({ dbRead: db, dbWrite: db }, {
-      wall: { access: async () => ({ read: true, write: true, moderate: false }) },
+      wall: { access: async () => ({ read: true, write: true }) },
     });
     const write = () => community.addComment({ type: 'wall', key: '9' }, 3, { body: 'spam' });
     await expect((async () => { for (let i = 0; i < 12; i += 1) await write(); })())

@@ -1,34 +1,25 @@
-/** Who reads, writes and moderates each kind of thread. A new use of comments adds its rule here. */
+/** Who reads and writes each kind of thread. A new use of comments adds its rule here. */
 import type { FeedbackPlace, FeedbackPlaces, SubjectAccess, SubjectPolicy } from '@osutourney/community';
 import type { MappoolService } from '@osutourney/mappool';
 import { StaffCapability } from '@osutourney/roster';
 import { viewerHasCapability, type ViewerCapabilityDeps } from '../roster/viewer-capability.js';
 
-const NOBODY: SubjectAccess = { read: false, write: false, moderate: false };
+const NOBODY: SubjectAccess = { read: false, write: false };
 
 export function subjectPolicies(
   viewer: ViewerCapabilityDeps,
   mappools: Pick<MappoolService, 'editionOfPool' | 'editionOfSuggestion'>,
   places: FeedbackPlaces,
 ): Record<string, SubjectPolicy> {
-  /** Public places: anyone reads, signed-in people write, hosts moderate. */
-  const open = async (
-    place: FeedbackPlace | null, userId: number | null, writable = true,
-  ): Promise<SubjectAccess> => {
-    if (!place) return NOBODY;
-    if (userId == null) return { read: true, write: false, moderate: false };
-    const moderate = place.editionId != null
-      && await viewerHasCapability(viewer, place.editionId, String(userId), StaffCapability.ManageAll);
-    return { read: true, write: writable, moderate };
-  };
+  /** Public places: anyone reads, signed-in people write. */
+  const open = (place: FeedbackPlace | null, userId: number | null, writable = true): SubjectAccess =>
+    place ? { read: true, write: writable && userId != null } : NOBODY;
   const numeric = (key: string) => (/^\d{1,15}$/.test(key) ? Number(key) : 0);
   /** Threads of a pool are for the staff who may see it unpublished; never for the public. */
   const poolStaff = async (editionId: number | null, userId: number | null): Promise<SubjectAccess> => {
     if (editionId == null || userId == null) return NOBODY;
-    const can = (capability: StaffCapability) =>
-      viewerHasCapability(viewer, editionId, String(userId), capability);
-    if (!await can(StaffCapability.ViewHiddenMappools)) return NOBODY;
-    return { read: true, write: true, moderate: await can(StaffCapability.ManageAll) };
+    const allowed = await viewerHasCapability(viewer, editionId, String(userId), StaffCapability.ViewHiddenMappools);
+    return allowed ? { read: true, write: true } : NOBODY;
   };
   return {
     tournament_wall: { access: async (key, userId) => open(await places.tournament(numeric(key)), userId) },
@@ -44,8 +35,9 @@ export function subjectPolicies(
         return open(place, userId, ['active', 'completed', 'archived'].includes(place?.editionStatus ?? ''));
       },
     },
-    /** `mappoolId:osuBeatmapId`: one thread per map of a pool, proposed or selected. */
+    /** `mappoolId:osuBeatmapId`: one thread per map of a pool, proposed or selected; its stars rate the map. */
     pool_map: {
+      reviews: true,
       access: async (key, userId) => {
         const match = /^(\d+):(\d+)$/.exec(key);
         return match ? poolStaff(await mappools.editionOfPool(Number(match[1])), userId) : NOBODY;

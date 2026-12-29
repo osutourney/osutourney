@@ -16,8 +16,6 @@ export const voteComment = (id: number, value: Vote) =>
   apiSend<VoteSummary>(`/community/comments/${id}/vote`, "POST", { value })
 export const editComment = (id: number, body: string) => apiSend(`/community/comments/${id}`, "PATCH", { body })
 export const deleteComment = (id: number) => apiSend(`/community/comments/${id}`, "DELETE")
-export const hideComment = (id: number, hidden: boolean) =>
-  apiSend(`/community/comments/${id}/hidden`, "POST", { hidden })
 
 export const listFollows = () => apiGet<FollowTarget[]>("/community/follows")
 export const follow = ({ type, id }: FollowTarget) => apiSend(`/community/follows/${type}/${id}`, "PUT", {})

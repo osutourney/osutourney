@@ -27,11 +27,14 @@ import {
 } from './poolers.js';
 import { DomainError } from '@osutourney/domain-kit';
 
+import { patchMappoolRules } from './writes.js';
+export * from './pack.js';
 export * from './writes.js';
 export class MappoolService {
   private readonly queue;
   readonly suggestions: MappoolSuggestions;
   private replayService?: MappoolReplays;
+  private releaseImages: (urls: readonly unknown[]) => Promise<void> = async () => {};
 
   constructor(
     private readonly db: DbPair,
@@ -48,6 +51,11 @@ export class MappoolService {
     this.replayService = new MappoolReplays(
       this.db, store, this.audit, async (id) => this.osuBeatmaps?.checksum(id),
     );
+  }
+
+  /** Told which cover stopped being used, to delete it if nothing else mentions it. */
+  useImageRelease(release: (urls: readonly unknown[]) => Promise<void>) {
+    this.releaseImages = release;
   }
 
   get replays(): MappoolReplays {
@@ -192,6 +200,10 @@ export class MappoolService {
     const [updated] = await this.db.dbWrite.update(mappools)
       .set({ ...input, updatedAt: new Date() }).where(eq(mappools.id, id)).returning();
     await this.audit({ action: 'mappool.update', entityType: 'mappool', entityId: String(id), before, after: updated });
+    const previous = asRecord(before.rules);
+    const next = asRecord(updated?.rules);
+    await this.releaseImages(['coverUrl', 'mappackUrl'].flatMap((key) =>
+      previous[key] === next[key] ? [] : [previous[key]]));
     return updated;
   }
 
@@ -205,6 +217,7 @@ export class MappoolService {
     const [deleted] = await this.db.dbWrite.delete(mappools).where(eq(mappools.id, id)).returning();
     if (!deleted) throw DomainError.notFound('Mappool not found');
     await this.audit({ action: 'mappool.delete', entityType: 'mappool', entityId: String(id), before: deleted });
+    await this.releaseImages([asRecord(deleted.rules).coverUrl, asRecord(deleted.rules).mappackUrl]);
     return deleted;
   }
 
@@ -353,6 +366,7 @@ export class MappoolService {
       input: { mappool_id, event_id },
     });
     if (!run) throw new Error('Job run could not be created');
+    await patchMappoolRules(this.db.dbWrite, mappool_id, { mappackStatus: 'building', mappackError: null });
     const payload: MappoolPackJob = { event_id, mappool_id, job_run_id: run.id };
     const job = await this.queue.add(QUEUE_NAMES.mappoolGeneratePack, payload, { jobId: event_id });
     await updateJobRun(this.db.dbWrite, run.id, { jobId: String(job.id) });

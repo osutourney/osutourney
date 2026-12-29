@@ -40,7 +40,9 @@ export class MappoolController {
 
   @RequireStaffCapability(StaffCapability.ReadDashboard)
   @Get() async list(@Query('edition_id') edition_id: string, @Query() query: Record<string, string>) {
-    const rows = await this.service.list(requireEntityId(edition_id));
+    const pools = await this.service.list(requireEntityId(edition_id));
+    const reviews = await this.community.ratings('mappool_review', pools.map((pool) => String(pool.id)));
+    const rows = pools.map((pool) => ({ ...pool, rating: reviews.get(String(pool.id)) }));
     return respondList(rows as Array<Record<string, unknown>>, query, {
       keys: ['name', 'visibility'],
       filter: (row, record) => {
@@ -80,6 +82,18 @@ export class MappoolController {
         mappers: [...new Set(all.map((row) => String(row.mapper ?? '')).filter(Boolean))].sort(),
       }),
     });
+  }
+  /** Average stars of each map of the pool, proposed or selected, by osu! beatmap id. */
+  @RequireStaffCapability(StaffCapability.ViewHiddenMappools)
+  @Get(':id/map-ratings')
+  async mapRatings(@Param('id') id: string) {
+    const poolId = requireEntityId(id);
+    const [selected, proposed] = await Promise.all([
+      this.service.listBeatmaps(poolId), this.service.suggestions.list(poolId),
+    ]);
+    const maps = [...new Set([...selected.beatmaps, ...proposed].map((row) => String(row.osuBeatmapId)))];
+    const ratings = await this.community.ratings('pool_map', maps.map((map) => `${poolId}:${map}`));
+    return Object.fromEntries(maps.map((map) => [map, ratings.get(`${poolId}:${map}`)]));
   }
   /** Proposed maps, newest first, with their votes. */
   @RequireStaffCapability(StaffCapability.ViewHiddenMappools)
