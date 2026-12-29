@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Delete, Get, Inject, Injectable, Module, NotFoundException, Param, Put, Req,
+  Body, Controller, Delete, Get, Inject, Injectable, Module, NotFoundException, Param, Put, Req,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
 import { createAuditWriter } from '@osutourney/audit';
@@ -112,9 +112,8 @@ class OpsSiteTemplatesController {
 
   @Put(':key')
   save(@Param('key') key: string, @Body() body: unknown, @Req() request: AuthRequest) {
-    const parsed = saveSiteTemplateSchema.safeParse(body);
-    if (!parsed.success) throw new BadRequestException(parsed.error.issues[0]?.message ?? 'Invalid template');
-    return this.templates.save(templateKey(key), parsed.data.source, request.userId);
+    const { source } = saveSiteTemplateSchema.parse(body ?? {});
+    return this.templates.save(templateKey(key), source, request.userId);
   }
 
   /** Back to the sheet shipped with the code. */
