@@ -51,6 +51,8 @@ export interface DivisionRepository {
   update(id: number, input: Partial<DivisionWrite> & { settings?: Record<string, unknown> }): Promise<unknown>;
   delete(id: number): Promise<unknown>;
   reorder(editionId: number, ids: number[]): Promise<void>;
+  /** The edition is being played or already was. */
+  isEditionUnderway(editionId: number): Promise<boolean>;
 }
 
 export type DivisionLadder = DivisionLadderDto;

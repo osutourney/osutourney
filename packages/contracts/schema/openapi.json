@@ -5949,6 +5949,9 @@
                       "properties": {
                         "id": {
                           "type": "number"
+                        },
+                        "name": {
+                          "type": "string"
                         }
                       }
                     },
@@ -29924,6 +29927,12 @@
                       "properties": {
                         "at": {
                           "type": "string"
+                        },
+                        "failed": {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          }
                         },
                         "toScreening": {
                           "type": "array",
