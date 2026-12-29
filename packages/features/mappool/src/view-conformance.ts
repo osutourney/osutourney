@@ -4,5 +4,6 @@ import type { mappools, beatmaps } from '@osutourney/database';
 
 export type ViewConformance = [
   Expect<Conforms<typeof mappools.$inferSelect, MappoolView>>,
-  Expect<Conforms<typeof beatmaps.$inferSelect, BeatmapView>>,
+  // A view is a map of a pool; only retired ones have none.
+  Expect<Conforms<Omit<typeof beatmaps.$inferSelect, 'mappool_id'> & { mappool_id: number }, BeatmapView>>,
 ];

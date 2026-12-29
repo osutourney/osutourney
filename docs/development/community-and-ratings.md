@@ -73,8 +73,19 @@ and `suggestion` (votes).
 
 | Phase | State |
 | --- | --- |
-| 1, 1b | pending |
+| 1, 1b | done: `mappool_suggestions`, `@osutourney/community`, `/community/*` and `/mappools/:id/suggestions` |
 | 2 | pending |
 | 3 | pending |
 | 4 | pending |
 | 5 | pending |
+
+Decisions taken while building phase 1:
+
+- A played map that leaves a pool keeps its row with `mappool_id` null and
+  `retired_from_mappool_id` set, instead of a `retired_at` filter on every read: the many
+  readers of a pool cannot show it by mistake, and results still point to it.
+- "Played" means a score on it or a draft that names it (ban, pick, protect). Such a map cannot
+  change its map, mods or slot; only its description.
+- A pool with a played map cannot be deleted.
+- `/community` takes signed-in people only, never API keys or client tokens.
+

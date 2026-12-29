@@ -22,7 +22,9 @@ import { IconSearch } from '@tabler/icons-react';
 import { AudioPlayer } from '@/components/audio-player/audio-player';
 import { EntitySelect } from '@/components/entity-select';
 import { FormField } from '@/components/form-field';
+import { useFeedback } from '@/components/feedback/confirm-dialog';
 import { useNotify } from '@/components/notify/toast';
+import { withSlotTakeover } from '@/features/mappool/slot-takeover';
 import { useSiteI18n } from '@/features/i18n/use-site-i18n';
 import { addBeatmap, lookupOsuBeatmap, patchBeatmap } from '@/features/mappool/api';
 import { parseModValues } from '@/lib/mod-values';
@@ -101,6 +103,7 @@ export function BeatmapFormDialog({
 }) {
   const { t } = useSiteI18n()
   const notify = useNotify()
+  const feedback = useFeedback()
   const [values, setValues] = useState<BeatmapFormValues>(EMPTY_VALUES)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [sections, setSections] = useState<Record<SectionKey, boolean>>(CLOSED_SECTIONS)
@@ -221,7 +224,8 @@ export function BeatmapFormDialog({
         })
         notify.success(t(mode === "create" ? "dashboard:mappools.beatmapAdded" : "dashboard:mappools.beatmapSaved"))
       } else if (mode === "create") {
-        await addBeatmap(mappoolId, {
+        const added = await withSlotTakeover(feedback, t, (takeover) => addBeatmap(mappoolId, {
+          ...takeover,
           mappool_id: Number(mappoolId),
           osuBeatmapId: osuId,
           slot: values.slot,
@@ -235,7 +239,8 @@ export function BeatmapFormDialog({
           unprotectable: values.unprotectable,
           mods: needsMods ? values.mods : [],
           metadata,
-        })
+        }))
+        if (!added) return
         notify.success(t("dashboard:mappools.beatmapAdded"))
       } else {
         if (!beatmap?.id) return
