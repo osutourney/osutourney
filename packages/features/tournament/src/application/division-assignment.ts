@@ -176,6 +176,12 @@ export async function assignDivisions(
   assertAssignmentStage(edition);
   const { divisions } = await resolverFor(repo, input.edition_id);
   const plans = buildManualAssignmentPlans(input.targets, divisions, input.mode);
+  // The role was checked on this edition: a team or player of another one is not moved.
+  const pool = await repo.listPool(input.edition_id, undefined, false);
+  const inEdition = new Set(pool.map((entry) => `${entry.type}:${entry.id}`));
+  if (input.targets.some((target) => !inEdition.has(`${target.type}:${target.id}`))) {
+    throw DomainError.invalid('Every target must belong to this edition');
+  }
   return applyPlans(repo, audit, input.edition_id, plans, input.dryRun, actor_id);
 }
 

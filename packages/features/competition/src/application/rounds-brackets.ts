@@ -49,11 +49,26 @@ export async function patchBracketNode(
 ) {
   const node = await repo.getNode(nodeId);
   if (!node) throw DomainError.notFound('Bracket node not found');
-  const updated = await repo.updateNodeState(nodeId, {
-    ...node.state,
-    ...(input.state ?? {}),
-  });
+  const updated = await repo.updateNodeState(nodeId, input.state ?? {});
   return audited(audit, 'bracket-node.patch', 'bracket-node', updated, actor);
+}
+
+function changedKeys(before: Record<string, unknown>, after: Record<string, unknown>) {
+  return Object.fromEntries(Object.entries(after).filter(([key, value]) => before[key] !== value));
+}
+
+/** A winner cannot change once a match it feeds was decided: that one has to be reverted first. */
+async function assertNotPlayedOn(
+  repo: BracketRepository,
+  node: { next_node_id?: number | null; loser_next_node_id?: number | null },
+) {
+  for (const id of [node.next_node_id, node.loser_next_node_id]) {
+    const next = id ? await repo.getNode(id) : undefined;
+    // The second grand final follows the first one by design, and is rewritten below.
+    if (next && next.state.side !== 'grand_reset' && next.state.winner_team_id != null) {
+      throw DomainError.conflict('The next match was already decided: revert it first');
+    }
+  }
 }
 
 export async function advanceBracketNode(
@@ -68,7 +83,9 @@ export async function advanceBracketNode(
   const teams = [node.state.home_team_id, node.state.away_team_id];
   if (!teams.includes(winnerTeamId)) throw DomainError.invalid('Winner must be a team in the bracket node');
 
-  const updated = await repo.updateNodeState(node.id, { ...node.state, winner_team_id: winnerTeamId });
+  const previous = node.state.winner_team_id;
+  if (previous != null && previous !== winnerTeamId) await assertNotPlayedOn(repo, node);
+  const updated = await repo.updateNodeState(node.id, { winner_team_id: winnerTeamId });
   if (node.next_node_id) {
     const target = await repo.getNode(node.next_node_id);
     if (!target) throw DomainError.notFound('Winner target bracket node not found');
@@ -81,12 +98,12 @@ export async function advanceBracketNode(
       const sameWinner = node.state.winner_team_id === winnerTeamId && target.state.skipped !== true;
       next.winner_team_id = skipped ? winnerTeamId : sameWinner ? target.state.winner_team_id ?? null : null;
     }
-    await repo.updateNodeState(target.id, next);
+    await repo.updateNodeState(target.id, changedKeys(target.state, next));
   }
   if (node.loser_next_node_id) {
     const target = await repo.getNode(node.loser_next_node_id);
     if (!target) throw DomainError.notFound('Loser target bracket node not found');
-    await repo.updateNodeState(target.id, propagatedState(node, target, winnerTeamId, true));
+    await repo.updateNodeState(target.id, changedKeys(target.state, propagatedState(node, target, winnerTeamId, true)));
   }
   return audited(audit, 'bracket-node.advance', 'bracket-node', updated, actor);
 }

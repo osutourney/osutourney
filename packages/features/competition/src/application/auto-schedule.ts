@@ -367,6 +367,8 @@ async function planMatches(
   const planned = new Set<number>();
 
   for (const lobby of roundLobbies) {
+    // Already played, with or without a time: it is not scheduled again.
+    if (lobby.status === 'finished' || lobby.status === 'forfeit') continue;
     if (lobby.scheduledAt && !opts.overwrite) continue;
     const match = matchByLobby.get(lobby.id);
     const settings = asObject(lobby.settings);
