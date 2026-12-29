@@ -1,10 +1,12 @@
+import { usersById } from './sources.js';
+import type { RosterSources } from './sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import type { CreateInviteDto } from '@osutourney/contracts';
 import { type InviteResponse } from '@osutourney/contracts';
 import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
 import { rosterCap } from '@osutourney/contracts/roster-draft';
 import { noticeLanguage } from '@osutourney/contracts/tournament-language';
-import { editions, teamInvites, teams, tournaments, users, type DbPair } from '@osutourney/database';
+import { teamInvites, teams, type DbPair } from '@osutourney/database';
 import { and, asc, eq, gt, isNull, or } from 'drizzle-orm';
 import { RosterError, type TeamInviteNotice, type TeamInvite, isJoinRequest } from './roster-support.js';
 import type { RosterTeams } from './roster-teams.js';
@@ -18,6 +20,7 @@ export class TeamInvites {
     private readonly inviteNotifier: ((notice: TeamInviteNotice) => Promise<void>) | null = null,
     private readonly teams: RosterTeams,
     private readonly registrar: PlayerRegistrar,
+    private readonly sources: RosterSources,
   ) {}
 
   async createInvite(input: CreateInviteDto) {
@@ -50,19 +53,20 @@ export class TeamInvites {
 
   private async notifyInvite(invite: TeamInvite) {
     if (!this.inviteNotifier) return;
-    const [row] = await this.db.dbRead.select({
-      discord_id: users.discordId,
-      teamName: teams.name,
-      edition_id: editions.id,
-      editionName: editions.name,
-      tournament_id: editions.tournament_id,
-      settings: tournaments.settings,
-    }).from(teams)
-      .innerJoin(editions, eq(teams.edition_id, editions.id))
-      .innerJoin(tournaments, eq(tournaments.id, editions.tournament_id))
-      .innerJoin(users, eq(users.id, invite.user_id))
-      .where(eq(teams.id, invite.team_id)).limit(1);
-    if (!row?.discord_id) return;
+    const [team] = await this.db.dbRead.select({ name: teams.name, edition_id: teams.edition_id })
+      .from(teams).where(eq(teams.id, invite.team_id)).limit(1);
+    const edition = team?.edition_id == null ? undefined : await this.sources.edition(team.edition_id);
+    const tournament = edition && await this.sources.tournament(edition.tournament_id);
+    const [user] = await this.sources.users([invite.user_id]);
+    if (!team || !edition || !tournament || !user?.discordId) return;
+    const row = {
+      discord_id: user.discordId,
+      teamName: team.name,
+      edition_id: edition.id,
+      editionName: edition.name,
+      tournament_id: edition.tournament_id,
+      settings: tournament.settings,
+    };
     try {
       await this.inviteNotifier({
         user_id: invite.user_id,
@@ -126,12 +130,12 @@ export class TeamInvites {
   /** Pending invites a visitor can act on: received, plus those of the team they lead. */
   async listMyInvites(edition_id: number, user_id: number) {
     const mine = await this.teams.playerOf(edition_id, user_id);
-    const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, edition_id)).limit(1);
+    const edition = await this.sources.edition(edition_id);
     const open = edition?.status === 'registration'
       && normalizeTeamFormationMode(edition.teamFormationMode) === 'players';
     if (!edition || !open) return { canInvite: false, received: [], requests: [], sent: [] };
 
-    const rows = await this.db.dbRead.select({
+    const invites = await this.db.dbRead.select({
       id: teamInvites.id,
       user_id: teamInvites.user_id,
       invited_by: teamInvites.invited_by,
@@ -139,11 +143,8 @@ export class TeamInvites {
       teamName: teams.name,
       teamLogoUrl: teams.logoUrl,
       captain_id: teams.captain_id,
-      username: users.username,
-      avatarUrl: users.avatarUrl,
     }).from(teamInvites)
       .innerJoin(teams, eq(teamInvites.team_id, teams.id))
-      .innerJoin(users, eq(teamInvites.user_id, users.id))
       .where(and(
         eq(teams.edition_id, edition_id),
         eq(teamInvites.status, 'pending'),
@@ -151,6 +152,11 @@ export class TeamInvites {
         or(eq(teamInvites.user_id, user_id), eq(teams.captain_id, user_id)),
       ))
       .orderBy(asc(teamInvites.createdAt));
+    const people = await usersById(this.sources, invites.map((invite) => invite.user_id));
+    const rows = invites.flatMap((invite) => {
+      const user = people.get(invite.user_id);
+      return user ? [{ ...invite, username: user.username, avatarUrl: user.avatarUrl }] : [];
+    });
     const team = mine?.team_id != null ? await this.teams.getTeam(mine.team_id) : null;
     const leads = team?.captain_id === user_id;
     const ofTeam = rows.filter((row) => leads && row.team_id === team?.id);

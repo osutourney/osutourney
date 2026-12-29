@@ -1,6 +1,7 @@
 import { editions, players, teamInvites, teams, users, type DbPair } from '@osutourney/database';
 import { describe, expect, it, vi } from 'vitest';
 import { RosterService } from './roster-service.js';
+import type { RosterSources } from './sources.js';
 
 type Row = Record<string, unknown>;
 type Tables = { editions?: Row[]; teams?: Row[]; players?: Row[]; invites?: Row[]; users?: Row[]; size?: number; tiers?: string[] };
@@ -48,8 +49,16 @@ function build(tables: Tables) {
   db.execute = async () => [{ locked: true }];
   db.transaction = (run: (tx: unknown) => unknown) => run(db);
   const audit = vi.fn(async () => undefined);
+  const sources: RosterSources = {
+    edition: async () => tables.editions?.[0] as never,
+    tournament: async () => ({ shortName: 'CUP', settings: (tables.teams?.[0]?.settings ?? {}) }),
+    users: async () => (tables.users ?? []) as never,
+    findUser: async () => tables.users?.[0] as never,
+    divisions: async () => [],
+    teamHasHistory: async () => false,
+  };
   const notifier = vi.fn(async () => undefined);
-  const service = new RosterService({ dbRead: db, dbWrite: db } as unknown as DbPair, audit, null, notifier);
+  const service = new RosterService({ dbRead: db, dbWrite: db } as unknown as DbPair, audit, sources, null, notifier);
   return { service, writes, audit, notifier };
 }
 
@@ -161,7 +170,7 @@ describe('selfCreateTeam', () => {
     expect(service['teams'].assignToTeam).toHaveBeenCalledTimes(1);
     expect(writes.filter((entry) => entry.table === 'invites').map((entry) => entry.values))
       .toEqual([{ team_id: 900, user_id: 200, invited_by: 100 }]);
-    expect(notifier).not.toHaveBeenCalled(); // the stub team row has no Discord id
+    expect(notifier).toHaveBeenCalledWith(expect.objectContaining({ discord_id: 'd-200', teamName: 'Alpha' }));
   });
 
   it('writes nothing when a member does not exist', async () => {

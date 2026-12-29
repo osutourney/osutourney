@@ -1,6 +1,8 @@
+import { usersById } from './sources.js';
+import type { RosterSources } from './sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import type { CreateStaffMemberDto, UpdateStaffMemberDto } from '@osutourney/contracts';
-import { editions, staffMembers, users, type DbPair } from '@osutourney/database';
+import { staffMembers, type DbPair } from '@osutourney/database';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { StaffCapability, StaffRole, staffHasCapability } from './staff-capabilities.js';
 import { asJson, RosterError, type StaffActorOptions } from './roster-support.js';
@@ -10,6 +12,7 @@ export class StaffRegistry {
   constructor(
     private readonly db: DbPair,
     private readonly audit: AuditRecorder,
+    private readonly sources: RosterSources,
   ) {}
 
   async createStaffMember(input: CreateStaffMemberDto, actor_user_id?: number, options: StaffActorOptions = {}) {
@@ -167,7 +170,7 @@ export class StaffRegistry {
   }
 
   private async assertStaffRegistrationOpen(edition_id: number) {
-    const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, edition_id)).limit(1);
+    const edition = await this.sources.edition(edition_id);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
     const schedule = asJson(asJson(edition.settings).scheduleOptions);
     const startsAt = typeof schedule.staffRegistrationStartsAt === 'string'
@@ -234,7 +237,7 @@ export class StaffRegistry {
   }
 
   async listStaff(edition_id: number) {
-    const rows = await this.db.dbRead
+    const members = await this.db.dbRead
       .select({
         id: staffMembers.id,
         edition_id: staffMembers.edition_id,
@@ -248,17 +251,23 @@ export class StaffRegistry {
         active: staffMembers.active,
         createdAt: staffMembers.createdAt,
         updatedAt: staffMembers.updatedAt,
-        username: users.username,
-        discordId: users.discordId,
-        osuId: users.osuId,
-        avatarUrl: users.avatarUrl,
-        countryCode: users.countryCode,
-        profile: users.profile,
       })
       .from(staffMembers)
-      .innerJoin(users, eq(staffMembers.user_id, users.id))
       .where(eq(staffMembers.edition_id, edition_id))
       .orderBy(asc(staffMembers.createdAt));
+    const people = await usersById(this.sources, members.map((member) => member.user_id));
+    const rows = members.flatMap((member) => {
+      const user = people.get(member.user_id);
+      return user ? [{
+        ...member,
+        username: user.username,
+        discordId: user.discordId,
+        osuId: user.osuId,
+        avatarUrl: user.avatarUrl,
+        countryCode: user.countryCode,
+        profile: user.profile,
+      }] : [];
+    });
 
     return rows.map((row) => {
       const profile =

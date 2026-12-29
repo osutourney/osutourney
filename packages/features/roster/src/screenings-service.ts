@@ -1,10 +1,11 @@
+import type { RosterSources } from './sources.js';
 import { createJobRun, updateJobRun, findJobRun } from '@osutourney/jobs';
 import { randomUUID } from 'node:crypto';
 import type { AuditRecorder } from '@osutourney/audit';
 import type { RosterAutoScreenProgress, ScreenPlayerDto } from '@osutourney/contracts';
 import { publishRealtime } from '@osutourney/realtime';
 import { QUEUE_NAMES } from '@osutourney/contracts';
-import { editions, players, screenings, type DbPair } from '@osutourney/database';
+import { players, screenings, type DbPair } from '@osutourney/database';
 import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import { RosterError, checkEditionEligibility } from './roster-support.js';
 
@@ -13,11 +14,11 @@ export class Screenings {
   constructor(
     private readonly db: DbPair,
     private readonly audit: AuditRecorder,
+    private readonly sources: RosterSources,
   ) {}
 
   private async assertEditionStage(editionId: number, stages: string[], code = 'INVALID_EDITION_STAGE') {
-    const [edition] = await this.db.dbRead.select({ status: editions.status })
-      .from(editions).where(eq(editions.id, editionId)).limit(1);
+    const edition = await this.sources.edition(editionId);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
     if (!stages.includes(edition.status)) throw new RosterError(`Edition stage is ${edition.status}`, code);
     return edition;
@@ -174,7 +175,7 @@ export class Screenings {
     } = {},
   ) {
     await this.assertEditionStage(edition_id, ['screening'], 'SCREENING_CLOSED');
-    const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, edition_id)).limit(1);
+    const edition = await this.sources.edition(edition_id);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
 
     const allPlayers = await this.db.dbRead.select().from(players)

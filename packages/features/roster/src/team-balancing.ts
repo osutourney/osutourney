@@ -1,3 +1,4 @@
+import type { RosterSources } from './sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import { completeTeams, rosterCap, snakeOrder } from '@osutourney/contracts/roster-draft';
 import { readRosterRules, teamComposition, type RosterRules } from '@osutourney/contracts/roster-rules';
@@ -13,6 +14,7 @@ export class TeamBalancing {
     private readonly db: DbPair,
     private readonly audit: AuditRecorder,
     private readonly teams: RosterTeams,
+    private readonly sources: RosterSources,
   ) {}
 
   /** Go repairRoster replace: swap outgoing (on team) with incoming (teamless). */
@@ -78,7 +80,7 @@ export class TeamBalancing {
   }
 
   private async balanceLocked(edition_id: number, includeExistingTeams: boolean) {
-    const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, edition_id)).limit(1);
+    const edition = await this.sources.edition(edition_id);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
     const teamSize = Math.max(1, edition.teamSize);
     const cap = rosterCap(edition);

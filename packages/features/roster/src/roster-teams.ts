@@ -1,9 +1,11 @@
+import { usersById } from './sources.js';
+import type { RosterSources } from './sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import type { CreateTeamDto, UpdateTeamDto } from '@osutourney/contracts';
 import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
 import { rosterBlock } from '@osutourney/contracts/roster-rules';
-import { editions, matches, players, teamScores, teams, users, type DbPair } from '@osutourney/database';
-import { and, asc, count, eq, isNull, ne, or } from 'drizzle-orm';
+import { editions, matches, players, teams, type DbPair } from '@osutourney/database';
+import { and, asc, count, eq, isNull, ne } from 'drizzle-orm';
 import { asJson, playerPp, normalizeTeamInput, RosterError, type RosterOverride, type Tx } from './roster-support.js';
 
 /** Teams of an edition, their players and the room left in them. */
@@ -11,6 +13,7 @@ export class RosterTeams {
   constructor(
     private readonly db: DbPair,
     private readonly audit: AuditRecorder,
+    private readonly sources: RosterSources,
   ) {}
 
   async requireTeam(id: number) {
@@ -33,7 +36,7 @@ export class RosterTeams {
 
   /** Players manage their own teams only while registration is open and the edition lets them. */
   async assertPlayersFormTeams(edition_id: number) {
-    const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, edition_id)).limit(1);
+    const edition = await this.sources.edition(edition_id);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
     if (edition.status !== 'registration') {
       throw new RosterError('Edition registrations are closed', 'REGISTRATIONS_CLOSED');
@@ -88,7 +91,7 @@ export class RosterTeams {
     const where = withoutTeam
       ? and(eq(players.edition_id, edition_id), isNull(players.team_id))
       : eq(players.edition_id, edition_id);
-    const rows = await this.db.dbRead
+    const entries = await this.db.dbRead
       .select({
         id: players.id,
         edition_id: players.edition_id,
@@ -112,16 +115,22 @@ export class RosterTeams {
         joinedAt: players.joinedAt,
         createdAt: players.createdAt,
         updatedAt: players.updatedAt,
-        username: users.username,
-        osuId: users.osuId,
-        avatarUrl: users.avatarUrl,
-        countryCode: users.countryCode,
-        userProfile: users.profile,
       })
       .from(players)
-      .innerJoin(users, eq(players.user_id, users.id))
       .where(where)
       .orderBy(asc(players.createdAt));
+    const people = await usersById(this.sources, entries.map((entry) => entry.user_id));
+    const rows = entries.flatMap((entry) => {
+      const user = people.get(entry.user_id);
+      return user ? [{
+        ...entry,
+        username: user.username,
+        osuId: user.osuId,
+        avatarUrl: user.avatarUrl,
+        countryCode: user.countryCode,
+        userProfile: user.profile,
+      }] : [];
+    });
 
     // Bancho invite/addref need osu! username; `username` is Discord/platform.
     return rows.map((row) => {
@@ -161,11 +170,9 @@ export class RosterTeams {
 
   /** Locks the team, so two players cannot take the last spot at once. */
   async assertTeamHasRoom(tx: Tx, teamId: number, playerId: number, tier: string | null | undefined) {
-    const [row] = await tx.select({
-      teamSize: editions.teamSize, teamRoster: editions.teamRoster, settings: editions.settings,
-    })
-      .from(teams).innerJoin(editions, eq(teams.edition_id, editions.id))
-      .where(eq(teams.id, teamId)).limit(1).for('update', { of: teams });
+    const [team] = await tx.select({ edition_id: teams.edition_id }).from(teams)
+      .where(eq(teams.id, teamId)).limit(1).for('update');
+    const row = team?.edition_id == null ? undefined : await this.sources.edition(team.edition_id, true);
     if (!row) return;
     const members = await tx.select({ tier: players.tier }).from(players)
       .where(and(eq(players.team_id, teamId), ne(players.id, playerId)));
@@ -246,18 +253,14 @@ export class RosterTeams {
     const [before] = await this.db.dbRead.select().from(teams).where(eq(teams.id, id)).limit(1);
     if (!before) return false;
     // Deleting cascades to scores and unlinks the matches: history of a team that played stays.
-    const [played] = await this.db.dbRead.select({ id: matches.id }).from(matches)
-      .where(or(eq(matches.home_team_id, id), eq(matches.away_team_id, id), eq(matches.winner_team_id, id))).limit(1);
-    const [scored] = played ? [] : await this.db.dbRead.select({ id: teamScores.match_id }).from(teamScores)
-      .where(eq(teamScores.team_id, id)).limit(1);
-    if (played || scored) throw new RosterError('A team with played matches cannot be deleted', 'INVALID_STATE');
+    if (await this.sources.teamHasHistory(id)) throw new RosterError('A team with played matches cannot be deleted', 'INVALID_STATE');
     await this.db.dbWrite.delete(teams).where(eq(teams.id, id));
     await this.audit({ action: 'team.delete', entityType: 'team', entityId: String(id), before });
     return true;
   }
 
-  listTeamsByEdition(edition_id: number) {
-    return this.db.dbRead
+  async listTeamsByEdition(edition_id: number) {
+    const rows = await this.db.dbRead
       .select({
         id: teams.id,
         edition_id: teams.edition_id,
@@ -279,13 +282,19 @@ export class RosterTeams {
         settings: teams.settings,
         createdAt: teams.createdAt,
         updatedAt: teams.updatedAt,
-        captainUsername: users.username,
-        captainAvatarUrl: users.avatarUrl,
-        captainOsuId: users.osuId,
       })
       .from(teams)
-      .leftJoin(users, eq(teams.captain_id, users.id))
       .where(eq(teams.edition_id, edition_id))
       .orderBy(asc(teams.createdAt));
+    const captains = await usersById(this.sources, rows.map((row) => row.captain_id));
+    return rows.map((row) => {
+      const captain = row.captain_id == null ? undefined : captains.get(row.captain_id);
+      return {
+        ...row,
+        captainUsername: captain?.username ?? null,
+        captainAvatarUrl: captain?.avatarUrl ?? null,
+        captainOsuId: captain?.osuId ?? null,
+      };
+    });
   }
 }

@@ -1,3 +1,4 @@
+import { rosterSources } from './roster-sources.js';
 import { editionSources } from './edition-sources.js';
 import { RosterData } from './roster-data.js';
 import { Module, forwardRef } from '@nestjs/common';
@@ -48,6 +49,7 @@ import { StaffCapabilityGuard } from './staff-capability.guard.js';
         new RosterService(
           { dbRead, dbWrite },
           (entry) => recordAudit(dbWrite, entry),
+          rosterSources({ dbRead, dbWrite }),
           createOsuUserFetcher(loadEnv()),
           async ({ user_id, discord_id, teamName, edition, language }) => {
             const site = loadEnv().FRONTEND_URL.replace(/\/+$/, '');
@@ -73,6 +75,7 @@ import { StaffCapabilityGuard } from './staff-capability.guard.js';
         { dbRead, dbWrite },
         (entry) => recordAudit(dbWrite, entry),
         createTurnScheduler(createQueue(QUEUE_NAMES.rosterDraftTurn, loadEnv().REDIS_URL)),
+        rosterSources({ dbRead, dbWrite }),
       ),
     },
     {

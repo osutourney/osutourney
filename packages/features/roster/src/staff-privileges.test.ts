@@ -19,7 +19,7 @@ function service(selects: Row[][]) {
     dbRead: { select: () => chain },
     dbWrite: { insert: () => ({ values: write }), update: () => ({ set: write }) },
   };
-  return { roster: new RosterService(db as never, vi.fn()), writes };
+  return { roster: new RosterService(db as never, vi.fn(), { edition: async () => undefined, users: async () => [] } as never), writes };
 }
 
 const COHOST = row(2, [StaffRole.CoHost]);

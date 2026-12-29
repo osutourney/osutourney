@@ -1,4 +1,4 @@
-import { editions, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ScreeningAppealService,
@@ -21,9 +21,7 @@ function build(screening: Screening | null, editionStatus = 'screening') {
   const db = {
     dbRead: {
       select: () => ({
-        from: (table: unknown) => table === editions ? ({
-          where: () => ({ limit: async () => [{ status: editionStatus }] }),
-        }) : ({
+        from: () => ({
           innerJoin: () => ({ where: () => ({ limit: async () => (row ? [{ screening: row }] : []) }) }),
           where: () => ({ limit: async () => (row ? [row] : []) }),
         }),
@@ -52,7 +50,9 @@ function build(screening: Screening | null, editionStatus = 'screening') {
       name: file.name, url: `/uploads/${file.name}`, contentType: file.contentType, size: file.buffer.length,
     })),
   };
-  return { service: new ScreeningAppealService(db, audit, files), audit, files, updates };
+  return { service: new ScreeningAppealService(db, audit, files, {
+    edition: async () => ({ status: editionStatus }),
+  } as never), audit, files, updates };
 }
 
 const appealable: Screening = { id: 5, player_id: 7, status: 'rejected', appealable: true, appealStatus: null, appealMessages: [] };

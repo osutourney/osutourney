@@ -15,7 +15,7 @@ describe.skipIf(!url)('hosts of an edition (real Postgres)', () => {
     await db.insert(editions).values({ tournament_id: 1, index: 1, name: 'First' });
     await db.insert(users).values(['a', 'b'].map((name) => ({ discordId: name, username: name })));
     await db.insert(staffMembers).values([1, 2].map((user_id) => ({ edition_id: 1, user_id, roles: ['host'] })));
-    const registry = new StaffRegistry({ dbRead: db, dbWrite: db }, vi.fn());
+    const registry = new StaffRegistry({ dbRead: db, dbWrite: db }, vi.fn(), {} as never);
 
     const results = await Promise.allSettled([registry.setStaffStatus(1, false, 2), registry.setStaffStatus(2, false, 1)]);
 

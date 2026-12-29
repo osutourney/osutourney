@@ -1,6 +1,7 @@
+import type { RosterSources } from './sources.js';
 import { rosterCap } from '@osutourney/contracts/roster-draft';
 import { rosterMin } from '@osutourney/contracts/roster-rules';
-import { editions, players, teams, users, type DbPair } from '@osutourney/database';
+import { editions, players, teams, type DbPair } from '@osutourney/database';
 import { eq } from 'drizzle-orm';
 import { asJson, RosterError } from './roster-support.js';
 import type { RosterTeams } from './roster-teams.js';
@@ -14,6 +15,7 @@ export class SelfRegistration {
     private readonly teams: RosterTeams,
     private readonly registrar: PlayerRegistrar,
     private readonly invites: TeamInvites,
+    private readonly sources: RosterSources,
   ) {}
 
   /**
@@ -42,9 +44,7 @@ export class SelfRegistration {
       return player;
     }
 
-    const [edition] = await this.db.dbRead.select({
-      teamSize: editions.teamSize,
-    }).from(editions).where(eq(editions.id, edition_id)).limit(1);
+    const edition = await this.sources.edition(edition_id);
     if ((edition?.teamSize ?? 0) === 1) {
       await this.ensureSoloTeamFromOsu(edition_id, user_id, player.id);
       const [fresh] = await this.db.dbRead.select().from(players).where(eq(players.id, player.id)).limit(1);
@@ -58,7 +58,7 @@ export class SelfRegistration {
     const [player] = await this.db.dbRead.select().from(players).where(eq(players.id, player_id)).limit(1);
     if (!player || player.team_id != null) return player;
 
-    const [user] = await this.db.dbRead.select().from(users).where(eq(users.id, user_id)).limit(1);
+    const [user] = await this.sources.users([user_id]);
     const profile = asJson(player.profile);
     const osuIdentity = asJson(asJson(user?.profile).osuIdentity);
     const osuName =
