@@ -1231,7 +1231,15 @@
     "replaceTitle": "¿Reemplazar el mapa de este slot?",
     "replace": "Reemplazar",
     "playedTitle": "Este mapa ya se jugó",
-    "playedHint": "Escribe el motivo para retirarlo. Sus resultados se conservan."
+    "playedHint": "Escribe el motivo para retirarlo. Sus resultados se conservan.",
+    "replays": "Replays",
+    "uploadReplay": "Subir replay (.osr)",
+    "replayUploaded": "Replay subido",
+    "noReplays": "Sin replays todavía",
+    "deleteReplay": "¿Eliminar replay?",
+    "misses": "Fallos",
+    "uploadedBy": "Subido por {{name}}",
+    "download": "Descargar"
   },
   "players": {
     "title": "Jugadores",

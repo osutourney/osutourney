@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
 import { CommunityService } from '@osutourney/community';
+import { createBlobStore, loadStorageConfig } from '@osutourney/media';
 import { loadEnv } from '@osutourney/config';
 import type { Database } from '@osutourney/database';
 import { createOsuBeatmapFetcher, MappoolService } from '@osutourney/mappool';
@@ -8,12 +9,13 @@ import { DB_READ, DB_WRITE } from '../data.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { PlatformModule } from '../platform/platform.module.js';
 import { RosterModule } from '../roster/roster.module.js';
+import { ReplayController } from './replay.controller.js';
 import { MappoolController } from './mappool.controller.js';
 import { SiteMappoolController } from './site-mappool.controller.js';
 
 @Module({
   imports: [IdentityModule, RosterModule, PlatformModule],
-  controllers: [MappoolController, SiteMappoolController],
+  controllers: [MappoolController, ReplayController, SiteMappoolController],
   providers: [{
     // Vote counts only: the access rules live with CommunityModule, which depends on this module.
     provide: CommunityService,
@@ -25,12 +27,14 @@ import { SiteMappoolController } from './site-mappool.controller.js';
     useFactory: (dbRead: Database, dbWrite: Database) => {
       const env = loadEnv();
       const osu = createOsuBeatmapFetcher(env);
-      return new MappoolService(
+      const service = new MappoolService(
         { dbRead, dbWrite },
         env.REDIS_URL,
         (entry) => recordAudit(dbWrite, entry),
         osu,
       );
+      service.useReplayStore(createBlobStore(loadStorageConfig(process.env)));
+      return service;
     },
   }],
   exports: [MappoolService],

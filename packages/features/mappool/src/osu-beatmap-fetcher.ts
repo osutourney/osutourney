@@ -50,6 +50,7 @@ export type OsuBeatmapLookup = {
 };
 
 type BeatmapJson = {
+  checksum?: string;
   id?: number;
   mode?: string;
   beatmapset_id?: number;
@@ -131,6 +132,12 @@ export class OsuBeatmapClient {
       starRating,
       starRatingMods: modStars,
     };
+  }
+
+  /** MD5 of the current .osu file: what a replay of it carries. */
+  async checksum(osuBeatmapId: number): Promise<string | undefined> {
+    const token = await this.getAccessToken();
+    return (await this.getBeatmap(osuBeatmapId, token)).checksum;
   }
 
   /** Full metadata snapshot for the dashboard beatmap lookup button. */

@@ -38,6 +38,9 @@ and `suggestion` (votes).
   mods, date. Accuracy is computed from the counts.
 - The MD5 must equal the checksum osu! reports for that beatmap; otherwise the upload is rejected.
 - Files are stored under unguessable keys; the list and its links are for pool viewers only.
+- Who uploads: replayers and playtesters (`uploadReplays`), plus hosts. Who deletes: the
+  uploader or a host. The CDN serves a file to whoever has its random name; deleting a replay
+  removes it from the platform but not yet from blob storage.
 - A replay renderer is out of scope (planned for later, once the system is stable).
 
 ## Phase 3 — Public feedback
@@ -74,7 +77,7 @@ and `suggestion` (votes).
 | Phase | State |
 | --- | --- |
 | 1, 1b | done: `mappool_suggestions`, `@osutourney/community`, `/community/*` and `/mappools/:id/suggestions` |
-| 2 | pending |
+| 2 | done: `beatmap_replays`, `/mappools/:id/replays` |
 | 3 | pending |
 | 4 | pending |
 | 5 | pending |

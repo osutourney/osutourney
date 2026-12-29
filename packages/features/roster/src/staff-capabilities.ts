@@ -33,6 +33,7 @@ export enum StaffCapability {
   ModifyLobbies = 'modifyLobbies',
   ModifyBracketNodes = 'modifyBracketNodes',
   ViewHiddenMappools = 'viewHiddenMappools',
+  UploadReplays = 'uploadReplays',
   ModifyMappools = 'modifyMappools',
   ModifyOwnMappedBeatmaps = 'modifyOwnMappedBeatmaps',
   JoinLobbyAsStreamer = 'joinLobbyAsStreamer',
@@ -61,8 +62,8 @@ const ROLE_CAPABILITIES: Record<StaffRole, readonly StaffCapability[]> = {
     StaffCapability.ModifyBracketNodes,
   ],
   [StaffRole.Screener]: [StaffCapability.ManageScreenings],
-  [StaffRole.Playtester]: [StaffCapability.ViewHiddenMappools],
-  [StaffRole.Replayer]: [StaffCapability.ViewHiddenMappools],
+  [StaffRole.Playtester]: [StaffCapability.ViewHiddenMappools, StaffCapability.UploadReplays],
+  [StaffRole.Replayer]: [StaffCapability.ViewHiddenMappools, StaffCapability.UploadReplays],
   [StaffRole.Mappooler]: [
     StaffCapability.ViewHiddenMappools,
     StaffCapability.ModifyMappools,
