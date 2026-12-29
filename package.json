@@ -25,7 +25,7 @@
     "i18n:verify": "node packages/i18n/scripts/verify-locales.mjs",
     "web:dev": "pnpm --filter @osutourney/web dev",
     "grep:no-tailwind": "node scripts/grep-no-tailwind.mjs",
-    "test:db": "pnpm --workspace-concurrency=1 --filter @osutourney/competition --filter @osutourney/tournament exec vitest run db.test",
+    "test:db": "pnpm --workspace-concurrency=1 --filter @osutourney/competition --filter @osutourney/roster --filter @osutourney/tournament exec vitest run db.test",
     "boundaries:check": "node scripts/check-boundaries.mjs",
     "boundaries:update": "node scripts/check-boundaries.mjs --update"
   },

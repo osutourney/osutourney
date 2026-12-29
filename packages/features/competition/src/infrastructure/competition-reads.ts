@@ -40,7 +40,7 @@ export async function readDivisionRoundEditionId(db: Database, roundId: number):
 
 /** Edition of a round whether it hangs from a division (V1) or a legacy phase. */
 export async function readRoundEditionId(db: Database, roundId: number): Promise<number | null> {
-  const [row] = await db.select({ edition_id: sql<number | null>`coalesce(${divisions.edition_id}, ${phases.edition_id})` })
+  const [row] = await db.select({ edition_id: sql<number | null>`coalesce(${divisions.edition_id}, ${phases.edition_id})`.mapWith(Number) })
     .from(rounds)
     .leftJoin(divisions, eq(rounds.division_id, divisions.id))
     .leftJoin(phases, eq(rounds.phase_id, phases.id))
