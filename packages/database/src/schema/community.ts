@@ -1,5 +1,6 @@
 import { type AnyPgColumn, index, pgTable, smallint, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { fkColumn, idColumn, timestamps } from './common.js';
+import { editions } from './edition.js';
 import { users } from './identity.js';
 
 /**
@@ -33,4 +34,19 @@ export const votes = pgTable('votes', {
   ...timestamps(),
 }, (t) => [uniqueIndex('votes_subject_user_idx').on(t.subjectType, t.subjectKey, t.user_id)]);
 
-export const communitySchema = { comments, votes };
+/** Editions whose survey already went out (or predate surveys): each is surveyed once. */
+export const editionSurveys = pgTable('edition_surveys', {
+  id: idColumn(),
+  edition_id: fkColumn('edition_id').notNull().references(() => editions.id, { onDelete: 'cascade' }),
+  ...timestamps(),
+}, (t) => [uniqueIndex('edition_surveys_edition_idx').on(t.edition_id)]);
+
+/** Who was asked for a review of an edition: never twice. */
+export const surveyInvites = pgTable('survey_invites', {
+  id: idColumn(),
+  edition_id: fkColumn('edition_id').notNull().references(() => editions.id, { onDelete: 'cascade' }),
+  user_id: fkColumn('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  ...timestamps(),
+}, (t) => [uniqueIndex('survey_invites_edition_user_idx').on(t.edition_id, t.user_id)]);
+
+export const communitySchema = { comments, votes, editionSurveys, surveyInvites };

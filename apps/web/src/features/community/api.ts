@@ -1,11 +1,13 @@
-import type { CommunitySubject, CreateCommentDto, ThreadView, VoteSummary } from "@osutourney/contracts"
+import type { CommunityOverview, CommunitySubject, CreateCommentDto, ThreadView, VoteSummary } from "@osutourney/contracts"
 import { apiGet, apiSend } from "@/lib/api"
 
 type Vote = -1 | 0 | 1
 const base = (subject: CommunitySubject) =>
   `/community/${encodeURIComponent(subject.type)}/${encodeURIComponent(subject.key)}`
 
-export const getThread = (subject: CommunitySubject) => apiGet<ThreadView>(`${base(subject)}/thread`)
+export const getThread = (subject: CommunitySubject) => apiGet<ThreadView>(`/site${base(subject)}/thread`)
+export const getCommunityOverview = (tournamentId: string) =>
+  apiGet<CommunityOverview>(`/site/community/tournaments/${tournamentId}/overview`)
 export const postComment = (subject: CommunitySubject, body: CreateCommentDto) =>
   apiSend(`${base(subject)}/comments`, "POST", body)
 export const voteSubject = (subject: CommunitySubject, value: Vote) =>

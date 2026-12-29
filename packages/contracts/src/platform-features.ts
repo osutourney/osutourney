@@ -64,6 +64,7 @@ export const notificationTemplateKindSchema = z.enum([
   'billing_grace',
   'billing_expired',
   'screening_results',
+  'edition_survey',
   'generic',
 ]);
 export const enqueueNotificationSchema = z.object({

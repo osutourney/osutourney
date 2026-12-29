@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { CommunityService } from '@osutourney/community';
 import {
   castVoteSchema, communitySubjectSchema, createCommentSchema, hideCommentSchema, updateCommentSchema,
@@ -32,11 +32,6 @@ export class CommunityController {
   @Post('comments/:id/vote')
   voteComment(@Param('id') id: string, @Req() request: AuthRequest, @Body() body: unknown) {
     return this.community.castCommentVote(requireEntityId(id, 'Comment'), userOf(request), castVoteSchema.parse(body).value);
-  }
-
-  @Get(':type/:key/thread')
-  thread(@Param('type') type: string, @Param('key') key: string, @Req() request: AuthRequest) {
-    return this.community.thread(subject(type, key), userOf(request));
   }
 
   @Post(':type/:key/comments')

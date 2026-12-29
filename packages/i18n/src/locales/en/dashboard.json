@@ -2431,6 +2431,10 @@
       "schedule": {
         "title": "Scheduling",
         "description": "Let teams propose match times and approve them here."
+      },
+      "community": {
+        "title": "Community",
+        "description": "Tournament wall and reviews of editions and mappools on the public site."
       }
     },
     "slotColorPrefixHint": "Up to 8 letters or digits, starting with a letter (e.g. HDHR).",

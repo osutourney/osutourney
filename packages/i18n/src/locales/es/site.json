@@ -735,7 +735,8 @@
     },
     "tier": "Tier",
     "allTiers": "Todos los tiers",
-    "captainDraft": "Draft de capitanes"
+    "captainDraft": "Draft de capitanes",
+    "community": "Comunidad"
   },
   "ladderBoard": {
     "title": "Tablero de clasificación",

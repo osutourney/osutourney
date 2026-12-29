@@ -735,7 +735,8 @@
     },
     "tier": "Tier",
     "allTiers": "All tiers",
-    "captainDraft": "Captain draft"
+    "captainDraft": "Captain draft",
+    "community": "Community"
   },
   "ladderBoard": {
     "title": "Standings board",
