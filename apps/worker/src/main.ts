@@ -28,11 +28,16 @@ import {
   importOsuScores,
   runCompetitionAutomation,
   createCompetitionStore,
+  listScheduledLobbiesBetween,
 } from '@osutourney/competition';
-import { beatmaps, createDbPair, editions, jobRuns, lobbies, mappools, pruneScheduledRuns } from '@osutourney/database';
-import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { createDbPair, pruneScheduledRuns, type jobRuns } from '@osutourney/database';
 import { createLogger, logUnhandledRejections } from '@osutourney/observability';
-import { createOsuBeatmapFetcher, refreshPendingStarRatings } from '@osutourney/mappool';
+import {
+  createOsuBeatmapFetcher,
+  refreshPendingStarRatings,
+  listPoolBeatmaps,
+  readMappool,
+} from '@osutourney/mappool';
 import { deliverDiscord } from '@osutourney/notify';
 import {
   accountKeyForEdition,
@@ -180,11 +185,9 @@ async function main() {
           jobName: QUEUE_NAMES.mappoolGeneratePack,
           region: env.REGION,
           run: async () => {
-            const [mappool] = await dbRead.select().from(mappools)
-              .where(eq(mappools.id, data.mappool_id)).limit(1);
+            const mappool = await readMappool(dbRead, data.mappool_id);
             if (!mappool) throw new Error('Mappool not found');
-            const maps = await dbRead.select().from(beatmaps)
-              .where(eq(beatmaps.mappool_id, data.mappool_id)).orderBy(asc(beatmaps.index));
+            const maps = await listPoolBeatmaps(dbRead, data.mappool_id);
             const directory = join(env.STORAGE_ROOT, 'mappools', String(data.mappool_id));
             const file = join(directory, 'pack.json');
             await mkdir(directory, { recursive: true });
@@ -381,19 +384,7 @@ async function main() {
       return tracked(QUEUE_NAMES.banchoIrcWarmup, job.id, parsed.data, async () => {
         const now = new Date();
         const windowEnd = new Date(now.getTime() + 10 * 60_000);
-        const rows = await dbRead.select({
-          lobbyId: lobbies.id,
-          editionId: lobbies.edition_id,
-          scheduledAt: lobbies.scheduledAt,
-          editionSettings: editions.settings,
-          lobbySettings: lobbies.settings,
-        }).from(lobbies)
-          .innerJoin(editions, eq(editions.id, lobbies.edition_id))
-          .where(and(
-            eq(lobbies.status, 'scheduled'),
-            gte(lobbies.scheduledAt, now),
-            lte(lobbies.scheduledAt, windowEnd),
-          ));
+        const rows = await listScheduledLobbiesBetween(dbRead, now, windowEnd);
         let warmed = 0;
         for (const row of rows) {
           const config = readStoredIrcConfig(

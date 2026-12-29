@@ -20,8 +20,11 @@
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:*",
     "@osutourney/edition": "workspace:*",
+    "@osutourney/mappool": "workspace:*",
     "@osutourney/observability": "workspace:*",
     "@osutourney/queue": "workspace:*",
+    "@osutourney/roster": "workspace:*",
+    "@osutourney/tournament": "workspace:*",
     "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {

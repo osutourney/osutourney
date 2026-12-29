@@ -180,12 +180,21 @@ importers:
       '@osutourney/edition':
         specifier: workspace:*
         version: link:../../packages/features/edition
+      '@osutourney/mappool':
+        specifier: workspace:*
+        version: link:../../packages/features/mappool
       '@osutourney/observability':
         specifier: workspace:*
         version: link:../../packages/observability
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../packages/queue
+      '@osutourney/roster':
+        specifier: workspace:*
+        version: link:../../packages/features/roster
+      '@osutourney/tournament':
+        specifier: workspace:*
+        version: link:../../packages/features/tournament
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -430,6 +439,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:^
         version: link:../../packages/database
+      '@osutourney/edition':
+        specifier: workspace:*
+        version: link:../../packages/features/edition
       '@osutourney/identity':
         specifier: workspace:^
         version: link:../../packages/features/identity

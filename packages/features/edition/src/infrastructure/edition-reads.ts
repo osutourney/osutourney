@@ -14,7 +14,12 @@ export async function readEditionGuildId(db: Database, editionId: number): Promi
 /** The edition with what it inherits from its tournament: settings and Discord guild. */
 export async function readEditionWithTournament(db: Database, editionId: number) {
   const [row] = await db
-    .select({ edition: editions, tournamentSettings: tournaments.settings, guildId: tournaments.guild_id })
+    .select({
+      edition: editions,
+      tournamentSettings: tournaments.settings,
+      tournamentShortName: tournaments.shortName,
+      guildId: tournaments.guild_id,
+    })
     .from(editions)
     .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
     .where(eq(editions.id, editionId))

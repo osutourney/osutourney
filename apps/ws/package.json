@@ -18,6 +18,7 @@
     "@osutourney/config": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:^",
+    "@osutourney/edition": "workspace:*",
     "@osutourney/identity": "workspace:^",
     "@osutourney/observability": "workspace:*",
     "@socket.io/redis-adapter": "^8.3.0",
