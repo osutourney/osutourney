@@ -1,4 +1,5 @@
 import type { BracketsBundleResponse } from '@osutourney/contracts';
+import { publicRow } from '../../public-row.js';
 import type { Database } from '@osutourney/database';
 import {
   DrizzleCompetitionRepository,
@@ -71,7 +72,7 @@ export async function buildSiteBracketsBundle(
   return {
     edition_id: editionId,
     rounds,
-    teams,
+    teams: teams.map(publicRow),
     matches,
     brackets,
     nodesByBracketId,
