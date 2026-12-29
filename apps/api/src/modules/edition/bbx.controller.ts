@@ -1,3 +1,4 @@
+import { BbxData } from './bbx-data.js';
 import { BadRequestException, Controller, Get, Inject, NotFoundException, Param, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { editionGenerationKey, tournamentGenerationKey } from '@osutourney/realtime';
 import { BBX_SITE_ACTIONS } from '@osutourney/contracts/bbx-actions';
@@ -19,8 +20,7 @@ import {
   type BbxTheme,
 } from '@osutourney/contracts/bbx-context';
 import { resolveEditionBrandColor, resolveEditionBrandMedia } from '@osutourney/contracts/branding';
-import type { Database } from '@osutourney/database';
-import { createEditionRepository, getEditionViewer } from '@osutourney/edition';
+import { getEditionViewer } from '@osutourney/edition';
 import { sheetMessages } from '@osutourney/i18n';
 import { LadderService } from '@osutourney/ladder';
 import { MappoolService } from '@osutourney/mappool';
@@ -35,10 +35,8 @@ import {
   StaffPermissionService,
 } from '@osutourney/roster';
 import { StatsService } from '@osutourney/stats';
-import { resolveEditionId } from '@osutourney/tournament';
 import type { Response } from 'express';
 import { GuildAdminAccessService } from '../discord-bot/guild-admin-access.service.js';
-import { DB_READ, DB_WRITE } from '../data.module.js';
 import type { AuthRequest } from '../identity/auth-request.js';
 import { OptionalJwtAuthGuard } from '../identity/identity.module.js';
 import { viewerHasCapability } from '../roster/viewer-capability.js';
@@ -50,7 +48,6 @@ import {
   editionBaseUrl,
   type BbxContextDeps,
 } from './build-bbx-context.js';
-import { buildTeamAgenda } from './team-agenda.js';
 
 export const BBX_REDIS = Symbol('BBX_REDIS');
 export const BBX_FRONTEND_URL = Symbol('BBX_FRONTEND_URL');
@@ -85,8 +82,7 @@ export class BbxController {
   private readonly coalesce = createCoalescer<unknown>();
 
   constructor(
-    @Inject(DB_READ) private readonly dbRead: Database,
-    @Inject(DB_WRITE) private readonly dbWrite: Database,
+    private readonly data: BbxData,
     @Inject(BBX_REDIS) private readonly redis: RedisConnection,
     @Inject(BBX_FRONTEND_URL) private readonly frontendUrl: string,
     private readonly roster: RosterService,
@@ -101,8 +97,7 @@ export class BbxController {
 
   private deps(): BbxContextDeps {
     return {
-      dbRead: this.dbRead,
-      dbWrite: this.dbWrite,
+      ...this.data.connections(),
       roster: this.roster,
       mappools: this.mappools,
       ladder: this.ladder,
@@ -148,7 +143,7 @@ export class BbxController {
   }
 
   private async requireEdition(id: string): Promise<number> {
-    const editionId = await resolveEditionId(this.dbRead, requireEntityId(id, 'Edition'));
+    const editionId = await this.data.editionId(requireEntityId(id, 'Edition'));
     if (!editionId) throw new NotFoundException('Edition not found');
     return editionId;
   }
@@ -157,7 +152,7 @@ export class BbxController {
   private async me(request: AuthRequest, editionId: number, context: BbxEditionContext, urlLng: BbxEditionContextQuery['lng']) {
     if (request.auth?.kind !== 'jwt') return null;
     const me = await buildBbxMe(
-      { dbRead: this.dbRead, roster: this.roster, appeals: this.appeals },
+      { ...this.data.reader(), roster: this.roster, appeals: this.appeals },
       editionId,
       Number(request.auth.userId),
       {
@@ -168,7 +163,7 @@ export class BbxController {
       },
     );
     if (!me || context.view !== 'my_team') return me;
-    return { ...me, ...await buildTeamAgenda(this.dbRead, editionId, me, context) };
+    return { ...me, ...await this.data.teamAgenda(editionId, me, context) };
   }
 
   /** `?preview=1` from staff with dashboard access: drafts included, never cached. */
@@ -270,7 +265,7 @@ export class BbxController {
   @Get('editions/:id/theme')
   async theme(@Param('id') id: string): Promise<BbxTheme> {
     const editionId = await this.requireEdition(id);
-    const viewer = await getEditionViewer(createEditionRepository(this.dbRead, this.dbWrite), editionId, {
+    const viewer = await getEditionViewer(this.data.editions(), editionId, {
       includeDrafts: false,
       canViewDrafts: false,
     }) as Record<string, unknown> & { tournament: { logoUrl?: unknown; settings?: unknown } };

@@ -1,10 +1,21 @@
+import { EditionGates } from '../platform/edition-gates.js';
 import { loadEnv } from '@osutourney/config';
 import { signPackLink } from './pack-link.js';
 import {
-  BadRequestException, Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, Req, UnauthorizedException, UseGuards,
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { BillingService } from '@osutourney/billing';
 import {
   addBeatmapSchema,
   selectSuggestionSchema,
@@ -18,12 +29,9 @@ import {
   updateMappoolSchema,
 } from '@osutourney/contracts/features';
 import { withFmRules } from '@osutourney/contracts/fm-rules-inheritance';
-import type { Database } from '@osutourney/database';
 import { CommunityService } from '@osutourney/community';
 import { MappoolService } from '@osutourney/mappool';
 import { StaffCapability } from '@osutourney/roster';
-import { assertEditionDonorAccess } from '../../billing-gates.js';
-import { DB_READ } from '../data.module.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';
 import { RequireStaffCapability } from '../roster/require-staff-capability.decorator.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
@@ -35,8 +43,7 @@ type AuthRequest = Request & { userId?: string };
 export class MappoolController {
   constructor(
     private readonly service: MappoolService,
-    private readonly billing: BillingService,
-    @Inject(DB_READ) private readonly dbRead: Database,
+    private readonly gates: EditionGates,
     private readonly community: CommunityService,
   ) {}
 
@@ -197,7 +204,7 @@ export class MappoolController {
     const pool = await this.service.get(mappoolId);
     const editionId = Number((pool as Record<string, unknown> | undefined)?.edition_id);
     if (Number.isFinite(editionId) && editionId > 0) {
-      await assertEditionDonorAccess(this.billing, this.dbRead, editionId);
+      await this.gates.assertDonor(editionId);
     }
     return this.service.enqueueGeneratePack(mappoolId);
   }

@@ -1,6 +1,16 @@
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, BadRequestException } from '@nestjs/common';
+import { CompetitionStores } from '../competition-stores.js';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  BadRequestException,
+} from '@nestjs/common';
 import { createRoundSchema, updateRoundSchema } from '@osutourney/contracts/competition';
-import { type Database } from '@osutourney/database';
 import {
   createRound,
   deleteRound,
@@ -10,10 +20,8 @@ import {
   listRoundsByDivision,
   listRoundsByEdition,
   updateRound,
-  createCompetitionStore,
 } from '@osutourney/competition';
 import { StaffCapability } from '@osutourney/roster';
-import { DB_READ, DB_WRITE } from '../../data.module.js';
 import { RequireStaffCapability } from '../../roster/require-staff-capability.decorator.js';
 import { entityIdFromQuery, requireEntityId } from '../../../entity-id.js';
 import { respondList } from '../../../list-page.js';
@@ -23,8 +31,7 @@ import { CompetitionContext } from './competition-context.js';
 @Controller('dashboard/competition')
 export class RoundsController {
   constructor(
-    @Inject(DB_READ) private readonly dbRead: Database,
-    @Inject(DB_WRITE) private readonly dbWrite: Database,
+    private readonly stores: CompetitionStores,
     private readonly context: CompetitionContext,
   ) {}
 
@@ -95,7 +102,7 @@ export class RoundsController {
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
   async ensureRounds(@Param('editionId') editionId: string) {
     const resolved = requireEntityId(editionId);
-    const result = await ensureEditionRounds(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.context.audit(), resolved);
+    const result = await ensureEditionRounds(this.stores.read(), this.stores.write(), this.context.audit(), resolved);
     await this.context.refreshCompetition(resolved);
     return result;
   }
@@ -104,7 +111,7 @@ export class RoundsController {
   @Post('editions/:editionId/sync')
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
   async syncEdition(@Param('editionId') editionId: string) {
-    await refreshEditionCompetition(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.context.audit(), requireEntityId(editionId));
+    await refreshEditionCompetition(this.stores.read(), this.stores.write(), this.context.audit(), requireEntityId(editionId));
     return { ok: true };
   }
 }

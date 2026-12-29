@@ -1,3 +1,4 @@
+import { RosterData } from './roster-data.js';
 import { Module, forwardRef } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
 import { loadEnv } from '@osutourney/config';
@@ -38,7 +39,7 @@ import { StaffCapabilityGuard } from './staff-capability.guard.js';
     RosterController, SiteRosterController, UserRosterController,
     TeamDraftController, SiteTeamDraftController, UserTeamDraftController,
   ],
-  providers: [
+  providers: [RosterData, 
     {
       provide: RosterService,
       inject: [DB_READ, DB_WRITE, NotifyService],

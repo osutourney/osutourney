@@ -1,6 +1,5 @@
 {
   "app-env app:bancho": 1,
-  "controller-database app:api": 24,
   "db-handle audit": 10,
   "db-handle billing": 4,
   "db-handle catalogs": 1,

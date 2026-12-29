@@ -1,3 +1,4 @@
+import { CompetitionStores } from './competition-stores.js';
 import { Module } from '@nestjs/common';
 import { IdentityModule } from '../identity/identity.module.js';
 import { PlatformModule } from '../platform/platform.module.js';
@@ -19,7 +20,7 @@ import { RefereeReleaseRecordsController } from './dashboard/referee-release-rec
 
 @Module({
   imports: [IdentityModule, RosterModule, PlatformModule],
-  providers: [CompetitionContext],
+  providers: [CompetitionStores, CompetitionContext],
   controllers: [
     RoundsController,
     BracketsController,
