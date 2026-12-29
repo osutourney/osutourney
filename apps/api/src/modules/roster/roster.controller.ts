@@ -10,8 +10,9 @@ import {
   Patch,
   Post,
   Query,
-  Req,
+  Req, SetMetadata,
 } from '@nestjs/common';
+import { STAFF_EDITION_WIDE_KEY } from './staff-capability.constants.js';
 import { mergeEditionSettings } from '@osutourney/edition';
 import type { Database } from '@osutourney/database';
 import { DB_WRITE } from '../data.module.js';
@@ -535,6 +536,7 @@ export class RosterController {
     });
   }
 
+  @SetMetadata(STAFF_EDITION_WIDE_KEY, true)
   @Post('teams/balance-free-agents')
   @RequireStaffCapability(StaffCapability.ManageScopedRoster)
   balanceFreeAgents(@Body() body: unknown) {

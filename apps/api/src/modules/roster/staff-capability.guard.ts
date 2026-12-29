@@ -27,6 +27,7 @@ import {
 import { GuildAdminAccessService } from '../discord-bot/guild-admin-access.service.js';
 import {
   STAFF_CAPABILITY_KEY,
+  STAFF_EDITION_WIDE_KEY,
   STAFF_LOBBY_ROLE_KEY,
   type StaffAuthorizationCode,
 } from './staff-capability.constants.js';
@@ -168,7 +169,10 @@ export class StaffCapabilityGuard implements CanActivate {
     // Tournament and guild routes borrow an edition only to check the role.
     if (resource.ref?.kind !== 'tournament' && resource.ref?.kind !== 'guild') request.auditEditionId = edition_id;
 
-    const target = await this.scopeTarget(request, resource);
+    const target = await this.scopeTarget(request, resource, this.reflector.getAllAndOverride<boolean>(
+      STAFF_EDITION_WIDE_KEY,
+      [context.getHandler(), context.getClass()],
+    ) === true);
     try {
       const allowed = await this.permissions.hasCapability(
         edition_id, user_id, capability, target,
@@ -295,12 +299,19 @@ export class StaffCapabilityGuard implements CanActivate {
   private async scopeTarget(
     request: StaffRequest,
     resource: ReturnType<typeof resourceRefFromRequest>,
+    declaredEditionWide: boolean,
   ): Promise<StaffScopeTarget> {
     const derived = resource.ref
       ? await this.editions.resolveScopeTarget(resource.ref.kind, resource.ref.id)
       : {};
-    const values: Record<string, unknown> = {
-      ...request.query,
+    const reads = (request.method ?? 'GET').toUpperCase() === 'GET';
+    // A change to the whole edition has no country or division: letting the client name one
+    // would let scoped staff pass the check and still change everything.
+    const editionWide = !reads && (declaredEditionWide
+      || (resource.ref?.kind === 'edition' && Object.keys(request.params ?? {}).length > 0));
+    // A change takes its values from the body; its query is not what gets written.
+    const values: Record<string, unknown> = editionWide ? {} : {
+      ...(reads ? request.query : {}),
       ...request.body,
     };
     const pick = (...keys: string[]): string | null | undefined => {
