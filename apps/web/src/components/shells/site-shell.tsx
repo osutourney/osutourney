@@ -116,6 +116,7 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
   const productLinks = [
     { href: pricing, label: t("nav.donations") },
     { href: `${base}/tournaments`, label: t("nav.tournaments") },
+    { href: `${base}/leaderboard`, label: t("nav.leaderboard") },
     { href: `${base}/contributors`, label: t("nav.contributors") },
     { href: `${base}/dashboard`, label: t("nav.dashboard") },
   ]

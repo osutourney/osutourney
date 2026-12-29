@@ -24,7 +24,8 @@
     "@osutourney/observability": "workspace:*",
     "@osutourney/queue": "workspace:*",
     "@osutourney/roster": "workspace:*",
-    "drizzle-orm": "^0.45.2"
+    "drizzle-orm": "^0.45.2",
+    "@osutourney/ratings": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.15.21",

@@ -146,6 +146,8 @@ export const refreshStarRatingsJobSchema = z.object({ v: messageVersionSchema, e
 export const surveysJobSchema = z.object({ v: messageVersionSchema, event_id: z.string().min(1) });
 /** Timer: tell followers what changed about their matches. */
 export const followsJobSchema = z.object({ v: messageVersionSchema, event_id: z.string().min(1) });
+/** Timer: recompute ratings from the match history. */
+export const ratingsJobSchema = z.object({ v: messageVersionSchema, event_id: z.string().min(1) });
 
 export const ensureTeamSheetSchema = z.object({
   team_id: uuid,

@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { NotifyService } from '@osutourney/notify';
+import { rebuildRatings } from '@osutourney/ratings';
 import { sendEditionSurveys, sweepFollows } from '@osutourney/community';
 import { join } from 'node:path';
 import { loadEnv } from '@osutourney/config';
@@ -18,6 +19,7 @@ import {
   refreshStarRatingsJobSchema,
   surveysJobSchema,
   followsJobSchema,
+  ratingsJobSchema,
   noticeLanguage,
   rosterAutoScreenJobSchema,
   rosterRefreshStatsJobSchema,
@@ -69,6 +71,7 @@ const SCHEDULED_JOBS = [
   QUEUE_NAMES.mappoolRefreshStarRatings,
   QUEUE_NAMES.communitySurveys,
   QUEUE_NAMES.communityFollows,
+  QUEUE_NAMES.ratingsRebuild,
 ];
 
 async function main() {
@@ -314,6 +317,19 @@ async function main() {
     logger.error('follow notices failed', { jobId: job?.id, error: String(error) });
   });
 
+  const ratingsWorker = createWorker(
+    QUEUE_NAMES.ratingsRebuild,
+    env.REDIS_URL,
+    async (job) => {
+      const parsed = ratingsJobSchema.safeParse(job.data);
+      if (!parsed.success) throw new Error('Invalid ratings job payload');
+      return tracked(QUEUE_NAMES.ratingsRebuild, job.id, parsed.data, () => rebuildRatings({ dbRead, dbWrite }));
+    },
+  );
+  ratingsWorker.on('failed', (job, error) => {
+    logger.error('ratings rebuild failed', { jobId: job?.id, error: String(error) });
+  });
+
   const roster = new RosterService({ dbRead, dbWrite }, createAuditWriter(dbWrite), createOsuUserFetcher(process.env));
   const refreshStatsWorker = createWorker<RosterRefreshStatsJob>(
     QUEUE_NAMES.rosterRefreshStats,
@@ -509,6 +525,11 @@ async function main() {
     jobId: 'community-follows-scheduled',
     repeat: { every: 60_000 },
   });
+  const ratingsQueue = createQueue(QUEUE_NAMES.ratingsRebuild, env.REDIS_URL);
+  await ratingsQueue.add(QUEUE_NAMES.ratingsRebuild, { event_id: 'ratings-rebuild-scheduled' }, {
+    jobId: 'ratings-rebuild-scheduled',
+    repeat: { every: 15 * 60_000 },
+  });
   // Up to 1.17 the scan was queued on the account queue, where nobody understood it.
   await ircAccountQueue.removeRepeatable(QUEUE_NAMES.banchoIrcWarmup, { every: 60_000 }, 'irc-warmup-scheduled');
   await ircWarmupQueue.add(QUEUE_NAMES.banchoIrcWarmup, {
@@ -533,11 +554,11 @@ async function main() {
     clearInterval(pruneTimer);
     // Closing a worker waits for the job it is running; queues go after them.
     await Promise.allSettled([
-      worker, competitionWorker, mappoolWorker, starRatingsWorker, surveysWorker, followsWorker, refreshStatsWorker, draftTurnWorker,
+      worker, competitionWorker, mappoolWorker, starRatingsWorker, surveysWorker, followsWorker, ratingsWorker, refreshStatsWorker, draftTurnWorker,
       autoScreenWorker, notificationWorker, lifecycleWorker, ircWarmupWorker,
     ].map((row) => row.close()));
     await Promise.allSettled([
-      draftTurnQueue, ircAccountQueue, ircWarmupQueue, lifecycleQueue, starRatingsQueue, surveysQueue, followsQueue,
+      draftTurnQueue, ircAccountQueue, ircWarmupQueue, lifecycleQueue, starRatingsQueue, surveysQueue, followsQueue, ratingsQueue,
     ].map((row) => row.close()));
     await Promise.allSettled([stopDiscordPresence(), redis.quit()]);
     process.exit(0);
@@ -557,6 +578,7 @@ async function main() {
       QUEUE_NAMES.notifyDeliver,
       QUEUE_NAMES.communitySurveys,
       QUEUE_NAMES.communityFollows,
+      QUEUE_NAMES.ratingsRebuild,
       QUEUE_NAMES.editionLifecycle,
       QUEUE_NAMES.banchoIrcWarmup,
       QUEUE_NAMES.banchoIrcAccount,

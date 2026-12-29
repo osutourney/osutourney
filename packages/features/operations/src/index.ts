@@ -68,13 +68,12 @@ export function mapOpsServerRow(entitlement: typeof entitlements.$inferSelect) {
 }
 
 export function mapOpsTournamentRow(row: typeof tournaments.$inferSelect) {
-  const settings = (row.settings ?? {}) as Record<string, unknown>;
   return {
     id: row.id,
     name: row.name,
     short_name: row.shortName,
     guild_id: row.guild_id,
-    is_verified: Boolean(settings.isVerified ?? settings.verified ?? false),
+    is_verified: row.verifiedAt != null,
   };
 }
 
