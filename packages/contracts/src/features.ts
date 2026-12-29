@@ -102,6 +102,26 @@ export type SuggestionView = {
   suggestedBy: { id: number; username: string | null; avatarUrl: string | null } | null;
   votes: VoteSummary;
 };
+export type ReplayView = {
+  id: number;
+  playerName: string;
+  uploaded_by: number | null;
+  uploader: string | null;
+  mods: string[];
+  n300: number;
+  n100: number;
+  n50: number;
+  geki: number;
+  katu: number;
+  miss: number;
+  score: number;
+  maxCombo: number;
+  perfect: boolean;
+  accuracy: number;
+  playedAt: string;
+  /** Download of the file. */
+  url: string;
+};
 export const selectSuggestionSchema = slotTakeoverSchema.extend({
   /** Order in the pool; omitted keeps the replaced one, or goes last. */
   index: z.number().int().nonnegative().optional(),

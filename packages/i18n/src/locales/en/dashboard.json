@@ -1231,7 +1231,15 @@
     "replaceTitle": "Replace the map in this slot?",
     "replace": "Replace",
     "playedTitle": "This map was already played",
-    "playedHint": "Say why it leaves the pool. Its results are kept."
+    "playedHint": "Say why it leaves the pool. Its results are kept.",
+    "replays": "Replays",
+    "uploadReplay": "Upload replay (.osr)",
+    "replayUploaded": "Replay uploaded",
+    "noReplays": "No replays yet",
+    "deleteReplay": "Delete replay?",
+    "misses": "Misses",
+    "uploadedBy": "Uploaded by {{name}}",
+    "download": "Download"
   },
   "players": {
     "title": "Players",

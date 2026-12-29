@@ -42319,6 +42319,178 @@
         }
       }
     },
+    "/mappools/{id}/replays": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accuracy": {
+                      "type": "number"
+                    },
+                    "geki": {
+                      "type": "number"
+                    },
+                    "id": {
+                      "type": "number"
+                    },
+                    "katu": {
+                      "type": "number"
+                    },
+                    "maxCombo": {
+                      "type": "number"
+                    },
+                    "miss": {
+                      "type": "number"
+                    },
+                    "mods": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "n100": {
+                      "type": "number"
+                    },
+                    "n300": {
+                      "type": "number"
+                    },
+                    "n50": {
+                      "type": "number"
+                    },
+                    "perfect": {
+                      "type": "boolean"
+                    },
+                    "playedAt": {
+                      "type": "string"
+                    },
+                    "playerName": {
+                      "type": "string"
+                    },
+                    "score": {
+                      "type": "number"
+                    },
+                    "uploaded_by": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "uploader": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "accuracy",
+                    "geki",
+                    "id",
+                    "katu",
+                    "maxCombo",
+                    "miss",
+                    "mods",
+                    "n100",
+                    "n300",
+                    "n50",
+                    "perfect",
+                    "playedAt",
+                    "playerName",
+                    "score",
+                    "uploaded_by",
+                    "uploader",
+                    "url"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mappools/{id}/replays/{replayId}": {
+      "delete": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "replayId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/mappools/{id}/suggestions": {
       "post": {
         "parameters": [

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { MappoolReplays, type ReplayStore } from './replays.js';
 import { MappoolSuggestions } from './suggestions.js';
 import type { SlotTakeoverDto } from '@osutourney/contracts';
 import { removeFromPool, takeSlot, wasPlayed, withPoolLock } from './curation.js';
@@ -30,6 +31,7 @@ export * from './writes.js';
 export class MappoolService {
   private readonly queue;
   readonly suggestions: MappoolSuggestions;
+  private replayService?: MappoolReplays;
 
   constructor(
     private readonly db: DbPair,
@@ -39,6 +41,18 @@ export class MappoolService {
   ) {
     this.queue = createQueue(QUEUE_NAMES.mappoolGeneratePack, redisUrl);
     this.suggestions = new MappoolSuggestions(db, audit, (poolId, input) => this.describeForPool(poolId, input));
+  }
+
+  /** Replays need blob storage, which only the API has. */
+  useReplayStore(store: ReplayStore) {
+    this.replayService = new MappoolReplays(
+      this.db, store, this.audit, async (id) => this.osuBeatmaps?.checksum(id),
+    );
+  }
+
+  get replays(): MappoolReplays {
+    if (!this.replayService) throw new Error('Replay storage is not configured');
+    return this.replayService;
   }
 
   private async describeForPool(poolId: number, input: { osuBeatmapId: number; slot: string; mods: string[] }) {
@@ -403,3 +417,6 @@ export { ratingMods, refreshPendingStarRatings } from './star-ratings.js';
 export { createOsuBeatmapFetcher } from './osu-beatmap-fetcher.js';
 export type { OsuBeatmapClient, OsuBeatmapLookup, OsuBeatmapSnapshot } from './osu-beatmap-fetcher.js';
 export * from './mappool-reads.js';
+
+export { parseOsr, osrAccuracy, osrMods } from './osr.js';
+export type { ReplayStore } from './replays.js';
