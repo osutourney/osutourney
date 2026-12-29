@@ -2431,6 +2431,10 @@
       "schedule": {
         "title": "Programación",
         "description": "Deja que los equipos propongan horarios de match y apruébalos aquí."
+      },
+      "community": {
+        "title": "Comunidad",
+        "description": "Muro del torneo y reseñas de ediciones y mappools en el sitio público."
       }
     },
     "slotColorPrefixHint": "Hasta 8 letras o dígitos, empezando por una letra (p. ej. HDHR).",

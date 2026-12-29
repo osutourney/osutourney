@@ -21,6 +21,7 @@ type Texts = {
   staffApply(edition: string, name: string): string;
   staffDecision(edition: string, accepted: boolean): string;
   teamInvite(team: string, edition: string, url: string): string;
+  editionSurvey(edition: string, url: string): string;
   teamMemberAdded(team: string, edition: string): string;
   teamMemberVerify(team: string, edition: string, url: string): string;
   registrationsClosed(edition: string, staff: boolean): string;
@@ -44,6 +45,7 @@ const TEXTS: Record<TournamentLanguage, Texts> = {
     edition: 'Edition', team: 'team', someone: 'someone', updated: 'updated', soon: 'soon', tbd: 'TBD', match: 'match',
     staffApply: (edition, name) => `**${edition}** — new staff application: ${name}`,
     staffDecision: (edition, accepted) => `Your staff application for **${edition}** was ${accepted ? 'accepted' : 'rejected'}.`,
+    editionSurvey: (edition, url) => `**${edition}** is over. How was it? Leave a short review: stars, what went well and what to improve${link(url)}`,
     teamInvite: (team, edition, url) => `You were invited to **${team}** in **${edition}**. Open the edition portal to accept or decline${link(url)}`,
     teamMemberAdded: (team, edition) => `You are now on team **${team}** in **${edition}**.`,
     teamMemberVerify: (team, edition, url) => `You were added to **${team}** in **${edition}**. Link your osu! account to finish verification${link(url)}`,
@@ -66,6 +68,7 @@ const TEXTS: Record<TournamentLanguage, Texts> = {
     edition: 'Edición', team: 'equipo', someone: 'alguien', updated: 'actualizada', soon: 'pronto', tbd: 'por definir', match: 'el match',
     staffApply: (edition, name) => `**${edition}** — nueva solicitud de staff: ${name}`,
     staffDecision: (edition, accepted) => `Tu solicitud de staff para **${edition}** fue ${accepted ? 'aceptada' : 'rechazada'}.`,
+    editionSurvey: (edition, url) => `**${edition}** terminó. ¿Qué te pareció? Deja una reseña breve: estrellas, lo que salió bien y qué mejorar${link(url)}`,
     teamInvite: (team, edition, url) => `Te invitaron a **${team}** en **${edition}**. Abre el portal de la edición para aceptar o rechazar${link(url)}`,
     teamMemberAdded: (team, edition) => `Ya eres parte del equipo **${team}** en **${edition}**.`,
     teamMemberVerify: (team, edition, url) => `Te añadieron a **${team}** en **${edition}**. Vincula tu cuenta de osu! para terminar la verificación${link(url)}`,
@@ -112,6 +115,8 @@ export function buildNotificationTemplate(
       return notice(text.staffDecision(edition, vars.accepted === true || vars.accepted === 'true'));
     case 'team_invite':
       return notice(text.teamInvite(team, edition, str(vars, 'inviteUrl')));
+    case 'edition_survey':
+      return notice(text.editionSurvey(edition, str(vars, 'surveyUrl')));
     case 'team_member_added':
       return notice(text.teamMemberAdded(team, edition));
     case 'team_member_verify':

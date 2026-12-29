@@ -36,6 +36,16 @@
     "empty": "No comments yet",
     "replyingTo": "Replying to {{name}}",
     "write": "Write a comment",
-    "send": "Post"
+    "send": "Post",
+    "title": "Community",
+    "wall": "Wall",
+    "editionReviews": "Edition reviews",
+    "mappoolReviews": "Mappool reviews",
+    "signIn": "Sign in to take part",
+    "nothingYet": "Nothing to review yet",
+    "reviewCount": "reviews: {{count}}",
+    "stars": "{{count}} stars",
+    "reviewHint": "With stars it counts as your review",
+    "tournamentRating": "Average of its editions: ★ {{rating}} · reviews: {{count}}"
   }
 }

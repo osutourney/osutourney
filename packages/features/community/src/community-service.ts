@@ -3,11 +3,11 @@
  * rule of who reads, writes and moderates it, so a new use adds a rule and no table.
  */
 import type {
-  CommentView, CommunitySubject, CreateCommentDto, ThreadView, UpdateCommentDto, VoteSummary,
+  CommentView, CommunitySubject, CreateCommentDto, Rating, ThreadView, UpdateCommentDto, VoteSummary,
 } from '@osutourney/contracts';
 import { comments, users, votes, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 
 export type SubjectAccess = { read: boolean; write: boolean; moderate: boolean };
 
@@ -21,6 +21,7 @@ export type SubjectPolicy = {
 /** Votes on a comment are stored as votes on this subject type. */
 const COMMENT_SUBJECT = 'comment';
 const MAX_THREAD = 500;
+const MAX_PER_MINUTE = 10;
 
 type CommentRow = typeof comments.$inferSelect;
 
@@ -48,6 +49,7 @@ export class CommunityService {
         count: rated.length,
       },
       can: { write: access.write, moderate: access.moderate },
+      reviews: this.policies[subject.type]!.reviews === true,
     };
   }
 
@@ -61,6 +63,7 @@ export class CommunityService {
       subjectType: subject.type, subjectKey: subject.key, author_id: userId,
       parent_id: input.parent_id ?? null, body: input.body, rating: input.rating ?? null,
     };
+    await this.assertNotFlooding(userId);
     if (input.parent_id != null) {
       const parent = await this.comment(input.parent_id);
       if (parent.subjectType !== subject.type || parent.subjectKey !== subject.key || parent.deletedAt) {
@@ -128,6 +131,30 @@ export class CommunityService {
     await this.require(subjectOf(current), userId, 'write');
     if (current.deletedAt || current.hiddenAt) throw DomainError.conflict('The comment is no longer there');
     return this.storeVote(COMMENT_SUBJECT, String(id), userId, value);
+  }
+
+  /** Average stars of the visible reviews of many subjects of one type. */
+  async ratings(type: string, keys: string[]): Promise<Map<string, Rating>> {
+    const result = new Map<string, Rating>(keys.map((key) => [key, { average: null, count: 0 }]));
+    if (!keys.length) return result;
+    const rows = await this.db.dbRead.select({
+      key: comments.subjectKey,
+      average: sql<number>`round(avg(${comments.rating}), 2)`.mapWith(Number),
+      count: sql<number>`count(*)`.mapWith(Number),
+    }).from(comments).where(and(
+      eq(comments.subjectType, type), inArray(comments.subjectKey, keys),
+      isNotNull(comments.rating), isNull(comments.deletedAt), isNull(comments.hiddenAt),
+    )).groupBy(comments.subjectKey);
+    for (const row of rows) result.set(row.key, { average: row.average, count: row.count });
+    return result;
+  }
+
+  private async assertNotFlooding(userId: number) {
+    const [recent] = await this.db.dbRead.select({ count: sql<number>`count(*)`.mapWith(Number) }).from(comments)
+      .where(and(eq(comments.author_id, userId), gt(comments.createdAt, sql`now() - interval '1 minute'`)));
+    if ((recent?.count ?? 0) >= MAX_PER_MINUTE) {
+      throw DomainError.conflict('You are writing too fast; wait a minute', 'COMMENT_RATE');
+    }
   }
 
   /** Vote counts of many subjects of one type. The caller has already checked who is asking. */

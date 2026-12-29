@@ -54,7 +54,7 @@ import {
   myTeamCardViewSchema,
   siteBundleViewSchema,
 } from './read-views.js';
-import { mappoolPackJobSchema, refreshStarRatingsJobSchema } from './features.js';
+import { mappoolPackJobSchema, refreshStarRatingsJobSchema, surveysJobSchema } from './features.js';
 import {
   lifecycleJobSchema, realtimeEnvelopeSchema, rosterAutoScreenJobSchema,
   rosterRefreshStatsJobSchema,
@@ -224,6 +224,7 @@ export function publishedContracts(): {
       CompetitionImportJob: competitionImportJobSchema,
       MappoolPackJob: mappoolPackJobSchema,
       RefreshStarRatingsJob: refreshStarRatingsJobSchema,
+      SurveysJob: surveysJobSchema,
       IrcWarmupJob: ircWarmupJobSchema,
       BanchoLobbyCommand: banchoLobbyCommandSchema,
       BanchoIrcCommand: banchoIrcCommandSchema,
