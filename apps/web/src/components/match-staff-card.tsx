@@ -1,9 +1,11 @@
 "use client"
 
 import { Button, Text, Toolbar } from "@osutourney/ui"
+import { IconX } from "@tabler/icons-react"
 import Link from "next/link"
 import { useState, type ReactNode } from "react"
-import { CatalogSearch } from "@/components/catalog-search"
+import { EntitySelect } from "@/components/entity-select"
+import { IconAction } from "@/components/icon-action"
 import { MatchReadinessBadges } from "@/components/match-readiness-badges"
 import { OsuUserChip } from "@/components/osu-user-chip"
 import { RowMenu, type RowAction } from "@/components/list-row"
@@ -15,6 +17,7 @@ import {
   joinLobbyRole,
   leaveLobbyRole,
 } from "@/features/competition/api"
+import { holdsLobbyRole, type LobbyRoleAccess } from "@/features/competition/lobby-roles"
 import { lobbyStaffIds, type LobbyStaffRole } from "@/features/competition/node-utils"
 import { useAuth } from "@/features/auth/auth-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
@@ -35,6 +38,8 @@ export type MatchStaffPerson = {
   discordId: string | null
   discordUsername: string | null
   discordAvatarUrl: string | null
+  roles: string[]
+  permissions: string[]
 }
 
 type Row = Record<string, unknown>
@@ -61,7 +66,9 @@ export function MatchStaffCard({
   scheduledAt,
   staffByUserId,
   onStaffChanged,
+  access,
 }: {
+  access: LobbyRoleAccess
   match: Row
   lobby: Row | undefined
   homeLabel: string
@@ -153,8 +160,27 @@ export function MatchStaffCard({
     }
   }
 
+  const slot = (role: LobbyStaffRole, ids: string[]) => (
+    <StaffSlot
+      label={roleLabel(role)}
+      ids={ids}
+      max={STAFF_CAP[role]}
+      staffByUserId={staffByUserId}
+      options={[...staffByUserId]
+        .filter(([id, person]) => !ids.includes(id) && holdsLobbyRole(person, role))
+        .map(([id, person]) => ({ value: id, label: person.name }))}
+      disabled={!lobbyId || Boolean(busy)}
+      canClaim={access.claim[role]}
+      canAssign={access.assign}
+      joined={Boolean(user?.id && ids.includes(String(user.id)))}
+      onToggleMe={() => void toggleMe(role)}
+      onClear={() => void clear(role)}
+      onAssign={(id) => void assign(role, id)}
+    />
+  )
+
   return (
-    <article className="match-staff-card">
+    <article className="match-staff-card match-staff-card--row">
       <header className="match-staff-card__header">
         <div className="match-staff-card__meta">
           <span className="match-staff-card__meta-item">
@@ -163,6 +189,20 @@ export function MatchStaffCard({
             {whenLabel}
           </span>
           <MatchMetaChips meta={displayMeta} />
+          <StatusChip kind="match" status={String(match.status ?? "")} />
+          <MatchReadinessBadges
+            input={{
+              status: String(match.status ?? ""),
+              scheduledAt,
+              homeTeamId: homeId,
+              awayTeamId: awayId,
+              refereeIds: refs,
+              mpLink,
+              vodUrl: displayMeta.vodUrl,
+              hidden: displayMeta.hidden,
+              timers,
+            }}
+          />
         </div>
         <Toolbar className="match-staff-card__actions">
           {sheetHref ? (
@@ -170,114 +210,30 @@ export function MatchStaffCard({
               {t("dashboard:common.open")}
             </Button>
           ) : null}
-          <RowMenu actions={menuActions.filter((action) => !action.destructive)} />
-          {menuActions
-            .filter((action) => action.destructive)
-            .map((action) => (
-              <Button
-                key={action.key}
-                size="sm"
-                variant="destructive"
-                render={action.href ? <Link href={action.href} /> : undefined}
-                onClick={action.onSelect}
-              >
-                {action.label}
-              </Button>
-            ))}
+          <RowMenu actions={menuActions} />
         </Toolbar>
       </header>
 
-      <div className="match-staff-card__sides portal-match-row__sides">
-        <div className="portal-match-row__side">
-          <span className="portal-match-row__side-tag">{t("edition.sideRed")}</span>
-          <PortalTeamMark
-            name={homeLabel}
-            logo={homeLogo}
-            country={homeCountry}
-            muted={!homeId}
-          />
+      <div className="match-staff-card__body">
+        <div className="match-staff-card__sides portal-match-row__sides">
+          <div className="portal-match-row__side">
+            <span className="portal-match-row__side-tag">{t("edition.sideRed")}</span>
+            <PortalTeamMark name={homeLabel} logo={homeLogo} country={homeCountry} muted={!homeId} />
+          </div>
+          <span className="portal-match-row__score" aria-label={scoreLabel ?? "vs"}>
+            {scoreLabel ? scoreLabel : <span className="portal-match-row__sep">vs</span>}
+          </span>
+          <div className="portal-match-row__side portal-match-row__side--away">
+            <span className="portal-match-row__side-tag">{t("edition.sideBlue")}</span>
+            <PortalTeamMark name={awayLabel} logo={awayLogo} country={awayCountry} muted={!awayId} />
+          </div>
         </div>
-        <span className="portal-match-row__score" aria-label={scoreLabel ?? "vs"}>
-          {scoreLabel ? (
-            scoreLabel
-          ) : (
-            <span className="portal-match-row__sep">vs</span>
-          )}
-        </span>
-        <div className="portal-match-row__side portal-match-row__side--away">
-          <span className="portal-match-row__side-tag">{t("edition.sideBlue")}</span>
-          <PortalTeamMark
-            name={awayLabel}
-            logo={awayLogo}
-            country={awayCountry}
-            muted={!awayId}
-          />
+        <div className="match-staff-card__grid">
+          {slot("referee", refs)}
+          {slot("streamer", streams)}
+          {slot("caster", casters)}
         </div>
       </div>
-
-      <div className="match-staff-card__status">
-        <MatchReadinessBadges
-          input={{
-            status: String(match.status ?? ""),
-            scheduledAt,
-            homeTeamId: homeId,
-            awayTeamId: awayId,
-            refereeIds: refs,
-            mpLink,
-            vodUrl: displayMeta.vodUrl,
-            hidden: displayMeta.hidden,
-            timers,
-          }}
-        />
-        <StatusChip kind="match" status={String(match.status ?? "")} />
-      </div>
-
-      <div className="match-staff-card__grid">
-        <StaffSlot
-          label={t("dashboard:matches.staffRef", { n: refs.length, max: STAFF_CAP.referee })}
-          ids={refs}
-          staffByUserId={staffByUserId}
-          empty={refs.length === 0}
-          disabled={!lobbyId || Boolean(busy)}
-          canJoin={Boolean(user?.id)}
-          joined={Boolean(user?.id && refs.includes(String(user.id)))}
-          atCap={refs.length >= STAFF_CAP.referee}
-          onJoinMe={() => void toggleMe("referee")}
-          onClear={() => void clear("referee")}
-          onAssign={(id) => void assign("referee", id)}
-        />
-        <StaffSlot
-          label={t("dashboard:matches.staffStreamer", {
-            n: streams.length,
-            max: STAFF_CAP.streamer,
-          })}
-          ids={streams}
-          staffByUserId={staffByUserId}
-          empty={streams.length === 0}
-          disabled={!lobbyId || Boolean(busy)}
-          canJoin={Boolean(user?.id)}
-          joined={Boolean(user?.id && streams.includes(String(user.id)))}
-          atCap={streams.length >= STAFF_CAP.streamer}
-          onJoinMe={() => void toggleMe("streamer")}
-          onClear={() => void clear("streamer")}
-          onAssign={(id) => void assign("streamer", id)}
-        />
-        <StaffSlot
-          label={t("dashboard:matches.staffCaster", { n: casters.length, max: STAFF_CAP.caster })}
-          ids={casters}
-          staffByUserId={staffByUserId}
-          empty={casters.length === 0}
-          disabled={!lobbyId || Boolean(busy)}
-          canJoin={Boolean(user?.id)}
-          joined={Boolean(user?.id && casters.includes(String(user.id)))}
-          atCap={casters.length >= STAFF_CAP.caster}
-          joinLabel={t("dashboard:matches.addCaster")}
-          onJoinMe={() => void toggleMe("caster")}
-          onClear={() => void clear("caster")}
-          onAssign={(id) => void assign("caster", id)}
-        />
-      </div>
-
     </article>
   )
 }
@@ -285,75 +241,85 @@ export function MatchStaffCard({
 function StaffSlot({
   label,
   ids,
+  max,
   staffByUserId,
-  empty,
+  options,
   disabled,
-  canJoin,
+  canClaim,
+  canAssign,
   joined,
-  atCap,
-  joinLabel,
-  onJoinMe,
+  onToggleMe,
   onClear,
   onAssign,
 }: {
   label: string
   ids: string[]
+  max: number
   staffByUserId: Map<string, MatchStaffPerson>
-  empty: boolean
+  /** Staff with this role who are not in it yet. */
+  options: { value: string; label: string }[]
   disabled: boolean
-  canJoin: boolean
+  canClaim: boolean
+  canAssign: boolean
   joined: boolean
-  atCap: boolean
-  joinLabel?: string
-  onJoinMe: () => void
+  onToggleMe: () => void
   onClear: () => void
   onAssign: (userId: string) => void
 }) {
   const { t } = useSiteI18n()
+  const open = ids.length < max
   return (
     <div className="match-staff-card__slot">
-      <Text muted className="match-staff-card__slot-label">
-        {label}
-      </Text>
-      <div className="match-staff-card__people">
-        {empty ? (
-          <Text muted>{t("dashboard:matches.staffNobody")}</Text>
-        ) : (
-          ids.map((id) => {
-            const person = staffByUserId.get(id)
-            return (
-              <OsuUserChip
-                key={id}
-                name={person?.name ?? id}
-                osuId={person?.osuId}
-                osuName={person?.osuUsername}
-                osuAvatar={person?.osuAvatarUrl ?? person?.avatarUrl}
-                discordId={person?.discordId}
-                discordName={person?.discordUsername}
-                discordIdentifier={person?.discordUsername}
-                discordAvatar={person?.discordAvatarUrl ?? person?.avatarUrl}
-              />
-            )
-          })
-        )}
+      <div className="match-staff-card__slot-head">
+        <Text muted className="match-staff-card__slot-label">
+          {label}{max > 1 ? ` ${ids.length}/${max}` : ""}
+        </Text>
+        {canAssign && ids.length > 0 ? (
+          <IconAction label={t("dashboard:common.clear")} disabled={disabled} onClick={onClear}>
+            <IconX size={14} />
+          </IconAction>
+        ) : null}
       </div>
-      <Toolbar>
-        <Button size="sm" variant="outline" disabled={disabled || !canJoin || (atCap && !joined)} onClick={onJoinMe}>
-          {joined
-            ? t("dashboard:matches.leaveRole")
-            : (joinLabel ?? t("dashboard:matches.claimRole"))}
-        </Button>
-        {!empty ? (
-          <Button size="sm" variant="ghost" disabled={disabled} onClick={onClear}>
-            {t("dashboard:common.clear")}
+      <div className="match-staff-card__people">
+        {ids.map((id) => {
+          const person = staffByUserId.get(id)
+          return (
+            <OsuUserChip
+              key={id}
+              name={person?.name ?? id}
+              osuId={person?.osuId}
+              osuName={person?.osuUsername}
+              osuAvatar={person?.osuAvatarUrl ?? person?.avatarUrl}
+              discordId={person?.discordId}
+              discordName={person?.discordUsername}
+              discordIdentifier={person?.discordUsername}
+              discordAvatar={person?.discordAvatarUrl ?? person?.avatarUrl}
+            />
+          )
+        })}
+        {joined ? (
+          <Button size="sm" variant="ghost" disabled={disabled} onClick={onToggleMe}>
+            {t("dashboard:matches.leaveRole")}
           </Button>
         ) : null}
-      </Toolbar>
-      {!atCap ? (
-        <CatalogSearch
-          resource="users"
-          placeholder={t("dashboard:lobby.userRolePlaceholder")}
-          onSelect={(item) => onAssign(item.id)}
+        {!joined && canClaim && open ? (
+          <Button size="sm" variant="outline" disabled={disabled} onClick={onToggleMe}>
+            {t("dashboard:matches.claimRole")}
+          </Button>
+        ) : null}
+        {ids.length === 0 && !canClaim && !canAssign ? <Text muted>—</Text> : null}
+      </div>
+      {canAssign && open && options.length > 0 ? (
+        <EntitySelect
+          size="sm"
+          value={null}
+          disabled={disabled}
+          options={options}
+          aria-label={`${t("dashboard:matches.assignOther")} ${label}`}
+          placeholder={t("dashboard:matches.assignOther")}
+          onValueChange={(id) => {
+            if (id) onAssign(id)
+          }}
         />
       ) : null}
     </div>

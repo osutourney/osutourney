@@ -18,6 +18,7 @@ import {
   extractApiKeyFromRequest,
   extractTokenFromRequest,
   isApiKeyToken,
+  readUser,
   resolveApiKeyAuth,
   verifyAccessJwt,
   apiKeyAllowsTournament,
@@ -115,7 +116,7 @@ export class DomainGateway implements OnGatewayConnection {
       client.data.userId = verified.userId;
       client.data.guest = false;
       client.data.apiKey = null;
-      client.data.presence = defaultPresence(verified.userId);
+      client.data.presence = await accountPresence(verified.userId);
       // The rooms are only known before leaving them, and who is left in them only after.
       let left: string[] = [];
       client.on('disconnecting', () => {
@@ -157,12 +158,6 @@ export class DomainGateway implements OnGatewayConnection {
       await client.join(room);
       return { ok: true, room };
     }
-    const supplied = parsed.data.presence;
-    client.data.presence = {
-      userId: String(client.data.userId),
-      name: supplied?.name?.trim() || defaultPresence(client.data.userId).name,
-      avatarUrl: supplied?.avatarUrl ?? null,
-    };
     await client.join(room);
     await this.publishPresence(room);
     return { ok: true, room };
@@ -214,7 +209,7 @@ export class DomainGateway implements OnGatewayConnection {
       seen.add(raw.userId);
       users.push(presenceAvatarSchema.parse({
         userId: String(raw.userId),
-        name: typeof raw.name === 'string' && raw.name ? raw.name : defaultPresence(raw.userId).name,
+        name: typeof raw.name === 'string' && raw.name ? raw.name : `User ${raw.userId}`,
         avatarUrl: typeof raw.avatarUrl === 'string' ? raw.avatarUrl : null,
         socketId: socket.id,
       }));
@@ -235,7 +230,7 @@ export class DomainGateway implements OnGatewayConnection {
   }
 }
 
-function defaultPresence(userId: string | number): PresenceAvatar {
-  const name = `User ${userId}`;
-  return { userId: String(userId), name, avatarUrl: null };
+async function accountPresence(userId: string | number): Promise<PresenceAvatar> {
+  const user = await readUser(wsDb(), Number(userId));
+  return { userId: String(userId), name: user?.username || `User ${userId}`, avatarUrl: user?.avatarUrl ?? null };
 }

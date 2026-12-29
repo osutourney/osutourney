@@ -34,13 +34,15 @@ import {
   dispatchReferee,
 } from "@/features/competition/api"
 import { useLobbyMatch } from "@/features/competition/use-lobby-match"
-import { listTeams } from "@/features/dashboard/api"
+import { listStaff, listTeams } from "@/features/dashboard/api"
 import { labelOf } from "@/components/resource-list"
 import { asRecord } from "@/lib/format-record"
 import { useRealtimeRoom } from "@/features/realtime/use-realtime-room"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
 import { CatalogSearch } from "@/components/catalog-search"
+import { LobbyRoleAssign } from "@/features/competition/lobby-role-assign"
+import { useLobbyRoleAccess } from "@/features/competition/lobby-roles"
 import { useAuth } from "@/features/auth/auth-provider"
 import {
   LOBBY_STAFF_ROLES,
@@ -67,10 +69,15 @@ export default function LobbyDetailPage() {
   const feedback = useFeedback()
   const qc = useQueryClient()
   const { user } = useAuth()
+  const access = useLobbyRoleAccess(edition_id)
+  const staff = useQuery({
+    queryKey: ["staff", edition_id],
+    queryFn: () => listStaff({ edition_id }),
+    enabled: access.assign,
+  })
+  const staffRows = rowsOf(staff.data)
   const [playerId, setPlayerId] = useState("")
   const [playerLabel, setPlayerLabel] = useState("")
-  const [roleUserId, setRoleUserId] = useState("")
-  const [roleUserLabel, setRoleUserLabel] = useState("")
   const [teamId, setTeamId] = useState("")
 
   const lobby = useQuery({
@@ -321,6 +328,7 @@ export default function LobbyDetailPage() {
               {LOBBY_STAFF_ROLES.map((role) => {
                 const ids = lobbyStaffIds(lobbyRow, role)
                 const joined = Boolean(user?.id && ids.includes(String(user.id)))
+                if (!joined && !access.claim[role]) return null
                 return (
                   <Button
                     key={`me-${role}`}
@@ -338,24 +346,17 @@ export default function LobbyDetailPage() {
                 )
               })}
             </Toolbar>
+            {access.assign ? (
             <Toolbar>
-              <CatalogSearch
-                resource="users"
-                placeholder={t("dashboard:lobby.userRolePlaceholder")}
-                valueLabel={roleUserLabel}
-                onSelect={(item) => {
-                  setRoleUserId(item.id)
-                  setRoleUserLabel(String(item.label ?? item.name ?? item.id))
-                }}
-              />
               {LOBBY_STAFF_ROLES.map((role) => (
-                <Button
+                <LobbyRoleAssign
                   key={`assign-${role}`}
-                  size="sm"
-                  variant="ghost"
-                  disabled={!roleUserId}
-                  onClick={() =>
-                    void assignLobbyRole(lobby_id, role, roleUserId)
+                  label={lobbyRoleLabel(role)}
+                  staff={staffRows}
+                  role={role}
+                  taken={lobbyStaffIds(lobbyRow, role)}
+                  onAssign={(userId) =>
+                    void assignLobbyRole(lobby_id, role, userId)
                       .then(() => {
                         notify.success(
                           t("dashboard:lobby.roleAssigned", {
@@ -366,9 +367,7 @@ export default function LobbyDetailPage() {
                       })
                       .catch((e) => notify.error(e))
                   }
-                >
-                  {lobbyRoleLabel(role)}
-                </Button>
+                />
               ))}
               {LOBBY_STAFF_ROLES.map((role) =>
                 lobbyStaffIds(lobbyRow, role).length > 0 ? (
@@ -394,6 +393,7 @@ export default function LobbyDetailPage() {
                 ) : null,
               )}
             </Toolbar>
+            ) : null}
           </div>
 
           <div className="lobby-ops__block">

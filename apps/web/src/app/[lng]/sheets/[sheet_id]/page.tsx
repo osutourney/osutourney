@@ -86,10 +86,7 @@ export default function SheetDetailPage() {
   const room = useMemo(
     () =>
       sheet_id && user
-        ? {
-            room: `team-sheet:${sheet_id}` as const,
-            presence: { name: user.username, avatarUrl: user.avatarUrl },
-          }
+        ? { room: `team-sheet:${sheet_id}` as const }
         : null,
     [sheet_id, user],
   )

@@ -77,7 +77,8 @@
     },
     "scheduleExport": "Calendario para Discord",
     "scheduleExportHint": "Sigue los filtros de arriba; filtra por ronda para exportar una etapa.",
-    "scheduleTimezone": "Horas en {timezone}"
+    "scheduleTimezone": "Horas en {timezone}",
+    "assignOther": "Asignar a…"
   },
   "groups": {
     "title": "Grupos",
@@ -1266,13 +1267,19 @@
     "sortNewest": "Recientes",
     "sortSlot": "Por slot",
     "sortRating": "Mejor valorados",
-    "fieldNote": "Nota de pooling",
-    "fieldNoteHint": "Por qué lo propones. Solo la ve el staff.",
     "fieldPoolSize": "Tamaño de la pool",
     "fieldPoolSizeHint": "Cuántos mapas debe tener (opcional).",
     "fieldTargetSr": "Star rating objetivo",
     "fieldTargetSrHint": "Dificultad que busca la pool (opcional).",
-    "targetSr": "Objetivo {sr}★"
+    "targetSr": "Objetivo {sr}★",
+    "skillPrimary": "Skill principal",
+    "skillSecondary": "Skill secundario",
+    "skillHint": "Hasta {max}",
+    "suggestMap": "Recomendar un mapa",
+    "suggestNote": "Descripción",
+    "suggestNotePlaceholder": "¿Por qué este mapa? Notas de playtest, dudas, alternativas…",
+    "addToPool": "Añadir a recomendaciones",
+    "otherPools": "Pools de la edición"
   },
   "players": {
     "title": "Jugadores",

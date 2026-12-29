@@ -14,7 +14,7 @@ Rooms are derived from `metadata.room`, `metadata.edition_id`, payload `edition_
 
 When the primary room is not `edition:{id}` but the edition is known (metadata, payload or the staff request being served), publishers also fan out a copy to `edition:{id}` so public portal live collections (invalidate+refetch) stay fresh.
 
-Public site viewers may join **edition rooms only** as anonymous/read-only guests (no presence). Lobby/match/staff rooms still require a signed JWT.
+Public site viewers may join **edition rooms only** as anonymous/read-only guests (no presence). Lobby/match/staff rooms still require a signed JWT. Presence shows the account's name and avatar as stored; what the client sends is ignored.
 
 Redis publication is a post-persistence notification. A temporary Redis failure is logged and does not roll back the successful database mutation; durable consumers must use the `domain_events` table rather than this channel. A write waits at most one second per command for Redis, and does not wait at all while the connection is known to be down.
 # Realtime (Socket.io)

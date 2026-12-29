@@ -11,7 +11,9 @@ import {
   updateLobbySchema,
 } from '@osutourney/contracts';
 import {
+  addedLobbyStaff,
   addLobbyTeam as addLobbyTeamUseCase,
+  asLobbySettings,
   assignLobbyRole,
   clearLobbyRole,
   clearLobbyRoles,
@@ -35,7 +37,12 @@ import {
   unlockLobbyScores,
   updateLobby,
 } from '@osutourney/competition';
-import { StaffCapability } from '@osutourney/roster';
+import { DomainError } from '@osutourney/domain-kit';
+import {
+  EditionResolverService, StaffCapability, StaffPermissionService, lobbyRoleCapability,
+} from '@osutourney/roster';
+import { GuildAdminAccessService } from '../../discord-bot/guild-admin-access.service.js';
+import { viewerHasCapability } from '../../roster/viewer-capability.js';
 import { lobbiesOfMatches } from '../match-lobbies.js';
 import { actingUserId } from '../../../acting-user.js';
 import { type AuthRequest } from '../../identity/identity.module.js';
@@ -50,11 +57,36 @@ import { CompetitionContext } from './competition-context.js';
 export class LobbiesController {
   constructor(
     private readonly context: CompetitionContext,
+    private readonly permissions: StaffPermissionService,
+    private readonly editions: EditionResolverService,
+    private readonly guildAdmin: GuildAdminAccessService,
   ) {}
+
+  /** A lobby role is only for who has it on staff, whoever does the assigning. */
+  private async assertHoldsRole(editionId: number | null, role: string, userId: number) {
+    const capability = lobbyRoleCapability(role)!;
+    const holds = editionId != null && await viewerHasCapability(
+      { permissions: this.permissions, editions: this.editions, guildAdmin: this.guildAdmin },
+      editionId, String(userId), capability,
+    );
+    if (!holds) throw DomainError.invalid(`This person is not on staff as ${role}`, 'STAFF_ROLE_REQUIRED');
+  }
+
+  private async assertStaffSettings(
+    editionId: number | null, current: Record<string, unknown>, next: Record<string, unknown>,
+  ) {
+    for (const { role, userId } of addedLobbyStaff(current, next)) {
+      await this.assertHoldsRole(editionId, role, userId);
+    }
+  }
 
   @Post('lobbies')
   @RequireStaffCapability(StaffCapability.ModifyLobbies)
-  createLobby(@Body() body: unknown) { return createLobby(this.context.competition(), this.context.audit(), createLobbySchema.parse(body)); }
+  async createLobby(@Body() body: unknown) {
+    const input = createLobbySchema.parse(body);
+    await this.assertStaffSettings(input.edition_id, {}, input.settings);
+    return createLobby(this.context.competition(), this.context.audit(), input);
+  }
 
   @RequireStaffCapability(StaffCapability.ReadDashboard)
   @Get('lobbies/:id')
@@ -83,8 +115,16 @@ export class LobbiesController {
 
   @Patch('lobbies/:id')
   @RequireStaffCapability(StaffCapability.ModifyLobbies)
-  updateLobby(@Param('id') id: string, @Body() body: unknown) {
-    return updateLobby(this.context.competition(), this.context.audit(), requireEntityId(id), updateLobbySchema.parse(body));
+  async updateLobby(@Param('id') id: string, @Body() body: unknown) {
+    const lobbyId = requireEntityId(id);
+    const input = updateLobbySchema.parse(body);
+    if (input.settings) {
+      const lobby = await getLobby(this.context.competition(), lobbyId);
+      await this.assertStaffSettings(
+        await this.editions.resolveResource('lobby', lobbyId), asLobbySettings(lobby?.settings), input.settings,
+      );
+    }
+    return updateLobby(this.context.competition(), this.context.audit(), lobbyId, input);
   }
 
   @Delete('lobbies/:id')
@@ -116,12 +156,12 @@ export class LobbiesController {
 
   @Post('lobbies/:id/roles/:role')
   @RequireStaffCapability(StaffCapability.ModifyLobbies)
-  assignRole(@Param('id') id: string, @Param('role') role: string, @Body() body: unknown) {
+  async assignRole(@Param('id') id: string, @Param('role') role: string, @Body() body: unknown) {
     const parsedRole = lobbyRoleSchema.parse(role);
-    return assignLobbyRole(
-      this.context.competition(), this.context.audit(), requireEntityId(id), parsedRole,
-      assignLobbyRoleSchema.parse(body).user_id,
-    );
+    const lobbyId = requireEntityId(id);
+    const userId = assignLobbyRoleSchema.parse(body).user_id;
+    await this.assertHoldsRole(await this.editions.resolveResource('lobby', lobbyId), parsedRole, userId);
+    return assignLobbyRole(this.context.competition(), this.context.audit(), lobbyId, parsedRole, userId);
   }
 
   @Post('lobbies/:id/roles/:role/join')

@@ -32,6 +32,7 @@ import {
   type NodeMode,
 } from "@/features/competition/node-utils"
 import { useLobbyMatch } from "@/features/competition/use-lobby-match"
+import { useLobbyRoleAccess } from "@/features/competition/lobby-roles"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 export function BracketNodeLobbies({
@@ -55,6 +56,7 @@ export function BracketNodeLobbies({
   const { t } = useSiteI18n()
   const notify = useNotify()
   const { user } = useAuth()
+  const access = useLobbyRoleAccess(editionId)
   const [creating, setCreating] = useState(false)
   const [busyKey, setBusyKey] = useState("")
   const [importLobbyId, setImportLobbyId] = useState<string | null>(null)
@@ -144,6 +146,7 @@ export function BracketNodeLobbies({
                   {LOBBY_STAFF_ROLES.map((role) => {
                     const ids = lobbyStaffIds(lobby, role)
                     const joined = Boolean(user?.id && ids.includes(String(user.id)))
+                    if (!joined && !access.claim[role]) return null
                     return (
                       <Button
                         key={role}

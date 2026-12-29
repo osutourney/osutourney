@@ -125,6 +125,9 @@ Tournament (brand / guild)
   `mappool.refresh-star-ratings` (every 5 min, needs `OSU_CLIENT_*`) retries it hourly.
   `metadata` keeps the base BPM, length, CS, AR, OD and HP; show them with
   `playedBeatmapStats` (contracts).
+- **A lobby role is only for who has it on staff.** Referee, streamer and caster each take their
+  own role (hosts hold the three). Claiming and assigning both check it
+  (`STAFF_ROLE_REQUIRED`); the dashboard offers only what the viewer or the person assigned can be.
 - **A pool has one map per slot.** Proposals live apart (`mappool_suggestions`) until selected;
   taking an occupied slot needs `replace: true` (`409 SLOT_TAKEN`). A played map is retired with a
   reason, never deleted (`409 BEATMAP_PLAYED`); see

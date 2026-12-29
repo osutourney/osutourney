@@ -2,7 +2,6 @@
 
 import type { SuggestionView } from "@osutourney/contracts"
 import {
-  Button,
   EmptyState,
   LoadingState,
   Panel,
@@ -12,7 +11,6 @@ import {
   Stack,
   Text,
 } from "@osutourney/ui"
-import { IconPlus } from "@tabler/icons-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
@@ -20,7 +18,7 @@ import { useNotify } from "@/components/notify/toast"
 import { voteSubject } from "@/features/community/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { addSuggestion, getMapRatings, listSuggestions, removeSuggestion, selectSuggestion } from "@/features/mappool/api"
-import { BeatmapFormDialog, type BeatmapFormResult } from "@/features/mappool/beatmap-form-dialog"
+import { SuggestForm, type NewSuggestion } from "@/features/mappool/suggest-form"
 import { SuggestionCard } from "@/features/mappool/suggestion-card"
 import { withSlotTakeover } from "@/features/mappool/slot-takeover"
 
@@ -51,7 +49,6 @@ export function SuggestionsPanel({
   const query = useQuery({ queryKey, queryFn: () => listSuggestions(mappoolId) })
   const [mod, setMod] = useState(ALL)
   const [sort, setSort] = useState<Sort>("newest")
-  const [adding, setAdding] = useState(false)
   const ratings = useQuery({ queryKey: ["map-ratings", mappoolId], queryFn: () => getMapRatings(mappoolId) })
   const [busy, setBusy] = useState(false)
 
@@ -77,14 +74,9 @@ export function SuggestionsPanel({
     }
   }
 
-  async function suggest(map: BeatmapFormResult) {
-    await addSuggestion(mappoolId, {
-      osuBeatmapId: map.osuBeatmapId,
-      slot: map.slot,
-      mods: map.mods,
-      note: map.note || undefined,
-      comment: String(map.metadata.comment ?? "") || undefined,
-    })
+  async function suggest(suggestion: NewSuggestion) {
+    await addSuggestion(mappoolId, suggestion)
+    await refresh()
   }
 
   async function select(row: SuggestionView) {
@@ -114,16 +106,11 @@ export function SuggestionsPanel({
         <Stack row wrap style={{ alignItems: "center" }}>
           <Text style={{ fontWeight: 600 }}>{t("dashboard:mappools.tabSuggestions")}</Text>
           <Text muted>{suggestions.length}</Text>
-          {canModify ? (
-            <Button size="sm" onClick={() => setAdding(true)}>
-              <IconPlus size={14} aria-hidden />
-              {t("dashboard:mappools.suggest")}
-            </Button>
-          ) : null}
         </Stack>
       </Panel.Header>
       <Panel.Body>
         <Stack spacing="loose">
+          {canModify ? <SuggestForm slotColors={slotColors} gamemode={gamemode} onSubmit={suggest} /> : null}
           {mods.length > 1 ? (
             <Segmented
               aria-label={t("dashboard:mappools.filterMods")}
@@ -168,19 +155,6 @@ export function SuggestionsPanel({
           ))}
         </Stack>
       </Panel.Body>
-
-      <BeatmapFormDialog
-        mode="create"
-        open={adding}
-        onOpenChange={setAdding}
-        save={suggest}
-        suggesting
-        slotColors={slotColors}
-        gamemode={gamemode}
-        onSaved={async () => {
-          await refresh()
-        }}
-      />
     </Panel>
   )
 }

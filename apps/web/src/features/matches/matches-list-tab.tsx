@@ -1,5 +1,6 @@
 import { Button, EmptyState, LoadingState, Stack, Switch, TabsContent, Text } from '@osutourney/ui';
-import { MatchStaffCard } from '@/components/match-staff-card';
+import { MatchStaffCard, type MatchStaffPerson } from '@/components/match-staff-card';
+import { useLobbyRoleAccess } from '@/features/competition/lobby-roles';
 import { matchTimersFor } from '@/features/competition/match-timers';
 import { FilterSelect, ListCount, ListFilters } from '@/components/list-filters';
 import { ListPagination } from '@/components/list-pagination';
@@ -64,10 +65,11 @@ export function MatchesListTab({
   roundName: Map<string, string>;
   lobbyBase: string;
   menuFor: (match: Row) => RowAction[];
-  staffByUserId: Map<string, { name: string; avatarUrl: string | null; osuId: string | null; osuUsername: string | null; osuAvatarUrl: string | null; discordId: string | null; discordUsername: string | null; discordAvatarUrl: string | null; }>;
+  staffByUserId: Map<string, MatchStaffPerson>;
   qc: QueryClient;
   edition_id: string;
 }) {
+  const access = useLobbyRoleAccess(edition_id);
   return (
     <TabsContent value="matches">
       <Stack spacing="loose">
@@ -203,6 +205,7 @@ export function MatchesListTab({
                     displayMeta={displayMeta}
                     scheduledAt={scheduledOf(match)}
                     staffByUserId={staffByUserId}
+                    access={access}
                     onStaffChanged={() => {
                       void qc.invalidateQueries({ queryKey: ["lobbies", edition_id] })
                       void qc.invalidateQueries({ queryKey: ["matches", edition_id] })
