@@ -1,3 +1,4 @@
+import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
 import { QUEUE_NAMES, lifecycleJobSchema } from '@osutourney/contracts';
 import { ircWarmupJobSchema } from '@osutourney/contracts/bancho-irc';
 import { createAuditWriter } from '@osutourney/audit';
@@ -62,7 +63,7 @@ export async function startEdition(context: WorkerContext) {
             row.editionId,
             (row.editionSettings ?? {}) as Record<string, unknown>,
           );
-          const lobbySettings = (row.lobbySettings ?? {}) as Record<string, unknown>;
+          const lobbySettings = readLobbySettings(row.lobbySettings);
           if (!config || !shouldWarmupLobbyIrc({ irc: config, lobbySettings }) || !row.scheduledAt) continue;
           const minutesUntil = (row.scheduledAt.getTime() - now.getTime()) / 60_000;
           if (minutesUntil > config.warmupMinutes) continue;
