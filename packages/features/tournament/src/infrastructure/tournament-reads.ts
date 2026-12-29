@@ -28,3 +28,8 @@ export async function readDivision(db: Database, divisionId: number) {
 export function listActiveDivisions(db: Database, editionId: number) {
   return db.select().from(divisions).where(and(eq(divisions.edition_id, editionId), eq(divisions.active, true)));
 }
+
+export async function listGuildTournamentIds(db: Database, guildId: string): Promise<number[]> {
+  const rows = await db.select({ id: tournaments.id }).from(tournaments).where(eq(tournaments.guild_id, guildId));
+  return rows.map((row) => row.id);
+}

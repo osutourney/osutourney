@@ -1,32 +1,6 @@
 import { parseEntityId } from '@osutourney/contracts/ids';
-import {
-  beatmaps,
-  bracketNodes,
-  brackets,
-  compositionTemplates,
-  divisions,
-  editions,
-  eligibilityPolicies,
-  lobbies,
-  matchScores,
-  matches,
-  mappools,
-  phases,
-  players,
-  refereeReleases,
-  rounds,
-  scheduleRequests,
-  screenings,
-  staffMembers,
-  teamInvites,
-  teamSheets,
-  teamWorkspaces,
-  teams,
-  tournaments,
-  userAvailabilities,
-  type DbPair,
-} from '@osutourney/database';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { players, screenings, staffMembers, teamInvites, teams, type DbPair } from '@osutourney/database';
+import { and, eq } from 'drizzle-orm';
 import type { StaffScopeTarget } from './staff-scope.js';
 
 /** Resource types whose owning edition can be resolved from the database. */
@@ -263,35 +237,56 @@ export function namedResources(request: RequestLike): ResourceRef[] {
   return refs;
 }
 
+/** Resources roster does not own. */
+export type ForeignResourceKind = Exclude<
+  EditionResourceKind,
+  'edition' | 'player' | 'team' | 'staffMember' | 'screening' | 'invite' | 'tournament' | 'guild'
+>;
+
+/** What a resource hangs from: its owner answers with whichever of these it stores. */
+export type ResourceParent = {
+  editionId?: number | null;
+  teamId?: number | null;
+  divisionId?: number | null;
+  phaseId?: number | null;
+};
+
+/** What the resolver asks the modules that own editions and what hangs from them. */
+export type EditionSources = {
+  locate(kind: ForeignResourceKind, id: number): Promise<ResourceParent | undefined>;
+  editionOfDivision(divisionId: number): Promise<number | null>;
+  editionOfPhase(phaseId: number): Promise<number | null>;
+  editionExists(editionId: number): Promise<boolean>;
+  /** The newest edition of a tournament or of a server, optionally only among these ids. */
+  latestEdition(scope: { tournamentId: number } | { guildId: string }, among?: number[]): Promise<number | null>;
+  hostOfEdition(editionId: number): Promise<{ tournamentId: number; guildId: string } | null>;
+  guildOfTournament(tournamentId: number): Promise<string | null>;
+};
+
 /**
  * Maps a resource id to the edition that owns it. Uses the read replica only.
  * Returns `null` when the id does not exist or no owner can be determined.
  */
 export class EditionResolverService {
-  constructor(private readonly db: DbPair) {}
+  constructor(private readonly db: DbPair, private readonly sources: EditionSources) {}
 
   async resolveResource(kind: EditionResourceKind, rawId: number | string): Promise<number | null> {
-    const parsedId = typeof rawId === 'number' ? rawId : parseEntityId(rawId);
-    if (kind !== 'guild' && !parsedId) return null;
-    // Guild ids are strings and only used by the guild branch below.
-    const id = parsedId ?? 0;
+    if (kind === 'guild') return this.sources.latestEdition({ guildId: String(rawId) });
+    const id = typeof rawId === 'number' ? rawId : parseEntityId(rawId);
+    if (!id) return null;
     const db = this.db.dbRead;
     switch (kind) {
-      case 'edition': {
-        const [row] = await db.select({ edition_id: editions.id }).from(editions)
-          .where(eq(editions.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
+      case 'edition':
+        return await this.sources.editionExists(id) ? id : null;
+      case 'tournament':
+        return this.sources.latestEdition({ tournamentId: id });
       case 'player': {
         const [row] = await db.select({ edition_id: players.edition_id }).from(players)
           .where(eq(players.id, id)).limit(1);
         return row?.edition_id ?? null;
       }
-      case 'team': {
-        const [row] = await db.select({ edition_id: teams.edition_id }).from(teams)
-          .where(eq(teams.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
+      case 'team':
+        return this.editionOfTeam(id);
       case 'staffMember': {
         const [row] = await db.select({ edition_id: staffMembers.edition_id }).from(staffMembers)
           .where(eq(staffMembers.id, id)).limit(1);
@@ -309,158 +304,38 @@ export class EditionResolverService {
           .where(eq(teamInvites.id, id)).limit(1);
         return row?.edition_id ?? null;
       }
-      case 'lobby': {
-        const [row] = await db.select({ edition_id: lobbies.edition_id }).from(lobbies)
-          .where(eq(lobbies.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'match': {
-        const [row] = await db.select({ edition_id: matches.edition_id }).from(matches)
-          .where(eq(matches.id, id)).limit(1);
-        if (row) return row.edition_id;
-        const [viaLobby] = await db.select({ edition_id: lobbies.edition_id })
-          .from(lobbies)
-          .innerJoin(matches, eq(matches.lobby_id, lobbies.id))
-          .where(eq(matches.id, id)).limit(1);
-        return viaLobby?.edition_id ?? null;
-      }
-      case 'round': {
-        // V1 rounds hang from divisions; legacy rows still use phases.
-        const [row] = await db.select({
-          edition_id: sql<number | null>`coalesce(${divisions.edition_id}, ${phases.edition_id})`.mapWith(Number),
-        })
-          .from(rounds)
-          .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-          .leftJoin(phases, eq(rounds.phase_id, phases.id))
-          .where(eq(rounds.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'bracket': {
-        const [row] = await db.select({
-          edition_id: sql<number | null>`coalesce(${divisions.edition_id}, ${phases.edition_id})`.mapWith(Number),
-        })
-          .from(brackets)
-          .leftJoin(divisions, eq(brackets.division_id, divisions.id))
-          .leftJoin(phases, eq(brackets.phase_id, phases.id))
-          .where(eq(brackets.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'node': {
-        const [row] = await db.select({
-          edition_id: sql<number | null>`coalesce(${divisions.edition_id}, ${phases.edition_id})`.mapWith(Number),
-        })
-          .from(bracketNodes)
-          .innerJoin(brackets, eq(bracketNodes.bracket_id, brackets.id))
-          .leftJoin(divisions, eq(brackets.division_id, divisions.id))
-          .leftJoin(phases, eq(brackets.phase_id, phases.id))
-          .where(eq(bracketNodes.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'mappool': {
-        const [row] = await db.select({ edition_id: mappools.edition_id }).from(mappools)
-          .where(eq(mappools.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'beatmap': {
-        const [row] = await db.select({ edition_id: mappools.edition_id })
-          .from(beatmaps)
-          .innerJoin(mappools, eq(beatmaps.mappool_id, mappools.id))
-          .where(eq(beatmaps.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'matchScore': {
-        const [row] = await db.select({ edition_id: matches.edition_id })
-          .from(matchScores)
-          .innerJoin(matches, eq(matchScores.match_id, matches.id))
-          .where(eq(matchScores.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'release': {
-        const [row] = await db.select({ edition_id: matches.edition_id })
-          .from(refereeReleases)
-          .innerJoin(matches, eq(refereeReleases.match_id, matches.id))
-          .where(eq(refereeReleases.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'phase': {
-        const [row] = await db.select({ edition_id: phases.edition_id }).from(phases)
-          .where(eq(phases.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'eligibilityPolicy': {
-        const [row] = await db.select({ edition_id: eligibilityPolicies.edition_id })
-          .from(eligibilityPolicies).where(eq(eligibilityPolicies.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'compositionTemplate': {
-        const [row] = await db.select({ edition_id: compositionTemplates.edition_id })
-          .from(compositionTemplates).where(eq(compositionTemplates.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'teamSheet': {
-        const [row] = await db.select({ edition_id: teams.edition_id })
-          .from(teamSheets)
-          .innerJoin(teams, eq(teamSheets.team_id, teams.id))
-          .where(eq(teamSheets.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'workspace': {
-        const [row] = await db.select({ edition_id: teams.edition_id })
-          .from(teamWorkspaces)
-          .innerJoin(teams, eq(teamWorkspaces.team_id, teams.id))
-          .where(eq(teamWorkspaces.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'availability': {
-        const [row] = await db.select({ edition_id: userAvailabilities.edition_id })
-          .from(userAvailabilities).where(eq(userAvailabilities.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'scheduleRequest': {
-        const [row] = await db.select({ edition_id: scheduleRequests.edition_id })
-          .from(scheduleRequests).where(eq(scheduleRequests.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'division': {
-        const [row] = await db.select({ edition_id: divisions.edition_id })
-          .from(divisions).where(eq(divisions.id, id)).limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'tournament': {
-        const [row] = await db.select({ edition_id: editions.id }).from(editions)
-          .where(eq(editions.tournament_id, id))
-          .orderBy(desc(editions.index))
-          .limit(1);
-        return row?.edition_id ?? null;
-      }
-      case 'guild': {
-        const [row] = await db.select({ edition_id: editions.id })
-          .from(editions)
-          .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
-          .where(eq(tournaments.guild_id, String(rawId)))
-          .orderBy(desc(editions.index))
-          .limit(1);
-        return row?.edition_id ?? null;
-      }
+      default:
+        return this.editionOfParent(await this.sources.locate(kind, id));
     }
+  }
+
+  private async editionOfTeam(teamId: number): Promise<number | null> {
+    const [row] = await this.db.dbRead.select({ edition_id: teams.edition_id }).from(teams)
+      .where(eq(teams.id, teamId)).limit(1);
+    return row?.edition_id ?? null;
+  }
+
+  private async editionOfParent(parent: ResourceParent | undefined): Promise<number | null> {
+    if (!parent) return null;
+    if (parent.editionId != null) return parent.editionId;
+    if (parent.teamId != null) return this.editionOfTeam(parent.teamId);
+    // V1 rounds and brackets hang from divisions; legacy rows still use phases.
+    const viaDivision = parent.divisionId == null ? null : await this.sources.editionOfDivision(parent.divisionId);
+    if (viaDivision != null) return viaDivision;
+    return parent.phaseId == null ? null : this.sources.editionOfPhase(parent.phaseId);
   }
 
   /** Latest edition of a tournament or guild where the user is active staff. */
   async resolveStaffEdition(kind: 'tournament' | 'guild', rawId: number | string, userId: number): Promise<number | null> {
-    const id = kind === 'tournament' ? parseEntityId(rawId) : null;
-    if (kind === 'tournament' && !id) return null;
-    const [row] = await this.db.dbRead.select({ edition_id: editions.id })
-      .from(staffMembers)
-      .innerJoin(editions, eq(staffMembers.edition_id, editions.id))
-      .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
-      .where(and(
-        eq(staffMembers.user_id, userId),
-        eq(staffMembers.active, true),
-        id ? eq(tournaments.id, id) : eq(tournaments.guild_id, String(rawId)),
-      ))
-      .orderBy(desc(editions.index))
-      .limit(1);
-    return row?.edition_id ?? null;
+    const tournamentId = kind === 'tournament' ? parseEntityId(rawId) : null;
+    if (kind === 'tournament' && !tournamentId) return null;
+    const rows = await this.db.dbRead.select({ edition_id: staffMembers.edition_id }).from(staffMembers)
+      .where(and(eq(staffMembers.user_id, userId), eq(staffMembers.active, true)));
+    if (!rows.length) return null;
+    return this.sources.latestEdition(
+      tournamentId ? { tournamentId } : { guildId: String(rawId) },
+      rows.map((row) => row.edition_id),
+    );
   }
 
   /** Tournament + host guild for an edition (API key scope checks). */
@@ -468,15 +343,7 @@ export class EditionResolverService {
     editionId: number | string,
   ): Promise<{ tournamentId: number; guildId: string } | null> {
     const id = typeof editionId === 'number' ? editionId : parseEntityId(editionId);
-    if (!id) return null;
-    const [row] = await this.db.dbRead.select({
-      tournamentId: editions.tournament_id,
-      guildId: tournaments.guild_id,
-    }).from(editions)
-      .innerJoin(tournaments, eq(tournaments.id, editions.tournament_id))
-      .where(eq(editions.id, id))
-      .limit(1);
-    return row ?? null;
+    return id ? this.sources.hostOfEdition(id) : null;
   }
 
   /** Country/region/division/guild context for scoped staff capability checks. */
@@ -505,28 +372,15 @@ export class EditionResolverService {
     }
     if (kind === 'tournament') {
       const editionId = await this.resolveResource(kind, id);
-      if (editionId) {
-        const [row] = await db.select({ guildId: tournaments.guild_id })
-          .from(editions)
-          .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
-          .where(eq(editions.id, editionId)).limit(1);
-        return { hostGuildId: row?.guildId ?? null };
-      }
+      if (editionId) return { hostGuildId: (await this.sources.hostOfEdition(editionId))?.guildId ?? null };
       // Tournament may exist before its first edition (create/list bootstrap).
-      const [row] = await db.select({ guildId: tournaments.guild_id })
-        .from(tournaments).where(eq(tournaments.id, id)).limit(1);
-      return { hostGuildId: row?.guildId ?? null };
+      return { hostGuildId: await this.sources.guildOfTournament(id) };
     }
     if (kind === 'edition' || kind === 'lobby' || kind === 'match') {
       const editionId = await this.resolveResource(kind, id);
       if (!editionId) return {};
-      const [row] = await db.select({ guildId: tournaments.guild_id })
-        .from(editions)
-        .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
-        .where(eq(editions.id, editionId)).limit(1);
-      return { hostGuildId: row?.guildId ?? null };
+      return { hostGuildId: (await this.sources.hostOfEdition(editionId))?.guildId ?? null };
     }
     return {};
   }
-
 }

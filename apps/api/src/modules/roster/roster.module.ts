@@ -1,3 +1,4 @@
+import { editionSources } from './edition-sources.js';
 import { RosterData } from './roster-data.js';
 import { Module, forwardRef } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
@@ -84,7 +85,7 @@ import { StaffCapabilityGuard } from './staff-capability.guard.js';
       provide: EditionResolverService,
       inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
-        new EditionResolverService({ dbRead, dbWrite }),
+        new EditionResolverService({ dbRead, dbWrite }, editionSources(dbRead)),
     },
     DiscordRoleSyncService,
     RosterObserver,
