@@ -10,6 +10,7 @@ export type TournamentRecord = {
   rules: unknown;
   settings: unknown;
   active: boolean;
+  verifiedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };

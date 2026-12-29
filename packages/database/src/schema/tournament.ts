@@ -1,4 +1,4 @@
-import { boolean, index, jsonb, pgTable, text, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
+import { timestamp, boolean, index, jsonb, pgTable, text, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { idColumn, timestamps } from './common.js';
 
 export const tournaments = pgTable('tournaments', {
@@ -11,6 +11,8 @@ export const tournaments = pgTable('tournaments', {
   rules: jsonb('rules').notNull().default({}),
   settings: jsonb('settings').notNull().default({}),
   active: boolean('active').notNull().default(true),
+  /** Set by platform staff only: a verified tournament weighs more in ratings. */
+  verifiedAt: timestamp('verified_at', { withTimezone: true }),
   ...timestamps(),
 }, (table) => [
   uniqueIndex('tournaments_guild_short_name_idx').on(table.guild_id, table.shortName),

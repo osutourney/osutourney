@@ -226,7 +226,7 @@ export async function buildTournamentCards(
         cover: brand.cover,
         banner: brand.banner,
         favicon: brand.favicon,
-        is_verified: false,
+        is_verified: tournament.verifiedAt != null,
         format: '',
         status: 'draft',
         gamemode: null,
@@ -292,9 +292,7 @@ export async function buildTournamentCards(
         editionSettings: edition.settings,
         tournament,
       }),
-      is_verified: settings.verified === true || settings.is_verified === true
-        || editionSettings.verified === true || editionSettings.is_verified === true
-        || portal.verified === true || portal.is_verified === true,
+      is_verified: tournament.verifiedAt != null,
       format: String(editionSettings.format ?? settings.format ?? ''),
       status: edition.status,
       gamemode: edition.gamemode,
