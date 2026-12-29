@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.21.0
+
+- Mappools: see a pool as cards or as a table, set the size and star rating it aims at, propose maps with a private note and what they test, and see who rated each map.
+- Mappools: maps can be suggested and voted before they enter the pool, one map per slot; played maps are never lost. Replays can be uploaded to each map.
+- Mappack: a pool is downloaded as one zip again. A pack that could not be queued can be asked again.
+- Community: comments and ratings on maps, pools and editions, inline reply and edit, and a survey once an edition ends.
+- Players: profiles with performance points, and following teams, players and matches with Discord reminders.
+- Bancho: `!panic` hands the room back to the autoreferee.
+- Security and reliability: the API authorizes every id a request names, private notes stay out of public pages, and concurrent actions no longer lose results or payments.
+- Migrations `0027_pool_curation` to `0032_mappacks`.
+- All server apps and the desktop referee share version 1.21.0.
+
 ## 1.20.0
 
 - Hosting: runs on a new server. Images are built once in GitHub Actions and deployed over Tailscale, without interrupting the site.
