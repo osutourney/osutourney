@@ -31,6 +31,9 @@ const en = {
   link: (url: string) => `Link your account: ${url}`,
   linkFirst: (url: string) => `Link your account first: ${url}`,
   unlinked: 'Discord account unlinked.',
+  followAdded: (name: string) => `You will get a DM about **${name}**.`,
+  followStopped: 'You no longer follow it.',
+  followNone: 'You follow nothing yet. Try /follow team.',
 
   serverOnly: 'This command must be used in a server.',
   noEdition: 'No active edition is configured for this server.',
@@ -127,6 +130,9 @@ const es: BotTexts = {
   link: (url) => `Vincula tu cuenta: ${url}`,
   linkFirst: (url) => `Primero vincula tu cuenta: ${url}`,
   unlinked: 'Cuenta de Discord desvinculada.',
+  followAdded: (name) => `Te avisaremos por DM sobre **${name}**.`,
+  followStopped: 'Ya no lo sigues.',
+  followNone: 'Todavía no sigues nada. Prueba /follow team.',
 
   serverOnly: 'Este comando solo funciona dentro de un servidor.',
   noEdition: 'Este servidor no tiene ninguna edición activa.',

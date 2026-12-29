@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { CommunityService, FeedbackPlaces } from '@osutourney/community';
+import { CommunityService, FeedbackPlaces, FollowService } from '@osutourney/community';
 import type { Database } from '@osutourney/database';
 import { MappoolService } from '@osutourney/mappool';
 import { EditionResolverService, StaffPermissionService } from '@osutourney/roster';
@@ -8,14 +8,18 @@ import { GuildAdminAccessService } from '../discord-bot/guild-admin-access.servi
 import { IdentityModule } from '../identity/identity.module.js';
 import { MappoolModule } from '../mappool/mappool.module.js';
 import { RosterModule } from '../roster/roster.module.js';
-import { CommunityController } from './community.controller.js';
+import { CommunityController, FollowController } from './community.controller.js';
 import { SiteCommunityController } from './site-community.controller.js';
 import { subjectPolicies } from './subject-policies.js';
 
 @Module({
   imports: [IdentityModule, RosterModule, MappoolModule],
-  controllers: [CommunityController, SiteCommunityController],
+  controllers: [FollowController, CommunityController, SiteCommunityController],
   providers: [{
+    provide: FollowService,
+    inject: [DB_READ, DB_WRITE],
+    useFactory: (dbRead: Database, dbWrite: Database) => new FollowService({ dbRead, dbWrite }),
+  }, {
     provide: FeedbackPlaces,
     inject: [DB_READ],
     useFactory: (dbRead: Database) => new FeedbackPlaces(dbRead),

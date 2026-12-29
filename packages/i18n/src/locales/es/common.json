@@ -46,6 +46,11 @@
     "reviewCount": "reseñas: {{count}}",
     "stars": "{{count}} estrellas",
     "reviewHint": "Con estrellas cuenta como tu reseña",
-    "tournamentRating": "Promedio de sus ediciones: ★ {{rating}} · reseñas: {{count}}"
+    "tournamentRating": "Promedio de sus ediciones: ★ {{rating}} · reseñas: {{count}}",
+    "follow": "Seguir",
+    "following": "Siguiendo",
+    "remindMe": "Avisarme",
+    "reminding": "Te avisaremos",
+    "followHint": "Te escribiremos por Discord"
   }
 }

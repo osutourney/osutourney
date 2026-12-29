@@ -25,7 +25,7 @@ const TABLE_OWNERS = {
   ],
   identity: ['users', 'apiKeys', 'clientTokens'],
   ladder: ['editionPlacements', 'editionMovements'],
-  community: ['comments', 'votes', 'editionSurveys', 'surveyInvites'],
+  community: ['comments', 'votes', 'editionSurveys', 'surveyInvites', 'follows', 'followStates'],
   mappool: ['mappools', 'beatmaps', 'mappoolSuggestions', 'beatmapReplays', 'reveals', 'revealSlides'],
   notify: ['notifications'],
   operations: ['platformMembers', 'platformRequests', 'supportTickets', 'supportTicketMessages'],

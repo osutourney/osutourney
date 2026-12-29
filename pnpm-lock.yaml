@@ -796,6 +796,9 @@ importers:
       '@osutourney/billing':
         specifier: workspace:*
         version: link:../billing
+      '@osutourney/community':
+        specifier: workspace:*
+        version: link:../community
       '@osutourney/competition':
         specifier: workspace:*
         version: link:../competition
