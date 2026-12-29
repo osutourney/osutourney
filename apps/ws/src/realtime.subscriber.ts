@@ -1,6 +1,6 @@
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { loadEnv } from '@osutourney/config';
-import { realtimeEnvelopeSchema } from '@osutourney/contracts';
+import { REALTIME_CHANNEL, realtimeEnvelopeSchema } from '@osutourney/contracts';
 import { Redis } from 'ioredis';
 import { DomainGateway } from './domain.gateway.js';
 
@@ -19,7 +19,7 @@ export class RealtimeSubscriber implements OnModuleInit, OnModuleDestroy {
         console.warn('Ignored invalid realtime envelope', error);
       }
     });
-    await this.redis.subscribe('ot:realtime');
+    await this.redis.subscribe(REALTIME_CHANNEL);
   }
 
   async onModuleDestroy() {

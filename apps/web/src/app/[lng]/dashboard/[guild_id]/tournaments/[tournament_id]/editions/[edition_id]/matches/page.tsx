@@ -1,91 +1,57 @@
 "use client"
 
-import {
-  Button,
-  EmptyState,
-  LoadingState,
-  Stack,
-  Switch,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-  Text,
-  Toolbar,
-} from "@osutourney/ui"
+import type { PlayerListItemView, TeamListItemView } from "@osutourney/contracts"
+import type { RoundView, LobbyView, MatchListItemView } from '@osutourney/contracts'
+import { Stack, Tabs, TabsList, TabsTrigger } from '@osutourney/ui';
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import Link from "next/link"
 import { useParams, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { readMatchMeta } from "@osutourney/contracts"
 import { MatchMetaDialog } from "@/components/match-meta-dialog"
-import { MatchStaffCard } from "@/components/match-staff-card"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
 import { CreateQualifierLobbyDialog } from "@/features/competition/create-qualifier-lobby-dialog"
 import { GenerateQualifierLobbiesDialog } from "@/features/competition/generate-qualifier-lobbies-dialog"
 import { EditionOpsNextBanner } from "@/features/ops-guide/edition-ops-guide"
-import { matchTimersFor } from "@/features/competition/match-timers"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
-import { EntitySelect } from "@/components/entity-select"
 import {
   rowUserAvatar,
   rowUserCountry,
   rowUserDiscordId,
   rowUserDisplayName,
 } from "@/components/entity-row-fields"
-import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
-import { ListPagination } from "@/components/list-pagination"
-import { asPagedList, withPageParams } from "@/lib/paged-list"
+import { asPagedList, withPageParams, rowsOf } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { type RowAction } from "@/components/list-row"
 import { labelOf } from "@/components/resource-list"
-import { statusText, StatusChip } from "@/components/status-chip"
+import { statusText } from '@/components/status-chip';
 import {
   forfeitLobby,
   listLobbies,
   listMatches,
   listRounds,
 } from "@/features/competition/api"
-import { lobbyMode, lobbyNodeId } from "@/features/competition/node-utils"
+import { lobbyNodeId } from '@/features/competition/node-utils';
 import { useAuth } from "@/features/auth/auth-provider"
 import { useEditionTimezone } from "@/features/dashboard/use-edition-timezone"
 import { useEditionModules } from "@/features/dashboard/use-edition-modules"
 import { getEdition, listPlayers, listStaff, listTeams } from "@/features/dashboard/api"
-import { asRecordArray } from "@/lib/format-record"
 import { listEditionDivisions } from "@/features/divisions/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import {
-  groupPlayersByTeam,
-  matchDisplayMeta,
-  matchScores,
-  playerAvatar,
-  playerCountry,
-  sortRoster,
-  teamLogo,
-} from "@/features/site/portal-data"
+import { groupPlayersByTeam, playerAvatar, playerCountry, sortRoster, teamLogo } from '@/features/site/portal-data';
 import { matchesAnyPrefix, useRealtimeRoom } from "@/features/realtime/use-realtime-room"
-import { groupByDate, UNSCHEDULED } from "@/lib/group-by-date"
+import { groupByDate } from '@/lib/group-by-date';
 import { UNASSIGNED } from "@/lib/list-filters"
 import { asRecord } from "@/lib/format-record"
 import { toEntityId } from "@/lib/public-id"
-import { EditionDateTime } from "@/components/edition-datetime"
 import { isQualifierRound } from "@/lib/round-kind"
 import { useUrlFilters } from "@/lib/use-url-filters"
 import "@/features/site/portal-cards.css"
-
-type Row = Record<string, unknown>
+import { type Row, idOf, scheduledOf } from '../../../../../../../../../features/matches/match-rows';
+import { MatchesListTab } from '../../../../../../../../../features/matches/matches-list-tab';
+import { MatchesStaffTab } from '../../../../../../../../../features/matches/matches-staff-tab';
 
 const FILTER_KEYS = ["q", "division", "round", "status"] as const
-
-const idOf = (row: Row, ...keys: string[]): string | null => {
-  for (const key of keys) {
-    if (row[key] != null) return String(row[key])
-  }
-  return null
-}
-const roundIdOf = (row: Row) => idOf(row, "round_id", "roundId")
-const scheduledOf = (row: Row) => idOf(row, "scheduledAt", "scheduled_at")
 
 function streamUrlOf(match: Row): string | null {
   const url = readMatchMeta(match.result).streamUrl
@@ -154,38 +120,18 @@ export default function MatchesPage() {
         discordAvatarUrl: string | null
       }
     >()
-    for (const row of asRecordArray(staff.data)) {
-      const uid = String(row.user_id ?? row.userId ?? "")
+    for (const row of rowsOf(staff.data)) {
+      const uid = String(row.user_id)
       if (!uid) continue
       map.set(uid, {
         name: rowUserDisplayName(row),
         avatarUrl: rowUserAvatar(row),
-        osuId: row.osuId != null ? String(row.osuId) : row.osu_id != null ? String(row.osu_id) : null,
-        osuUsername:
-          typeof row.osuUsername === "string"
-            ? row.osuUsername
-            : typeof row.osu_username === "string"
-              ? row.osu_username
-              : null,
-        osuAvatarUrl:
-          typeof row.osuAvatarUrl === "string"
-            ? row.osuAvatarUrl
-            : typeof row.osu_avatar_url === "string"
-              ? row.osu_avatar_url
-              : null,
+        osuId: row.osuId,
+        osuUsername: row.osuUsername,
+        osuAvatarUrl: row.osuAvatarUrl,
         discordId: rowUserDiscordId(row),
-        discordUsername:
-          typeof row.discordUsername === "string"
-            ? row.discordUsername
-            : typeof row.discord_username === "string"
-              ? row.discord_username
-              : null,
-        discordAvatarUrl:
-          typeof row.discordAvatarUrl === "string"
-            ? row.discordAvatarUrl
-            : typeof row.discord_avatar_url === "string"
-              ? row.discord_avatar_url
-              : null,
+        discordUsername: row.discordUsername,
+        discordAvatarUrl: row.discordAvatarUrl,
       })
     }
     return map
@@ -198,8 +144,8 @@ export default function MatchesPage() {
     void qc.invalidateQueries({ queryKey: ["lobbies", edition_id] })
   })
 
-  const roundRows = useMemo(() => asPagedList<Row>(rounds.data, paging.limit).items, [rounds.data, paging.limit])
-  const divisionRows = useMemo(() => (divisions.data ?? []) as Row[], [divisions.data])
+  const roundRows = useMemo(() => asPagedList<RoundView>(rounds.data, paging.limit).items, [rounds.data, paging.limit])
+  const divisionRows = useMemo(() => divisions.data ?? [], [divisions.data])
   const showDivision = multiDivision && divisionRows.length > 1
   const roundName = useMemo(
     () => new Map(roundRows.map((round) => [String(round.id), labelOf(round)])),
@@ -238,7 +184,7 @@ export default function MatchesPage() {
         ),
       ),
   })
-  const matchPage = useMemo(() => asPagedList<Row>(matches.data, paging.limit), [matches.data, paging.limit])
+  const matchPage = useMemo(() => asPagedList<MatchListItemView>(matches.data, paging.limit), [matches.data, paging.limit])
   const matchIds = matchPage.items.map((row) => String(row.id ?? "")).filter(Boolean).join(",")
   const pageTeamIds = useMemo(() => {
     const ids = new Set<string>()
@@ -265,7 +211,7 @@ export default function MatchesPage() {
     enabled: matches.isSuccess && pageTeamIds.length > 0,
     queryFn: () => listPlayers({ edition_id, limit: "500" }),
   })
-  const teamRows = useMemo(() => asPagedList<Row>(teams.data, paging.limit).items, [teams.data, paging.limit])
+  const teamRows = useMemo(() => asPagedList<TeamListItemView>(teams.data, paging.limit).items, [teams.data, paging.limit])
   const teamById = useMemo(
     () => new Map(teamRows.map((team) => [String(team.id), team])),
     [teamRows],
@@ -275,7 +221,7 @@ export default function MatchesPage() {
     [teamRows],
   )
   const playersByTeam = useMemo(() => {
-    const grouped = groupPlayersByTeam(asPagedList<Row>(players.data, 500).items)
+    const grouped = groupPlayersByTeam(asPagedList<PlayerListItemView>(players.data, 500).items)
     const sorted = new Map<string, Row[]>()
     for (const [teamId, roster] of grouped) {
       sorted.set(teamId, sortRoster(roster))
@@ -292,7 +238,7 @@ export default function MatchesPage() {
       country: rowUserCountry(team) ?? (lead ? playerCountry(lead) : null),
     }
   }
-  const lobbyRows = useMemo(() => asPagedList<Row>(lobbies.data, paging.limit).items, [lobbies.data, paging.limit])
+  const lobbyRows = useMemo(() => asPagedList<LobbyView>(lobbies.data, paging.limit).items, [lobbies.data, paging.limit])
   const lobbyById = useMemo(
     () => new Map(lobbyRows.map((lobby) => [String(lobby.id), lobby])),
     [lobbyRows],
@@ -324,7 +270,7 @@ export default function MatchesPage() {
       ),
   })
   const qualifierPage = useMemo(
-    () => asPagedList<Row>(qualifierLobbiesQuery.data, paging.limit),
+    () => asPagedList<LobbyView>(qualifierLobbiesQuery.data, paging.limit),
     [qualifierLobbiesQuery.data, paging.limit],
   )
   /** Bracket / head-to-head matches only — qualifier lobbies live on the Qualifiers tab. */
@@ -463,272 +409,49 @@ export default function MatchesPage() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="matches">
-          <Stack spacing="loose">
-            <ListFilters
-              search={filters.values.q}
-              onSearchChange={(q) => filters.set({ q })}
-              searchPlaceholder={t("dashboard:matches.filterPlaceholder")}
-              activeCount={filters.activeCount}
-              onClear={filters.clear}
-            >
-              {showDivision ? (
-                <FilterSelect
-                  label={t("dashboard:rows.division")}
-                  value={filters.values.division}
-                  onChange={(division) => filters.set({ division })}
-                  options={filterOptions.division}
-                />
-              ) : null}
-              <FilterSelect
-                label={t("dashboard:common.colRound")}
-                value={filters.values.round}
-                onChange={(round) => filters.set({ round })}
-                options={filterOptions.round}
-              />
-              <FilterSelect
-                label={t("dashboard:common.colStatus")}
-                value={filters.values.status}
-                onChange={(status) => filters.set({ status })}
-                options={filterOptions.status}
-              />
-              <label className="list-filters__switch">
-                <Switch
-                  checked={assignedToMe}
-                  onCheckedChange={(checked) => {
-                    setAssignedToMe(checked)
-                    paging.setPage(1)
-                  }}
-                  disabled={!myUserId}
-                />
-                <span>{t("dashboard:matches.assignedToMe")}</span>
-              </label>
-            </ListFilters>
+        <MatchesListTab
+          filters={filters}
+          t={t}
+          showDivision={showDivision}
+          filterOptions={filterOptions}
+          assignedToMe={assignedToMe}
+          setAssignedToMe={setAssignedToMe}
+          paging={paging}
+          myUserId={myUserId}
+          matches={matches}
+          allMatches={allMatches}
+          matchPage={matchPage}
+          groups={groups}
+          timezone={timezone}
+          roundSettings={roundSettings}
+          edition={edition}
+          teamById={teamById}
+          sideMark={sideMark}
+          teamName={teamName}
+          lobbyForMatch={lobbyForMatch}
+          roundName={roundName}
+          lobbyBase={lobbyBase}
+          menuFor={menuFor}
+          staffByUserId={staffByUserId}
+          qc={qc}
+          edition_id={edition_id}
+        />
 
-            {matches.isLoading ? <LoadingState /> : null}
-            {matches.isError ? (
-              <EmptyState title={t("dashboard:list.loadFailed")}>
-                <Button variant="outline" onClick={() => matches.refetch()}>
-                  {t("dashboard:list.retry")}
-                </Button>
-              </EmptyState>
-            ) : null}
-            {!matches.isLoading && !matches.isError && allMatches.length === 0 ? (
-              filters.activeCount > 0 || assignedToMe ? (
-                <EmptyState title={t("dashboard:list.emptyFiltered")}>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      filters.clear()
-                      setAssignedToMe(false)
-                    }}
-                  >
-                    {t("dashboard:list.clearFilters")}
-                  </Button>
-                </EmptyState>
-              ) : (
-                <EmptyState
-                  title={t("dashboard:competition.emptyMatches")}
-                  description={t("dashboard:matches.emptyHint")}
-                />
-              )
-            ) : null}
-            {matchPage.meta.total > 0 ? <ListCount shown={allMatches.length} total={matchPage.meta.total} /> : null}
-
-            {groups.map((group) => (
-              <section key={group.key} className="list-group">
-                <Text className="list-group__title" style={{ fontWeight: 600 }}>
-                  {group.key === UNSCHEDULED ? (
-                    t("dashboard:matches.unscheduled")
-                  ) : (
-                    <EditionDateTime
-                      value={group.date}
-                      timezone={timezone}
-                      options={{ dateStyle: "full" }}
-                    />
-                  )}
-                </Text>
-                <div className="list-stack">
-                  {group.rows.map((match) => {
-                    const home = idOf(match, "home_team_id")
-                    const away = idOf(match, "away_team_id")
-                    const round = roundIdOf(match)
-                    const displayMeta = matchDisplayMeta(match, {
-                      roundSettings: round ? roundSettings.get(round) : undefined,
-                      editionSettings: edition.data?.settings,
-                    })
-                    const scores = matchScores(match)
-                    const homeTeam = home ? teamById.get(home) : undefined
-                    const awayTeam = away ? teamById.get(away) : undefined
-                    const homeMark = sideMark(homeTeam)
-                    const awayMark = sideMark(awayTeam)
-                    const homeLabel = home ? (teamName.get(home) ?? home) : t("edition.scheduleTbd")
-                    const awayLabel = away ? (teamName.get(away) ?? away) : t("edition.scheduleTbd")
-                    const lobby = lobbyForMatch(match)
-                    const lobbyId = lobby ? String(lobby.id) : idOf(match, "lobby_id")
-                    const hasScore = scores.home != null || scores.away != null
-                    return (
-                      <MatchStaffCard
-                        key={String(match.id)}
-                        match={match}
-                        lobby={lobby}
-                        homeLabel={homeLabel}
-                        awayLabel={awayLabel}
-                        homeLogo={homeMark.logo}
-                        awayLogo={awayMark.logo}
-                        homeCountry={homeMark.country}
-                        awayCountry={awayMark.country}
-                        homeId={home}
-                        awayId={away}
-                        roundLabel={round ? (roundName.get(round) ?? round) : "—"}
-                        whenLabel={
-                          <EditionDateTime
-                            value={scheduledOf(match)}
-                            timezone={timezone}
-                            options={{ timeStyle: "short" }}
-                          />
-                        }
-                        scoreLabel={
-                          hasScore ? `${scores.home ?? "–"} – ${scores.away ?? "–"}` : null
-                        }
-                        sheetHref={lobbyId ? `${lobbyBase}/${lobbyId}` : null}
-                        menuActions={menuFor(match)}
-                        timers={matchTimersFor(edition.data?.settings, roundSettings.get(round ?? ""))}
-                        displayMeta={displayMeta}
-                        scheduledAt={scheduledOf(match)}
-                        staffByUserId={staffByUserId}
-                        onStaffChanged={() => {
-                          void qc.invalidateQueries({ queryKey: ["lobbies", edition_id] })
-                          void qc.invalidateQueries({ queryKey: ["matches", edition_id] })
-                        }}
-                      />
-                    )
-                  })}
-                </div>
-              </section>
-            ))}
-            <ListPagination
-              page={matchPage.meta.page}
-              limit={matchPage.meta.limit}
-              total={matchPage.meta.total}
-              pages={matchPage.meta.pages}
-              shown={allMatches.length}
-              disabled={matches.isFetching}
-              onPageChange={paging.setPage}
-              onLimitChange={paging.setLimit}
-            />
-          </Stack>
-        </TabsContent>
-
-        <TabsContent value="qualifiers">
-          <Stack spacing="loose">
-            <Text muted>{t("dashboard:competitionFlow.qualifiersHint")}</Text>
-            <Toolbar>
-              {qualifierRounds.length > 1 ? (
-                <EntitySelect
-                  size="sm"
-                  value={activeQualifierId || null}
-                  onValueChange={(next) => setQualifierRoundId(next ?? "")}
-                  options={qualifierRounds.map((row) => ({ value: String(row.id), label: labelOf(row) }))}
-                  placeholder={t("dashboard:competitionFlow.selectQualifierRound")}
-                />
-              ) : null}
-              <Button size="sm" onClick={() => setLobbyOpen(true)}>
-                {t("dashboard:competitionFlow.addLobby")}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!activeQualifierId}
-                onClick={() => setGenerateOpen(true)}
-              >
-                {t("dashboard:competitionFlow.generateQualTitle")}
-              </Button>
-            </Toolbar>
-
-            {qualifierLobbiesQuery.isLoading ? <LoadingState /> : null}
-            {!qualifierLobbiesQuery.isLoading && qualifierLobbies.length === 0 ? (
-              <EmptyState
-                title={t("dashboard:competition.emptyLobbies")}
-                description={t("dashboard:competitionFlow.noQualifierLobbies")}
-              />
-            ) : null}
-            <div className="portal-lobby-grid">
-              {qualifierLobbies.map((lobby) => {
-                const round = roundIdOf(lobby)
-                const href = `${lobbyBase}/${lobby.id}`
-                const cover = String(lobby.coverUrl ?? lobby.cover_url ?? lobby.mapCover ?? "").trim()
-                const mapLabel = String(lobby.mapName ?? lobby.map_name ?? lobby.currentMap ?? lobby.slot ?? "").trim()
-                const roster = Array.isArray(lobby.roster)
-                  ? lobby.roster
-                  : Array.isArray(lobby.players)
-                    ? lobby.players
-                    : Array.isArray(lobby.participants)
-                      ? lobby.participants
-                      : []
-                const names = roster
-                  .map((item) => {
-                    if (typeof item === "string") return item
-                    if (!item || typeof item !== "object") return ""
-                    const rec = item as Row
-                    return String(rec.username ?? rec.name ?? rec.osuUsername ?? "").trim()
-                  })
-                  .filter(Boolean)
-                return (
-                  <article key={String(lobby.id)} className="portal-lobby-card match-staff-card">
-                    <header className="portal-lobby-card__head">
-                      <div className="match-staff-card__title-block">
-                        <Text style={{ fontWeight: 700 }}>{labelOf(lobby, "Lobby")}</Text>
-                        <Text muted>
-                          {round ? (roundName.get(round) ?? round) : "—"}
-                          {" · "}
-                          {lobbyMode(lobby) === "async"
-                            ? t("dashboard:competitionFlow.modeAsync")
-                            : t("dashboard:competitionFlow.modeSync")}
-                          {" · "}
-                          <EditionDateTime
-                            value={scheduledOf(lobby)}
-                            timezone={timezone}
-                            options={{ timeStyle: "short" }}
-                          />
-                        </Text>
-                      </div>
-                      <StatusChip kind="lobby" status={String(lobby.status ?? "")} />
-                    </header>
-                    {cover ? (
-                      <img className="portal-lobby-card__map" src={cover} alt="" loading="lazy" />
-                    ) : (
-                      <div className="portal-lobby-card__map" aria-hidden />
-                    )}
-                    {mapLabel ? <Text>{mapLabel}</Text> : null}
-                    {names.length > 0 ? (
-                      <div className="portal-lobby-card__roster">
-                        {names.map((name) => (
-                          <span key={name} className="portal-lobby-card__person">
-                            {name}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                    <Button size="sm" render={<Link href={href} />}>
-                      {t("dashboard:common.open")}
-                    </Button>
-                  </article>
-                )
-              })}
-            </div>
-            <ListPagination
-              page={qualifierPage.meta.page}
-              limit={qualifierPage.meta.limit}
-              total={qualifierPage.meta.total}
-              pages={qualifierPage.meta.pages}
-              shown={qualifierLobbies.length}
-              disabled={qualifierLobbiesQuery.isFetching}
-              onPageChange={paging.setPage}
-              onLimitChange={paging.setLimit}
-            />
-          </Stack>
-        </TabsContent>
+        <MatchesStaffTab
+          t={t}
+          qualifierRounds={qualifierRounds}
+          activeQualifierId={activeQualifierId}
+          setQualifierRoundId={setQualifierRoundId}
+          setLobbyOpen={setLobbyOpen}
+          setGenerateOpen={setGenerateOpen}
+          qualifierLobbiesQuery={qualifierLobbiesQuery}
+          qualifierLobbies={qualifierLobbies}
+          lobbyBase={lobbyBase}
+          roundName={roundName}
+          timezone={timezone}
+          qualifierPage={qualifierPage}
+          paging={paging}
+        />
       </Tabs>
       <CreateQualifierLobbyDialog
         editionId={edition_id}

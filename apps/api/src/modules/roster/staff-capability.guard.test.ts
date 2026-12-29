@@ -39,9 +39,10 @@ describe('StaffCapabilityGuard', () => {
   const resolveScopeTarget = vi.fn(async (..._args: unknown[]) => ({}));
   const resolveStaffEdition = vi.fn(async (): Promise<number | null> => null);
   const isGuildAdmin = vi.fn(async (..._args: unknown[]) => false);
+  const resolveTournamentGuild = vi.fn(async () => ({ tournamentId: 3, guildId: 'mine' }));
 
   const permissions = { hasCapability } as unknown as StaffPermissionService;
-  const editions = { resolveResource, resolveScopeTarget, resolveStaffEdition } as unknown as EditionResolverService;
+  const editions = { resolveResource, resolveScopeTarget, resolveStaffEdition, resolveTournamentGuild } as unknown as EditionResolverService;
   const guildAdmin = { isGuildAdmin } as { isGuildAdmin: typeof isGuildAdmin };
 
   const guardFor = (capability?: StaffCapability, lobbyRole = false) => {
@@ -66,6 +67,31 @@ describe('StaffCapabilityGuard', () => {
     resolveScopeTarget.mockReset().mockResolvedValue({});
     resolveStaffEdition.mockReset().mockResolvedValue(null);
     isGuildAdmin.mockReset().mockResolvedValue(false);
+  });
+
+  it.each([
+    ['a tournament', { tournament_id: 99 }],
+    ['a server', { guild_id: 'victim' }],
+  ])('does not let an own player vouch for %s of someone else', async (_name, target) => {
+    const request: Request = {
+      userId: '9', method: 'POST', body: { playerId: 1, ...target }, route: { path: '/dashboard/editions' },
+    };
+    await expect(guardFor(StaffCapability.ManageAll).canActivate(contextFor(request))).rejects.toThrow('different edition');
+  });
+
+  it('checks the ids of a read too', async () => {
+    const request: Request = {
+      userId: '9', method: 'GET', query: { playerId: 1, tournamentId: 99 }, route: { path: '/dashboard/editions' },
+    };
+    await expect(guardFor(StaffCapability.ReadDashboard).canActivate(contextFor(request))).rejects.toThrow('different edition');
+  });
+
+  it('lets a tournament be moved, leaving the new server to its handler', async () => {
+    const request: Request = {
+      userId: '9', method: 'PATCH', params: { id: '3' }, body: { guild_id: 'other' },
+      route: { path: '/dashboard/tournaments/:id' },
+    };
+    await expect(guardFor(StaffCapability.ManageAll).canActivate(contextFor(request))).resolves.toBe(true);
   });
 
   it('rejects a write that names a match of another edition next to an own team', async () => {

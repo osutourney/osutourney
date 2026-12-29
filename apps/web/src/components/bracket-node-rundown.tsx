@@ -7,6 +7,7 @@ import { RefereeMatchSheet } from "@/components/referee-match-sheet"
 import { labelOf } from "@/components/resource-list"
 import { getLobbyDraft } from "@/features/competition/api"
 import { readNodeDraft } from "@/features/competition/node-utils"
+import { useLobbyMatch } from "@/features/competition/use-lobby-match"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 export { roundDraftRules, useRoundPool } from "@/features/competition/round-pool"
@@ -47,6 +48,9 @@ export function BracketNodeRundown({
     queryFn: () => getLobbyDraft(lobbyId),
     enabled: Boolean(lobbyId),
   })
+  const activeLobby = lobbies.find((lobby) => String(lobby.id) === lobbyId) ?? lobbies[0] ?? null
+  const match = useLobbyMatch(activeLobby ? String(activeLobby.id) : "")
+  const matchId = String(match.data?.id ?? "")
   const draft = readNodeDraft(draftQuery.data)
   const score = draft?.score ?? { red: 0, blue: 0 }
   const redLabel = homeId ? teamLabel(homeId) : t("dashboard:competitionFlow.sideRed")
@@ -64,9 +68,6 @@ export function BracketNodeRundown({
       </Stack>
     )
   }
-
-  const activeLobby = lobbies.find((lobby) => String(lobby.id) === lobbyId) ?? lobbies[0] ?? null
-  const matchId = String(activeLobby?.match_id ?? activeLobby?.matchId ?? "")
 
   return (
     <Stack spacing="tight">

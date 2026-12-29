@@ -1,5 +1,6 @@
 "use client"
 
+import type { OpsTournamentView } from "@osutourney/contracts"
 import {
   EmptyState,
   FilterBar,
@@ -15,7 +16,6 @@ import { useMemo, useState } from "react"
 import { EntitySelect } from "@/components/entity-select"
 import { OpsPageChrome } from "@/components/ops-page-chrome"
 import { TournamentSummaryCard } from "@/components/tournament-summary-card"
-import type { TournamentCard } from "@/features/site/api"
 import { ListPagination } from "@/components/list-pagination"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { asPagedList, withPageParams } from "@/lib/paged-list"
@@ -41,7 +41,7 @@ export default function OpsTournamentsPage() {
         ),
       ),
   })
-  const page = useMemo(() => asPagedList<TournamentCard>(query.data, paging.limit), [query.data, paging.limit])
+  const page = useMemo(() => asPagedList<OpsTournamentView>(query.data, paging.limit), [query.data, paging.limit])
   const allRows = page.items
   const rows = allRows
 

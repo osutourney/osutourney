@@ -47,7 +47,7 @@ pnpm --filter @osutourney/referee tauri:dev
 ```
 
 Useful root scripts: `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm db:*`,
-`pnpm i18n:check`, `pnpm autoreferee:check-helpers`, `pnpm grep:no-tailwind`.
+`pnpm i18n:check`, `pnpm autoreferee:check-helpers`, `pnpm grep:no-tailwind`, `pnpm boundaries:check`.
 
 ## Docs
 

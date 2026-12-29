@@ -1,5 +1,21 @@
+import { toEntityId } from "@/lib/public-id"
+import type { MyTeamCardView } from "@osutourney/contracts"
+import type { AuditLogView, ContributorView, MyTournamentView, ScreeningQueueItemView, ScreeningView, TournamentSummaryView } from "@osutourney/contracts"
+import type {
+  EditionDetailView,
+  EditionListItemView,
+  PlayerListItemView,
+  PlayerView,
+  StaffListItemView,
+  TeamListItemView,
+  TeamView,
+  TournamentView,
+} from "@osutourney/contracts"
 import type { StaffAccess } from "@osutourney/contracts"
 import { apiGet, apiSend, request } from "@/lib/api"
+
+/** List endpoints answer with a page when asked for one. */
+type Paged<T> = { items: T[] }
 
 export async function listDashboardTournaments(params?: {
   guildId?: string
@@ -12,30 +28,16 @@ export async function listDashboardTournaments(params?: {
     qs.set(k, v)
   }
   const suffix = qs.toString() ? `?${qs}` : ""
-  return apiGet<unknown>(`/dashboard/tournaments${suffix}`)
+  return apiGet<TournamentSummaryView[] | Paged<TournamentSummaryView>>(`/dashboard/tournaments${suffix}`)
 }
 
 /** Tournaments where the signed-in user is staff and/or a player (includes drafts). */
 export async function listMyTournaments(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/dashboard/my-tournaments${qs}`)
+  return apiGet<MyTournamentView[] | Paged<MyTournamentView>>(`/dashboard/my-tournaments${qs}`)
 }
 
-export type MyTeamCard = {
-  id: number
-  name: string
-  logo_url: string | null
-  tournament_id: number
-  tournament_name: string
-  edition_id: number
-  edition_name: string
-  status: string
-  gamemode: string | null
-  team_size: number | null
-  min_rank: number | null
-  max_rank: number | null
-  is_captain: boolean
-}
+export type MyTeamCard = MyTeamCardView
 
 /** Competition teams the signed-in user plays on, across tournaments. */
 export async function listMyTeams(params?: Record<string, string>) {
@@ -44,7 +46,7 @@ export async function listMyTeams(params?: Record<string, string>) {
 }
 
 export async function getTournament(tournament_id: string) {
-  return apiGet<Record<string, unknown>>(`/dashboard/tournaments/${tournament_id}`)
+  return apiGet<TournamentView>(`/dashboard/tournaments/${tournament_id}`)
 }
 
 export async function createTournament(body: unknown) {
@@ -63,12 +65,12 @@ export async function listEditions(tournamentId?: string, params?: Record<string
   const qs = new URLSearchParams(params)
   if (tournamentId) qs.set("tournamentId", tournamentId)
   const suffix = qs.toString() ? `?${qs}` : ""
-  return apiGet<unknown>(`/dashboard/editions${suffix}`)
+  return apiGet<EditionListItemView[] | Paged<EditionListItemView>>(`/dashboard/editions${suffix}`)
 }
 
 export async function getEdition(edition_id: string, includeDrafts = true) {
   const qs = includeDrafts ? "?includeDrafts=true" : ""
-  return apiGet<Record<string, unknown>>(`/dashboard/editions/${edition_id}${qs}`)
+  return apiGet<EditionDetailView>(`/dashboard/editions/${edition_id}${qs}`)
 }
 
 export async function createEdition(body: unknown) {
@@ -153,11 +155,11 @@ export async function patchEditionTheme(edition_id: string, theme: unknown) {
 
 export async function listPlayers(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/dashboard/players${qs}`)
+  return apiGet<PlayerListItemView[] | Paged<PlayerListItemView>>(`/dashboard/players${qs}`)
 }
 
 export async function getPlayer(player_id: string) {
-  return apiGet<Record<string, unknown>>(`/dashboard/players/${player_id}`)
+  return apiGet<PlayerView>(`/dashboard/players/${player_id}`)
 }
 
 export async function patchPlayerStatus(player_id: string, status: string) {
@@ -171,7 +173,7 @@ export async function assignPlayerTeam(
   player_id: string,
   body: { team_id: string; isReserve?: boolean } & RosterOverride,
 ) {
-  return apiSend(`/dashboard/players/${player_id}/assign-team`, "POST", body)
+  return apiSend(`/dashboard/players/${player_id}/assign-team`, "POST", { ...body, team_id: toEntityId(body.team_id) })
 }
 
 export async function refreshPlayerOsu(player_id: string) {
@@ -198,11 +200,11 @@ export async function releasePlayer(player_id: string) {
 
 export async function listTeams(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/dashboard/teams${qs}`)
+  return apiGet<TeamListItemView[] | Paged<TeamListItemView>>(`/dashboard/teams${qs}`)
 }
 
 export async function getTeam(team_id: string) {
-  return apiGet<Record<string, unknown>>(`/dashboard/teams/${team_id}`)
+  return apiGet<TeamView>(`/dashboard/teams/${team_id}`)
 }
 
 export async function patchTeam(team_id: string, body: unknown) {
@@ -214,12 +216,16 @@ export async function transferPlayer(body: {
   to_team_id: string
   as_reserve?: boolean
 } & RosterOverride) {
-  return apiSend("/dashboard/rosters/transfer", "POST", body)
+  return apiSend("/dashboard/rosters/transfer", "POST", {
+    ...body,
+    player_id: toEntityId(body.player_id),
+    to_team_id: toEntityId(body.to_team_id),
+  })
 }
 
 export async function listStaff(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/dashboard/staff-members${qs}`)
+  return apiGet<StaffListItemView[] | Paged<StaffListItemView>>(`/dashboard/staff-members${qs}`)
 }
 
 export async function createStaffMember(body: unknown) {
@@ -248,12 +254,12 @@ export async function applyStaffMember(edition_id: string, roles: string[]) {
 
 export async function listScreenings(edition_id: string, params?: Record<string, string>) {
   const qs = new URLSearchParams({ edition_id, ...(params ?? {}) })
-  return apiGet<unknown>(`/dashboard/screenings?${qs}`)
+  return apiGet<ScreeningView[] | Paged<ScreeningView>>(`/dashboard/screenings?${qs}`)
 }
 
 export async function listScreeningQueue(edition_id: string, params: Record<string, string>) {
   const qs = new URLSearchParams({ edition_id, ...params })
-  return apiGet<unknown>(`/dashboard/screenings/queue?${qs}`)
+  return apiGet<ScreeningQueueItemView[] | Paged<ScreeningQueueItemView>>(`/dashboard/screenings/queue?${qs}`)
 }
 
 export async function createScreening(body: {
@@ -261,11 +267,16 @@ export async function createScreening(body: {
   player_id: string
   reviewer_id?: string
   status?: string
-  result?: string
+  result?: Record<string, unknown>
   notes?: string
   appealable?: boolean
 }) {
-  return apiSend("/dashboard/screenings", "POST", body)
+  return apiSend("/dashboard/screenings", "POST", {
+    ...body,
+    edition_id: toEntityId(body.edition_id),
+    player_id: toEntityId(body.player_id),
+    reviewer_id: body.reviewer_id ? toEntityId(body.reviewer_id) : undefined,
+  })
 }
 
 export async function finalizeScreening(
@@ -273,12 +284,15 @@ export async function finalizeScreening(
   body: {
     status: "approved" | "rejected"
     reviewer_id?: string
-    result?: Record<string, unknown> | string
+    result?: Record<string, unknown>
     notes?: string
     appealable?: boolean
   },
 ) {
-  return apiSend(`/dashboard/screenings/${screening_id}/finalize`, "POST", body)
+  return apiSend(`/dashboard/screenings/${screening_id}/finalize`, "POST", {
+    ...body,
+    reviewer_id: body.reviewer_id ? toEntityId(body.reviewer_id) : undefined,
+  })
 }
 
 /** Enqueue worker job to auto-approve eligibility passers. Poll with getJobRun. */
@@ -442,7 +456,7 @@ export async function getDraftStats(edition_id: string) {
 
 export async function getAuditLogs(edition_id: string, params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/dashboard/editions/${edition_id}/audit-logs${qs}`)
+  return apiGet<AuditLogView[] | Paged<AuditLogView>>(`/dashboard/editions/${edition_id}/audit-logs${qs}`)
 }
 
 export async function getDiscordSetup(edition_id: string) {
@@ -459,7 +473,7 @@ export async function applyDiscordSetup(edition_id: string) {
 
 export async function listContributors(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<unknown>(`/dashboard/contributors${qs}`)
+  return apiGet<ContributorView[] | Paged<ContributorView>>(`/dashboard/contributors${qs}`)
 }
 
 export async function createContributor(body: unknown) {

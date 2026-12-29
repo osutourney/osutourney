@@ -1,5 +1,6 @@
 "use client"
 
+import type { PlayerListItemView } from "@osutourney/contracts"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import {
   Avatar,
@@ -45,8 +46,6 @@ import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
 
-type Row = Record<string, unknown>
-
 export default function TeamDetailPage() {
   const { t } = useSiteI18n()
   const { lng, guild_id, tournament_id, edition_id, team_id } = useParams<{
@@ -85,7 +84,7 @@ export default function TeamDetailPage() {
     queryKey: ["team-records", edition_id],
     queryFn: () => getTeamRecords(edition_id),
   })
-  const rosterPage = asPagedList<Row>(players.data, paging.limit)
+  const rosterPage = asPagedList<PlayerListItemView>(players.data, paging.limit)
   const roster = rosterPage.items
   const record = useMemo(
     () => (records.data ?? []).find((row) => String(row.team_id) === team_id) ?? null,
@@ -141,7 +140,7 @@ export default function TeamDetailPage() {
   const row = query.data as Record<string, unknown>
   const captainId = String(row.captain_id ?? row.captainId ?? "")
   const captainPlayer =
-    roster.find((player) => String(player.user_id ?? player.userId ?? "") === captainId) ??
+    roster.find((player) => String(player.user_id) === captainId) ??
     roster.find((player) => String(player.id) === captainId) ??
     null
   const captainLabel = captainPlayer
@@ -252,9 +251,9 @@ export default function TeamDetailPage() {
                         const country = rowUserCountry(player)
                         const isCaptain =
                           captainId !== "" &&
-                          (String(player.user_id ?? player.userId ?? "") === captainId ||
+                          (String(player.user_id) === captainId ||
                             String(player.id) === captainId)
-                        const isReserve = player.isReserve === true || player.is_reserve === true
+                        const isReserve = player.isReserve
                         return (
                           <Toolbar>
                             <Avatar size="sm">

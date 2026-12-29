@@ -1,5 +1,6 @@
 "use client"
 
+import type { BotCommandPageView } from "@osutourney/contracts"
 import {
   Badge,
   Button,
@@ -154,7 +155,7 @@ export function CommandsClient({
   const query = useQuery({
     queryKey: ["bot-commands", lng, paging.page, paging.limit, filters.values],
     queryFn: () =>
-      apiGet<unknown>(
+      apiGet<BotCommandPageView>(
         `/bot-commands?${new URLSearchParams(
           withPageParams(
             {

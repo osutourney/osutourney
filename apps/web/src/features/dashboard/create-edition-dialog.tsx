@@ -1,5 +1,6 @@
 "use client"
 
+import { toEntityId } from "@/lib/public-id"
 import {
   Button,
   Dialog,
@@ -54,7 +55,7 @@ export function CreateEditionDialog({
   const create = useMutation({
     mutationFn: () =>
       createEdition({
-        tournament_id: tournamentRef,
+        tournament_id: toEntityId(tournamentRef),
         name: form.name.trim(),
         status: "draft",
         ...(form.shortName.trim() ? { shortName: form.shortName.trim() } : {}),

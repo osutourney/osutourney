@@ -1,8 +1,8 @@
 import { CanActivate, ExecutionContext, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { parseUserId } from '@osutourney/contracts';
-import { users, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
-import { eq } from 'drizzle-orm';
+import { readUser } from '@osutourney/identity';
 import { DB_WRITE } from '../data.module.js';
 import type { AuthRequest } from './auth-request.js';
 
@@ -20,8 +20,7 @@ export class DiscordLinkedGuard implements CanActivate {
     if (request.auth?.kind === 'apiKey') return true;
     const id = parseUserId(request.userId);
     if (!id) throw new UnauthorizedException('Authentication required');
-    const [user] = await this.dbWrite.select({ discordId: users.discordId })
-      .from(users).where(eq(users.id, id)).limit(1);
+    const user = await readUser(this.dbWrite, id);
     if (!user?.discordId) {
       throw DomainError.forbidden('Link your Discord account in Settings first', 'DISCORD_REQUIRED');
     }

@@ -1,3 +1,4 @@
+import type { BbxEditionContext, BbxTournamentContext } from "@osutourney/contracts"
 import {
   BBX_EDITION_VIEWS,
   type BbxEditionView,
@@ -76,7 +77,7 @@ export async function BbxEditionPage({
     readSheet(`/site/editions/${encodeURIComponent(editionId)}/sheets/${view}`),
     manifest.personal || preview
       ? null
-      : serverApiGet<Record<string, unknown>>(
+      : serverApiGet<BbxEditionContext | BbxTournamentContext>(
           `/bbx/editions/${encodeURIComponent(editionId)}/context?${query}`,
           { revalidate: false },
         ).catch((error: unknown) => {
@@ -116,7 +117,7 @@ export async function BbxEditionPage({
 export async function BbxTournamentPage({ lng, tournamentId }: { lng: string; tournamentId: string }) {
   const [sheet, context] = await Promise.all([
     readSheet(`/site/tournaments/${encodeURIComponent(tournamentId)}/sheets/home`),
-    serverApiGet<Record<string, unknown>>(
+    serverApiGet<BbxEditionContext | BbxTournamentContext>(
       `/bbx/tournaments/${encodeURIComponent(tournamentId)}/context?view=home&lng=${lng === "en" ? "en" : "es"}`,
       { revalidate: false },
     ).catch((error: unknown) => {
@@ -134,7 +135,7 @@ export async function BbxTournamentPage({ lng, tournamentId }: { lng: string; to
 export async function BbxCustomPage({ lng, scope, source }: { lng: string; scope: SitePagesScope; source: string }) {
   // The same data as the preview of the editor.
   const view = scope.kind === "edition" ? "rules" : "home"
-  const context = await serverApiGet<Record<string, unknown>>(
+  const context = await serverApiGet<BbxEditionContext | BbxTournamentContext>(
     `/bbx/${scope.kind}s/${encodeURIComponent(scope.id)}/context?view=${view}&lng=${lng === "en" ? "en" : "es"}`,
     { revalidate: false },
   ).catch((error: unknown) => {

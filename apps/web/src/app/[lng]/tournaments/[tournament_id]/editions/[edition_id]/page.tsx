@@ -30,10 +30,7 @@ export default async function EditionPortalHomePage({
   const initialEdition = await fetchSiteEdition(edition_id)
 
   const name = String(initialEdition?.name ?? "Edition")
-  const description =
-    typeof initialEdition?.description === "string" && initialEdition.description
-      ? initialEdition.description
-      : `Public portal for ${name}`
+  const description = `Public portal for ${name}`
   const path = `/${lng}/tournaments/${tournament_id}/editions/${edition_id}`
   const brand =
     initialEdition?.brand && typeof initialEdition.brand === "object"
@@ -53,18 +50,8 @@ export default async function EditionPortalHomePage({
           description,
           url: path,
           image,
-          startDate:
-            typeof initialEdition?.startsAt === "string"
-              ? initialEdition.startsAt
-              : typeof initialEdition?.starts_at === "string"
-                ? initialEdition.starts_at
-                : null,
-          endDate:
-            typeof initialEdition?.endsAt === "string"
-              ? initialEdition.endsAt
-              : typeof initialEdition?.ends_at === "string"
-                ? initialEdition.ends_at
-                : null,
+          startDate: initialEdition?.startsAt ?? null,
+          endDate: initialEdition?.endsAt ?? null,
         })}
       />
       <JsonLd

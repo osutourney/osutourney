@@ -10,13 +10,10 @@ import {
   type PlannedRound,
   type RoundCode,
 } from '@osutourney/contracts';
-import {
-  bracketNodes, brackets, divisions, editions, lobbies, mappools, matches, phases, rounds, type Database,
-} from '@osutourney/database';
-import { and, asc, eq, inArray, isNotNull, ne, or } from 'drizzle-orm';
 import { deriveRoundStatus } from '../domain/round-status.js';
 import { bracketHasProgress, removeBracket, syncEditionBrackets } from './bracket-generator.js';
-import { roundEditionScope } from './edition-scope.js';
+import type { CompetitionStore } from '../domain/competition-store.js';
+import type { RoundRecord } from '../domain/competition-records.js';
 import { syncGroupStages } from './group-stage.js';
 import { syncQualifierRounds } from './qualifier-round.js';
 import { sameJson } from './round-helpers.js';
@@ -61,34 +58,27 @@ function planForDivision(division: {
  * edition, or of every active edition. Returns the editions that changed.
  */
 export async function syncRoundStatuses(
-  dbRead: Database,
-  dbWrite: Database,
+  read: CompetitionStore,
+  write: CompetitionStore,
   audit: AuditWriter,
   options: { editionId?: number; now?: Date } = {},
 ): Promise<{ changed: number; editionIds: number[] }> {
   const now = options.now ?? new Date();
   const editionRows = options.editionId != null
-    ? await dbRead.select({ id: editions.id, status: editions.status }).from(editions)
-      .where(eq(editions.id, options.editionId))
-    : await dbRead.select({ id: editions.id, status: editions.status }).from(editions)
-      .where(eq(editions.status, 'active'));
+    ? [await read.findEdition(options.editionId)].flatMap((edition) => edition ?? [])
+    : await read.listActiveEditions();
 
   let changed = 0;
   const touched: number[] = [];
   for (const edition of editionRows) {
-    const roundRows = await dbRead.select({ round: rounds })
-      .from(rounds)
-      .leftJoin(phases, eq(rounds.phase_id, phases.id))
-      .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-      .where(roundEditionScope(edition.id));
+    const roundRows = await read.listEditionRounds(edition.id);
     let editionChanged = 0;
-    for (const { round } of roundRows) {
+    for (const round of roundRows) {
       const settings = asObject(round.settings);
       const next = deriveRoundStatus(round, edition.status, now);
       if (settings.status === next) continue;
-      await dbWrite.update(rounds)
-        .set({ settings: { ...settings, status: next }, updatedAt: new Date() })
-        .where(eq(rounds.id, round.id));
+      // Merged: staff may be closing the group stage, which lives in the same settings.
+      await write.mergeRoundSettings(round.id, { status: next });
       editionChanged += 1;
     }
     if (editionChanged > 0) {
@@ -149,26 +139,20 @@ export function planStageInheritance(
 
 /** Copies the winners stage onto the losers rounds that follow it. */
 export async function syncLosersStages(
-  dbRead: Database,
-  dbWrite: Database,
+  read: CompetitionStore,
+  write: CompetitionStore,
   audit: AuditWriter,
   editionId: number,
 ): Promise<{ changed: number }> {
-  const rows = (await dbRead.select({ round: rounds })
-    .from(rounds)
-    .leftJoin(phases, eq(rounds.phase_id, phases.id))
-    .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-    .where(roundEditionScope(editionId))).map((row) => row.round);
+  const rows = await read.listEditionRounds(editionId);
   if (!rows.some((round) => typeof asObject(round.settings).stageCode === 'string')) return { changed: 0 };
 
-  const pools = await dbRead.select({ id: mappools.id, round_id: mappools.round_id })
-    .from(mappools)
-    .where(and(isNotNull(mappools.round_id), inArray(mappools.round_id, rows.map((round) => round.id))));
+  const pools = await read.listRoundPools(rows.map((round) => round.id));
   const legacyPools = new Map(pools.flatMap((pool) => pool.round_id == null ? [] : [[pool.round_id, pool.id] as const]));
 
   const patches = planStageInheritance(rows, legacyPools);
   for (const { id, ...values } of patches) {
-    await dbWrite.update(rounds).set({ ...values, updatedAt: new Date() }).where(eq(rounds.id, id));
+    await write.updateRound(id, { ...values, updatedAt: new Date() });
   }
   if (patches.length > 0) {
     await audit({
@@ -231,37 +215,33 @@ export function staleRounds<T extends StageRound>(
 
 /** Deletes the stale rounds nothing was scheduled or played in, with their generated groups. */
 async function removeStaleRounds(
-  dbRead: Database,
-  dbWrite: Database,
+  read: CompetitionStore,
+  write: CompetitionStore,
   editionId: number,
-  existing: Array<typeof rounds.$inferSelect>,
+  existing: RoundRecord[],
   plan: PlannedRound[],
 ): Promise<number[]> {
   if (staleRounds(existing, plan).length === 0) return [];
-  const pools = await dbRead.select({ round_id: mappools.round_id }).from(mappools)
-    .where(inArray(mappools.round_id, existing.map((round) => round.id)));
+  const pools = await read.listRoundPools(existing.map((round) => round.id));
   const stale = staleRounds(existing, plan, new Set(pools.flatMap((pool) => pool.round_id ?? [])));
-  const lobbyRows = await dbRead.select().from(lobbies).where(eq(lobbies.edition_id, editionId));
+  const lobbyRows = await read.listEditionLobbies(editionId);
   const removed: number[] = [];
   for (const round of stale) {
     if (lobbyRows.some((lobby) => lobby.round_id === round.id && (lobby.status !== 'scheduled' || lobby.scheduledAt))) continue;
-    const nodes = await dbRead.select({ bracket_id: bracketNodes.bracket_id, type: brackets.type }).from(bracketNodes)
-      .innerJoin(brackets, eq(brackets.id, bracketNodes.bracket_id))
-      .where(eq(bracketNodes.round_id, round.id));
-    const played = await dbRead.select({ id: matches.id }).from(matches).where(and(
-      eq(matches.round_id, round.id),
-      or(ne(matches.status, 'scheduled'), isNotNull(matches.scheduledAt), isNotNull(matches.winner_team_id)),
-    )).limit(1);
-    if (played.length > 0) continue;
+    const nodes = await read.listRoundBrackets(round.id);
+    const played = (await read.listRoundMatches(round.id)).some(
+      (match) => match.status !== 'scheduled' || match.scheduledAt != null || match.winner_team_id != null,
+    );
+    if (played) continue;
     const bracketIds = [...new Set(nodes.map((node) => node.bracket_id))];
     // One started match freezes the whole tree, so its rounds stay with it.
-    const started = await Promise.all(bracketIds.map((id) => bracketHasProgress(dbRead, id, lobbyRows)));
+    const started = await Promise.all(bracketIds.map((id) => bracketHasProgress(read, id, lobbyRows)));
     if (started.some(Boolean)) continue;
     // The elimination tree is rebuilt by the next sync; nothing else would remove the groups.
     for (const id of new Set(nodes.filter((node) => node.type === 'group').map((node) => node.bracket_id))) {
-      await removeBracket(dbWrite, id, lobbyRows, { matches: true });
+      await removeBracket(write, id, lobbyRows, { matches: true });
     }
-    await dbWrite.delete(rounds).where(eq(rounds.id, round.id));
+    await write.deleteRound(round.id);
     removed.push(round.id);
   }
   return removed;
@@ -272,24 +252,22 @@ async function removeStaleRounds(
  * of a previous format and puts every round of the division in plan order.
  */
 export async function ensureDivisionRounds(
-  dbRead: Database,
-  dbWrite: Database,
+  read: CompetitionStore,
+  write: CompetitionStore,
   audit: AuditWriter,
   divisionId: number,
 ): Promise<{ created: number; removed: number }> {
-  const division = (await dbRead.select().from(divisions).where(eq(divisions.id, divisionId)).limit(1))[0];
+  const division = await read.findDivision(divisionId);
   if (!division) throw DomainError.notFound('Division not found');
-  const edition = (await dbRead.select().from(editions).where(eq(editions.id, division.edition_id)).limit(1))[0];
+  const edition = await read.findEdition(division.edition_id);
   if (!edition) throw DomainError.notFound('Edition not found');
 
   const plan = planForDivision(division, edition.settings);
 
-  const stored = await dbRead.select().from(rounds)
-    .where(eq(rounds.division_id, divisionId))
-    .orderBy(asc(rounds.index));
+  const stored = await read.listDivisionRounds(divisionId);
   // Only an explicit choice of rounds can leave some of them behind.
   const explicit = normalizeEnabledRoundCodes(asObject(division.settings).enabledRoundCodes).length > 0;
-  const removed = explicit ? await removeStaleRounds(dbRead, dbWrite, division.edition_id, stored, plan) : [];
+  const removed = explicit ? await removeStaleRounds(read, write, division.edition_id, stored, plan) : [];
   const existing = stored.filter((round) => !removed.includes(round.id));
 
   const matches = (round: { name: string; settings: unknown }, planned: PlannedRound) => {
@@ -307,7 +285,7 @@ export async function ensureDivisionRounds(
       claimed.add(found.id);
       const adopted = adoptStage(found, planned);
       if (adopted) {
-        await dbWrite.update(rounds).set({ ...adopted, updatedAt: new Date() }).where(eq(rounds.id, found.id));
+        await write.updateRound(found.id, { ...adopted, updatedAt: new Date() });
       }
     }
     ordered.push({ existingId: found?.id ?? null, planned: found ? null : planned });
@@ -321,7 +299,7 @@ export async function ensureDivisionRounds(
   for (let position = 0; position < ordered.length; position += 1) {
     const entry = ordered[position]!;
     if (entry.existingId == null && entry.planned) {
-      await dbWrite.insert(rounds).values({
+      await write.insertRound({
         division_id: divisionId,
         index: position,
         name: entry.planned.name,
@@ -332,7 +310,7 @@ export async function ensureDivisionRounds(
     }
     const current = existing.find((round) => round.id === entry.existingId);
     if (current && current.index !== position) {
-      await dbWrite.update(rounds).set({ index: position, updatedAt: new Date() }).where(eq(rounds.id, current.id));
+      await write.updateRound(current.id, { index: position, updatedAt: new Date() });
     }
   }
 
@@ -349,17 +327,14 @@ export async function ensureDivisionRounds(
 
 /** Same as `ensureDivisionRounds` for every division of an edition. */
 export async function ensureEditionRounds(
-  dbRead: Database,
-  dbWrite: Database,
+  read: CompetitionStore,
+  write: CompetitionStore,
   audit: AuditWriter,
   editionId: number,
 ): Promise<{ created: number }> {
-  const rows = await dbRead.select({ id: divisions.id }).from(divisions)
-    .where(eq(divisions.edition_id, editionId))
-    .orderBy(asc(divisions.id));
   let created = 0;
-  for (const row of rows) {
-    created += (await ensureDivisionRounds(dbRead, dbWrite, audit, row.id)).created;
+  for (const row of await read.listDivisions(editionId)) {
+    created += (await ensureDivisionRounds(read, write, audit, row.id)).created;
   }
   return { created };
 }
@@ -369,31 +344,31 @@ export async function ensureEditionRounds(
  * scores or new teams all end up as an up-to-date tree without anyone pressing a button.
  */
 export async function refreshEditionCompetition(
-  dbRead: Database,
-  dbWrite: Database,
+  read: CompetitionStore,
+  write: CompetitionStore,
   audit: AuditWriter,
   editionId: number,
   now: Date = new Date(),
 ): Promise<void> {
-  await syncLosersStages(dbRead, dbWrite, audit, editionId);
-  await syncRoundStatuses(dbRead, dbWrite, audit, { editionId, now });
-  await syncQualifierRounds(dbRead, dbWrite, audit, editionId);
-  await syncGroupStages(dbRead, dbWrite, audit, editionId);
-  await syncEditionBrackets(dbRead, dbWrite, audit, editionId);
+  await syncLosersStages(read, write, audit, editionId);
+  await syncRoundStatuses(read, write, audit, { editionId, now });
+  await syncQualifierRounds(read, write, audit, editionId);
+  await syncGroupStages(read, write, audit, editionId);
+  await syncEditionBrackets(read, write, audit, editionId);
 }
 
 /** Scheduled pass for the worker: every active edition follows its dates. */
 export async function runCompetitionAutomation(
-  dbRead: Database,
-  dbWrite: Database,
+  read: CompetitionStore,
+  write: CompetitionStore,
   audit: AuditWriter,
   now: Date = new Date(),
   onError: (editionId: number, error: unknown) => void = () => undefined,
 ): Promise<{ editions: number }> {
-  const active = await dbRead.select({ id: editions.id }).from(editions).where(eq(editions.status, 'active'));
+  const active = await read.listActiveEditions();
   for (const edition of active) {
     try {
-      await refreshEditionCompetition(dbRead, dbWrite, audit, edition.id, now);
+      await refreshEditionCompetition(read, write, audit, edition.id, now);
     } catch (error) {
       onError(edition.id, error);
     }

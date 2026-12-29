@@ -1,5 +1,6 @@
 "use client"
 
+import type { DivisionPoolEntryView } from "@osutourney/contracts"
 import { Button, EmptyState, LoadingState, Stack, Text, Toolbar } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
@@ -114,10 +115,10 @@ export default function DivisionsPage() {
   const isAssignment = editionStatus === "assignment"
   const canLaunch = editionStatus === "screening" || editionStatus === "assignment"
   const pendingAppeals = usePendingAppeals(edition_id, canLaunch && canManage)
-  const divisionRows = useMemo(() => (divisions.data ?? []) as Row[], [divisions.data])
+  const divisionRows = useMemo(() => divisions.data ?? [], [divisions.data])
   const singleDivision = divisionRows.length === 1
-  const playerRows = useMemo(() => asPagedList<Row>(players.data).items, [players.data])
-  const teamRows = useMemo(() => asPagedList<Row>(teams.data).items, [teams.data])
+  const playerRows = useMemo(() => asPagedList<DivisionPoolEntryView>(players.data).items, [players.data])
+  const teamRows = useMemo(() => asPagedList<DivisionPoolEntryView>(teams.data).items, [teams.data])
   const playerCounts = useMemo(() => {
     const counts = countPlayersByDivision(playerRows, teamRows)
     // Single-division editions: unassigned roster is treated as that division.

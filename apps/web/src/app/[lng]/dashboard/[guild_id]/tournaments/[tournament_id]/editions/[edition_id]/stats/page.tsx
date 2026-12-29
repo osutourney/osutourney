@@ -1,5 +1,6 @@
 "use client"
 
+import type { PlayerListItemView, TeamListItemView } from "@osutourney/contracts"
 import {
   EmptyState,
   LoadingState,
@@ -33,7 +34,7 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { FilterSelect, ListFilters } from "@/components/list-filters"
 import { ListPagination } from "@/components/list-pagination"
 import { filterByText } from "@/lib/list-filters"
-import { asPagedList, slicePaged } from "@/lib/paged-list"
+import { rowsOf, asPagedList, slicePaged } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { useUrlFilters } from "@/lib/use-url-filters"
 import { listRounds } from "@/features/competition/api"
@@ -72,16 +73,16 @@ export default function StatisticsPage() {
     return data.rounds.find((row) => String(row.round_id) === roundFilter)?.slots ?? []
   }, [draft.data, roundFilter])
   const roundOptions = useMemo(
-    () => ((rounds.data ?? []) as Row[]).map((round) => ({ value: String(round.id), label: labelOf(round) })),
+    () => (rowsOf(rounds.data)).map((round) => ({ value: String(round.id), label: labelOf(round) })),
     [rounds.data],
   )
   const stats = scores.data ?? EMPTY_STATS
-  const allTeamRows = useMemo(() => asPagedList<Row>(teams.data ?? []).items, [teams.data])
+  const allTeamRows = useMemo(() => asPagedList<TeamListItemView>(teams.data ?? []).items, [teams.data])
   const teamRows = useMemo(
     () => filterByText(allTeamRows, filters.values.q, (row) => [labelOf(row)]),
     [allTeamRows, filters.values.q],
   )
-  const playerRows = useMemo(() => asPagedList<Row>(players.data ?? []).items, [players.data])
+  const playerRows = useMemo(() => asPagedList<PlayerListItemView>(players.data ?? []).items, [players.data])
   const teamName = useMemo(
     () => new Map(allTeamRows.map((team) => [String(team.id), labelOf(team)])),
     [allTeamRows],
@@ -211,7 +212,7 @@ export default function StatisticsPage() {
                 {
                   key: "position",
                   header: "#",
-                  cell: (row) => String(rankedTeams.indexOf(row) + 1),
+                  cell: (row) => String(rankedTeams.findIndex((team) => team.id === row.id) + 1),
                 },
                 { key: "team", header: t("dashboard:stats.colTeam"), cell: (row) => labelOf(row) },
                 {

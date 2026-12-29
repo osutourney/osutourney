@@ -3,10 +3,11 @@ import {
   missingTiersLabel, readRosterRules, teamComposition,
   type BbxEditionContext, type BbxLine, type BbxMe, type FormatLine, type TierCount,
 } from '@osutourney/contracts';
-import {
-  bracketNodes, editions, matches, rounds, scheduleRequests, teams, tournaments, userAvailabilities, type Database,
-} from '@osutourney/database';
-import { and, eq, inArray, isNull, or } from 'drizzle-orm';
+import type { Database } from '@osutourney/database';
+import { listBracketNodesByIds, listRoundsByIds, listTeamMatches } from '@osutourney/competition';
+import { readEditionWithTournament } from '@osutourney/edition';
+import { hasAvailability, listOpenTimeProposals } from '@osutourney/product';
+import { listTeamsByIds } from '@osutourney/roster';
 import { publicMatches } from '../competition/site-rounds.js';
 import { contextTimeZone, editionRosterMin, mapMatch } from './build-bbx-context.js';
 
@@ -109,24 +110,11 @@ export async function buildTeamAgenda(
 ): Promise<{ next: NonNullable<BbxMe['next']> | null; tasks: Task[]; composition?: BbxMe['composition'] }> {
   const { teamId, userId } = me;
   if (teamId == null || !me.team) return { next: null, tasks: [] };
-  const [[owner], matchRows, availability, requests] = await Promise.all([
-    db.select({ edition: editions, tournamentSettings: tournaments.settings }).from(editions)
-      .innerJoin(tournaments, eq(tournaments.id, editions.tournament_id)).where(eq(editions.id, editionId)).limit(1),
-    db.select().from(matches).where(and(
-      eq(matches.edition_id, editionId), or(eq(matches.home_team_id, teamId), eq(matches.away_team_id, teamId)),
-    )),
-    db.select({ id: userAvailabilities.id }).from(userAvailabilities).where(and(
-      eq(userAvailabilities.user_id, userId),
-      or(isNull(userAvailabilities.edition_id), eq(userAvailabilities.edition_id, editionId)),
-    )).limit(1),
-    db.select({
-      requested_by: scheduleRequests.requested_by, status: scheduleRequests.status, payload: scheduleRequests.payload,
-    }).from(scheduleRequests)
-      .where(and(
-        eq(scheduleRequests.edition_id, editionId),
-        eq(scheduleRequests.type, 'bracket_propose_time'),
-        inArray(scheduleRequests.status, ['pending', 'peer_accepted']),
-      )),
+  const [owner, matchRows, available, requests] = await Promise.all([
+    readEditionWithTournament(db, editionId),
+    listTeamMatches(db, editionId, teamId),
+    hasAvailability(db, userId, editionId),
+    listOpenTimeProposals(db, editionId),
   ]);
   if (!owner) return { next: null, tasks: [] };
   const composition = teamComposition(readRosterRules(owner.edition.settings), me.team.players.map((player) => player.tier));
@@ -134,7 +122,7 @@ export async function buildTeamAgenda(
   // The matches of the team name their nodes; the nodes after them name the rounds at stake.
   const nodesById = async (ids: Array<number | null>): Promise<NodeRow[]> => {
     const known = ids.filter((id): id is number => id != null);
-    return known.length ? db.select().from(bracketNodes).where(inArray(bracketNodes.id, known)) : [];
+    return listBracketNodesByIds(db, known);
   };
   const own = await nodesById(matchRows.map((row) => row.bracket_node_id));
   const after = await nodesById(own.flatMap((node) => [node.next_node_id, node.loser_next_node_id]));
@@ -142,8 +130,8 @@ export async function buildTeamAgenda(
   const roundIds = [...new Set([...matchRows, ...nodes.values()].flatMap((row) => row.round_id ?? []))];
   const teamIds = [...new Set(matchRows.flatMap((row) => [row.home_team_id, row.away_team_id]).filter((id) => id != null))];
   const [roundRows, teamRows] = await Promise.all([
-    roundIds.length ? db.select().from(rounds).where(inArray(rounds.id, roundIds)) : [],
-    teamIds.length ? db.select().from(teams).where(inArray(teams.id, teamIds)) : [],
+    listRoundsByIds(db, roundIds),
+    listTeamsByIds(db, teamIds),
   ]);
   const roundMap = new Map(roundRows.map((row) => [row.id, row]));
   const visible = publicMatches(matchRows, roundRows);
@@ -188,7 +176,7 @@ export async function buildTeamAgenda(
       missingTiers: missingTiersLabel(composition),
       joinRequests: me.invites?.requests.length ?? 0,
       proposals: waiting.length,
-      hasAvailability: availability.length > 0,
+      hasAvailability: available,
       undatedRival: next && !next.isLive && !next.scheduledAt && !nextProposed ? rival?.name ?? null : null,
     }),
   };

@@ -46,7 +46,7 @@ function nonNegNumber(value: unknown): number | null {
 
 /** Returns null when credentials are missing so registration can still succeed. */
 export function createOsuUserFetcher(
-  env: OsuApiEnv = process.env,
+  env: OsuApiEnv,
   fetchImpl: typeof fetch = fetch,
 ): OsuUserFetcher | null {
   const clientId = env.OSU_CLIENT_ID?.trim()

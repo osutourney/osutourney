@@ -1,5 +1,6 @@
 "use client"
 
+import type { RoundView } from "@osutourney/contracts"
 import { EmptyState, LoadingState, Panel, Stack, Stat, Text, Toolbar } from "@osutourney/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
@@ -12,7 +13,6 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { asPagedList } from "@/lib/paged-list"
 import { toEntityId } from "@/lib/public-id"
 
-type Row = Record<string, unknown>
 
 const EMPTY: ScoreStats = { slots: [], teams: [], players: [], leaderboards: [] }
 
@@ -47,7 +47,7 @@ export function RosterScoreStats({
 
   const roundOptions = useMemo(
     () =>
-      asPagedList<Row>(rounds.data).items.map((round) => ({
+      asPagedList<RoundView>(rounds.data).items.map((round) => ({
         value: String(round.id),
         label: labelOf(round),
       })),

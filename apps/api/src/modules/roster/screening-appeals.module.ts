@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
 import type { Database } from '@osutourney/database';
-import { MediaService } from '@osutourney/media';
+import { loadStorageConfig, MediaService } from '@osutourney/media';
 import { ScreeningAppealService } from '@osutourney/roster';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 
@@ -11,7 +11,7 @@ import { DB_READ, DB_WRITE } from '../data.module.js';
     inject: [DB_READ, DB_WRITE],
     useFactory: (dbRead: Database, dbWrite: Database) => {
       const db = { dbRead, dbWrite };
-      const media = new MediaService(db);
+      const media = new MediaService(db, loadStorageConfig(process.env));
       return new ScreeningAppealService(
         db,
         (entry) => recordAudit(dbWrite, entry),

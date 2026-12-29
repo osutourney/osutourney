@@ -442,7 +442,7 @@ export async function patchDiscordSetup(
   return mergeEditionSettings(repo, audit, id, { discordSetup: setup }, actor_id);
 }
 
-export async function applyDiscordSetup(repo: EditionRepository, id: number, token = process.env.DISCORD_BOT_TOKEN ?? '') {
+export async function applyDiscordSetup(repo: EditionRepository, id: number, token: string) {
   const row = await repo.get(id);
   if (!row) throw DomainError.notFound('Edition not found');
   const setup = { ...await getDiscordSetup(repo, id) };

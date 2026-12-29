@@ -1,5 +1,6 @@
 "use client"
 
+import { rowsOf } from "@/lib/paged-list"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import {
   Button,
@@ -31,9 +32,10 @@ import {
   patchLobby,
   patchLobbyAutoref,
 } from "@/features/competition/api"
+import { useLobbyMatch } from "@/features/competition/use-lobby-match"
 import { listTeams } from "@/features/dashboard/api"
 import { labelOf } from "@/components/resource-list"
-import { asRecord, asRecordArray } from "@/lib/format-record"
+import { asRecord } from "@/lib/format-record"
 import { useRealtimeRoom } from "@/features/realtime/use-realtime-room"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
@@ -92,9 +94,9 @@ export default function LobbyDetailPage() {
     lobby.data?.settings && typeof lobby.data.settings === "object"
       ? (lobby.data.settings as Record<string, unknown>)
       : {}
-  const roundId = String(lobbyRow.round_id ?? lobbyRow.roundId ?? "")
+  const roundId = String(lobby.data?.round_id ?? "")
   const round =
-    asRecordArray(rounds.data).find((row) => String(row.id) === roundId) ?? null
+    rowsOf(rounds.data).find((row) => String(row.id) === roundId) ?? null
   const roundSettings = asRecord(round?.settings) ?? {}
   const assignedTeamIds = useMemo(() => {
     const raw = lobbySettings.team_ids
@@ -103,7 +105,7 @@ export default function LobbyDetailPage() {
   }, [lobbySettings.team_ids])
   const teamOptions = useMemo(
     () =>
-      asRecordArray(teams.data)
+      rowsOf(teams.data)
         .map((team) => ({
           value: String(team.id),
           label: labelOf(team),
@@ -133,7 +135,8 @@ export default function LobbyDetailPage() {
     onError: (e) => notify.error(e),
   })
 
-  const matchId = String(lobby.data?.match_id ?? lobby.data?.matchId ?? "")
+  const lobbyMatch = useLobbyMatch(lobby_id)
+  const matchId = String(lobbyMatch.data?.id ?? "")
   const corrections = useQuery({
     queryKey: ["match-corrections", matchId],
     queryFn: () => getMatchCorrections(matchId) as Promise<Record<string, unknown>>,
@@ -149,6 +152,7 @@ export default function LobbyDetailPage() {
     void qc.invalidateQueries({ queryKey: ["lobby", lobby_id] })
     void qc.invalidateQueries({ queryKey: ["lobby-draft", lobby_id] })
     void qc.invalidateQueries({ queryKey: ["lobby-autoref", lobby_id] })
+    void qc.invalidateQueries({ queryKey: ["lobby-match", lobby_id] })
   })
 
   const finishMatch = useMutation({

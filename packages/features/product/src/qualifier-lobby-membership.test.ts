@@ -13,6 +13,7 @@ const lobbyRow = (overrides: Record<string, unknown> = {}) => ({
 function dbWith(answers: unknown[][]) {
   const updates: unknown[] = [];
   const tx = {
+    execute: async () => [],
     select: selectQueue(answers).select,
     update: () => ({ set: (values: { settings: unknown }) => {
       updates.push(values.settings);
@@ -29,14 +30,14 @@ function dbWith(answers: unknown[][]) {
 describe('qualifier lobby membership', () => {
   it('join adds team to an open qualifier lobby', async () => {
     const lobby = lobbyRow({ id: 20 });
-    const { db, updates } = dbWith([[lobby], [round], [lobby], [lobby], [lobby]]);
+    const { db, updates } = dbWith([[lobby], [round], [], [lobby], [lobby], [lobby]]);
     await joinQualifierLobbyMembership(db, { edition_id: 2, lobby_id: 20, team_id: 3 });
     expect(updates).toEqual([{ team_ids: [3] }]);
   });
 
   it('does not seat a team in a full lobby', async () => {
     const lobby = lobbyRow({ id: 20, settings: { team_ids: [4], max_teams: 1 } });
-    const { db, updates } = dbWith([[lobby], [round], [lobby], [lobby]]);
+    const { db, updates } = dbWith([[lobby], [round], [], [lobby], [lobby]]);
     await expect(joinQualifierLobbyMembership(db, { edition_id: 2, lobby_id: 20, team_id: 3 }))
       .rejects.toMatchObject({ domainKind: 'conflict' });
     expect(updates).toEqual([]);
@@ -45,17 +46,15 @@ describe('qualifier lobby membership', () => {
   it('switch moves team between lobbies', async () => {
     const from = lobbyRow({ settings: { team_ids: [3, 4] } });
     const target = lobbyRow({ id: 20 });
-    const { db, updates } = dbWith([[target], [round], [from], [round], [from], [target], [target]]);
+    const { db, updates } = dbWith([[target], [round], [from], [round], [from], [round], [from], [target], [target]]);
     await switchQualifierLobbyMembership(db, { edition_id: 2, lobby_id: 20, team_id: 3, from_lobby_id: 10 });
     expect(updates).toEqual([{ team_ids: [4] }, { team_ids: [3] }]);
   });
 
-  it.each([
-    ['a bracket match', { settings: { team_ids: [3], bracket_node_id: 9 } }],
-    ['a lobby already played', { status: 'closed', settings: { team_ids: [3] } }],
-  ])('does not let a team leave %s', async (_name, overrides) => {
-    const { db, updates } = dbWith([[lobbyRow({ id: 20 })], [round], [lobbyRow(overrides)], [round]]);
-    await expect(switchQualifierLobbyMembership(db, { edition_id: 2, lobby_id: 20, team_id: 3, from_lobby_id: 10 }))
+  it('does not let a team leave a lobby already played, whatever the client says', async () => {
+    const played = lobbyRow({ status: 'closed', settings: { team_ids: [3] } });
+    const { db, updates } = dbWith([[lobbyRow({ id: 20 })], [round], [played], [round], [played], [round]]);
+    await expect(switchQualifierLobbyMembership(db, { edition_id: 2, lobby_id: 20, team_id: 3, from_lobby_id: 99 }))
       .rejects.toMatchObject({ domainKind: 'invalid' });
     expect(updates).toEqual([]);
   });

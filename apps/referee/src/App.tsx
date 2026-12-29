@@ -1,9 +1,4 @@
-import {
-  localeNativeNames,
-  locales,
-  t as i18nT,
-  type Locale,
-} from "@osutourney/i18n"
+import { localeNativeNames, locales, t as i18nT, type Locale } from '@osutourney/i18n';
 import {
   Avatar,
   AvatarFallback,
@@ -21,66 +16,48 @@ import {
   ThemeMenu,
   type SeasonAtmosphereId,
   type ThemeChoice,
-} from "@osutourney/ui"
-import {
-  IconLogin2,
-  IconHome,
-  IconLogout,
-  IconPlug,
-} from "@tabler/icons-react"
-import { ApiError } from "@osutourney/api-client"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { invoke } from "@tauri-apps/api/core"
-import { listen } from "@tauri-apps/api/event"
-import { openUrl } from "@tauri-apps/plugin-opener"
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react"
-import { EditionMatches } from "./features/home/edition-matches"
-import { StaffHome } from "./features/home/staff-home"
-import { LocalEditionHub } from "./features/local/local-edition-hub"
-import { IrcConfigDialog } from "./features/irc/irc-config-dialog"
-import { RefErrorBoundary } from "./features/shell/ref-error-boundary"
-import { RefLoading } from "./features/shell/ref-loading"
-import { RefStatusPage } from "./features/shell/ref-status-page"
-import { RefTitlebar } from "./features/shell/ref-titlebar"
-import { RefUpdateGate } from "./features/shell/ref-update-gate"
-import {
-  MatchWorkspace,
-  type OpenMatchTab,
-} from "./features/workspace/match-workspace"
-import { editionThemeStyle } from "./lib/edition-theme"
-import { createTranslator, type RefereeLocale } from "./lib/i18n"
+} from '@osutourney/ui';
+import { IconLogin2, IconHome, IconLogout, IconPlug } from '@tabler/icons-react';
+import { ApiError } from '@osutourney/api-client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { openUrl } from '@tauri-apps/plugin-opener';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { EditionMatches } from './features/home/edition-matches';
+import { StaffHome } from './features/home/staff-home';
+import { LocalEditionHub } from './features/local/local-edition-hub';
+import { IrcConfigDialog } from './features/irc/irc-config-dialog';
+import { RefErrorBoundary } from './features/shell/ref-error-boundary';
+import { RefLoading } from './features/shell/ref-loading';
+import { RefStatusPage } from './features/shell/ref-status-page';
+import { RefTitlebar } from './features/shell/ref-titlebar';
+import { RefUpdateGate } from './features/shell/ref-update-gate';
+import { MatchWorkspace, type OpenMatchTab } from './features/workspace/match-workspace';
+import { editionThemeStyle } from './lib/edition-theme';
+import { createTranslator, type RefereeLocale } from './lib/i18n';
 import {
   INITIAL_IRC_STATE,
   ircBridge,
   isTauriRuntime,
   reduceIrcLine,
   type IrcStoreState,
-} from "./lib/irc-bridge"
-import {
-  createLocalRefereeClient,
-  isLocalEditionId,
-  isLocalLobbyId,
-} from "./lib/local/client"
+} from './lib/irc-bridge';
+import { createLocalRefereeClient, isLocalEditionId, isLocalLobbyId } from './lib/local/client';
 import {
   createRefereeRemoteClient,
   DEFAULT_API_URL,
   type RemoteLobby,
   type StaffEdition,
   type StaffTournament,
-} from "./lib/remote-api"
+} from './lib/remote-api';
 import {
   clearRefreshToken,
   loadRefreshToken,
   saveRefreshToken,
   takeDesktopCodeFromUrl,
-} from "./lib/session-store"
+} from './lib/session-store';
+import { resolveSeasonFromStorage } from './lib/season-storage';
 
 const THEME_STORAGE_KEY = "osutourney.referee.theme"
 const LOCALE_REGION: Record<Locale, string> = { en: "us", es: "mx" }
@@ -97,49 +74,6 @@ function applyTheme(choice: ThemeChoice) {
   const root = document.documentElement
   root.classList.toggle("dark", isDark)
   root.style.colorScheme = isDark ? "dark" : "light"
-}
-
-const SEASON_STORAGE_KEY = "osutourney.web.seasonSkin"
-const HEMISPHERE_STORAGE_KEY = "osutourney.web.seasonHemisphere"
-
-/** Resolve preferred season from storage (same buckets as web ThemeProvider). */
-function resolveSeasonFromStorage(): SeasonAtmosphereId | null {
-  try {
-    const pref = localStorage.getItem(SEASON_STORAGE_KEY) || "auto"
-    if (pref === "off") return null
-    let season = pref
-    if (pref === "auto") {
-      const month = new Date().getMonth()
-      const north = [
-        "winter",
-        "winter",
-        "spring",
-        "spring",
-        "spring",
-        "summer",
-        "summer",
-        "summer",
-        "autumn",
-        "autumn",
-        "autumn",
-        "winter",
-      ][month]!
-      const hemi = localStorage.getItem(HEMISPHERE_STORAGE_KEY) === "south" ? "south" : "north"
-      const invert: Record<string, string> = {
-        spring: "autumn",
-        summer: "winter",
-        autumn: "spring",
-        winter: "summer",
-      }
-      season = hemi === "south" ? invert[north]! : north
-    }
-    if (season === "spring" || season === "summer" || season === "autumn" || season === "winter") {
-      return season
-    }
-    return null
-  } catch {
-    return null
-  }
 }
 
 export function App() {
@@ -402,7 +336,7 @@ export function App() {
 
   function handleOpenMatch(lobby: RemoteLobby, edition: StaffEdition) {
     const lobbyId = String(lobby.id)
-    const mpId = lobby.externalId ?? lobby.external_id
+    const mpId = lobby.externalId
     const ircChannel = mpId ? `#mp_${mpId}` : null
     const themedEdition =
       editionThemeQuery.data &&

@@ -1,13 +1,13 @@
+import { applyThemeSchema } from '@osutourney/contracts';
 import {
   Body, Controller, Delete, Inject, Param, Patch, Post, Req, UploadedFile, UseGuards, UseInterceptors, BadRequestException
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { BillingService } from '@osutourney/billing';
 import type { Database } from '@osutourney/database';
-import { mappools } from '@osutourney/database';
 import { type AssetKind, MediaService } from '@osutourney/media';
 import { StaffCapability } from '@osutourney/roster';
-import { eq } from 'drizzle-orm';
+import { readMappool } from '@osutourney/mappool';
 import { assertEditionDonorAccess } from '../../billing-gates.js';
 import { DB_READ } from '../data.module.js';
 import { RequireStaffCapability } from '../roster/require-staff-capability.decorator.js';
@@ -70,16 +70,16 @@ export class MediaController {
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
   async saveMappoolCover(@Param('id') id: string, @UploadedFile() file?: Upload) {
     const mappoolId = requireEntityId(id);
-    const [pool] = await this.dbRead.select({ edition_id: mappools.edition_id })
-      .from(mappools).where(eq(mappools.id, mappoolId)).limit(1);
+    const pool = await readMappool(this.dbRead, mappoolId);
     if (pool?.edition_id) await assertEditionDonorAccess(this.billing, this.dbRead, pool.edition_id);
     return this.media.saveMappoolCover(mappoolId, requiredFile(file));
   }
 
   @RequireStaffCapability(StaffCapability.CustomizePortal)
   @Patch('tournaments/:id/theme')
-  applyTournamentTheme(@Param('id') id: string, @Body() body: { theme?: Record<string, unknown> } & Record<string, unknown>) {
-    const theme = body?.theme ?? body ?? {};
+  applyTournamentTheme(@Param('id') id: string, @Body() body: unknown) {
+    const input = applyThemeSchema.parse(body ?? {});
+    const theme = applyThemeSchema.parse(input.theme ?? input);
     return this.media.applyThemeToTournament(requireEntityId(id), theme);
   }
 

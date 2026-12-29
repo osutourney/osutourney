@@ -1,5 +1,6 @@
 "use client"
 
+import type { RoundView } from "@osutourney/contracts"
 import { DIVISION_ROUND_CODE_OPTIONS, formatBestOfForRound } from "@osutourney/contracts"
 import {
   Button,
@@ -164,13 +165,13 @@ export default function RoundsPage() {
     queryFn: () => getStarSummaries(edition_id),
   })
 
-  const page = useMemo(() => asPagedList<Row>(rounds.data, paging.limit), [rounds.data, paging.limit])
+  const page = useMemo(() => asPagedList<RoundView>(rounds.data, paging.limit), [rounds.data, paging.limit])
   const slotColors = useMemo(
     () => resolveSlotColors(readEditionSettings(edition.data?.settings)),
     [edition.data?.settings],
   )
   const all = page.items
-  const divisionRows = useMemo(() => (divisions.data ?? []) as Row[], [divisions.data])
+  const divisionRows = useMemo(() => divisions.data ?? [], [divisions.data])
   const divisionOrder = useMemo(
     () => new Map(divisionRows.map((row, index) => [String(row.id), index])),
     [divisionRows],
@@ -344,8 +345,8 @@ export default function RoundsPage() {
                   : null,
                 pool ? labelOf(pool) : roundCodeCaption(settingsOf(row).code),
               ].filter((part): part is string => Boolean(part))
-              const starts = formatDate((row.startsAt ?? row.starts_at) as string | null)
-              const ends = formatDate((row.endsAt ?? row.ends_at) as string | null)
+              const starts = formatDate(row.startsAt)
+              const ends = formatDate(row.endsAt)
               const boLabel = formatBestOfForRound(settingsOf(row), edition.data?.settings)
               const customRules = hasRoundRuleOverrides(settingsOf(row))
 
@@ -480,7 +481,7 @@ function CreateRoundDialog({
   const [code, setCode] = useState("")
 
   const defaultDivision =
-    divisions.find((row) => row.isDefault || row.is_default) ?? divisions[0]
+    divisions.find((row) => row.isDefault) ?? divisions[0]
   const firstDivision = defaultDivision ? String(defaultDivision.id) : ""
   const knownDefault = divisions.some((row) => String(row.id) === defaultDivisionId)
   const effectiveDivision =
@@ -491,7 +492,7 @@ function CreateRoundDialog({
     mutationFn: () => {
       const roundCode = code as RoundCode
       return createRound({
-        division_id: effectiveDivision,
+        division_id: effectiveDivision ? toEntityId(effectiveDivision) : undefined,
         index: nextIndex,
         name: roundCodeLabel(roundCode),
         settings: { code: roundCode, type: roundTypeForCode(roundCode), format: roundFormatForCode(roundCode) },

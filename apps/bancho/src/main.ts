@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { createAuditWriter } from '@osutourney/audit';
+import { configureRealtime, createAuditWriter } from '@osutourney/audit';
 import {
   createBanchoAffinityStore,
   reclaimLobbyToDispatch,
@@ -23,15 +23,16 @@ import {
   type BanchoIrcCommand,
   type BanchoLobbyCommand,
 } from '@osutourney/contracts';
-import { createDbPair, jobRuns } from '@osutourney/database';
+import { createDbPair, } from '@osutourney/database';
 import { createLogger, logUnhandledRejections } from '@osutourney/observability';
 import {
   createQueuePool,
   createRedisConnection,
   createWorker,
   withIdempotency,
+  createJobRun, updateJobRun,
 } from '@osutourney/queue';
-import { sql } from 'drizzle-orm';
+
 import { createAutorefereeHost } from './autoreferee-host.js';
 import { createIrcSessionBroker } from './irc-session-broker.js';
 import { startBanchoHealthServer } from './health-server.js';
@@ -41,6 +42,7 @@ const REFEREE_COMMANDS: ReadonlySet<BanchoLobbyCommand['type']> = new Set(['star
 
 async function main() {
   const env = loadEnv();
+  configureRealtime(env.REDIS_URL);
   const role = env.BANCHO_ROLE;
   const resolved = resolveBanchoWorkerId(process.env);
   // Each run has its own id: a restart (or the overlap of a deploy) is another worker, so the
@@ -71,6 +73,8 @@ async function main() {
   const osuFetcher = createOsuMatchFetcher(process.env);
   const fake = env.BANCHO_FAKE || !env.BANCHO_USERNAME;
   const broker = createIrcSessionBroker({
+    // Another worker referees those matches now: two referees must not share a room.
+    onLeaseLost: (accountKey) => host?.abandonAccount(accountKey) ?? Promise.resolve(),
     dbRead,
     affinity,
     workerId,
@@ -120,30 +124,28 @@ async function main() {
     input: unknown,
     run: () => Promise<T>,
   ) {
-    const [record] = await dbWrite.insert(jobRuns).values({
+    const [record] = await createJobRun(dbWrite, {
       jobName,
       jobId,
       status: 'running',
       attempts: 1,
       input: input as Record<string, unknown>,
-    }).returning();
+    });
     if (!record) throw new Error('Job run could not be created');
     try {
       const result = await run();
-      await dbWrite.update(jobRuns).set({
+      await updateJobRun(dbWrite, record.id, {
         status: 'completed',
         output: (result ?? { ok: true }) as Record<string, unknown>,
         finishedAt: new Date(),
-        updatedAt: new Date(),
-      }).where(sql`${jobRuns.id} = ${record.id}` as never);
+      });
       return result;
     } catch (error) {
-      await dbWrite.update(jobRuns).set({
+      await updateJobRun(dbWrite, record.id, {
         status: 'failed',
         error: String(error),
         finishedAt: new Date(),
-        updatedAt: new Date(),
-      }).where(sql`${jobRuns.id} = ${record.id}` as never);
+      });
       throw error;
     }
   }
@@ -235,7 +237,23 @@ async function main() {
           event_id: parsed.data.event_id,
           jobName: lobbyQueueName,
           region: env.REGION,
-          run: () => processLobbyJob(parsed.data),
+          run: async () => {
+            if (!REFEREE_COMMANDS.has(parsed.data.type)) return processLobbyJob(parsed.data);
+            // A failed start released the lobby: its retry has to take it again.
+            const accountKey = parsed.data.accountKey ?? await accountKeyForLobby(parsed.data.lobby_id);
+            const owner = (await affinity.assignLobby({
+              lobbyId: parsed.data.lobby_id,
+              accountId: accountKey,
+              maxConcurrent: (await broker.capacity(accountKey)).limit,
+              preferredWorkerId: workerId,
+              accountKey,
+            })).workerId;
+            const command = { ...parsed.data, accountKey };
+            if (owner === workerId) return processLobbyJob(command);
+            const queueName = banchoLobbyQueueName(owner);
+            await queues.get(queueName).add(queueName, command, { jobId: command.event_id });
+            return { routed: true, workerId: owner };
+          },
         }));
       },
     );
@@ -373,6 +391,16 @@ async function main() {
       await reclaimLobbyToDispatch(affinity, queues.get(QUEUE_NAMES.banchoLobbyDispatch), lobbyId, 'auto');
     }
     if (orphans.length) logger.info('matches handed over', { lobbyIds: orphans });
+    // Commands still queued for this run would never be read: the next worker gets another id.
+    if (role === 'worker' || role === 'all') {
+      const own = queues.get(banchoLobbyQueueName(workerId));
+      const pending = await own.getJobs(['waiting', 'delayed', 'prioritized']);
+      for (const job of pending) {
+        await queues.get(QUEUE_NAMES.banchoLobbyDispatch)
+          .add(QUEUE_NAMES.banchoLobbyDispatch, job.data, { delay: 2_000 });
+        await job.remove();
+      }
+    }
     await queues.close();
     healthServer.close();
     await redis.quit();

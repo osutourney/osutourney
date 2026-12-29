@@ -3,6 +3,7 @@ import type { AuditWriter } from '@osutourney/audit';
 import type { DiscordUserInput, OsuUserInput, User, UserRepository } from '../domain/index.js';
 import { getDiscordAccessToken } from './discord-access-token.js';
 import { getMe } from './index.js';
+import { configureAuth } from './auth-config.js';
 import { discordOAuth, osuOAuth } from './oauth.js';
 import { projectAuthMe } from './provider-identity.js';
 import { encryptSecret } from './token-crypto.js';
@@ -55,11 +56,11 @@ const discordFetch = () => providerFetch({
 });
 
 beforeEach(() => {
-  for (const name of ['DISCORD', 'OSU']) {
-    process.env[`${name}_CLIENT_ID`] = 'client';
-    process.env[`${name}_CLIENT_SECRET`] = 'secret';
-    process.env[`${name}_REDIRECT_URI`] = 'http://localhost/callback';
-  }
+  const client = { clientId: 'client', clientSecret: 'secret', redirectUri: 'http://localhost/callback' };
+  configureAuth({
+    jwtSecret: 'test-secret', accessTtl: '15m', refreshTtl: '30d', production: false,
+    oauth: { discord: client, osu: client },
+  });
   process.env.TOKEN_ENCRYPTION_KEY = Buffer.alloc(32, 1).toString('base64');
 });
 

@@ -79,6 +79,11 @@
   white-space: nowrap;
 }
 
+/* `width`, not `max-width`: the base dialog is narrower than the settings row. */
+.dialog.sheets-workspace-rounds__manage-dialog {
+  width: min(100% - 2rem, 48rem);
+}
+
 .sheets-workspace-rounds__map-settings {
   display: grid;
   grid-template-columns: 5.5rem minmax(0, 1fr);

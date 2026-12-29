@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import { messageVersionSchema } from './messaging.js';
+export * from './competition-views.js';
+export * from './entity-views.js';
+export type { Conforms, Expect } from './view-conforms.js';
+export * from './messaging.js';
 export * from './ids.js';
 export * from './json.js';
 export * from './site-pages.js';
@@ -36,6 +41,7 @@ export * from './format-presets.js';
 export * from './site-view-bundles.js';
 export * from './seasonal-skin.js';
 export * from './pagination.js';
+export * from './api-inputs.js';
 export * from './client-tokens.js';
 export * from './edition-modules.js';
 export * from './bbx-context.js';
@@ -51,6 +57,7 @@ import { idSchema } from './ids.js';
 import { seasonHemisphereSchema, seasonSkinPreferenceSchema } from './seasonal-skin.js';
 
 export const healthJobPayloadSchema = z.object({
+  v: messageVersionSchema,
   event_id: z.string().min(1),
   requestedAt: z.string().datetime(),
   source: z.enum(['api', 'ws', 'manual']).default('manual'),
@@ -131,12 +138,14 @@ export const wsRoomSubscriptionSchema = z.object({
 });
 
 export const realtimeEnvelopeSchema = z.object({
+  v: messageVersionSchema,
   room: z.string().min(1),
   event: z.string().min(1),
   data: z.unknown(),
 });
 
 export const lifecycleJobSchema = z.object({
+  v: messageVersionSchema,
   event_id: z.string().min(1),
   job_run_id: idSchema.optional(),
 });
@@ -366,6 +375,7 @@ export const finalizeScreeningSchema = z.object({
 });
 /** Worker job: auto-approve pending players that pass edition eligibility. */
 export const rosterAutoScreenJobSchema = z.object({
+  v: messageVersionSchema,
   event_id: z.string().min(1),
   edition_id: idSchema,
   job_run_id: idSchema,
@@ -374,6 +384,7 @@ export const rosterAutoScreenJobSchema = z.object({
 export type RosterAutoScreenJob = z.infer<typeof rosterAutoScreenJobSchema>;
 /** Reads rank, PP and badges of every player from osu! again. */
 export const rosterRefreshStatsJobSchema = z.object({
+  v: messageVersionSchema,
   event_id: z.string().uuid(),
   edition_id: idSchema,
   job_run_id: idSchema,
@@ -411,3 +422,4 @@ export type CreateStaffMemberDto = z.infer<typeof createStaffMemberSchema>;
 export type CreateInviteDto = z.infer<typeof createInviteSchema>;
 export type ScreenPlayerDto = z.infer<typeof screenPlayerSchema>;
 export type UpsertPlacementDto = z.infer<typeof upsertPlacementSchema>;
+export * from './read-views.js';

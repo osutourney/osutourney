@@ -210,6 +210,13 @@ export async function forfeitLobby(
   const winnerTeamId = await resolveLobbyForfeitWinner(repo, lobbyId, dto);
   const match = await repo.ensureMatch(lobbyId);
   if (!match.id) throw DomainError.conflict('Match has no id');
+  if (match.winner_team_id != null && match.winner_team_id !== winnerTeamId) {
+    throw DomainError.conflict('The match already has another winner');
+  }
+  const teams = [match.home_team_id, match.away_team_id].filter((id) => id != null);
+  if (teams.length === 2 && !teams.includes(winnerTeamId)) {
+    throw DomainError.invalid('Winner must be a team in the match');
+  }
   if (brackets) {
     const lobby = await repo.getLobby(lobbyId);
     if (lobby) await forfeitLobbyNode(repo, brackets, audit, lobby, match, winnerTeamId, actor);

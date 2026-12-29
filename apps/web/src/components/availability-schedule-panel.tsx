@@ -1,5 +1,6 @@
 "use client"
 
+import { toEntityId } from "@/lib/public-id"
 import {
   Button,
   Combobox,
@@ -167,7 +168,7 @@ export function AvailabilitySchedulePanel({ editionId }: { editionId?: string })
     setSaving(true)
     try {
       const saved = await putMyAvailability({
-        ...(editionId ? { edition_id: editionId } : {}),
+        ...(editionId ? { edition_id: toEntityId(editionId) } : {}),
         timezone,
         weekly: nextWeekly,
       })

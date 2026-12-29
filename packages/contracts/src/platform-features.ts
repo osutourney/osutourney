@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { messageVersionSchema } from './messaging.js';
 import { idSchema } from './ids.js';
 
 const uuid = idSchema;
@@ -75,6 +76,7 @@ export const enqueueNotificationSchema = z.object({
   vars: json.optional(),
 });
 export const notificationJobSchema = z.object({
+  v: messageVersionSchema,
   event_id: z.string().min(1),
   notification_id: uuid,
   job_run_id: uuid,

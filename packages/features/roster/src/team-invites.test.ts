@@ -154,10 +154,10 @@ describe('selfCreateTeam', () => {
       teams: [team],
       users: [{ id: 200, discordId: 'd-200' }],
     });
-    vi.spyOn(service, 'assignToTeam').mockResolvedValue(undefined as never);
+    vi.spyOn(service['teams'], 'assignToTeam').mockResolvedValue(undefined as never);
     await service.selfCreateTeam(1, 100, { name: 'Alpha', memberNames: ['mate'] });
     expect(writes.filter((entry) => entry.table === 'players').map((entry) => entry.values.user_id)).toEqual([100]);
-    expect(service.assignToTeam).toHaveBeenCalledTimes(1);
+    expect(service['teams'].assignToTeam).toHaveBeenCalledTimes(1);
     expect(writes.filter((entry) => entry.table === 'invites').map((entry) => entry.values))
       .toEqual([{ team_id: 900, user_id: 200, invited_by: 100 }]);
     expect(notifier).not.toHaveBeenCalled(); // the stub team row has no Discord id
@@ -181,11 +181,11 @@ describe('balanceFreeAgents', () => {
       ...freeAgent, id: index + 1, rank: index + 1, ...extras(index + 1),
     }));
     const { service } = build({ editions: [{ ...edition, ...options }], players: agents });
-    vi.spyOn(service, 'listTeamsByEdition').mockResolvedValue([] as never);
+    vi.spyOn(service['teams'], 'listTeamsByEdition').mockResolvedValue([] as never);
     let created = 0;
-    vi.spyOn(service, 'createTeam').mockImplementation(async (input) => ({ ...input, id: 1000 + (created += 1) }) as never);
+    vi.spyOn(service['teams'], 'createTeam').mockImplementation(async (input) => ({ ...input, id: 1000 + (created += 1) }) as never);
     const picks: Record<string, number[]> = {};
-    vi.spyOn(service, 'assignToTeam').mockImplementation(async (playerId, teamId, isReserve) => {
+    vi.spyOn(service['teams'], 'assignToTeam').mockImplementation(async (playerId, teamId, isReserve) => {
       (picks[`${teamId}${isReserve ? 'r' : ''}`] ??= []).push(playerId);
       return undefined as never;
     });
@@ -195,7 +195,7 @@ describe('balanceFreeAgents', () => {
   it('snakes, so every team gets the same rank total', async () => {
     const { picks, service } = await balance(8, { teamSize: 2, teamRoster: 2 });
     expect(picks).toEqual({ 1001: [1, 8], 1002: [2, 7], 1003: [3, 6], 1004: [4, 5] });
-    expect(vi.mocked(service.createTeam).mock.calls.map(([input]) => input.name))
+    expect(vi.mocked(service['teams'].createTeam).mock.calls.map(([input]) => input.name))
       .toEqual(['Auto A01', 'Auto A02', 'Auto A03', 'Auto A04']);
   });
 

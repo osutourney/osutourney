@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   createRateLimitMiddleware,
+  CREDENTIALS_PER_IP_LIMIT,
   RATE_WINDOW_MS,
   resolveRateTier,
   type RateLimitResponse,
@@ -125,5 +126,29 @@ describe('createRateLimitMiddleware', () => {
     await limit({ path: '/webhooks/paddle' }, response().res, next);
     expect(next).toHaveBeenCalledTimes(2);
     expect(store.eval).not.toHaveBeenCalled();
+  });
+});
+
+describe('made up tokens', () => {
+  it('share the ceiling of their address', async () => {
+    const counts = new Map<string, number>();
+    const store = {
+      eval: async (...args: unknown[]) => {
+        const key = String(args[2]);
+        const next = (counts.get(key) ?? (key.includes(':credentials:') ? CREDENTIALS_PER_IP_LIMIT : 0)) + 1;
+        counts.set(key, next);
+        return next;
+      },
+    };
+    const status = vi.fn(() => ({ json: () => undefined }));
+    const next = vi.fn();
+    const middleware = createRateLimitMiddleware(store as never, { warn: () => undefined } as never);
+    await middleware(
+      { path: '/bbx', headers: { authorization: 'Bearer made-up' } } as never,
+      { setHeader: () => undefined, status } as never,
+      next,
+    );
+    expect(status).toHaveBeenCalledWith(429);
+    expect(next).not.toHaveBeenCalled();
   });
 });

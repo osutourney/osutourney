@@ -7,20 +7,7 @@ import {
   readTournamentLanguage,
   resolveEditionBrandMedia,
 } from '@osutourney/contracts';
-import {
-  divisions,
-  editions,
-  matches,
-  players,
-  rounds,
-  phases,
-  staffMembers,
-  teams,
-  tournaments,
-  users,
-  type Database,
-} from '@osutourney/database';
-import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import type { DirectoryEditionRecord, TournamentDirectoryReader } from '../domain/tournament-directory.js';
 import { DomainError } from '@osutourney/domain-kit';
 
 const asObject = asRecord;
@@ -38,12 +25,6 @@ const STATUS_PRIORITY: Record<string, number> = {
   archived: 5,
   draft: 6,
 };
-
-/** Public directory only lists tournaments that have at least one non-draft edition. */
-const HAS_PUBLIC_EDITION = sql`exists (
-  select 1 from editions e
-  where e.tournament_id = ${tournaments.id} and e.status <> 'draft'
-)`;
 
 type DirectorySearch = {
   page?: number;
@@ -70,7 +51,7 @@ function directoryCountries(value: unknown): string[] {
 }
 
 function featuredMatchesFilters(
-  edition: typeof editions.$inferSelect,
+  edition: DirectoryEditionRecord,
   tournamentSettings: unknown,
   input: DirectorySearch,
 ): boolean {
@@ -86,14 +67,11 @@ function featuredMatchesFilters(
   return true;
 }
 
-async function featuredEditionsByTournament(db: Database, tournamentIds: number[]) {
-  const picked = new Map<number, typeof editions.$inferSelect>();
+async function featuredEditionsByTournament(reader: TournamentDirectoryReader, tournamentIds: number[]) {
+  const picked = new Map<number, DirectoryEditionRecord>();
   if (tournamentIds.length === 0) return picked;
-  const rows = await db.select().from(editions).where(and(
-    inArray(editions.tournament_id, tournamentIds),
-    sql`${editions.status} <> 'draft'`,
-  ));
-  const grouped = new Map<number, Array<typeof editions.$inferSelect>>();
+  const rows = await reader.listEditions(tournamentIds, { includeDrafts: false });
+  const grouped = new Map<number, DirectoryEditionRecord[]>();
   for (const row of rows) {
     const list = grouped.get(row.tournament_id) ?? [];
     list.push(row);
@@ -109,17 +87,11 @@ async function featuredEditionsByTournament(db: Database, tournamentIds: number[
   return picked;
 }
 
-export async function searchTournamentsPublic(db: Database, input: DirectorySearch) {
+export async function searchTournamentsPublic(reader: TournamentDirectoryReader, input: DirectorySearch) {
   const limit = Math.min(input.limit ?? 20, 200);
   const requestedPage = Math.max(input.page ?? 1, 1);
-  const filters = [eq(tournaments.active, true), HAS_PUBLIC_EDITION];
-  if (input.guild_id) filters.push(eq(tournaments.guild_id, input.guild_id));
-  if (input.name) filters.push(ilike(tournaments.name, `%${input.name}%`));
-
-  const tournamentRows = await db.select().from(tournaments)
-    .where(and(...filters))
-    .orderBy(asc(tournaments.name));
-  const featured = await featuredEditionsByTournament(db, tournamentRows.map((row) => row.id));
+  const tournamentRows = await reader.listPublicTournaments({ guild_id: input.guild_id, name: input.name });
+  const featured = await featuredEditionsByTournament(reader, tournamentRows.map((row) => row.id));
 
   const teamSizes = new Set<string>();
   const countries = new Set<string>();
@@ -156,7 +128,7 @@ export async function searchTournamentsPublic(db: Database, input: DirectorySear
   };
 }
 
-type EditionRow = typeof editions.$inferSelect;
+type EditionRow = DirectoryEditionRecord;
 
 function pickFeaturedEdition(rows: EditionRow[], preferredEditionId?: number): EditionRow | undefined {
   return rows.find((row) => row.id === preferredEditionId)
@@ -178,37 +150,16 @@ function groupBy<T>(rows: T[], key: (row: T) => number | null): Map<number, T[]>
 }
 
 /** What the cards show of each edition: one query per kind for all of them, at the same time. */
-async function loadCardDetails(db: Database, editionIds: number[]) {
+async function loadCardDetails(reader: TournamentDirectoryReader, editionIds: number[]) {
   if (editionIds.length === 0) {
     return { players: new Map<number, number>(), teams: new Map<number, number>(), matches: new Map<number, number>(), rounds: new Map<number, never[]>(), staff: new Map<number, never[]>() };
   }
-  const countBy = async (table: typeof players | typeof teams | typeof matches) => {
-    const rows = await db.select({ edition_id: table.edition_id, total: count() }).from(table)
-      .where(inArray(table.edition_id, editionIds)).groupBy(table.edition_id);
-    return new Map(rows.map((row) => [Number(row.edition_id), Number(row.total)]));
-  };
   const [playerCounts, teamCounts, matchCounts, roundRows, staffRows] = await Promise.all([
-    countBy(players),
-    countBy(teams),
-    countBy(matches),
-    db.select({
-      edition_id: sql<number>`coalesce(${divisions.edition_id}, ${phases.edition_id})`.mapWith(Number),
-      name: rounds.name,
-      settings: rounds.settings,
-    }).from(rounds)
-      .leftJoin(phases, eq(phases.id, rounds.phase_id))
-      .leftJoin(divisions, eq(divisions.id, rounds.division_id))
-      .where(or(inArray(divisions.edition_id, editionIds), inArray(phases.edition_id, editionIds)))
-      .orderBy(asc(rounds.index)),
-    db.select({
-      edition_id: staffMembers.edition_id,
-      user_id: staffMembers.user_id,
-      roles: staffMembers.roles,
-      username: users.username,
-      avatarUrl: users.avatarUrl,
-    }).from(staffMembers)
-      .innerJoin(users, eq(users.id, staffMembers.user_id))
-      .where(and(inArray(staffMembers.edition_id, editionIds), eq(staffMembers.active, true))),
+    reader.countByEdition('players', editionIds),
+    reader.countByEdition('teams', editionIds),
+    reader.countByEdition('matches', editionIds),
+    reader.listEditionRounds(editionIds),
+    reader.listActiveStaff(editionIds),
   ]);
   return {
     players: playerCounts,
@@ -220,7 +171,7 @@ async function loadCardDetails(db: Database, editionIds: number[]) {
 }
 
 export async function buildTournamentCards(
-  db: Database,
+  reader: TournamentDirectoryReader,
   input: { tournament_ids?: number[]; edition_ids?: number[] },
   options?: { includeDrafts?: boolean; allowWithoutEdition?: boolean },
 ) {
@@ -233,7 +184,7 @@ export async function buildTournamentCards(
 
   const preferredByTournament = new Map<number, number>();
   if (editionIds.length > 0) {
-    const editionRows = await db.select({ id: editions.id, tournament_id: editions.tournament_id }).from(editions).where(inArray(editions.id, editionIds));
+    const editionRows = await reader.listEditionOwners(editionIds);
     for (const row of editionRows) preferredByTournament.set(row.tournament_id, row.id);
     for (const row of editionRows) {
       if (!tournamentIds.includes(row.tournament_id)) tournamentIds.push(row.tournament_id);
@@ -242,11 +193,8 @@ export async function buildTournamentCards(
 
   if (tournamentIds.length === 0) return [];
   const [tournamentRows, editionRows] = await Promise.all([
-    db.select().from(tournaments).where(inArray(tournaments.id, tournamentIds)),
-    db.select().from(editions).where(and(
-      inArray(editions.tournament_id, tournamentIds),
-      includeDrafts ? undefined : sql`${editions.status} <> 'draft'`,
-    )),
+    reader.listTournaments(tournamentIds),
+    reader.listEditions(tournamentIds, { includeDrafts }),
   ]);
   const editionsByTournament = groupBy(editionRows, (row) => row.tournament_id);
   const featured = new Map(tournamentRows.map((tournament) => [
@@ -254,7 +202,7 @@ export async function buildTournamentCards(
     pickFeaturedEdition(editionsByTournament.get(tournament.id) ?? [], preferredByTournament.get(tournament.id)),
   ]));
   const details = await loadCardDetails(
-    db,
+    reader,
     [...featured.values()].flatMap((edition) => (edition ? [edition.id] : [])),
   );
 
@@ -380,68 +328,17 @@ export async function buildTournamentCards(
   return cards;
 }
 
-export async function listTournamentDivisionsPublic(db: Database, editionId: number) {
-  return db.select().from(divisions)
-    .where(and(eq(divisions.edition_id, editionId), eq(divisions.active, true)))
-    .orderBy(asc(divisions.name));
-}
-
 /** V1 has no tryouts; kept as an empty compatibility response for old clients. */
-export async function listTournamentTryoutsPublic(_db: Database, _editionId: number) {
+export async function listTournamentTryoutsPublic(_editionId: number) {
   return [] as Array<Record<string, unknown>>;
 }
 
-async function legacyListTournamentTryoutsPublic(db: Database, tournamentId: number) {
-  const rows = await db.select({ edition: editions })
-    .from(editions)
-    .innerJoin(phases, eq(phases.edition_id, editions.id))
-    .where(and(
-      eq(editions.tournament_id, tournamentId),
-      eq(phases.type, 'tryout'),
-    ))
-    .orderBy(desc(editions.index));
-  const [tournament] = await db.select().from(tournaments).where(eq(tournaments.id, tournamentId)).limit(1);
-  const seen = new Set<number>();
-  return rows.map((row) => row.edition).filter((edition) => {
-    if (seen.has(edition.id)) return false;
-    seen.add(edition.id);
-    return true;
-  }).map((edition) => ({
-    ...edition,
-    brand: {
-      ...resolveEditionBrandMedia({
-        status: edition.status,
-        editionSettings: edition.settings,
-        tournament: tournament ?? {},
-      }),
-      color: resolveEditionBrandColor({
-        status: edition.status,
-        editionSettings: edition.settings,
-        tournament: tournament ?? {},
-      }),
-    },
-  }));
-}
-
-export async function listFreeAgentsPublic(db: Database, editionId: number) {
-  return db.select().from(players)
-    .where(and(eq(players.edition_id, editionId), sql`${players.team_id} is null`))
-    .orderBy(asc(players.createdAt));
-}
-
 /** Editions where the user is active staff and/or a registered player (one card per edition). */
-export async function listMyTournamentCards(db: Database, userId: string) {
+export async function listMyTournamentCards(reader: TournamentDirectoryReader, userId: string) {
   const uid = parseUserId(userId);
   if (!uid) return [];
-  const staffRows = await db
-    .select({ edition_id: staffMembers.edition_id, roles: staffMembers.roles })
-    .from(staffMembers)
-    .where(and(eq(staffMembers.user_id, uid), eq(staffMembers.active, true)));
-
-  const playerRows = await db
-    .select({ edition_id: players.edition_id })
-    .from(players)
-    .where(eq(players.user_id, uid));
+  const staffRows = await reader.listStaffInvolvement(uid);
+  const playerRows = await reader.listPlayerInvolvement(uid);
 
   const staffEditions = new Set<number>();
   const staffRolesByEdition = new Map<number, Set<string>>();
@@ -464,7 +361,7 @@ export async function listMyTournamentCards(db: Database, userId: string) {
 
   // One card per involved edition (buildTournamentCards prefers that edition for its tournament).
   const built = await Promise.all(editionIds.map((editionId) => buildTournamentCards(
-    db,
+    reader,
     { edition_ids: [editionId] },
     { includeDrafts: true },
   )));

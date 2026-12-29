@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { messageVersionSchema } from './messaging.js';
 import { editionWinConditionSchema } from './dashboard.js';
 import { idSchema } from './ids.js';
 import { fmRulesSchema } from './mod-score.js';
@@ -75,11 +76,12 @@ export const patchBeatmapFmRulesSchema = z.object({
 export const patchMappoolFmRulesSchema = patchBeatmapFmRulesSchema;
 export type PatchBeatmapFmRulesDto = z.infer<typeof patchBeatmapFmRulesSchema>;
 export const mappoolPackJobSchema = z.object({
+  v: messageVersionSchema,
   event_id: z.string().min(1),
   mappool_id: idSchema,
   job_run_id: idSchema,
 });
-export const refreshStarRatingsJobSchema = z.object({ event_id: z.string().min(1) });
+export const refreshStarRatingsJobSchema = z.object({ v: messageVersionSchema, event_id: z.string().min(1) });
 
 export const ensureTeamSheetSchema = z.object({
   team_id: uuid,

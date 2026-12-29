@@ -1,3 +1,4 @@
+import { catalogByIdsSchema, catalogSearchSchema } from '@osutourney/contracts';
 import { BadRequestException, Body, Controller, Get, Inject, Module, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { CatalogsService, isCatalogResource } from '@osutourney/catalogs';
 import type { Database } from '@osutourney/database';
@@ -25,25 +26,20 @@ class CatalogsController {
   @Post(':resource')
   async byIds(@Param('resource') resource: string, @Body() body: unknown, @Req() request: { userId?: string }) {
     if (!isCatalogResource(resource)) throw new BadRequestException('unknown catalog resource');
-    const ids = asRecord(body).ids;
-    if (!Array.isArray(ids) || !ids.every((id) => Number.isSafeInteger(id))) {
-      throw new BadRequestException('ids must be an array of integers');
-    }
+    const { ids } = catalogByIdsSchema.parse(body);
     return this.access.visibleRows(resource, await this.catalogs.byIds(resource, ids), request.userId);
   }
 
   @Post(':resource/search')
   async search(@Param('resource') resource: string, @Body() body: unknown, @Req() request: { userId?: string }) {
     if (!isCatalogResource(resource)) throw new BadRequestException('unknown catalog resource');
-    const q = asRecord(body).q;
-    if (typeof q !== 'string') throw new BadRequestException('q must be a string');
-    return this.access.visibleRows(resource, await this.catalogs.search(resource, q), request.userId);
+    const { q, limit } = catalogSearchSchema.parse(body);
+    // Cut after the access filter: rows the caller may not see do not use up the limit.
+    const rows = await this.access.visibleRows(resource, await this.catalogs.search(resource, q), request.userId);
+    return rows.slice(0, limit);
   }
 }
 
-function asRecord(value: unknown): Record<string, unknown> {
-  return value !== null && typeof value === 'object' ? value as Record<string, unknown> : {};
-}
 
 @Module({
   imports: [IdentityModule, RosterModule, GuildAdminModule, PlatformModule],

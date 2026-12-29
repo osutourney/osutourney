@@ -57,7 +57,7 @@ import { respondList } from '../../list-page.js';
 
 type AuthRequest = Request & { userId?: string };
 
-const osuMatchFetcher = createOsuMatchFetcher();
+const osuMatchFetcher = createOsuMatchFetcher(process.env);
 
 /** Authenticated user id as a numeric entity id; 401 when the request carries no auth. */
 function authUserId(request: AuthRequest): number {

@@ -1,14 +1,5 @@
-import {
-  bracketNodes,
-  divisions,
-  lobbies,
-  matches,
-  phases,
-  rounds,
-  type Database,
-} from '@osutourney/database';
-import { and, asc, eq, inArray } from 'drizzle-orm';
-import { roundEditionIdSql, roundEditionScope } from './edition-scope.js';
+import type { CompetitionStore } from '../domain/competition-store.js';
+import type { MatchRecord } from '../domain/competition-records.js';
 import { DomainError } from '@osutourney/domain-kit';
 
 export type MatchCorrections = {
@@ -35,51 +26,30 @@ function matchFinished(match: {
     || Boolean(match.winner_team_id);
 }
 
-async function roundStarted(db: Database, roundId: number): Promise<boolean> {
-  const [round] = await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1);
+const STARTED_MATCH = ['lobby_open', 'ongoing', 'completed', 'in_progress'];
+const STARTED_LOBBY = ['locked', 'scores_locked', 'closed', 'ongoing'];
+
+async function roundStarted(store: CompetitionStore, roundId: number): Promise<boolean> {
+  const [round] = await store.listRounds([roundId]);
   if (!round) return false;
   const status = String(asObject(round.settings).status ?? '');
   if (status === 'ongoing' || status === 'finished') return true;
 
-  const matchRows = await db.select({ status: matches.status }).from(matches)
-    .where(and(
-      eq(matches.round_id, roundId),
-      inArray(matches.status, ['lobby_open', 'ongoing', 'completed', 'in_progress']),
-    ))
-    .limit(1);
-  if (matchRows.length > 0) return true;
+  const matchRows = await store.listRoundMatches(roundId);
+  if (matchRows.some((match) => STARTED_MATCH.includes(match.status))) return true;
 
-  const lobbyRows = await db.select({ status: lobbies.status }).from(lobbies)
-    .where(and(
-      eq(lobbies.round_id, roundId),
-      inArray(lobbies.status, ['locked', 'scores_locked', 'closed', 'ongoing']),
-    ))
-    .limit(1);
-  return lobbyRows.length > 0;
+  const lobbyRows = await store.listLobbiesOfRounds([roundId]);
+  return lobbyRows.some((lobby) => STARTED_LOBBY.includes(lobby.status));
 }
 
 /** Next enabled round of the same division. */
-async function nextRoundAfter(db: Database, match: typeof matches.$inferSelect): Promise<number | null> {
+async function nextRoundAfter(store: CompetitionStore, match: MatchRecord): Promise<number | null> {
   if (!match.round_id) return null;
-  const [current] = await db.select({
-    round: rounds,
-    edition_id: roundEditionIdSql,
-  }).from(rounds)
-    .leftJoin(phases, eq(phases.id, rounds.phase_id))
-    .leftJoin(divisions, eq(divisions.id, rounds.division_id))
-    .where(eq(rounds.id, match.round_id))
-    .limit(1);
-  if (!current || current.edition_id == null) return null;
+  const current = await store.findRound(match.round_id);
+  const editionId = current?.divisionEditionId ?? current?.phaseEditionId;
+  if (!current || editionId == null) return null;
 
-  const siblings = await db.select({ round: rounds })
-    .from(rounds)
-    .leftJoin(phases, eq(phases.id, rounds.phase_id))
-    .leftJoin(divisions, eq(divisions.id, rounds.division_id))
-    .where(roundEditionScope(current.edition_id))
-    .orderBy(asc(rounds.index));
-
-  const enabled = siblings
-    .map((row) => row.round)
+  const enabled = (await store.listEditionRounds(editionId, 'index'))
     .filter((round) => round.division_id === current.round.division_id)
     .filter((round) => asObject(round.settings).enabled !== false);
   const idx = enabled.findIndex((round) => round.id === current.round.id);
@@ -87,28 +57,17 @@ async function nextRoundAfter(db: Database, match: typeof matches.$inferSelect):
   return enabled[idx + 1]!.id;
 }
 
-async function nodeStarted(db: Database, nodeId: number): Promise<boolean> {
-  const [node] = await db.select().from(bracketNodes).where(eq(bracketNodes.id, nodeId)).limit(1);
+async function nodeStarted(store: CompetitionStore, nodeId: number): Promise<boolean> {
+  const node = await store.findNode(nodeId);
   if (!node) return false;
   const status = String(asObject(node.state).status ?? '');
   if (['ongoing', 'in_progress', 'completed', 'finished'].includes(status)) return true;
 
-  const linkedMatches = await db.select({ status: matches.status }).from(matches)
-    .where(and(
-      eq(matches.bracket_node_id, nodeId),
-      inArray(matches.status, ['lobby_open', 'ongoing', 'completed', 'in_progress']),
-    ))
-    .limit(1);
-  if (linkedMatches.length > 0) return true;
+  const linkedMatches = await store.listNodeMatches([nodeId]);
+  if (linkedMatches.some((match) => STARTED_MATCH.includes(match.status))) return true;
 
-  const linkedLobbies = await db.select({ status: lobbies.status }).from(lobbies)
-    .innerJoin(matches, eq(matches.lobby_id, lobbies.id))
-    .where(and(
-      eq(matches.bracket_node_id, nodeId),
-      inArray(lobbies.status, ['locked', 'scores_locked', 'closed', 'ongoing']),
-    ))
-    .limit(1);
-  return linkedLobbies.length > 0;
+  const linkedLobbies = await store.listLobbies(linkedMatches.flatMap((match) => match.lobby_id ?? []));
+  return linkedLobbies.some((lobby) => STARTED_LOBBY.includes(lobby.status));
 }
 
 type FedNode = {
@@ -133,17 +92,15 @@ export function nodesFedBy(node: FedNode, bracket: readonly FedNode[]): number[]
   return next ? [next.id] : [];
 }
 
-async function childNodesOf(db: Database, nodeId: number): Promise<number[] | null> {
-  const [node] = await db.select().from(bracketNodes).where(eq(bracketNodes.id, nodeId)).limit(1);
+async function childNodesOf(store: CompetitionStore, nodeId: number): Promise<number[] | null> {
+  const node = await store.findNode(nodeId);
   if (!node) return null;
-  const bracket = await db.select().from(bracketNodes)
-    .where(eq(bracketNodes.bracket_id, node.bracket_id))
-    .orderBy(asc(bracketNodes.index));
+  const bracket = await store.listNodes([node.bracket_id]);
   return nodesFedBy(node, bracket);
 }
 
-export async function getMatchCorrections(db: Database, matchId: number): Promise<MatchCorrections> {
-  const [match] = await db.select().from(matches).where(eq(matches.id, matchId)).limit(1);
+export async function getMatchCorrections(store: CompetitionStore, matchId: number): Promise<MatchCorrections> {
+  const match = await store.findMatch(matchId);
   if (!match) throw DomainError.notFound('Match not found');
 
   if (!matchFinished(match)) {
@@ -158,9 +115,9 @@ export async function getMatchCorrections(db: Database, matchId: number): Promis
   }
 
   if (match.bracket_node_id) {
-    const children = await childNodesOf(db, match.bracket_node_id);
+    const children = await childNodesOf(store, match.bracket_node_id);
     for (const childId of children ?? []) {
-      if (!await nodeStarted(db, childId)) continue;
+      if (!await nodeStarted(store, childId)) continue;
       return {
         match_id: matchId,
         locked: true,
@@ -183,8 +140,8 @@ export async function getMatchCorrections(db: Database, matchId: number): Promis
     }
   }
 
-  const nextRoundId = await nextRoundAfter(db, match);
-  if (nextRoundId && await roundStarted(db, nextRoundId)) {
+  const nextRoundId = await nextRoundAfter(store, match);
+  if (nextRoundId && await roundStarted(store, nextRoundId)) {
     return {
       match_id: matchId,
       locked: true,

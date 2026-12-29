@@ -1,5 +1,6 @@
 "use client"
 
+import type { PlayerListItemView } from "@osutourney/contracts"
 import {
   TEAM_DRAFT_MAX_CAPTAINS, TEAM_DRAFT_MIN_CAPTAINS, TEAM_DRAFT_ORDERS, TEAM_DRAFT_TIMEOUTS, saveTeamDraftSchema,
   type SaveTeamDraftDto, type TeamDraftView,
@@ -20,8 +21,6 @@ import { runTeamDraftAction, saveTeamDraft } from "./api"
 import { playerFacts } from "./draft-format"
 import { useDraftError } from "./use-team-draft"
 import "./draft-room.css"
-
-type Row = Record<string, unknown>
 
 const NO_DIVISION = "none"
 
@@ -68,7 +67,7 @@ export function DraftSetup({
     queryFn: () => listPlayers({ edition_id: editionId, withoutTeam: "true" }),
   })
   const candidates = useMemo(
-    () => asPagedList<Row>(free.data).items
+    () => asPagedList<PlayerListItemView>(free.data).items
       .filter((row) => row.status === "accepted"
         && (division == null || row.division_id == null || Number(row.division_id) === division))
       .map((row) => ({

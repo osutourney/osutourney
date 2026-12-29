@@ -1,5 +1,6 @@
 "use client"
 
+import { toEntityId } from "@/lib/public-id"
 import {
   Button,
   Dialog,
@@ -42,8 +43,8 @@ export function CreateQualifierLobbyDialog({
   const create = useMutation({
     mutationFn: () =>
       createLobby({
-        edition_id: editionId,
-        ...(roundId ? { round_id: roundId } : {}),
+        edition_id: toEntityId(editionId),
+        ...(roundId ? { round_id: toEntityId(roundId) } : {}),
         name: name.trim(),
         status: "open",
         settings: { mode: "async", source: "qualifiers_manual" },

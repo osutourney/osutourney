@@ -14,6 +14,8 @@ import { Redis } from 'ioredis';
 import type { IncomingMessage } from 'node:http';
 import type { ServerOptions } from 'socket.io';
 import { AppModule } from './app.module.js';
+import { authConfigFrom } from './auth-config.js';
+import { configureAuth } from '@osutourney/identity';
 
 type AllowRequestCallback = (err: string | null | undefined, success: boolean) => void;
 
@@ -57,6 +59,7 @@ class RedisIoAdapter extends IoAdapter {
 
 async function bootstrap() {
   const env = loadEnv();
+  configureAuth(authConfigFrom(env));
   const logger = createLogger('ws', env.LOG_LEVEL);
   logUnhandledRejections(logger);
   const app = await NestFactory.create(AppModule, { logger: false });

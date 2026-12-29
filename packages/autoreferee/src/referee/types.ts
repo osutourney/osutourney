@@ -140,6 +140,7 @@ export const autorefSnapshotSchema = z.object({
   draft: draftSnapshotSchema.optional(),
   currentSlot: z.string().nullish(),
   mapInProgress: z.boolean().optional(),
+  replayAccepted: z.boolean().optional(),
   abortsThisMap: z.number().int().min(0).optional(),
   timeoutsUsed: z.object({ red: z.number(), blue: z.number() }).optional(),
   currentReplay: z.record(z.unknown()).nullish(),

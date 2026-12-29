@@ -18,11 +18,16 @@
     "autoreferee:codegen-helpers": "bun scripts/codegen-autoreferee-helpers.ts",
     "autoreferee:check-helpers": "bun scripts/check-autoreferee-helpers.ts",
     "knip": "knip",
+    "contracts:generate": "turbo run build --filter=@osutourney/api^... && node scripts/generate-contract-schemas.mjs",
+    "contracts:check": "turbo run build --filter=@osutourney/api^... && node scripts/generate-contract-schemas.mjs --check",
     "i18n:check": "node scripts/check-i18n-keys.cjs",
     "i18n:fix": "node scripts/check-i18n-keys.cjs --fix",
     "i18n:verify": "node packages/i18n/scripts/verify-locales.mjs",
     "web:dev": "pnpm --filter @osutourney/web dev",
-    "grep:no-tailwind": "node scripts/grep-no-tailwind.mjs"
+    "grep:no-tailwind": "node scripts/grep-no-tailwind.mjs",
+    "test:db": "pnpm --workspace-concurrency=1 --filter @osutourney/competition --filter @osutourney/roster --filter @osutourney/tournament --filter @osutourney/billing exec vitest run db.test --no-file-parallelism",
+    "boundaries:check": "node scripts/check-boundaries.mjs",
+    "boundaries:update": "node scripts/check-boundaries.mjs --update"
   },
   "devDependencies": {
     "@types/node": "^22.15.21",
@@ -36,7 +41,8 @@
       "engine.io": ">=6.6.13",
       "sharp": ">=0.35.5",
       "ws": ">=8.23.0",
-      "postcss": ">=8.5.18"
+      "postcss": ">=8.5.18",
+      "semver@>=7.0.0 <7.8.6": "^7.8.6"
     },
     "auditConfig": {
       "ignoreGhsas": [
@@ -45,4 +51,3 @@
     }
   }
 }
-

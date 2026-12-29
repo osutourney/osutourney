@@ -1,0 +1,206 @@
+import { refereeDispatchBodySchema } from '@osutourney/contracts';
+import {
+  Body,
+  Controller,
+  Get,
+  Inject,
+  NotFoundException,
+  Param,
+  Patch,
+  Post,
+  ServiceUnavailableException,
+  BadRequestException,
+} from '@nestjs/common';
+import { BillingService } from '@osutourney/billing';
+import {
+  createQueuedBanchoInvitePort,
+  enqueueBanchoAddref,
+  enqueueRefereeDispatch,
+  enqueueToLiveReferee,
+  enqueueToLobbyOwner,
+  reclaimLobbyToDispatch,
+} from '@osutourney/bancho-bot';
+import { banchoLimitForEdition } from '../../../billing-gates.js';
+import { banchoAddrefSchema, banchoFailoverSchema, banchoInviteSchema, lobbyAutorefereeSchema } from '@osutourney/contracts';
+import { type Database } from '@osutourney/database';
+import {
+  assertBanchoAddref,
+  assertBanchoFailover,
+  assertBanchoInvite,
+  getLobby,
+  getLobbyAutorefSnapshot,
+  getMatchByLobby,
+  setLobbyAutorefereeEnabled,
+  setLobbyDraftMode,
+} from '@osutourney/competition';
+import { StaffCapability } from '@osutourney/roster';
+import { DB_READ } from '../../data.module.js';
+import { RequireStaffCapability } from '../../roster/require-staff-capability.decorator.js';
+import { requireEntityId } from '../../../entity-id.js';
+import {
+  banchoEnv,
+  banchoQueues,
+  banchoIrcQueue,
+  banchoDispatchQueue,
+  banchoAffinity,
+  banchoCapacityExceeded,
+  competitionLog,
+} from '../competition-runtime.js';
+import { CompetitionContext } from './competition-context.js';
+
+/** The osu! side of a lobby: autoreferee, invites and failover. */
+@Controller('dashboard/competition')
+export class LobbyBanchoController {
+  constructor(
+    @Inject(DB_READ) private readonly dbRead: Database,
+    private readonly billing: BillingService,
+    private readonly context: CompetitionContext,
+  ) {}
+
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  @Get('lobbies/:id/autoref')
+  async autoref(@Param('id') id: string) {
+    const lobby = await getLobby(this.context.competition(), requireEntityId(id));
+    if (!lobby) throw new NotFoundException('Lobby not found');
+    const match = await getMatchByLobby(this.context.competition(), requireEntityId(id));
+    return getLobbyAutorefSnapshot(lobby, match);
+  }
+
+  @Patch('lobbies/:id/autoref')
+  @RequireStaffCapability(StaffCapability.ModifyLobbies)
+  async patchAutoref(@Param('id') id: string, @Body() body: unknown) {
+    const lobbyId = requireEntityId(id);
+    const input = lobbyAutorefereeSchema.parse(body);
+    const result = await setLobbyAutorefereeEnabled(
+      this.context.competition(),
+      this.context.audit(),
+      lobbyId,
+      input.enabled,
+    );
+    let bancho: { dispatched: boolean; workerId?: string; stopped?: boolean } | undefined;
+    const accountKey = Number.isFinite(result.edition_id) && result.edition_id > 0
+      ? `edition:${result.edition_id}`
+      : banchoEnv.BANCHO_ACCOUNT_ID;
+    if (!input.enabled) {
+      try {
+        await setLobbyDraftMode(this.context.competition(), this.context.audit(), lobbyId, 'manual');
+      } catch (error) {
+        competitionLog.warn('lobby.autoref.draft_mode_failed', {
+          lobbyId,
+          error: String(error),
+        });
+      }
+      try {
+        const { workerId } = await enqueueToLiveReferee(banchoQueues.get, banchoAffinity, lobbyId, {
+          type: 'stop_auto_ref',
+          accountKey,
+          payload: {},
+        });
+        bancho = { dispatched: false, workerId: workerId ?? undefined, stopped: true };
+      } catch (error) {
+        competitionLog.warn('lobby.autoref.stop_enqueue_failed', {
+          lobbyId,
+          error: String(error),
+        });
+      }
+    } else if (input.start !== false) {
+      try {
+        const routed = await enqueueToLobbyOwner(
+          banchoQueues.get,
+          banchoAffinity,
+          {
+            lobbyId,
+            accountId: accountKey,
+            maxConcurrent: await banchoLimitForEdition(this.billing, this.dbRead, Number(result.edition_id)),
+            command: {
+              type: 'start_auto_ref',
+              accountKey,
+              payload: {},
+            },
+          },
+        );
+        bancho = { dispatched: routed.dispatched, workerId: routed.workerId ?? undefined };
+      } catch (error) {
+        competitionLog.warn('lobby.autoref.start_enqueue_failed', {
+          lobbyId,
+          error: String(error),
+        });
+        if (error instanceof Error && error.message === 'bancho_capacity_exceeded') {
+          await setLobbyAutorefereeEnabled(this.context.competition(), this.context.audit(), lobbyId, false);
+          throw banchoCapacityExceeded(await banchoLimitForEdition(this.billing, this.dbRead, Number(result.edition_id)));
+        }
+        // Flag is persisted; staff can retry via referee dispatch.
+      }
+    }
+    const lobby = await getLobby(this.context.competition(), lobbyId);
+    const match = await getMatchByLobby(this.context.competition(), lobbyId);
+    return {
+      ...getLobbyAutorefSnapshot(lobby ?? {}, match),
+      enabled: result.enabled,
+      ...(bancho ? { bancho } : {}),
+    };
+  }
+
+  @Post('lobbies/:id/referee_dispatch')
+  @RequireStaffCapability(StaffCapability.ModifyScores)
+  async refereeDispatch(@Param('id') id: string, @Body() body: unknown) {
+    const lobbyId = requireEntityId(id);
+    const action = refereeDispatchBodySchema.parse(body);
+    try {
+      const { workerId } = await enqueueRefereeDispatch(banchoQueues.get, banchoAffinity, lobbyId, action);
+      return { ok: true, queued: workerId != null };
+    } catch (error) {
+      competitionLog.warn('referee_dispatch.enqueue_failed', {
+        lobbyId,
+        actionType: typeof action.type === 'string' ? action.type : undefined,
+        error: String(error),
+      });
+      throw new ServiceUnavailableException({
+        message: 'Failed to enqueue referee_dispatch',
+        error: 'REFEREE_DISPATCH_UNAVAILABLE',
+        detail: String(error),
+      });
+    }
+  }
+
+  @Post('lobbies/:id/bancho-invite')
+  @RequireStaffCapability(StaffCapability.ModifyLobbies)
+  banchoInvite(@Param('id') id: string, @Body() body: unknown) {
+    const lobbyId = requireEntityId(id);
+    const { player_id } = banchoInviteSchema.parse(body);
+    return assertBanchoInvite(
+      this.context.competition(), this.context.screening(), this.context.audit(), lobbyId, requireEntityId(player_id), undefined,
+      createQueuedBanchoInvitePort(banchoIrcQueue, lobbyId),
+    );
+  }
+
+  @Post('lobbies/:id/bancho-addref')
+  @RequireStaffCapability(StaffCapability.ModifyLobbies)
+  banchoAddref(@Param('id') id: string, @Body() body: unknown) {
+    const lobbyId = requireEntityId(id);
+    const input = banchoAddrefSchema.parse(body);
+    const osuId = input.osu_id != null ? requireEntityId(input.osu_id) : undefined;
+    return assertBanchoAddref(
+      this.context.competition(), this.context.audit(), lobbyId, { osu_id: osuId, username: input.username }, undefined,
+      (externalId) => enqueueBanchoAddref(banchoIrcQueue, lobbyId, {
+        externalId,
+        osuId: input.osu_id,
+        username: input.username,
+      }),
+    );
+  }
+
+  @Post('lobbies/:id/bancho-failover')
+  @RequireStaffCapability(StaffCapability.ModifyLobbies)
+  banchoFailover(@Param('id') id: string, @Body() body: unknown) {
+    const input = banchoFailoverSchema.parse(body ?? {});
+    return assertBanchoFailover(
+      this.context.competition(),
+      this.context.audit(),
+      requireEntityId(id),
+      { worker_id: input.worker_id != null ? requireEntityId(input.worker_id) : undefined },
+      undefined,
+      async (lobbyId) => reclaimLobbyToDispatch(banchoAffinity, banchoDispatchQueue, lobbyId, 'manual'),
+    );
+  }
+}

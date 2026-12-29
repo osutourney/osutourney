@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { messageVersionSchema } from './messaging.js';
 
 export const DEFAULT_IRC_HOST = 'irc.ppy.sh';
 export const DEFAULT_IRC_PORT = 6667;
@@ -69,6 +70,7 @@ export const banchoIrcAccountCommandTypeSchema = z.enum(['ensure', 'test']);
  * live session owns the account.
  */
 export const banchoIrcAccountCommandSchema = z.object({
+  v: messageVersionSchema,
   event_id: z.string().min(1),
   type: banchoIrcAccountCommandTypeSchema,
   accountKey: z.string().regex(/^edition:\d+$/),
@@ -80,6 +82,7 @@ export type BanchoIrcAccountCommand = z.infer<typeof banchoIrcAccountCommandSche
 
 /** Cron payload: scan lobbies entering the IRC warmup window. */
 export const ircWarmupJobSchema = z.object({
+  v: messageVersionSchema,
   event_id: z.string().min(1),
   requestedAt: z.string().datetime(),
 });

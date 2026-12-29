@@ -12,7 +12,7 @@ import {
   type ScreeningAppealMessage,
 } from '@osutourney/contracts';
 import { editions, players, screenings, type DbPair } from '@osutourney/database';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { RosterError } from './roster-service.js';
 
 export type AppealFile = { name: string; buffer: Buffer };
@@ -99,7 +99,8 @@ export class ScreeningAppealService {
       message: input.message,
       attachments,
       createdAt: new Date().toISOString(),
-    }, { appealStatus: screening.appealStatus ?? 'pending' });
+    // Read by the write itself: staff may decide while the files upload.
+    }, { appealStatus: sql`coalesce(${screenings.appealStatus}, 'pending')` });
     await this.audit({
       actor_id: input.user_id,
       action: 'screening.appeal.submit',
@@ -140,9 +141,11 @@ export class ScreeningAppealService {
       attachments: [],
       createdAt: now.toISOString(),
     };
+    // A decision applies only to an appeal still open: two reviewers cannot both decide it.
+    const open = input.decision ? eq(screenings.appealStatus, 'pending') : undefined;
     const updated = input.message
-      ? await this.appendMessage(before, message, patch)
-      : await this.patchScreening(before.id, patch);
+      ? await this.appendMessage(before, message, patch, open)
+      : await this.patchScreening(before.id, patch, open);
     if (input.decision === 'accepted' && before.player_id != null) {
       await this.db.dbWrite.update(players)
         .set({ status: 'accepted', updatedAt: now })
@@ -199,21 +202,22 @@ export class ScreeningAppealService {
   private async appendMessage(
     before: typeof screenings.$inferSelect,
     message: ScreeningAppealMessage,
-    patch: Partial<typeof screenings.$inferInsert>,
+    patch: Omit<Partial<typeof screenings.$inferInsert>, 'appealStatus'> & { appealStatus?: string | SQL | null },
+    condition?: SQL,
   ) {
     const [updated] = await this.db.dbWrite.update(screenings).set({
       ...patch,
       appealMessages: sql`${screenings.appealMessages} || ${JSON.stringify([message])}::jsonb`,
       updatedAt: new Date(),
-    }).where(eq(screenings.id, before.id)).returning();
-    if (!updated) throw new RosterError('Screening not found', 'NOT_FOUND');
+    }).where(and(eq(screenings.id, before.id), condition)).returning();
+    if (!updated) throw new RosterError('This appeal was already decided', 'INVALID_STATE');
     return updated;
   }
 
-  private async patchScreening(id: number, patch: Partial<typeof screenings.$inferInsert>) {
+  private async patchScreening(id: number, patch: Partial<typeof screenings.$inferInsert>, condition?: SQL) {
     const [updated] = await this.db.dbWrite.update(screenings)
-      .set({ ...patch, updatedAt: new Date() }).where(eq(screenings.id, id)).returning();
-    if (!updated) throw new RosterError('Screening not found', 'NOT_FOUND');
+      .set({ ...patch, updatedAt: new Date() }).where(and(eq(screenings.id, id), condition)).returning();
+    if (!updated) throw new RosterError('This appeal was already decided', 'INVALID_STATE');
     return updated;
   }
 }

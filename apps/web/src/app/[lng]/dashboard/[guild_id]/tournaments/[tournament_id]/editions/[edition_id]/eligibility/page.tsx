@@ -152,28 +152,27 @@ export default function EligibilityPage() {
     [tournament.data?.settings, edition.data?.settings],
   )
 
-  const divisionRows = (divisions.data ?? []) as Record<string, unknown>[]
+  const divisionRows = divisions.data ?? []
   const divisionChoices = divisionRows.map((row) => ({ value: String(row.id), label: labelOf(row) }))
   const effectiveDivisionFilter = multiDivisionEnabled ? divisionFilter : ""
   const activeDivision = divisionRows.find((row) => String(row.id) === effectiveDivisionFilter) ?? null
 
   const storedEligibility = useMemo(
-    () => asRecord((edition.data as Record<string, unknown> | undefined)?.eligibility)
-      ?? asRecord(asRecord(edition.data?.settings)?.eligibility)
+    () => asRecord(asRecord(edition.data?.settings)?.eligibility)
       ?? {},
     [edition.data],
   )
 
   // All = shared edition defaults (settings + columns); a division = eligibility_rules.
-  const scopeRules = useMemo(() => {
+  const scopeRules = useMemo((): Record<string, unknown> => {
     if (activeDivision) {
-      return asRecord(activeDivision.eligibility_rules ?? activeDivision.eligibilityRules) ?? {}
+      return asRecord(activeDivision.eligibilityRules) ?? {}
     }
     const fromSettings = asRecord(storedEligibility.rules) ?? storedEligibility
-    const editionRow = edition.data as Record<string, unknown> | undefined
+    const editionRow = edition.data
     return {
-      minRank: fromSettings.minRank ?? editionRow?.minRank ?? editionRow?.min_rank ?? null,
-      maxRank: fromSettings.maxRank ?? editionRow?.maxRank ?? editionRow?.max_rank ?? null,
+      minRank: fromSettings.minRank ?? editionRow?.minRank ?? null,
+      maxRank: fromSettings.maxRank ?? editionRow?.maxRank ?? null,
       maxPp: fromSettings.maxPp ?? fromSettings.maxPerformance ?? null,
       maxPerformance: fromSettings.maxPerformance ?? fromSettings.maxPp ?? null,
       minAccountAge: fromSettings.minAccountAge ?? null,

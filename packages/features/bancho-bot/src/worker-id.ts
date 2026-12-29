@@ -14,7 +14,7 @@ export function isUnexpandedTemplate(value: string): boolean {
  * Prefer BANCHO_WORKER_ID (if not a template), then HOSTNAME (Swarm/K8s), else random (dev only).
  * Swarm should set `hostname: bancho-worker-{{.Task.Slot}}` and leave BANCHO_WORKER_ID unset.
  */
-export function resolveBanchoWorkerId(env: NodeJS.ProcessEnv = process.env): ResolvedWorkerId {
+export function resolveBanchoWorkerId(env: NodeJS.ProcessEnv): ResolvedWorkerId {
   const fromEnv = env.BANCHO_WORKER_ID?.trim();
   if (fromEnv && !isUnexpandedTemplate(fromEnv)) {
     return { workerId: fromEnv, source: 'env' };

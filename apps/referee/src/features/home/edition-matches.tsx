@@ -271,14 +271,6 @@ export function EditionMatches({
     () => new Map(lobbyRows.map((l) => [String(l.id), l])),
     [lobbyRows],
   )
-  const lobbyByMatchId = useMemo(() => {
-    const map = new Map<string, RemoteLobby>()
-    for (const lobby of lobbyRows) {
-      const mid = idOf(lobby, "match_id", "matchId")
-      if (mid && !map.has(mid)) map.set(mid, lobby)
-    }
-    return map
-  }, [lobbyRows])
 
   const pageMatches = useMemo(
     () =>
@@ -450,7 +442,7 @@ export function EditionMatches({
                     const roundId = idOf(match, "round_id", "roundId")
                     const round = roundId ? roundsById.get(roundId) : undefined
                     const bestOf = resolveBestOf({
-                      matchBestOf: match.bestOf ?? match.best_of,
+                      matchBestOf: match.bestOf,
                       roundSettings: round?.settings,
                       editionSettings,
                     })
@@ -460,15 +452,13 @@ export function EditionMatches({
                         : null
                     const meta = readMatchMeta(match.result)
                     const lobbyId = idOf(match, "lobby_id", "lobbyId")
-                    const lobby =
-                      (lobbyId ? lobbyById.get(lobbyId) : undefined) ??
-                      lobbyByMatchId.get(String(match.id))
+                    const lobby = lobbyId ? lobbyById.get(lobbyId) : undefined
                     const matchIndex = editionMatchIndex(
                       null,
                       match as Record<string, unknown>,
                       lobby as Record<string, unknown> | undefined,
                     )
-                    const mpId = lobby ? (lobby.externalId ?? lobby.external_id) : null
+                    const mpId = lobby ? lobby.externalId : null
                     const isRef = lobby
                       ? lobbyStaffIds(lobby as Record<string, unknown>, "referee").includes(
                           String(user.id),
@@ -480,7 +470,6 @@ export function EditionMatches({
                         ? {
                             id: lobbyId,
                             name: `${homeSide.name} vs ${awaySide.name}`,
-                            match_id: match.id,
                             edition_id: editionId,
                             round_id: roundId,
                             status: match.status,

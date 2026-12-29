@@ -1,5 +1,6 @@
 "use client"
 
+import type { AuditLogView } from "@osutourney/contracts"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { AuditLogList, type AuditLogRow } from "@/components/audit-log-list"
 import { useQuery } from "@tanstack/react-query"
@@ -39,7 +40,7 @@ export default function AuditPage() {
       ),
   })
 
-  const page = useMemo(() => asPagedList<AuditLogRow>(logs.data, paging.limit), [logs.data, paging.limit])
+  const page = useMemo(() => asPagedList<AuditLogView>(logs.data, paging.limit), [logs.data, paging.limit])
   const rows = useMemo(() => normalizeOpsRows(logs.data) as AuditLogRow[], [logs.data])
   const facets = page.meta.facets
   const actionOptions = Array.isArray(facets?.actions)

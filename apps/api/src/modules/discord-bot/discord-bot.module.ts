@@ -1,3 +1,4 @@
+import { botCommandRegistrationSchema, guildMemberSearchSchema } from '@osutourney/contracts';
 import {
   BadRequestException,
   Body,
@@ -21,7 +22,7 @@ import {
 import { BillingService } from '@osutourney/billing';
 import { loadEnv } from '@osutourney/config';
 import { parseUserId, QUEUE_NAMES } from '@osutourney/contracts';
-import { editions, staffMembers, tournaments, users, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
 import {
   DiscordBotService,
   DiscordGuildService,
@@ -35,10 +36,9 @@ import {
   type AccessibleGuildDto,
   type DiscordInteraction,
 } from '@osutourney/discord-bot';
-import { DrizzleUserRepository, getDiscordAccessToken } from '@osutourney/identity';
+import { DrizzleUserRepository, getDiscordAccessToken, readUser } from '@osutourney/identity';
 import { createQueue } from '@osutourney/queue';
-import { RosterService, StaffPermissionService } from '@osutourney/roster';
-import { eq } from 'drizzle-orm';
+import { listStaffGuildRows, RosterService, StaffPermissionService } from '@osutourney/roster';
 import type { Request, Response } from 'express';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { IdentityModule, JwtAuthGuard } from '../identity/identity.module.js';
@@ -86,7 +86,8 @@ class DiscordBotController {
    */
   @Post('bot-commands/registration')
   @PlatformAdminOnly('owner', 'operations')
-  async syncRegistration(@Body() body?: { guildId?: string }) {
+  async syncRegistration(@Body() body?: unknown) {
+    const { guildId } = botCommandRegistrationSchema.parse(body ?? {});
     this.requireToken();
     if (!this.applicationId) {
       throw new BadRequestException('DISCORD_CLIENT_ID (application id) is not configured');
@@ -94,7 +95,7 @@ class DiscordBotController {
     return registerDiscordApplicationCommands({
       botToken: this.token,
       applicationId: this.applicationId,
-      guildId: typeof body?.guildId === 'string' && body.guildId ? body.guildId : undefined,
+      guildId: guildId || undefined,
     });
   }
 
@@ -184,12 +185,12 @@ class DiscordBotController {
   @UseGuards(JwtAuthGuard, GuildAccessGuard)
   membersSearchPost(
     @Param('guildId') guildId: string,
-    @Body() body: { query?: string } | undefined,
+    @Body() body: unknown,
     @Query('q') q?: string,
     @Query('query') query?: string,
   ) {
     this.requireToken();
-    return this.guilds.searchMembers(guildId, body?.query || q || query || '');
+    return this.guilds.searchMembers(guildId, guildMemberSearchSchema.parse(body ?? {}).query || q || query || '');
   }
 
   @Post('discord/guilds/search')
@@ -197,7 +198,7 @@ class DiscordBotController {
   async guildsSearch(@Req() request: AuthRequest, @Query() query: Record<string, string> = {}) {
     const userId = parseUserId(request.userId);
     if (!userId) throw new BadRequestException('User not found');
-    const [user] = await this.dbRead.select().from(users).where(eq(users.id, requireUserId(userId))).limit(1);
+    const user = await readUser(this.dbRead, requireUserId(userId));
     if (!user) throw new BadRequestException('User not found');
     const byId = new Map<string, AccessibleGuildDto>();
 
@@ -226,15 +227,7 @@ class DiscordBotController {
       /* OAuth guilds optional when Discord access was revoked: staff guilds still list. */
     }
 
-    const staffRows = await this.dbRead.select({
-      hostGuildId: staffMembers.hostGuildId,
-      active: staffMembers.active,
-      edition_id: staffMembers.edition_id,
-      guild_id: tournaments.guild_id,
-    }).from(staffMembers)
-      .innerJoin(editions, eq(editions.id, staffMembers.edition_id))
-      .innerJoin(tournaments, eq(tournaments.id, editions.tournament_id))
-      .where(eq(staffMembers.user_id, userId));
+    const staffRows = await listStaffGuildRows(this.dbRead, userId);
 
     for (const row of staffRows) {
       const guildId = row.hostGuildId || row.guild_id;
@@ -337,13 +330,14 @@ class DiscordBotController {
       provide: DiscordBotService,
       inject: [DB_READ, DB_WRITE, RosterService, StaffPermissionService],
       useFactory: (dbRead: Database, dbWrite: Database, roster: RosterService, permissions: StaffPermissionService) => {
-        const { REDIS_URL: redisUrl, FRONTEND_URL } = loadEnv();
+        const { REDIS_URL: redisUrl, FRONTEND_URL, DISCORD_BOT_TOKEN } = loadEnv();
         return new DiscordBotService(
           dbWrite,
           createDiscordBotActions({ dbRead, dbWrite, roster, permissions }),
           (language) => `${FRONTEND_URL.replace(/\/+$/, '')}/${language}/settings`,
           createQueue(QUEUE_NAMES.competitionImportOsuScores, redisUrl),
           createQueue(QUEUE_NAMES.mappoolGeneratePack, redisUrl),
+          DISCORD_BOT_TOKEN,
         );
       },
     },

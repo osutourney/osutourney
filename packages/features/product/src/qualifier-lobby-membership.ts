@@ -1,6 +1,7 @@
+import { updateLobbyRow } from '@osutourney/competition';
 import type { DbPair } from '@osutourney/database';
-import { lobbies, players, rounds, teams, type lobbies as lobbiesTable } from '@osutourney/database';
-import { and, eq } from 'drizzle-orm';
+import { lobbies, players, rounds, teams, type lobbies as lobbiesTable, type Database } from '@osutourney/database';
+import { and, eq, sql } from 'drizzle-orm';
 import { asObject, type JsonObject } from './team-sheet-fields.js';
 import { DomainError } from '@osutourney/domain-kit';
 
@@ -69,7 +70,7 @@ async function assertUserMayActForTeam(
 }
 
 export async function findQualifierLobbyContainingTeam(
-  dbRead: DbPair['dbRead'],
+  dbRead: Pick<DbPair['dbRead'], 'select'>,
   editionId: number,
   teamId: number,
 ): Promise<LobbyRow | null> {
@@ -126,10 +127,12 @@ export async function updateLobbyTeams(
       throw DomainError.conflict('Lobby is full');
     }
   }
-  await tx.update(lobbies).set({
-    settings: { ...settings, team_ids: next },
-    updatedAt: new Date(),
-  }).where(eq(lobbies.id, lobbyId));
+  await updateLobbyRow(tx, lobbyId, { settings: { ...settings, team_ids: next } });
+}
+
+/** One change of lobby at a time per team, so it cannot end up holding two places. */
+function lockTeamLobbies(tx: Pick<Database, 'execute'>, teamId: number) {
+  return tx.execute(sql`select pg_advisory_xact_lock(hashtext('qualifier-team'), ${teamId}::int)`);
 }
 
 export async function joinQualifierLobbyMembership(
@@ -137,8 +140,9 @@ export async function joinQualifierLobbyMembership(
   input: { edition_id: number; lobby_id: number; team_id: number },
 ): Promise<LobbyRow> {
   return db.dbWrite.transaction(async (tx) => {
+    await lockTeamLobbies(tx, input.team_id);
     await loadJoinableLobby(tx, input.edition_id, input.lobby_id);
-    const existing = await findQualifierLobbyContainingTeam(db.dbRead, input.edition_id, input.team_id);
+    const existing = await findQualifierLobbyContainingTeam(tx, input.edition_id, input.team_id);
     if (existing && existing.id !== input.lobby_id) {
       throw DomainError.conflict('Team is already in another qualifier lobby; use switch instead');
     }
@@ -154,15 +158,15 @@ export async function joinQualifierLobbyMembership(
 
 export async function switchQualifierLobbyMembership(
   db: DbPair,
+  /** `from_lobby_id` is accepted from older clients and ignored. */
   input: { edition_id: number; lobby_id: number; team_id: number; from_lobby_id?: number | null },
 ): Promise<LobbyRow> {
   return db.dbWrite.transaction(async (tx) => {
+    await lockTeamLobbies(tx, input.team_id);
     await loadJoinableLobby(tx, input.edition_id, input.lobby_id);
-    let fromId = input.from_lobby_id ?? null;
-    if (fromId == null) {
-      const existing = await findQualifierLobbyContainingTeam(db.dbRead, input.edition_id, input.team_id);
-      fromId = existing?.id ?? null;
-    }
+    // Where the team really is, whatever the client says it leaves.
+    const existing = await findQualifierLobbyContainingTeam(tx, input.edition_id, input.team_id);
+    const fromId = existing?.id ?? null;
     if (fromId === input.lobby_id) {
       const [same] = await tx.select().from(lobbies).where(eq(lobbies.id, input.lobby_id)).limit(1);
       if (!same) throw DomainError.notFound('Lobby not found');

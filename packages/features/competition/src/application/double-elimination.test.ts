@@ -38,7 +38,7 @@ function store(plan: BracketPlan) {
   const repo = {
     getNode: async (id: number) => nodes.get(id),
     updateNodeState: async (id: number, state: Record<string, unknown>) => {
-      const next = { ...nodes.get(id)!, state };
+      const next = { ...nodes.get(id)!, state: { ...nodes.get(id)!.state, ...state } };
       nodes.set(id, next);
       return next;
     },
