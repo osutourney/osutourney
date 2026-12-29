@@ -1,11 +1,11 @@
+import { type updateLobbySchema } from '@osutourney/contracts/competition';
 import {
-  parseEntityId,
   type LobbyView,
   type MatchScoreView,
   type MatchView,
   type RoundView,
-  type updateLobbySchema,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/competition-views';
+import { parseEntityId } from '@osutourney/contracts/ids';
 import {
   ApiError,
   authApi,

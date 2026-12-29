@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { parseEntityId, parseUserId } from '@osutourney/contracts';
+import { parseEntityId, parseUserId } from '@osutourney/contracts/ids';
 import { DomainError } from '@osutourney/domain-kit';
 import { TeamAccessService, satisfiesLevel, type TeamAccessTarget } from '@osutourney/product';
 import { EditionResolverService, StaffPermissionService, StaffScopeError, type StaffCapability } from '@osutourney/roster';

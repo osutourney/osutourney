@@ -1,4 +1,11 @@
-import type { CommunityOverview, CommunitySubject, CreateCommentDto, FollowTarget, ThreadView, VoteSummary } from "@osutourney/contracts"
+import type {
+  CommunityOverview,
+  CommunitySubject,
+  CreateCommentDto,
+  FollowTarget,
+  ThreadView,
+  VoteSummary,
+} from '@osutourney/contracts/community';
 import { apiGet, apiSend } from "@/lib/api"
 
 type Vote = -1 | 0 | 1

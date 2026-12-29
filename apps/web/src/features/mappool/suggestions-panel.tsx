@@ -1,6 +1,6 @@
 "use client"
 
-import type { SuggestionView } from "@osutourney/contracts"
+import type { SuggestionView } from '@osutourney/contracts/features';
 import {
   EmptyState,
   LoadingState,

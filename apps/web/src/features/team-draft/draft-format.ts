@@ -1,4 +1,4 @@
-import type { TeamDraftPlayer, TeamDraftView } from "@osutourney/contracts"
+import type { TeamDraftPlayer, TeamDraftView } from '@osutourney/contracts/team-draft';
 
 /** Whole seconds left on the turn, by the clock of the server. */
 export function secondsLeft(endsAt: string, clockOffset: number, now = Date.now()): number {

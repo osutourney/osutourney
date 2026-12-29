@@ -1,12 +1,14 @@
 'use client';
 
-import type { MatchView } from "@osutourney/contracts"
+import type { MatchView } from '@osutourney/contracts/competition-views';
 import { rowsOf } from "@/lib/paged-list"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { toEntityId } from "@/lib/public-id"
 import type { QueryClient } from '@tanstack/react-query';
-import { mapWinnersFromScores, readMatchMeta, refereeRulesFacts } from '@osutourney/contracts';
+import { readMatchMeta } from '@osutourney/contracts/match-meta';
+import { mapWinnersFromScores } from '@osutourney/contracts/referee-helpers';
+import { refereeRulesFacts } from '@osutourney/contracts/referee-rules-facts';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { skipDraftForFormat } from '@/features/competition/draft-ui-helpers';

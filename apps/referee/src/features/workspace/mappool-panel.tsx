@@ -1,4 +1,6 @@
-import { gamemodeIndex, modsForSlot, mpCommands, mpMapBlock, type NodeDraft } from "@osutourney/contracts"
+import { gamemodeIndex } from '@osutourney/contracts/beatmap-stats';
+import { type NodeDraft } from '@osutourney/contracts/node-draft';
+import { modsForSlot, mpCommands, mpMapBlock } from '@osutourney/contracts/referee-helpers';
 import {
   Badge,
   Button,

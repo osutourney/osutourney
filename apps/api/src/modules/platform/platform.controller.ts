@@ -25,19 +25,37 @@ import type { RawBodyRequest } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import {
-  billingCancelSchema, billingForceExtendSchema, billingSubscribeSchema,
-  contributorSchema, createPlatformMemberSchema, createPlatformRequestSchema, createTicketSchema,
-  replyTicketSchema, ticketListQuerySchema, updateTicketStatusSchema,
-  enqueueNotificationSchema, opsDirectoryQuerySchema, opsServersQuerySchema, opsTournamentsQuerySchema, tournamentVerifiedSchema,
-  paddleWebhookSchema, resolvePlatformRequestSchema,
-  stagingAccessDenySchema, stagingAccessGrantSchema,
-  updateContributorSchema, updatePlatformMemberSchema,
-  jobRunsQuerySchema,
   createClientTokenSchema,
   type ClientTokenDto,
   type CreatedClientTokenDto,
+} from '@osutourney/contracts/client-tokens';
+import { jobRunsQuerySchema } from '@osutourney/contracts/pagination';
+import {
+  billingCancelSchema,
+  billingForceExtendSchema,
+  billingSubscribeSchema,
+  contributorSchema,
+  createPlatformMemberSchema,
+  createPlatformRequestSchema,
+  enqueueNotificationSchema,
+  opsDirectoryQuerySchema,
+  opsServersQuerySchema,
+  opsTournamentsQuerySchema,
+  paddleWebhookSchema,
+  resolvePlatformRequestSchema,
+  stagingAccessDenySchema,
+  stagingAccessGrantSchema,
+  updateContributorSchema,
+  updatePlatformMemberSchema,
   type PlatformRole,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/platform-features';
+import { tournamentVerifiedSchema } from '@osutourney/contracts/ratings';
+import {
+  createTicketSchema,
+  replyTicketSchema,
+  ticketListQuerySchema,
+  updateTicketStatusSchema,
+} from '@osutourney/contracts/tickets';
 import { createAuditWriter } from '@osutourney/audit';
 import { listJobRuns } from '@osutourney/jobs';
 import { BillingService } from '@osutourney/billing';

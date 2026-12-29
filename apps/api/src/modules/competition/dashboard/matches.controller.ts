@@ -1,13 +1,13 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import {
-  patchMatchMetaSchema,
   patchPlayerScoreOverrideSchema,
   scheduleLobbySchema,
   updateMatchSchema,
   upsertMatchScoreSchema,
   upsertPlayerScoreSchema,
   upsertTeamScoreSchema,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/competition';
+import { patchMatchMetaSchema } from '@osutourney/contracts/match-meta';
 import {
   patchMatchMeta,
   getMatch,

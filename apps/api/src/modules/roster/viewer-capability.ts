@@ -1,4 +1,4 @@
-import { parseUserId } from '@osutourney/contracts';
+import { parseUserId } from '@osutourney/contracts/ids';
 import {
   EditionResolverService,
   StaffCapability,

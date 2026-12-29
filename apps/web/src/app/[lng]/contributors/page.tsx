@@ -1,4 +1,4 @@
-import type { ContributorView } from "@osutourney/contracts"
+import type { ContributorView } from '@osutourney/contracts/read-views';
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { t } from "@osutourney/i18n"

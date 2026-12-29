@@ -1,7 +1,8 @@
 /** Replays of the maps of a pool, proposed or selected, checked against the map they claim. */
 import { createHash, randomUUID } from 'node:crypto';
 import type { AuditRecorder } from '@osutourney/audit';
-import { gamemodeIndex, type ReplayView } from '@osutourney/contracts';
+import { gamemodeIndex } from '@osutourney/contracts/beatmap-stats';
+import { type ReplayView } from '@osutourney/contracts/features';
 import { beatmapReplays, beatmaps, editions, mappools, mappoolSuggestions, users, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { and, desc, eq } from 'drizzle-orm';

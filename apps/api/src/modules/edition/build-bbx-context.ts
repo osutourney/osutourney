@@ -1,24 +1,24 @@
 import {
   BBX_CONTEXT_VERSION,
   BBX_EDITION_VIEWS,
-  STAFF_APPLY_ROLES,
-  editionTeamFormation,
-  editionTeamSize,
-  enabledEditionSections,
-  isRegistrationOpen,
-  readMatchMeta,
-  readRosterRules,
-  resolveEditionBrandColor,
-  resolveEditionBrandMedia,
-  resolveEditionModules,
   type BbxEditionContext,
   type BbxEditionContextQuery,
   type BbxLng,
   type BbxSource,
   type BbxTournamentContext,
-  type SiteBundleSource,
-  readTournamentLanguage,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/bbx-context';
+import { resolveEditionBrandColor, resolveEditionBrandMedia } from '@osutourney/contracts/branding';
+import { enabledEditionSections, resolveEditionModules } from '@osutourney/contracts/edition-modules';
+import {
+  editionTeamFormation,
+  editionTeamSize,
+  isRegistrationOpen,
+} from '@osutourney/contracts/edition-registration';
+import { readMatchMeta } from '@osutourney/contracts/match-meta';
+import { readRosterRules } from '@osutourney/contracts/roster-rules';
+import { type SiteBundleSource } from '@osutourney/contracts/site-view-bundles';
+import { STAFF_APPLY_ROLES } from '@osutourney/contracts/staff-card';
+import { readTournamentLanguage } from '@osutourney/contracts/tournament-language';
 import { listMatchGameScores } from '@osutourney/competition';
 import { listEditionDivisions, readTournament } from '@osutourney/tournament';
 import {

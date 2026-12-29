@@ -1,10 +1,6 @@
-import {
-  editionMatchIndex,
-  formatBestOfForRound,
-  lobbyStaffIds,
-  readMatchMeta,
-  resolveBestOf,
-} from "@osutourney/contracts"
+import { editionMatchIndex, readMatchMeta } from '@osutourney/contracts/match-meta';
+import { lobbyStaffIds } from '@osutourney/contracts/node-draft';
+import { formatBestOfForRound, resolveBestOf } from '@osutourney/contracts/referee-rules-facts';
 import { t as i18nT, type Locale } from "@osutourney/i18n"
 import {
   Badge,

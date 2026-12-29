@@ -1,15 +1,13 @@
+import { BBX_SITE_ACTIONS, BBX_SITE_ACTION_NAMES } from '@osutourney/contracts/bbx-actions';
 import {
-  APPEAL_MAX_FILES,
-  APPEAL_MAX_FILE_BYTES,
-  BBX_SITE_ACTIONS,
-  BBX_SITE_ACTION_NAMES,
-  EDITION_SITE_SECTIONS,
-  STATUS_LABELS,
   bbxContextRoots,
   bbxEditionContextSchema,
   bbxEditionViewSchema,
   bbxTournamentContextSchema,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/bbx-context';
+import { EDITION_SITE_SECTIONS } from '@osutourney/contracts/edition-modules';
+import { APPEAL_MAX_FILES, APPEAL_MAX_FILE_BYTES } from '@osutourney/contracts/screening-appeal';
+import { STATUS_LABELS } from '@osutourney/contracts/status-tone';
 import { resources, sheetMessages } from '@osutourney/i18n';
 import { check, deps } from 'bbxlang';
 import { describe, expect, it } from 'vitest';

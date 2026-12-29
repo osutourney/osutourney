@@ -1,6 +1,6 @@
 import { sortBySlot } from '@osutourney/ui';
 import { asRecord, asRecordArray } from '@/lib/format-record';
-import { playedBeatmapStats } from '@osutourney/contracts';
+import { playedBeatmapStats } from '@osutourney/contracts/beatmap-stats';
 import type { WinCondition } from '@/lib/score-visuals';
 import './workspace-rounds-panel.css';
 

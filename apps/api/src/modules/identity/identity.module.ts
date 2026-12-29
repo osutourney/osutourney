@@ -1,7 +1,7 @@
 import { hasBillingActivity } from '@osutourney/billing';
 import { hasOperationsActivity } from '@osutourney/operations';
 import { hasRosterActivity } from '@osutourney/roster';
-import { desktopCodeSchema, desktopRefreshSchema, devLoginSchema } from '@osutourney/contracts';
+import { desktopCodeSchema, desktopRefreshSchema, devLoginSchema } from '@osutourney/contracts/api-inputs';
 import {
   Body,
   Controller,

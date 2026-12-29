@@ -1,6 +1,6 @@
 "use client"
 
-import type { GroupStageView, GroupTable, GroupTableRow } from "@osutourney/contracts"
+import type { GroupStageView, GroupTable, GroupTableRow } from '@osutourney/contracts/group-stage';
 import { Button, EmptyState, LoadingState, Panel, Stack, Text, Toolbar } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"

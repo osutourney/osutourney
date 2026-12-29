@@ -1,5 +1,5 @@
 import { and, eq, inArray, ne, sql } from 'drizzle-orm';
-import type { SiteTemplateDto, SiteTemplateKey } from '@osutourney/contracts';
+import type { SiteTemplateDto, SiteTemplateKey } from '@osutourney/contracts/site-templates';
 import { siteTemplates, type Database } from '@osutourney/database';
 import type { FactoryTemplates, SiteTemplateRepository } from '../domain/site-templates.js';
 

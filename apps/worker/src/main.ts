@@ -6,28 +6,27 @@ import { createBlobStore, loadStorageConfig } from '@osutourney/media';
 import { loadWorkerEnv } from '@osutourney/config';
 import {
   QUEUE_NAMES,
-  competitionImportJobSchema,
-  type CompetitionImportJob,
   healthJobPayloadSchema,
   type HealthJobPayload,
-  ircWarmupJobSchema,
-  mappoolPackJobSchema,
-  type MappoolPackJob,
-  notificationJobSchema,
-  type NotificationJob,
   lifecycleJobSchema,
-  refreshStarRatingsJobSchema,
-  surveysJobSchema,
-  followsJobSchema,
-  ratingsJobSchema,
-  noticeLanguage,
   rosterAutoScreenJobSchema,
   rosterRefreshStatsJobSchema,
   type RosterAutoScreenJob,
   type RosterRefreshStatsJob,
-  teamDraftTurnJobSchema,
-  type TeamDraftTurnJob,
 } from '@osutourney/contracts';
+import { ircWarmupJobSchema } from '@osutourney/contracts/bancho-irc';
+import { competitionImportJobSchema, type CompetitionImportJob } from '@osutourney/contracts/competition';
+import {
+  mappoolPackJobSchema,
+  type MappoolPackJob,
+  refreshStarRatingsJobSchema,
+  surveysJobSchema,
+  followsJobSchema,
+  ratingsJobSchema,
+} from '@osutourney/contracts/features';
+import { notificationJobSchema, type NotificationJob } from '@osutourney/contracts/platform-features';
+import { teamDraftTurnJobSchema, type TeamDraftTurnJob } from '@osutourney/contracts/team-draft';
+import { noticeLanguage } from '@osutourney/contracts/tournament-language';
 import { createAuditWriter } from '@osutourney/audit';
 import { configureRealtime } from '@osutourney/realtime';
 import {

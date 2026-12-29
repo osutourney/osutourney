@@ -1,11 +1,8 @@
 "use client"
 
-import {
-  computeQualifierTopN,
-  normalizeEnabledRoundCodes,
-  normalizeTeamFormationMode,
-  type GroupBypassLike,
-} from "@osutourney/contracts"
+import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
+import { computeQualifierTopN, type GroupBypassLike } from '@osutourney/contracts/qualifier-advancement';
+import { normalizeEnabledRoundCodes } from '@osutourney/contracts/round-templates';
 import { Combobox, Input, NumberStepper, PropGrid, PropSwitch, Segmented } from "@osutourney/ui"
 import { IconBolt, IconCalendarTime } from "@tabler/icons-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"

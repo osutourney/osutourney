@@ -1,17 +1,17 @@
 "use client"
 
 import { rowsOf } from "@/lib/paged-list"
-import type { MatchView } from "@osutourney/contracts"
+import type { MatchView } from '@osutourney/contracts/competition-views';
+import { resolveBroadcastTemplates } from '@osutourney/contracts/broadcast-templates';
+import { readMatchMeta } from '@osutourney/contracts/match-meta';
 import {
   announcementText,
   mpLinkFor,
-  readMatchMeta,
-  resolveBroadcastTemplates,
   resultsCopypasta,
   startingSoonText,
   streamTitle,
   type ResultsLabels,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/referee-helpers';
 import { Button, Input, Panel, Stack, Text, Toolbar } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"

@@ -1,6 +1,6 @@
 "use client"
 
-import type { TicketStatus } from "@osutourney/contracts"
+import type { TicketStatus } from '@osutourney/contracts/tickets';
 import {
   Breadcrumb,
   BreadcrumbItem,

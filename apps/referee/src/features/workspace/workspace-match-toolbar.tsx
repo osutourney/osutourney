@@ -1,8 +1,8 @@
-import { mpLinkFor } from '@osutourney/contracts';
+import { mpLinkFor } from '@osutourney/contracts/referee-helpers';
 import { Badge, Button, Panel, Text, Toolbar } from '@osutourney/ui';
 import { IconFlag, IconPlayerPlay, IconPlus } from '@tabler/icons-react';
 import type { MatchFlowStep } from './match-flow-step';
-import type { NodeDraft } from '@osutourney/contracts';
+import type { NodeDraft } from '@osutourney/contracts/node-draft';
 
 export function WorkspaceMatchToolbar({
   matchIndexNum,

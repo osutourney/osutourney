@@ -1,4 +1,4 @@
-import { withoutEditionSecrets } from '@osutourney/contracts';
+import { withoutEditionSecrets } from '@osutourney/contracts/edition-settings';
 import type { AuditWriter } from '@osutourney/audit';
 import { DomainError } from '@osutourney/domain-kit';
 import type { EditionRepository } from '../domain/index.js';

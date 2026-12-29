@@ -3,7 +3,7 @@
 import { Stack, Text, Textarea } from "@osutourney/ui"
 import { FormField } from "@/components/form-field"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import type { BroadcastTemplates } from "@osutourney/contracts"
+import type { BroadcastTemplates } from '@osutourney/contracts/broadcast-templates';
 
 export type BroadcastTemplatesDraft = {
   streamTitle: string

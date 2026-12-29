@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { parseUserId } from '@osutourney/contracts';
+import { parseUserId } from '@osutourney/contracts/ids';
 import type { Database } from '@osutourney/database';
 import {
   DiscordGuildService,

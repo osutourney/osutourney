@@ -1,4 +1,4 @@
-import { type DraftSide, type NodeDraft } from "@osutourney/contracts"
+import { type DraftSide, type NodeDraft } from '@osutourney/contracts/node-draft';
 import { Badge, Button, SlotChip, Stack, Text, Toolbar } from "@osutourney/ui"
 import type { RefereeMessageKey } from "../../lib/i18n"
 

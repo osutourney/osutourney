@@ -1,4 +1,4 @@
-import type { SlotTakeoverDto } from "@osutourney/contracts"
+import type { SlotTakeoverDto } from '@osutourney/contracts/features';
 import type { useFeedback } from "@/components/feedback/confirm-dialog"
 import { isApiError } from "@osutourney/api-client"
 

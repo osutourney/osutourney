@@ -1,4 +1,4 @@
-import { parseUserId } from '@osutourney/contracts';
+import { parseUserId } from '@osutourney/contracts/ids';
 import { type BillingInterval, type PriceEnv } from './plans.js';
 import { DomainError } from '@osutourney/domain-kit';
 

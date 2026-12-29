@@ -1,4 +1,4 @@
-import { STAFF_CAPABILITY_VALUES } from '@osutourney/contracts';
+import { STAFF_CAPABILITY_VALUES } from '@osutourney/contracts/staff-access';
 import { describe, expect, it } from 'vitest';
 import {
   StaffCapability,

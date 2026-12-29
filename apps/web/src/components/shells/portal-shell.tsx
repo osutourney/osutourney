@@ -42,7 +42,8 @@ import type { CSSProperties, ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { EntityThumb } from "@/components/entity-thumb"
-import { editionTeamFormation, statusLabelKey } from "@osutourney/contracts"
+import { editionTeamFormation } from '@osutourney/contracts/edition-registration';
+import { statusLabelKey } from '@osutourney/contracts/status-tone';
 import { PrefetchLink } from "@/components/prefetch-link"
 import { StatusChip } from "@/components/status-chip"
 import { labelOf } from "@/components/resource-list"
@@ -53,7 +54,7 @@ import { useAuth } from "@/features/auth/auth-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useUiPortalHost } from "@/hooks/use-ui-portal-host"
 import { editionModules, editionThemeStyle } from "@/lib/edition-portal-theme"
-import type { SitePageDto } from "@osutourney/contracts"
+import type { SitePageDto } from '@osutourney/contracts/site-pages';
 import { listSiteEditionPages } from "@/features/site/api"
 import { listTeamDrafts } from "@/features/team-draft/api"
 import { editionNavItems } from "@/lib/site-nav"

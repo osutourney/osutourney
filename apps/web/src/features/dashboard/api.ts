@@ -1,6 +1,13 @@
 import { toEntityId } from "@/lib/public-id"
-import type { MyTeamCardView } from "@osutourney/contracts"
-import type { AuditLogView, ContributorView, MyTournamentView, ScreeningQueueItemView, ScreeningView, TournamentSummaryView } from "@osutourney/contracts"
+import type { MyTeamCardView } from '@osutourney/contracts/read-views';
+import type {
+  AuditLogView,
+  ContributorView,
+  MyTournamentView,
+  ScreeningQueueItemView,
+  ScreeningView,
+  TournamentSummaryView,
+} from '@osutourney/contracts/read-views';
 import type {
   EditionDetailView,
   EditionListItemView,
@@ -10,8 +17,8 @@ import type {
   TeamListItemView,
   TeamView,
   TournamentView,
-} from "@osutourney/contracts"
-import type { StaffAccess } from "@osutourney/contracts"
+} from '@osutourney/contracts/entity-views';
+import type { StaffAccess } from '@osutourney/contracts/staff-access';
 import { apiGet, apiSend, request } from "@/lib/api"
 
 /** List endpoints answer with a page when asked for one. */

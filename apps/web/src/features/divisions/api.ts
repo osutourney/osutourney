@@ -1,6 +1,6 @@
 import { toEntityId } from "@/lib/public-id"
-import type { DivisionPoolEntryView, DivisionRecommendationView } from "@osutourney/contracts"
-import type { DivisionListItemView } from "@osutourney/contracts"
+import type { DivisionPoolEntryView, DivisionRecommendationView } from '@osutourney/contracts/read-views';
+import type { DivisionListItemView } from '@osutourney/contracts/entity-views';
 import { apiGet, apiSend } from "@/lib/api"
 
 export type DivisionPoolType = "player" | "team"

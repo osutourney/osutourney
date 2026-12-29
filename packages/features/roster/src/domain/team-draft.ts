@@ -1,7 +1,13 @@
+import { snakeOrder } from '@osutourney/contracts/roster-draft';
 import {
-  playerMetric, readRosterRules, rosterBlock, snakeOrder, teamComposition,
-  type PlayerStats, type RosterRules, type TeamDraftBlock, type TeamDraftSettings,
-} from '@osutourney/contracts';
+  playerMetric,
+  readRosterRules,
+  rosterBlock,
+  teamComposition,
+  type PlayerStats,
+  type RosterRules,
+} from '@osutourney/contracts/roster-rules';
+import { type TeamDraftBlock, type TeamDraftSettings } from '@osutourney/contracts/team-draft';
 
 /** Seat of every pick. */
 export function draftSequence({ order, picksPerTeam }: Pick<TeamDraftSettings, 'order' | 'picksPerTeam'>, seats: number): number[] {

@@ -1,6 +1,6 @@
 "use client"
 
-import { resolveFmRules } from "@osutourney/contracts"
+import { resolveFmRules } from '@osutourney/contracts/fm-rules-inheritance';
 import { Button, Panel, Stack, Text, Toolbar } from "@osutourney/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"

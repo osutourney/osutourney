@@ -1,4 +1,5 @@
-import { isRoundActive, isRoundStatsPublic, readMatchMeta } from '@osutourney/contracts';
+import { isRoundActive, isRoundStatsPublic } from '@osutourney/contracts/competition';
+import { readMatchMeta } from '@osutourney/contracts/match-meta';
 
 /** Rounds the public site can show: staff turn a round off in its settings while it is private. */
 export function activeRounds<T>(rounds: readonly T[]): T[] {

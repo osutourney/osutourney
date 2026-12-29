@@ -1,6 +1,7 @@
 "use client"
 
-import type { DivisionPoolEntryView, TeamListItemView } from "@osutourney/contracts"
+import type { TeamListItemView } from '@osutourney/contracts/entity-views';
+import type { DivisionPoolEntryView } from '@osutourney/contracts/read-views';
 import {
   Button,
   Checkbox,

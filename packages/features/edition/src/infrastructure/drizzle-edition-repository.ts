@@ -8,7 +8,12 @@ import {
   beatmaps, compositionTemplates, divisions, domainEvents, editionPlacements, editions, eligibilityPolicies,
   mappools, phases, players, rounds, screenings, staffMembers, tournaments, users, type Database,
 } from '@osutourney/database';
-import type { CreateEditionDto, CreatePhaseDto, UpdateEditionDto, UpdatePhaseDto } from '@osutourney/contracts';
+import type {
+  CreateEditionDto,
+  CreatePhaseDto,
+  UpdateEditionDto,
+  UpdatePhaseDto,
+} from '@osutourney/contracts/dashboard';
 import type { EditionRepository } from '../domain/index.js';
 
 export class DrizzleEditionRepository implements EditionRepository {

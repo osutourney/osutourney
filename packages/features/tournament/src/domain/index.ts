@@ -1,6 +1,10 @@
 import type {
-  CreateDivisionDto, CreateTournamentDto, DivisionLadderDto, UpdateDivisionDto, UpdateTournamentDto,
-} from '@osutourney/contracts';
+  CreateDivisionDto,
+  CreateTournamentDto,
+  DivisionLadderDto,
+  UpdateDivisionDto,
+  UpdateTournamentDto,
+} from '@osutourney/contracts/dashboard';
 import { DomainError } from '@osutourney/domain-kit';
 
 export * from './division-assignment.js';

@@ -1,8 +1,16 @@
 import { toEntityId } from "@/lib/public-id"
-import type { AvailabilityCalendarView, SiteBundleView } from "@osutourney/contracts"
-import type { AvailabilityView, ScheduleRequestView, TeamInviteView, TeamSheetView, TeamWorkspaceDetailView, TeamWorkspaceView, WorkspaceJoinLinkView } from "@osutourney/contracts"
+import type { AvailabilityCalendarView, SiteBundleView } from '@osutourney/contracts/read-views';
+import type {
+  AvailabilityView,
+  ScheduleRequestView,
+  TeamInviteView,
+  TeamSheetView,
+  TeamWorkspaceDetailView,
+  TeamWorkspaceView,
+  WorkspaceJoinLinkView,
+} from '@osutourney/contracts/read-views';
 import { openQualifierLobbies } from "@/lib/qualifier-lobbies"
-import type { AddWorkspaceOsuBeatmapDto } from "@osutourney/contracts"
+import type { AddWorkspaceOsuBeatmapDto } from '@osutourney/contracts/features';
 import { apiGet, apiSend, request } from "@/lib/api"
 
 /** List endpoints answer with a page when asked for one. */

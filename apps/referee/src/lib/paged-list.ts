@@ -1,4 +1,4 @@
-import { LIST_PAGE_DEFAULT, pageCount } from "@osutourney/contracts"
+import { LIST_PAGE_DEFAULT, pageCount } from '@osutourney/contracts/pagination';
 
 type PageMeta = {
   page: number

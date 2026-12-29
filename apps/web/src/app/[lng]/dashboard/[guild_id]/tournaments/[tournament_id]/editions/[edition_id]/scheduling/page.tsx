@@ -1,6 +1,7 @@
 "use client"
 
-import type { ScheduleRequestView, TeamListItemView } from "@osutourney/contracts"
+import type { TeamListItemView } from '@osutourney/contracts/entity-views';
+import type { ScheduleRequestView } from '@osutourney/contracts/read-views';
 import {
   Button,
   Dialog,

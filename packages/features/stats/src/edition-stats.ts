@@ -1,4 +1,4 @@
-import { storedAccuracyPercent } from '@osutourney/contracts';
+import { storedAccuracyPercent } from '@osutourney/contracts/mod-score';
 import {
   beatmaps,
   bracketNodes,

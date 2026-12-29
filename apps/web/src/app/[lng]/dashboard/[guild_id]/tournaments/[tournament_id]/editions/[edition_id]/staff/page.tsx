@@ -1,7 +1,7 @@
 "use client"
 
 import { toEntityId } from "@/lib/public-id"
-import type { StaffListItemView } from "@osutourney/contracts"
+import type { StaffListItemView } from '@osutourney/contracts/entity-views';
 import {
   Button,
   Checkbox,

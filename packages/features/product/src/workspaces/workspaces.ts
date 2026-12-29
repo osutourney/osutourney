@@ -2,7 +2,7 @@ import { insertTeam, updateTeam } from '@osutourney/roster';
 import { randomBytes } from 'node:crypto';
 import { DomainError } from '@osutourney/domain-kit';
 import { type AuditRecorder } from '@osutourney/audit';
-import type { CreateStandaloneWorkspaceDto, UpsertWorkspaceSheetDto } from '@osutourney/contracts';
+import type { CreateStandaloneWorkspaceDto, UpsertWorkspaceSheetDto } from '@osutourney/contracts/features';
 import { teams, teamWorkspaces, players, type DbPair } from '@osutourney/database';
 import { and, asc, eq } from 'drizzle-orm';
 import { asArray, asObject, type JsonObject } from '../team-sheet-fields.js';

@@ -4,7 +4,7 @@ import {
   advanceNodeWithResult, DrizzleBracketRepository, DrizzleCompetitionRepository, forfeitLobby, refreshEditionCompetition,
   createCompetitionStore,
 } from '@osutourney/competition';
-import { createEditionSchema, updateEditionStatusSchema } from '@osutourney/contracts';
+import { createEditionSchema, updateEditionStatusSchema } from '@osutourney/contracts/dashboard';
 import type { Database } from '@osutourney/database';
 import type { DiscordBotActions } from '@osutourney/discord-bot';
 import type { DiscordRoleSyncService } from '../roster/discord-role-sync.service.js';

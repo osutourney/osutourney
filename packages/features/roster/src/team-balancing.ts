@@ -1,12 +1,6 @@
 import type { AuditRecorder } from '@osutourney/audit';
-import {
-  completeTeams,
-  readRosterRules,
-  rosterCap,
-  snakeOrder,
-  teamComposition,
-  type RosterRules,
-} from '@osutourney/contracts';
+import { completeTeams, rosterCap, snakeOrder } from '@osutourney/contracts/roster-draft';
+import { readRosterRules, teamComposition, type RosterRules } from '@osutourney/contracts/roster-rules';
 import { editions, players, teams, type DbPair } from '@osutourney/database';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { bestFirst } from './domain/team-draft.js';

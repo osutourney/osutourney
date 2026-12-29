@@ -1,6 +1,6 @@
 "use client"
 
-import type { ClientTokenDto } from "@osutourney/contracts"
+import type { ClientTokenDto } from '@osutourney/contracts/client-tokens';
 import {
   Badge,
   Button,

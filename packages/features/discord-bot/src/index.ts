@@ -9,7 +9,7 @@ export { StaleCache, type StaleCacheOptions } from './stale-cache.js';
 import { FollowCommands } from './commands/follow-commands.js';
 import { createLogger } from '@osutourney/observability';
 import { respondInTime } from './respond-in-time.js';
-import { readTournamentLanguage, type TournamentLanguage } from '@osutourney/contracts';
+import { readTournamentLanguage, type TournamentLanguage } from '@osutourney/contracts/tournament-language';
 import { tournaments, users, type Database } from '@osutourney/database';
 import { isDomainError } from '@osutourney/domain-kit';
 import { eq } from 'drizzle-orm';

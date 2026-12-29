@@ -8,7 +8,7 @@ import {
   type EditionIrcConfigView,
   type EditionIrcTestStatus,
   type StoredEditionIrcConfig,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/bancho-irc';
 import { decryptSecret, encryptSecret } from '@osutourney/domain-kit';
 import type { EditionRepository } from '../domain/index.js';
 import { DomainError } from '@osutourney/domain-kit';

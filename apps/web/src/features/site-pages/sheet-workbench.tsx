@@ -1,7 +1,9 @@
 "use client"
 
-import type { BbxEditionContext, BbxTournamentContext } from "@osutourney/contracts"
-import { BBX_EDITION_VIEWS, BBX_SITE_ACTIONS, SITE_PAGE_BBCODE_MAX, type SiteViewKey } from "@osutourney/contracts"
+import type { BbxEditionContext, BbxTournamentContext } from '@osutourney/contracts/bbx-context';
+import { BBX_SITE_ACTIONS } from '@osutourney/contracts/bbx-actions';
+import { BBX_EDITION_VIEWS } from '@osutourney/contracts/bbx-context';
+import { SITE_PAGE_BBCODE_MAX, type SiteViewKey } from '@osutourney/contracts/site-pages';
 import {
   Button,
   Collapsible,

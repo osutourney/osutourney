@@ -4,7 +4,7 @@ import {
   BRAND_ASSET_KINDS,
   pickTournamentBrandAssets,
   type ThemeColorKey,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/branding';
 import {
   Button,
   Field,

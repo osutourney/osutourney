@@ -1,6 +1,6 @@
 "use client"
 
-import type { DivisionPoolEntryView } from "@osutourney/contracts"
+import type { DivisionPoolEntryView } from '@osutourney/contracts/read-views';
 import { Button, EmptyState, LoadingState, Stack, Text, Toolbar } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"

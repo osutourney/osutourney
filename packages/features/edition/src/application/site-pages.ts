@@ -1,6 +1,6 @@
 import type { AuditWriter } from '@osutourney/audit';
-import type { SitePageInput } from '@osutourney/contracts';
-import { SITE_PAGES_MAX_PER_SCOPE } from '@osutourney/contracts';
+import type { SitePageInput } from '@osutourney/contracts/site-pages';
+import { SITE_PAGES_MAX_PER_SCOPE } from '@osutourney/contracts/site-pages';
 import {
   SitePageLimitError, sitePagesForViewer, type SitePageRepository, type SitePageScope,
 } from '../domain/site-pages.js';

@@ -1,7 +1,7 @@
 "use client"
 
 import { getEdition } from "@/features/dashboard/api"
-import { parseEntityId } from "@osutourney/contracts"
+import { parseEntityId } from '@osutourney/contracts/ids';
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { matchesAnyPrefix, useRealtimeInvalidate } from "./use-realtime-room"

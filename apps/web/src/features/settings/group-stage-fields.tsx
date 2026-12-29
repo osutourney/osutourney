@@ -7,7 +7,7 @@ import {
   type GroupPool,
   type GroupStageConfig,
   type GroupTiebreaker,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/group-stage';
 import { Button, Input, NumberStepper, Text } from "@osutourney/ui"
 import { IconPlus, IconTrash } from "@tabler/icons-react"
 import { EntitySelect } from "@/components/entity-select"

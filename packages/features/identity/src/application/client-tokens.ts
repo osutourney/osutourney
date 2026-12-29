@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { AuditWriter } from '@osutourney/audit';
-import { parseEntityId, parseUserId } from '@osutourney/contracts';
+import { parseEntityId, parseUserId } from '@osutourney/contracts/ids';
 import { DomainError } from '@osutourney/domain-kit';
 import type { ClientTokenRepository } from '../domain/index.js';
 import { CLIENT_TOKEN_PREFIX, hashClientToken } from './client-token-auth.js';

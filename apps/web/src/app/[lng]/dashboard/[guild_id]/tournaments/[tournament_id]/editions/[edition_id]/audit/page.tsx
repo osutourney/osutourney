@@ -1,6 +1,6 @@
 "use client"
 
-import type { AuditLogView } from "@osutourney/contracts"
+import type { AuditLogView } from '@osutourney/contracts/read-views';
 import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
 import { AuditLogList, type AuditLogRow } from "@/components/audit-log-list"
 import { useQuery } from "@tanstack/react-query"

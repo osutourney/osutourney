@@ -27,4 +27,4 @@ export {
   type SeriesDraftView,
   type SeriesMapView,
   type SeriesResultView,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/node-draft';

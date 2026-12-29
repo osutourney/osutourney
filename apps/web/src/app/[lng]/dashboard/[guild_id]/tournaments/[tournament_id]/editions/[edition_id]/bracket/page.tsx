@@ -1,7 +1,8 @@
 "use client"
 
 import { rowsOf } from "@/lib/paged-list"
-import { formatBestOfForRound, isGroupBracket } from "@osutourney/contracts"
+import { isGroupBracket } from '@osutourney/contracts/group-stage';
+import { formatBestOfForRound } from '@osutourney/contracts/referee-rules-facts';
 import { Button, EmptyState, LoadingState, Stack, Text, Toolbar } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams, useSearchParams } from "next/navigation"

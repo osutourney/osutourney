@@ -1,6 +1,6 @@
 "use client"
 
-import { normalizeTeamFormationMode } from "@osutourney/contracts"
+import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
 import { Segmented } from "@osutourney/ui"
 import { IconShieldCheck, IconUsers } from "@tabler/icons-react"
 import { FormField } from "@/components/form-field"

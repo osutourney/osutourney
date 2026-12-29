@@ -1,8 +1,8 @@
 "use client"
 
-import type { ScreeningQueueItemView } from "@osutourney/contracts"
+import type { ScreeningQueueItemView } from '@osutourney/contracts/read-views';
 import { Badge, Button, EmptyState, LoadingState, Stack, Toolbar } from '@osutourney/ui';
-import { appealsOpenForEdition } from "@osutourney/contracts"
+import { appealsOpenForEdition } from '@osutourney/contracts/screening-appeal';
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -18,7 +18,7 @@ import {
   RosterCardActionButton,
   RosterCardGrid,
 } from "@/components/roster-card"
-import { parseEntityId } from "@osutourney/contracts"
+import { parseEntityId } from '@osutourney/contracts/ids';
 import {
   createScreening,
   enqueueAutoApproveScreenings,

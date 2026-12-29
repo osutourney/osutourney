@@ -1,20 +1,22 @@
 import {
   BBX_EDITION_VIEWS,
   BBX_PAGE_SIZE,
-  bbxBeatmapSchema,
   bbxBracketSchema,
   bbxFormatSchema,
   bbxGroupRowSchema,
   bbxHighlightsSchema,
-  bbxMatchDetailSchema,
   bbxRegistrationSchema,
   bbxScreeningSchema,
-  bbxStaffGroupSchema,
   bbxStandingsGroupSchema,
   bbxContextRoots,
   bbxEditionContextJsonSchema,
   bbxEditionContextQuerySchema,
   bbxEditionViewSchema,
+} from '@osutourney/contracts/bbx-context';
+import {
+  bbxBeatmapSchema,
+  bbxMatchDetailSchema,
+  bbxStaffGroupSchema,
   bbxLobbySchema,
   bbxMappoolSchema,
   bbxMatchSchema,
@@ -22,9 +24,9 @@ import {
   bbxRoundSchema,
   bbxStaffSchema,
   bbxTeamSchema,
-  buildFormatPreset,
-  editionViewKeySchema,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/bbx-context-entities';
+import { buildFormatPreset } from '@osutourney/contracts/format-presets';
+import { editionViewKeySchema } from '@osutourney/contracts/site-pages';
 import { sheetMessages } from '@osutourney/i18n';
 import { buildGroupTable } from '@osutourney/competition';
 import { describe, expect, it } from 'vitest';

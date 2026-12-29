@@ -8,7 +8,7 @@ import type {
   UpsertTeamSheetLineupEntryDto,
   UpsertTeamSheetMarkDto,
   UpsertTeamSheetVoteDto,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/features';
 import { mappools, teams, teamSheets, teamWorkspaces, rounds, type DbPair } from '@osutourney/database';
 import { eq } from 'drizzle-orm';
 import {

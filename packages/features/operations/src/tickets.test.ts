@@ -1,4 +1,8 @@
-import { createTicketSchema, replyTicketSchema, updateTicketStatusSchema } from '@osutourney/contracts';
+import {
+  createTicketSchema,
+  replyTicketSchema,
+  updateTicketStatusSchema,
+} from '@osutourney/contracts/tickets';
 import { describe, expect, it } from 'vitest';
 import { canReplyToTicket } from './tickets.js';
 

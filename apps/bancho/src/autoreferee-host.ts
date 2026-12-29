@@ -29,10 +29,7 @@ import {
   type CompetitionRepository,
   type OsuMatchFetcher,
 } from '@osutourney/competition';
-import {
-  type BanchoIrcCommand,
-  type BanchoLobbyCommand,
-} from '@osutourney/contracts';
+import { type BanchoIrcCommand, type BanchoLobbyCommand } from '@osutourney/contracts/competition';
 import type { Database } from '@osutourney/database';
 import type { BanchoAffinityStore } from '@osutourney/bancho-bot';
 import { createLogger } from '@osutourney/observability';

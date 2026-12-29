@@ -1,5 +1,5 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { parseUserId } from '@osutourney/contracts';
+import { parseUserId } from '@osutourney/contracts/ids';
 import { isPublicCatalogResource, type CatalogResource } from '@osutourney/catalogs';
 import { OperationsService } from '@osutourney/operations';
 import {

@@ -1,5 +1,5 @@
 import { DomainError } from '@osutourney/domain-kit';
-import type { CreateTicketDto, TicketListQuery, TicketStatus } from '@osutourney/contracts';
+import type { CreateTicketDto, TicketListQuery, TicketStatus } from '@osutourney/contracts/tickets';
 import { supportTicketMessages, supportTickets, type DbPair } from '@osutourney/database';
 import { and, asc, desc, eq, ilike, sql } from 'drizzle-orm';
 

@@ -1,4 +1,4 @@
-import { mpCommands } from "@osutourney/contracts"
+import { mpCommands } from '@osutourney/contracts/referee-helpers';
 import { Button, Field, FieldLabel, Input, Panel, Text } from "@osutourney/ui"
 import {
   IconHourglass,

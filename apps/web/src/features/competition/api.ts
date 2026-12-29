@@ -1,17 +1,20 @@
 import { toEntityId } from "@/lib/public-id"
-import type { AutorefStateView, LobbyDraftView, MatchCorrectionStateView } from "@osutourney/contracts"
+import type {
+  AutorefStateView,
+  LobbyDraftView,
+  MatchCorrectionStateView,
+} from '@osutourney/contracts/read-views';
 import type {
   BracketNodeView,
   BracketView,
-  FinalizeGroupStageInput,
-  GroupStageView,
   LobbyView,
   MatchListItemView,
   MatchScoreView,
   MatchView,
-  Paged,
   RoundView,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/competition-views';
+import type { FinalizeGroupStageInput, GroupStageView } from '@osutourney/contracts/group-stage';
+import type { Paged } from '@osutourney/contracts/pagination';
 import { apiGet, apiSend } from "@/lib/api"
 
 

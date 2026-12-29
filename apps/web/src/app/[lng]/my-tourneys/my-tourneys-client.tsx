@@ -1,6 +1,6 @@
 "use client"
 
-import type { MyTournamentView } from "@osutourney/contracts"
+import type { MyTournamentView } from '@osutourney/contracts/read-views';
 import {
   Button,
   EmptyState,

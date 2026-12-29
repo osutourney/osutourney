@@ -1,16 +1,17 @@
-import { activeDraftStep, timerSecondsForDraftStep } from '@osutourney/contracts';
+import { activeDraftStep } from '@osutourney/contracts/node-draft';
+import { timerSecondsForDraftStep } from '@osutourney/contracts/referee-rules-facts';
 import { Panel } from '@osutourney/ui';
 import { type RefereeRemoteClient, type RemoteBeatmap } from '../../lib/remote-api';
 import { DraftHelperBar } from './draft-helper-bar';
 import { MappoolPanel } from './mappool-panel';
 import { MatchTeamsPanel } from './match-teams-panel';
 import { WbdConfirm } from './wbd-confirm';
-import type { NodeDraft } from '@osutourney/contracts';
+import type { NodeDraft } from '@osutourney/contracts/node-draft';
 import type { RemotePlayer } from '../../lib/remote-api';
 import type { RemoteTeam } from '../../lib/remote-api';
 import type { ChannelIrcState } from '../../lib/irc-bridge';
 import type { QueryClient } from '@tanstack/react-query';
-import type { RefereeRulesFacts } from '@osutourney/contracts';
+import type { RefereeRulesFacts } from '@osutourney/contracts/referee-rules-facts';
 
 export function WorkspaceDraftBody({
   t,

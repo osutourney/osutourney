@@ -1,9 +1,9 @@
 "use client"
 
-import type { Rating } from "@osutourney/contracts"
+import type { Rating } from '@osutourney/contracts/community';
 import { RatingSummary } from "@/features/community/stars"
 
-import type { MappoolListItemView } from "@osutourney/contracts"
+import type { MappoolListItemView } from '@osutourney/contracts/entity-views';
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { Button, EmptyState, LoadingState, Stack } from "@osutourney/ui"
 import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"

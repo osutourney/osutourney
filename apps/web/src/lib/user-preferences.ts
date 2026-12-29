@@ -1,5 +1,5 @@
 import type { AuthUser } from "@osutourney/api-client"
-import type { SeasonHemisphere, SeasonSkinPreference } from "@osutourney/contracts"
+import type { SeasonHemisphere, SeasonSkinPreference } from '@osutourney/contracts/seasonal-skin';
 import type { Theme } from "@/components/theme-provider"
 
 export const TIMEZONE_STORAGE_KEY = "osutourney.timezone"

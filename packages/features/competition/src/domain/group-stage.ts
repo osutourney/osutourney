@@ -8,7 +8,7 @@ import {
   type GroupStageConfig,
   type GroupStageResult,
   type GroupTable,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/group-stage';
 
 function asObject(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)

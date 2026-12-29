@@ -1,5 +1,6 @@
 /** Stops compiling when a column a client depends on is renamed, removed or changes type. */
-import type { Conforms, Expect, MappoolView, BeatmapView } from '@osutourney/contracts';
+import type { MappoolView, BeatmapView } from '@osutourney/contracts/entity-views';
+import type { Conforms, Expect } from '@osutourney/contracts/view-conforms';
 import type { mappools, beatmaps } from '@osutourney/database';
 
 export type ViewConformance = [

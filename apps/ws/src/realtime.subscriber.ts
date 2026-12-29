@@ -1,6 +1,7 @@
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { loadWsEnv } from '@osutourney/config';
-import { REALTIME_CHANNEL, realtimeEnvelopeSchema } from '@osutourney/contracts';
+import { realtimeEnvelopeSchema } from '@osutourney/contracts';
+import { REALTIME_CHANNEL } from '@osutourney/contracts/messaging';
 import { Redis } from 'ioredis';
 import { DomainGateway } from './domain.gateway.js';
 

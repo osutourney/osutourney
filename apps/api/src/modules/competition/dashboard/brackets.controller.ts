@@ -8,7 +8,7 @@ import {
   ensureNodeLobbiesBodySchema,
   generateBracketBodySchema,
   updateBracketSchema,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/competition';
 import { type Database } from '@osutourney/database';
 import {
   advanceNodeWithResult,

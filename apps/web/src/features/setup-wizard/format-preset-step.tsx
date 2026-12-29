@@ -6,10 +6,10 @@ import {
   FORMAT_PRESET_IDS,
   FORMAT_PRESET_SIZES,
   formatInputFromPreset,
-  normalizeEnabledRoundCodes,
   type FormatPreset,
   type FormatPresetId,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/format-presets';
+import { normalizeEnabledRoundCodes } from '@osutourney/contracts/round-templates';
 import { OptionCards, PropGrid, Segmented, Text } from "@osutourney/ui"
 import { IconAdjustments, IconLayoutGrid, IconStairs, IconTournament, IconUsersPlus } from "@tabler/icons-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"

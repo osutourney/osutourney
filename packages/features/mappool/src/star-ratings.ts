@@ -1,5 +1,6 @@
 import type { AuditRecorder } from '@osutourney/audit';
-import { modsFromSlot, normalizeModsFromUnknown } from '@osutourney/contracts';
+import { modsFromSlot } from '@osutourney/contracts';
+import { normalizeModsFromUnknown } from '@osutourney/contracts/mod-score';
 import { beatmaps, editions, mappools, type DbPair } from '@osutourney/database';
 import { and, asc, eq, isNull, lt, sql } from 'drizzle-orm';
 import type { OsuBeatmapClient } from './osu-beatmap-fetcher.js';

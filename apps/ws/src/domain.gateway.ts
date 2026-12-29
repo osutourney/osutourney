@@ -7,7 +7,9 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import {
-  presenceAvatarSchema, presenceSnapshotSchema, wsRoomSubscriptionSchema,
+  presenceAvatarSchema,
+  presenceSnapshotSchema,
+  wsRoomSubscriptionSchema,
   type PresenceAvatar,
 } from '@osutourney/contracts';
 import { loadWsEnv } from '@osutourney/config';

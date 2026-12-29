@@ -1,4 +1,10 @@
-import { bwsConfigSchema, readRosterRules, rosterRulesSchema, type RosterMetric, type RosterRules } from "@osutourney/contracts"
+import {
+  bwsConfigSchema,
+  readRosterRules,
+  rosterRulesSchema,
+  type RosterMetric,
+  type RosterRules,
+} from '@osutourney/contracts/roster-rules';
 
 /** Roster rules as the settings form holds them: text, so that a field can be left empty. */
 export type TierDraft = {

@@ -1,4 +1,10 @@
-import type { BeatmapListItemView, MappoolDetailView, MappoolListItemView, MapRating, SuggestionView } from "@osutourney/contracts"
+import type { MapRating } from '@osutourney/contracts/community';
+import type {
+  BeatmapListItemView,
+  MappoolDetailView,
+  MappoolListItemView,
+} from '@osutourney/contracts/entity-views';
+import type { SuggestionView } from '@osutourney/contracts/features';
 import { apiGet, apiSend, request } from "@/lib/api"
 import type { OsuBeatmapLookup } from "@/lib/osu-beatmap"
 

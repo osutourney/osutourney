@@ -1,6 +1,6 @@
 "use client"
 
-import type { EditionListItemView } from "@osutourney/contracts"
+import type { EditionListItemView } from '@osutourney/contracts/entity-views';
 import {
   Button,
   EmptyState,
@@ -9,7 +9,7 @@ import {
   PageHeader,
   Stack,
 } from "@osutourney/ui"
-import { pickTournamentBrandAssets } from "@osutourney/contracts"
+import { pickTournamentBrandAssets } from '@osutourney/contracts/branding';
 import { useQuery } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
 import { useMemo, useState } from "react"

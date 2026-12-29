@@ -1,13 +1,12 @@
+import { resolveSlotColor } from '@osutourney/contracts';
 import {
-  isGroupBracket,
   layoutBracketTree,
   layoutMatchdays,
-  readNodeDraft,
-  resolveSlotColor,
   resolveSlotSources,
   type BracketLayoutNode,
-  type GroupTable,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/bracket-layout';
+import { isGroupBracket, type GroupTable } from '@osutourney/contracts/group-stage';
+import { readNodeDraft } from '@osutourney/contracts/node-draft';
 import {
   type Row,
   LIVE_STATUSES,

@@ -5,7 +5,7 @@ import {
   type SiteTemplateDto,
   type SiteTemplateKey,
   type SiteTemplateSummaryDto,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/site-templates';
 import type { SitePageRepository, SitePageScope } from '../domain/site-pages.js';
 import type { FactoryTemplates, SiteTemplateRepository } from '../domain/site-templates.js';
 

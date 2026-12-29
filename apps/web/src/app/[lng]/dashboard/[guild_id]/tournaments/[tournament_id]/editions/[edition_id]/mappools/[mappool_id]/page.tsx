@@ -27,7 +27,7 @@ import { SuggestionsPanel } from "@/features/mappool/suggestions-panel"
 import { MappoolFmRulesPanel } from "@/features/mappool/mappool-fm-rules-panel"
 import { poolersFromApi } from "@/features/mappool/poolers"
 import { PoolersStrip } from "@/features/mappool/poolers-strip"
-import { resolveFmRules } from "@osutourney/contracts"
+import { resolveFmRules } from '@osutourney/contracts/fm-rules-inheritance';
 import { getGuildBilling } from "@/features/billing/api"
 import {
   DonorFeatureGateProvider,

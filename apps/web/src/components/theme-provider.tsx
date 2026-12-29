@@ -16,7 +16,7 @@ import {
   type SeasonHemisphere,
   type SeasonId,
   type SeasonSkinPreference,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/seasonal-skin';
 import { SeasonAtmosphere } from "@osutourney/ui"
 import { seasonChromeAllowed } from "@/lib/season-chrome"
 

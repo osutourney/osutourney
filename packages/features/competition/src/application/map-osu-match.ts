@@ -1,4 +1,4 @@
-import type { OsuMatchPayload } from '@osutourney/contracts';
+import type { OsuMatchPayload } from '@osutourney/contracts/competition';
 import {
   extractOsuGames,
   extractOsuMatchId,

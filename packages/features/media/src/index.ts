@@ -6,10 +6,12 @@ import { updateTournamentRow } from '@osutourney/tournament';
 import { randomUUID } from 'node:crypto';
 import { extname } from 'node:path';
 import { emitDomainEvent, type AuditRecorder } from '@osutourney/audit';
-import { asRecord, pickThemeColors, sanitizeSiteTheme } from '@osutourney/contracts';
+import { pickThemeColors } from '@osutourney/contracts/branding';
+import { asRecord } from '@osutourney/contracts/json';
+import { sanitizeSiteTheme } from '@osutourney/contracts/site-theme';
 import { editions, mappools, players, teamWorkspaces, teams, tournaments, type DbPair } from '@osutourney/database';
 import { and, eq, sql, type SQLWrapper } from 'drizzle-orm';
-import { withoutEditionSecrets } from '@osutourney/contracts';
+import { withoutEditionSecrets } from '@osutourney/contracts/edition-settings';
 import { optimizeImageAsset, type AssetKind } from './optimize.js';
 import {
   createBlobStore, type BlobStore, type StorageConfig,

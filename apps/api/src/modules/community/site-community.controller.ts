@@ -1,6 +1,6 @@
 import { Controller, Get, NotFoundException, Param, Req, UseGuards } from '@nestjs/common';
 import { CommunityService, FeedbackPlaces } from '@osutourney/community';
-import { communitySubjectSchema } from '@osutourney/contracts';
+import { communitySubjectSchema } from '@osutourney/contracts/community';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 import type { AuthRequest } from '../identity/auth-request.js';
 import { OptionalJwtAuthGuard } from '../identity/identity.module.js';

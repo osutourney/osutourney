@@ -1,6 +1,6 @@
 "use client"
 
-import { STAFF_APPLY_ROLES } from "@osutourney/contracts"
+import { STAFF_APPLY_ROLES } from '@osutourney/contracts/staff-card';
 import { ChipToggles } from "@osutourney/ui"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { humanizeOptionLabel } from "@/features/ops/ops-rows"

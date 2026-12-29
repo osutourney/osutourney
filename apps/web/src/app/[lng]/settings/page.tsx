@@ -25,7 +25,7 @@ import {
   IconRefresh,
   IconUserCircle,
 } from '@tabler/icons-react';
-import type { SeasonHemisphere, SeasonSkinPreference } from "@osutourney/contracts"
+import type { SeasonHemisphere, SeasonSkinPreference } from '@osutourney/contracts/seasonal-skin';
 import type { ApiKeyAccessMode, UserPreferencesPatch } from "@osutourney/api-client"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"

@@ -1,4 +1,4 @@
-import { catalogByIdsSchema, catalogSearchSchema } from '@osutourney/contracts';
+import { catalogByIdsSchema, catalogSearchSchema } from '@osutourney/contracts/api-inputs';
 import { BadRequestException, Body, Controller, Get, Inject, Module, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { CatalogsService, isCatalogResource } from '@osutourney/catalogs';
 import type { Database } from '@osutourney/database';

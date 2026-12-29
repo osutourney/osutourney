@@ -1,6 +1,6 @@
 import { DomainError } from '@osutourney/domain-kit';
-import type { SitePageDto, SitePageInput } from '@osutourney/contracts';
-import { SITE_PAGES_MAX_PER_SCOPE } from '@osutourney/contracts';
+import type { SitePageDto, SitePageInput } from '@osutourney/contracts/site-pages';
+import { SITE_PAGES_MAX_PER_SCOPE } from '@osutourney/contracts/site-pages';
 
 /** `editionId` null = tournament-level pages. */
 export type SitePageScope = { tournamentId: number; editionId: number | null };
@@ -27,4 +27,4 @@ export function sitePagesForViewer(pages: SitePageDto[], publishedOnly: boolean)
   return publishedOnly ? pages.filter((page) => page.published) : pages;
 }
 
-export { viewOverride } from '@osutourney/contracts';
+export { viewOverride } from '@osutourney/contracts/site-pages';

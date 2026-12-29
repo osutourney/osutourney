@@ -1,5 +1,10 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UnauthorizedException, UseGuards } from '@nestjs/common';
-import { saveTeamDraftSchema, teamDraftActionSchema, teamDraftCaptainSchema, teamDraftPickSchema } from '@osutourney/contracts';
+import {
+  saveTeamDraftSchema,
+  teamDraftActionSchema,
+  teamDraftCaptainSchema,
+  teamDraftPickSchema,
+} from '@osutourney/contracts/team-draft';
 import { StaffCapability, TeamDraftService } from '@osutourney/roster';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';

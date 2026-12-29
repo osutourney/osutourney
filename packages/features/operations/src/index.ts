@@ -1,8 +1,13 @@
+import { parseUserId } from '@osutourney/contracts/ids';
 import {
-  parseUserId,
-  type CreatePlatformMemberDto, type CreatePlatformRequestDto, type OpsDirectoryQuery, type OpsServersQuery,
-  type OpsTournamentsQuery, type PlatformRole, type UpdatePlatformMemberDto,
-} from '@osutourney/contracts';
+  type CreatePlatformMemberDto,
+  type CreatePlatformRequestDto,
+  type OpsDirectoryQuery,
+  type OpsServersQuery,
+  type OpsTournamentsQuery,
+  type PlatformRole,
+  type UpdatePlatformMemberDto,
+} from '@osutourney/contracts/platform-features';
 import {
   billingActions, editions, entitlements, isUniqueViolation, platformMembers, platformRequests, tournaments, users, type DbPair,
 } from '@osutourney/database';

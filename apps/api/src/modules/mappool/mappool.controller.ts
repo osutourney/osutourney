@@ -16,8 +16,8 @@ import {
   setMappoolVisibilitySchema,
   updateBeatmapSchema,
   updateMappoolSchema,
-  withFmRules,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/features';
+import { withFmRules } from '@osutourney/contracts/fm-rules-inheritance';
 import type { Database } from '@osutourney/database';
 import { CommunityService } from '@osutourney/community';
 import { MappoolService } from '@osutourney/mappool';

@@ -3,7 +3,7 @@ import {
   pickThemeColors,
   themeColorsSchema,
   type ThemeColorKey,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/branding';
 
 type Bag = Record<string, unknown>
 

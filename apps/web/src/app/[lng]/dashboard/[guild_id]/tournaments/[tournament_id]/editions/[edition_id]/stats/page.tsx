@@ -1,6 +1,6 @@
 "use client"
 
-import type { PlayerListItemView, TeamListItemView } from "@osutourney/contracts"
+import type { PlayerListItemView, TeamListItemView } from '@osutourney/contracts/entity-views';
 import {
   EmptyState,
   LoadingState,

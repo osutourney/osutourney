@@ -1,4 +1,4 @@
-import { parseUserId } from '@osutourney/contracts';
+import { parseUserId } from '@osutourney/contracts/ids';
 import { publishRealtimeFanout, realtimePayload, realtimeRoom } from '@osutourney/realtime';
 import { and, desc, eq, or, sql } from 'drizzle-orm';
 import {

@@ -1,4 +1,5 @@
-import { resolveSlotColor, type BbxDivision } from '@osutourney/contracts';
+import { resolveSlotColor } from '@osutourney/contracts';
+import { type BbxDivision } from '@osutourney/contracts/bbx-context';
 import { SiteStatsVisibilityError, type StatsService } from '@osutourney/stats';
 import { type Row, str, int, record, type BbxMapContext } from './bbx-map-shared.js';
 import { type MvpRoundLike, mapMvpRounds, mapStatsPlayers } from './bbx-map-results.js';

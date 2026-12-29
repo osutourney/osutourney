@@ -1,12 +1,8 @@
 "use client"
 
 import { isApiError } from "@osutourney/api-client"
-import {
-  editionViewKeySchema,
-  type SitePageDto,
-  type SiteTemplateKey,
-  type SiteViewKey,
-} from "@osutourney/contracts"
+import { editionViewKeySchema, type SitePageDto, type SiteViewKey } from '@osutourney/contracts/site-pages';
+import { type SiteTemplateKey } from '@osutourney/contracts/site-templates';
 import {
   Badge,
   Button,

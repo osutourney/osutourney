@@ -9,7 +9,7 @@ import {
   lobbyTeamMutationSchema,
   scheduleLobbySchema,
   updateLobbySchema,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/competition';
 import {
   addedLobbyStaff,
   addLobbyTeam as addLobbyTeamUseCase,

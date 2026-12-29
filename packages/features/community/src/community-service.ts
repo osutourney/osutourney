@@ -4,8 +4,15 @@
  * wrote; only its author deletes a comment.
  */
 import type {
-  CommentView, CommunitySubject, CreateCommentDto, Rating, Reviewer, ThreadView, UpdateCommentDto, VoteSummary,
-} from '@osutourney/contracts';
+  CommentView,
+  CommunitySubject,
+  CreateCommentDto,
+  Rating,
+  Reviewer,
+  ThreadView,
+  UpdateCommentDto,
+  VoteSummary,
+} from '@osutourney/contracts/community';
 import { comments, users, votes, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { and, eq, gt, inArray, isNotNull, isNull, sql, desc, type SQL } from 'drizzle-orm';

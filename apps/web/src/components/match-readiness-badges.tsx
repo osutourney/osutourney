@@ -1,7 +1,11 @@
 "use client"
 
 import { Badge } from "@osutourney/ui"
-import { matchReadiness, type MatchReadinessInput, type MatchReadinessNotice } from "@osutourney/contracts"
+import {
+  matchReadiness,
+  type MatchReadinessInput,
+  type MatchReadinessNotice,
+} from '@osutourney/contracts/match-meta';
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 const TONE: Record<MatchReadinessNotice["severity"], string> = {

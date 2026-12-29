@@ -1,5 +1,5 @@
 import type { AuditWriter } from '@osutourney/audit';
-import type { ForfeitSide } from '@osutourney/contracts';
+import type { ForfeitSide } from '@osutourney/contracts/competition';
 import { DomainError } from '@osutourney/domain-kit';
 import {
   asLobbySettings, canAdvanceDualLobbyGroup, lobbyBracketNodeId,

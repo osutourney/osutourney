@@ -1,4 +1,4 @@
-import { parseEntityId } from "@osutourney/contracts"
+import { parseEntityId } from '@osutourney/contracts/ids';
 
 /** Prefer numeric public `id` for routes. */
 export function publicTournamentId(row: Record<string, unknown> | null | undefined): string {

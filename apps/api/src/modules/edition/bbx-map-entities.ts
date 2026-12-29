@@ -2,15 +2,14 @@ import { loadEnv } from '@osutourney/config';
 import {
   beatmapPreviewUrl,
   formatBeatmapDuration,
-  humanizeOptionValue,
   mpCommandsForBeatmap,
-  readMatchMeta,
   resolveSlotColor,
   sortBySlot,
-  type BbxLng,
-  gamemodeIndex,
-  playedBeatmapStats,
 } from '@osutourney/contracts';
+import { type BbxLng } from '@osutourney/contracts/bbx-context';
+import { gamemodeIndex, playedBeatmapStats } from '@osutourney/contracts/beatmap-stats';
+import { readMatchMeta } from '@osutourney/contracts/match-meta';
+import { humanizeOptionValue } from '@osutourney/contracts/staff-card';
 import { deriveRoundStatus } from '@osutourney/competition';
 import {
   type Row,

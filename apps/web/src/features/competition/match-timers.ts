@@ -1,4 +1,4 @@
-import { resolveMatchTimers, type MatchDeadlineTimers } from "@osutourney/contracts"
+import { resolveMatchTimers, type MatchDeadlineTimers } from '@osutourney/contracts/match-meta';
 import { asRecord } from "@/lib/format-record"
 
 /** Deadline timers of a match: the round's timers win over the edition's `match_rules.timers`. */

@@ -11,7 +11,7 @@ import type {
   DivisionPoolEntryType,
   FinalizeAssignmentDto,
   StartDivisionDto,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/divisions';
 import {
   buildAutoAssignmentPlans,
   buildManualAssignmentPlans,

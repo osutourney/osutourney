@@ -1,4 +1,4 @@
-import { FORMAT_PRESET_IDS, type FormatPresetId } from "@osutourney/contracts"
+import { FORMAT_PRESET_IDS, type FormatPresetId } from '@osutourney/contracts/format-presets';
 import { asRecord } from "@/lib/format-record"
 
 type Row = Record<string, unknown>

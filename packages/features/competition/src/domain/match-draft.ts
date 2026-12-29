@@ -1,4 +1,5 @@
 /** Re-export pure draft FSM from `@osutourney/contracts` (single SoT). */
+export { type DraftPhaseOrder } from '@osutourney/contracts/draft-phase-order';
 export {
   applyDraftAction,
   applyPlayResult,
@@ -27,7 +28,5 @@ export {
   type FirstPickPolicy,
   type LineupMode,
   type MatchDraft,
-  type DraftPhaseOrder,
-  type DraftSide,
-  type RollChoice,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/match-draft-domain';
+export { type DraftSide, type RollChoice } from '@osutourney/contracts/node-draft';

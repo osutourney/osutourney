@@ -3,7 +3,7 @@ import {
   normalizeRefereeReleasesCatalog,
   REFEREE_RELEASE_TAG_PREFIX,
   type RefereeReleasesCatalog,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/referee-releases';
 import { loadEnv } from '@osutourney/config';
 
 type CacheEntry = { at: number; catalog: RefereeReleasesCatalog };

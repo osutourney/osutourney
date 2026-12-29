@@ -2,7 +2,18 @@
  * Compile-time proof that the stored rows still satisfy the published views. It stops compiling
  * when a column a client depends on is renamed, removed or changes type.
  */
-import type { BracketNodeView, BracketView, Conforms, Expect, LobbyView, MatchScoreView, MatchView, PlayerScoreView, RefereeReleaseView, RoundView, TeamScoreView } from '@osutourney/contracts';
+import type {
+  BracketNodeView,
+  BracketView,
+  LobbyView,
+  MatchScoreView,
+  MatchView,
+  PlayerScoreView,
+  RefereeReleaseView,
+  RoundView,
+  TeamScoreView,
+} from '@osutourney/contracts/competition-views';
+import type { Conforms, Expect } from '@osutourney/contracts/view-conforms';
 import type { bracketNodes, brackets, lobbies, matches, matchScores, playerScores, refereeReleases, rounds, teamScores } from '@osutourney/database';
 
 export type ViewConformance = [

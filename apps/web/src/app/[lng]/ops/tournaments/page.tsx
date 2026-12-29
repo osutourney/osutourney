@@ -1,6 +1,6 @@
 "use client"
 
-import type { OpsTournamentView } from "@osutourney/contracts"
+import type { OpsTournamentView } from '@osutourney/contracts/read-views';
 import {
   EmptyState,
   FilterBar,

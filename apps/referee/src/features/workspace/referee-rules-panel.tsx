@@ -1,10 +1,10 @@
+import { type FmRules } from '@osutourney/contracts/mod-score';
+import { type NodeDraft } from '@osutourney/contracts/node-draft';
 import {
   fmMinModsLabel,
   formatBestOfLabel,
   refereeRulesFacts,
-  type FmRules,
-  type NodeDraft,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/referee-rules-facts';
 import { Button, Panel, Section, SlotChip, Text, Toolbar } from "@osutourney/ui"
 import { useMemo, type ReactNode } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"

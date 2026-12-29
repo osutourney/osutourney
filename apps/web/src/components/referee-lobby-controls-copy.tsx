@@ -1,6 +1,6 @@
 "use client"
 
-import { mpCommands } from "@osutourney/contracts"
+import { mpCommands } from '@osutourney/contracts/referee-helpers';
 import { Field, FieldLabel, Input, Panel, Text, Toolbar } from "@osutourney/ui"
 import {
   IconHourglass,

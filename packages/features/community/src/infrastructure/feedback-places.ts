@@ -2,7 +2,8 @@
  * What the public can give feedback on: the wall of a tournament, its published mappools and its
  * editions. Reads only; who may write is decided by the caller.
  */
-import { resolveEditionModules, type CommunityOverview, type Rating } from '@osutourney/contracts';
+import { type CommunityOverview, type Rating } from '@osutourney/contracts/community';
+import { resolveEditionModules } from '@osutourney/contracts/edition-modules';
 import { editions, mappools, tournaments, type Database } from '@osutourney/database';
 import { and, asc, desc, eq, ne } from 'drizzle-orm';
 import type { CommunityService } from '../community-service.js';

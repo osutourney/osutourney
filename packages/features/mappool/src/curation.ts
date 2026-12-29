@@ -1,7 +1,7 @@
 /**
  * Which maps make a pool: one per slot, and what was already played is never lost.
  */
-import type { SlotTakeoverDto } from '@osutourney/contracts';
+import type { SlotTakeoverDto } from '@osutourney/contracts/features';
 import { beatmaps, type Database } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { and, eq, isNull, ne, sql } from 'drizzle-orm';

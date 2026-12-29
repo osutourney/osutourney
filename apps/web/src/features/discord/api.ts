@@ -1,4 +1,4 @@
-import type { DiscordEntityView } from "@osutourney/contracts"
+import type { DiscordEntityView } from '@osutourney/contracts/read-views';
 import { apiGet, apiSend } from "@/lib/api"
 
 /** List endpoints answer with a page when asked for one. */

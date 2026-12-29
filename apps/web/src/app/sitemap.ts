@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next"
 import { locales } from "@osutourney/i18n"
-import { readTournamentLanguage, resolveEditionModules } from "@osutourney/contracts"
+import { resolveEditionModules } from '@osutourney/contracts/edition-modules';
+import { readTournamentLanguage } from '@osutourney/contracts/tournament-language';
 import { env } from "@/lib/env"
 import { serverApiGet, serverApiSend } from "@/lib/server-api"
 import { customPageItems, editionNavItems } from "@/lib/site-nav"

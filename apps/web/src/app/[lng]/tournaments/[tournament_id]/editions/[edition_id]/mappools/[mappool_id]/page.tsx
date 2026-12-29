@@ -1,4 +1,4 @@
-import type { MappoolDetailView } from "@osutourney/contracts"
+import type { MappoolDetailView } from '@osutourney/contracts/entity-views';
 import type { Metadata } from "next"
 import { t } from "@osutourney/i18n"
 import { editionPageMetadata, tournamentLanguage } from "@/lib/site-seo"

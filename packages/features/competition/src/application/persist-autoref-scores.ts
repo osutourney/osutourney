@@ -3,10 +3,10 @@ import {
   applyModMultipliers,
   DEFAULT_MOD_MULTIPLIERS,
   type ModMultipliers,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/mod-score';
 import type { CompetitionRepository } from '../domain/index.js';
 import { rankQualifierRound, readLobbyRuns, type QualifierStanding } from '../domain/qualifier-round.js';
-import { seedingMethodSchema } from '@osutourney/contracts';
+import { seedingMethodSchema } from '@osutourney/contracts/competition';
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? value as Record<string, unknown> : {};

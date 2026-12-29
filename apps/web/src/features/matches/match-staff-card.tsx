@@ -23,7 +23,7 @@ import { useAuth } from "@/features/auth/auth-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { MatchMetaChips } from "@/features/site/match-meta-chips"
 import { PortalTeamMark } from "@/features/site/portal-team-mark"
-import type { MatchDeadlineTimers } from "@osutourney/contracts"
+import type { MatchDeadlineTimers } from '@osutourney/contracts/match-meta';
 import type { matchDisplayMeta } from "@/features/site/portal-data"
 import "@/features/site/portal-cards.css"
 

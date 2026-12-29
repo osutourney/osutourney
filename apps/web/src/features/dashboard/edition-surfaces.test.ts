@@ -1,4 +1,4 @@
-import type { StaffAccess, StaffCapabilityName } from "@osutourney/contracts"
+import type { StaffAccess, StaffCapabilityName } from '@osutourney/contracts/staff-access';
 import { describe, expect, it } from "vitest"
 import { surfaceForSegment, visibleEditionSurfaces } from "./edition-surfaces"
 import { canAny, isScopedStaff } from "@/lib/staff-access"

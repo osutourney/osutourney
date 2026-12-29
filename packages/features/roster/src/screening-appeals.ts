@@ -10,7 +10,7 @@ import {
   type ReviewScreeningAppealDto,
   type ScreeningAppealAttachment,
   type ScreeningAppealMessage,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/screening-appeal';
 import { editions, players, screenings, type DbPair } from '@osutourney/database';
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { RosterError } from './roster-service.js';

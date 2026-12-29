@@ -3,8 +3,11 @@ import type {
   CreatePhaseDto,
   UpdateEditionDto,
   UpdatePhaseDto,
-} from '@osutourney/contracts';
-import { isEditionBrandFrozen, isRoundActive, rankStaffForCard, sanitizeSiteTheme, type StaffCardPerson } from '@osutourney/contracts';
+} from '@osutourney/contracts/dashboard';
+import { isEditionBrandFrozen } from '@osutourney/contracts/branding';
+import { isRoundActive } from '@osutourney/contracts/competition';
+import { sanitizeSiteTheme } from '@osutourney/contracts/site-theme';
+import { rankStaffForCard, type StaffCardPerson } from '@osutourney/contracts/staff-card';
 import { DomainError } from '@osutourney/domain-kit';
 
 export type EditionStatus =

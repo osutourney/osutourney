@@ -1,6 +1,6 @@
 "use client"
 
-import type { Rating } from "@osutourney/contracts"
+import type { Rating } from '@osutourney/contracts/community';
 import { IconButton, Stack, Text } from "@osutourney/ui"
 import { IconStar, IconStarFilled } from "@tabler/icons-react"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"

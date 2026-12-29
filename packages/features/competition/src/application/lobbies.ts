@@ -1,10 +1,22 @@
 import type { AuditWriter } from '@osutourney/audit';
-import { mergeMatchMeta, parseEntityId } from '@osutourney/contracts';
+import { parseEntityId } from '@osutourney/contracts/ids';
+import { mergeMatchMeta } from '@osutourney/contracts/match-meta';
 import type {
-  CreateLobbyDto, CreateRefereeReleaseDto, EnsureMatchDto, ForfeitSide, LobbyForfeitDto, LobbyRole,
-  PatchMatchMetaDto, ScheduleLobbyDto, UpdateLobbyDto, UpdateMatchDto, UpdateRefereeReleaseDto, UpsertMatchScoreDto,
-  UpsertPlayerScoreDto, UpsertTeamScoreDto,
-} from '@osutourney/contracts';
+  CreateLobbyDto,
+  CreateRefereeReleaseDto,
+  EnsureMatchDto,
+  ForfeitSide,
+  LobbyForfeitDto,
+  LobbyRole,
+  ScheduleLobbyDto,
+  UpdateLobbyDto,
+  UpdateMatchDto,
+  UpdateRefereeReleaseDto,
+  UpsertMatchScoreDto,
+  UpsertPlayerScoreDto,
+  UpsertTeamScoreDto,
+} from '@osutourney/contracts/competition';
+import type { PatchMatchMetaDto } from '@osutourney/contracts/match-meta';
 import {
   asLobbySettings, assertNotScreened, lobbyStaffPatch,
   resolveForfeitWinner,

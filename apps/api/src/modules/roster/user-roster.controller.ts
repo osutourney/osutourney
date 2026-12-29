@@ -13,15 +13,17 @@ import {
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import {
-  APPEAL_MAX_FILES,
-  APPEAL_MAX_FILE_BYTES,
   applyStaffMemberSchema,
   invitePlayerSchema,
   inviteResponseSchema,
-  playerScreeningAppealSchema,
   selfCreateTeamSchema,
   selfRegisterPlayerSchema,
 } from '@osutourney/contracts';
+import {
+  APPEAL_MAX_FILES,
+  APPEAL_MAX_FILE_BYTES,
+  playerScreeningAppealSchema,
+} from '@osutourney/contracts/screening-appeal';
 import type { Request } from 'express';
 import {
   EditionResolverService,

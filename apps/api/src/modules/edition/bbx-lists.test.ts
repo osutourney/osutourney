@@ -1,4 +1,8 @@
-import { BBX_EDITION_VIEWS, bbxEditionContextQuerySchema, bbxFiltersSchema } from '@osutourney/contracts';
+import {
+  BBX_EDITION_VIEWS,
+  bbxEditionContextQuerySchema,
+  bbxFiltersSchema,
+} from '@osutourney/contracts/bbx-context';
 import { describe, expect, it } from 'vitest';
 import { buildFilters, filterRows, paginate, phaseOf, sortByProximity } from './bbx-lists.js';
 

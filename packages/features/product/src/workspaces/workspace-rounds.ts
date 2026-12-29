@@ -1,5 +1,9 @@
 import { DomainError } from '@osutourney/domain-kit';
-import type { AddWorkspaceOsuBeatmapDto, UpsertWorkspaceRoundDto, UpdateWorkspaceRoundBeatmapDto } from '@osutourney/contracts';
+import type {
+  AddWorkspaceOsuBeatmapDto,
+  UpsertWorkspaceRoundDto,
+  UpdateWorkspaceRoundBeatmapDto,
+} from '@osutourney/contracts/features';
 import { beatmaps, rounds, type DbPair } from '@osutourney/database';
 import { and, inArray } from 'drizzle-orm';
 import { asArray, asObject } from '../team-sheet-fields.js';

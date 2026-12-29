@@ -1,12 +1,9 @@
 "use client"
 
-import {
-  computeQualifierTopN,
-  normalizeEnabledRoundCodes,
-  readRosterRules,
-  withFmRules,
-  type GroupBypassLike,
-} from "@osutourney/contracts"
+import { withFmRules } from '@osutourney/contracts/fm-rules-inheritance';
+import { computeQualifierTopN, type GroupBypassLike } from '@osutourney/contracts/qualifier-advancement';
+import { readRosterRules } from '@osutourney/contracts/roster-rules';
+import { normalizeEnabledRoundCodes } from '@osutourney/contracts/round-templates';
 import { Button, NumberStepper, Segmented, Stack, Switch, Text } from "@osutourney/ui"
 import { IconRestore } from "@tabler/icons-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"

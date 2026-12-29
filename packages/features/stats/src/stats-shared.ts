@@ -1,5 +1,5 @@
 import { DomainError } from '@osutourney/domain-kit';
-import { type RoundStatsVisibility } from '@osutourney/contracts';
+import { type RoundStatsVisibility } from '@osutourney/contracts/competition';
 import { divisions, matchScores, phases } from '@osutourney/database';
 import { eq, or, sql } from 'drizzle-orm';
 import { type DraftActionSource } from './draft-stats.js';

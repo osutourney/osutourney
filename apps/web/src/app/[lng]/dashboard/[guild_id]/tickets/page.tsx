@@ -1,6 +1,6 @@
 "use client"
 
-import { TICKET_CATEGORIES, TICKET_STATUSES, type TicketCategory } from "@osutourney/contracts"
+import { TICKET_CATEGORIES, TICKET_STATUSES, type TicketCategory } from '@osutourney/contracts/tickets';
 import {
   Button,
   Dialog,

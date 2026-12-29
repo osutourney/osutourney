@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { createRefereeReleaseSchema, updateRefereeReleaseSchema } from '@osutourney/contracts';
+import { createRefereeReleaseSchema, updateRefereeReleaseSchema } from '@osutourney/contracts/competition';
 import { createRefereeRelease, listRefereeReleases, publishRefereeRelease, updateRefereeRelease } from '@osutourney/competition';
 import { StaffCapability } from '@osutourney/roster';
 import { RequireStaffCapability } from '../../roster/require-staff-capability.decorator.js';

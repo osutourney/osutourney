@@ -1,7 +1,15 @@
 import { toEntityId } from "@/lib/public-id"
-import type { ContributorView, RoundView, StagingSelfView } from "@osutourney/contracts"
-import type { EditionDetailView, EditionListItemView, MappoolDetailView, MappoolListItemView } from "@osutourney/contracts"
-import type { InviteResponse, ScreeningAppealMessage, SitePageDto } from "@osutourney/contracts"
+import type { RoundView } from '@osutourney/contracts/competition-views';
+import type { ContributorView, StagingSelfView } from '@osutourney/contracts/read-views';
+import type {
+  EditionDetailView,
+  EditionListItemView,
+  MappoolDetailView,
+  MappoolListItemView,
+} from '@osutourney/contracts/entity-views';
+import type { InviteResponse } from '@osutourney/contracts';
+import type { ScreeningAppealMessage } from '@osutourney/contracts/screening-appeal';
+import type { SitePageDto } from '@osutourney/contracts/site-pages';
 import { apiGet, apiSend, request } from "@/lib/api"
 
 /** List endpoints answer with a page when asked for one. */

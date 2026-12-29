@@ -1,5 +1,6 @@
 import { isEntitlementActive } from '@osutourney/billing';
-import { discordTimestamp, parseEntityId } from '@osutourney/contracts';
+import { parseEntityId } from '@osutourney/contracts/ids';
+import { discordTimestamp } from '@osutourney/contracts/tournament-language';
 import { canTransitionEditionStatus, type EditionStatus } from '@osutourney/edition';
 import { type Reply } from './replies.js';
 import { listCatalogCommandPaths } from './bot-commands.catalog.js';

@@ -1,5 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
-import { parseEntityId, parseUserId } from '@osutourney/contracts';
+import { parseEntityId, parseUserId } from '@osutourney/contracts/ids';
 
 export function requireEntityId(ref: string | number, label = 'Resource'): number {
   const id = parseEntityId(ref);

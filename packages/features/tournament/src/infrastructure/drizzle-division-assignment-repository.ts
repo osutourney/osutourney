@@ -13,12 +13,12 @@ import {
   tournaments,
   type Database,
 } from '@osutourney/database';
-import { buildEditionBrandingSnapshot, withBrandingSnapshot } from '@osutourney/contracts';
+import { buildEditionBrandingSnapshot, withBrandingSnapshot } from '@osutourney/contracts/branding';
 import type {
   DivisionAssignmentPlan,
   DivisionPoolEntry,
   DivisionPoolEntryType,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/divisions';
 import type {
   DivisionAssignmentRepository,
   DivisionEdition,
