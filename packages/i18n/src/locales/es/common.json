@@ -36,6 +36,16 @@
     "empty": "Sin comentarios todavía",
     "replyingTo": "Respondiendo a {{name}}",
     "write": "Escribe un comentario",
-    "send": "Publicar"
+    "send": "Publicar",
+    "title": "Comunidad",
+    "wall": "Muro",
+    "editionReviews": "Reseñas de ediciones",
+    "mappoolReviews": "Reseñas de mappools",
+    "signIn": "Inicia sesión para participar",
+    "nothingYet": "Todavía no hay nada que reseñar",
+    "reviewCount": "reseñas: {{count}}",
+    "stars": "{{count}} estrellas",
+    "reviewHint": "Con estrellas cuenta como tu reseña",
+    "tournamentRating": "Promedio de sus ediciones: ★ {{rating}} · reseñas: {{count}}"
   }
 }

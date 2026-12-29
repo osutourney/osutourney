@@ -1,4 +1,5 @@
-import { readTournamentLanguage } from "@osutourney/contracts"
+import { readTournamentLanguage, resolveEditionModules } from "@osutourney/contracts"
+import { t, type Locale } from "@osutourney/i18n"
 import type { ReactNode } from "react"
 import { KitLabels } from "@/components/providers/kit-labels"
 import { TournamentLanguage } from "@/features/i18n/tournament-locale"
@@ -38,7 +39,16 @@ export default async function TournamentHubLayout({
           tournamentName={typeof card?.name === "string" ? card.name : "Tournament"}
           tournamentIcon={typeof icon === "string" ? icon : null}
           editions={editions}
-          pages={customPageItems(`/${lng}/tournaments/${tournament_id}`, pages ?? [])}
+          pages={[
+            ...(resolveEditionModules({ tournament: card }).community
+              ? [{
+                key: "community",
+                href: `/${lng}/tournaments/${tournament_id}/community`,
+                title: t((language ?? lng) as Locale, "common:community.title"),
+              }]
+              : []),
+            ...customPageItems(`/${lng}/tournaments/${tournament_id}`, pages ?? []),
+          ]}
           themeSource={{
             tournament: card ?? undefined,
             edition: card ?? editions[0] ?? undefined,

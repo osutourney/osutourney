@@ -1,4 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
+import { NotifyService } from '@osutourney/notify';
+import { sendEditionSurveys } from '@osutourney/community';
 import { join } from 'node:path';
 import { loadEnv } from '@osutourney/config';
 import {
@@ -14,6 +16,8 @@ import {
   type NotificationJob,
   lifecycleJobSchema,
   refreshStarRatingsJobSchema,
+  surveysJobSchema,
+  noticeLanguage,
   rosterAutoScreenJobSchema,
   rosterRefreshStatsJobSchema,
   type RosterAutoScreenJob,
@@ -62,6 +66,7 @@ const SCHEDULED_JOBS = [
   QUEUE_NAMES.editionLifecycle,
   QUEUE_NAMES.banchoIrcWarmup,
   QUEUE_NAMES.mappoolRefreshStarRatings,
+  QUEUE_NAMES.communitySurveys,
 ];
 
 async function main() {
@@ -240,6 +245,37 @@ async function main() {
   );
   starRatingsWorker.on('failed', (job, error) => {
     logger.error('star ratings refresh failed', { jobId: job?.id, error: String(error) });
+  });
+
+  const surveyNotify = new NotifyService({ dbRead, dbWrite }, createQueue(QUEUE_NAMES.notifyDeliver, env.REDIS_URL));
+  const surveysWorker = createWorker(
+    QUEUE_NAMES.communitySurveys,
+    env.REDIS_URL,
+    async (job) => {
+      const parsed = surveysJobSchema.safeParse(job.data);
+      if (!parsed.success) throw new Error('Invalid edition surveys job payload');
+      return tracked(QUEUE_NAMES.communitySurveys, job.id, parsed.data, () => sendEditionSurveys(
+        { dbRead, dbWrite },
+        async (edition, discordId, userId) => {
+          const site = env.FRONTEND_URL.replace(/\/+$/, '');
+          const language = noticeLanguage(edition.tournamentSettings);
+          await surveyNotify.enqueue({
+            channel: `dm:${discordId}`,
+            edition_id: edition.id,
+            user_id: userId,
+            template: 'edition_survey',
+            payload: {},
+            vars: {
+              editionName: `${edition.tournamentName} · ${edition.name}`,
+              surveyUrl: `${site}/${language}/tournaments/${edition.tournamentId}/community?edition=${edition.id}`,
+            },
+          });
+        },
+      ));
+    },
+  );
+  surveysWorker.on('failed', (job, error) => {
+    logger.error('edition surveys failed', { jobId: job?.id, error: String(error) });
   });
 
   const roster = new RosterService({ dbRead, dbWrite }, createAuditWriter(dbWrite), createOsuUserFetcher(process.env));
@@ -427,6 +463,11 @@ async function main() {
     jobId: 'refresh-star-ratings-scheduled',
     repeat: { every: 5 * 60_000 },
   });
+  const surveysQueue = createQueue(QUEUE_NAMES.communitySurveys, env.REDIS_URL);
+  await surveysQueue.add(QUEUE_NAMES.communitySurveys, { event_id: 'edition-surveys-scheduled' }, {
+    jobId: 'edition-surveys-scheduled',
+    repeat: { every: 5 * 60_000 },
+  });
   // Up to 1.17 the scan was queued on the account queue, where nobody understood it.
   await ircAccountQueue.removeRepeatable(QUEUE_NAMES.banchoIrcWarmup, { every: 60_000 }, 'irc-warmup-scheduled');
   await ircWarmupQueue.add(QUEUE_NAMES.banchoIrcWarmup, {
@@ -451,11 +492,11 @@ async function main() {
     clearInterval(pruneTimer);
     // Closing a worker waits for the job it is running; queues go after them.
     await Promise.allSettled([
-      worker, competitionWorker, mappoolWorker, starRatingsWorker, refreshStatsWorker, draftTurnWorker,
+      worker, competitionWorker, mappoolWorker, starRatingsWorker, surveysWorker, refreshStatsWorker, draftTurnWorker,
       autoScreenWorker, notificationWorker, lifecycleWorker, ircWarmupWorker,
     ].map((row) => row.close()));
     await Promise.allSettled([
-      draftTurnQueue, ircAccountQueue, ircWarmupQueue, lifecycleQueue, starRatingsQueue,
+      draftTurnQueue, ircAccountQueue, ircWarmupQueue, lifecycleQueue, starRatingsQueue, surveysQueue,
     ].map((row) => row.close()));
     await Promise.allSettled([stopDiscordPresence(), redis.quit()]);
     process.exit(0);
@@ -473,6 +514,7 @@ async function main() {
       QUEUE_NAMES.rosterRefreshStats,
       QUEUE_NAMES.rosterDraftTurn,
       QUEUE_NAMES.notifyDeliver,
+      QUEUE_NAMES.communitySurveys,
       QUEUE_NAMES.editionLifecycle,
       QUEUE_NAMES.banchoIrcWarmup,
       QUEUE_NAMES.banchoIrcAccount,

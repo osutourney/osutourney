@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { CommunityService } from '@osutourney/community';
+import { CommunityService, FeedbackPlaces } from '@osutourney/community';
 import type { Database } from '@osutourney/database';
 import { MappoolService } from '@osutourney/mappool';
 import { EditionResolverService, StaffPermissionService } from '@osutourney/roster';
@@ -9,12 +9,17 @@ import { IdentityModule } from '../identity/identity.module.js';
 import { MappoolModule } from '../mappool/mappool.module.js';
 import { RosterModule } from '../roster/roster.module.js';
 import { CommunityController } from './community.controller.js';
+import { SiteCommunityController } from './site-community.controller.js';
 import { subjectPolicies } from './subject-policies.js';
 
 @Module({
   imports: [IdentityModule, RosterModule, MappoolModule],
-  controllers: [CommunityController],
+  controllers: [CommunityController, SiteCommunityController],
   providers: [{
+    provide: FeedbackPlaces,
+    inject: [DB_READ],
+    useFactory: (dbRead: Database) => new FeedbackPlaces(dbRead),
+  }, {
     provide: CommunityService,
     inject: [DB_READ, DB_WRITE, StaffPermissionService, EditionResolverService, GuildAdminAccessService, MappoolService],
     useFactory: (
@@ -24,7 +29,9 @@ import { subjectPolicies } from './subject-policies.js';
       editions: EditionResolverService,
       guildAdmin: GuildAdminAccessService,
       mappools: MappoolService,
-    ) => new CommunityService({ dbRead, dbWrite }, subjectPolicies({ permissions, editions, guildAdmin }, mappools)),
+    ) => new CommunityService({ dbRead, dbWrite }, subjectPolicies(
+      { permissions, editions, guildAdmin }, mappools, new FeedbackPlaces(dbRead),
+    )),
   }],
   exports: [CommunityService],
 })

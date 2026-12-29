@@ -373,6 +373,9 @@ importers:
       '@osutourney/audit':
         specifier: workspace:*
         version: link:../../packages/features/audit
+      '@osutourney/community':
+        specifier: workspace:*
+        version: link:../../packages/features/community
       '@osutourney/competition':
         specifier: workspace:*
         version: link:../../packages/features/competition

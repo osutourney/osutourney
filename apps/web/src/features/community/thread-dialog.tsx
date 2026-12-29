@@ -59,12 +59,14 @@ export function Thread({ subject }: { subject: CommunitySubject }) {
   const [draft, setDraft] = useState("")
   const [answering, setAnswering] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
+  const [stars, setStars] = useState(0)
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true)
     try {
       await action()
       await qc.invalidateQueries({ queryKey })
+      await qc.invalidateQueries({ queryKey: ["community-overview"] })
       return true
     } catch (error) {
       notify.error(error)
@@ -77,7 +79,9 @@ export function Thread({ subject }: { subject: CommunitySubject }) {
   async function send() {
     const body = draft.trim()
     if (!body) return
-    if (await run(() => postComment(subject, { body, parent_id: answering ?? undefined }))) {
+    const rating = thread.data?.reviews && answering == null && stars ? stars : undefined
+    if (await run(() => postComment(subject, { body, parent_id: answering ?? undefined, rating }))) {
+      setStars(0)
       setDraft("")
       setAnswering(null)
     }
@@ -110,6 +114,7 @@ export function Thread({ subject }: { subject: CommunitySubject }) {
           <Text muted>{formatDateTime(comment.createdAt, { locale: lng })}</Text>
           {comment.editedAt ? <Text muted>{t("common:community.edited")}</Text> : null}
           {comment.hidden ? <Text muted>{t("common:community.hidden")}</Text> : null}
+          {comment.rating != null ? <Text>{"★".repeat(comment.rating)}{"☆".repeat(5 - comment.rating)}</Text> : null}
         </Stack>
         {comment.body == null ? (
           <Text muted>{t(comment.deleted ? "common:community.deleted" : "common:community.hidden")}</Text>
@@ -156,6 +161,12 @@ export function Thread({ subject }: { subject: CommunitySubject }) {
 
   return (
     <Stack spacing="loose">
+      {thread.data.reviews && thread.data.rating.average != null ? (
+        <Text>
+          ★ {thread.data.rating.average.toFixed(2)} ·{" "}
+          {t("common:community.reviewCount", { count: thread.data.rating.count })}
+        </Text>
+      ) : null}
       {comments.length ? (
         <ul className="thread">{(answers.get(null) ?? []).map(render)}</ul>
       ) : (
@@ -169,6 +180,23 @@ export function Thread({ subject }: { subject: CommunitySubject }) {
               <Button size="sm" variant="ghost" onClick={() => setAnswering(null)}>
                 {t("common:community.cancel")}
               </Button>
+            </Stack>
+          ) : null}
+          {thread.data.reviews && !answered ? (
+            <Stack row spacing="tight" style={{ alignItems: "center" }}>
+              {[1, 2, 3, 4, 5].map((value) => (
+                <Button
+                  key={value}
+                  size="sm"
+                  variant="ghost"
+                  aria-pressed={stars === value}
+                  aria-label={t("common:community.stars", { count: value })}
+                  onClick={() => setStars(stars === value ? 0 : value)}
+                >
+                  {value <= stars ? "★" : "☆"}
+                </Button>
+              ))}
+              <Text muted>{t("common:community.reviewHint")}</Text>
             </Stack>
           ) : null}
           <Textarea
