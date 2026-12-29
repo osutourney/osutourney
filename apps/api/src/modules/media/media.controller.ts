@@ -1,17 +1,23 @@
+import { PoolReads } from '../mappool/pool-reads.js';
+import { EditionGates } from '../platform/edition-gates.js';
 import { applyThemeSchema } from '@osutourney/contracts/api-inputs';
 import {
-  Body, Controller, Delete, Inject, Param, Patch, Post, Req, UploadedFile, UseGuards, UseInterceptors, BadRequestException
+  Body,
+  Controller,
+  Delete,
+  Param,
+  Patch,
+  Post,
+  Req,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+  BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { invalidateTournamentReads } from '@osutourney/realtime';
-import { listTournamentEditionIds } from '@osutourney/edition';
-import { BillingService } from '@osutourney/billing';
-import type { Database } from '@osutourney/database';
 import { type AssetKind, MediaService } from '@osutourney/media';
 import { StaffCapability } from '@osutourney/roster';
-import { readMappool } from '@osutourney/mappool';
-import { assertEditionDonorAccess } from '../../billing-gates.js';
-import { DB_READ } from '../data.module.js';
 import { RequireStaffCapability } from '../roster/require-staff-capability.decorator.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
@@ -22,15 +28,15 @@ type AuthRequest = { userId?: string };
 @Controller('dashboard')
 export class MediaController {
   constructor(
+    private readonly reads: PoolReads,
+    private readonly gates: EditionGates,
     private readonly media: MediaService,
-    private readonly billing: BillingService,
-    @Inject(DB_READ) private readonly dbRead: Database,
   ) {}
 
   /** Public pages cache the tournament and its editions: a new image shows right away. */
   private async refreshing<T>(tournamentId: number, write: Promise<T>): Promise<T> {
     const result = await write;
-    await invalidateTournamentReads(tournamentId, await listTournamentEditionIds(this.dbRead, tournamentId));
+    await invalidateTournamentReads(tournamentId, await this.reads.tournamentEditionIds(tournamentId));
     return result;
   }
 
@@ -68,8 +74,8 @@ export class MediaController {
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
   async saveMappoolCover(@Param('id') id: string, @UploadedFile() file?: Upload) {
     const mappoolId = requireEntityId(id);
-    const pool = await readMappool(this.dbRead, mappoolId);
-    if (pool?.edition_id) await assertEditionDonorAccess(this.billing, this.dbRead, pool.edition_id);
+    const pool = await this.reads.pool(mappoolId);
+    if (pool?.edition_id) await this.gates.assertDonor(pool.edition_id);
     return this.media.saveMappoolCover(mappoolId, requiredFile(file));
   }
 

@@ -1,3 +1,5 @@
+import { PlatformData } from './platform-data.js';
+import { EditionGates } from './edition-gates.js';
 import { billingDirectory } from './billing-directory.js';
 import { findUserIdByDiscordId } from '@osutourney/identity';
 import { readEditionWithTournament } from '@osutourney/edition';
@@ -33,7 +35,7 @@ const env = loadEnv();
     OperationsController, DashboardOpsController, StagingAccessController, DashboardContributorController,
     SiteContributorController, DashboardTicketsController,
   ],
-  providers: [
+  providers: [PlatformData, EditionGates, 
     {
       provide: NotifyService, inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
@@ -103,7 +105,7 @@ const env = loadEnv();
     StagingAccessGuard,
     { provide: APP_GUARD, useClass: StagingAccessGuard },
   ],
-  exports: [
+  exports: [EditionGates, 
     StagingAccessService, StagingAccessGuard, NotifyService, BillingService,
     OperationsService, PlatformMemberGuard, PlatformRoleGuard,
   ],

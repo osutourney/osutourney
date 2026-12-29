@@ -1,9 +1,6 @@
-import { Controller, Get, Inject, NotFoundException, Param, Query } from '@nestjs/common';
-import type { Database } from '@osutourney/database';
+import { CompetitionStores } from './competition-stores.js';
+import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
 import {
-  createBracketRepository,
-  createCompetitionRepository,
-  createRoundRepository,
   getBracket,
   getLobby,
   getMatch,
@@ -12,11 +9,9 @@ import {
   listMatches,
   listMatchScores,
   listRoundsByEdition,
-  listRoundsByIds,
   listTeamScores,
 } from '@osutourney/competition';
 import { RosterService } from '@osutourney/roster';
-import { DB_READ, DB_WRITE } from '../data.module.js';
 import { inActiveRounds, publicMatches, publicRounds } from './site-rounds.js';
 import { buildSiteBracketsBundle } from './build-site-brackets-bundle.js';
 import { requireEntityId } from '../../entity-id.js';
@@ -33,13 +28,9 @@ function withoutRefereeNotes<T extends object>(lobby: T): T {
 @Controller('site/competition')
 export class CompetitionSiteController {
   constructor(
-    @Inject(DB_READ) private readonly dbRead: Database,
-    @Inject(DB_WRITE) private readonly dbWrite: Database,
+    private readonly stores: CompetitionStores,
     private readonly roster: RosterService,
   ) {}
-  private rounds() { return createRoundRepository(this.dbRead, this.dbWrite); }
-  private brackets() { return createBracketRepository(this.dbRead, this.dbWrite); }
-  private competition() { return createCompetitionRepository(this.dbRead, this.dbWrite); }
 
   /** The rounds of some rows, to know which of them are turned off. */
   private async roundsOf(rows: readonly object[]) {
@@ -47,10 +38,10 @@ export class CompetitionSiteController {
       const { round_id } = row as { round_id?: unknown };
       return round_id == null ? [] : [Number(round_id)];
     }))];
-    return listRoundsByIds(this.dbRead, ids);
+    return this.stores.roundsByIds(ids);
   }
   private async publicMatch(id: number) {
-    const row = await getMatch(this.competition(), id);
+    const row = await getMatch(this.stores.competition(), id);
     if (!row || !publicMatches([row], await this.roundsOf([row])).length) {
       throw new NotFoundException('Match not found');
     }
@@ -60,32 +51,32 @@ export class CompetitionSiteController {
   @Get('editions/:editionId/brackets-bundle')
   bracketsBundle(@Param('editionId') id: string) {
     return buildSiteBracketsBundle(
-      { dbRead: this.dbRead, dbWrite: this.dbWrite, roster: this.roster },
+      this.stores.bundleSources(this.roster),
       requireEntityId(id),
     );
   }
 
   @Get('editions/:editionId/rounds')
   async roundsByEdition(@Param('editionId') id: string, @Query() query: Record<string, string>) {
-    const rows = publicRounds(await listRoundsByEdition(this.rounds(), requireEntityId(id)));
+    const rows = publicRounds(await listRoundsByEdition(this.stores.rounds(), requireEntityId(id)));
     return respondList(rows as Array<Record<string, unknown>>, query, { keys: ['name', 'status'] });
   }
   @Get('divisions/:divisionId/brackets')
   bracketsByDivision(@Param('divisionId') id: string) {
-    return listBracketsByDivision(this.brackets(), requireEntityId(id));
+    return listBracketsByDivision(this.stores.brackets(), requireEntityId(id));
   }
   @Get('brackets/:id')
-  bracket(@Param('id') id: string) { return getBracket(this.brackets(), requireEntityId(id)); }
+  bracket(@Param('id') id: string) { return getBracket(this.stores.brackets(), requireEntityId(id)); }
   @Get('brackets/:id/nodes')
   async bracketNodes(@Param('id') id: string) {
-    const nodes = await this.brackets().listNodesByBracket(requireEntityId(id));
+    const nodes = await this.stores.brackets().listNodesByBracket(requireEntityId(id));
     return inActiveRounds(nodes, await this.roundsOf(nodes));
   }
   @Get('editions/:editionId/lobbies')
   async lobbies(@Param('editionId') id: string, @Query() query: Record<string, string>) {
     const editionId = requireEntityId(id);
     const [lobbies, rounds] = await Promise.all([
-      listLobbies(this.competition(), editionId), listRoundsByEdition(this.rounds(), editionId),
+      listLobbies(this.stores.competition(), editionId), listRoundsByEdition(this.stores.rounds(), editionId),
     ]);
     const rows = inActiveRounds(lobbies, rounds).map(withoutRefereeNotes);
     return respondList(rows as Array<Record<string, unknown>>, query, {
@@ -101,7 +92,7 @@ export class CompetitionSiteController {
   async matches(@Param('editionId') id: string, @Query() query: Record<string, string>) {
     const editionId = requireEntityId(id);
     const [rows, rounds] = await Promise.all([
-      listMatches(this.competition(), editionId), listRoundsByEdition(this.rounds(), editionId),
+      listMatches(this.stores.competition(), editionId), listRoundsByEdition(this.stores.rounds(), editionId),
     ]);
     const visible = publicMatches(rows, rounds);
     const teams = query.page ? await this.roster.listTeamsByEdition(editionId) : [];
@@ -123,7 +114,7 @@ export class CompetitionSiteController {
   }
   @Get('lobbies/:id')
   async lobby(@Param('id') id: string) {
-    const row = await getLobby(this.competition(), requireEntityId(id));
+    const row = await getLobby(this.stores.competition(), requireEntityId(id));
     if (row && !inActiveRounds([row], await this.roundsOf([row])).length) throw new NotFoundException('Lobby not found');
     return row && withoutRefereeNotes(row);
   }
@@ -132,11 +123,11 @@ export class CompetitionSiteController {
   @Get('matches/:id/team-scores')
   async matchTeamScores(@Param('id') id: string) {
     await this.publicMatch(requireEntityId(id));
-    return listTeamScores(this.competition(), requireEntityId(id));
+    return listTeamScores(this.stores.competition(), requireEntityId(id));
   }
   @Get('matches/:id/match-scores')
   async matchScores(@Param('id') id: string) {
     await this.publicMatch(requireEntityId(id));
-    return listMatchScores(this.competition(), requireEntityId(id));
+    return listMatchScores(this.stores.competition(), requireEntityId(id));
   }
 }

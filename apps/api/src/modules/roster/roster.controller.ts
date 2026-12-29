@@ -1,6 +1,6 @@
+import { RosterData } from './roster-data.js';
 import {
   BadRequestException,
-  Inject,
   Body,
   Controller,
   Delete,
@@ -10,12 +10,10 @@ import {
   Patch,
   Post,
   Query,
-  Req, SetMetadata,
+  Req,
+  SetMetadata,
 } from '@nestjs/common';
 import { STAFF_EDITION_WIDE_KEY } from './staff-capability.constants.js';
-import { mergeEditionSettings } from '@osutourney/edition';
-import type { Database } from '@osutourney/database';
-import { DB_WRITE } from '../data.module.js';
 import { loadEnv } from '@osutourney/config';
 import {
   assignPlayerTeamSchema,
@@ -74,7 +72,7 @@ export class RosterController {
     private readonly roster: RosterService,
     private readonly appeals: ScreeningAppealService,
     private readonly observer: RosterObserver,
-    @Inject(DB_WRITE) private readonly dbWrite: Database,
+    private readonly data: RosterData,
     private readonly editions: EditionResolverService,
   ) {}
 
@@ -450,7 +448,7 @@ export class RosterController {
     const { hostGuildId } = await this.editions.resolveScopeTarget('edition', edition_id);
     return this.roster.announceScreeningResults(edition_id, input, {
       frontendBaseUrl: env.FRONTEND_URL,
-      saveAnnouncement: (id, settings) => mergeEditionSettings(this.dbWrite, id, settings),
+      saveAnnouncement: (id, settings) => this.data.saveEditionSettings(id, settings),
       postMessage: env.DISCORD_BOT_TOKEN
         ? async (channelId, content) => {
           // The bot is in many servers: it only writes in the one hosting this edition.

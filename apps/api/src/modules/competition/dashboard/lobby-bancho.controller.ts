@@ -1,17 +1,15 @@
+import { EditionGates } from '../../platform/edition-gates.js';
 import { refereeDispatchBodySchema } from '@osutourney/contracts/api-inputs';
 import {
   Body,
   Controller,
   Get,
-  Inject,
   NotFoundException,
   Param,
   Patch,
   Post,
   ServiceUnavailableException,
-  BadRequestException,
 } from '@nestjs/common';
-import { BillingService } from '@osutourney/billing';
 import {
   createQueuedBanchoInvitePort,
   enqueueBanchoAddref,
@@ -20,14 +18,12 @@ import {
   enqueueToLobbyOwner,
   reclaimLobbyToDispatch,
 } from '@osutourney/bancho-bot';
-import { banchoLimitForEdition } from '../../../billing-gates.js';
 import {
   banchoAddrefSchema,
   banchoFailoverSchema,
   banchoInviteSchema,
   lobbyAutorefereeSchema,
 } from '@osutourney/contracts/competition';
-import { type Database } from '@osutourney/database';
 import {
   assertBanchoAddref,
   assertBanchoFailover,
@@ -39,7 +35,6 @@ import {
   setLobbyDraftMode,
 } from '@osutourney/competition';
 import { StaffCapability } from '@osutourney/roster';
-import { DB_READ } from '../../data.module.js';
 import { RequireStaffCapability } from '../../roster/require-staff-capability.decorator.js';
 import { requireEntityId } from '../../../entity-id.js';
 import {
@@ -57,8 +52,7 @@ import { CompetitionContext } from './competition-context.js';
 @Controller('dashboard/competition')
 export class LobbyBanchoController {
   constructor(
-    @Inject(DB_READ) private readonly dbRead: Database,
-    private readonly billing: BillingService,
+    private readonly gates: EditionGates,
     private readonly context: CompetitionContext,
   ) {}
 
@@ -116,7 +110,7 @@ export class LobbyBanchoController {
           {
             lobbyId,
             accountId: accountKey,
-            maxConcurrent: await banchoLimitForEdition(this.billing, this.dbRead, Number(result.edition_id)),
+            maxConcurrent: await this.gates.banchoLimit(Number(result.edition_id)),
             command: {
               type: 'start_auto_ref',
               accountKey,
@@ -132,7 +126,7 @@ export class LobbyBanchoController {
         });
         if (error instanceof Error && error.message === 'bancho_capacity_exceeded') {
           await setLobbyAutorefereeEnabled(this.context.competition(), this.context.audit(), lobbyId, false);
-          throw banchoCapacityExceeded(await banchoLimitForEdition(this.billing, this.dbRead, Number(result.edition_id)));
+          throw banchoCapacityExceeded(await this.gates.banchoLimit(Number(result.edition_id)));
         }
         // Flag is persisted; staff can retry via referee dispatch.
       }

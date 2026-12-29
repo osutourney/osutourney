@@ -1,15 +1,19 @@
+import { PoolReads } from './pool-reads.js';
+import { EditionGates } from '../platform/edition-gates.js';
 import { Readable } from 'node:stream';
 import {
-  Controller, Get, Inject, NotFoundException, Param, Query, ServiceUnavailableException, StreamableFile,
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  Query,
+  ServiceUnavailableException,
+  StreamableFile,
 } from '@nestjs/common';
-import { BillingService } from '@osutourney/billing';
 import { loadEnv } from '@osutourney/config';
-import type { Database } from '@osutourney/database';
-import { listPackFiles, readPackPool, zipPack } from '@osutourney/mappool';
+import { zipPack } from '@osutourney/mappool';
 import { createBlobStore, loadStorageConfig, type BlobStore } from '@osutourney/media';
-import { assertEditionDonorAccess } from '../../billing-gates.js';
 import { requireEntityId } from '../../entity-id.js';
-import { DB_READ } from '../data.module.js';
 import { packLinkValid } from './pack-link.js';
 
 /** Each download holds a connection for minutes: past this, ask to come back. */
@@ -22,19 +26,19 @@ export class PackDownloadController {
   private readonly secret = loadEnv().JWT_SECRET;
 
   constructor(
-    @Inject(DB_READ) private readonly dbRead: Database,
-    private readonly billing: BillingService,
+    private readonly reads: PoolReads,
+    private readonly gates: EditionGates,
   ) {}
 
   @Get(':id/pack')
   async download(@Param('id') id: string, @Query('token') token?: string) {
     const mappoolId = requireEntityId(id);
-    const pool = await readPackPool(this.dbRead, mappoolId);
+    const pool = await this.reads.packPool(mappoolId);
     if (!pool || (!pool.published && !(token && packLinkValid(mappoolId, token, this.secret)))) {
       throw new NotFoundException('Mappool not found');
     }
-    await assertEditionDonorAccess(this.billing, this.dbRead, pool.edition_id);
-    const files = await listPackFiles(this.dbRead, mappoolId);
+    await this.gates.assertDonor(pool.edition_id);
+    const files = await this.reads.packFiles(mappoolId);
     if (!files.length) throw new NotFoundException('This pool has no mappack');
     if (this.active >= MAX_DOWNLOADS) throw new ServiceUnavailableException('Too many downloads, try again shortly');
     this.active += 1;

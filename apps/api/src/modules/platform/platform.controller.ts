@@ -1,4 +1,4 @@
-import { findTournamentIds, setTournamentVerified } from '@osutourney/tournament';
+import { PlatformData } from './platform-data.js';
 import {
   Put,
   Body,
@@ -8,7 +8,6 @@ import {
   ExecutionContext,
   Get,
   Headers,
-  Inject,
   Injectable,
   Param,
   ForbiddenException,
@@ -56,17 +55,13 @@ import {
   ticketListQuerySchema,
   updateTicketStatusSchema,
 } from '@osutourney/contracts/tickets';
-import { createAuditWriter } from '@osutourney/audit';
-import { listJobRuns } from '@osutourney/jobs';
 import { BillingService } from '@osutourney/billing';
 import { ContributorService } from '@osutourney/contributor';
-import type { Database } from '@osutourney/database';
 import { NotifyService } from '@osutourney/notify';
 import { OperationsService, requirePlatformRole, TicketService } from '@osutourney/operations';
 import { isStagingExemptPath, StagingAccessService } from '@osutourney/staging-access';
 import {
   createClientToken,
-  createClientTokenRepository,
   extractTokenFromRequest,
   revokeClientToken,
   verifyAccessJwt,
@@ -75,7 +70,6 @@ import {
 import { respondList } from '../../list-page.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';
 import { actingUserId } from '../../acting-user.js';
-import { DB_READ, DB_WRITE } from '../data.module.js';
 import { GuildAccessGuard } from '../discord-bot/guild-access.guard.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 
@@ -336,8 +330,7 @@ export class OperationsController {
   constructor(
     private readonly operations: OperationsService,
     private readonly staging: StagingAccessService,
-    @Inject(DB_READ) private readonly dbRead: Database,
-    @Inject(DB_WRITE) private readonly dbWrite: Database,
+    private readonly data: PlatformData,
   ) {}
   @Get('me')
   me(@Req() request: PlatformRequest) {
@@ -402,10 +395,10 @@ export class OperationsController {
   async verifyTournament(@Req() request: PlatformRequest, @Param('id') id: string, @Body() body: unknown) {
     const tournamentId = requireEntityId(id);
     const { verified } = tournamentVerifiedSchema.parse(body);
-    if (!await setTournamentVerified(this.dbWrite, tournamentId, verified)) {
+    if (!await this.data.setVerified(tournamentId, verified)) {
       throw new NotFoundException('Tournament not found');
     }
-    await createAuditWriter(this.dbWrite)({
+    await this.data.audit()({
       action: verified ? 'tournament.verify' : 'tournament.unverify',
       entityType: 'tournament',
       entityId: String(tournamentId),
@@ -435,7 +428,7 @@ export class OperationsController {
   /** Read-only `otc_` tokens for partner editors. The secret is returned once, on create. */
   @Get('client-tokens') @PlatformRoles('owner', 'operations')
   async listClientTokens(): Promise<ClientTokenDto[]> {
-    const rows = await createClientTokenRepository(this.dbWrite, this.dbRead).list();
+    const rows = await this.data.clientTokens().list();
     return rows.map(serializeClientToken);
   }
 
@@ -444,12 +437,12 @@ export class OperationsController {
     const input = createClientTokenSchema.parse(body ?? {});
     const tournamentIds = input.tournament_ids === 'all' ? null : [...new Set(input.tournament_ids)];
     if (tournamentIds) {
-      const found = await findTournamentIds(this.dbRead, tournamentIds);
+      const found = await this.data.tournamentIds(tournamentIds);
       if (found.length !== tournamentIds.length) throw new NotFoundException('Unknown tournament_ids');
     }
     const { row, token } = await createClientToken(
-      createClientTokenRepository(this.dbWrite, this.dbRead),
-      createAuditWriter(this.dbWrite),
+      this.data.clientTokens(),
+      this.data.audit(),
       String(requireUserId(request.userId ?? '')),
       {
         name: input.name,
@@ -464,8 +457,8 @@ export class OperationsController {
   @Delete('client-tokens/:id') @PlatformRoles('owner', 'operations')
   async revokeClientToken(@Req() request: PlatformRequest, @Param('id') id: string): Promise<ClientTokenDto> {
     const row = await revokeClientToken(
-      createClientTokenRepository(this.dbWrite, this.dbRead),
-      createAuditWriter(this.dbWrite),
+      this.data.clientTokens(),
+      this.data.audit(),
       String(requireUserId(request.userId ?? '')),
       id,
     );
@@ -477,12 +470,12 @@ export class OperationsController {
 @UseGuards(JwtAuthGuard, PlatformMemberGuard, PlatformRoleGuard)
 @PlatformRoles('owner', 'operations', 'support', 'billing')
 export class DashboardOpsController {
-  constructor(@Inject(DB_READ) private readonly dbRead: Database) {}
+  constructor(private readonly data: PlatformData) {}
 
   /** List JobRun rows — filter `?status=failed` for alert triage. */
   @Get('job-runs')
   jobRuns(@Query() query: Record<string, string> = {}) {
-    return listJobRuns(this.dbRead, jobRunsQuerySchema.parse(query));
+    return this.data.jobRuns(jobRunsQuerySchema.parse(query));
   }
 }
 

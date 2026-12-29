@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Inject, Param, Post } from '@nestjs/common';
+import { CompetitionStores } from '../competition-stores.js';
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import {
   draftMapActionSchema,
   draftRollSchema,
@@ -7,7 +8,6 @@ import {
   seriesTiebreakerSchema,
   startSeriesDraftSchema,
 } from '@osutourney/contracts/competition';
-import { type Database } from '@osutourney/database';
 import {
   applySeriesDraftAction,
   chooseSeriesDraft,
@@ -21,8 +21,6 @@ import {
   undoSeriesDraft,
 } from '@osutourney/competition';
 import { StaffCapability } from '@osutourney/roster';
-import { DB_READ } from '../../data.module.js';
-import { loadDraftLocks } from '@osutourney/competition';
 import { RequireStaffCapability } from '../../roster/require-staff-capability.decorator.js';
 import { requireEntityId } from '../../../entity-id.js';
 import { CompetitionContext } from './competition-context.js';
@@ -31,7 +29,7 @@ import { CompetitionContext } from './competition-context.js';
 @Controller('dashboard/competition')
 export class SeriesDraftController {
   constructor(
-    @Inject(DB_READ) private readonly dbRead: Database,
+    private readonly stores: CompetitionStores,
     private readonly context: CompetitionContext,
   ) {}
 
@@ -46,7 +44,7 @@ export class SeriesDraftController {
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
   async startSeriesDraft(@Param('id') id: string, @Body() body: unknown) {
     const parsed = startSeriesDraftSchema.parse(body ?? {});
-    const locks = parsed.locks ?? await loadDraftLocks(this.dbRead, parsed.mappool_id);
+    const locks = parsed.locks ?? await this.stores.draftLocks(parsed.mappool_id);
     return startSeriesDraft(this.seriesDeps(), requireEntityId(id), { ...parsed, locks });
   }
 

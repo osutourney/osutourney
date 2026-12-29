@@ -1,3 +1,4 @@
+import { BbxData } from './bbx-data.js';
 import { evaluateEligibilitySchema } from '@osutourney/contracts/api-inputs';
 import { createEditionWithDefaults } from './create-edition-with-defaults.js';
 import {
@@ -455,7 +456,7 @@ const bbxCacheLogger = createLogger('api.bbx');
 @Module({
   imports: [IdentityModule, RosterModule, PlatformModule, MappoolModule, LadderModule, StatsModule, ScreeningAppealsModule],
   controllers: [EditionController, SiteEditionController, BbxController],
-  providers: [
+  providers: [BbxData, 
     {
       // Cache only: fail fast so a Redis outage never holds a request.
       provide: BBX_REDIS,

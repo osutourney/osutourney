@@ -1,4 +1,15 @@
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, BadRequestException } from '@nestjs/common';
+import { CompetitionStores } from '../competition-stores.js';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  BadRequestException,
+} from '@nestjs/common';
 import {
   advanceBracketNodeSchema,
   bracketNodeForfeitSchema,
@@ -9,7 +20,6 @@ import {
   generateBracketBodySchema,
   updateBracketSchema,
 } from '@osutourney/contracts/competition';
-import { type Database } from '@osutourney/database';
 import {
   advanceNodeWithResult,
   createBracket,
@@ -22,10 +32,8 @@ import {
   getBracket,
   listBracketsByDivision,
   updateBracket,
-  createCompetitionStore,
 } from '@osutourney/competition';
 import { StaffCapability } from '@osutourney/roster';
-import { DB_READ, DB_WRITE } from '../../data.module.js';
 import { RequireStaffCapability } from '../../roster/require-staff-capability.decorator.js';
 import { entityIdFromQuery, requireEntityId } from '../../../entity-id.js';
 import { CompetitionContext } from './competition-context.js';
@@ -34,8 +42,7 @@ import { CompetitionContext } from './competition-context.js';
 @Controller('dashboard/competition')
 export class BracketsController {
   constructor(
-    @Inject(DB_READ) private readonly dbRead: Database,
-    @Inject(DB_WRITE) private readonly dbWrite: Database,
+    private readonly stores: CompetitionStores,
     private readonly context: CompetitionContext,
   ) {}
 
@@ -102,14 +109,14 @@ export class BracketsController {
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
   ensureNodeLobbies(@Param('id') id: string, @Body() body: unknown) {
     const parsed = ensureNodeLobbiesBodySchema.parse(body ?? {});
-    return ensureBracketNodeLobbies(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.context.audit(), requireEntityId(id), { mode: parsed.mode });
+    return ensureBracketNodeLobbies(this.stores.read(), this.stores.write(), this.context.audit(), requireEntityId(id), { mode: parsed.mode });
   }
 
   @Post('editions/:editionId/bracket/generate')
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
   generateBracket(@Param('editionId') editionId: string, @Body() body: unknown) {
     const parsed = generateBracketBodySchema.parse(body ?? {});
-    return generateEditionBracket(createCompetitionStore(this.dbWrite), this.context.audit(), requireEntityId(editionId), {
+    return generateEditionBracket(this.stores.write(), this.context.audit(), requireEntityId(editionId), {
       roundId: parsed.round_id,
       mode: parsed.mode,
       force: parsed.force,

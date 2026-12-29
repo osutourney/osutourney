@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Inject, Param, Patch, Post } from '@nestjs/common';
-import { BillingService } from '@osutourney/billing';
+import { CompetitionStores } from '../competition-stores.js';
+import { EditionGates } from '../../platform/edition-gates.js';
+import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import { enqueueToLobbyOwner } from '@osutourney/bancho-bot';
-import { banchoLimitForEdition } from '../../../billing-gates.js';
 import {
   draftMapActionSchema,
   draftPlaySchema,
@@ -11,7 +11,6 @@ import {
   draftSidesSchema,
   startDraftSchema,
 } from '@osutourney/contracts/competition';
-import { type Database } from '@osutourney/database';
 import {
   chooseLobbyDraft,
   draftLobbyAction,
@@ -25,8 +24,6 @@ import {
   undoLobbyDraft,
 } from '@osutourney/competition';
 import { StaffCapability } from '@osutourney/roster';
-import { DB_READ } from '../../data.module.js';
-import { loadDraftLocks } from '@osutourney/competition';
 import { RequireStaffCapability } from '../../roster/require-staff-capability.decorator.js';
 import { requireEntityId } from '../../../entity-id.js';
 import {
@@ -42,8 +39,8 @@ import { CompetitionContext } from './competition-context.js';
 @Controller('dashboard/competition')
 export class LobbyDraftController {
   constructor(
-    @Inject(DB_READ) private readonly dbRead: Database,
-    private readonly billing: BillingService,
+    private readonly stores: CompetitionStores,
+    private readonly gates: EditionGates,
     private readonly context: CompetitionContext,
   ) {}
 
@@ -66,7 +63,7 @@ export class LobbyDraftController {
       const editionId = Number((lobby as Record<string, unknown> | undefined)?.edition_id);
       if (Number.isFinite(editionId) && editionId > 0) {
         accountKey = `edition:${editionId}`;
-        ircLimit = await banchoLimitForEdition(this.billing, this.dbRead, editionId);
+        ircLimit = await this.gates.banchoLimit(editionId);
       }
       allowAuto = true;
     }
@@ -74,7 +71,7 @@ export class LobbyDraftController {
       mode: input.mode,
       mappool_id: input.mappool_id,
       rules: input.rules,
-      locks: await loadDraftLocks(this.dbRead, input.mappool_id),
+      locks: await this.stores.draftLocks(input.mappool_id),
       allowAuto,
     });
     if (input.mode === 'auto') {

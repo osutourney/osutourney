@@ -1,3 +1,4 @@
+import { PoolReads } from '../mappool/pool-reads.js';
 import { loadEnv } from '@osutourney/config';
 import { Module } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
@@ -12,7 +13,7 @@ import { MediaController } from './media.controller.js';
 @Module({
   imports: [IdentityModule, RosterModule, PlatformModule],
   controllers: [MediaController],
-  providers: [{
+  providers: [PoolReads, {
     provide: MediaService,
     inject: [DB_READ, DB_WRITE],
     useFactory: (dbRead: Database, dbWrite: Database) =>

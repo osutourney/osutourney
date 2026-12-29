@@ -1,3 +1,4 @@
+import { PoolReads } from './pool-reads.js';
 import { wasMapPlayed } from '@osutourney/competition';
 import { Module } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
@@ -18,7 +19,7 @@ import { PackDownloadController } from './pack-download.controller.js';
 @Module({
   imports: [IdentityModule, RosterModule, PlatformModule],
   controllers: [MappoolController, ReplayController, SiteMappoolController, PackDownloadController],
-  providers: [{
+  providers: [PoolReads, {
     // Vote counts only: the access rules live with CommunityModule, which depends on this module.
     provide: CommunityService,
     inject: [DB_READ, DB_WRITE],
