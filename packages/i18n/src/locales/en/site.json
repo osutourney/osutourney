@@ -1346,6 +1346,7 @@
       "DRAFT_TOO_LONG": "There are more picks per team than the roster holds.",
       "DRAFT_EMPTY": "There are no free players to pick.",
       "INVALID_STATE": "The draft changed and that action is no longer possible."
-    }
+    },
+    "replaceCaptain": "Replace captain"
   }
 }

@@ -27,7 +27,8 @@ and `packages/autoreferee/docs/`.
   env creds are fallback only. Save triggers a one-shot `irc_account.test`.
 - Edition-wide `irc.enabled` is deprecated; enable per lobby with
   `lobbies.settings.autorefereeEnabled`. Disabling enqueues `stop_auto_ref`
-  (detach FSM, keep the MP) and sets draft mode back to `manual`.
+  (detach FSM, keep the MP) and sets draft mode back to `manual`; enabling again
+  returns to the same room, or opens one only if Bancho already closed it.
   `playersCanEnableAutoreferee` gates captain/player self-enable.
 - Concurrent `!mp make` calls on a shared session are serialized FIFO in
   `LiveBanchoIrcClient`. Failover reattaches the existing MP from snapshot —
@@ -113,11 +114,22 @@ bracket by itself ([03 — Domain](./03-domain.md#match-results)).
   `timers.timeoutSec` (default 120). No opponent ack; staff can force via
   `timeout.grant`. No map starts during a timeout unless staff force it.
 - Only captains roll (0–100) and answer the optional tiebreaker; only players end warmups.
-- A referee that takes over a running map waits for it to finish; if it had already ended, staff
-  abort and start again.
+- A referee that takes over a running map waits for it to finish; if it had already ended, the host
+  reads it from the osu! API. Counted games are kept in `settings.autoref_counted_games`.
 - Captains may `!undo` / `!repick` before the map starts to clear a wrong pick
   (and last ban/protect while drafting). Dashboard `draft/undo` also dispatches
   `draft.undo` when the lobby is in auto mode.
+
+## Panic and hand-over
+
+- Referees of the lobby (its assigned ones first, then edition staff with `ModifyScores`) get
+  `!mp addref` when the room opens, so they can run it at any moment.
+- `!panic` in the room (players of the match and those referees), or **Stop the bot** in the
+  lobby dashboard: the bot stops its timers, stays in the room and does nothing. The host marks
+  `settings.autoref_panic`, audits it and sends a Discord DM to the referees.
+- Staff only: `!score <red> <blue>` for maps played by hand, `!bot` (or **Give it back**) to
+  continue. A map that ended while stopped is applied then. A restart keeps it stopped.
+- Turning the autoreferee off and on returns to the same room with the score of the match draft.
 
 ## Special draft rules
 

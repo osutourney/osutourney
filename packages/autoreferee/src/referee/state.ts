@@ -4,6 +4,7 @@ import type { BanchoIrcClient } from '../irc/types.js';
 import { type LobbyCapacityGate } from './capacity.js';
 import {
   type CreateMatchRefereeOptions,
+  type MapScoreLine,
   type MatchRules,
   type RefereePhase,
   type RefereeStateSnapshot,
@@ -76,6 +77,14 @@ export type Internal = {
   /** Active between-map timeout; resumePhase is restored when it ends. */
   activeTimeout?: { side: DraftSide; resumePhase: RefereePhase };
   closed: boolean;
+  /** Stopped by `!panic`: the bot stays in the room and does nothing. */
+  held: boolean;
+  heldBy?: string;
+  /** What happened to the map while stopped, applied when the bot takes over again. */
+  heldFinish?: MapScoreLine[];
+  heldScores?: MapScoreLine[];
+  /** Maps the staff counted with `!score` while stopped. */
+  heldMaps: number;
 };
 
 /** Longer than the retries of the host against the osu! API. */
@@ -170,6 +179,8 @@ export function fsmSnapshot(ctx: Internal): Record<string, unknown> {
     abortsThisMap: ctx.abortsThisMap,
     timeoutsUsed: { ...ctx.timeoutsUsed },
     currentReplay: ctx.currentReplay ?? null,
+    held: ctx.held,
+    heldBy: ctx.heldBy ?? null,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -207,7 +218,7 @@ export function sleep(ms: number) {
 export async function startTimer(ctx: Internal, seconds: number, onExpire: () => void | Promise<void>) {
   await abortIrcTimer(ctx);
   // A step that was running when the referee closed or detached must not wake it up again.
-  if (ctx.closed) return;
+  if (ctx.closed || ctx.held) return;
   if (ctx.channel) await ctx.irc.mpTimer(ctx.channel, seconds);
   clearTimer(ctx);
   ctx.timer = setTimeout(() => {

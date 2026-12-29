@@ -9,7 +9,7 @@ export const catalogSearchSchema = z.object({ q: z.string(), limit: z.number().i
 export const refereeDispatchTypeSchema = z.enum([
   'chat', 'draft.protect', 'draft.ban', 'draft.pick', 'draft.undo', 'timeout.grant', 'continue',
   'warmup.yes', 'warmup.no', 'warmup.done', 'roll.choice', 'roll', 'score.apply', 'tb.yes', 'tb.no',
-  'replay.yes', 'replay.no', 'start', 'referee_override_start',
+  'replay.yes', 'replay.no', 'start', 'referee_override_start', 'panic', 'resume', 'score.set',
 ]);
 export const refereeDispatchActionSchema = z.object({ type: refereeDispatchTypeSchema }).passthrough();
 /** Clients send the action bare or wrapped in `{ action }`. */

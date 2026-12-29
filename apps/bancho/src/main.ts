@@ -27,13 +27,16 @@ import { createDbPair, } from '@osutourney/database';
 import { createLogger, logUnhandledRejections } from '@osutourney/observability';
 import {
   createQueuePool,
+  createQueue,
   createRedisConnection,
   createWorker,
   withIdempotency,
   createJobRun, updateJobRun,
 } from '@osutourney/queue';
 
+import { NotifyService } from '@osutourney/notify';
 import { createAutorefereeHost } from './autoreferee-host.js';
+import { createStaffAlert } from './staff-alert.js';
 import { createIrcSessionBroker } from './irc-session-broker.js';
 import { startBanchoHealthServer } from './health-server.js';
 
@@ -100,6 +103,11 @@ async function main() {
       audit,
       affinity,
       osuFetcher,
+      alertStaff: createStaffAlert({
+        db: dbRead,
+        repo,
+        notify: new NotifyService({ dbRead, dbWrite }, createQueue(QUEUE_NAMES.notifyDeliver, env.REDIS_URL)),
+      }),
       resolveIrc: async (accountKey, lobbyId) => {
         const key = accountKey ?? await accountKeyForLobby(lobbyId);
         const client = await broker.ensure(key, lobbyId, 0);
