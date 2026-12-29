@@ -90,6 +90,7 @@ export const auditLogViewSchema = z.object({
   id: id, action: text, resource_type: text, resource_id: text.nullable(), occurred_at: text,
   actor_id: id.nullable(), actor_name: text.nullable(), actor_avatar: text.nullable(), actor_kind: text,
   before: json.nullable(), after: json.nullable(), edition_id: id.nullable(),
+  request_id: text.nullable(), ip: text.nullable(), user_agent: text.nullable(), subject: json.nullable(),
 });
 export type AuditLogView = z.infer<typeof auditLogViewSchema>;
 
@@ -243,7 +244,10 @@ export type TicketView = z.infer<typeof ticketViewSchema>;
 export const botCommandPageViewSchema = z.object({
   lang: text,
   items: z.array(botCommandViewSchema),
-  meta: z.object({ page: int, limit: int, total: int, pages: int }),
+  meta: z.object({
+    page: int, limit: int, total: int, pages: int,
+    catalogTotal: int, facets: z.object({ categories: z.array(text) }),
+  }),
 });
 export type BotCommandPageView = z.infer<typeof botCommandPageViewSchema>;
 

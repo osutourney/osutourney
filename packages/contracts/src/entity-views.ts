@@ -42,6 +42,12 @@ export const editionViewSchema = z.object({
   startsAt: z.string().nullable(),
   endsAt: z.string().nullable(),
   settings: z.record(z.unknown()),
+  portal: z.record(z.unknown()),
+  ladderEnabled: z.boolean(),
+  feedsIntoDivisionIds: z.array(z.unknown()),
+  guildOverrides: z.record(z.unknown()),
+  colors: z.record(z.unknown()),
+  version: z.number().int(),
   ...stored,
 });
 export const eligibilityPolicyViewSchema = z.object({
@@ -95,6 +101,10 @@ export const divisionViewSchema = z.object({
   eligibilityRules: z.record(z.unknown()),
   winnerTeamId: id.nullable(),
   winnerConfirmedAt: z.string().nullable(),
+  startedAt: z.string().nullable(),
+  completedAt: z.string().nullable(),
+  winnerSource: z.string().nullable(),
+  winnerConfirmedBy: id.nullable(),
   ...stored,
 });
 export type DivisionView = z.infer<typeof divisionViewSchema>;
@@ -104,8 +114,17 @@ export const divisionListItemViewSchema = divisionViewSchema.extend({
   level: z.number().int(),
   isDefault: z.boolean(),
   sortOrder: z.number(),
+  ladder: z.record(z.unknown()),
 });
 export type DivisionListItemView = z.infer<typeof divisionListItemViewSchema>;
+
+/** How a team or player got its division. */
+const divisionAssignment = {
+  division_assigned_by: id.nullable(),
+  division_assigned_at: z.string().nullable(),
+  division_assignment_reason: z.string().nullable(),
+  division_assignment_source: z.string().nullable(),
+};
 
 export const teamViewSchema = z.object({
   id: id,
@@ -120,11 +139,16 @@ export const teamViewSchema = z.object({
   averageRank: z.number().int().nullable(),
   countries: z.array(z.unknown()),
   settings: z.record(z.unknown()),
+  franchise_id: id,
+  shortName: z.string().nullable(),
+  editorPlayerIds: z.array(z.unknown()),
+  ...divisionAssignment,
   ...stored,
 });
 export type TeamView = z.infer<typeof teamViewSchema>;
 
-export const teamListItemViewSchema = teamViewSchema.extend({
+/** Lists leave out the short name; reading one team has it. */
+export const teamListItemViewSchema = teamViewSchema.omit({ shortName: true }).extend({
   captainUsername: z.string().nullable(),
   captainAvatarUrl: z.string().nullable(),
   captainOsuId: z.string().nullable(),
@@ -146,6 +170,9 @@ export const playerViewSchema = z.object({
   country: z.string().nullable(),
   timezone: z.string().nullable(),
   isReserve: z.boolean(),
+  badge: z.string().nullable(),
+  profile: z.record(z.unknown()),
+  ...divisionAssignment,
   ...stored,
 });
 export type PlayerView = z.infer<typeof playerViewSchema>;
@@ -160,6 +187,7 @@ export const playerListItemViewSchema = playerViewSchema.extend({
   coverUrl: z.string().nullable(),
   pp: z.number().nullable(),
   team_name: z.string().nullable(),
+  banner: z.string().nullable(),
 });
 export type PlayerListItemView = z.infer<typeof playerListItemViewSchema>;
 
@@ -171,6 +199,9 @@ export const staffMemberViewSchema = z.object({
   permissions: z.array(z.unknown()),
   division_id: id.nullable(),
   active: z.boolean(),
+  scopeType: z.string().nullable(),
+  regionCodes: z.array(z.unknown()),
+  hostGuildId: z.string().nullable(),
   ...stored,
 });
 export type StaffMemberView = z.infer<typeof staffMemberViewSchema>;
@@ -223,6 +254,7 @@ export const publicPlayerViewSchema = playerViewSchema
   .pick({
     id: true, edition_id: true, user_id: true, team_id: true, division_id: true, status: true,
     rank: true, bws: true, rating: true, tier: true, isReserve: true, country: true,
+    badge: true,
   })
   .extend({
     username: z.string(),

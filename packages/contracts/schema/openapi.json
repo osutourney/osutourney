@@ -47820,6 +47820,28 @@
             "type": "object",
             "additionalProperties": {}
           },
+          "portal": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "ladderEnabled": {
+            "type": "boolean"
+          },
+          "feedsIntoDivisionIds": {
+            "type": "array",
+            "items": {}
+          },
+          "guildOverrides": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "colors": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "version": {
+            "type": "integer"
+          },
           "createdAt": {
             "type": "string"
           },
@@ -47942,6 +47964,12 @@
           "startsAt",
           "endsAt",
           "settings",
+          "portal",
+          "ladderEnabled",
+          "feedsIntoDivisionIds",
+          "guildOverrides",
+          "colors",
+          "version",
           "createdAt",
           "updatedAt",
           "brand",
@@ -48069,6 +48097,28 @@
           "settings": {
             "type": "object",
             "additionalProperties": {}
+          },
+          "portal": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "ladderEnabled": {
+            "type": "boolean"
+          },
+          "feedsIntoDivisionIds": {
+            "type": "array",
+            "items": {}
+          },
+          "guildOverrides": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "colors": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "version": {
+            "type": "integer"
           },
           "createdAt": {
             "type": "string"
@@ -48234,6 +48284,12 @@
           "startsAt",
           "endsAt",
           "settings",
+          "portal",
+          "ladderEnabled",
+          "feedsIntoDivisionIds",
+          "guildOverrides",
+          "colors",
+          "version",
           "createdAt",
           "updatedAt",
           "brand",
@@ -48320,6 +48376,46 @@
               }
             ]
           },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "winnerSource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "winnerConfirmedBy": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string"
           },
@@ -48334,6 +48430,10 @@
           },
           "sortOrder": {
             "type": "number"
+          },
+          "ladder": {
+            "type": "object",
+            "additionalProperties": {}
           }
         },
         "required": [
@@ -48350,11 +48450,16 @@
           "eligibilityRules",
           "winnerTeamId",
           "winnerConfirmedAt",
+          "startedAt",
+          "completedAt",
+          "winnerSource",
+          "winnerConfirmedBy",
           "createdAt",
           "updatedAt",
           "level",
           "isDefault",
-          "sortOrder"
+          "sortOrder",
+          "ladder"
         ]
       },
       "Team": {
@@ -48440,6 +48545,63 @@
             "type": "object",
             "additionalProperties": {}
           },
+          "franchise_id": {
+            "type": "integer"
+          },
+          "shortName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "editorPlayerIds": {
+            "type": "array",
+            "items": {}
+          },
+          "division_assigned_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "division_assigned_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "division_assignment_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "division_assignment_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string"
           },
@@ -48460,6 +48622,13 @@
           "averageRank",
           "countries",
           "settings",
+          "franchise_id",
+          "shortName",
+          "editorPlayerIds",
+          "division_assigned_by",
+          "division_assigned_at",
+          "division_assignment_reason",
+          "division_assignment_source",
           "createdAt",
           "updatedAt"
         ]
@@ -48547,6 +48716,53 @@
             "type": "object",
             "additionalProperties": {}
           },
+          "franchise_id": {
+            "type": "integer"
+          },
+          "editorPlayerIds": {
+            "type": "array",
+            "items": {}
+          },
+          "division_assigned_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "division_assigned_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "division_assignment_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "division_assignment_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string"
           },
@@ -48597,6 +48813,12 @@
           "averageRank",
           "countries",
           "settings",
+          "franchise_id",
+          "editorPlayerIds",
+          "division_assigned_by",
+          "division_assigned_at",
+          "division_assignment_reason",
+          "division_assignment_source",
           "createdAt",
           "updatedAt",
           "captainUsername",
@@ -48712,6 +48934,60 @@
           "isReserve": {
             "type": "boolean"
           },
+          "badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "profile": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "division_assigned_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "division_assigned_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "division_assignment_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "division_assignment_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string"
           },
@@ -48734,6 +49010,12 @@
           "country",
           "timezone",
           "isReserve",
+          "badge",
+          "profile",
+          "division_assigned_by",
+          "division_assigned_at",
+          "division_assignment_reason",
+          "division_assignment_source",
           "createdAt",
           "updatedAt"
         ]
@@ -48846,6 +49128,60 @@
           "isReserve": {
             "type": "boolean"
           },
+          "badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "profile": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "division_assigned_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "division_assigned_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "division_assignment_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "division_assignment_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string"
           },
@@ -48924,6 +49260,16 @@
                 "type": "null"
               }
             ]
+          },
+          "banner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -48941,6 +49287,12 @@
           "country",
           "timezone",
           "isReserve",
+          "badge",
+          "profile",
+          "division_assigned_by",
+          "division_assigned_at",
+          "division_assignment_reason",
+          "division_assignment_source",
           "createdAt",
           "updatedAt",
           "username",
@@ -48950,7 +49302,8 @@
           "osuUsername",
           "coverUrl",
           "pp",
-          "team_name"
+          "team_name",
+          "banner"
         ]
       },
       "StaffListItem": {
@@ -48985,6 +49338,30 @@
           },
           "active": {
             "type": "boolean"
+          },
+          "scopeType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "regionCodes": {
+            "type": "array",
+            "items": {}
+          },
+          "hostGuildId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "createdAt": {
             "type": "string"
@@ -49084,6 +49461,9 @@
           "permissions",
           "division_id",
           "active",
+          "scopeType",
+          "regionCodes",
+          "hostGuildId",
           "createdAt",
           "updatedAt",
           "username",
@@ -49218,6 +49598,28 @@
             "type": "object",
             "additionalProperties": {}
           },
+          "portal": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "ladderEnabled": {
+            "type": "boolean"
+          },
+          "feedsIntoDivisionIds": {
+            "type": "array",
+            "items": {}
+          },
+          "guildOverrides": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "colors": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "version": {
+            "type": "integer"
+          },
           "createdAt": {
             "type": "string"
           },
@@ -49246,6 +49648,12 @@
           "startsAt",
           "endsAt",
           "settings",
+          "portal",
+          "ladderEnabled",
+          "feedsIntoDivisionIds",
+          "guildOverrides",
+          "colors",
+          "version",
           "createdAt",
           "updatedAt"
         ]
@@ -49329,6 +49737,46 @@
               }
             ]
           },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "winnerSource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "winnerConfirmedBy": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string"
           },
@@ -49350,6 +49798,10 @@
           "eligibilityRules",
           "winnerTeamId",
           "winnerConfirmedAt",
+          "startedAt",
+          "completedAt",
+          "winnerSource",
+          "winnerConfirmedBy",
           "createdAt",
           "updatedAt"
         ]
@@ -51430,6 +51882,47 @@
                 "type": "null"
               }
             ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "user_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -51444,7 +51937,11 @@
           "actor_kind",
           "before",
           "after",
-          "edition_id"
+          "edition_id",
+          "request_id",
+          "ip",
+          "user_agent",
+          "subject"
         ]
       },
       "Contributor": {
@@ -53426,13 +53923,32 @@
               },
               "pages": {
                 "type": "integer"
+              },
+              "catalogTotal": {
+                "type": "integer"
+              },
+              "facets": {
+                "type": "object",
+                "properties": {
+                  "categories": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "categories"
+                ]
               }
             },
             "required": [
               "page",
               "limit",
               "total",
-              "pages"
+              "pages",
+              "catalogTotal",
+              "facets"
             ]
           }
         },
@@ -53594,6 +54110,16 @@
               }
             ]
           },
+          "badge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "username": {
             "type": "string"
           },
@@ -53651,6 +54177,7 @@
           "tier",
           "isReserve",
           "country",
+          "badge",
           "username",
           "osuId",
           "avatarUrl",
