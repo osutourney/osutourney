@@ -1,4 +1,4 @@
-import { type AnyPgColumn, index, pgTable, smallint, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
+import { type AnyPgColumn, boolean, index, pgTable, smallint, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { fkColumn, idColumn, timestamps } from './common.js';
 import { editions } from './edition.js';
 import { users } from './identity.js';
@@ -49,4 +49,27 @@ export const surveyInvites = pgTable('survey_invites', {
   ...timestamps(),
 }, (t) => [uniqueIndex('survey_invites_edition_user_idx').on(t.edition_id, t.user_id)]);
 
-export const communitySchema = { comments, votes, editionSurveys, surveyInvites };
+/** A team, a player (by user) or a match someone wants to hear about. */
+export const follows = pgTable('follows', {
+  id: idColumn(),
+  user_id: fkColumn('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  targetType: varchar('target_type', { length: 8 }).notNull(),
+  target_id: fkColumn('target_id').notNull(),
+  ...timestamps(),
+}, (t) => [
+  uniqueIndex('follows_user_target_idx').on(t.user_id, t.targetType, t.target_id),
+  index('follows_target_idx').on(t.targetType, t.target_id),
+]);
+
+/** What a follower was last told about a match or qualifier lobby, so nothing is said twice. */
+export const followStates = pgTable('follow_states', {
+  id: idColumn(),
+  user_id: fkColumn('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  itemKey: varchar('item_key', { length: 32 }).notNull(),
+  scheduledAt: timestamp('scheduled_at', { withTimezone: true }),
+  remindedFor: timestamp('reminded_for', { withTimezone: true }),
+  resultSent: boolean('result_sent').notNull().default(false),
+  ...timestamps(),
+}, (t) => [uniqueIndex('follow_states_user_item_idx').on(t.user_id, t.itemKey)]);
+
+export const communitySchema = { comments, votes, editionSurveys, surveyInvites, follows, followStates };

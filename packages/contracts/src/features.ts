@@ -144,6 +144,8 @@ export const mappoolPackJobSchema = z.object({
 export const refreshStarRatingsJobSchema = z.object({ v: messageVersionSchema, event_id: z.string().min(1) });
 /** Timer: ask for reviews of editions that have just ended. */
 export const surveysJobSchema = z.object({ v: messageVersionSchema, event_id: z.string().min(1) });
+/** Timer: tell followers what changed about their matches. */
+export const followsJobSchema = z.object({ v: messageVersionSchema, event_id: z.string().min(1) });
 
 export const ensureTeamSheetSchema = z.object({
   team_id: uuid,
