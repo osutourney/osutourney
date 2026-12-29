@@ -118,6 +118,8 @@ export default function MatchesPage() {
         discordId: string | null
         discordUsername: string | null
         discordAvatarUrl: string | null
+        roles: string[]
+        permissions: string[]
       }
     >()
     for (const row of rowsOf(staff.data)) {
@@ -132,6 +134,8 @@ export default function MatchesPage() {
         discordId: rowUserDiscordId(row),
         discordUsername: row.discordUsername,
         discordAvatarUrl: row.discordAvatarUrl,
+        roles: row.active ? row.roles.map(String) : [],
+        permissions: row.active ? row.permissions.map(String) : [],
       })
     }
     return map

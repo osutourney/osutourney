@@ -5,6 +5,7 @@ import { Button, EmptyState, LoadingState, Panel, Segmented, Stack, Text, Toolba
 import { IconAlertTriangle, IconDownload, IconPackage, IconStar } from "@tabler/icons-react"
 import { IconAction } from "@/components/icon-action"
 import { asRecord } from "@/lib/format-record"
+import { rowsOf } from "@/lib/paged-list"
 import { Thread } from "@/features/community/thread"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { StatusChip } from "@/components/status-chip"
@@ -15,6 +16,7 @@ import {
   generatePack,
   getPackLink,
   getMappool,
+  listMappools,
   setMappoolVisibility,
 } from "@/features/mappool/api"
 import { MappoolFormDialog } from "@/features/mappool/mappool-form-dialog"
@@ -223,6 +225,8 @@ export default function MappoolDetailPage() {
     queryKey: ["guild-billing", guild_id],
     queryFn: () => getGuildBilling(guild_id),
   })
+  const pools = useQuery({ queryKey: ["mappools", edition_id], queryFn: () => listMappools(edition_id) })
+  const siblings = rowsOf(pools.data)
   const slotColors = resolveSlotColors(readEditionSettings(edition.data?.settings))
   const canModify = useEditionCan(edition_id, ["modifyMappools"])
   const canSeeSuggestions = useEditionCan(edition_id, ["viewHiddenMappools"])
@@ -271,6 +275,21 @@ export default function MappoolDetailPage() {
         }
       >
         <div className="dash-page">
+          {siblings.length > 1 ? (
+            <Toolbar aria-label={t("dashboard:mappools.otherPools")}>
+              {siblings.map((pool) => (
+                <Button
+                  key={String(pool.id)}
+                  size="sm"
+                  variant={String(pool.id) === mappool_id ? "default" : "outline"}
+                  nativeButton={false}
+                  render={<Link href={`${base}/mappools/${String(pool.id)}`} />}
+                >
+                  {String(pool.name)}
+                </Button>
+              ))}
+            </Toolbar>
+          ) : null}
           {packOf(detail.data).status === "failed" ? (
             <Text role="alert" style={{ color: "var(--destructive)" }}>
               <IconAlertTriangle size={14} aria-hidden /> {t("dashboard:mappools.packFailed", { error: packOf(detail.data).error })}

@@ -77,7 +77,8 @@
     },
     "scheduleExport": "Schedule for Discord",
     "scheduleExportHint": "Follows the filters above; filter by round to export one stage.",
-    "scheduleTimezone": "Times in {timezone}"
+    "scheduleTimezone": "Times in {timezone}",
+    "assignOther": "Assign…"
   },
   "groups": {
     "title": "Groups",
@@ -1266,13 +1267,19 @@
     "sortNewest": "Newest",
     "sortSlot": "By slot",
     "sortRating": "Top rated",
-    "fieldNote": "Pooling note",
-    "fieldNoteHint": "Why you propose it. Only staff can see it.",
     "fieldPoolSize": "Pool size",
     "fieldPoolSizeHint": "How many maps it should have (optional).",
     "fieldTargetSr": "Target star rating",
     "fieldTargetSrHint": "Difficulty the pool aims at (optional).",
-    "targetSr": "Target {sr}★"
+    "targetSr": "Target {sr}★",
+    "skillPrimary": "Primary skill set",
+    "skillSecondary": "Secondary skill set",
+    "skillHint": "Up to {max}",
+    "suggestMap": "Suggest a map",
+    "suggestNote": "Description",
+    "suggestNotePlaceholder": "Why this map? Playtest notes, concerns, alternatives…",
+    "addToPool": "Add suggestion",
+    "otherPools": "Pools of the edition"
   },
   "players": {
     "title": "Players",

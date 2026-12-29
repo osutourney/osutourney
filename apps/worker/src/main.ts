@@ -218,6 +218,7 @@ async function main() {
           event_id: data.event_id,
           jobName: QUEUE_NAMES.mappoolGeneratePack,
           region: env.REGION,
+          lockTtlMs: 15 * 60_000,
           run: async () => {
             const mappool = await readMappool(dbRead, data.mappool_id);
             if (!mappool) throw new Error('Mappool not found');

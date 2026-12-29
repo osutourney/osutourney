@@ -174,6 +174,22 @@ export function lobbyStaffPatch(
   };
 }
 
+/**
+ * Who a raw settings write would newly put in a role. The role routes are not the only way in:
+ * creating or editing a lobby writes `settings` too.
+ */
+export function addedLobbyStaff(
+  current: Record<string, unknown>,
+  next: Record<string, unknown>,
+): { role: LobbyRole; userId: number }[] {
+  return (['referee', 'streamer', 'caster'] as const).flatMap((role) => {
+    const held = new Set(staffIds(current, role));
+    return [...new Set(staffIds(next, role))]
+      .filter((userId) => !held.has(userId))
+      .map((userId) => ({ role, userId }));
+  });
+}
+
 export function lobbyBracketNodeId(lobby: Entity, match?: Entity): number | undefined {
   if (typeof match?.bracket_node_id === 'number') return match.bracket_node_id;
   const settings = asLobbySettings(lobby.settings);

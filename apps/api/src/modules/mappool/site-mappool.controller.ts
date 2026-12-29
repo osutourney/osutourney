@@ -5,6 +5,12 @@ import { DB_READ } from '../data.module.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 import { respondList } from '../../list-page.js';
 
+/** Why a pack failed is for the organizers, not for the public page. */
+function publicPool<T extends { rules?: unknown }>(pool: T): T {
+  const { mappackError: _staffOnly, ...rules } = (pool.rules ?? {}) as Record<string, unknown>;
+  return { ...pool, rules };
+}
+
 @Controller('site')
 export class SiteMappoolController {
   constructor(
@@ -22,7 +28,7 @@ export class SiteMappoolController {
       publishedOnly: true,
       includeBeatmaps: includeBeatmaps === '1' || includeBeatmaps === 'true',
     });
-    return respondList(rows as Array<Record<string, unknown>>, query, { keys: ['name'] });
+    return respondList((rows as Array<Record<string, unknown>>).map(publicPool), query, { keys: ['name'] });
   }
 
   @Get('mappools/:id')
@@ -31,7 +37,7 @@ export class SiteMappoolController {
     if (pool && pool.published === false) {
       throw new NotFoundException('Mappool not found');
     }
-    return pool;
+    return pool && publicPool(pool);
   }
 
   @Get('mappools/:id/beatmaps')

@@ -17,7 +17,8 @@ forward-only migration, contracts, use cases, API, web, tests, deploy. Status is
 - Votes (`+1` / `-1`, one per user) on suggestions. The list shows total votes and the approval
   percentage.
 - A suggestion carries a private `note` (why, staff only) and a `comment` (what the map tests),
-  which stays on the map once selected and is shown with it on the public pool.
+  which stays on the map once selected and is shown with it on the public pool. The dashboard form
+  fills `comment` from the primary and secondary skill sets (up to two each).
 - `GET /mappools/:id/map-ratings` gives each map its average stars and who gave what.
 - A pool may aim at a size and a star rating (`rules.poolSize`, `rules.targetStarRating`); the
   dashboard shows both next to what the pool has, as cards or as a table.
