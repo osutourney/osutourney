@@ -1,18 +1,10 @@
 import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
+import { publicRow } from '../../public-row.js';
 import type { Database } from '@osutourney/database';
 import { RosterService, listEditionTeamNames, listSitePlayers, listSiteStaff } from '@osutourney/roster';
 import { DB_READ } from '../data.module.js';
 import { requireEntityId } from '../../entity-id.js';
 import { respondList } from '../../list-page.js';
-
-/** Rows read by anyone: without what only staff write or need about a player or team. */
-function publicRow<Row extends object>(row: Row) {
-  const {
-    division_assigned_by, division_assigned_at, division_assignment_reason, division_assignment_source,
-    profile, timezone, ...rest
-  } = row as Row & Record<string, unknown>;
-  return rest;
-}
 
 @Controller('site')
 export class SiteRosterController {
