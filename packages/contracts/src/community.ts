@@ -52,6 +52,8 @@ export type ThreadView = {
   /** Average of the stars of the reviews. */
   rating: { average: number | null; count: number };
   can: { write: boolean };
+  /** Votes on the subject itself, apart from those of its comments. */
+  votes: VoteSummary;
   /** Comments of this subject carry stars. */
   reviews: boolean;
 };
