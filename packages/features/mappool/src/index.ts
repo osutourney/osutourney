@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { MappoolReplays, type ReplayStore } from './replays.js';
 import { MappoolSuggestions } from './suggestions.js';
 import type { SlotTakeoverDto } from '@osutourney/contracts';
-import { removeFromPool, takeSlot, wasPlayed, withPoolLock } from './curation.js';
+import { removeFromPool, takeSlot, withPoolLock, type PlayHistory } from './curation.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import {
   QUEUE_NAMES,
@@ -42,10 +42,11 @@ export class MappoolService {
     private readonly db: DbPair,
     redisUrl: string,
     private readonly audit: AuditRecorder,
+    private readonly wasPlayed: PlayHistory,
     private readonly osuBeatmaps?: OsuBeatmapClient,
   ) {
     this.queue = createQueue(QUEUE_NAMES.mappoolGeneratePack, redisUrl);
-    this.suggestions = new MappoolSuggestions(db, audit, (poolId, input) => this.describeForPool(poolId, input));
+    this.suggestions = new MappoolSuggestions(db, audit, wasPlayed, (poolId, input) => this.describeForPool(poolId, input));
   }
 
   /** Replays need blob storage, which only the API has. */
@@ -215,7 +216,7 @@ export class MappoolService {
   async remove(id: number) {
     for (const map of await this.db.dbWrite.select({ id: beatmaps.id }).from(beatmaps)
       .where(or(eq(beatmaps.mappool_id, id), eq(beatmaps.retired_from_mappool_id, id)))) {
-      if (await wasPlayed(this.db.dbWrite, map.id)) {
+      if (await this.wasPlayed(this.db.dbWrite, map.id)) {
         throw DomainError.conflict('This pool was already played: it cannot be deleted', 'BEATMAP_PLAYED');
       }
     }
@@ -293,7 +294,7 @@ export class MappoolService {
     const { fields, mode } = await this.enrichFromOsu(input, gamemode);
     assertPlayable(mode, gamemode);
     const [created] = await withPoolLock(this.db.dbWrite, input.mappool_id, async (tx) => {
-      await takeSlot(tx, input.mappool_id, input.slot, { replace, reason });
+      await takeSlot(tx, this.wasPlayed, input.mappool_id, input.slot, { replace, reason });
       return tx.insert(beatmaps).values({
         ...input,
         ...fields,
@@ -325,7 +326,7 @@ export class MappoolService {
     const modsChanged = ratingMods(next.slot, next.mods).join() !== ratingMods(before.slot, before.mods).join();
     const slotChanged = next.slot.toUpperCase() !== before.slot.toUpperCase();
     // What was played keeps being what it was; only how it is described can be corrected.
-    if ((mapChanged || modsChanged || slotChanged) && await wasPlayed(this.db.dbWrite, id)) {
+    if ((mapChanged || modsChanged || slotChanged) && await this.wasPlayed(this.db.dbWrite, id)) {
       throw DomainError.conflict('This map was already played: replace it instead of editing it', 'BEATMAP_PLAYED');
     }
     // The saved rating is of the old map or mods: drop it, so the worker retries if osu! fails now.
@@ -342,7 +343,7 @@ export class MappoolService {
       };
     }
     const [updated] = await withPoolLock(this.db.dbWrite, poolId, async (tx) => {
-      if (slotChanged) await takeSlot(tx, poolId, next.slot, { replace: false }, id);
+      if (slotChanged) await takeSlot(tx, this.wasPlayed, poolId, next.slot, { replace: false }, id);
       return tx.update(beatmaps)
         .set({ ...input, ...osuFields, updatedAt: new Date() }).where(eq(beatmaps.id, id)).returning();
     });
@@ -354,7 +355,7 @@ export class MappoolService {
     const current = await this.getBeatmap(id);
     const poolId = current.mappool_id;
     if (poolId == null) throw DomainError.conflict('This map is no longer in the pool');
-    const outcome = await withPoolLock(this.db.dbWrite, poolId, (tx) => removeFromPool(tx, current, reason));
+    const outcome = await withPoolLock(this.db.dbWrite, poolId, (tx) => removeFromPool(tx, this.wasPlayed, current, reason));
     await this.audit({
       action: outcome === 'retired' ? 'beatmap.retire' : 'beatmap.delete',
       entityType: 'beatmap', entityId: String(id), before: current, metadata: reason ? { reason } : undefined,

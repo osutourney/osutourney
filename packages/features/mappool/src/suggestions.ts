@@ -4,7 +4,7 @@ import type { AuditRecorder } from '@osutourney/audit';
 import { beatmaps, mappoolSuggestions, users, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { and, desc, eq } from 'drizzle-orm';
-import { nextIndex, takeSlot, withPoolLock } from './curation.js';
+import { nextIndex, takeSlot, withPoolLock, type PlayHistory } from './curation.js';
 
 export type SuggestionRow = typeof mappoolSuggestions.$inferSelect;
 
@@ -17,6 +17,7 @@ export class MappoolSuggestions {
   constructor(
     private readonly db: DbPair,
     private readonly audit: AuditRecorder,
+    private readonly wasPlayed: PlayHistory,
     private readonly describe: Describe,
   ) {}
 
@@ -73,7 +74,7 @@ export class MappoolSuggestions {
       .where(and(eq(mappoolSuggestions.id, id), eq(mappoolSuggestions.mappool_id, mappoolId))).limit(1);
     if (!suggestion) throw DomainError.notFound('Suggestion not found');
     const selected = await withPoolLock(this.db.dbWrite, mappoolId, async (tx) => {
-      const freed = await takeSlot(tx, mappoolId, suggestion.slot, input);
+      const freed = await takeSlot(tx, this.wasPlayed, mappoolId, suggestion.slot, input);
       const [created] = await tx.insert(beatmaps).values({
         mappool_id: mappoolId,
         osuBeatmapId: suggestion.osuBeatmapId,

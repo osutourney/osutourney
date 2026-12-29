@@ -11,3 +11,4 @@ export * from './domain/seed-breakdown-source.js';
 export * from './infrastructure/drizzle-seed-breakdown-source.js';
 export * from './infrastructure/competition-reads.js';
 export * from './infrastructure/draft-locks.js';
+export { wasMapPlayed } from './infrastructure/map-history.js';
