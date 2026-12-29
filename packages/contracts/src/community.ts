@@ -21,8 +21,6 @@ export const updateCommentSchema = z.object({
 });
 export type UpdateCommentDto = z.infer<typeof updateCommentSchema>;
 
-export const hideCommentSchema = z.object({ hidden: z.boolean() });
-
 /** `0` takes the vote back. */
 export const castVoteSchema = z.object({ value: z.union([z.literal(-1), z.literal(0), z.literal(1)]) });
 export type CastVoteDto = z.infer<typeof castVoteSchema>;
@@ -39,22 +37,21 @@ export type VoteSummary = {
 export type CommentView = {
   id: number;
   parent_id: number | null;
-  /** `null` once deleted or hidden. */
+  /** `null` once deleted. */
   body: string | null;
   rating: number | null;
   createdAt: string;
   editedAt: string | null;
   deleted: boolean;
-  hidden: boolean;
   author: { id: number; username: string; avatarUrl: string | null } | null;
   votes: VoteSummary;
 };
 
 export type ThreadView = {
   comments: CommentView[];
-  /** Average of the stars of the visible reviews. */
+  /** Average of the stars of the reviews. */
   rating: { average: number | null; count: number };
-  can: { write: boolean; moderate: boolean };
+  can: { write: boolean };
   /** Comments of this subject carry stars. */
   reviews: boolean;
 };

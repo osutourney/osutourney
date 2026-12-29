@@ -1,3 +1,4 @@
+import type { Rating } from '@osutourney/contracts';
 import {
   beatmapSlotSortKey,
   formatBestOfForRound,
@@ -125,6 +126,8 @@ export type BbxMapContext = {
   slotColors?: Record<string, string>;
   /** Published mappools, to link each round to its pool. */
   mappools?: Row[];
+  /** Public reviews of each pool, by id. */
+  poolRatings?: Map<string, Rating>;
 };
 
 export const whenOf = (value: unknown, ctx: BbxMapContext) => formatWhen(value, ctx.lng, ctx.timeZone);

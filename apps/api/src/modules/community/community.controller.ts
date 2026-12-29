@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { CommunityService, FollowService } from '@osutourney/community';
 import {
-  castVoteSchema, communitySubjectSchema, createCommentSchema, followTargetSchema, hideCommentSchema, updateCommentSchema,
+  castVoteSchema, communitySubjectSchema, createCommentSchema, followTargetSchema, updateCommentSchema,
 } from '@osutourney/contracts';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 import type { AuthRequest } from '../identity/auth-request.js';
@@ -22,11 +22,6 @@ export class CommunityController {
   @Delete('comments/:id')
   remove(@Param('id') id: string, @Req() request: AuthRequest) {
     return this.community.deleteComment(requireEntityId(id, 'Comment'), userOf(request));
-  }
-
-  @Post('comments/:id/hidden')
-  hide(@Param('id') id: string, @Req() request: AuthRequest, @Body() body: unknown) {
-    return this.community.setHidden(requireEntityId(id, 'Comment'), userOf(request), hideCommentSchema.parse(body).hidden);
   }
 
   @Post('comments/:id/vote')

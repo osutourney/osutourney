@@ -2,7 +2,7 @@
 [page-header title={{mappool.name}} sub={{edition.name}} back="{{edition.href}}/mappools" back-label={{t.edition.backToMappools}}][/page-header]
 [card image={{mappool.coverUrl}}]
 [row wrap gap=sm]
-[badge icon=music]{{mappool.beatmapCount}} {{t.edition.mapsUnit}}[/badge][badge icon=star]{{mappool.starRangeLabel}}[/badge][each {{mappool.slotCounts}} as=slot][badge color={{slot.color}} bg="{{slot.color}}26"]{{slot.prefix}} ×{{slot.count}}[/badge][/each]
+[badge icon=music]{{mappool.beatmapCount}} {{t.edition.mapsUnit}}[/badge][if {{mappool.ratingLabel}}][badge icon=messages]{{mappool.ratingLabel}}[/badge][/if][badge icon=star]{{mappool.starRangeLabel}}[/badge][each {{mappool.slotCounts}} as=slot][badge color={{slot.color}} bg="{{slot.color}}26"]{{slot.prefix}} ×{{slot.count}}[/badge][/each]
 [if {{mappool.mappackUrl}}][button href={{mappool.mappackUrl}} icon=download variant=ghost size=sm newtab]{{t.edition.mappack}}[/button][/if][if {{mappool.mpCommands}}][copy value={{mappool.mpCommands}} done={{t.edition.copied}}]{{t.edition.copyAllMp}}[/copy][/if]
 [/row]
 [if {{mappool.poolers}}][row wrap gap=sm][small]{{t.edition.poolers}}[/small][each {{mappool.poolers}} as=person][user={{person.name}} avatar={{person.avatarUrl}}][/each][/row][/if]

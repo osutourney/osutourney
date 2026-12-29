@@ -262,6 +262,8 @@ export const bbxMappoolSchema = z.object({
   /** `!mp` commands of every map, ready to copy. */
   mpCommands: z.string().nullable(),
   poolers: z.array(bbxPersonSchema),
+  /** "4.3 / 5 · 12": average of its public reviews and how many; `null` without any. */
+  ratingLabel: z.string().nullable(),
   href: z.string(),
 });
 
