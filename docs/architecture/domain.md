@@ -43,7 +43,7 @@ Tournament (brand, guild, settings)
 - Mutating use cases write AuditLog and/or emit DomainEvent via observers.
 - Heavy work → BullMQ workers with idempotency (JobRun + `processed_events`).
 - **Core hosting is free.** Donaciones ($5 USD / 30 days on a selected guild)
-  unlock automation (Autoreferee concurrency, map packs, auto-schedule,
+  unlock automation (Autoreferee concurrency, auto-schedule,
   Discord apply); they do not replace free tournament tools;
   see [billing.md](./billing.md).
 

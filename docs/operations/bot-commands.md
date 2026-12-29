@@ -48,7 +48,7 @@ Manual override anytime: `POST /bot-commands/registration`.
 - `player`: `list`, `get`, `register`
 - `staff`: `list`, `add`, `remove`
 - `round`: `list`, `get`, `create`
-- `mappool`: `list`, `get`, `publish`, `generate-pack`
+- `mappool`: `list`, `get`, `publish`
 - `bracket`: `list`, `get`, `create`
 - `bracket-node`: `get`, `advance`
 - `lobby`: `list`, `show`, `create`, `schedule`, `lock-scores`, `set-referee`,
