@@ -20,6 +20,7 @@
     "@osutourney/discord-bot": "workspace:*",
     "@osutourney/edition": "workspace:*",
     "@osutourney/mappool": "workspace:*",
+    "@osutourney/media": "workspace:*",
     "@osutourney/notify": "workspace:*",
     "@osutourney/observability": "workspace:*",
     "@osutourney/queue": "workspace:*",

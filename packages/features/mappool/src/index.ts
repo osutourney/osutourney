@@ -1,16 +1,20 @@
+import { randomUUID } from 'node:crypto';
 import { MappoolReplays, type ReplayStore } from './replays.js';
 import { MappoolSuggestions } from './suggestions.js';
 import type { SlotTakeoverDto } from '@osutourney/contracts';
 import { removeFromPool, takeSlot, wasPlayed, withPoolLock } from './curation.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import {
+  QUEUE_NAMES,
   canPlayBeatmap,
   type CreateBeatmapDto,
   type CreateMappoolDto,
+  type MappoolPackJob,
   type UpdateBeatmapDto,
   type UpdateMappoolDto,
 } from '@osutourney/contracts';
 import { beatmaps, editions, mappools, staffMembers, users, type DbPair } from '@osutourney/database';
+import { createQueue, createJobRun, updateJobRun } from '@osutourney/queue';
 import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import type { OsuBeatmapClient, OsuBeatmapLookup } from './osu-beatmap-fetcher.js';
 import { ratingMods } from './star-ratings.js';
@@ -23,17 +27,22 @@ import {
 } from './poolers.js';
 import { DomainError } from '@osutourney/domain-kit';
 
+import { patchMappoolRules } from './writes.js';
+export * from './pack.js';
 export * from './writes.js';
 export class MappoolService {
+  private readonly queue;
   readonly suggestions: MappoolSuggestions;
   private replayService?: MappoolReplays;
   private releaseImages: (urls: readonly unknown[]) => Promise<void> = async () => {};
 
   constructor(
     private readonly db: DbPair,
+    redisUrl: string,
     private readonly audit: AuditRecorder,
     private readonly osuBeatmaps?: OsuBeatmapClient,
   ) {
+    this.queue = createQueue(QUEUE_NAMES.mappoolGeneratePack, redisUrl);
     this.suggestions = new MappoolSuggestions(db, audit, (poolId, input) => this.describeForPool(poolId, input));
   }
 
@@ -191,8 +200,10 @@ export class MappoolService {
     const [updated] = await this.db.dbWrite.update(mappools)
       .set({ ...input, updatedAt: new Date() }).where(eq(mappools.id, id)).returning();
     await this.audit({ action: 'mappool.update', entityType: 'mappool', entityId: String(id), before, after: updated });
-    const cover = asRecord(before.rules).coverUrl;
-    if (cover !== asRecord(updated?.rules).coverUrl) await this.releaseImages([cover]);
+    const previous = asRecord(before.rules);
+    const next = asRecord(updated?.rules);
+    await this.releaseImages(['coverUrl', 'mappackUrl'].flatMap((key) =>
+      previous[key] === next[key] ? [] : [previous[key]]));
     return updated;
   }
 
@@ -206,7 +217,7 @@ export class MappoolService {
     const [deleted] = await this.db.dbWrite.delete(mappools).where(eq(mappools.id, id)).returning();
     if (!deleted) throw DomainError.notFound('Mappool not found');
     await this.audit({ action: 'mappool.delete', entityType: 'mappool', entityId: String(id), before: deleted });
-    await this.releaseImages([asRecord(deleted.rules).coverUrl]);
+    await this.releaseImages([asRecord(deleted.rules).coverUrl, asRecord(deleted.rules).mappackUrl]);
     return deleted;
   }
 
@@ -344,6 +355,23 @@ export class MappoolService {
       entityType: 'beatmap', entityId: String(id), before: current, metadata: reason ? { reason } : undefined,
     });
     return current;
+  }
+
+  async enqueueGeneratePack(mappool_id: number) {
+    await this.get(mappool_id);
+    const event_id = randomUUID();
+    const [run] = await createJobRun(this.db.dbWrite, {
+      jobName: QUEUE_NAMES.mappoolGeneratePack,
+      status: 'queued',
+      input: { mappool_id, event_id },
+    });
+    if (!run) throw new Error('Job run could not be created');
+    await patchMappoolRules(this.db.dbWrite, mappool_id, { mappackStatus: 'building', mappackError: null });
+    const payload: MappoolPackJob = { event_id, mappool_id, job_run_id: run.id };
+    const job = await this.queue.add(QUEUE_NAMES.mappoolGeneratePack, payload, { jobId: event_id });
+    await updateJobRun(this.db.dbWrite, run.id, { jobId: String(job.id) });
+    await this.audit({ action: 'mappool.generate_pack.enqueue', entityType: 'mappool', entityId: String(mappool_id), after: payload });
+    return { ...run, jobId: String(job.id) };
   }
 }
 

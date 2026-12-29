@@ -174,6 +174,17 @@ export class MappoolController {
   @Delete('beatmaps/:id') removeBeatmap(@Param('id') id: string, @Query('reason') reason?: string) {
     return this.service.removeBeatmap(requireEntityId(id), slotTakeoverSchema.shape.reason.parse(reason));
   }
+  @RequireStaffCapability(StaffCapability.ModifyMappools)
+  @Post(':id/generate-pack')
+  async generatePack(@Param('id') id: string) {
+    const mappoolId = requireEntityId(id);
+    const pool = await this.service.get(mappoolId);
+    const editionId = Number((pool as Record<string, unknown> | undefined)?.edition_id);
+    if (Number.isFinite(editionId) && editionId > 0) {
+      await assertEditionDonorAccess(this.billing, this.dbRead, editionId);
+    }
+    return this.service.enqueueGeneratePack(mappoolId);
+  }
 }
 
 function asObject(value: unknown): Record<string, unknown> {

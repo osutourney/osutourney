@@ -29,6 +29,7 @@ import { SiteMappoolController } from './site-mappool.controller.js';
       const osu = createOsuBeatmapFetcher(env);
       const service = new MappoolService(
         { dbRead, dbWrite },
+        env.REDIS_URL,
         (entry) => recordAudit(dbWrite, entry),
         osu,
       );

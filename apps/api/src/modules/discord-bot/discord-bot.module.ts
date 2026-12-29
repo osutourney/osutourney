@@ -340,6 +340,7 @@ class DiscordBotController {
           createDiscordBotActions({ dbRead, dbWrite, roster, permissions, discordRoles }),
           (language) => `${FRONTEND_URL.replace(/\/+$/, '')}/${language}/settings`,
           createQueue(QUEUE_NAMES.competitionImportOsuScores, redisUrl),
+          createQueue(QUEUE_NAMES.mappoolGeneratePack, redisUrl),
           DISCORD_BOT_TOKEN,
         );
       },

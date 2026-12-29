@@ -73,6 +73,7 @@ export const banchoIrcAccountQueueName = (workerId: string) => `bancho.irc.accou
 export const QUEUE_NAMES = {
   health: 'health',
   competitionImportOsuScores: 'competition.import-osu-scores',
+  mappoolGeneratePack: 'mappool.generate-pack',
   /** Cron: star ratings still unknown, asked to osu! with the slot's mods */
   mappoolRefreshStarRatings: 'mappool.refresh-star-ratings',
   notifyDeliver: 'notify.deliver',
