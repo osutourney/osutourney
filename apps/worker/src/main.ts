@@ -1,3 +1,4 @@
+import { billingDirectory } from './billing-directory.js';
 import { readGuildTournamentSettings } from '@osutourney/tournament';
 import { NotifyService } from '@osutourney/notify';
 import { rebuildRatings } from '@osutourney/ratings';
@@ -184,7 +185,7 @@ async function main() {
 
   const osuBeatmaps = createOsuBeatmapFetcher(env);
   const storage = createBlobStore(loadStorageConfig(loadWorkerEnv()));
-  const packBilling = new BillingService({ dbRead, dbWrite }, env);
+  const packBilling = new BillingService({ dbRead, dbWrite }, env, billingDirectory(dbRead));
   async function packPolicyOf(editionId: number) {
     const row = await readEditionWithTournament(dbRead, editionId);
     if (!row?.guildId) return 'drop' as const;

@@ -415,6 +415,9 @@ importers:
       '@osutourney/edition':
         specifier: workspace:*
         version: link:../../packages/features/edition
+      '@osutourney/identity':
+        specifier: workspace:*
+        version: link:../../packages/features/identity
       '@osutourney/jobs':
         specifier: workspace:*
         version: link:../../packages/features/jobs
@@ -430,6 +433,9 @@ importers:
       '@osutourney/observability':
         specifier: workspace:*
         version: link:../../packages/observability
+      '@osutourney/operations':
+        specifier: workspace:*
+        version: link:../../packages/features/operations
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../packages/queue

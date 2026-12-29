@@ -2,6 +2,13 @@ import { parseUserId } from '@osutourney/contracts/ids';
 import { type BillingInterval, type PriceEnv } from './plans.js';
 import { DomainError } from '@osutourney/domain-kit';
 
+/** What billing asks the modules that own people. */
+export type BillingDirectory = {
+  isPlatformMember(userId: number): Promise<boolean>;
+  isGuildStaff(userId: number, guildId: string): Promise<boolean>;
+  discordIdOf(userId: number): Promise<string | null>;
+};
+
 export type BillingEnv = PriceEnv & {
   PADDLE_API_KEY: string;
   PADDLE_WEBHOOK_SECRET: string;

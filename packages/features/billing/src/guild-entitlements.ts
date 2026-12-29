@@ -1,6 +1,6 @@
 import { parseEntityId, parseUserId } from '@osutourney/contracts/ids';
 import { and, eq, lte, sql } from 'drizzle-orm';
-import { billingActions, entitlements, users, type Database, type DbPair } from '@osutourney/database';
+import { billingActions, entitlements, type Database, type DbPair } from '@osutourney/database';
 import {
   FREE_BANCHO_CONCURRENT_LOBBIES,
   GRACE_DAYS_AFTER_EXPIRY,
@@ -20,7 +20,7 @@ import {
   type BillingInterval,
 } from './plans.js';
 import { DomainError } from '@osutourney/domain-kit';
-import { type BillingEnv, type BillingNotifier } from './billing-types.js';
+import { type BillingDirectory, type BillingEnv, type BillingNotifier } from './billing-types.js';
 import { expiredEntitlementIds } from './entitlement-expiry.js';
 
 /** The primary connection, or a transaction already open on it. */
@@ -31,6 +31,7 @@ export class GuildEntitlements {
   constructor(
     private readonly db: DbPair,
     private readonly env: BillingEnv,
+    private readonly directory: Pick<BillingDirectory, 'discordIdOf'>,
     private readonly notifier?: BillingNotifier,
   ) {}
 
@@ -220,15 +221,6 @@ export class GuildEntitlements {
     return row ?? null;
   }
 
-  private async discordIdForUser(user_id: number): Promise<string | null> {
-    const [user] = await this.db.dbRead
-      .select({ discordId: users.discordId })
-      .from(users)
-      .where(eq(users.id, user_id))
-      .limit(1);
-    return user?.discordId ?? null;
-  }
-
   /** Move expired actives into grace, then expire; optional DMs. */
   async reconcileEntitlements(now = new Date()) {
     const rows = await this.db.dbRead.select().from(entitlements);
@@ -249,7 +241,7 @@ export class GuildEntitlements {
       if (this.notifier && row.user_id != null && row.guild_id) {
         await this.notifier({
           user_id: String(row.user_id),
-          discord_id: await this.discordIdForUser(row.user_id),
+          discord_id: await this.directory.discordIdOf(row.user_id),
           template: 'billing_grace',
           guild_id: row.guild_id,
           expiresAt: row.expiresAt?.toISOString() ?? null,
@@ -271,7 +263,7 @@ export class GuildEntitlements {
       if (this.notifier && row.user_id != null && row.guild_id) {
         await this.notifier({
           user_id: String(row.user_id),
-          discord_id: await this.discordIdForUser(row.user_id),
+          discord_id: await this.directory.discordIdOf(row.user_id),
           template: 'billing_expired',
           guild_id: row.guild_id,
           expiresAt: row.expiresAt?.toISOString() ?? null,

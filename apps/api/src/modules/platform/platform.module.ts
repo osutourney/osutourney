@@ -1,3 +1,4 @@
+import { billingDirectory } from './billing-directory.js';
 import { findUserIdByDiscordId } from '@osutourney/identity';
 import { readEditionWithTournament } from '@osutourney/edition';
 import { readGuildTournamentSettings } from '@osutourney/tournament';
@@ -61,6 +62,7 @@ const env = loadEnv();
           BILLING_PRICE_GUILD_PRO_12M: env.BILLING_PRICE_GUILD_PRO_12M,
           BANCHO_MAX_CONCURRENT_LOBBIES: env.BANCHO_MAX_CONCURRENT_LOBBIES,
         },
+        billingDirectory(dbRead),
         async ({ user_id, discord_id, template, guild_id, expiresAt, graceUntil }) => {
           if (!discord_id) return;
           await notify.enqueue({
