@@ -53,6 +53,13 @@ export const teamDraftPickSchema = z.object({
 });
 export type TeamDraftPickDto = z.infer<typeof teamDraftPickSchema>;
 
+/** Staff puts a free player in the seat of a captain who can no longer be one. */
+export const teamDraftCaptainSchema = z.object({
+  seat: z.number().int().min(0),
+  player_id: idSchema,
+});
+export type TeamDraftCaptainDto = z.infer<typeof teamDraftCaptainSchema>;
+
 export const teamDraftActionSchema = z.enum(['shuffle', 'start', 'pause', 'resume', 'undo', 'finish']);
 export type TeamDraftAction = z.infer<typeof teamDraftActionSchema>;
 

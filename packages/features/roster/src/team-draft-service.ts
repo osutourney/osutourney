@@ -2,7 +2,7 @@ import type { AuditRecorder } from '@osutourney/audit';
 import {
   TEAM_DRAFT_MIN_CAPTAINS, eligibilityRank, normalizeTeamFormationMode, readRosterRules, rosterCap,
   teamDraftSeatsSchema, teamDraftSettingsSchema,
-  type SaveTeamDraftDto, type TeamDraftBlock, type TeamDraftPickDto, type TeamDraftPlayer, type TeamDraftSeats,
+  type SaveTeamDraftDto, type TeamDraftBlock, type TeamDraftCaptainDto, TeamDraftPickDto, type TeamDraftPlayer, type TeamDraftSeats,
   type TeamDraftSettings, type TeamDraftStatus, type TeamDraftSummary, type TeamDraftView,
 } from '@osutourney/contracts';
 import {
@@ -124,6 +124,22 @@ export class TeamDraftService {
   }
 
   /** Takes back the last choice and pauses, so staff can sort it out without the clock running. */
+  /** A captain disqualified or placed elsewhere mid-draft would block the end of it. */
+  replaceCaptain(edition_id: number, id: number, input: TeamDraftCaptainDto) {
+    return this.change('captain', edition_id, id, ['live', 'paused', 'review'], async (tx, state) => {
+      if (!state.seats[input.seat]) throw new RosterError('Seat not found', 'NOT_FOUND');
+      if (this.captain(state, input.seat)?.free) {
+        throw new RosterError('That captain can still play', 'INVALID_STATE');
+      }
+      // The pool only holds players who are free and on no seat or pick of this draft.
+      if (!this.pool(state).some((player) => player.id === input.player_id)) {
+        throw new RosterError('That player is no longer available', 'PLAYER_TAKEN');
+      }
+      const seats = state.seats.map((seat, index) => index === input.seat ? { ...seat, player_id: input.player_id } : seat);
+      await this.save(tx, state, { seats });
+    });
+  }
+
   undo(edition_id: number, id: number) {
     return this.change('undo', edition_id, id, ['live', 'paused', 'review'], async (tx, state) => {
       if (state.picks.length === 0) throw new RosterError('There is nothing to undo', 'INVALID_STATE');
