@@ -133,6 +133,11 @@ export async function revealBlindProtects(ctx: Internal) {
   await promptDraftStep(ctx);
 }
 
+/** A `phase` event makes the host save the state, so a new worker finds this change. */
+function saveState(ctx: Internal, detail: string) {
+  ctx.emitter.emit('phase', { phase: ctx.phase, detail });
+}
+
 export function canCallTimeout(ctx: Internal): boolean {
   if (ctx.activeTimeout) return false;
   if (ctx.mapInProgress) return false;
@@ -157,6 +162,7 @@ export async function grantTimeout(ctx: Internal, side: DraftSide, force = false
   ctx.activeTimeout = { side, resumePhase };
   await abortIrcTimer(ctx);
   ctx.emitter.emit('timeout', { side, remaining, durationSec: duration });
+  saveState(ctx, 'timeout');
   await announce(ctx, `Timeout (${side}) — ${duration}s. Remaining: ${remaining}/${max}.`);
   await startTimer(ctx, duration, async () => {
     ctx.activeTimeout = undefined;
@@ -217,6 +223,7 @@ export async function undoLastDraftAction(ctx: Internal) {
   if (inPhase) ctx.draft.actionsDoneInPhase -= 1;
   else ctx.draft.actionsDoneInPhase = !blind && phase && phase.type !== 'pick_play' ? phase.countPerSide * 2 - 1 : 0;
   await abortIrcTimer(ctx);
+  saveState(ctx, 'undo');
   await announce(ctx, `Undid ${kind.replace('_', ' ')} ${removed.map((row) => `${row.slot} (${row.side})`).join(', ')}.`);
   await promptDraftStep(ctx);
 }
@@ -278,6 +285,7 @@ export async function applyDraftAction(
     : `${kind} ${found.slot} (${side})`);
 
   if (kind === 'pick') {
+    ctx.currentSlot = found;
     setPhase(ctx, 'playing', found.slot);
     resetAbortsForNewMap(ctx);
     await setLobbyMap(ctx, found);
@@ -295,5 +303,6 @@ export async function applyDraftAction(
       ctx.draft.actionsDoneInPhase = 0;
     }
   }
+  saveState(ctx, kind);
   await promptDraftStep(ctx);
 }

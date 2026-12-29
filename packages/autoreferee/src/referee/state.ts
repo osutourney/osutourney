@@ -166,6 +166,7 @@ export function fsmSnapshot(ctx: Internal): Record<string, unknown> {
     draft: draftSnapshotSchema.parse(ctx.draft),
     currentSlot: ctx.currentSlot?.slot ?? null,
     mapInProgress: ctx.mapInProgress,
+    replayAccepted: ctx.replayAccepted,
     abortsThisMap: ctx.abortsThisMap,
     timeoutsUsed: { ...ctx.timeoutsUsed },
     currentReplay: ctx.currentReplay ?? null,

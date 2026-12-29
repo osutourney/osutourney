@@ -91,6 +91,8 @@ export async function markMapStarted(ctx: Internal) {
   // Nothing of the ready window may fire in the middle of the map.
   clearReadyPoll(ctx);
   clearTimer(ctx);
+  // A staff start ends a timeout: its timer was just cleared.
+  ctx.activeTimeout = undefined;
   ctx.mapInProgress = true;
   ctx.mapStartedAt = Date.now();
   ctx.abortPending = false;
@@ -101,14 +103,16 @@ export async function markMapStarted(ctx: Internal) {
 }
 
 export async function tryStartIfReady(ctx: Internal): Promise<boolean> {
+  // A timeout holds the map: a Ready line during it must not start it.
   if (ctx.closed || !ctx.channel || ctx.mapInProgress || ctx.awaitingScoreApply || !isMapPhase(ctx)) return false;
+  if (ctx.activeTimeout) return false;
   // Every Ready line asks for a check: one at a time is enough.
   if (ctx.checkingReady) return false;
   ctx.checkingReady = true;
   try {
     // Always re-check with !mp settings against lineup/format rules before starting.
     const inspected = await ctx.irc.inspectLobbyReady(ctx.channel);
-    if (ctx.closed || ctx.mapInProgress || !isMapPhase(ctx)) return false;
+    if (ctx.closed || ctx.mapInProgress || ctx.activeTimeout || !isMapPhase(ctx)) return false;
     for (const row of inspected.players) if (row.username) ctx.seenIds.set(nameKey(row.username), row.osuId);
     if (!lineupReadyForStart(ctx, inspected.players)) {
       await announce(ctx, 'Ready — lineup check failed.', { irc: false });
@@ -201,6 +205,10 @@ export async function startShortHanded(ctx: Internal) {
 export async function handleStartGate(ctx: Internal, override = false) {
   // Before a map is chosen, or while one is on, there is nothing to start.
   if (!ctx.channel || ctx.mapInProgress || ctx.awaitingScoreApply || !isMapPhase(ctx)) return;
+  if (ctx.activeTimeout && !override) {
+    await announce(ctx, 'Wait for the timeout to end.');
+    return;
+  }
   const inspected = await ctx.irc.inspectLobbyReady(ctx.channel);
   if (!override) {
     const notReady = inspected.players.filter((row) => !row.ready);
