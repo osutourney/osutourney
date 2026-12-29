@@ -27,6 +27,7 @@ export * from './writes.js';
 export class MappoolService {
   readonly suggestions: MappoolSuggestions;
   private replayService?: MappoolReplays;
+  private releaseImages: (urls: readonly unknown[]) => Promise<void> = async () => {};
 
   constructor(
     private readonly db: DbPair,
@@ -41,6 +42,11 @@ export class MappoolService {
     this.replayService = new MappoolReplays(
       this.db, store, this.audit, async (id) => this.osuBeatmaps?.checksum(id),
     );
+  }
+
+  /** Told which cover stopped being used, to delete it if nothing else mentions it. */
+  useImageRelease(release: (urls: readonly unknown[]) => Promise<void>) {
+    this.releaseImages = release;
   }
 
   get replays(): MappoolReplays {
@@ -185,6 +191,8 @@ export class MappoolService {
     const [updated] = await this.db.dbWrite.update(mappools)
       .set({ ...input, updatedAt: new Date() }).where(eq(mappools.id, id)).returning();
     await this.audit({ action: 'mappool.update', entityType: 'mappool', entityId: String(id), before, after: updated });
+    const cover = asRecord(before.rules).coverUrl;
+    if (cover !== asRecord(updated?.rules).coverUrl) await this.releaseImages([cover]);
     return updated;
   }
 
@@ -198,6 +206,7 @@ export class MappoolService {
     const [deleted] = await this.db.dbWrite.delete(mappools).where(eq(mappools.id, id)).returning();
     if (!deleted) throw DomainError.notFound('Mappool not found');
     await this.audit({ action: 'mappool.delete', entityType: 'mappool', entityId: String(id), before: deleted });
+    await this.releaseImages([asRecord(deleted.rules).coverUrl]);
     return deleted;
   }
 

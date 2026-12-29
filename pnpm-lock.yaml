@@ -990,6 +990,9 @@ importers:
       '@osutourney/mappool':
         specifier: workspace:*
         version: link:../mappool
+      '@osutourney/observability':
+        specifier: workspace:*
+        version: link:../../observability
       '@osutourney/product':
         specifier: workspace:*
         version: link:../product
