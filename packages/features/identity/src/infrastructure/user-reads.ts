@@ -1,5 +1,5 @@
 import { users, type Database } from '@osutourney/database';
-import { eq, inArray, sql } from 'drizzle-orm';
+import { eq, ilike, inArray, sql } from 'drizzle-orm';
 
 export async function readUser(db: Database, userId: number) {
   const [row] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
@@ -31,4 +31,9 @@ export async function findUser(db: Database, by: 'osuId' | 'username' | 'osuUser
       : sql`lower(${users.profile}->'osuIdentity'->>'username') = lower(${value})`;
   const [row] = await db.select({ id: users.id, discordId: users.discordId }).from(users).where(where).limit(1);
   return row;
+}
+
+export async function findUserIdsByName(db: Database, needle: string): Promise<number[]> {
+  const rows = await db.select({ id: users.id }).from(users).where(ilike(users.username, `%${needle}%`));
+  return rows.map((row) => row.id);
 }

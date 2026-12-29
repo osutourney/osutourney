@@ -47,3 +47,9 @@ export async function listEditionGamemodes(db: Database, editionIds: number[]): 
     .where(inArray(editions.id, editionIds));
   return new Map(rows.map((row) => [row.id, row.gamemode]));
 }
+
+export function listEditionNames(db: Database, tournamentIds: number[]) {
+  if (!tournamentIds.length) return Promise.resolve([]);
+  return db.select({ id: editions.id, name: editions.name, tournament_id: editions.tournament_id }).from(editions)
+    .where(inArray(editions.tournament_id, tournamentIds));
+}
