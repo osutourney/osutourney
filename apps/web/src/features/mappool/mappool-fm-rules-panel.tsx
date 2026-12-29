@@ -11,7 +11,7 @@ import {
   FmRulesInheritEditor,
   fmRulesDraftFrom,
   fmRulesFromDraft,
-} from "@/features/mappool/fm-rules-inherit"
+} from "@/features/fm-rules/fm-rules-inherit"
 
 /** Mappool level of the Free Mod rules inheritance (edition > mappool > beatmap). */
 export function MappoolFmRulesPanel({

@@ -19,7 +19,7 @@ import { EntitySelect } from "@/components/entity-select"
 import { EntityThumb } from "@/components/entity-thumb"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
-import { getEdition } from "@/features/dashboard/api"
+import { getEdition } from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import {
   clearWorkspaceIcon,

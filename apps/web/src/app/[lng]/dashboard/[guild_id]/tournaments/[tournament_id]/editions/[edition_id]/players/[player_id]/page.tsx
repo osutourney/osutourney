@@ -29,7 +29,7 @@ import {
 } from "@/components/entity"
 import { StatusChip } from "@/components/status-chip"
 import { labelOf } from "@/components/resource-list"
-import { getPlayer, getTeam, getTeamRecords, listPlayers } from "@/features/dashboard/api"
+import { getPlayer, getTeam, getTeamRecords, listPlayers } from "@/lib/dashboard-api"
 import { listEditionDivisions } from "@/features/divisions/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { RosterScoreStats } from "@/features/stats/roster-score-stats"

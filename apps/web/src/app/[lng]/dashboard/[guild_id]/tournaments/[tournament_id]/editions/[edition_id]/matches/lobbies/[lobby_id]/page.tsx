@@ -34,7 +34,7 @@ import {
   dispatchReferee,
 } from "@/features/competition/api"
 import { useLobbyMatch } from "@/features/competition/use-lobby-match"
-import { listStaff, listTeams } from "@/features/dashboard/api"
+import { listStaff, listTeams } from "@/lib/dashboard-api"
 import { labelOf } from "@/components/resource-list"
 import { asRecord } from "@/lib/format-record"
 import { useRealtimeRoom } from "@/features/realtime/use-realtime-room"

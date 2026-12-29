@@ -25,7 +25,7 @@ import {
   finalizeScreening,
   listScreenings,
   revertScreening,
-} from "@/features/dashboard/api"
+} from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 type Row = Record<string, unknown>

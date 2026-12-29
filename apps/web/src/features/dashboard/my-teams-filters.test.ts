@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { MyTeamCard } from "@/features/dashboard/api"
+import type { MyTeamCard } from "@/lib/dashboard-api"
 import { filterIndependentWorkspaces, filterMyTeams, myTeamFilterOptions } from "./my-teams-filters"
 
 function team(overrides: Partial<MyTeamCard>): MyTeamCard {

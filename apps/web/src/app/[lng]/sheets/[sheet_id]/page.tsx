@@ -16,7 +16,7 @@ import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useMemo, useState } from "react"
 import { RequireAuth } from "@/features/auth/require-auth"
-import { patchEdition } from "@/features/dashboard/api"
+import { patchEdition } from "@/lib/dashboard-api"
 import {
   generateLineup,
   getUserWorkspaceByTeam,

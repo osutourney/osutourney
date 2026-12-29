@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { listScreenings } from "@/features/dashboard/api"
+import { listScreenings } from "@/lib/dashboard-api"
 import { asRecord } from "@/lib/format-record"
 import { asPagedList } from "@/lib/paged-list"
 

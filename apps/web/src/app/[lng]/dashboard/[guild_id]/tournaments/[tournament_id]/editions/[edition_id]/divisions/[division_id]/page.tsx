@@ -35,8 +35,8 @@ import { ListPagination } from "@/components/list-pagination"
 import { useNotify } from "@/components/notify/toast"
 import { labelOf } from "@/components/resource-list"
 import { StatusChip } from "@/components/status-chip"
-import { listTeams } from "@/features/dashboard/api"
-import { useEditionCan } from "@/features/dashboard/use-edition-access"
+import { listTeams } from "@/lib/dashboard-api"
+import { useEditionCan } from "@/hooks/use-edition-access"
 import {
   assignDivisions,
   completeDivision,

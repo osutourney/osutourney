@@ -18,7 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 import { useNotify } from "@/components/notify/toast"
-import { listScreenings } from "@/features/dashboard/api"
+import { listScreenings } from "@/lib/dashboard-api"
 import { listRounds, listLobbies } from "@/features/competition/api"
 import {
   beginCompetition,

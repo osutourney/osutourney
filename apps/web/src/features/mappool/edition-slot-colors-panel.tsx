@@ -6,7 +6,7 @@ import { useEffect, useState } from "react"
 import { asRecord } from "@/lib/format-record"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { patchEdition } from "@/features/dashboard/api"
+import { patchEdition } from "@/lib/dashboard-api"
 import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
 import { SlotColorsEditor } from "@/features/settings/slot-colors-editor"
 

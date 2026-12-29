@@ -33,7 +33,7 @@ import {
   useRequireDonor,
 } from "@/features/billing/donor-feature-gate"
 import { autoScheduleEdition } from "@/features/competition/api"
-import { listTeams } from "@/features/dashboard/api"
+import { listTeams } from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { humanizeOptionLabel } from "@/features/ops/ops-rows"
 import {

@@ -15,7 +15,7 @@ import { skipDraftForFormat } from '@/features/competition/draft-ui-helpers';
 import { labelOf } from '@/components/resource-list';
 import { closeLobby, getLobbyDraft, getMatch, listMatchScores, listRounds } from '@/features/competition/api';
 import { activeDraftStep, readNodeDraft } from '@/features/competition/node-utils';
-import { getEdition, getTournament, listPlayers, listStaff, listTeams } from '@/features/dashboard/api';
+import { getEdition, getTournament, listPlayers, listStaff, listTeams } from '@/lib/dashboard-api';
 import { readEditionSettings, resolveSlotColors } from '@/features/settings/config';
 import { asRecord } from '@/lib/format-record';
 

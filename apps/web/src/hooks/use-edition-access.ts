@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { isApiError } from "@osutourney/api-client"
 import type { StaffCapabilityName } from '@osutourney/contracts/staff-access';
 import { canAny } from "@/lib/staff-access"
-import { getEditionAccess } from "./api"
+import { getEditionAccess } from "@/lib/dashboard-api"
 
 /** Staff access of the signed-in user in an edition. `forbidden` means "not staff here". */
 export function useEditionAccess(edition_id: string | undefined) {

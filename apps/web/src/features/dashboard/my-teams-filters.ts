@@ -1,4 +1,4 @@
-import type { MyTeamCard } from "@/features/dashboard/api"
+import type { MyTeamCard } from "@/lib/dashboard-api"
 import { isStandaloneWorkspace, type WorkspaceRow } from "@/lib/workspace-rows"
 
 export type MyTeamFilterValues = {

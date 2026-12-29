@@ -29,7 +29,7 @@ import {
   listPlayers,
   listTeams,
   type ScoreStats,
-} from "@/features/dashboard/api"
+} from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { FilterSelect, ListFilters } from "@/components/list-filters"
 import { ListPagination } from "@/components/list-pagination"

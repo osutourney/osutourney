@@ -41,7 +41,7 @@ import {
   patchStaffStatus,
   rejectStaffMember,
   updateStaffMember,
-} from "@/features/dashboard/api"
+} from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { humanizeOptionLabel, normalizeOpsRows } from "@/features/ops/ops-rows"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"

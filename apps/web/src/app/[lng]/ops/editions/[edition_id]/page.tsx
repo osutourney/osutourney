@@ -8,7 +8,7 @@ import { OpsPageChrome } from "@/components/ops-page-chrome"
 import { RecordDetail } from "@/components/record-detail"
 import { StatusChip } from "@/components/status-chip"
 import { labelOf } from "@/components/resource-list"
-import { getEdition } from "@/features/dashboard/api"
+import { getEdition } from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 export default function OpsEditionDetailPage() {

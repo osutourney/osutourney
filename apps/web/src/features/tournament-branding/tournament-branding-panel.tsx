@@ -24,7 +24,7 @@ import {
   patchTournamentTheme,
   uploadTournamentAsset,
   type TournamentBrandAsset,
-} from "@/features/dashboard/api"
+} from "@/lib/dashboard-api"
 import { THEME_PRESETS } from "./theme-color-presets"
 import {
   COLOR_GROUPS,

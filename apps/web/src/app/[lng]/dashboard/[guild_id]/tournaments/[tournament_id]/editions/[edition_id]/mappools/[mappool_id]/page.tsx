@@ -34,8 +34,8 @@ import {
   PremiumBadge,
   useRequireDonor,
 } from "@/features/billing/donor-feature-gate"
-import { getEdition } from "@/features/dashboard/api"
-import { useEditionCan } from "@/features/dashboard/use-edition-access"
+import { getEdition } from "@/lib/dashboard-api"
+import { useEditionCan } from "@/hooks/use-edition-access"
 import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"

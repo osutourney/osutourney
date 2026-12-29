@@ -47,10 +47,10 @@ import {
   roundTypeForCode,
   type RoundCode,
 } from "@/features/competition/round-options"
-import { getEdition, getStarSummaries, type StarSummary } from "@/features/dashboard/api"
+import { getEdition, getStarSummaries, type StarSummary } from "@/lib/dashboard-api"
 import { hasRoundRuleOverrides } from "@/lib/round-rules"
-import { useEditionCan } from "@/features/dashboard/use-edition-access"
-import { useEditionModules } from "@/features/dashboard/use-edition-modules"
+import { useEditionCan } from "@/hooks/use-edition-access"
+import { useEditionModules } from "@/hooks/use-edition-modules"
 import { listEditionDivisions } from "@/features/divisions/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { listMappools } from "@/features/mappool/api"

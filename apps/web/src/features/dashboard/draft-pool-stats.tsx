@@ -2,7 +2,7 @@
 
 import { EmptyState, LoadingState, SlotChip, Text } from "@osutourney/ui"
 import { useMemo } from "react"
-import type { DraftSlotStats } from "@/features/dashboard/api"
+import type { DraftSlotStats } from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import "./draft-pool-stats.css"
 

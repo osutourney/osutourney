@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { getEdition } from "@/features/dashboard/api"
+import { getEdition } from "@/lib/dashboard-api"
 import { getSiteEdition } from "@/features/site/api"
 import { usePortalPreview } from "@/features/site/use-portal-preview"
 

@@ -1,4 +1,4 @@
-import type { StarSummary } from "./api"
+import type { StarSummary } from "@/lib/dashboard-api"
 
 /** "4.12 – 6.80" for a summary, or "—" when there are no rated beatmaps. */
 export function formatStarRange(summary: Pick<StarSummary, "min" | "max"> | undefined): string {

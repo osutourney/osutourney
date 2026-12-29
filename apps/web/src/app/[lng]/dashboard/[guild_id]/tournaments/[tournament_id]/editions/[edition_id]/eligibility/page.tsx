@@ -19,7 +19,7 @@ import {
   getEdition,
   getTournament,
   patchEdition,
-} from "@/features/dashboard/api"
+} from "@/lib/dashboard-api"
 import { FilterSelect, ListFilters } from "@/components/list-filters"
 import { listEditionDivisions, patchEditionDivision } from "@/features/divisions/api"
 import { CatalogSearch } from "@/features/catalogs/catalog-search"

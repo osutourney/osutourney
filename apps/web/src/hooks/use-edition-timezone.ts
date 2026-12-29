@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query"
 import { resolveTournamentTimezone } from "@/lib/tournament-timezone"
-import { getEdition, getTournament } from "./api"
+import { getEdition, getTournament } from "@/lib/dashboard-api"
 
 /** IANA timezone of an edition (edition setting → tournament setting → UTC). */
 export function useEditionTimezone(editionId: string | undefined): string {
