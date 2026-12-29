@@ -26,6 +26,7 @@ export * from './draft-phase-order.js';
 export * from './match-draft-domain.js';
 export * from './divisions.js';
 export * from './community.js';
+export * from './ratings.js';
 export * from './mod-score.js';
 export * from './beatmap-stats.js';
 export * from './fm-rules-inheritance.js';
@@ -79,6 +80,7 @@ export const QUEUE_NAMES = {
   editionLifecycle: 'edition.lifecycle',
   communitySurveys: 'community.surveys',
   communityFollows: 'community.follows',
+  ratingsRebuild: 'ratings.rebuild',
   billingReconcile: 'billing.reconcile',
   /** Cron: top_n qualifier standings → bracket when delay elapsed */
   /** Bulk approve players that pass edition eligibility during screening */

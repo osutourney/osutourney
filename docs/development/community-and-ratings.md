@@ -68,14 +68,21 @@ and `suggestion` (votes).
 
 ## Phase 5 — Profiles and performance points
 
-- Global profile per user: tournaments played, matches, results, scores.
-- Rating: team Elo (expected result from the average rating of each side), adjusted by individual
-  score share. Recomputed from match history in date order, so it is deterministic and can be
-  rebuilt after a rule change.
-- Tournament weight scales every change: registered players, teams, average pool star rating,
-  badge/verified flag.
-- Inactivity decays the rating towards the starting value; the decay is computed when read.
-- Two views: current year and all time.
+`@osutourney/ratings` derives everything from match history; its two tables can be dropped and
+rebuilt at any time (worker `ratings.rebuild`, every 15 minutes).
+
+- A match counts when it is completed, has a winner and both sides have player scores, in an
+  edition that is `active`, `completed` or `archived`. Forfeits and qualifier lobbies do not count.
+- Elo per player, starting at 1000. A side's strength is the mean of its players; the stake is
+  `32 × weight × (1 − expected)`. Inside a side, scoring above the team mean wins more and loses
+  less (factor between 0.5 and 1.5).
+- Tournament weight, 0.6 to 1.6: registered players (up to +0.25 at 128), teams (+0.15 at 32),
+  mean star rating of the pool maps (+0.4 from 4★ to 8★), verified tournament (+0.2).
+- After 90 days without a match, a rating above 1000 fades to 1000 over the next year.
+- Two views: current calendar year (UTC), which starts again at 1000, and all time.
+- Public: `/leaderboard`, `/users/:osuId` (with "Follow"), `GET /site/ratings/*`.
+- "Verified" is `tournaments.verified_at`, set by platform staff in `/ops/tournaments/:id`. The
+  badge used to be read from the tournament settings, which hosts can edit.
 
 ## Status
 
@@ -85,7 +92,7 @@ and `suggestion` (votes).
 | 2 | done: `beatmap_replays`, `/mappools/:id/replays` |
 | 3 | done: `/site/community/*`, `tournaments/:id/community`, worker `community.surveys` |
 | 4 | done: `follows`, `follow_states`, `/community/follows`, `/follow`, worker `community.follows` |
-| 5 | pending |
+| 5 | done: `@osutourney/ratings`, `/site/ratings/*`, `/leaderboard`, `/users/:osuId`, worker `ratings.rebuild` |
 
 Decisions taken while building phase 1:
 

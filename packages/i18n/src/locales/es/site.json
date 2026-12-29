@@ -21,7 +21,8 @@
     "primary": "Principal",
     "legal": "Legal",
     "language": "Idioma",
-    "menu": "Menú"
+    "menu": "Menú",
+    "leaderboard": "Clasificación"
   },
   "auth": {
     "login": "Iniciar sesión",
@@ -779,7 +780,20 @@
     "openOsu": "Abrir perfil de osu!",
     "player": "Jugador",
     "notFound": "No se encontró una cuenta vinculada",
-    "notFoundHint": "Es posible que este id de osu! aún no esté vinculado en OsuTourney."
+    "notFoundHint": "Es posible que este id de osu! aún no esté vinculado en OsuTourney.",
+    "leaderboard": "Clasificación global",
+    "leaderboardHint": "Puntos de rendimiento calculados a partir de las partidas jugadas",
+    "thisYear": "Este año",
+    "allTime": "Histórico",
+    "unavailable": "No se pudo cargar",
+    "noRatings": "Todavía no hay partidas puntuadas",
+    "record": "Victorias: {{wins}} de {{matches}}",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "editions": "Ediciones jugadas",
+    "maps": "Mapas jugados",
+    "averageScore": "Score medio: {{score}}",
+    "recent": "Últimas partidas"
   },
   "verified": {
     "badge": "Verificado"

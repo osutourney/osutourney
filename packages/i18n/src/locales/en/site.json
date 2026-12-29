@@ -21,7 +21,8 @@
     "primary": "Primary",
     "legal": "Legal",
     "language": "Language",
-    "menu": "Menu"
+    "menu": "Menu",
+    "leaderboard": "Leaderboard"
   },
   "auth": {
     "login": "Log in",
@@ -779,7 +780,20 @@
     "openOsu": "Open osu! profile",
     "player": "Player",
     "notFound": "No linked account found",
-    "notFoundHint": "This osu! id may not be linked on OsuTourney yet."
+    "notFoundHint": "This osu! id may not be linked on OsuTourney yet.",
+    "leaderboard": "Global leaderboard",
+    "leaderboardHint": "Performance points calculated from the matches played",
+    "thisYear": "This year",
+    "allTime": "All time",
+    "unavailable": "Could not load",
+    "noRatings": "No rated matches yet",
+    "record": "Won {{wins}} of {{matches}}",
+    "previous": "Previous",
+    "next": "Next",
+    "editions": "Editions played",
+    "maps": "Maps played",
+    "averageScore": "Average score: {{score}}",
+    "recent": "Recent matches"
   },
   "verified": {
     "badge": "Verified"

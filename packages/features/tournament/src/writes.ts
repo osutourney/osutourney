@@ -10,3 +10,10 @@ export function insertTournament(db: Pick<Database, 'insert'>, tournament: typeo
 export function updateTournamentRow(db: Pick<Database, 'update'>, id: number, values: Partial<typeof tournaments.$inferInsert>) {
   return db.update(tournaments).set({ updatedAt: new Date(), ...values }).where(eq(tournaments.id, id));
 }
+
+/** Platform staff only. Returns false when there is no such tournament. */
+export async function setTournamentVerified(db: Pick<Database, 'update'>, id: number, verified: boolean) {
+  const rows = await updateTournamentRow(db, id, { verifiedAt: verified ? new Date() : null })
+    .returning({ id: tournaments.id });
+  return rows.length > 0;
+}

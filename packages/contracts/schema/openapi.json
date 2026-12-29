@@ -41030,6 +41030,17 @@
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "verifiedAt": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -41043,7 +41054,8 @@
                     "rules",
                     "settings",
                     "shortName",
-                    "updatedAt"
+                    "updatedAt",
+                    "verifiedAt"
                   ]
                 }
               }
@@ -41137,6 +41149,17 @@
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "verifiedAt": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -41150,7 +41173,8 @@
                     "rules",
                     "settings",
                     "shortName",
-                    "updatedAt"
+                    "updatedAt",
+                    "verifiedAt"
                   ]
                 }
               }
@@ -41286,6 +41310,17 @@
                         "updatedAt": {
                           "type": "string",
                           "format": "date-time"
+                        },
+                        "verifiedAt": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -41299,7 +41334,8 @@
                         "rules",
                         "settings",
                         "shortName",
-                        "updatedAt"
+                        "updatedAt",
+                        "verifiedAt"
                       ]
                     },
                     "url": {
@@ -41906,6 +41942,17 @@
                     "updatedAt": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "verifiedAt": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -41919,7 +41966,8 @@
                     "rules",
                     "settings",
                     "shortName",
-                    "updatedAt"
+                    "updatedAt",
+                    "verifiedAt"
                   ]
                 }
               }
@@ -45075,6 +45123,62 @@
         }
       }
     },
+    "/ops/tournaments/{id}/verified": {
+      "put": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "verified": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "verified"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number"
+                    },
+                    "verified": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "verified"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/site/tournament-cards": {
       "post": {
         "parameters": [],
@@ -45744,6 +45848,17 @@
                           "updatedAt": {
                             "type": "string",
                             "format": "date-time"
+                          },
+                          "verifiedAt": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -45757,7 +45872,8 @@
                           "rules",
                           "settings",
                           "shortName",
-                          "updatedAt"
+                          "updatedAt",
+                          "verifiedAt"
                         ]
                       }
                     },
