@@ -13,36 +13,38 @@ import {
   Stack,
   Text,
 } from "@osutourney/ui"
+import { IconCheck, IconMessageCircle, IconPlus, IconTerminal2, IconTrash } from "@tabler/icons-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import Link from "next/link"
 import { useState } from "react"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
+import { IconAction } from "@/components/icon-action"
 import { useNotify } from "@/components/notify/toast"
 import { voteSubject } from "@/features/community/api"
-import { ThreadDialog } from "@/features/community/thread-dialog"
+import { RatingSummary } from "@/features/community/stars"
 import { VoteButtons } from "@/features/community/vote-buttons"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { addSuggestion, listSuggestions, removeSuggestion, selectSuggestion } from "@/features/mappool/api"
+import { addSuggestion, getMapRatings, listSuggestions, removeSuggestion, selectSuggestion } from "@/features/mappool/api"
 import { BeatmapFormDialog, type BeatmapFormResult } from "@/features/mappool/beatmap-form-dialog"
-import { ReplaysDialog, type ReplayTarget } from "@/features/mappool/replays-dialog"
 import { withSlotTakeover } from "@/features/mappool/slot-takeover"
 import { formatDate } from "@/lib/format-date"
 import { mpCommandsForBeatmap } from "@/lib/osu-beatmap"
 
 const ALL = "all"
+const NO_RATING = { average: null, count: 0 }
 
 /** Maps proposed for a pool, newest first: filter by mod, vote, discuss and select. */
 export function SuggestionsPanel({
   mappoolId,
   canModify,
-  canUploadReplays,
-  canManageReplays,
+  base,
   slotColors,
   gamemode,
 }: {
   mappoolId: string
   canModify: boolean
-  canUploadReplays: boolean
-  canManageReplays: boolean
+  /** Dashboard URL of the pool. */
+  base: string
   slotColors?: Record<string, string> | null
   gamemode?: unknown
 }) {
@@ -54,8 +56,7 @@ export function SuggestionsPanel({
   const query = useQuery({ queryKey, queryFn: () => listSuggestions(mappoolId) })
   const [mod, setMod] = useState(ALL)
   const [adding, setAdding] = useState(false)
-  const [discussing, setDiscussing] = useState<SuggestionView | null>(null)
-  const [replaysOf, setReplaysOf] = useState<ReplayTarget | null>(null)
+  const ratings = useQuery({ queryKey: ["map-ratings", mappoolId], queryFn: () => getMapRatings(mappoolId) })
   const [busy, setBusy] = useState(false)
 
   const suggestions = query.data ?? []
@@ -108,6 +109,7 @@ export function SuggestionsPanel({
           <Text muted>{suggestions.length}</Text>
           {canModify ? (
             <Button size="sm" onClick={() => setAdding(true)}>
+              <IconPlus size={14} aria-hidden />
               {t("dashboard:mappools.suggest")}
             </Button>
           ) : null}
@@ -167,39 +169,34 @@ export function SuggestionsPanel({
                       void run(() => voteSubject({ type: "suggestion", key: String(row.id) }, value))
                     }
                   />
-                  <Button size="sm" variant="outline" onClick={() => setDiscussing(row)}>
-                    {t("common:community.discuss")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setReplaysOf({
-                      osuBeatmapId: row.osuBeatmapId,
-                      title: `${row.slot} · ${row.title ?? row.osuBeatmapId}`,
-                    })}
+                  <RatingSummary rating={ratings.data?.[String(row.osuBeatmapId)] ?? NO_RATING} />
+                  <IconAction
+                    label={t("dashboard:mappools.openMap")}
+                    nativeButton={false}
+                    render={<Link href={`${base}/maps/${row.osuBeatmapId}`} />}
                   >
-                    {t("dashboard:mappools.replays")}
-                  </Button>
+                    <IconMessageCircle size={16} />
+                  </IconAction>
                   {command ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
+                    <IconAction
+                      label={t("dashboard:mappools.copyMp")}
                       onClick={() => {
                         void navigator.clipboard.writeText(command)
                         notify.success(t("dashboard:mappools.mpCopied"))
                       }}
                     >
-                      !mp
-                    </Button>
+                      <IconTerminal2 size={16} />
+                    </IconAction>
                   ) : null}
                   {canModify ? (
                     <>
                       <Button size="sm" disabled={busy} onClick={() => void select(row)}>
+                        <IconCheck size={14} aria-hidden />
                         {t("dashboard:mappools.selectSuggestion")}
                       </Button>
-                      <Button size="sm" variant="ghost" disabled={busy} onClick={() => void remove(row)}>
-                        {t("dashboard:common.delete")}
-                      </Button>
+                      <IconAction label={t("dashboard:common.delete")} disabled={busy} onClick={() => void remove(row)}>
+                        <IconTrash size={16} />
+                      </IconAction>
                     </>
                   ) : null}
                 </Stack>
@@ -209,18 +206,6 @@ export function SuggestionsPanel({
         </Stack>
       </Panel.Body>
 
-      <ThreadDialog
-        subject={discussing ? { type: "pool_map", key: `${mappoolId}:${discussing.osuBeatmapId}` } : null}
-        title={discussing ? `${discussing.slot} · ${discussing.title ?? discussing.osuBeatmapId}` : ""}
-        onClose={() => setDiscussing(null)}
-      />
-      <ReplaysDialog
-        mappoolId={mappoolId}
-        target={replaysOf}
-        canUpload={canUploadReplays}
-        canManage={canManageReplays}
-        onClose={() => setReplaysOf(null)}
-      />
       <BeatmapFormDialog
         mode="create"
         open={adding}

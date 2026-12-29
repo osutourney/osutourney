@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { BbxTournamentPage } from "@/features/site-pages/bbx-edition-page"
+import { TournamentFeedback } from "@/features/community/feedback-sections"
 import { JsonLd } from "@/components/seo/json-ld"
 import {
   breadcrumbJsonLd,
@@ -66,6 +67,7 @@ export default async function TournamentDetailPage({
         ])}
       />
       <BbxTournamentPage lng={lng} tournamentId={tournament_id} />
+      <TournamentFeedback tournamentId={tournament_id} />
     </>
   )
 }

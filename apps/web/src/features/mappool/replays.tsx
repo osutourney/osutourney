@@ -1,63 +1,20 @@
 "use client"
 
 import type { ReplayView } from "@osutourney/contracts"
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  EmptyState,
-  LoadingState,
-  Stack,
-  Text,
-} from "@osutourney/ui"
+import { Badge, Button, EmptyState, LoadingState, Stack, Text } from "@osutourney/ui"
+import { IconDeviceGamepad2, IconDownload, IconTrash, IconUpload } from "@tabler/icons-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
+import { IconAction } from "@/components/icon-action"
 import { useNotify } from "@/components/notify/toast"
 import { useAuth } from "@/features/auth/auth-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { deleteReplay, listReplays, uploadReplay } from "@/features/mappool/replays-api"
 import { formatDateTime } from "@/lib/format-date"
 
-export type ReplayTarget = { osuBeatmapId: number; title: string }
-
 /** Replays of one map of a pool: stats, download and upload. */
-export function ReplaysDialog({
-  mappoolId,
-  target,
-  canUpload,
-  canManage,
-  onClose,
-}: {
-  mappoolId: string
-  /** `null` keeps it closed. */
-  target: ReplayTarget | null
-  canUpload: boolean
-  canManage: boolean
-  onClose: () => void
-}) {
-  return (
-    <Dialog open={target !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>{target?.title}</DialogTitle>
-        </DialogHeader>
-        {target ? (
-          <Replays
-            mappoolId={mappoolId}
-            osuBeatmapId={target.osuBeatmapId}
-            canUpload={canUpload}
-            canManage={canManage}
-          />
-        ) : null}
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function Replays({
+export function Replays({
   mappoolId,
   osuBeatmapId,
   canUpload,
@@ -113,40 +70,45 @@ function Replays({
               }
             }}
           />
-          <Button disabled={busy} onClick={() => input.current?.click()}>
+          <Button size="sm" disabled={busy} onClick={() => input.current?.click()}>
+            <IconUpload size={14} aria-hidden />
             {t("dashboard:mappools.uploadReplay")}
           </Button>
         </div>
       ) : null}
       {replays.isLoading ? <LoadingState /> : null}
-      {replays.data && !replays.data.length ? <EmptyState title={t("dashboard:mappools.noReplays")} /> : null}
+      {replays.data && !replays.data.length ? (
+        <EmptyState icon={<IconDeviceGamepad2 size={28} />} title={t("dashboard:mappools.noReplays")} />
+      ) : null}
       {(replays.data ?? []).map((replay) => (
-        <Stack key={replay.id} spacing="tight">
-          <Stack row wrap spacing="tight" style={{ alignItems: "center" }}>
-            <Text style={{ fontWeight: 600 }}>{replay.playerName}</Text>
-            <Text>{replay.mods.length ? `+${replay.mods.join("")}` : "NM"}</Text>
-            <Text>{replay.score.toLocaleString(lng)}</Text>
-            <Text>{replay.accuracy.toFixed(2)}%</Text>
-            <Text>{replay.maxCombo}x</Text>
-          </Stack>
-          <Stack row wrap spacing="tight" style={{ alignItems: "center" }}>
-            <Text muted>
+        <div key={replay.id} className="replay-row">
+          <Stack spacing="tight" className="replay-row__main">
+            <Stack row wrap spacing="tight" style={{ alignItems: "center" }}>
+              <strong>{replay.playerName}</strong>
+              <Badge variant="secondary">{replay.mods.length ? `+${replay.mods.join("")}` : "NM"}</Badge>
+              <strong>{replay.score.toLocaleString(lng)}</strong>
+              <Text as="span">{replay.accuracy.toFixed(2)}%</Text>
+              <Text as="span">{replay.maxCombo}x</Text>
+            </Stack>
+            <Text muted className="replay-row__meta">
               300: {replay.n300} · 100: {replay.n100} · 50: {replay.n50} · {t("dashboard:mappools.misses")}: {replay.miss}
+              {" · "}{formatDateTime(replay.playedAt, { locale: lng })}
+              {replay.uploader ? ` · ${t("dashboard:mappools.uploadedBy", { name: replay.uploader })}` : ""}
             </Text>
-            <Text muted>{formatDateTime(replay.playedAt, { locale: lng })}</Text>
-            {replay.uploader ? (
-              <Text muted>{t("dashboard:mappools.uploadedBy", { name: replay.uploader })}</Text>
-            ) : null}
-            <a href={replay.url} download={`${replay.playerName}.osr`}>
-              {t("dashboard:mappools.download")}
-            </a>
-            {canManage || String(replay.uploaded_by) === String(user?.id) ? (
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => void remove(replay)}>
-                {t("dashboard:common.delete")}
-              </Button>
-            ) : null}
           </Stack>
-        </Stack>
+          <IconAction
+            label={t("dashboard:mappools.download")}
+            nativeButton={false}
+            render={<a href={replay.url} download={`${replay.playerName}.osr`} />}
+          >
+            <IconDownload size={16} />
+          </IconAction>
+          {canManage || String(replay.uploaded_by) === String(user?.id) ? (
+            <IconAction label={t("dashboard:common.delete")} disabled={busy} onClick={() => void remove(replay)}>
+              <IconTrash size={16} />
+            </IconAction>
+          ) : null}
+        </div>
       ))}
     </Stack>
   )

@@ -6,10 +6,28 @@
   gap: var(--space-4);
 }
 
-.thread__comment > .thread {
+.thread__comment {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.thread__main {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.thread--answers {
   margin-top: var(--space-3);
-  padding-left: var(--space-4);
-  border-left: 1px solid var(--border);
+}
+
+.thread__head,
+.thread__actions {
+  align-items: center;
+}
+
+.thread__date {
+  font-size: 0.8125rem;
 }
 
 .thread__body {
@@ -17,8 +35,61 @@
   overflow-wrap: anywhere;
 }
 
+.thread__gone {
+  display: grid;
+  place-items: center;
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+  color: var(--muted-foreground);
+}
+
+.thread__compose {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg, 0.75rem);
+  background: color-mix(in oklab, var(--foreground) 4%, transparent);
+}
+
+.thread__send {
+  justify-self: end;
+}
+
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--warning);
+}
+
+.rating {
+  align-items: center;
+}
+
+.rating--large strong {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
 .follow-bar {
   display: flex;
   justify-content: flex-end;
   padding: var(--space-3) var(--space-4) 0;
+}
+
+.feedback-section {
+  margin-top: var(--space-6);
+  scroll-margin-top: 6rem;
+}
+
+.edition-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.edition-chips__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }

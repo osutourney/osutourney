@@ -1,7 +1,9 @@
 "use client"
 
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { Button, EmptyState, LoadingState, Segmented, Toolbar } from "@osutourney/ui"
+import { Button, EmptyState, LoadingState, Panel, Segmented, Stack, Text, Toolbar } from "@osutourney/ui"
+import { IconStar } from "@tabler/icons-react"
+import { Thread } from "@/features/community/thread"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { StatusChip } from "@/components/status-chip"
 import { labelOf } from "@/components/resource-list"
@@ -150,8 +152,6 @@ export default function MappoolDetailPage() {
   const slotColors = resolveSlotColors(readEditionSettings(edition.data?.settings))
   const canModify = useEditionCan(edition_id, ["modifyMappools"])
   const canSeeSuggestions = useEditionCan(edition_id, ["viewHiddenMappools"])
-  const canUploadReplays = useEditionCan(edition_id, ["uploadReplays"])
-  const canManageEdition = useEditionCan(edition_id, ["manageAll"])
   const canEditBeatmaps = useEditionCan(edition_id, ["modifyMappools", "modifyOwnMappedBeatmaps"])
   const donorActive = Boolean(billing.data?.donorActive ?? billing.data?.pro)
 
@@ -224,16 +224,15 @@ export default function MappoolDetailPage() {
             <SuggestionsPanel
               mappoolId={mappool_id}
               canModify={canModify}
-              canUploadReplays={canUploadReplays}
-              canManageReplays={canManageEdition}
+              base={`${base}/mappools/${mappool_id}`}
               slotColors={slotColors}
               gamemode={detail.data.gamemode}
             />
           ) : (
             <MappoolBeatmapsPanel
               canEdit={canEditBeatmaps}
-              canUploadReplays={canUploadReplays}
-              canManageReplays={canManageEdition}
+              canSeeFeedback={canSeeSuggestions}
+              base={`${base}/mappools/${mappool_id}`}
               mappoolId={mappool_id}
               title={t("dashboard:mappools.beatmaps")}
               beatmaps={beatmaps}
@@ -246,6 +245,19 @@ export default function MappoolDetailPage() {
               })}
             />
           )}
+          {isPoolPublished(detail.data) ? (
+            <Panel>
+              <Panel.Header>
+                <Stack row spacing="tight" style={{ alignItems: "center" }}>
+                  <IconStar size={16} aria-hidden />
+                  <Text style={{ fontWeight: 600 }}>{t("common:community.mappoolReviews")}</Text>
+                </Stack>
+              </Panel.Header>
+              <Panel.Body>
+                <Thread subject={{ type: "mappool_review", key: mappool_id }} />
+              </Panel.Body>
+            </Panel>
+          ) : null}
         </div>
         <MappoolFormDialog
           mode="edit"

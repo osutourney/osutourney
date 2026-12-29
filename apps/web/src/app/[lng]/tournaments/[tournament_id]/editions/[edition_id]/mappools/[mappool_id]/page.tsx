@@ -2,6 +2,7 @@ import type { MappoolDetailView } from "@osutourney/contracts"
 import type { Metadata } from "next"
 import { t } from "@osutourney/i18n"
 import { editionPageMetadata, tournamentLanguage } from "@/lib/site-seo"
+import { MappoolReviews } from "@/features/community/feedback-sections"
 import { serverApiGet } from "@/lib/server-api"
 import { BbxEditionPage, type BbxSearchParams } from "@/features/site-pages/bbx-edition-page"
 
@@ -37,13 +38,16 @@ export default async function EditionMappoolDetailPage({
 }) {
   const { lng, tournament_id, edition_id, mappool_id } = await params
   return (
-    <BbxEditionPage
-      lng={lng}
-      tournamentId={tournament_id}
-      editionId={edition_id}
-      view="mappool_detail"
-      searchParams={await searchParams}
-      entityId={mappool_id}
-    />
+    <>
+      <BbxEditionPage
+        lng={lng}
+        tournamentId={tournament_id}
+        editionId={edition_id}
+        view="mappool_detail"
+        searchParams={await searchParams}
+        entityId={mappool_id}
+      />
+      <MappoolReviews tournamentId={tournament_id} mappoolId={mappool_id} />
+    </>
   )
 }
