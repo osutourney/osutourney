@@ -1,9 +1,9 @@
 import type { AuditWriter } from '@osutourney/audit';
 import type { CreateEditionDto } from '@osutourney/contracts/dashboard';
 import type { Database } from '@osutourney/database';
-import { createEdition, DrizzleEditionRepository } from '@osutourney/edition';
+import { createEdition, createEditionRepository } from '@osutourney/edition';
 import { RosterError, StaffRole, type RosterService } from '@osutourney/roster';
-import { DrizzleDivisionRepository, ensureDefaultDivision } from '@osutourney/tournament';
+import { createDivisionRepository, ensureDefaultDivision } from '@osutourney/tournament';
 
 /** An edition with what it needs to be usable, from the dashboard and from the bot alike. */
 export async function createEditionWithDefaults(
@@ -12,13 +12,13 @@ export async function createEditionWithDefaults(
   actor?: { id: number; auditId: string },
 ) {
   const result = await createEdition(
-    new DrizzleEditionRepository(deps.dbRead, deps.dbWrite), deps.audit, input, actor?.auditId,
+    createEditionRepository(deps.dbRead, deps.dbWrite), deps.audit, input, actor?.auditId,
   ) as { edition?: { id?: number; name?: string }; phase?: unknown };
   const editionId = result?.edition?.id;
   if (editionId == null) return result;
   // Every edition starts with a default Main division (assignment SoT).
   await ensureDefaultDivision(
-    new DrizzleDivisionRepository(deps.dbRead, deps.dbWrite), deps.audit, editionId, actor?.auditId,
+    createDivisionRepository(deps.dbRead, deps.dbWrite), deps.audit, editionId, actor?.auditId,
   );
   if (actor) {
     try {

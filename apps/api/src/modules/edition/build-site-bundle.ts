@@ -6,8 +6,8 @@ import {
 import { publicRow } from '../../public-row.js';
 import type { Database } from '@osutourney/database';
 import {
-  DrizzleCompetitionRepository,
-  DrizzleRoundRepository,
+  createCompetitionRepository,
+  createRoundRepository,
   listLobbies,
   listMatches,
   listRoundsByEdition,
@@ -52,8 +52,8 @@ export async function buildSiteBundle(
 ): Promise<SiteBundleResponse> {
   const sources = parseSiteBundleSources(options.sourcesRaw);
   const sourceSet = new Set(sources);
-  const roundsRepo = new DrizzleRoundRepository(deps.dbRead, deps.dbWrite);
-  const competition = new DrizzleCompetitionRepository(deps.dbRead, deps.dbWrite);
+  const roundsRepo = createRoundRepository(deps.dbRead, deps.dbWrite);
+  const competition = createCompetitionRepository(deps.dbRead, deps.dbWrite);
 
   const [allRounds, allMatches, teams, staff, ladderBoard, mappools, allLobbies] = await Promise.all([
     wants(sourceSet, 'rounds') || wants(sourceSet, 'matches') || wants(sourceSet, 'lobbies')

@@ -85,3 +85,8 @@ export class DrizzleSitePageRepository implements SitePageRepository {
     });
   }
 }
+
+/** Callers get the port, never the class. */
+export function createSitePageRepository(...args: ConstructorParameters<typeof DrizzleSitePageRepository>): SitePageRepository {
+  return new DrizzleSitePageRepository(...args);
+}

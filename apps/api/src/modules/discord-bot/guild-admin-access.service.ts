@@ -5,7 +5,7 @@ import {
   DiscordGuildService,
   isDiscordAdminPermissions,
 } from '@osutourney/discord-bot';
-import { DrizzleUserRepository, getDiscordAccessToken } from '@osutourney/identity';
+import { createUserRepository, getDiscordAccessToken } from '@osutourney/identity';
 import { isActivePlatformMember } from '@osutourney/operations';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 
@@ -29,7 +29,7 @@ export class GuildAdminAccessService {
     if (await isActivePlatformMember(this.dbRead, uid)) return true;
 
     try {
-      const accessToken = await getDiscordAccessToken(new DrizzleUserRepository(this.dbWrite, this.dbRead), uid);
+      const accessToken = await getDiscordAccessToken(createUserRepository(this.dbWrite, this.dbRead), uid);
       if (!accessToken) return false;
       const oauthGuilds = await this.guilds.userGuilds(accessToken);
       const match = oauthGuilds.find((guild) => guild.id === gid);

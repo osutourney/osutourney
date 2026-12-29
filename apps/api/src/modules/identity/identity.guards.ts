@@ -8,8 +8,8 @@ import {
 } from '@nestjs/common';
 import type { Database } from '@osutourney/database';
 import {
-  DrizzleApiKeyRepository,
-  DrizzleClientTokenRepository,
+  createApiKeyRepository,
+  createClientTokenRepository,
   clientTokenAllowsOrigin,
   extractApiKeyFromRequest,
   extractClientTokenFromRequest,
@@ -41,7 +41,7 @@ export class JwtAuthGuard implements CanActivate {
         throw new ForbiddenException('Client token cannot access this path');
       }
       const auth = await resolveClientTokenAuth(
-        new DrizzleClientTokenRepository(this.dbWrite, this.dbRead),
+        createClientTokenRepository(this.dbWrite, this.dbRead),
         clientToken,
       );
       if (!auth) throw new UnauthorizedException('Invalid client token');
@@ -60,7 +60,7 @@ export class JwtAuthGuard implements CanActivate {
         throw new ForbiddenException('API key cannot access this path');
       }
       const auth = await resolveApiKeyAuth(
-        new DrizzleApiKeyRepository(this.dbWrite, this.dbRead),
+        createApiKeyRepository(this.dbWrite, this.dbRead),
         apiKeyToken,
       );
       if (!auth) throw new UnauthorizedException('Invalid API key');

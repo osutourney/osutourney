@@ -20,7 +20,7 @@ import {
 } from '@osutourney/contracts/bbx-context';
 import { resolveEditionBrandColor, resolveEditionBrandMedia } from '@osutourney/contracts/branding';
 import type { Database } from '@osutourney/database';
-import { DrizzleEditionRepository, getEditionViewer } from '@osutourney/edition';
+import { createEditionRepository, getEditionViewer } from '@osutourney/edition';
 import { sheetMessages } from '@osutourney/i18n';
 import { LadderService } from '@osutourney/ladder';
 import { MappoolService } from '@osutourney/mappool';
@@ -270,7 +270,7 @@ export class BbxController {
   @Get('editions/:id/theme')
   async theme(@Param('id') id: string): Promise<BbxTheme> {
     const editionId = await this.requireEdition(id);
-    const viewer = await getEditionViewer(new DrizzleEditionRepository(this.dbRead, this.dbWrite), editionId, {
+    const viewer = await getEditionViewer(createEditionRepository(this.dbRead, this.dbWrite), editionId, {
       includeDrafts: false,
       canViewDrafts: false,
     }) as Record<string, unknown> & { tournament: { logoUrl?: unknown; settings?: unknown } };

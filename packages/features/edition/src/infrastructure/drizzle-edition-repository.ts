@@ -218,3 +218,8 @@ export class DrizzleEditionRepository implements EditionRepository {
     });
   }
 }
+
+/** Callers get the port, never the class. */
+export function createEditionRepository(...args: ConstructorParameters<typeof DrizzleEditionRepository>): EditionRepository {
+  return new DrizzleEditionRepository(...args);
+}

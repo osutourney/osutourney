@@ -1,9 +1,9 @@
 import { Controller, Get, Inject, NotFoundException, Param, Query } from '@nestjs/common';
 import type { Database } from '@osutourney/database';
 import {
-  DrizzleBracketRepository,
-  DrizzleCompetitionRepository,
-  DrizzleRoundRepository,
+  createBracketRepository,
+  createCompetitionRepository,
+  createRoundRepository,
   getBracket,
   getLobby,
   getMatch,
@@ -37,9 +37,9 @@ export class CompetitionSiteController {
     @Inject(DB_WRITE) private readonly dbWrite: Database,
     private readonly roster: RosterService,
   ) {}
-  private rounds() { return new DrizzleRoundRepository(this.dbRead, this.dbWrite); }
-  private brackets() { return new DrizzleBracketRepository(this.dbRead, this.dbWrite); }
-  private competition() { return new DrizzleCompetitionRepository(this.dbRead, this.dbWrite); }
+  private rounds() { return createRoundRepository(this.dbRead, this.dbWrite); }
+  private brackets() { return createBracketRepository(this.dbRead, this.dbWrite); }
+  private competition() { return createCompetitionRepository(this.dbRead, this.dbWrite); }
 
   /** The rounds of some rows, to know which of them are turned off. */
   private async roundsOf(rows: readonly object[]) {

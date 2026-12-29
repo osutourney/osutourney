@@ -301,3 +301,8 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
     );
   }
 }
+
+/** Callers get the port, never the class. */
+export function createDivisionAssignmentRepository(...args: ConstructorParameters<typeof DrizzleDivisionAssignmentRepository>): DivisionAssignmentRepository {
+  return new DrizzleDivisionAssignmentRepository(...args);
+}

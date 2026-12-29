@@ -1,9 +1,5 @@
 {
   "app-env app:bancho": 1,
-  "app-repository app:api": 48,
-  "app-repository app:bancho": 4,
-  "app-repository app:worker": 2,
-  "app-repository app:ws": 1,
   "controller-database app:api": 24,
   "db-handle audit": 10,
   "db-handle billing": 4,

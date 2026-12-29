@@ -2,8 +2,8 @@ import type { BracketsBundleResponse } from '@osutourney/contracts/site-view-bun
 import { publicRow } from '../../public-row.js';
 import type { Database } from '@osutourney/database';
 import {
-  DrizzleCompetitionRepository,
-  DrizzleRoundRepository,
+  createCompetitionRepository,
+  createRoundRepository,
   listMatches,
   listRoundsByEdition,
   loadGroupTables,
@@ -28,8 +28,8 @@ export async function buildSiteBracketsBundle(
   deps: BracketsBundleDeps,
   editionId: number,
 ): Promise<BracketsBundleResponse> {
-  const roundsRepo = new DrizzleRoundRepository(deps.dbRead, deps.dbWrite);
-  const competition = new DrizzleCompetitionRepository(deps.dbRead, deps.dbWrite);
+  const roundsRepo = createRoundRepository(deps.dbRead, deps.dbWrite);
+  const competition = createCompetitionRepository(deps.dbRead, deps.dbWrite);
 
   const [allRounds, teams, allMatches] = await Promise.all([
     listRoundsByEdition(roundsRepo, editionId),

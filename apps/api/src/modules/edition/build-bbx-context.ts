@@ -22,8 +22,8 @@ import { readTournamentLanguage } from '@osutourney/contracts/tournament-languag
 import { listMatchGameScores } from '@osutourney/competition';
 import { listEditionDivisions, readTournament } from '@osutourney/tournament';
 import {
-  DrizzleEditionRepository,
-  DrizzleSitePageRepository,
+  createEditionRepository,
+  createSitePageRepository,
   getEditionViewer,
   listSitePages,
   listVisibleEditionsByTournament,
@@ -269,7 +269,7 @@ export async function buildBbxEditionContext(
 ): Promise<BbxEditionContext> {
   const { view } = query;
   const manifest = BBX_EDITION_VIEWS[view];
-  const viewer = await getEditionViewer(new DrizzleEditionRepository(deps.dbRead, deps.dbWrite), editionId, {
+  const viewer = await getEditionViewer(createEditionRepository(deps.dbRead, deps.dbWrite), editionId, {
     includeDrafts: drafts,
     canViewDrafts: drafts,
   }) as Row & { tournament: Row };
@@ -292,7 +292,7 @@ export async function buildBbxEditionContext(
       : Promise.resolve(null),
     wantsPlayers ? listSitePlayers(deps.dbRead, editionId) : Promise.resolve([]),
     listEditionDivisions(deps.dbRead, editionId),
-    listSitePages(new DrizzleSitePageRepository(deps.dbRead, deps.dbWrite), { tournamentId, editionId }, { publishedOnly: true }),
+    listSitePages(createSitePageRepository(deps.dbRead, deps.dbWrite), { tournamentId, editionId }, { publishedOnly: true }),
     sources.has('brackets') ? buildSiteBracketsBundle(deps, editionId) : Promise.resolve(null),
   ]);
 
@@ -499,7 +499,7 @@ export async function buildBbxTournamentContext(
   urlLng: BbxLng,
   now: Date = new Date(),
 ): Promise<BbxTournamentContext> {
-  const repo = new DrizzleEditionRepository(deps.dbRead, deps.dbWrite);
+  const repo = createEditionRepository(deps.dbRead, deps.dbWrite);
   const list = await listVisibleEditionsByTournament(repo, tournamentId, {
     includeDrafts: false,
     canViewDrafts: false,

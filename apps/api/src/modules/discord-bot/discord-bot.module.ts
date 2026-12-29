@@ -38,7 +38,7 @@ import {
   type AccessibleGuildDto,
   type DiscordInteraction,
 } from '@osutourney/discord-bot';
-import { DrizzleUserRepository, getDiscordAccessToken, readUser } from '@osutourney/identity';
+import { createUserRepository, getDiscordAccessToken, readUser } from '@osutourney/identity';
 import { createQueue } from '@osutourney/queue';
 import { listStaffGuildRows, RosterService, StaffPermissionService } from '@osutourney/roster';
 import type { Request, Response } from 'express';
@@ -205,7 +205,7 @@ class DiscordBotController {
     const byId = new Map<string, AccessibleGuildDto>();
 
     try {
-      const accessToken = await getDiscordAccessToken(new DrizzleUserRepository(this.dbWrite, this.dbRead), userId);
+      const accessToken = await getDiscordAccessToken(createUserRepository(this.dbWrite, this.dbRead), userId);
       if (accessToken) {
         const oauthGuilds = await this.guilds.userGuilds(accessToken);
         for (const guild of oauthGuilds) {

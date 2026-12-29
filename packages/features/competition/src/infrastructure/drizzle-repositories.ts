@@ -295,3 +295,18 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
     return this.dbRead.select().from(refereeReleases).where(eq(refereeReleases.match_id, matchId));
   }
 }
+
+/** Callers get the port, never the class. */
+export function createRoundRepository(...args: ConstructorParameters<typeof DrizzleRoundRepository>): RoundRepository {
+  return new DrizzleRoundRepository(...args);
+}
+
+/** Callers get the port, never the class. */
+export function createBracketRepository(...args: ConstructorParameters<typeof DrizzleBracketRepository>): BracketRepository {
+  return new DrizzleBracketRepository(...args);
+}
+
+/** Callers get the port, never the class. */
+export function createCompetitionRepository(...args: ConstructorParameters<typeof DrizzleCompetitionRepository>): CompetitionRepository {
+  return new DrizzleCompetitionRepository(...args);
+}

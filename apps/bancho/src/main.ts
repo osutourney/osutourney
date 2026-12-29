@@ -9,10 +9,10 @@ import {
   resolveBanchoWorkerId,
   sweepDeadWorkerAffinities,
 } from '@osutourney/bancho-bot';
-import { createOsuMatchFetcher, DrizzleBracketRepository, DrizzleCompetitionRepository } from '@osutourney/competition';
+import { createOsuMatchFetcher, createBracketRepository, createCompetitionRepository } from '@osutourney/competition';
 import {
   accountKeyForEdition,
-  DrizzleEditionRepository,
+  createEditionRepository,
   recordEditionIrcTest,
 } from '@osutourney/edition';
 import { loadBanchoEnv } from '@osutourney/config';
@@ -67,7 +67,7 @@ async function main() {
   const ledger = createProcessedLedger(dbWrite);
   const redis = createRedisConnection(env.REDIS_URL);
   const affinity = createBanchoAffinityStore(redis);
-  const repo = new DrizzleCompetitionRepository(dbRead, dbWrite);
+  const repo = createCompetitionRepository(dbRead, dbWrite);
   const audit = createAuditWriter(dbWrite);
 
   const osuFetcher = createOsuMatchFetcher(loadBanchoEnv());
@@ -96,7 +96,7 @@ async function main() {
       accountId,
       db: dbRead,
       repo,
-      brackets: new DrizzleBracketRepository(dbRead, dbWrite),
+      brackets: createBracketRepository(dbRead, dbWrite),
       audit,
       affinity,
       osuFetcher,
@@ -326,7 +326,7 @@ async function main() {
     });
     workers.push(dispatchWorker);
 
-    const editionRepo = new DrizzleEditionRepository(dbRead, dbWrite);
+    const editionRepo = createEditionRepository(dbRead, dbWrite);
 
     const processAccountCommand = async (data: unknown, routed: boolean) => {
       const parsed = banchoIrcAccountCommandSchema.safeParse(data);
