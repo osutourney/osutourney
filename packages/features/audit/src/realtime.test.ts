@@ -4,16 +4,19 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const published = vi.hoisted(() => [] as Array<{ room: string; event: string; data: unknown }>);
+const server = vi.hoisted(() => ({ hung: false, listeners: {} as Record<string, () => void> }));
 vi.mock('ioredis', () => ({
   Redis: class {
-    status = 'ready';
-    on() { return this; }
+    on(event: string, listener: () => void) { server.listeners[event] = listener; return this; }
     async incr() { return 1; }
-    async publish(_channel: string, message: string) { published.push(JSON.parse(message)); return 1; }
+    publish(_channel: string, message: string) {
+      published.push(JSON.parse(message));
+      return server.hung ? new Promise<number>(() => undefined) : Promise.resolve(1);
+    }
   },
 }));
 
-import { configureRealtime, emitDomainEvent, recordAudit, runWithAuditContext } from './index.js';
+import { configureRealtime, emitDomainEvent, publishRealtime, recordAudit, runWithAuditContext } from './index.js';
 
 configureRealtime('redis://test');
 
@@ -56,6 +59,18 @@ describe('realtime fan-out', () => {
       action: 'screening.auto_approve.complete', entityType: 'edition', entityId: '9', after: { edition_id: 9, ...progress },
     });
     expect(published[0]).toMatchObject({ room: 'edition:9', data: progress });
+  });
+});
+
+describe('publisher while Redis is down', () => {
+  it('queues the message without holding the write', async () => {
+    published.length = 0;
+    server.hung = true;
+    server.listeners.close!();
+    await publishRealtime({ room: 'edition:9', event: 'beatmap.create', data: {} });
+    expect(rooms()).toEqual(['edition:9']);
+    server.hung = false;
+    server.listeners.ready!();
   });
 });
 
