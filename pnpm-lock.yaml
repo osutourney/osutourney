@@ -1027,6 +1027,9 @@ importers:
         specifier: ^0.8.2
         version: 0.8.4
     devDependencies:
+      '@osutourney/competition':
+        specifier: workspace:*
+        version: link:../competition
       typescript:
         specifier: ^5.8.3
         version: 5.9.3
