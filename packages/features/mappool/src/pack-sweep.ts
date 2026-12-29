@@ -2,6 +2,7 @@
  * How long mappacks live: until their edition is over, and while the server's donation is active
  * (with a week to renew it). A set no pack holds any more is deleted from storage.
  */
+import { readMappackState } from '@osutourney/contracts/mappool-rules';
 import { mappackFiles, mappools, mappoolPackFiles } from '@osutourney/database';
 import { and, eq, lt, notExists } from 'drizzle-orm';
 import type { PackDb, PackStore } from './pack.js';
@@ -38,7 +39,7 @@ export async function sweepMappacks(
   for (const pool of pools) {
     const policy = policies.get(pool.edition_id) ?? await policyOf(pool.edition_id);
     policies.set(pool.edition_id, policy);
-    const status = (pool.rules as { mappackStatus?: string } | null)?.mappackStatus;
+    const status = readMappackState(pool.rules).mappackStatus;
     if (policy === 'drop') {
       await db.dbWrite.delete(mappoolPackFiles).where(eq(mappoolPackFiles.mappool_id, pool.id));
       await patchMappoolRules(db.dbWrite, pool.id, { mappackStatus: null, mappackError: null, mappackMaps: null });
