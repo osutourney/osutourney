@@ -1,5 +1,5 @@
 import { players, staffMembers, teamDrafts, users, type Database } from '@osutourney/database';
-import { and, asc, eq, ne } from 'drizzle-orm';
+import { and, asc, eq, ne, inArray } from 'drizzle-orm';
 
 /** Whether the public site has a captain draft to show. */
 export async function hasPublicDraft(db: Database, editionId: number): Promise<boolean> {
@@ -33,6 +33,19 @@ export function listSitePlayers(db: Database, editionId: number) {
     .innerJoin(users, eq(players.user_id, users.id))
     .where(eq(players.edition_id, editionId))
     .orderBy(asc(players.createdAt));
+}
+
+/** Staff of an edition plus the given users, with what Bancho and Discord call them. */
+export async function listLobbyRefereeContacts(db: Database, editionId: number, userIds: number[]) {
+  const columns = { userId: users.id, osuId: users.osuId, username: users.username, discordId: users.discordId };
+  const [assigned, staff] = await Promise.all([
+    userIds.length ? db.select(columns).from(users).where(inArray(users.id, userIds)) : [],
+    db.select({ ...columns, roles: staffMembers.roles })
+      .from(staffMembers)
+      .innerJoin(users, eq(staffMembers.user_id, users.id))
+      .where(and(eq(staffMembers.edition_id, editionId), eq(staffMembers.active, true))),
+  ]);
+  return { assigned, staff };
 }
 
 export function listSiteStaff(db: Database, editionId: number) {

@@ -1015,7 +1015,7 @@
     "opsTitle": "Controles del lobby",
     "banchoImport": "Invites e importación",
     "useAutoreferee": "Usar Autoreferee en este lobby",
-    "useAutorefereeHint": "Si está activo, Bancho lleva el match. Al desactivarlo se detiene el bot pero el lobby multiplayer sigue abierto para continuar a mano.",
+    "useAutorefereeHint": "Si está activo, Bancho lleva el match. Al desactivarlo se detiene el bot y la sala sigue abierta para continuar a mano; al reactivarlo vuelve a la misma sala.",
     "autorefEnabled": "Autoreferee activado",
     "autorefDisabled": "Autoreferee desactivado",
     "banchoInviteSent": "Invitación enviada",
@@ -1055,7 +1055,11 @@
     "correctionsNoMatch": "Vincula un match a este lobby para comprobar correcciones.",
     "refereeDispatchHint": "Comando que Autoreferee ejecuta en este lobby.",
     "bracketIdHint": "Bracket que recibe los standings de esta qualifier.",
-    "roundIdHint": "Opcional: limita la siembra a una ronda."
+    "roundIdHint": "Opcional: limita la siembra a una ronda.",
+    "autorefHeld": "Bot detenido por {by}: el staff lleva la sala.",
+    "autorefPanic": "Detener el bot (!panic)",
+    "autorefResume": "Devolver al bot",
+    "autorefOrderSent": "Orden enviada al árbitro"
   },
   "mappools": {
     "title": "Mappools",

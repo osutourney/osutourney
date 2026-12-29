@@ -142,6 +142,9 @@ export const autorefSnapshotSchema = z.object({
   mapInProgress: z.boolean().optional(),
   replayAccepted: z.boolean().optional(),
   abortsThisMap: z.number().int().min(0).optional(),
+  /** Stopped by `!panic`: people run the room until a staff member gives it back. */
+  held: z.boolean().optional(),
+  heldBy: z.string().nullish(),
   timeoutsUsed: z.object({ red: z.number(), blue: z.number() }).optional(),
   currentReplay: z.record(z.unknown()).nullish(),
 });
@@ -167,6 +170,8 @@ export const createMatchRefereeOptionsSchema = z.object({
    */
   rankingMetric: z.enum(['score', 'accuracy', 'combo', 'score_v2']).optional(),
   streamers: z.array(z.string()).default([]),
+  /** Staff who get `!mp addref` and may give the room back to the bot. */
+  referees: z.array(z.object({ osuId: z.string().min(1), username: z.string().optional() })).default([]),
   invites: z.array(z.string()).optional(),
   /** Reattach to an existing Bancho MP after worker failover (no `!mp make`). */
   resume: z.object({
@@ -174,6 +179,8 @@ export const createMatchRefereeOptionsSchema = z.object({
     channel: z.string().min(1),
     url: z.string().optional(),
     snapshot: autorefSnapshotSchema.optional(),
+    /** Staff asked the bot to take the room back, with the score kept by hand meanwhile. */
+    takeBack: z.object({ score: z.object({ red: z.number(), blue: z.number() }).optional() }).optional(),
   }).optional(),
 });
 
@@ -206,4 +213,9 @@ export type RefereeDispatch =
   | { type: 'replay.yes'; osuId?: string }
   | { type: 'replay.no'; osuId?: string }
   | { type: 'start' }
+  | { type: 'panic'; by?: string }
+  | { type: 'resume'; by?: string }
+  | { type: 'score.set'; red: number; blue: number }
+  /** The host saw on osu! that the map in progress had already ended. */
+  | { type: 'map.finished' }
   | { type: 'referee_override_start' };

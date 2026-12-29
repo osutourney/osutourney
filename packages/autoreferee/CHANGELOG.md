@@ -11,6 +11,7 @@ Gate: **live Bancho smoke green** (`fake: false` + `OSU_CLIENT_*` score path). S
 
 ### Added
 
+- `!panic` / `!bot` / `!score`: stop the referee for people to run the room and hand it back; `referees` option with `!mp addref`; `resume.takeBack`
 - MatchReferee FSM: qual / play_all / team_match, FM gate, DC grace → match zero / qual replay
 - Warmups one host at a time; roll ties re-roll internally (no announce until unequal)
 - IRC live client reconnect + tracked `#mp_*` re-JOIN; resume reattach (no `!mp make`)

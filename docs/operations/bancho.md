@@ -67,6 +67,7 @@ On `lobby_created`, host calls `appendLobbyMpId` → `externalId` + `settings.mp
 ## Failover / IRC
 
 - Live IRC client reconnects with backoff and re-JOINs tracked `#mp_*` channels.
+- `!panic`, `!bot` and `!score` (who may use them and what happens): [07 — Bancho](../ai/07-bancho-autoreferee.md#panic-and-hand-over).
 - Affinity sweep (~20s) → `failover_resume`. Host **reattaches** existing MP (`externalId` / `osuLobbyId`) via `JOIN` — never `createMultiLobby` on reclaim.
 - Shutdown: the worker lets go of its matches without closing the rooms, and another worker takes them over from the snapshot. The worker id gets a per-run suffix, so a restarted container is never mistaken for the old one.
 - One-off commands for a room nobody referees release the connection when they end.

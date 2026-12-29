@@ -190,6 +190,9 @@ importers:
       '@osutourney/mappool':
         specifier: workspace:*
         version: link:../../packages/features/mappool
+      '@osutourney/notify':
+        specifier: workspace:*
+        version: link:../../packages/features/notify
       '@osutourney/observability':
         specifier: workspace:*
         version: link:../../packages/observability

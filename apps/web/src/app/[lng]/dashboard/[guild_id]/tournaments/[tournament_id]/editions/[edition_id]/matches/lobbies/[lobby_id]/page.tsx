@@ -31,6 +31,7 @@ import {
   listRounds,
   patchLobby,
   patchLobbyAutoref,
+  dispatchReferee,
 } from "@/features/competition/api"
 import { useLobbyMatch } from "@/features/competition/use-lobby-match"
 import { listTeams } from "@/features/dashboard/api"
@@ -130,6 +131,16 @@ export default function LobbyDetailPage() {
         enabled ? t("dashboard:lobby.autorefEnabled") : t("dashboard:lobby.autorefDisabled"),
       )
       void qc.invalidateQueries({ queryKey: ["lobby", lobby_id] })
+      void qc.invalidateQueries({ queryKey: ["lobby-autoref", lobby_id] })
+    },
+    onError: (e) => notify.error(e),
+  })
+
+  const held = autoref.data?.held === true
+  const takeRoom = useMutation({
+    mutationFn: (type: "panic" | "resume") => dispatchReferee(lobby_id, type),
+    onSuccess: () => {
+      notify.success(t("dashboard:lobby.autorefOrderSent"))
       void qc.invalidateQueries({ queryKey: ["lobby-autoref", lobby_id] })
     },
     onError: (e) => notify.error(e),
@@ -397,6 +408,19 @@ export default function LobbyDetailPage() {
               />
               <span>{t("dashboard:lobby.useAutoreferee")}</span>
             </label>
+            {autorefEnabled ? (
+              <Toolbar>
+                {held ? <Text>{t("dashboard:lobby.autorefHeld", { by: String(autoref.data?.heldBy ?? "staff") })}</Text> : null}
+                <Button
+                  size="sm"
+                  variant={held ? "secondary" : "ghost"}
+                  disabled={takeRoom.isPending}
+                  onClick={() => takeRoom.mutate(held ? "resume" : "panic")}
+                >
+                  {t(held ? "dashboard:lobby.autorefResume" : "dashboard:lobby.autorefPanic")}
+                </Button>
+              </Toolbar>
+            ) : null}
             <Toolbar>
               <CatalogSearch
                 resource="players"
