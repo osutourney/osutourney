@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import { useParams, usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { readTournamentLanguage } from "@osutourney/contracts"
+import { readTournamentLanguage } from '@osutourney/contracts/tournament-language';
 import { resolveLocale, type Locale } from "@osutourney/i18n"
 import { getTournament } from "@/features/dashboard/api"
 import { asRecord } from "@/lib/format-record"

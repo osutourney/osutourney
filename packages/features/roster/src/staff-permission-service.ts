@@ -1,4 +1,4 @@
-import type { StaffAccess } from '@osutourney/contracts';
+import type { StaffAccess } from '@osutourney/contracts/staff-access';
 import { staffMembers, type DbPair } from '@osutourney/database';
 import { and, eq } from 'drizzle-orm';
 import {

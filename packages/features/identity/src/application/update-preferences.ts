@@ -1,5 +1,5 @@
 import type { AuditWriter } from '@osutourney/audit';
-import { parseUserId } from '@osutourney/contracts';
+import { parseUserId } from '@osutourney/contracts/ids';
 import type { UserPreferencesPatch, UserRepository } from '../domain/index.js';
 import { projectAuthMe } from './provider-identity.js';
 import { DomainError } from '@osutourney/domain-kit';

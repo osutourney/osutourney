@@ -1,7 +1,7 @@
 "use client"
 
 import { toEntityId } from "@/lib/public-id"
-import type { ScheduleRequestView } from "@osutourney/contracts"
+import type { ScheduleRequestView } from '@osutourney/contracts/read-views';
 import "@osutourney/i18n/dashboard"
 import {
   Button,

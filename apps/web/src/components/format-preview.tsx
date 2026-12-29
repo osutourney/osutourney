@@ -1,6 +1,11 @@
 "use client"
 
-import { describeFormat, formatFlow, summarizeFormat, type FormatInput } from "@osutourney/contracts"
+import {
+  describeFormat,
+  formatFlow,
+  summarizeFormat,
+  type FormatInput,
+} from '@osutourney/contracts/format-summary';
 import { IconAlertTriangle, IconArrowRight } from "@tabler/icons-react"
 import { Fragment, useMemo } from "react"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"

@@ -1,4 +1,4 @@
-import type { Leaderboard, PlayerProfile } from "@osutourney/contracts"
+import type { Leaderboard, PlayerProfile } from '@osutourney/contracts/ratings';
 import { apiGet } from "@/lib/api"
 
 export const getLeaderboard = (period: Leaderboard["period"], page: number) =>

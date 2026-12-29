@@ -1,6 +1,6 @@
 "use client"
 
-import type { BotCommandPageView } from "@osutourney/contracts"
+import type { BotCommandPageView } from '@osutourney/contracts/read-views';
 import {
   Badge,
   Button,

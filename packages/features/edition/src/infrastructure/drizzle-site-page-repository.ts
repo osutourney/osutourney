@@ -1,6 +1,6 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { sitePages, type Database } from '@osutourney/database';
-import type { SitePageDto, SitePageInput } from '@osutourney/contracts';
+import type { SitePageDto, SitePageInput } from '@osutourney/contracts/site-pages';
 import type { SitePageRepository, SitePageScope } from '../domain/site-pages.js';
 
 type Row = typeof sitePages.$inferSelect;

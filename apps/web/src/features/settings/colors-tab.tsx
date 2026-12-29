@@ -1,6 +1,6 @@
 "use client"
 
-import { THEME_COLOR_KEYS, type ThemeColorKey } from "@osutourney/contracts"
+import { THEME_COLOR_KEYS, type ThemeColorKey } from '@osutourney/contracts/branding';
 import { HexColorField, IconButton, Stack, Text } from "@osutourney/ui"
 import { IconRestore } from "@tabler/icons-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"

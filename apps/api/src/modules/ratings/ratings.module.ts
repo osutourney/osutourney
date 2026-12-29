@@ -1,5 +1,5 @@
 import { Controller, Get, Inject, Module, Param, Query } from '@nestjs/common';
-import { leaderboardQuerySchema } from '@osutourney/contracts';
+import { leaderboardQuerySchema } from '@osutourney/contracts/ratings';
 import type { Database } from '@osutourney/database';
 import { ProfileReads } from '@osutourney/ratings';
 import { DB_READ } from '../data.module.js';

@@ -1,4 +1,4 @@
-import { SITE_TEMPLATE_KEYS, type SiteTemplateKey } from '@osutourney/contracts';
+import { SITE_TEMPLATE_KEYS, type SiteTemplateKey } from '@osutourney/contracts/site-templates';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

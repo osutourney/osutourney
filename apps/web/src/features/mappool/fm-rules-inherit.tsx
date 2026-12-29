@@ -1,6 +1,8 @@
 "use client"
 
-import { fmMinModsLabel, readFmRules, type FmRules, type FmRulesSource } from "@osutourney/contracts"
+import { readFmRules, type FmRulesSource } from '@osutourney/contracts/fm-rules-inheritance';
+import { type FmRules } from '@osutourney/contracts/mod-score';
+import { fmMinModsLabel } from '@osutourney/contracts/referee-rules-facts';
 import { Stack, Text } from "@osutourney/ui"
 import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"

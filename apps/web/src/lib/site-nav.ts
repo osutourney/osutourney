@@ -1,4 +1,5 @@
-import { enabledEditionSections, type EditionModules, type SitePageDto } from "@osutourney/contracts"
+import { enabledEditionSections, type EditionModules } from '@osutourney/contracts/edition-modules';
+import { type SitePageDto } from '@osutourney/contracts/site-pages';
 
 export type SiteNavItem =
   | { kind: "static"; key: string; href: string; labelKey: string }

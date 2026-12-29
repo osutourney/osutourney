@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { QUEUE_NAMES, type BanchoLobbyCommand } from '@osutourney/contracts';
+import { QUEUE_NAMES } from '@osutourney/contracts';
+import { type BanchoLobbyCommand } from '@osutourney/contracts/competition';
 import type { Queue } from 'bullmq';
 import type { BanchoAffinityStore } from './affinity.js';
 import { reclaimStaleLobby } from './affinity.js';

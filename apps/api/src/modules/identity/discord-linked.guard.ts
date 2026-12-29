@@ -1,5 +1,5 @@
 import { CanActivate, ExecutionContext, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
-import { parseUserId } from '@osutourney/contracts';
+import { parseUserId } from '@osutourney/contracts/ids';
 import type { Database } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { readUser } from '@osutourney/identity';

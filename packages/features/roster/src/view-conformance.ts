@@ -1,5 +1,13 @@
 /** Stops compiling when a column a client depends on is renamed, removed or changes type. */
-import type { Conforms, Expect, TeamView, PlayerView, StaffMemberView, TeamListItemView, PlayerListItemView, StaffListItemView } from '@osutourney/contracts';
+import type {
+  TeamView,
+  PlayerView,
+  StaffMemberView,
+  TeamListItemView,
+  PlayerListItemView,
+  StaffListItemView,
+} from '@osutourney/contracts/entity-views';
+import type { Conforms, Expect } from '@osutourney/contracts/view-conforms';
 import type { teams, players, staffMembers } from '@osutourney/database';
 import type { RosterTeams } from './roster-teams.js';
 import type { StaffRegistry } from './staff-registry.js';

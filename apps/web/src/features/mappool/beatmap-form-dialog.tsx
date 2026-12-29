@@ -16,7 +16,9 @@ import {
   Toolbar,
   slotPrefixOf,
 } from '@osutourney/ui';
-import { canPlayBeatmap, withFmRules, type FmRules, type FmRulesSource } from '@osutourney/contracts';
+import { canPlayBeatmap } from '@osutourney/contracts/beatmap-stats';
+import { withFmRules, type FmRulesSource } from '@osutourney/contracts/fm-rules-inheritance';
+import { type FmRules } from '@osutourney/contracts/mod-score';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { IconSearch } from '@tabler/icons-react';
 import { AudioPlayer } from '@/components/audio-player/audio-player';

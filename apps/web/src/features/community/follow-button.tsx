@@ -1,6 +1,6 @@
 "use client"
 
-import type { FollowTarget } from "@osutourney/contracts"
+import type { FollowTarget } from '@osutourney/contracts/community';
 import { Button } from "@osutourney/ui"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { IconBell, IconBellFilled } from "@tabler/icons-react"

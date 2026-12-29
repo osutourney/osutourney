@@ -11,7 +11,8 @@ import {
   refreshEditionCompetition,
   setGroupDraw,
 } from '@osutourney/competition';
-import { finalizeGroupStageSchema, finalizeQualifierRoundSchema, groupDrawSchema } from '@osutourney/contracts';
+import { finalizeQualifierRoundSchema } from '@osutourney/contracts/competition';
+import { finalizeGroupStageSchema, groupDrawSchema } from '@osutourney/contracts/group-stage';
 import type { Database } from '@osutourney/database';
 import { createLogger } from '@osutourney/observability';
 import { StaffCapability } from '@osutourney/roster';

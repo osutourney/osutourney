@@ -1,6 +1,11 @@
 import type {
-  SaveTeamDraftDto, TeamDraftAction, TeamDraftCaptainDto, TeamDraftPickDto, TeamDraftSummary, TeamDraftView,
-} from "@osutourney/contracts"
+  SaveTeamDraftDto,
+  TeamDraftAction,
+  TeamDraftCaptainDto,
+  TeamDraftPickDto,
+  TeamDraftSummary,
+  TeamDraftView,
+} from '@osutourney/contracts/team-draft';
 import { apiGet, apiSend } from "@/lib/api"
 
 /** `staff` reads and picks through the dashboard; everyone else through the public site. */

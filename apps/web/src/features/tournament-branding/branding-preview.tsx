@@ -1,6 +1,6 @@
 "use client"
 
-import type { BrandAssets } from "@osutourney/contracts"
+import type { BrandAssets } from '@osutourney/contracts/branding';
 import {
   Button,
   Input,

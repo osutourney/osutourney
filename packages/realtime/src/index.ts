@@ -1,4 +1,4 @@
-import { REALTIME_CHANNEL } from '@osutourney/contracts';
+import { REALTIME_CHANNEL } from '@osutourney/contracts/messaging';
 import { Redis } from 'ioredis';
 
 export { REALTIME_CHANNEL };

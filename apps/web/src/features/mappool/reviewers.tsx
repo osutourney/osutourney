@@ -1,6 +1,6 @@
 "use client"
 
-import type { Reviewer } from "@osutourney/contracts"
+import type { Reviewer } from '@osutourney/contracts/community';
 import { Stack, Text } from "@osutourney/ui"
 
 /** Who rated a map and with how many stars. */

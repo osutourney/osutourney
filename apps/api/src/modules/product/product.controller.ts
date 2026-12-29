@@ -44,7 +44,7 @@ import {
   upsertTeamSheetSchema,
   workspaceBeatmapSchema,
   workspaceInviteSchema,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/features';
 import { createOsuMatchFetcher, resolveImportPayload } from '@osutourney/competition';
 import { ProductService } from '@osutourney/product';
 import { JwtAuthGuard } from '../identity/identity.module.js';

@@ -5,7 +5,10 @@ import {
   getRefereeDesktopPolicy,
 } from '../../lib/referee-releases.service.js';
 import { assertEditionDonorAccess } from '../../billing-gates.js';
-import { autoScheduleBodySchema, generateQualifierLobbiesBodySchema } from '@osutourney/contracts';
+import {
+  autoScheduleBodySchema,
+  generateQualifierLobbiesBodySchema,
+} from '@osutourney/contracts/competition';
 import type { Database } from '@osutourney/database';
 import { getMatchCorrections, runAutoSchedule, createCompetitionStore, readDivisionRoundEditionId } from '@osutourney/competition';
 import { StaffCapability } from '@osutourney/roster';

@@ -1,6 +1,6 @@
 "use client"
 
-import type { CommunityOverview } from "@osutourney/contracts"
+import type { CommunityOverview } from '@osutourney/contracts/community';
 import { Panel, Stack, Tabs, TabsContent, TabsList, TabsTrigger, Text } from "@osutourney/ui"
 import { IconMessages, IconStar, IconStarFilled } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"

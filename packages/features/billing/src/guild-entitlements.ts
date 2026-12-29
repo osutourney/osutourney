@@ -1,4 +1,4 @@
-import { parseEntityId, parseUserId } from '@osutourney/contracts';
+import { parseEntityId, parseUserId } from '@osutourney/contracts/ids';
 import { and, eq, lte, sql } from 'drizzle-orm';
 import { billingActions, entitlements, users, type Database, type DbPair } from '@osutourney/database';
 import {

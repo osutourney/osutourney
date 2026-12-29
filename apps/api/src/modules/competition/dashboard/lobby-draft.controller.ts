@@ -10,7 +10,7 @@ import {
   draftRollChoiceSchema,
   draftSidesSchema,
   startDraftSchema,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/competition';
 import { type Database } from '@osutourney/database';
 import {
   chooseLobbyDraft,

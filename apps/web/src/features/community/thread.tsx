@@ -1,6 +1,6 @@
 "use client"
 
-import type { CommentView, CommunitySubject } from "@osutourney/contracts"
+import type { CommentView, CommunitySubject } from '@osutourney/contracts/community';
 import { Button, EmptyState, EntityAvatar, LoadingState, Stack, Text, Textarea } from "@osutourney/ui"
 import {
   IconArrowBackUp,

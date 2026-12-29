@@ -1,6 +1,5 @@
 import {
   divisionEligibilityRulesSchema,
-  isGroupBracket,
   type DivisionAssignmentMode,
   type DivisionAssignmentPlan,
   type DivisionEligibilityRules,
@@ -9,7 +8,8 @@ import {
   type DivisionPoolEntryType,
   type DivisionRecommendation,
   type DivisionStatus,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/divisions';
+import { isGroupBracket } from '@osutourney/contracts/group-stage';
 import { DomainError } from '@osutourney/domain-kit';
 
 export type DivisionRecord = {

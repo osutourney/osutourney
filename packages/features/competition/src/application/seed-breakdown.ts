@@ -1,4 +1,4 @@
-import { roundScoringModeSchema } from '@osutourney/contracts';
+import { roundScoringModeSchema } from '@osutourney/contracts/competition';
 import {
   buildSeedBreakdown, seedListWithoutScores,
   type SeedBreakdownTeam, type SeedMapInfo, type SeedPlayerInfo, type SeedTeamInfo,

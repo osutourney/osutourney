@@ -1,6 +1,6 @@
 "use client"
 
-import { availableMapSlots } from "@osutourney/contracts"
+import { availableMapSlots } from '@osutourney/contracts/referee-helpers';
 import { SlotChip, Text } from "@osutourney/ui"
 import {
   activeDraftStep,

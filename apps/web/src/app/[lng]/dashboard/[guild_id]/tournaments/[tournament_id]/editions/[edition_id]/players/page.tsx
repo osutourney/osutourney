@@ -1,7 +1,7 @@
 "use client"
 
-import type { PlayerListItemView, TeamListItemView } from "@osutourney/contracts"
-import { readRosterRules } from "@osutourney/contracts"
+import type { PlayerListItemView, TeamListItemView } from '@osutourney/contracts/entity-views';
+import { readRosterRules } from '@osutourney/contracts/roster-rules';
 import {
   Button,
   Checkbox,

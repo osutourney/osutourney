@@ -1,10 +1,15 @@
 "use client"
 
-import type { PlayerListItemView } from "@osutourney/contracts"
+import type { PlayerListItemView } from '@osutourney/contracts/entity-views';
 import {
-  TEAM_DRAFT_MAX_CAPTAINS, TEAM_DRAFT_MIN_CAPTAINS, TEAM_DRAFT_ORDERS, TEAM_DRAFT_TIMEOUTS, saveTeamDraftSchema,
-  type SaveTeamDraftDto, type TeamDraftView,
-} from "@osutourney/contracts"
+  TEAM_DRAFT_MAX_CAPTAINS,
+  TEAM_DRAFT_MIN_CAPTAINS,
+  TEAM_DRAFT_ORDERS,
+  TEAM_DRAFT_TIMEOUTS,
+  saveTeamDraftSchema,
+  type SaveTeamDraftDto,
+  type TeamDraftView,
+} from '@osutourney/contracts/team-draft';
 import { Button, Combobox, IconButton, Input, NumberStepper, Segmented, Stack, Text, Toolbar } from "@osutourney/ui"
 import { IconArrowDown, IconArrowUp, IconX } from "@tabler/icons-react"
 import { useMutation, useQuery } from "@tanstack/react-query"

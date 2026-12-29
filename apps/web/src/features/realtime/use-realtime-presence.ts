@@ -1,7 +1,7 @@
 "use client"
 
 import type { RoomSubscription } from "@osutourney/api-client"
-import { presenceSnapshotSchema } from "@osutourney/contracts"
+import { presenceSnapshotSchema } from '@osutourney/contracts';
 import { useEffect, useMemo, useState } from "react"
 import { useRealtimeRoom } from "./use-realtime-room"
 

@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, BadRequestException } from '@nestjs/common';
-import { createRoundSchema, updateRoundSchema } from '@osutourney/contracts';
+import { createRoundSchema, updateRoundSchema } from '@osutourney/contracts/competition';
 import { type Database } from '@osutourney/database';
 import {
   createRound,

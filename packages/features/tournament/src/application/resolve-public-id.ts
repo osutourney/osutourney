@@ -1,6 +1,6 @@
 ;
 
-import { parseEntityId } from '@osutourney/contracts';
+import { parseEntityId } from '@osutourney/contracts/ids';
 
 export function isNumericSidRef(value: string): boolean {
   return parseEntityId(value) != null;

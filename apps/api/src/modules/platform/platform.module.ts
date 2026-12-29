@@ -6,7 +6,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { BillingService } from '@osutourney/billing';
 import { loadEnv } from '@osutourney/config';
 import { ContributorService } from '@osutourney/contributor';
-import { parseUserId } from '@osutourney/contracts';
+import { parseUserId } from '@osutourney/contracts/ids';
 import type { Database } from '@osutourney/database';
 import { NotifyService } from '@osutourney/notify';
 import { createAuditWriter } from '@osutourney/audit';

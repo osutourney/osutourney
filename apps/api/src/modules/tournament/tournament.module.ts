@@ -12,11 +12,17 @@ import { StaffCapability } from '@osutourney/roster';
 import { ensureDivisionRounds, refreshEditionCompetition, createCompetitionStore } from '@osutourney/competition';
 import { loadEnv } from '@osutourney/config';
 import { createLogger } from '@osutourney/observability';
+import { searchTournamentsBodySchema, tournamentCardsBodySchema } from '@osutourney/contracts';
 import {
-  createDivisionSchema, createTournamentSchema, ensureDefaultDivisionSchema, parseEntityId, reorderDivisionsSchema,
-  reorderSitePagesSchema, searchTournamentsBodySchema, tournamentCardsBodySchema, upsertSitePageSchema, updateDivisionSchema,
+  createDivisionSchema,
+  createTournamentSchema,
+  ensureDefaultDivisionSchema,
+  reorderDivisionsSchema,
+  updateDivisionSchema,
   updateTournamentSchema,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/dashboard';
+import { parseEntityId } from '@osutourney/contracts/ids';
+import { reorderSitePagesSchema, upsertSitePageSchema } from '@osutourney/contracts/site-pages';
 import {
   deleteSitePage,
   DrizzleSitePageRepository,
@@ -43,7 +49,7 @@ import { RequireStaffCapability } from '../roster/require-staff-capability.decor
 import { RosterModule } from '../roster/roster.module.js';
 import { requireEntityId } from '../../entity-id.js';
 import { respondList } from '../../list-page.js';
-import { wantsListPage } from '@osutourney/contracts';
+import { wantsListPage } from '@osutourney/contracts/pagination';
 
 function parseBody<T extends ZodTypeAny>(schema: T, body: unknown): ReturnType<T['parse']> {
   try {

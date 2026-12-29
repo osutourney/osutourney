@@ -1,12 +1,12 @@
 import {
-  asRecord,
-  parseUserId,
   pickTournamentBrandAssets,
   resolveEditionBrandColor,
-  rankStaffForCard,
-  readTournamentLanguage,
   resolveEditionBrandMedia,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/branding';
+import { parseUserId } from '@osutourney/contracts/ids';
+import { asRecord } from '@osutourney/contracts/json';
+import { rankStaffForCard } from '@osutourney/contracts/staff-card';
+import { readTournamentLanguage } from '@osutourney/contracts/tournament-language';
 import type { DirectoryEditionRecord, TournamentDirectoryReader } from '../domain/tournament-directory.js';
 import { DomainError } from '@osutourney/domain-kit';
 

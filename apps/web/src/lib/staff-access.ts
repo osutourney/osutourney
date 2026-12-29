@@ -1,4 +1,4 @@
-import type { StaffAccess, StaffCapabilityName } from "@osutourney/contracts"
+import type { StaffAccess, StaffCapabilityName } from '@osutourney/contracts/staff-access';
 
 /**
  * True when the user holds at least one of the capabilities. `manageAll` is

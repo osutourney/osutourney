@@ -1,4 +1,4 @@
-import type { ReplayView } from "@osutourney/contracts"
+import type { ReplayView } from '@osutourney/contracts/features';
 import { apiGet, apiSend, request } from "@/lib/api"
 
 const base = (mappoolId: string) => `/mappools/${mappoolId}/replays`

@@ -1,11 +1,10 @@
 import type { AuditWriter } from '@osutourney/audit';
 import {
-  capacityFromEnabledCodes,
   groupStageTotals,
-  losersBracketLayout,
   readGroupStageConfig,
   readGroupStageResult,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/group-stage';
+import { capacityFromEnabledCodes, losersBracketLayout } from '@osutourney/contracts/round-templates';
 import type { CompetitionStore } from '../domain/competition-store.js';
 import type { BracketRecord, LobbyRecord } from '../domain/competition-records.js';
 import { readQualifierResult } from './qualifier-round.js';

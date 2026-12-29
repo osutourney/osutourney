@@ -1,5 +1,5 @@
 /** Maps proposed for a pool, apart from the maps that make it. */
-import type { SelectSuggestionDto, SuggestBeatmapDto } from '@osutourney/contracts';
+import type { SelectSuggestionDto, SuggestBeatmapDto } from '@osutourney/contracts/features';
 import type { AuditRecorder } from '@osutourney/audit';
 import { beatmaps, mappoolSuggestions, users, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';

@@ -1,12 +1,12 @@
+import { pickThemeColors } from '@osutourney/contracts/branding';
+import { asRecord } from '@osutourney/contracts/json';
 import {
-  asRecord,
   completeThemeColors,
   layerThemeColors,
   onSolidColor,
-  pickThemeColors,
   SITE_THEME_COLOR_KEYS,
   type SiteThemeColors,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/site-theme';
 import type { CSSProperties } from "react"
 
 type Bag = Record<string, unknown>

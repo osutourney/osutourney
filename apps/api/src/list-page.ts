@@ -4,7 +4,7 @@ import {
   paginateRows,
   wantsListPage,
   type Paged,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/pagination';
 
 type Row = Record<string, unknown>;
 

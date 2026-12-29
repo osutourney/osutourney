@@ -1,4 +1,4 @@
-import { APPEAL_MAX_FILES, checkAppealFile } from "@osutourney/contracts"
+import { APPEAL_MAX_FILES, checkAppealFile } from '@osutourney/contracts/screening-appeal';
 
 export type AppealFileIssue =
   | { reason: "empty" | "too_large" | "unsupported_type"; name: string }

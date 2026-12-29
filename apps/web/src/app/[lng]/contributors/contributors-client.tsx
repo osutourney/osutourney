@@ -1,6 +1,6 @@
 "use client"
 
-import type { ContributorView } from "@osutourney/contracts"
+import type { ContributorView } from '@osutourney/contracts/read-views';
 import "@osutourney/i18n/dashboard"
 import {
   Avatar,

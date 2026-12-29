@@ -1,8 +1,8 @@
 import { BadRequestException, Controller, Get, Inject, NotFoundException, Param, Query, Req, Res, UseGuards } from '@nestjs/common';
 import { editionGenerationKey, tournamentGenerationKey } from '@osutourney/realtime';
+import { BBX_SITE_ACTIONS } from '@osutourney/contracts/bbx-actions';
 import {
   BBX_CONTEXT_VERSION,
-  BBX_SITE_ACTIONS,
   BBX_EDITION_VIEWS,
   BBX_PAGE_SIZE,
   BBX_SUPPORTED_BBXLANG,
@@ -14,12 +14,11 @@ import {
   bbxSchemaQuerySchema,
   bbxSourceSchema,
   bbxTournamentContextQuerySchema,
-  resolveEditionBrandColor,
-  resolveEditionBrandMedia,
   type BbxEditionContext,
   type BbxEditionContextQuery,
   type BbxTheme,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/bbx-context';
+import { resolveEditionBrandColor, resolveEditionBrandMedia } from '@osutourney/contracts/branding';
 import type { Database } from '@osutourney/database';
 import { DrizzleEditionRepository, getEditionViewer } from '@osutourney/edition';
 import { sheetMessages } from '@osutourney/i18n';

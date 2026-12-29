@@ -1,10 +1,8 @@
 "use client"
 
-import {
-  BBX_SITE_ACTION_NAMES,
-  type SiteTemplateKey,
-  type SiteViewKey,
-} from "@osutourney/contracts"
+import { BBX_SITE_ACTION_NAMES } from '@osutourney/contracts/bbx-actions';
+import { type SiteViewKey } from '@osutourney/contracts/site-pages';
+import { type SiteTemplateKey } from '@osutourney/contracts/site-templates';
 import {
   Badge,
   Button,

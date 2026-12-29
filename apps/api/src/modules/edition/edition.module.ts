@@ -1,4 +1,4 @@
-import { evaluateEligibilitySchema } from '@osutourney/contracts';
+import { evaluateEligibilitySchema } from '@osutourney/contracts/api-inputs';
 import { createEditionWithDefaults } from './create-edition-with-defaults.js';
 import {
   BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
@@ -10,17 +10,24 @@ import { RosterError, RosterService, StaffCapability, StaffRole } from '@osutour
 import type { Database } from '@osutourney/database';
 import { createAuditWriter } from '@osutourney/audit';
 import { loadEnv } from '@osutourney/config';
-import { parseEntityId, QUEUE_NAMES } from '@osutourney/contracts';
+import { QUEUE_NAMES } from '@osutourney/contracts';
+import { parseEntityId } from '@osutourney/contracts/ids';
 import { createQueue, createRedisConnection } from '@osutourney/queue';
 import { assertEditionDonorAccess } from '../../billing-gates.js';
+import { editionIrcConfigInputSchema } from '@osutourney/contracts/bancho-irc';
+import { editionMatchRulesSchema } from '@osutourney/contracts/competition';
 import {
-  applyEligibilityToPlayerSchema, createEditionSchema,
-  createEligibilityPolicySchema, editionIrcConfigInputSchema, editionMatchRulesSchema,
-  patchEditionDiscordSetupSchema, patchEditionStructureSchema, patchEditionThemeSchema,
-  reorderSitePagesSchema, upsertSitePageSchema,
+  applyEligibilityToPlayerSchema,
+  createEditionSchema,
+  createEligibilityPolicySchema,
+  patchEditionDiscordSetupSchema,
+  patchEditionStructureSchema,
+  patchEditionThemeSchema,
   updateEditionSchema,
-  updateEditionStatusSchema, updateEligibilityPolicySchema,
-} from '@osutourney/contracts';
+  updateEditionStatusSchema,
+  updateEligibilityPolicySchema,
+} from '@osutourney/contracts/dashboard';
+import { reorderSitePagesSchema, upsertSitePageSchema } from '@osutourney/contracts/site-pages';
 import {
   accountKeyForEdition, applyDiscordSetup, applyEligibilityToPlayer, createEdition,
   createEligibilityPolicy, deleteEdition, deleteEligibilityPolicy,

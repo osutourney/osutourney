@@ -6,10 +6,9 @@ import {
   createMatchDraft,
   skipActiveDraftStep,
   undoLastDraftAction,
-  type DraftSide,
   type MatchDraft,
-  type RollChoice,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/match-draft-domain';
+import { type DraftSide, type RollChoice } from '@osutourney/contracts/node-draft';
 import type { Socket } from "socket.io-client"
 import type {
   DraftActionType,

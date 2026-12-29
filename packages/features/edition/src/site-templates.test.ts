@@ -1,6 +1,10 @@
+import { type SitePageDto } from '@osutourney/contracts/site-pages';
 import {
-  SITE_TEMPLATE_KEYS, siteTemplateKeySchema, type SitePageDto, type SiteTemplateDto, type SiteTemplateKey,
-} from '@osutourney/contracts';
+  SITE_TEMPLATE_KEYS,
+  siteTemplateKeySchema,
+  type SiteTemplateDto,
+  type SiteTemplateKey,
+} from '@osutourney/contracts/site-templates';
 import { describe, expect, it, vi } from 'vitest';
 import {
   getSiteSheet, listSiteTemplates, restoreSiteTemplate, saveSiteTemplate,

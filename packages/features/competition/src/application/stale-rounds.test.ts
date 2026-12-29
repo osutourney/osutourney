@@ -1,4 +1,4 @@
-import { planDivisionRounds } from '@osutourney/contracts';
+import { planDivisionRounds } from '@osutourney/contracts/round-templates';
 import { describe, expect, it } from 'vitest';
 import { staleRounds } from './round-automation.js';
 

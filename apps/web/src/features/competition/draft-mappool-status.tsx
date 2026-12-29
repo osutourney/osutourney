@@ -1,6 +1,7 @@
 "use client"
 
-import { gamemodeIndex, modsForSlot, mpMapBlock, mpCommands } from "@osutourney/contracts"
+import { gamemodeIndex } from '@osutourney/contracts/beatmap-stats';
+import { modsForSlot, mpMapBlock, mpCommands } from '@osutourney/contracts/referee-helpers';
 import { Panel, SlotChip, Text } from "@osutourney/ui"
 import { CopyActionButton } from "@/components/copy-action-button"
 import { buildDraftUsage } from "@/features/competition/draft-ui-helpers"

@@ -1,13 +1,27 @@
 import { toEntityId } from "@/lib/public-id"
-import type { JobRunView, OpsDirectoryView, OpsMeView, OpsMemberView, OpsOverviewView, OpsPaymentView, OpsServerView, OpsTournamentView, OpsUserView, PlatformRequestView, StagingGrantView } from "@osutourney/contracts"
+import type {
+  JobRunView,
+  OpsDirectoryView,
+  OpsMeView,
+  OpsMemberView,
+  OpsOverviewView,
+  OpsPaymentView,
+  OpsServerView,
+  OpsTournamentView,
+  OpsUserView,
+  PlatformRequestView,
+  StagingGrantView,
+} from '@osutourney/contracts/read-views';
 import type {
   ClientTokenDto,
   CreateClientTokenDto,
   CreatedClientTokenDto,
+} from '@osutourney/contracts/client-tokens';
+import type {
   SiteTemplateDto,
   SiteTemplateKey,
   SiteTemplateSummaryDto,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/site-templates';
 import { apiGet, apiSend } from "@/lib/api"
 
 /** List endpoints answer with a page when asked for one. */

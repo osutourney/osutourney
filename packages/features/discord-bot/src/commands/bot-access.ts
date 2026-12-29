@@ -1,7 +1,7 @@
 import { mergeLobbySettingsRow } from '@osutourney/competition';
 import { isDiscordAdminPermissions } from '../guild-service.js';
 import { appendAuditLog } from '@osutourney/audit';
-import { type TournamentLanguage } from '@osutourney/contracts';
+import { type TournamentLanguage } from '@osutourney/contracts/tournament-language';
 import {
   bracketNodes,
   brackets,

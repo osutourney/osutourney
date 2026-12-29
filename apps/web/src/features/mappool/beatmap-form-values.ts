@@ -1,5 +1,5 @@
 import { DEFAULT_SLOT_PREFIX_COLORS, SLOT_PREFIXES, sortBySlot } from '@osutourney/ui';
-import { modMultipliersSchema } from '@osutourney/contracts';
+import { modMultipliersSchema } from '@osutourney/contracts/mod-score';
 import { modValueTokens, parseModValues } from '@/lib/mod-values';
 import { asRecord } from '@/lib/format-record';
 import { type OsuBeatmapLookup } from '@/lib/osu-beatmap';

@@ -4,7 +4,11 @@ import {
 } from '@nestjs/common';
 import { createAuditWriter } from '@osutourney/audit';
 import { loadEnv } from '@osutourney/config';
-import { saveSiteTemplateSchema, siteTemplateKeySchema, type SiteTemplateKey } from '@osutourney/contracts';
+import {
+  saveSiteTemplateSchema,
+  siteTemplateKeySchema,
+  type SiteTemplateKey,
+} from '@osutourney/contracts/site-templates';
 import type { Database } from '@osutourney/database';
 import {
   DrizzleEditionRepository, DrizzleSitePageRepository, DrizzleSiteTemplateRepository, getSiteSheet, getSiteTemplate,

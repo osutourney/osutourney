@@ -1,15 +1,14 @@
-import type { Rating } from '@osutourney/contracts';
+import type { Rating } from '@osutourney/contracts/community';
 import {
   beatmapSlotSortKey,
-  formatBestOfForRound,
-  humanizeOptionValue,
   resolveSlotColor,
   withDefaultSlotColors,
   slotPrefixOf,
-  statusBadgeType,
-  statusLabelKey,
-  type BbxLng,
 } from '@osutourney/contracts';
+import { type BbxLng } from '@osutourney/contracts/bbx-context';
+import { formatBestOfForRound } from '@osutourney/contracts/referee-rules-facts';
+import { humanizeOptionValue } from '@osutourney/contracts/staff-card';
+import { statusBadgeType, statusLabelKey } from '@osutourney/contracts/status-tone';
 
 /* ------------------------------------------------------------ pure formatting */
 

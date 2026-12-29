@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { SitePageDto, SitePageInput } from '@osutourney/contracts';
+import type { SitePageDto, SitePageInput } from '@osutourney/contracts/site-pages';
 import { deleteSitePage, reorderSitePages, upsertSitePage } from './application/site-pages.js';
 import { viewOverride, type SitePageRepository } from './domain/site-pages.js';
 

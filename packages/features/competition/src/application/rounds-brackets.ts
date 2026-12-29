@@ -1,8 +1,13 @@
 import type { AuditWriter } from '@osutourney/audit';
 import type {
-  CreateBracketDto, CreateBracketNodeDto, CreateRoundDto, ForfeitSide,
-  PatchBracketNodeDto, UpdateBracketDto, UpdateRoundDto,
-} from '@osutourney/contracts';
+  CreateBracketDto,
+  CreateBracketNodeDto,
+  CreateRoundDto,
+  ForfeitSide,
+  PatchBracketNodeDto,
+  UpdateBracketDto,
+  UpdateRoundDto,
+} from '@osutourney/contracts/competition';
 import {
   propagatedState, resolveForfeitWinner, type BracketRepository, type RoundRepository,
 } from '../domain/index.js';

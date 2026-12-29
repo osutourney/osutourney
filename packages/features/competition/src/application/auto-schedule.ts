@@ -1,4 +1,4 @@
-import type { AutoScheduleBody } from '@osutourney/contracts';
+import type { AutoScheduleBody } from '@osutourney/contracts/competition';
 import type { CompetitionStore } from '../domain/competition-store.js';
 import type { LobbyRecord, RoundRecord } from '../domain/competition-records.js';
 import { DomainError } from '@osutourney/domain-kit';

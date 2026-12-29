@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planDivisionRounds, bracketRoundCodes, type RoundCode } from '@osutourney/contracts';
+import { planDivisionRounds, bracketRoundCodes, type RoundCode } from '@osutourney/contracts/round-templates';
 import type { BracketNode, BracketRepository } from '../domain/index.js';
 import { planEditionBracket, trimBracketRounds, type BracketPlan, type BracketRoundRef } from './bracket-generator.js';
 import { planStageInheritance, adoptStage } from './round-automation.js';

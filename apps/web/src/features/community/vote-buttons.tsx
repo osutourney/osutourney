@@ -1,6 +1,6 @@
 "use client"
 
-import type { VoteSummary } from "@osutourney/contracts"
+import type { VoteSummary } from '@osutourney/contracts/community';
 import { Button, Stack, Text } from "@osutourney/ui"
 import { IconThumbDown, IconThumbUp } from "@tabler/icons-react"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"

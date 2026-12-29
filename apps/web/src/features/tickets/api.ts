@@ -1,4 +1,5 @@
-import type { CreateTicketDto, TicketStatus, TicketView } from "@osutourney/contracts"
+import type { TicketView } from '@osutourney/contracts/read-views';
+import type { CreateTicketDto, TicketStatus } from '@osutourney/contracts/tickets';
 import { apiGet, apiSend } from "@/lib/api"
 
 export type Ticket = TicketView

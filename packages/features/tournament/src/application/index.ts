@@ -1,5 +1,10 @@
 import type { AuditWriter } from '@osutourney/audit';
-import type { CreateDivisionDto, CreateTournamentDto, UpdateDivisionDto, UpdateTournamentDto } from '@osutourney/contracts';
+import type {
+  CreateDivisionDto,
+  CreateTournamentDto,
+  UpdateDivisionDto,
+  UpdateTournamentDto,
+} from '@osutourney/contracts/dashboard';
 import {
   assertDivisionOwned,
   prepareDivisionCreate,

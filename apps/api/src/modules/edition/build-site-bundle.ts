@@ -2,7 +2,7 @@ import {
   parseSiteBundleSources,
   type SiteBundleResponse,
   type SiteBundleSource,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/site-view-bundles';
 import { publicRow } from '../../public-row.js';
 import type { Database } from '@osutourney/database';
 import {

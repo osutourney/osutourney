@@ -1,5 +1,6 @@
 /** Compile-time proof that what the API publishes is still what this app reads. */
-import type { BeatmapView, LobbyView, MappoolView, MatchView, RoundView, TeamView } from "@osutourney/contracts"
+import type { LobbyView, MatchView, RoundView } from '@osutourney/contracts/competition-views';
+import type { BeatmapView, MappoolView, TeamView } from '@osutourney/contracts/entity-views';
 import type { RemoteBeatmap, RemoteLobby, RemoteMappool, RemoteMatch, RemoteRound, RemoteTeam } from "./remote-api"
 
 type Expect<Check extends true> = Check

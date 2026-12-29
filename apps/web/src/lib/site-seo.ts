@@ -1,6 +1,8 @@
-import type { EditionDetailView, EditionListItemView, SiteBundleView } from "@osutourney/contracts"
+import type { EditionDetailView, EditionListItemView } from '@osutourney/contracts/entity-views';
+import type { SiteBundleView } from '@osutourney/contracts/read-views';
 import type { Metadata } from "next"
-import { readTournamentLanguage, type SitePageDto } from "@osutourney/contracts"
+import { type SitePageDto } from '@osutourney/contracts/site-pages';
+import { readTournamentLanguage } from '@osutourney/contracts/tournament-language';
 import { cache } from "react"
 import { locales, resolveLocale } from "@osutourney/i18n"
 import { env } from "./env"

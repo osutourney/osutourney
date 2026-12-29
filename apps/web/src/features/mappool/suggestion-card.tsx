@@ -1,6 +1,7 @@
 "use client"
 
-import type { MapRating, SuggestionView, VoteSummary } from "@osutourney/contracts"
+import type { MapRating, VoteSummary } from '@osutourney/contracts/community';
+import type { SuggestionView } from '@osutourney/contracts/features';
 import { Button, EntityAvatar, SlotChip, Stack, Text } from "@osutourney/ui"
 import { IconCheck, IconStar, IconTrash } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"

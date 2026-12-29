@@ -1,4 +1,4 @@
-import { parseEntityId } from '@osutourney/contracts';
+import { parseEntityId } from '@osutourney/contracts/ids';
 import {
   beatmaps,
   bracketNodes,

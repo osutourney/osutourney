@@ -1,9 +1,12 @@
 "use client"
 
 import {
-  editionTeamFormation, editionTeamRoster, editionTeamSize, rosterCap,
-  type TeamDraftAction, type TeamDraftView,
-} from "@osutourney/contracts"
+  editionTeamFormation,
+  editionTeamRoster,
+  editionTeamSize,
+} from '@osutourney/contracts/edition-registration';
+import { rosterCap } from '@osutourney/contracts/roster-draft';
+import { type TeamDraftAction, type TeamDraftView } from '@osutourney/contracts/team-draft';
 import { Button, EmptyState, LoadingState, Stack, Toolbar } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"

@@ -2,7 +2,13 @@ import { updateUser } from '@osutourney/identity';
 import { createJobRun, updateJobRun } from '@osutourney/jobs';
 import { randomUUID } from 'node:crypto';
 import type { AuditRecorder } from '@osutourney/audit';
-import { QUEUE_NAMES, derivePlayerStats, readBadgeDates, readRosterRules, type RatingRow } from '@osutourney/contracts';
+import { QUEUE_NAMES } from '@osutourney/contracts';
+import {
+  derivePlayerStats,
+  readBadgeDates,
+  readRosterRules,
+  type RatingRow,
+} from '@osutourney/contracts/roster-rules';
 import { editions, players, teams, users, type DbPair } from '@osutourney/database';
 import { asc, eq, sql } from 'drizzle-orm';
 import type { OsuUserFetcher, OsuUserSnapshot } from './osu-user-fetcher.js';

@@ -1,4 +1,4 @@
-import { notificationTemplateKindSchema } from '@osutourney/contracts';
+import { notificationTemplateKindSchema } from '@osutourney/contracts/platform-features';
 import type { DbPair } from '@osutourney/database';
 import { describe, expect, it } from 'vitest';
 import {

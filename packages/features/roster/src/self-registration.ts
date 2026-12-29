@@ -1,4 +1,5 @@
-import { rosterCap, rosterMin } from '@osutourney/contracts';
+import { rosterCap } from '@osutourney/contracts/roster-draft';
+import { rosterMin } from '@osutourney/contracts/roster-rules';
 import { editions, players, teams, users, type DbPair } from '@osutourney/database';
 import { eq } from 'drizzle-orm';
 import { asJson, RosterError } from './roster-support.js';

@@ -8,7 +8,7 @@ export {
   mpModsCommand,
   mpCommandsForBeatmap,
   mpCommandsForMappool,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts';
 
 /** Full metadata returned by the authenticated osu! lookup proxy. */
 export type OsuBeatmapLookup = {

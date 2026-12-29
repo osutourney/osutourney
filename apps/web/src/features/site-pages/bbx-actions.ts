@@ -1,11 +1,11 @@
 "use client"
 
+import { type InviteResponse } from '@osutourney/contracts';
 import {
   APPEAL_FILE_TYPES,
   APPEAL_MAX_FILE_BYTES,
   APPEAL_MAX_FILES,
-  type InviteResponse,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/screening-appeal';
 import type { Action } from "@bbxlang/html/runtime"
 import { useRouter } from "next/navigation"
 import { useMemo } from "react"

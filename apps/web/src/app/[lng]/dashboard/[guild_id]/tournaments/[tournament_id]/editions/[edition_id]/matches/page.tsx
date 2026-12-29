@@ -1,12 +1,12 @@
 "use client"
 
-import type { PlayerListItemView, TeamListItemView } from "@osutourney/contracts"
-import type { RoundView, LobbyView, MatchListItemView } from '@osutourney/contracts'
+import type { PlayerListItemView, TeamListItemView } from '@osutourney/contracts/entity-views';
+import type { RoundView, LobbyView, MatchListItemView } from '@osutourney/contracts/competition-views';
 import { Stack, Tabs, TabsList, TabsTrigger } from '@osutourney/ui';
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { readMatchMeta } from "@osutourney/contracts"
+import { readMatchMeta } from '@osutourney/contracts/match-meta';
 import { MatchMetaDialog } from "@/features/competition/match-meta-dialog"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"

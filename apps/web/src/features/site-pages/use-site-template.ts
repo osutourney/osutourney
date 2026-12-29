@@ -1,6 +1,6 @@
 "use client"
 
-import type { SiteTemplateDto, SiteTemplateKey } from "@osutourney/contracts"
+import type { SiteTemplateDto, SiteTemplateKey } from '@osutourney/contracts/site-templates';
 import { useQuery } from "@tanstack/react-query"
 import { apiGet } from "@/lib/api"
 

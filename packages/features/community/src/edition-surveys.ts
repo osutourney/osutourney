@@ -2,7 +2,7 @@
  * When an edition ends, asks its players and staff once for a review of it. An edition is marked
  * before anything is sent and a user is recorded before their message: a retry never asks twice.
  */
-import { resolveEditionModules } from '@osutourney/contracts';
+import { resolveEditionModules } from '@osutourney/contracts/edition-modules';
 import {
   editions, editionSurveys, follows, matches, players, staffMembers, surveyInvites, teams, tournaments, users, type DbPair,
 } from '@osutourney/database';

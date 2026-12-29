@@ -1,6 +1,6 @@
 "use client"
 
-import type { TeamWorkspaceView } from "@osutourney/contracts"
+import type { TeamWorkspaceView } from '@osutourney/contracts/read-views';
 import "@osutourney/i18n/dashboard"
 import { Button, EmptyState, LoadingState, PageHeader, Stack } from "@osutourney/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"

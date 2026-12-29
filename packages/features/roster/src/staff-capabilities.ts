@@ -1,4 +1,4 @@
-import type { StaffAccess } from '@osutourney/contracts';
+import type { StaffAccess } from '@osutourney/contracts/staff-access';
 
 /**
  * V1 staff roles only. Legacy serialized `tryout_host` values are ignored by

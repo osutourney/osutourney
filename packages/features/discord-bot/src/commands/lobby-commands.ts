@@ -1,5 +1,5 @@
 import { insertLobby, rescheduleMatchOfLobby, updateLobbyRow } from '@osutourney/competition';
-import { discordTimestamp } from '@osutourney/contracts';
+import { discordTimestamp } from '@osutourney/contracts/tournament-language';
 import { divisions, lobbies, matches, phases, rounds, type Database } from '@osutourney/database';
 import { and, asc, desc, eq, or } from 'drizzle-orm';
 import type { DiscordBotActions } from '../actions.js';

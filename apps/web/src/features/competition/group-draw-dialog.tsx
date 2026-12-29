@@ -1,6 +1,6 @@
 "use client"
 
-import { drawGroups, groupSlots, type GroupStageView } from "@osutourney/contracts"
+import { drawGroups, groupSlots, type GroupStageView } from '@osutourney/contracts/group-stage';
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Stack, Text, Toolbar } from "@osutourney/ui"
 import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"

@@ -1,6 +1,5 @@
 import type { AuditWriter } from '@osutourney/audit';
 import {
-  capacityFromEnabledCodes,
   groupPairings,
   groupsFromMatches,
   groupSlots,
@@ -9,15 +8,16 @@ import {
   qualifyFromGroups,
   readGroupStageConfig,
   readGroupStageResult,
-  refereeRulesFacts,
   splitGroupBypass,
   type FinalizeGroupStageInput,
-  type GroupBypassLike,
   type GroupMatchResult,
   type GroupStageResult,
   type GroupStageView,
   type GroupTable,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/group-stage';
+import { type GroupBypassLike } from '@osutourney/contracts/qualifier-advancement';
+import { refereeRulesFacts } from '@osutourney/contracts/referee-rules-facts';
+import { capacityFromEnabledCodes } from '@osutourney/contracts/round-templates';
 import { DomainError } from '@osutourney/domain-kit';
 import {
   buildGroupTable,

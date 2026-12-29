@@ -1,6 +1,6 @@
 "use client"
 
-import type { StaffCapabilityName } from "@osutourney/contracts"
+import type { StaffCapabilityName } from '@osutourney/contracts/staff-access';
 import type { LobbyStaffRole } from "@/features/competition/node-utils"
 import { useEditionCan } from "@/features/dashboard/use-edition-access"
 

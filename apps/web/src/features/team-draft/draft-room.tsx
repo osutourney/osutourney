@@ -1,6 +1,6 @@
 "use client"
 
-import type { TeamDraftPlayer, TeamDraftView } from "@osutourney/contracts"
+import type { TeamDraftPlayer, TeamDraftView } from '@osutourney/contracts/team-draft';
 import { Badge, Button, CountryFlag, EmptyState, Input, Panel, Segmented, Stack, Text } from "@osutourney/ui"
 import { useMutation } from "@tanstack/react-query"
 import { useMemo, useState, type ReactNode } from "react"

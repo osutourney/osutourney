@@ -1,18 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { MappoolReplays, type ReplayStore } from './replays.js';
 import { MappoolSuggestions } from './suggestions.js';
-import type { SlotTakeoverDto } from '@osutourney/contracts';
+import type { SlotTakeoverDto } from '@osutourney/contracts/features';
 import { removeFromPool, takeSlot, withPoolLock, type PlayHistory } from './curation.js';
 import type { AuditRecorder } from '@osutourney/audit';
+import { QUEUE_NAMES } from '@osutourney/contracts';
+import { canPlayBeatmap } from '@osutourney/contracts/beatmap-stats';
 import {
-  QUEUE_NAMES,
-  canPlayBeatmap,
   type CreateBeatmapDto,
   type CreateMappoolDto,
   type MappoolPackJob,
   type UpdateBeatmapDto,
   type UpdateMappoolDto,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/features';
 import { beatmaps, editions, mappools, staffMembers, users, type DbPair } from '@osutourney/database';
 import { createQueue } from '@osutourney/queue';
 import { createJobRun, updateJobRun } from '@osutourney/jobs';

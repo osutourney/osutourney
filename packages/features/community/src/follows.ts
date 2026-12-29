@@ -1,5 +1,5 @@
 /** Following a team, a player or a match. */
-import type { FollowTarget } from '@osutourney/contracts';
+import type { FollowTarget } from '@osutourney/contracts/community';
 import { editions, followStates, follows, matches, teams, users, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { and, asc, eq } from 'drizzle-orm';

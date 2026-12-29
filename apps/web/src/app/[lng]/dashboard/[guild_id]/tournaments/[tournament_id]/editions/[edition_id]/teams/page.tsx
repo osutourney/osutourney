@@ -1,6 +1,6 @@
 "use client"
 
-import type { PlayerListItemView, TeamListItemView } from "@osutourney/contracts"
+import type { PlayerListItemView, TeamListItemView } from '@osutourney/contracts/entity-views';
 import { isApiError } from "@osutourney/api-client"
 import {
   Button,
@@ -15,7 +15,7 @@ import {
   Toolbar,
 } from "@osutourney/ui"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { editionTeamFormation } from "@osutourney/contracts"
+import { editionTeamFormation } from '@osutourney/contracts/edition-registration';
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useMemo, useState } from "react"

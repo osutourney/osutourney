@@ -1,6 +1,6 @@
 import { DomainError } from '@osutourney/domain-kit';
 import { type AuditRecorder } from '@osutourney/audit';
-import type { CreateScheduleRequestDto } from '@osutourney/contracts';
+import type { CreateScheduleRequestDto } from '@osutourney/contracts/features';
 import { divisions, phases, scheduleRequests, teams, players, rounds, type DbPair } from '@osutourney/database';
 import { and, asc, eq, or } from 'drizzle-orm';
 import { asObject, type JsonObject } from '../team-sheet-fields.js';

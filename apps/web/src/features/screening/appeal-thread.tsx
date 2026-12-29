@@ -1,6 +1,6 @@
 "use client"
 
-import type { ScreeningAppealMessage } from "@osutourney/contracts"
+import type { ScreeningAppealMessage } from '@osutourney/contracts/screening-appeal';
 import { Stack, Text } from "@osutourney/ui"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { formatDateTime } from "@/lib/format-date"

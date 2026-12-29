@@ -1,5 +1,5 @@
 import type { AuditWriter } from '@osutourney/audit';
-import { osuMatchPayloadSchema, type OsuMatchPayload } from '@osutourney/contracts';
+import { osuMatchPayloadSchema, type OsuMatchPayload } from '@osutourney/contracts/competition';
 import type { CompetitionRepository, OsuMatchFetcher } from '../domain/index.js';
 import { mapOsuClientMatchToPayload, mapOsuMatchToLobbyLink } from './map-osu-match.js';
 import { adjustImportedScore, resolveModMultipliers } from './persist-autoref-scores.js';

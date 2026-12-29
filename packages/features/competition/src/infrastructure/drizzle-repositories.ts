@@ -1,10 +1,21 @@
 import { and, asc, eq, getTableColumns, or, sql } from 'drizzle-orm';
 import { emitDomainEvent } from '@osutourney/audit';
 import type {
-  CreateBracketDto, CreateBracketNodeDto, CreateLobbyDto, CreateRefereeReleaseDto, CreateRoundDto,
-  EnsureMatchDto, UpdateBracketDto, UpdateLobbyDto, UpdateMatchDto, UpdateRefereeReleaseDto,
-  UpdateRoundDto, UpsertMatchScoreDto, UpsertPlayerScoreDto, UpsertTeamScoreDto,
-} from '@osutourney/contracts';
+  CreateBracketDto,
+  CreateBracketNodeDto,
+  CreateLobbyDto,
+  CreateRefereeReleaseDto,
+  CreateRoundDto,
+  EnsureMatchDto,
+  UpdateBracketDto,
+  UpdateLobbyDto,
+  UpdateMatchDto,
+  UpdateRefereeReleaseDto,
+  UpdateRoundDto,
+  UpsertMatchScoreDto,
+  UpsertPlayerScoreDto,
+  UpsertTeamScoreDto,
+} from '@osutourney/contracts/competition';
 import {
   beatmaps, bracketNodes, brackets, divisions, lobbies, mappools, matches, matchScores, phases, players, playerScores,
   refereeReleases, rounds, teamScores, users, type Database,

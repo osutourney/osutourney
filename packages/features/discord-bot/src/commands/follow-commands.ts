@@ -1,5 +1,5 @@
 import { FollowService } from '@osutourney/community';
-import { followTargetSchema, type FollowTarget } from '@osutourney/contracts';
+import { followTargetSchema, type FollowTarget } from '@osutourney/contracts/community';
 import { matches, teams, users, type Database } from '@osutourney/database';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { type DiscordInteraction, type InteractionOption, option, required, say, slashEntityId } from '../bot-support.js';

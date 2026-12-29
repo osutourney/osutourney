@@ -1,13 +1,12 @@
 import { updateJobRun, createJobRun } from '@osutourney/jobs';
 import { randomUUID } from 'node:crypto';
+import { QUEUE_NAMES } from '@osutourney/contracts';
 import {
-  noticeLanguage,
-  QUEUE_NAMES,
   type EnqueueNotificationDto,
   type NotificationJob,
   type NotificationTemplateKind,
-  type TournamentLanguage,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/platform-features';
+import { noticeLanguage, type TournamentLanguage } from '@osutourney/contracts/tournament-language';
 import { notifications, type DbPair } from '@osutourney/database';
 import { desc, eq } from 'drizzle-orm';
 import { DomainError } from '@osutourney/domain-kit';

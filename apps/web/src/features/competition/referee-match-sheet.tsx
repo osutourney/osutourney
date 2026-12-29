@@ -1,18 +1,17 @@
 "use client"
 
+import { resolveBroadcastTemplates } from '@osutourney/contracts/broadcast-templates';
 import {
   availableMapSlots,
   draftChatPrompt,
   formatBanchoLobbyName,
-  formatBestOfLabel,
   matchLiveStateText,
   mpCommands,
   mpLinkFor,
-  resolveBroadcastTemplates,
   resultsCopypasta,
-  timerSecondsForDraftStep,
   type ResultsLabels,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/referee-helpers';
+import { formatBestOfLabel, timerSecondsForDraftStep } from '@osutourney/contracts/referee-rules-facts';
 import { Panel, Text, StepButton, Steps } from '@osutourney/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from "react"

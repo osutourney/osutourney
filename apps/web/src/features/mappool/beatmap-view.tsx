@@ -1,7 +1,7 @@
 "use client"
 
-import type { SuggestionView } from "@osutourney/contracts"
-import { playedBeatmapStats } from "@osutourney/contracts"
+import type { SuggestionView } from '@osutourney/contracts/features';
+import { playedBeatmapStats } from '@osutourney/contracts/beatmap-stats';
 import {
   Button,
   EmptyState,

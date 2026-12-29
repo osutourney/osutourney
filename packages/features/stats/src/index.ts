@@ -1,4 +1,4 @@
-import { isRoundActive, isRoundStatsPublic } from '@osutourney/contracts';
+import { isRoundActive, isRoundStatsPublic } from '@osutourney/contracts/competition';
 import { matches, rounds, type Database } from '@osutourney/database';
 import { and, desc, eq, or, sql } from 'drizzle-orm';
 

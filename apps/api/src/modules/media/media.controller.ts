@@ -1,4 +1,4 @@
-import { applyThemeSchema } from '@osutourney/contracts';
+import { applyThemeSchema } from '@osutourney/contracts/api-inputs';
 import {
   Body, Controller, Delete, Inject, Param, Patch, Post, Req, UploadedFile, UseGuards, UseInterceptors, BadRequestException
 } from '@nestjs/common';

@@ -1,5 +1,5 @@
 import { applyDecorators, UseGuards } from '@nestjs/common';
-import type { PlatformRole } from '@osutourney/contracts';
+import type { PlatformRole } from '@osutourney/contracts/platform-features';
 import { JwtAuthGuard } from '../identity/identity.module.js';
 import { PlatformMemberGuard, PlatformRoleGuard, PlatformRoles } from './platform.controller.js';
 

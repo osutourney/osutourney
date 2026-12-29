@@ -1,6 +1,6 @@
 "use client"
 
-import type { RoundView } from "@osutourney/contracts"
+import type { RoundView } from '@osutourney/contracts/competition-views';
 import { EmptyState, LoadingState, Panel, Stack, Stat, Text, Toolbar } from "@osutourney/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"

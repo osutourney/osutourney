@@ -1,11 +1,11 @@
 import {
   activeDraftStep,
-  availableMapSlots,
   isMapLocked,
   usedBeatmapIdsForDraftStep,
   type DraftSide,
   type NodeDraft,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/node-draft';
+import { availableMapSlots } from '@osutourney/contracts/referee-helpers';
 import { Badge, Button, SlotChip, Stack, Text, Toolbar } from "@osutourney/ui"
 import type { RefereeMessageKey } from "../../lib/i18n"
 import { beatmapOsuId, type RemoteBeatmap } from "../../lib/remote-api"

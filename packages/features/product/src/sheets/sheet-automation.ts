@@ -1,5 +1,5 @@
 import { beatmaps, editions, teams, teamWorkspaces, players, users, type DbPair } from '@osutourney/database';
-import { osuMatchPayloadSchema } from '@osutourney/contracts';
+import { osuMatchPayloadSchema } from '@osutourney/contracts/competition';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { asArray, asObject, sheetFieldList, upsertLineupEntry, type JsonObject } from '../team-sheet-fields.js';
 import { generateLineupForBeatmap, lineupCandidates } from '../team-sheet-lineup.js';

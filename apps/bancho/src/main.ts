@@ -16,16 +16,14 @@ import {
   recordEditionIrcTest,
 } from '@osutourney/edition';
 import { loadBanchoEnv } from '@osutourney/config';
+import { QUEUE_NAMES, banchoIrcAccountQueueName, banchoLobbyQueueName } from '@osutourney/contracts';
+import { banchoIrcAccountCommandSchema } from '@osutourney/contracts/bancho-irc';
 import {
-  QUEUE_NAMES,
-  banchoIrcAccountCommandSchema,
-  banchoIrcAccountQueueName,
   banchoIrcCommandSchema,
   banchoLobbyCommandSchema,
-  banchoLobbyQueueName,
   type BanchoIrcCommand,
   type BanchoLobbyCommand,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/competition';
 import { createDbPair } from '@osutourney/database';
 import { createLogger, logUnhandledRejections } from '@osutourney/observability';
 import { createQueuePool, createQueue, createRedisConnection, createWorker, withIdempotency } from '@osutourney/queue';

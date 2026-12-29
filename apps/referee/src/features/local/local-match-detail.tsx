@@ -1,4 +1,4 @@
-import { readNodeDraft } from "@osutourney/contracts"
+import { readNodeDraft } from '@osutourney/contracts/node-draft';
 import { DialogHeader, DialogTitle, Stack, Text } from "@osutourney/ui"
 import type { RefereeMessageKey } from "../../lib/i18n"
 import type { LocalEditionBundle, LocalMatch } from "../../lib/local/schema"

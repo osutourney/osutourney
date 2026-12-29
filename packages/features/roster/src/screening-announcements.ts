@@ -1,5 +1,5 @@
 import type { AuditRecorder } from '@osutourney/audit';
-import { noticeLanguage } from '@osutourney/contracts';
+import { noticeLanguage } from '@osutourney/contracts/tournament-language';
 import { editions, screenings, teams, tournaments, users, type DbPair } from '@osutourney/database';
 import { eq, inArray } from 'drizzle-orm';
 import {

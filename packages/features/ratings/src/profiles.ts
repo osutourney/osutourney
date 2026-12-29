@@ -1,5 +1,5 @@
 /** Public reads: the leaderboard and one player's profile. */
-import type { Leaderboard, LeaderboardQuery, PlayerProfile } from '@osutourney/contracts';
+import type { Leaderboard, LeaderboardQuery, PlayerProfile } from '@osutourney/contracts/ratings';
 import {
   editions, matches, playerRatings, players, playerScores, ratingChanges, teams, tournaments, users,
   type Database,

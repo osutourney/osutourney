@@ -1,6 +1,6 @@
 "use client"
 
-import type { TeamDraftView } from "@osutourney/contracts"
+import type { TeamDraftView } from '@osutourney/contracts/team-draft';
 import { isApiError } from "@osutourney/api-client"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useMemo, useState } from "react"

@@ -1,9 +1,6 @@
-import type { BbxEditionContext, BbxTournamentContext } from "@osutourney/contracts"
-import {
-  BBX_EDITION_VIEWS,
-  type BbxEditionView,
-  type SiteSheetDto,
-} from "@osutourney/contracts"
+import type { BbxEditionContext, BbxTournamentContext } from '@osutourney/contracts/bbx-context';
+import { BBX_EDITION_VIEWS, type BbxEditionView } from '@osutourney/contracts/bbx-context';
+import { type SiteSheetDto } from '@osutourney/contracts/site-templates';
 import { notFound } from "next/navigation"
 import { isNotFound, serverApiGet } from "@/lib/server-api"
 import { BbxClientView, BbxServerView } from "./bbx-live-view"

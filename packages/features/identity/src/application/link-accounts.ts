@@ -1,5 +1,5 @@
 import type { AuditWriter } from '@osutourney/audit';
-import { parseUserId } from '@osutourney/contracts';
+import { parseUserId } from '@osutourney/contracts/ids';
 import { DomainError } from '@osutourney/domain-kit';
 import type { DiscordUserInput, OsuUserInput, User, UserRepository } from '../domain/index.js';
 import { redactUserForAudit } from './token-crypto.js';

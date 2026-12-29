@@ -5,8 +5,8 @@ import {
   type BbxEditionContext,
   type BbxEditionContextQuery,
   type BbxFilters,
-  type BbxListPhase,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/bbx-context';
+import { type BbxListPhase } from '@osutourney/contracts/bbx-context-entities';
 
 /* Order, filters and pages of the list views of a bbx context. Pure. */
 

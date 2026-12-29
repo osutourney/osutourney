@@ -1,15 +1,13 @@
 import {
   activeDraftStep,
   canChooseAfterRoll,
-  matchLiveStateText,
-  mpLinkFor,
   needsRollChoice,
-  resultsCopypasta,
   type DraftEntry,
   type DraftSide,
   type NodeDraft,
   type RollChoice,
-} from "@osutourney/contracts"
+} from '@osutourney/contracts/node-draft';
+import { matchLiveStateText, mpLinkFor, resultsCopypasta } from '@osutourney/contracts/referee-helpers';
 import { Badge, Button, Input, Panel, Stack, Text, Toolbar } from "@osutourney/ui"
 import { IconCheck, IconCopy } from "@tabler/icons-react"
 import { useEffect, useState } from "react"

@@ -1,11 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { BanchoInvitePort } from '@osutourney/competition';
-import {
-  QUEUE_NAMES,
-  banchoLobbyQueueName,
-  type BanchoIrcCommand,
-  type BanchoLobbyCommand,
-} from '@osutourney/contracts';
+import { QUEUE_NAMES, banchoLobbyQueueName } from '@osutourney/contracts';
+import { type BanchoIrcCommand, type BanchoLobbyCommand } from '@osutourney/contracts/competition';
 import type { Queue } from 'bullmq';
 import type { BanchoAffinityStore } from './affinity.js';
 

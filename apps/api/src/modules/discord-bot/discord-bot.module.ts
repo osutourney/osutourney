@@ -1,4 +1,4 @@
-import { botCommandRegistrationSchema, guildMemberSearchSchema } from '@osutourney/contracts';
+import { botCommandRegistrationSchema, guildMemberSearchSchema } from '@osutourney/contracts/api-inputs';
 import { DiscordRoleSyncService } from '../roster/discord-role-sync.service.js';
 import {
   BadRequestException,
@@ -22,7 +22,8 @@ import {
 } from '@nestjs/common';
 import { BillingService } from '@osutourney/billing';
 import { loadEnv } from '@osutourney/config';
-import { parseUserId, QUEUE_NAMES } from '@osutourney/contracts';
+import { QUEUE_NAMES } from '@osutourney/contracts';
+import { parseUserId } from '@osutourney/contracts/ids';
 import type { Database } from '@osutourney/database';
 import {
   DiscordBotService,

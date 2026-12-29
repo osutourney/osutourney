@@ -1,6 +1,6 @@
 "use client"
 
-import { applyTieOrder, qualifyFromGroups, type GroupStageView } from "@osutourney/contracts"
+import { applyTieOrder, qualifyFromGroups, type GroupStageView } from '@osutourney/contracts/group-stage';
 import {
   Button,
   Checkbox,

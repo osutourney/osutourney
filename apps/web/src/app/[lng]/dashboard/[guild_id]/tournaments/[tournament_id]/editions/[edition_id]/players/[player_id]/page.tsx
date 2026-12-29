@@ -1,6 +1,6 @@
 "use client"
 
-import type { PlayerListItemView } from "@osutourney/contracts"
+import type { PlayerListItemView } from '@osutourney/contracts/entity-views';
 import {
   Avatar,
   AvatarFallback,

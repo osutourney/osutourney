@@ -1,7 +1,7 @@
 "use client"
 
 import { rowsOf } from "@/lib/paged-list"
-import { formatBestOfForRound } from '@osutourney/contracts';
+import { formatBestOfForRound } from '@osutourney/contracts/referee-rules-facts';
 import { EmptyState, LoadingState, Section, Segmented, Stack } from '@osutourney/ui';
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "next/navigation"

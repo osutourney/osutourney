@@ -1,9 +1,9 @@
 "use client"
 
-import type { BbxEditionContext, BbxTournamentContext } from "@osutourney/contracts"
+import type { BbxEditionContext, BbxTournamentContext } from '@osutourney/contracts/bbx-context';
 import type { View } from "@bbxlang/html"
 import { isApiError } from "@osutourney/api-client"
-import type { SiteSheetDto } from "@osutourney/contracts"
+import type { SiteSheetDto } from '@osutourney/contracts/site-templates';
 import { Button, EmptyState, LoadingState } from "@osutourney/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"

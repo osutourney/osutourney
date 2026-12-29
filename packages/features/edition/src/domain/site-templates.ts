@@ -1,4 +1,4 @@
-import type { SiteTemplateDto, SiteTemplateKey } from '@osutourney/contracts';
+import type { SiteTemplateDto, SiteTemplateKey } from '@osutourney/contracts/site-templates';
 
 /** Sheets shipped with the code: first content of the table and what "restore" brings back. */
 export type FactoryTemplates = Readonly<Record<SiteTemplateKey, string>>;

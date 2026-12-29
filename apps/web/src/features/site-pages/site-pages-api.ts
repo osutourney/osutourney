@@ -1,4 +1,4 @@
-import type { SitePageDto, SitePageInput } from "@osutourney/contracts"
+import type { SitePageDto, SitePageInput } from '@osutourney/contracts/site-pages';
 import { apiGet, apiSend } from "@/lib/api"
 
 export type SitePagesScope = { kind: "edition" | "tournament"; id: string }

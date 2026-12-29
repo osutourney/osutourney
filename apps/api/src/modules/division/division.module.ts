@@ -5,10 +5,16 @@ import type { Request } from 'express';
 import { createAuditWriter } from '@osutourney/audit';
 import { refreshEditionCompetition, createCompetitionStore } from '@osutourney/competition';
 import {
-  assignDivisionSchema, autoAssignDivisionsSchema, beginCompetitionSchema,
-  completeDivisionSchema, confirmDivisionWinnerSchema, finalizeAssignmentSchema,
-  listDivisionPoolSchema, previewDivisionAssignmentSchema, startDivisionSchema,
-} from '@osutourney/contracts';
+  assignDivisionSchema,
+  autoAssignDivisionsSchema,
+  beginCompetitionSchema,
+  completeDivisionSchema,
+  confirmDivisionWinnerSchema,
+  finalizeAssignmentSchema,
+  listDivisionPoolSchema,
+  previewDivisionAssignmentSchema,
+  startDivisionSchema,
+} from '@osutourney/contracts/divisions';
 import type { Database } from '@osutourney/database';
 import { StaffCapability } from '@osutourney/roster';
 import {

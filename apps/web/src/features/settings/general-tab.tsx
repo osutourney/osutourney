@@ -1,6 +1,6 @@
 "use client"
 
-import { normalizeTeamFormationMode } from "@osutourney/contracts"
+import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
 import { locales, localeNativeNames, type Locale } from "@osutourney/i18n"
 import {
   Button,

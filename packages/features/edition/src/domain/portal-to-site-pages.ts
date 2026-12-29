@@ -1,5 +1,6 @@
-import type { SitePageInput } from '@osutourney/contracts';
-import { SITE_PAGE_BBCODE_MAX, SITE_PAGES_MAX_PER_SCOPE, THEME_COLOR_KEYS } from '@osutourney/contracts';
+import type { SitePageInput } from '@osutourney/contracts/site-pages';
+import { THEME_COLOR_KEYS } from '@osutourney/contracts/branding';
+import { SITE_PAGE_BBCODE_MAX, SITE_PAGES_MAX_PER_SCOPE } from '@osutourney/contracts/site-pages';
 
 /**
  * One-shot conversion of the legacy block-based portal document into BBCode site pages.

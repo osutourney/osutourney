@@ -1,8 +1,12 @@
 import { Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { CommunityService, FollowService } from '@osutourney/community';
 import {
-  castVoteSchema, communitySubjectSchema, createCommentSchema, followTargetSchema, updateCommentSchema,
-} from '@osutourney/contracts';
+  castVoteSchema,
+  communitySubjectSchema,
+  createCommentSchema,
+  followTargetSchema,
+  updateCommentSchema,
+} from '@osutourney/contracts/community';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 import type { AuthRequest } from '../identity/auth-request.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';

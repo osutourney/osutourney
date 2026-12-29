@@ -1,25 +1,27 @@
+import { type BbxEditionContext, type BbxLine } from '@osutourney/contracts/bbx-context';
 import {
-  STAFF_APPLY_ROLES,
-  describeFormat,
   editionTeamFormation,
   editionTeamRoster,
   editionTeamSize,
-  formatInputFromDivision,
-  humanizeOptionValue,
   isIndividualEdition,
   isRegistrationOpen,
   isStaffRegistrationOpen,
+} from '@osutourney/contracts/edition-registration';
+import {
+  describeFormat,
+  formatInputFromDivision,
+  summarizeFormat,
+  type FormatLine,
+} from '@osutourney/contracts/format-summary';
+import { refereeRulesFacts } from '@osutourney/contracts/referee-rules-facts';
+import {
   readRosterRules,
-  refereeRulesFacts,
   rosterMin,
   tierLimitsLabel,
   type RosterMetric,
   type RosterTier,
-  summarizeFormat,
-  type BbxEditionContext,
-  type BbxLine,
-  type FormatLine,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/roster-rules';
+import { STAFF_APPLY_ROLES, humanizeOptionValue } from '@osutourney/contracts/staff-card';
 import { type Row, num, int, record, strings, type BbxMapContext } from './bbx-map-shared.js';
 import { mapRound } from './bbx-map-entities.js';
 

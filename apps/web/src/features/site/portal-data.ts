@@ -1,4 +1,4 @@
-import { resolveBestOf } from "@osutourney/contracts"
+import { resolveBestOf } from '@osutourney/contracts/referee-rules-facts';
 import { labelOf } from "@/components/resource-list"
 import {
   rowTeamIcon,

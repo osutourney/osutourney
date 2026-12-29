@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { AuditWriter } from '@osutourney/audit';
-import { parseEntityId, parseUserId } from '@osutourney/contracts';
+import { parseEntityId, parseUserId } from '@osutourney/contracts/ids';
 import type { ApiKeyRepository } from '../domain/index.js';
 import { DomainError } from '@osutourney/domain-kit';
 

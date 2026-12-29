@@ -1,4 +1,4 @@
-import { parseUserId } from '@osutourney/contracts';
+import { parseUserId } from '@osutourney/contracts/ids';
 import type { UserRepository } from '../domain/index.js';
 import { refreshDiscordTokens } from './oauth.js';
 import { decryptSecret } from './token-crypto.js';

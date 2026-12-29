@@ -1,6 +1,6 @@
 "use client"
 
-import type { TeamListItemView } from "@osutourney/contracts"
+import type { TeamListItemView } from '@osutourney/contracts/entity-views';
 import { EmptyState, LoadingState, Stack } from "@osutourney/ui"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "next/navigation"

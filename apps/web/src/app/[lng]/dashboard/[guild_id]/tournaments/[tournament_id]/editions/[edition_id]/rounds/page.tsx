@@ -1,7 +1,8 @@
 "use client"
 
-import type { RoundView } from "@osutourney/contracts"
-import { DIVISION_ROUND_CODE_OPTIONS, formatBestOfForRound } from "@osutourney/contracts"
+import type { RoundView } from '@osutourney/contracts/competition-views';
+import { formatBestOfForRound } from '@osutourney/contracts/referee-rules-facts';
+import { DIVISION_ROUND_CODE_OPTIONS } from '@osutourney/contracts/round-templates';
 import {
   Button,
   Dialog,

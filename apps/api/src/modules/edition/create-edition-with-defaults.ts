@@ -1,5 +1,5 @@
 import type { AuditWriter } from '@osutourney/audit';
-import type { CreateEditionDto } from '@osutourney/contracts';
+import type { CreateEditionDto } from '@osutourney/contracts/dashboard';
 import type { Database } from '@osutourney/database';
 import { createEdition, DrizzleEditionRepository } from '@osutourney/edition';
 import { RosterError, StaffRole, type RosterService } from '@osutourney/roster';

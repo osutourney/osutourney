@@ -1,8 +1,21 @@
 import type {
-  CreateBracketDto, CreateBracketNodeDto, CreateLobbyDto, CreateRefereeReleaseDto, CreateRoundDto,
-  EnsureMatchDto, ForfeitSide, LobbyRole, UpdateBracketDto, UpdateLobbyDto, UpdateMatchDto,
-  UpdateRefereeReleaseDto, UpdateRoundDto, UpsertMatchScoreDto, UpsertPlayerScoreDto, UpsertTeamScoreDto,
-} from '@osutourney/contracts';
+  CreateBracketDto,
+  CreateBracketNodeDto,
+  CreateLobbyDto,
+  CreateRefereeReleaseDto,
+  CreateRoundDto,
+  EnsureMatchDto,
+  ForfeitSide,
+  LobbyRole,
+  UpdateBracketDto,
+  UpdateLobbyDto,
+  UpdateMatchDto,
+  UpdateRefereeReleaseDto,
+  UpdateRoundDto,
+  UpsertMatchScoreDto,
+  UpsertPlayerScoreDto,
+  UpsertTeamScoreDto,
+} from '@osutourney/contracts/competition';
 import { DomainError } from '@osutourney/domain-kit';
 
 export * from './group-stage.js';

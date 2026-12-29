@@ -12,7 +12,7 @@ import {
   Switch,
   Text,
 } from "@osutourney/ui"
-import { readMatchMeta } from "@osutourney/contracts"
+import { readMatchMeta } from '@osutourney/contracts/match-meta';
 import { useMutation } from "@tanstack/react-query"
 import { useId, useState } from "react"
 import {

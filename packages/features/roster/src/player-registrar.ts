@@ -1,6 +1,6 @@
 import type { AuditRecorder } from '@osutourney/audit';
 import type { RegisterPlayerDto, UpdatePlayerDto } from '@osutourney/contracts';
-import { derivePlayerStats, readRosterRules } from '@osutourney/contracts';
+import { derivePlayerStats, readRosterRules } from '@osutourney/contracts/roster-rules';
 import { editions, players, teams, users, type DbPair } from '@osutourney/database';
 import { and, eq, sql } from 'drizzle-orm';
 import { buildPlayerUpdatePatch, RosterError } from './roster-support.js';

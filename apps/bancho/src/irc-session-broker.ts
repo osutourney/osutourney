@@ -14,7 +14,7 @@ import {
 import { loadBanchoEnv } from '@osutourney/config';
 import type { Database } from '@osutourney/database';
 import { createLogger } from '@osutourney/observability';
-import type { IrcSessionStats } from '@osutourney/contracts';
+import type { IrcSessionStats } from '@osutourney/contracts/bancho-irc';
 
 const log = createLogger('bancho:irc-broker');
 const HEARTBEAT_MS = 15_000;

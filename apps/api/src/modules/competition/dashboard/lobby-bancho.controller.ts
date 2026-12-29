@@ -1,4 +1,4 @@
-import { refereeDispatchBodySchema } from '@osutourney/contracts';
+import { refereeDispatchBodySchema } from '@osutourney/contracts/api-inputs';
 import {
   Body,
   Controller,
@@ -21,7 +21,12 @@ import {
   reclaimLobbyToDispatch,
 } from '@osutourney/bancho-bot';
 import { banchoLimitForEdition } from '../../../billing-gates.js';
-import { banchoAddrefSchema, banchoFailoverSchema, banchoInviteSchema, lobbyAutorefereeSchema } from '@osutourney/contracts';
+import {
+  banchoAddrefSchema,
+  banchoFailoverSchema,
+  banchoInviteSchema,
+  lobbyAutorefereeSchema,
+} from '@osutourney/contracts/competition';
 import { type Database } from '@osutourney/database';
 import {
   assertBanchoAddref,

@@ -1,5 +1,5 @@
 import { createServer, type Server } from 'node:http';
-import type { IrcSessionStats } from '@osutourney/contracts';
+import type { IrcSessionStats } from '@osutourney/contracts/bancho-irc';
 
 export type BanchoHealthSnapshot = {
   ok: true;

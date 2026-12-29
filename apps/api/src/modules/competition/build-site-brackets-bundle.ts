@@ -1,4 +1,4 @@
-import type { BracketsBundleResponse } from '@osutourney/contracts';
+import type { BracketsBundleResponse } from '@osutourney/contracts/site-view-bundles';
 import { publicRow } from '../../public-row.js';
 import type { Database } from '@osutourney/database';
 import {

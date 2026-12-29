@@ -1,7 +1,7 @@
 "use client"
 
 import type { Diagnostic } from "@bbxlang/html/editor"
-import { BBX_SITE_ACTION_NAMES } from "@osutourney/contracts"
+import { BBX_SITE_ACTION_NAMES } from '@osutourney/contracts/bbx-actions';
 import { Text } from "@osutourney/ui"
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import { useNotify } from "@/components/notify/toast"

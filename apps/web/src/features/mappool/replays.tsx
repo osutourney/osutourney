@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReplayView } from "@osutourney/contracts"
+import type { ReplayView } from '@osutourney/contracts/features';
 import { Badge, Button, EmptyState, LoadingState, Stack, Text } from "@osutourney/ui"
 import { IconDeviceGamepad2, IconDownload, IconTrash, IconUpload } from "@tabler/icons-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"

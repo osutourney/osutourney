@@ -1,14 +1,23 @@
 import type { AuditWriter } from '@osutourney/audit';
 import { PendingAppealsError } from '@osutourney/domain-kit';
 import type {
-  CreateCompositionTemplateDto, CreateEditionDto, CreateEligibilityPolicyDto, CreatePhaseDto,
-  UpdateCompositionTemplateDto, UpdateEditionDto, UpdateEligibilityPolicyDto,
+  CreateCompositionTemplateDto,
+  CreateEditionDto,
+  CreateEligibilityPolicyDto,
+  CreatePhaseDto,
+  UpdateCompositionTemplateDto,
+  UpdateEditionDto,
+  UpdateEligibilityPolicyDto,
   UpdatePhaseDto,
-} from '@osutourney/contracts';
+} from '@osutourney/contracts/dashboard';
 import {
-  buildEditionBrandingSnapshot, editionMatchRulesSchema, keepServerOwnedSettings, resolveEditionBrandColor,
-  resolveEditionBrandMedia, withBrandingSnapshot, withoutEditionSecrets,
-} from '@osutourney/contracts';
+  buildEditionBrandingSnapshot,
+  resolveEditionBrandColor,
+  resolveEditionBrandMedia,
+  withBrandingSnapshot,
+} from '@osutourney/contracts/branding';
+import { editionMatchRulesSchema } from '@osutourney/contracts/competition';
+import { keepServerOwnedSettings, withoutEditionSecrets } from '@osutourney/contracts/edition-settings';
 import {
   compositionGalleryVisible, compositionTemplateVisible, divisionLevelOf,
   evaluateEligibilityRules, filterEditionsByVisibility, staffByEdition, isEditionVisibleToViewer, normalizePortal,

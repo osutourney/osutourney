@@ -1,4 +1,4 @@
-import { parseUserId } from '@osutourney/contracts';
+import { parseUserId } from '@osutourney/contracts/ids';
 import type { MyTeamsReader } from '../domain/my-teams.js';
 
 /** Competition teams the user plays on, with enough edition context to render a card. */

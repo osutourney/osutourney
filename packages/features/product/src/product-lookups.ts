@@ -11,7 +11,7 @@ import {
   users,
   type DbPair,
 } from '@osutourney/database';
-import { isRoundActive } from '@osutourney/contracts';
+import { isRoundActive } from '@osutourney/contracts/competition';
 import { and, asc, eq, inArray, or } from 'drizzle-orm';
 import { asArray, asObject } from './team-sheet-fields.js';
 import { NOTHING_HIDDEN, type HiddenFromTeams } from './sheet-visibility.js';
