@@ -1,6 +1,6 @@
 import { parseUserId } from '@osutourney/contracts/ids';
 import { and, desc, eq, or, sql } from 'drizzle-orm';
-import { billingActions, editions, platformMembers, staffMembers, tournaments, type DbPair } from '@osutourney/database';
+import { billingActions, type DbPair } from '@osutourney/database';
 import { PaddleBillingClient } from './paddle-client.js';
 import { toDonationHistoryRow, type DonationHistoryRow } from './history.js';
 import {
@@ -16,7 +16,7 @@ import {
   priceIdForMonths,
 } from './plans.js';
 import { DomainError } from '@osutourney/domain-kit';
-import { type BillingEnv, requireUserId, type BillingNotifier, type SubscribeInput } from './billing-types.js';
+import { type BillingDirectory, type BillingEnv, requireUserId, type BillingNotifier, type SubscribeInput } from './billing-types.js';
 import { GuildEntitlements } from './guild-entitlements.js';
 import { PaddleWebhooks } from './paddle-webhooks.js';
 export { expiredEntitlementIds, expiredActiveIds } from './entitlement-expiry.js';
@@ -34,10 +34,11 @@ export class BillingService {
   constructor(
     private readonly db: DbPair,
     private readonly env: BillingEnv,
+    private readonly directory: BillingDirectory,
     private readonly notifier?: BillingNotifier,
     private readonly fetchImpl: typeof fetch = fetch,
   ) {
-    this.entitlements = new GuildEntitlements(this.db, this.env, this.notifier);
+    this.entitlements = new GuildEntitlements(this.db, this.env, directory, this.notifier);
     this.webhooks = new PaddleWebhooks(this.db, this.env, this.entitlements);
   }
   /** No separate payments API — guild entitlement is the paid access unit. */
@@ -255,29 +256,9 @@ export class BillingService {
   async assertGuildAccess(user_id: string | number, guild_id: string): Promise<boolean> {
     const uid = parseUserId(user_id);
     if (uid == null) return false;
-    const [member] = await this.db.dbRead
-      .select({ id: platformMembers.id })
-      .from(platformMembers)
-      .where(and(eq(platformMembers.user_id, uid), eq(platformMembers.active, true)))
-      .limit(1);
-    if (member) return true;
-
-    const [staff] = await this.db.dbRead
-      .select({ id: staffMembers.id })
-      .from(staffMembers)
-      .innerJoin(editions, eq(staffMembers.edition_id, editions.id))
-      .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
-      .where(
-        and(
-          eq(staffMembers.user_id, uid),
-          eq(staffMembers.active, true),
-          eq(tournaments.guild_id, guild_id),
-        ),
-      )
-      .limit(1);
-    if (staff) return true;
-
-    return false;
+    if (await this.directory.isPlatformMember(uid)) return true;
+    return this.directory.isGuildStaff(uid, guild_id);
   }
 }
+export type { BillingDirectory } from './billing-types.js';
 export { hasBillingActivity } from './infrastructure/user-activity.js';

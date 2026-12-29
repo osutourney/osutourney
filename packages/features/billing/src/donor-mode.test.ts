@@ -3,6 +3,8 @@ import type { DbPair } from '@osutourney/database';
 import { BillingService, type BillingEnv } from './index.js';
 import { FREE_BANCHO_CONCURRENT_LOBBIES, PlanDonor } from './plans.js';
 
+const nobody = { isPlatformMember: async () => false, isGuildStaff: async () => false, discordIdOf: async () => null };
+
 const env: BillingEnv = {
   PADDLE_API_KEY: 'test-key',
   PADDLE_WEBHOOK_SECRET: '',
@@ -15,7 +17,7 @@ const env: BillingEnv = {
 
 function serviceWithDb(db: unknown, notifier = vi.fn(), fetchImpl?: typeof fetch) {
   return {
-    service: new BillingService(db as DbPair, env, notifier, fetchImpl),
+    service: new BillingService(db as DbPair, env, nobody, notifier, fetchImpl),
     notifier,
   };
 }
@@ -111,7 +113,7 @@ describe('billing donor mode', () => {
       transaction: vi.fn(async (work: (tx: unknown) => unknown): Promise<unknown> => work(dbWrite)),
     };
     const service = new BillingService(
-      { dbRead: { select }, dbWrite } as unknown as DbPair, { ...env, ...options.env }, vi.fn(),
+      { dbRead: { select }, dbWrite } as unknown as DbPair, { ...env, ...options.env }, nobody, vi.fn(),
     );
     const extend = vi.spyOn(service['entitlements'], 'forceExtend')
       .mockResolvedValue({ action: undefined, entitlement: { id: 9 } } as unknown as Awaited<ReturnType<BillingService['forceExtend']>>);
