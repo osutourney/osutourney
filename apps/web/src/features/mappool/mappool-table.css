@@ -1,0 +1,21 @@
+.mappool-table th,
+.mappool-table td {
+  padding: var(--space-2);
+  vertical-align: middle;
+}
+
+.mappool-table__map {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 16rem;
+  font-weight: 600;
+}
+
+.mappool-table__cover {
+  flex: none;
+  width: 4rem;
+  height: 2rem;
+  object-fit: cover;
+  border-radius: var(--radius-sm, 0.25rem);
+}

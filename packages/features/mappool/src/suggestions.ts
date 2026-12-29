@@ -44,6 +44,10 @@ export class MappoolSuggestions {
     const described = await this.describe(mappoolId, input);
     const [created] = await this.db.dbWrite.insert(mappoolSuggestions).values({
       ...described,
+      metadata: {
+        ...(described.metadata as Record<string, unknown> | undefined),
+        ...(input.comment ? { comment: input.comment } : {}),
+      },
       mappool_id: mappoolId,
       osuBeatmapId: input.osuBeatmapId,
       slot: input.slot,

@@ -1,6 +1,6 @@
 "use client"
 
-import type { Rating, SuggestionView, VoteSummary } from "@osutourney/contracts"
+import type { MapRating, SuggestionView, VoteSummary } from "@osutourney/contracts"
 import { Button, EntityAvatar, SlotChip, Stack, Text } from "@osutourney/ui"
 import { IconCheck, IconStar, IconTrash } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
@@ -11,6 +11,7 @@ import { VoteButtons } from "@/features/community/vote-buttons"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { lookupOsuBeatmap } from "@/features/mappool/api"
 import { MapActions } from "@/features/mappool/map-actions"
+import { Reviewers } from "@/features/mappool/reviewers"
 import { formatDate } from "@/lib/format-date"
 import { asRecord } from "@/lib/format-record"
 import "./suggestion-card.css"
@@ -30,7 +31,7 @@ export function SuggestionCard({
 }: {
   suggestion: SuggestionView
   href: string
-  rating: Rating
+  rating: MapRating
   votes: VoteSummary
   slotColors?: Record<string, string> | null
   busy: boolean
@@ -83,11 +84,13 @@ export function SuggestionCard({
           </>
         ) : null}
         <Text muted>{formatDate(suggestion.createdAt, { locale: lng })}</Text>
-        {suggestion.note ? <Text>{suggestion.note}</Text> : null}
+        {meta.comment ? <Text>{String(meta.comment)}</Text> : null}
+        {suggestion.note ? <Text muted>{suggestion.note}</Text> : null}
       </Stack>
       <div className="suggestion-card__actions">
         <VoteButtons votes={votes} disabled={busy} onVote={onVote} />
         <RatingSummary rating={rating} />
+        <Reviewers reviewers={rating.reviewers} />
         <span className="suggestion-card__spacer" />
         <MapActions osuBeatmapId={suggestion.osuBeatmapId} slot={suggestion.slot} setId={setId} />
         {canModify ? (

@@ -42287,6 +42287,10 @@
                   "note": {
                     "type": "string",
                     "maxLength": 500
+                  },
+                  "comment": {
+                    "type": "string",
+                    "maxLength": 500
                   }
                 },
                 "required": [

@@ -1,4 +1,4 @@
-import type { BeatmapListItemView, MappoolDetailView, MappoolListItemView, Rating, SuggestionView } from "@osutourney/contracts"
+import type { BeatmapListItemView, MappoolDetailView, MappoolListItemView, MapRating, SuggestionView } from "@osutourney/contracts"
 import { apiGet, apiSend, request } from "@/lib/api"
 import type { OsuBeatmapLookup } from "@/lib/osu-beatmap"
 
@@ -66,7 +66,7 @@ export async function listSuggestions(mappool_id: string) {
 }
 
 export async function getMapRatings(mappool_id: string) {
-  return apiGet<Record<string, Rating>>(`/mappools/${mappool_id}/map-ratings`)
+  return apiGet<Record<string, MapRating>>(`/mappools/${mappool_id}/map-ratings`)
 }
 
 export async function addSuggestion(mappool_id: string, body: unknown) {

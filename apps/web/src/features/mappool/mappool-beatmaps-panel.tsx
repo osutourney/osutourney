@@ -7,6 +7,7 @@ import {
   EmptyState,
   LoadingState,
   Panel,
+  Segmented,
   slotPrefixOf,
   sortBySlot,
   Stack,
@@ -31,6 +32,8 @@ import {
   poolStarSpread,
 } from "@/features/mappool/beatmap-card"
 import { BeatmapFormDialog } from "@/features/mappool/beatmap-form-dialog"
+import { MappoolTable } from "@/features/mappool/mappool-table"
+import { Reviewers } from "@/features/mappool/reviewers"
 import { withSlotTakeover } from "@/features/mappool/slot-takeover"
 import { RatingSummary } from "@/features/community/stars"
 import { IconAction } from "@/components/icon-action"
@@ -39,7 +42,7 @@ import { useUrlFilters } from "@/lib/use-url-filters"
 
 type Row = Record<string, unknown>
 
-const NO_RATING = { average: null, count: 0 }
+const NO_RATING = { average: null, count: 0, reviewers: [] }
 
 const FILTER_KEYS = ["q", "mods", "artist", "mapper"] as const
 
@@ -63,7 +66,10 @@ export function MappoolBeatmapsPanel({
   canEdit = true,
   canSeeFeedback = false,
   base,
+  target,
 }: {
+  /** Maps the pool is meant to have and the star rating it aims at. */
+  target?: { poolSize?: number; starRating?: number }
   mappoolId: string
   title: string
   beatmaps: Row[]
@@ -85,6 +91,7 @@ export function MappoolBeatmapsPanel({
   const qc = useQueryClient()
   const filters = useUrlFilters(FILTER_KEYS, { searchKey: "q" })
   const paging = useListPage()
+  const [view, setView] = useState<"cards" | "table">("cards")
   const [formState, setFormState] = useState<
     { mode: "create" } | { mode: "edit"; beatmap: Row } | null
   >(null)
@@ -122,6 +129,17 @@ export function MappoolBeatmapsPanel({
     [page.items],
   )
 
+  // The table is the whole pool at once, so it filters here what the cards ask of the API.
+  const tableRows = useMemo(() => {
+    const { q, mods, artist, mapper } = filters.values
+    const needle = q.trim().toLowerCase()
+    return beatmaps.filter((row) =>
+      (!mods || String(row.slot ?? "").toUpperCase().startsWith(mods.toUpperCase()))
+      && (!artist || artistOf(row) === artist)
+      && (!mapper || mapperOf(row) === mapper)
+      && (!needle || [row.title, row.artist, row.mapper, row.difficulty, row.slot]
+        .some((value) => String(value ?? "").toLowerCase().includes(needle))))
+  }, [beatmaps, filters.values])
   const starSpread = poolStarSpread(beatmaps)
   const allMpCommands = mpCommandsForBeatmapRows(beatmaps)
   const nextIndex = beatmaps.reduce((max, row) => Math.max(max, Number(row.index ?? -1)), -1) + 1
@@ -148,6 +166,31 @@ export function MappoolBeatmapsPanel({
     }
   }
 
+  const rowActions = (bm: Row) => (
+    <>
+      <IconAction
+        label={t("dashboard:mappools.openMap")}
+        nativeButton={false}
+        render={<Link href={`${base}/maps/${String(bm.osuBeatmapId)}`} />}
+      >
+        <IconMessageCircle size={16} />
+      </IconAction>
+      {canEdit ? (
+        <>
+          <IconAction
+            label={t("dashboard:common.edit")}
+            onClick={() => setFormState({ mode: "edit", beatmap: bm })}
+          >
+            <IconPencil size={16} />
+          </IconAction>
+          <IconAction label={t("dashboard:common.delete")} onClick={() => void remove(bm)}>
+            <IconTrash size={16} />
+          </IconAction>
+        </>
+      ) : null}
+    </>
+  )
+
   const toOptions = (values: string[]) => values.map((value) => ({ value, label: value }))
 
   return (
@@ -160,8 +203,11 @@ export function MappoolBeatmapsPanel({
               SR {starSpread.min.toFixed(2)} – {starSpread.max.toFixed(2)}
             </Text>
           ) : null}
+          {target?.starRating ? (
+            <Text muted>{t("dashboard:mappools.targetSr", { sr: target.starRating.toFixed(2) })}</Text>
+          ) : null}
           <Text muted>
-            {beatmaps.length} {t("dashboard:mappools.beatmaps")}
+            {beatmaps.length}{target?.poolSize ? `/${target.poolSize}` : ""} {t("dashboard:mappools.beatmaps")}
           </Text>
         </Stack>
       </Panel.Header>
@@ -189,6 +235,15 @@ export function MappoolBeatmapsPanel({
             <Text muted>
               {allMpCommands ? allMpCommands.split("\n").length : 0} {t("dashboard:mappools.mpLines")}
             </Text>
+            <Segmented
+              aria-label={t("dashboard:mappools.viewMode")}
+              value={view}
+              onValueChange={setView}
+              options={[
+                { value: "cards", label: t("dashboard:mappools.viewCards") },
+                { value: "table", label: t("dashboard:mappools.viewTable") },
+              ]}
+            />
           </Toolbar>
 
           <ListFilters
@@ -240,8 +295,8 @@ export function MappoolBeatmapsPanel({
               ) : null}
             </EmptyState>
           ) : null}
-          {page.meta.total > 0 ? <ListCount shown={visible.length} total={page.meta.total} /> : null}
-          {beatmaps.length > 0 && visible.length === 0 && !pageQuery.isLoading ? (
+          {view === "cards" && page.meta.total > 0 ? <ListCount shown={visible.length} total={page.meta.total} /> : null}
+          {beatmaps.length > 0 && (view === "table" ? tableRows : visible).length === 0 && !pageQuery.isLoading ? (
             <EmptyState title={t("dashboard:list.emptyFiltered")}>
               <Button variant="outline" onClick={filters.clear}>
                 {t("dashboard:list.clearFilters")}
@@ -249,58 +304,57 @@ export function MappoolBeatmapsPanel({
             </EmptyState>
           ) : null}
 
-          <div className="beatmap-card-grid">
-            {visible.map((bm) => (
-              <BeatmapCard
-                key={String(bm.id)}
-                beatmap={bm}
-                variant="portal"
+          {view === "table" ? (
+            tableRows.length ? (
+              <MappoolTable
+                beatmaps={tableRows}
+                base={base}
                 slotColors={slotColors}
-                onCopied={(kind) =>
-                  notify.success(
-                    kind === "mp"
-                      ? t("dashboard:mappools.mpCopied")
-                      : t("dashboard:mappools.idCopied"),
-                  )
-                }
-                footer={<RatingSummary rating={ratings.data?.[String(bm.osuBeatmapId)] ?? NO_RATING} />}
-                extraActions={
-                  <>
-                    <IconAction
-                      label={t("dashboard:mappools.openMap")}
-                      nativeButton={false}
-                      render={<Link href={`${base}/maps/${String(bm.osuBeatmapId)}`} />}
-                    >
-                      <IconMessageCircle size={16} />
-                    </IconAction>
-                    {canEdit ? (
-                    <>
-                      <IconAction
-                        label={t("dashboard:common.edit")}
-                        onClick={() => setFormState({ mode: "edit", beatmap: bm })}
-                      >
-                        <IconPencil size={16} />
-                      </IconAction>
-                      <IconAction label={t("dashboard:common.delete")} onClick={() => void remove(bm)}>
-                        <IconTrash size={16} />
-                      </IconAction>
-                    </>
-                    ) : null}
-                  </>
-                }
+                ratings={canSeeFeedback ? ratings.data ?? {} : undefined}
+                actions={rowActions}
               />
-            ))}
-          </div>
-          <ListPagination
-            page={page.meta.page}
-            limit={page.meta.limit}
-            total={page.meta.total}
-            pages={page.meta.pages}
-            shown={visible.length}
-            disabled={pageQuery.isFetching}
-            onPageChange={paging.setPage}
-            onLimitChange={paging.setLimit}
-          />
+            ) : null
+          ) : (
+            <>
+              <div className="beatmap-card-grid">
+                {visible.map((bm) => {
+                  const rating = ratings.data?.[String(bm.osuBeatmapId)] ?? NO_RATING
+                  return (
+                    <BeatmapCard
+                      key={String(bm.id)}
+                      beatmap={bm}
+                      variant="portal"
+                      slotColors={slotColors}
+                      onCopied={(kind) =>
+                        notify.success(
+                          kind === "mp"
+                            ? t("dashboard:mappools.mpCopied")
+                            : t("dashboard:mappools.idCopied"),
+                        )
+                      }
+                      footer={
+                        <Stack row wrap spacing="tight">
+                          <RatingSummary rating={rating} />
+                          <Reviewers reviewers={rating.reviewers} />
+                        </Stack>
+                      }
+                      extraActions={rowActions(bm)}
+                    />
+                  )
+                })}
+              </div>
+              <ListPagination
+                page={page.meta.page}
+                limit={page.meta.limit}
+                total={page.meta.total}
+                pages={page.meta.pages}
+                shown={visible.length}
+                disabled={pageQuery.isFetching}
+                onPageChange={paging.setPage}
+                onLimitChange={paging.setLimit}
+              />
+            </>
+          )}
         </Stack>
       </Panel.Body>
 

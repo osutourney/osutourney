@@ -4,7 +4,7 @@
  * wrote; only its author deletes a comment.
  */
 import type {
-  CommentView, CommunitySubject, CreateCommentDto, Rating, ThreadView, UpdateCommentDto, VoteSummary,
+  CommentView, CommunitySubject, CreateCommentDto, Rating, Reviewer, ThreadView, UpdateCommentDto, VoteSummary,
 } from '@osutourney/contracts';
 import { comments, users, votes, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
@@ -170,6 +170,23 @@ export class CommunityService {
       isNotNull(comments.rating), isNull(comments.deletedAt),
     )).groupBy(comments.subjectKey);
     for (const row of rows) result.set(row.key, { average: row.average, count: row.count });
+    return result;
+  }
+
+  /** Who gave how many stars on many subjects of one type. The caller has already checked who is asking. */
+  async reviewers(type: string, keys: string[]): Promise<Map<string, Reviewer[]>> {
+    const result = new Map<string, Reviewer[]>(keys.map((key) => [key, []]));
+    if (!keys.length) return result;
+    const rows = await this.db.dbRead.select({
+      key: comments.subjectKey, userId: comments.author_id, username: users.username, stars: comments.rating,
+    }).from(comments)
+      .innerJoin(users, eq(users.id, comments.author_id))
+      .where(and(
+        eq(comments.subjectType, type), inArray(comments.subjectKey, keys),
+        isNotNull(comments.rating), isNull(comments.deletedAt),
+      ))
+      .orderBy(users.username);
+    for (const { key, stars, ...who } of rows) result.get(key)!.push({ ...who, stars: stars! });
     return result;
   }
 

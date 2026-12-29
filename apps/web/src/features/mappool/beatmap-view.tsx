@@ -212,6 +212,8 @@ export function BeatmapView({
             <h2 className="map-sheet__title">{title}{difficulty ? <span> [{difficulty}]</span> : null}</h2>
             {artist ? <Text muted>{artist}</Text> : null}
           </div>
+          {meta.comment ? <Text>{String(meta.comment)}</Text> : null}
+          {suggested?.note ? <Text muted>{suggested.note}</Text> : null}
           <RatingSummary
             rating={thread.data?.rating ?? { average: null, count: 0 }}
             empty={t("common:community.noReviews")}
