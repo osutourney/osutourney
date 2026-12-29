@@ -40,7 +40,7 @@ describe('schedule approval', () => {
     };
     const service = new ProductService(
       { dbRead, dbWrite } as unknown as DbPair,
-      vi.fn(async () => undefined),
+      vi.fn(async () => undefined), undefined, 'https://app.test',
     );
     await service.approveScheduleRequest(1, {});
     expect(inserts[0]).toMatchObject({
@@ -87,7 +87,7 @@ describe('schedule approval', () => {
     const dbWrite = { transaction: vi.fn(async (run: (value: unknown) => Promise<unknown>) => run(tx)) };
     const service = new ProductService(
       { dbRead, dbWrite } as unknown as DbPair,
-      vi.fn(async () => undefined),
+      vi.fn(async () => undefined), undefined, 'https://app.test',
     );
     await service.approveScheduleRequest(1, {});
     expect(settings).toEqual([
@@ -107,7 +107,7 @@ describe('two approvals at the same time', () => {
         transaction: (run: (tx: unknown) => Promise<unknown>) =>
           run({ select: selectQueue([[{ status: 'approved' }]]).select, insert }),
       },
-    } as unknown as DbPair, vi.fn(async () => undefined));
+    } as unknown as DbPair, vi.fn(async () => undefined), undefined, 'https://app.test');
     await expect(service.approveScheduleRequest(1, {})).rejects.toThrow('just resolved');
     expect(insert).not.toHaveBeenCalled();
   });
@@ -132,7 +132,7 @@ describe('match-time proposals', () => {
       update: () => ({ set: write }),
       transaction: async (run: (tx: unknown) => Promise<unknown>) => run({ select: reader.select, update: () => ({ set: write }) }),
     };
-    const service = new ProductService({ dbRead: { select: reader.select }, dbWrite } as unknown as DbPair, vi.fn(async () => undefined));
+    const service = new ProductService({ dbRead: { select: reader.select }, dbWrite } as unknown as DbPair, vi.fn(async () => undefined), undefined, 'https://app.test');
     return { service, written };
   }
 

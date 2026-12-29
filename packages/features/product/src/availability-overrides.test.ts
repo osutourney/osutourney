@@ -19,7 +19,7 @@ function serviceWith(row: Record<string, unknown> | undefined) {
     })),
   };
   const audit = vi.fn(async () => undefined);
-  const service = new ProductService({ dbRead, dbWrite } as unknown as DbPair, audit);
+  const service = new ProductService({ dbRead, dbWrite } as unknown as DbPair, audit, undefined, 'https://app.test');
   return { service, updates, audit, dbWrite };
 }
 

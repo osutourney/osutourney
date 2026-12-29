@@ -28,7 +28,7 @@ function setup(input: { edition_id: number | null; settings: Record<string, unkn
       return { where: () => ({ returning: async () => [workspace] }) };
     } }),
   };
-  const service = new ProductService({ dbRead, dbWrite } as unknown as DbPair, vi.fn(async () => undefined));
+  const service = new ProductService({ dbRead, dbWrite } as unknown as DbPair, vi.fn(async () => undefined), undefined, 'https://app.test');
   return { service, workspace };
 }
 

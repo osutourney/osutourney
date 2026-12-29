@@ -65,8 +65,9 @@ export class ProductService {
   constructor(
     private readonly db: DbPair,
     private readonly audit: AuditRecorder,
-    private readonly inviteNotifier?: WorkspaceInviteNotifier,
-    private readonly frontendUrl = '',
+    private readonly inviteNotifier: WorkspaceInviteNotifier | undefined,
+    /** Public web origin: invitation links sent outside the app must carry it. */
+    private readonly frontendUrl: string,
   ) {
     this.lookups = new ProductLookups(this.db);
     this.sheets = new SheetStore(this.db, this.audit, this.lookups);
