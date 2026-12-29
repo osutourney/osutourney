@@ -1,12 +1,12 @@
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { loadEnv } from '@osutourney/config';
+import { loadWsEnv } from '@osutourney/config';
 import { REALTIME_CHANNEL, realtimeEnvelopeSchema } from '@osutourney/contracts';
 import { Redis } from 'ioredis';
 import { DomainGateway } from './domain.gateway.js';
 
 @Injectable()
 export class RealtimeSubscriber implements OnModuleInit, OnModuleDestroy {
-  private readonly redis = new Redis(loadEnv().REDIS_URL);
+  private readonly redis = new Redis(loadWsEnv().REDIS_URL);
 
   constructor(private readonly gateway: DomainGateway) {}
 

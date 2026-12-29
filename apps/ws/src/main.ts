@@ -6,8 +6,8 @@ import {
   CORS_METHODS,
   CORS_TRUSTED_HEADERS,
   decideCors,
-  loadEnv,
-  type AppEnv,
+  loadWsEnv,
+  type WsEnv,
 } from '@osutourney/config';
 import { createLogger, logUnhandledRejections } from '@osutourney/observability';
 import { Redis } from 'ioredis';
@@ -23,7 +23,7 @@ class RedisIoAdapter extends IoAdapter {
   constructor(
     app: unknown,
     private readonly redisUrl: string,
-    private readonly env: AppEnv,
+    private readonly env: WsEnv,
   ) {
     super(app as never);
   }
@@ -58,7 +58,7 @@ class RedisIoAdapter extends IoAdapter {
 }
 
 async function bootstrap() {
-  const env = loadEnv();
+  const env = loadWsEnv();
   configureAuth(authConfigFrom(env));
   const logger = createLogger('ws', env.LOG_LEVEL);
   logUnhandledRejections(logger);

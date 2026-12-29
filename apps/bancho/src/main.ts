@@ -15,7 +15,7 @@ import {
   DrizzleEditionRepository,
   recordEditionIrcTest,
 } from '@osutourney/edition';
-import { loadEnv } from '@osutourney/config';
+import { loadBanchoEnv } from '@osutourney/config';
 import {
   QUEUE_NAMES,
   banchoIrcAccountCommandSchema,
@@ -41,7 +41,7 @@ import { startBanchoHealthServer } from './health-server.js';
 const REFEREE_COMMANDS: ReadonlySet<BanchoLobbyCommand['type']> = new Set(['start_auto_ref', 'failover_resume']);
 
 async function main() {
-  const env = loadEnv();
+  const env = loadBanchoEnv();
   configureRealtime(env.REDIS_URL);
   const role = env.BANCHO_ROLE;
   const resolved = resolveBanchoWorkerId(process.env);
@@ -72,7 +72,7 @@ async function main() {
   const repo = new DrizzleCompetitionRepository(dbRead, dbWrite);
   const audit = createAuditWriter(dbWrite);
 
-  const osuFetcher = createOsuMatchFetcher(loadEnv());
+  const osuFetcher = createOsuMatchFetcher(loadBanchoEnv());
   const fake = env.BANCHO_FAKE || !env.BANCHO_USERNAME;
   const broker = createIrcSessionBroker({
     // Another worker referees those matches now: two referees must not share a room.

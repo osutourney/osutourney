@@ -11,7 +11,7 @@ import {
   readStoredIrcConfig,
   resolveIrcCredentials,
 } from '@osutourney/edition';
-import { loadEnv } from '@osutourney/config';
+import { loadBanchoEnv } from '@osutourney/config';
 import type { Database } from '@osutourney/database';
 import { createLogger } from '@osutourney/observability';
 import type { IrcSessionStats } from '@osutourney/contracts';
@@ -21,7 +21,7 @@ const HEARTBEAT_MS = 15_000;
 /** How long a connection opened ahead of a match waits for it past its warmup. */
 const RESERVATION_GRACE_MS = 30 * 60_000;
 /** V1 has one free mode; plan/entitlement rows never change IRC capacity. */
-const FREE_MODE_LOBBIES = loadEnv().BANCHO_MAX_CONCURRENT_LOBBIES;
+const FREE_MODE_LOBBIES = loadBanchoEnv().BANCHO_MAX_CONCURRENT_LOBBIES;
 
 type Session = {
   client: BanchoIrcClient;

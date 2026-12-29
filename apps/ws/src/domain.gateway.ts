@@ -10,7 +10,7 @@ import {
   presenceAvatarSchema, presenceSnapshotSchema, wsRoomSubscriptionSchema,
   type PresenceAvatar,
 } from '@osutourney/contracts';
-import { loadEnv } from '@osutourney/config';
+import { loadWsEnv } from '@osutourney/config';
 import { createDb, type Database } from '@osutourney/database';
 import { readEditionWithTournament } from '@osutourney/edition';
 import {
@@ -32,7 +32,7 @@ const lobbyRoom = (id: number | string) => `lobby:${id}`;
 
 const TRACKED_ROOM = /^(edition|lobby|bracket-node|match|team-workspace|team-sheet|team|user|round|mappool):\d+$/i;
 
-const env = loadEnv();
+const env = loadWsEnv();
 
 let dbRead: Database | undefined;
 let apiKeys: ApiKeyRepository | undefined;
