@@ -23,6 +23,7 @@ import { VoteButtons } from "@/features/community/vote-buttons"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { addSuggestion, listSuggestions, removeSuggestion, selectSuggestion } from "@/features/mappool/api"
 import { BeatmapFormDialog, type BeatmapFormResult } from "@/features/mappool/beatmap-form-dialog"
+import { ReplaysDialog, type ReplayTarget } from "@/features/mappool/replays-dialog"
 import { withSlotTakeover } from "@/features/mappool/slot-takeover"
 import { formatDate } from "@/lib/format-date"
 import { mpCommandsForBeatmap } from "@/lib/osu-beatmap"
@@ -33,11 +34,15 @@ const ALL = "all"
 export function SuggestionsPanel({
   mappoolId,
   canModify,
+  canUploadReplays,
+  canManageReplays,
   slotColors,
   gamemode,
 }: {
   mappoolId: string
   canModify: boolean
+  canUploadReplays: boolean
+  canManageReplays: boolean
   slotColors?: Record<string, string> | null
   gamemode?: unknown
 }) {
@@ -50,6 +55,7 @@ export function SuggestionsPanel({
   const [mod, setMod] = useState(ALL)
   const [adding, setAdding] = useState(false)
   const [discussing, setDiscussing] = useState<SuggestionView | null>(null)
+  const [replaysOf, setReplaysOf] = useState<ReplayTarget | null>(null)
   const [busy, setBusy] = useState(false)
 
   const suggestions = query.data ?? []
@@ -164,6 +170,16 @@ export function SuggestionsPanel({
                   <Button size="sm" variant="outline" onClick={() => setDiscussing(row)}>
                     {t("common:community.discuss")}
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setReplaysOf({
+                      osuBeatmapId: row.osuBeatmapId,
+                      title: `${row.slot} · ${row.title ?? row.osuBeatmapId}`,
+                    })}
+                  >
+                    {t("dashboard:mappools.replays")}
+                  </Button>
                   {command ? (
                     <Button
                       size="sm"
@@ -197,6 +213,13 @@ export function SuggestionsPanel({
         subject={discussing ? { type: "pool_map", key: `${mappoolId}:${discussing.osuBeatmapId}` } : null}
         title={discussing ? `${discussing.slot} · ${discussing.title ?? discussing.osuBeatmapId}` : ""}
         onClose={() => setDiscussing(null)}
+      />
+      <ReplaysDialog
+        mappoolId={mappoolId}
+        target={replaysOf}
+        canUpload={canUploadReplays}
+        canManage={canManageReplays}
+        onClose={() => setReplaysOf(null)}
       />
       <BeatmapFormDialog
         mode="create"

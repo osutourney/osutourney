@@ -68,4 +68,29 @@ export const mappoolSuggestions = pgTable('mappool_suggestions', {
   ...timestamps(),
 }, (t) => [index('mappool_suggestions_mappool_id_idx').on(t.mappool_id, t.createdAt)]);
 
-export const mappoolSchema = { mappools, beatmaps, mappoolSuggestions };
+/** Header data of an uploaded `.osr`; the file itself is in blob storage. */
+export const beatmapReplays = pgTable('beatmap_replays', {
+  id: idColumn(),
+  mappool_id: fkColumn('mappool_id').notNull().references(() => mappools.id, { onDelete: 'cascade' }),
+  osuBeatmapId: integer('osu_beatmap_id').notNull(),
+  uploaded_by: fkColumn('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
+  playerName: varchar('player_name', { length: 64 }).notNull(),
+  mode: integer('mode').notNull(),
+  mods: integer('mods').notNull(),
+  n300: integer('n300').notNull(),
+  n100: integer('n100').notNull(),
+  n50: integer('n50').notNull(),
+  geki: integer('geki').notNull(),
+  katu: integer('katu').notNull(),
+  miss: integer('miss').notNull(),
+  score: integer('score').notNull(),
+  maxCombo: integer('max_combo').notNull(),
+  perfect: boolean('perfect').notNull(),
+  accuracy: doublePrecision('accuracy').notNull(),
+  playedAt: timestamp('played_at', { withTimezone: true }).notNull(),
+  storageKey: text('storage_key').notNull(),
+  fileHash: varchar('file_hash', { length: 64 }).notNull(),
+  ...timestamps(),
+}, (t) => [uniqueIndex('beatmap_replays_file_idx').on(t.mappool_id, t.osuBeatmapId, t.fileHash)]);
+
+export const mappoolSchema = { mappools, beatmaps, mappoolSuggestions, beatmapReplays };
