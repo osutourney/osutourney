@@ -33,8 +33,10 @@ class CatalogsController {
   @Post(':resource/search')
   async search(@Param('resource') resource: string, @Body() body: unknown, @Req() request: { userId?: string }) {
     if (!isCatalogResource(resource)) throw new BadRequestException('unknown catalog resource');
-    const { q } = catalogSearchSchema.parse(body);
-    return this.access.visibleRows(resource, await this.catalogs.search(resource, q), request.userId);
+    const { q, limit } = catalogSearchSchema.parse(body);
+    // Cut after the access filter: rows the caller may not see do not use up the limit.
+    const rows = await this.access.visibleRows(resource, await this.catalogs.search(resource, q), request.userId);
+    return rows.slice(0, limit);
   }
 }
 

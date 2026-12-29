@@ -9421,6 +9421,10 @@
                 "properties": {
                   "q": {
                     "type": "string"
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
                   }
                 },
                 "required": [

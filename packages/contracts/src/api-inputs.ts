@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { idSchema } from './ids.js';
 
 export const catalogByIdsSchema = z.object({ ids: z.array(z.number().int().safe()) });
-export const catalogSearchSchema = z.object({ q: z.string() });
+export const catalogSearchSchema = z.object({ q: z.string(), limit: z.number().int().positive().optional() });
 
 /** Commands the autoreferee accepts; each carries its own extra fields. */
 export const refereeDispatchTypeSchema = z.enum([
