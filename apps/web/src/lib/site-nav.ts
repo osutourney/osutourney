@@ -19,14 +19,6 @@ export function editionNavItems(
       labelKey: section.labelKey,
     }))
   if (hasDraft) sections.push({ kind: "static", key: "draft", href: `${base}/draft`, labelKey: "edition.captainDraft" })
-  if (modules.community) {
-    sections.push({
-      kind: "static",
-      key: "community",
-      href: base.replace(/\/editions\/(\d+)$/, "/community?edition=$1"),
-      labelKey: "edition.community",
-    })
-  }
   return [...sections, ...customPageItems(base, pages)]
 }
 

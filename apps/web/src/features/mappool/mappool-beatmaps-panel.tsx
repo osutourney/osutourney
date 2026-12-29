@@ -13,7 +13,9 @@ import {
   Text,
   Toolbar,
 } from "@osutourney/ui"
+import { IconMessageCircle, IconPencil, IconPlus, IconTerminal2, IconTrash } from "@tabler/icons-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import Link from "next/link"
 import { useMemo, useState } from "react"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
@@ -22,7 +24,7 @@ import { asPagedList, withPageParams } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { deleteBeatmap, listMappoolBeatmaps } from "@/features/mappool/api"
+import { deleteBeatmap, getMapRatings, listMappoolBeatmaps } from "@/features/mappool/api"
 import {
   BeatmapCard,
   mpCommandsForBeatmapRows,
@@ -30,12 +32,14 @@ import {
 } from "@/features/mappool/beatmap-card"
 import { BeatmapFormDialog } from "@/features/mappool/beatmap-form-dialog"
 import { withSlotTakeover } from "@/features/mappool/slot-takeover"
-import { ReplaysDialog, type ReplayTarget } from "@/features/mappool/replays-dialog"
-import { ThreadDialog } from "@/features/community/thread-dialog"
+import { RatingSummary } from "@/features/community/stars"
+import { IconAction } from "@/components/icon-action"
 import { optionValues } from "@/lib/list-filters"
 import { useUrlFilters } from "@/lib/use-url-filters"
 
 type Row = Record<string, unknown>
+
+const NO_RATING = { average: null, count: 0 }
 
 const FILTER_KEYS = ["q", "mods", "artist", "mapper"] as const
 
@@ -57,8 +61,8 @@ export function MappoolBeatmapsPanel({
   gamemode,
   inheritedFmRules,
   canEdit = true,
-  canUploadReplays = false,
-  canManageReplays = false,
+  canSeeFeedback = false,
+  base,
 }: {
   mappoolId: string
   title: string
@@ -70,8 +74,10 @@ export function MappoolBeatmapsPanel({
   inheritedFmRules?: { rules: FmRules | undefined; source: FmRulesSource }
   /** Hides add / edit / delete for roles that can only read the pool. */
   canEdit?: boolean
-  canUploadReplays?: boolean
-  canManageReplays?: boolean
+  /** Staff who see the unpublished pool also see what is said about its maps. */
+  canSeeFeedback?: boolean
+  /** Dashboard URL of the pool. */
+  base: string
 }) {
   const { t } = useSiteI18n()
   const notify = useNotify()
@@ -83,8 +89,11 @@ export function MappoolBeatmapsPanel({
     { mode: "create" } | { mode: "edit"; beatmap: Row } | null
   >(null)
 
-  const [discussing, setDiscussing] = useState<Row | null>(null)
-  const [replaysOf, setReplaysOf] = useState<ReplayTarget | null>(null)
+  const ratings = useQuery({
+    queryKey: ["map-ratings", mappoolId],
+    queryFn: () => getMapRatings(mappoolId),
+    enabled: canSeeFeedback,
+  })
 
   const beatmaps = useMemo(
     () => sortBySlot(rawBeatmaps, (row) => String(row.slot ?? "")),
@@ -161,6 +170,7 @@ export function MappoolBeatmapsPanel({
           <Toolbar>
             {canEdit ? (
               <Button onClick={() => setFormState({ mode: "create" })}>
+                <IconPlus size={16} aria-hidden />
                 {t("dashboard:mappools.addBeatmap")}
               </Button>
             ) : null}
@@ -173,6 +183,7 @@ export function MappoolBeatmapsPanel({
                 notify.success(t("dashboard:mappools.mpCopied"))
               }}
             >
+              <IconTerminal2 size={14} aria-hidden />
               {t("dashboard:mappools.copyAllMp")}
             </Button>
             <Text muted>
@@ -252,33 +263,27 @@ export function MappoolBeatmapsPanel({
                       : t("dashboard:mappools.idCopied"),
                   )
                 }
+                footer={<RatingSummary rating={ratings.data?.[String(bm.osuBeatmapId)] ?? NO_RATING} />}
                 extraActions={
                   <>
-                    <Button size="sm" variant="outline" onClick={() => setDiscussing(bm)}>
-                      {t("common:community.discuss")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setReplaysOf({
-                        osuBeatmapId: Number(bm.osuBeatmapId),
-                        title: `${String(bm.slot)} · ${String(bm.title ?? bm.osuBeatmapId)}`,
-                      })}
+                    <IconAction
+                      label={t("dashboard:mappools.openMap")}
+                      nativeButton={false}
+                      render={<Link href={`${base}/maps/${String(bm.osuBeatmapId)}`} />}
                     >
-                      {t("dashboard:mappools.replays")}
-                    </Button>
+                      <IconMessageCircle size={16} />
+                    </IconAction>
                     {canEdit ? (
                     <>
-                      <Button
-                        size="sm"
-                        variant="outline"
+                      <IconAction
+                        label={t("dashboard:common.edit")}
                         onClick={() => setFormState({ mode: "edit", beatmap: bm })}
                       >
-                        {t("dashboard:common.edit")}
-                      </Button>
-                      <Button size="sm" variant="destructive" onClick={() => remove(bm)}>
-                        {t("dashboard:common.delete")}
-                      </Button>
+                        <IconPencil size={16} />
+                      </IconAction>
+                      <IconAction label={t("dashboard:common.delete")} onClick={() => void remove(bm)}>
+                        <IconTrash size={16} />
+                      </IconAction>
                     </>
                     ) : null}
                   </>
@@ -298,20 +303,6 @@ export function MappoolBeatmapsPanel({
           />
         </Stack>
       </Panel.Body>
-
-      <ThreadDialog
-        subject={discussing ? { type: "pool_map", key: `${mappoolId}:${String(discussing.osuBeatmapId)}` } : null}
-        title={discussing ? `${String(discussing.slot)} · ${String(discussing.title ?? discussing.osuBeatmapId)}` : ""}
-        onClose={() => setDiscussing(null)}
-      />
-
-      <ReplaysDialog
-        mappoolId={mappoolId}
-        target={replaysOf}
-        canUpload={canUploadReplays}
-        canManage={canManageReplays}
-        onClose={() => setReplaysOf(null)}
-      />
 
       <BeatmapFormDialog
         mode={formState?.mode ?? "create"}

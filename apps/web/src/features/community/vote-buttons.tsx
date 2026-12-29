@@ -10,7 +10,10 @@ export function VoteButtons({
   votes,
   onVote,
   disabled,
+  compact,
 }: {
+  /** Says nothing while there are no votes. */
+  compact?: boolean
   votes: VoteSummary
   onVote: (value: -1 | 0 | 1) => void
   disabled?: boolean
@@ -38,11 +41,13 @@ export function VoteButtons({
       >
         <IconThumbDown size={14} /> {votes.down}
       </Button>
-      <Text muted>
-        {votes.approval == null
-          ? t("common:community.noVotes")
-          : t("common:community.approval", { approval: votes.approval, total: votes.total })}
-      </Text>
+      {compact && votes.approval == null ? null : (
+        <Text as="span" muted>
+          {votes.approval == null
+            ? t("common:community.noVotes")
+            : t("common:community.approval", { approval: votes.approval, total: votes.total })}
+        </Text>
+      )}
     </Stack>
   )
 }
