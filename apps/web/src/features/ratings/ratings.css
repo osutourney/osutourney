@@ -1,0 +1,42 @@
+.ratings-page {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.ratings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.ratings-row__rank {
+  min-width: 2.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ratings-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ratings-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-3);
+}
+
+.ratings-card {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.ratings-card strong {
+  display: block;
+  font-size: 1.35rem;
+}

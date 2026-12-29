@@ -1,76 +1,100 @@
 "use client"
 
 import { Button, EmptyState, LoadingState, PageHeader, Stack, Text, Toolbar } from "@osutourney/ui"
-import Link from "next/link"
 import { useQuery } from "@tanstack/react-query"
+import Link from "next/link"
 import { EntityThumb } from "@/components/entity-thumb"
-import { searchCatalog } from "@/features/catalogs/catalogs"
+import { FollowButton } from "@/features/community/follow-button"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { labelOf } from "@/components/resource-list"
+import { getPlayerProfile } from "@/features/ratings/api"
+import "@/features/ratings/ratings.css"
 
 export function UserProfileClient({ lng, osuId }: { lng: string; osuId: string }) {
   const { t } = useSiteI18n(lng)
-  const osuProfile = `https://osu.ppy.sh/users/${encodeURIComponent(osuId)}`
-
-  const users = useQuery({
-    queryKey: ["user-profile", osuId],
-    queryFn: () => searchCatalog("users", osuId, 8),
-  })
-
-  const match =
-    (users.data ?? []).find(
-      (row) => String(row.osu_id ?? row.osuId ?? "") === osuId,
-    ) ?? (users.data ?? [])[0]
-
-  const displayName = match
-    ? String(match.username ?? labelOf(match as Record<string, unknown>, t("userProfile.player")))
-    : osuId
-  const avatarUrl = match
-    ? String(match.avatarUrl ?? match.avatar_url ?? "")
-    : ""
+  const query = useQuery({ queryKey: ["player-profile", osuId], queryFn: () => getPlayerProfile(osuId), retry: false })
+  const profile = query.data
+  const day = (value: string | null) => (value ? new Date(value).toLocaleDateString(lng) : "")
 
   return (
-    <Stack spacing="loose" className="site-user-profile">
+    <Stack spacing="loose" className="ratings-page">
       <PageHeader
-        title={t("userProfile.title")}
+        title={profile?.player.username ?? t("userProfile.title")}
         description={t("userProfile.description")}
         actions={
           <Toolbar>
+            {profile ? <FollowButton type="player" id={profile.player.userId} /> : null}
+            <Button size="sm" variant="outline" render={<Link href={`/${lng}/leaderboard`} />}>
+              {t("userProfile.leaderboard")}
+            </Button>
             <Button
               size="sm"
-              render={<a href={osuProfile} target="_blank" rel="noreferrer" />}
+              variant="outline"
+              render={<a href={`https://osu.ppy.sh/users/${encodeURIComponent(osuId)}`} target="_blank" rel="noreferrer" />}
             >
               {t("userProfile.openOsu")}
-            </Button>
-            <Button size="sm" variant="outline" render={<Link href={`/${lng}/tournaments`} />}>
-              {t("nav.tournaments")}
             </Button>
           </Toolbar>
         }
       />
-      <div className="site-user-profile__hero">
-        <div className="site-user-profile__hero-identity">
-          <EntityThumb src={avatarUrl || null} name={displayName} kind="avatar" />
-          <div className="site-user-profile__hero-text">
-            <Text style={{ fontWeight: 800, fontSize: "1.35rem" }}>{displayName}</Text>
-            <Text muted>
-              {t("settings.osuId")}: {osuId}
-            </Text>
-          </div>
-        </div>
-      </div>
-      {users.isLoading ? <LoadingState>{t("common.loading")}</LoadingState> : null}
-      {!users.isLoading && !match ? (
+      {query.isLoading ? <LoadingState>{t("common.loading")}</LoadingState> : null}
+      {query.isError ? (
         <EmptyState title={t("userProfile.notFound")} description={t("userProfile.notFoundHint")} />
       ) : null}
-      {match ? (
-        <Stack spacing="tight" className="site-user-profile__meta">
-          {match.discord_id || match.discordId ? (
-            <Text muted>
-              Discord: {String(match.discord_id ?? match.discordId)}
-            </Text>
-          ) : null}
-        </Stack>
+      {profile ? (
+        <>
+          <EntityThumb src={profile.player.avatarUrl} name={profile.player.username} kind="avatar" />
+          <div className="ratings-cards">
+            {([["year", "userProfile.thisYear"], ["all", "userProfile.allTime"]] as const).map(([period, label]) => {
+              const standing = profile.ratings[period]
+              return (
+                <div key={period} className="ratings-card">
+                  <Text muted>{t(label)}</Text>
+                  <strong>{standing?.rating ?? "—"}</strong>
+                  {standing ? (
+                    <Text muted>
+                      #{standing.rank} · {t("userProfile.record", { wins: standing.wins, matches: standing.matches })}
+                    </Text>
+                  ) : null}
+                </div>
+              )
+            })}
+            <div className="ratings-card">
+              <Text muted>{t("userProfile.editions")}</Text>
+              <strong>{profile.stats.editions}</strong>
+            </div>
+            <div className="ratings-card">
+              <Text muted>{t("userProfile.maps")}</Text>
+              <strong>{profile.stats.maps}</strong>
+              <Text muted>
+                {t("userProfile.averageScore", { score: profile.stats.averageScore.toLocaleString(lng) })}
+                {profile.stats.averageAccuracy == null ? "" : ` · ${profile.stats.averageAccuracy}%`}
+              </Text>
+            </div>
+          </div>
+          {profile.recent.length ? <h2>{t("userProfile.recent")}</h2> : null}
+          {profile.recent.map((match) => (
+            <div key={match.matchId} className="ratings-row">
+              <Link
+                className="ratings-row__name"
+                href={`/${lng}/tournaments/${match.tournamentId}/editions/${match.editionId}/matches/${match.matchId}`}
+              >
+                {match.matchup} · {match.tournamentName}
+              </Link>
+              <Text muted>{day(match.playedAt)}</Text>
+              <strong>{match.delta > 0 ? `+${match.delta}` : match.delta}</strong>
+              <Text muted>{match.rating}</Text>
+            </div>
+          ))}
+          {profile.editions.length ? <h2>{t("userProfile.editions")}</h2> : null}
+          {profile.editions.map((entry) => (
+            <div key={entry.editionId} className="ratings-row">
+              <Link className="ratings-row__name" href={`/${lng}/tournaments/${entry.tournamentId}/editions/${entry.editionId}`}>
+                {entry.tournamentName} · {entry.editionName}
+              </Link>
+              <Text muted>{entry.teamName ?? ""}</Text>
+            </div>
+          ))}
+        </>
       ) : null}
     </Stack>
   )

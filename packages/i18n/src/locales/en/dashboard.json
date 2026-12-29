@@ -2295,7 +2295,9 @@
     "activate": "Activate",
     "deactivate": "Deactivate",
     "colUserId": "User ID",
-    "deleteMemberTitle": "Remove this team member?"
+    "deleteMemberTitle": "Remove this team member?",
+    "verify": "Verify",
+    "unverify": "Remove verification"
   },
   "contributors": {
     "name": "Name",

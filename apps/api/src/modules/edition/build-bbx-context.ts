@@ -514,7 +514,7 @@ export async function buildBbxTournamentContext(
       ...tournamentBlock(tournament as Row, deps.frontendUrl, urlLng),
       description: str(tournament.description),
       bannerUrl: media.banner ?? media.cover,
-      isVerified: [settings.verified, settings.is_verified, settings.isVerified].includes(true),
+      isVerified: tournament.verifiedAt != null,
     },
     editions: list.map((edition) => {
       const timeZone = contextTimeZone(tournament.settings, edition.settings);

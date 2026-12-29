@@ -1,5 +1,6 @@
 "use client"
 
+import { VerifyToggle } from "@/features/ops/verify-toggle"
 import { Button, EmptyState, LoadingState, Panel, Stack, Text } from "@osutourney/ui"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
@@ -67,6 +68,7 @@ export default function OpsTournamentDetailPage() {
                 : t("dashboard:ops.unverifiedOnly")
             }
           />
+          <VerifyToggle id={String(row.id)} verified={row.is_verified === true} onDone={() => void query.refetch()} />
         </Stack>
         <Panel variant="glass" tight>
           <Panel.Body>

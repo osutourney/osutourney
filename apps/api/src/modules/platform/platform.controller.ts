@@ -1,5 +1,6 @@
-import { findTournamentIds } from '@osutourney/tournament';
+import { findTournamentIds, setTournamentVerified } from '@osutourney/tournament';
 import {
+  Put,
   Body,
   CanActivate,
   Controller,
@@ -27,7 +28,7 @@ import {
   billingCancelSchema, billingForceExtendSchema, billingSubscribeSchema,
   contributorSchema, createPlatformMemberSchema, createPlatformRequestSchema, createTicketSchema,
   replyTicketSchema, ticketListQuerySchema, updateTicketStatusSchema,
-  enqueueNotificationSchema, opsDirectoryQuerySchema, opsServersQuerySchema, opsTournamentsQuerySchema,
+  enqueueNotificationSchema, opsDirectoryQuerySchema, opsServersQuerySchema, opsTournamentsQuerySchema, tournamentVerifiedSchema,
   paddleWebhookSchema, resolvePlatformRequestSchema,
   stagingAccessDenySchema, stagingAccessGrantSchema,
   updateContributorSchema, updatePlatformMemberSchema,
@@ -377,6 +378,24 @@ export class OperationsController {
   tournaments(@Query() query: Record<string, string>) {
     return this.operations.listTournamentsAdmin(opsTournamentsQuerySchema.parse(query));
   }
+  /** The badge is the platform's word, so hosts cannot set it on themselves. */
+  @Put('tournaments/:id/verified') @PlatformRoles('owner', 'operations')
+  async verifyTournament(@Req() request: PlatformRequest, @Param('id') id: string, @Body() body: unknown) {
+    const tournamentId = requireEntityId(id);
+    const { verified } = tournamentVerifiedSchema.parse(body);
+    if (!await setTournamentVerified(this.dbWrite, tournamentId, verified)) {
+      throw new NotFoundException('Tournament not found');
+    }
+    await createAuditWriter(this.dbWrite)({
+      action: verified ? 'tournament.verify' : 'tournament.unverify',
+      entityType: 'tournament',
+      entityId: String(tournamentId),
+      actor_id: actingUserId(request),
+      after: { verified },
+    });
+    return { id: tournamentId, verified };
+  }
+
   @Get('staging-access') async listStaging(@Query() query: Record<string, string>) {
     const rows = await this.staging.list();
     return respondList(rows as Array<Record<string, unknown>>, query, { keys: ['discord_id', 'user_id', 'reason', 'note', 'granted_by', 'status'] });

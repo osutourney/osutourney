@@ -346,6 +346,21 @@
         "event_id"
       ]
     },
+    "RatingsJob": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "event_id"
+      ]
+    },
     "IrcWarmupJob": {
       "type": "object",
       "properties": {
