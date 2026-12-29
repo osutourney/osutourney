@@ -6,6 +6,8 @@ export { startDiscordPresence } from './presence.js';
 export type { BotCapability, BotScheduleRequest, DiscordBotActions } from './actions.js';
 export { StaleCache, type StaleCacheOptions } from './stale-cache.js';
 
+import { createLogger } from '@osutourney/observability';
+import { respondInTime } from './respond-in-time.js';
 import { readTournamentLanguage, type TournamentLanguage } from '@osutourney/contracts';
 import { tournaments, users, type Database } from '@osutourney/database';
 import { isDomainError } from '@osutourney/domain-kit';
@@ -37,6 +39,8 @@ export {
   toDiscordRegistrationPayloads,
 } from './bot-commands.catalog.js';
 
+const log = createLogger('discord-bot');
+
 export class DiscordBotService {
   private readonly access: BotAccess;
   private readonly tournaments: TournamentCommands;
@@ -63,6 +67,10 @@ export class DiscordBotService {
 
   async handleInteraction(input: DiscordInteraction) {
     if (input.type === 1) return { type: 1 };
+    return respondInTime(input, this.answer(input), (error) => log.error('discord.interaction.failed', { error: String(error) }));
+  }
+
+  private async answer(input: DiscordInteraction) {
     if (input.type !== 2 || !input.data?.name) {
       return message(BOT_TEXTS[await this.languageOf(input)].unsupported);
     }
