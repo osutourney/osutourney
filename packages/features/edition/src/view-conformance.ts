@@ -1,7 +1,8 @@
 /** Stops compiling when a column a client depends on is renamed, removed or changes type. */
-import type { Conforms, Expect, EditionView } from '@osutourney/contracts';
-import type { editions } from '@osutourney/database';
+import type { Conforms, Expect, EditionView, EligibilityPolicyView } from '@osutourney/contracts';
+import type { editions, eligibilityPolicies } from '@osutourney/database';
 
 export type ViewConformance = [
   Expect<Conforms<typeof editions.$inferSelect, EditionView>>,
+  Expect<Conforms<typeof eligibilityPolicies.$inferSelect, EligibilityPolicyView>>,
 ];

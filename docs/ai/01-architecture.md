@@ -79,6 +79,13 @@ hand to get a change through.
   method of it) and write route paths as plain strings, or the check fails.
   Clients send ids as JSON numbers (`toEntityId`), as the OpenAPI says; that
   `idSchema` also accepts text is tolerance, not part of the contract.
+- **Write responses:** the OpenAPI takes each one from the handler's TypeScript
+  type, so a change in what the code returns shows up as a diff of the file.
+  Where the type is lost behind a port, declare the view in
+  `writeResponseViews` (or `undescribedWrites`, with the reason); the check fails
+  on a route with neither.
+- **Ids computed in SQL** (`sql<number>`) arrive as text for `bigint` columns:
+  add `.mapWith(Number)`.
 - **Auth settings:** features never read the environment; `api` and `ws` pass
   them to `configureAuth` at boot.
 - **Outside TypeScript:** `packages/contracts/schema/` publishes those views as

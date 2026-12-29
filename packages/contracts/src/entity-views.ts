@@ -44,6 +44,17 @@ export const editionViewSchema = z.object({
   settings: z.record(z.unknown()),
   ...stored,
 });
+export const eligibilityPolicyViewSchema = z.object({
+  id: z.number().int(),
+  edition_id: z.number().int(),
+  division_id: z.number().int().nullable(),
+  name: z.string(),
+  rules: z.record(z.unknown()),
+  enabled: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type EligibilityPolicyView = z.infer<typeof eligibilityPolicyViewSchema>;
 export type EditionView = z.infer<typeof editionViewSchema>;
 
 const brand = z.object({

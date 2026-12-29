@@ -2,8 +2,8 @@
  * Compile-time proof that the stored rows still satisfy the published views. It stops compiling
  * when a column a client depends on is renamed, removed or changes type.
  */
-import type { BracketNodeView, BracketView, Conforms, Expect, LobbyView, MatchScoreView, MatchView, RoundView, TeamScoreView } from '@osutourney/contracts';
-import type { bracketNodes, brackets, lobbies, matches, matchScores, rounds, teamScores } from '@osutourney/database';
+import type { BracketNodeView, BracketView, Conforms, Expect, LobbyView, MatchScoreView, MatchView, PlayerScoreView, RefereeReleaseView, RoundView, TeamScoreView } from '@osutourney/contracts';
+import type { bracketNodes, brackets, lobbies, matches, matchScores, playerScores, refereeReleases, rounds, teamScores } from '@osutourney/database';
 
 export type ViewConformance = [
   Expect<Conforms<typeof rounds.$inferSelect, RoundView>>,
@@ -13,4 +13,6 @@ export type ViewConformance = [
   Expect<Conforms<typeof matchScores.$inferSelect, MatchScoreView>>,
   Expect<Conforms<typeof brackets.$inferSelect, BracketView>>,
   Expect<Conforms<typeof bracketNodes.$inferSelect, BracketNodeView>>,
+  Expect<Conforms<typeof playerScores.$inferSelect, PlayerScoreView>>,
+  Expect<Conforms<typeof refereeReleases.$inferSelect, RefereeReleaseView>>,
 ];

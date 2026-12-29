@@ -2,17 +2,18 @@
 //   packages/contracts/schema/messages.schema.json   queue jobs, commands, realtime envelope
 //   packages/contracts/schema/openapi.json           the typed read endpoints with their views, and
 //                                                    every write route of apps/api with its body
-// Run after building contracts. `--check` fails when the committed files are out of date.
+// Run after building apps/api dependencies. `--check` fails when the committed files are out of date.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inferWriteResponses } from './lib/infer-write-responses.mjs';
 import { readWriteRoutes, resolveSchema } from './lib/read-write-routes.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = (file) => new URL(`../packages/contracts/dist/${file}`, import.meta.url);
 // index first: published-contracts reads schemas declared in it.
 const contracts = await import(dist('index.js'));
-const { publishedContracts } = await import(dist('published-contracts.js'));
+const { publishedContracts, undescribedWrites, writeResponseViews } = await import(dist('published-contracts.js'));
 const { toJsonSchema } = await import(dist('json-schema.js'));
 
 const { views, messages, endpoints } = publishedContracts();
@@ -87,29 +88,52 @@ const pathParameters = (path) => [...path.matchAll(/\{(\w+)\}/g)].map(([, name])
   name, in: 'path', required: true, schema: { type: /id$/i.test(name) ? 'integer' : 'string' },
 }));
 
-function writeOperation(route, path) {
+/** The declared view, else the type the handler returns. A route with neither fails the build. */
+function writeResponse(route, inferred) {
+  const key = `${route.verb} ${route.path}`;
+  const view = writeResponseViews[key];
+  const json = (schema) => ({ description: 'Done', content: { 'application/json': { schema } } });
+  if (view) {
+    if (!views[view]) throw new Error(`${key}: there is no view named ${view}`);
+    declared.delete(key);
+    return json({ $ref: `#/components/schemas/${view}` });
+  }
+  if (undescribedWrites[key]) {
+    declared.delete(key);
+    return { description: undescribedWrites[key] };
+  }
+  if (inferred.kind === 'empty') return { description: 'No body' };
+  if (inferred.kind === 'typed') return json(inferred.schema);
+  throw new Error(`${route.where}: the response of ${key} has no type; declare it in published-contracts.ts`);
+}
+
+function writeOperation(route, path, inferred) {
   const body = requestBody(route);
   const status = route.status ?? (route.verb === 'post' ? '201' : '200');
   return {
     parameters: pathParameters(path),
     ...(body ? { requestBody: body } : {}),
-    responses: { [/^\d+$/.test(status) ? status : 'default']: { description: 'Done' } },
+    responses: { [/^\d+$/.test(status) ? status : 'default']: writeResponse(route, inferred) },
   };
 }
 
 /** Reads and writes of one URL share a path item, whatever each side calls its parameters. */
+/** Declarations still to be matched with a route: what is left over names one that is gone. */
+const declared = new Set([...Object.keys(writeResponseViews), ...Object.keys(undescribedWrites)]);
+
 function paths() {
   const out = Object.fromEntries(endpoints.map((endpoint) => [endpoint.path, operation(endpoint)]));
   const shape = (path) => path.replace(/\{\w+\}/g, '{}');
   const known = new Map(Object.keys(out).map((path) => [shape(path), path]));
   const routes = readWriteRoutes(join(root, 'apps/api/src'))
     .sort((a, b) => `${a.path} ${a.verb}`.localeCompare(`${b.path} ${b.verb}`, 'en'));
+  const responses = inferWriteResponses(join(root, 'apps/api'), routes);
   for (const route of routes) {
     const path = known.get(shape(route.path)) ?? route.path;
     known.set(shape(path), path);
     out[path] ??= {};
     if (out[path][route.verb]) throw new Error(`${route.where}: ${route.verb} ${path} is declared twice`);
-    out[path][route.verb] = writeOperation(route, path);
+    out[path][route.verb] = writeOperation(route, path, responses.get(route.where));
   }
   return out;
 }
@@ -126,7 +150,8 @@ const outputs = {
       title: 'OsuTourney API',
       version: '1',
       description: 'Reads: only the declared fields are promised; responses may carry more. '
-        + 'Writes: the request body each route accepts; their responses are not described.',
+        + 'Writes: the request body each route accepts and what it answers, either a view or the type '
+        + 'the code returns (which changes with it, and shows up as a diff of this file).',
     },
     security: [{ bearer: [] }],
     paths: paths(),
@@ -136,6 +161,8 @@ const outputs = {
     },
   },
 };
+
+if (declared.size) throw new Error(`No such write route: ${[...declared].join(', ')}`);
 
 const check = process.argv.includes('--check');
 const outDir = join(root, 'packages/contracts/schema');
