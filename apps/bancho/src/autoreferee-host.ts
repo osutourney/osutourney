@@ -21,6 +21,7 @@ import {
   finalizeQualifierStandings,
   patchLobbyDraftScore,
   persistAutorefMapScores,
+  setLobbyDraftMode,
   startLobbyDraft,
   readDraftFromResult,
   settleLobbyResult,
@@ -103,6 +104,8 @@ export type AutorefereeHost = {
   dispatch(lobbyId: number, action: RefereeDispatch): Promise<void>;
   handleIrcCommand(command: BanchoIrcCommand): Promise<Record<string, unknown>>;
   handleLobbyCommand(command: BanchoLobbyCommand): Promise<Record<string, unknown>>;
+  /** Stops refereeing the matches of an account another worker took over. */
+  abandonAccount(accountKey: string): Promise<void>;
   /** Lets go of every match without closing its room, and returns them for another worker. */
   close(): Promise<number[]>;
 };
@@ -224,6 +227,8 @@ export async function createAutorefereeHost(input: {
       await input.affinity.bindMp(event.mpId, args.lobbyId);
       await persistAutorefSnapshot(args.lobbyId, match);
     });
+
+    match.on('announce', ({ message }) => log.info('referee.announce', { lobbyId: args.lobbyId, message }));
 
     match.on('phase', async () => {
       await persistAutorefSnapshot(args.lobbyId, match);
@@ -471,6 +476,9 @@ export async function createAutorefereeHost(input: {
               : undefined,
             allowAuto: true,
           });
+        } else if (draft.mode !== 'auto') {
+          // Turned off and on again: left as manual, a deploy would drop the match.
+          await setLobbyDraftMode(input.repo, input.audit, command.lobby_id, 'auto');
         }
         const match = await startMatch({ lobbyId: command.lobby_id, payload, accountKey: command.accountKey });
         return { ok: true, referee_id: match.id, state: match.getState() };
@@ -509,6 +517,14 @@ export async function createAutorefereeHost(input: {
         }
         const match = live.get(command.lobby_id);
         if (!match) return { skipped: true, reason: 'no_live_referee' };
+        // The record of who did what, for disputes.
+        log.info('referee.action', {
+          lobbyId: command.lobby_id,
+          action: action.type,
+          ...('user' in action ? { user: action.user } : {}),
+          ...('message' in action ? { text: action.message } : {}),
+          ...('side' in action ? { side: action.side } : {}),
+        });
         await match.dispatch(action);
         return { ok: true, state: match.getState() };
       }
@@ -594,6 +610,15 @@ export async function createAutorefereeHost(input: {
     },
     handleIrcCommand,
     handleLobbyCommand,
+    /** Stops refereeing the matches of an account without closing their rooms. */
+    async abandonAccount(accountKey) {
+      for (const [lobbyId, match] of live) {
+        if (lobbyAccounts.get(lobbyId) !== accountKey) continue;
+        live.delete(lobbyId);
+        lobbyAccounts.delete(lobbyId);
+        await bestEffort('abandon', lobbyId, () => match.detach());
+      }
+    },
     async close() {
       await Promise.allSettled(starting.values());
       const handedOver = [...live.keys()];

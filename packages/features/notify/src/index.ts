@@ -201,6 +201,11 @@ export async function deliverDiscord(
   const [notification] = await db.dbRead.select().from(notifications)
     .where(eq(notifications.id, input.notification_id)).limit(1);
   if (!notification) throw DomainError.notFound('Notification not found');
+  // A retry after Discord accepted the message must not post it again.
+  if (notification.status === 'sent') {
+    await updateJobRun(db.dbWrite, input.job_run_id, { status: 'completed' });
+    return { deliveryNote: 'already-sent' };
+  }
   try {
     let deliveryNote = 'dry-run';
     if (token) {
