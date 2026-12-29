@@ -1,3 +1,4 @@
+import { loadEnv } from '@osutourney/config';
 import { Module } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
 import type { Database } from '@osutourney/database';
@@ -43,6 +44,7 @@ import { TeamAccessGuard } from './team-access.guard.js';
               },
             });
           },
+          loadEnv().FRONTEND_URL,
         ),
     },
   ],
