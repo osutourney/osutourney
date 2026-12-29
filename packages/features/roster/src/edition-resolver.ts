@@ -249,14 +249,13 @@ export function resourceRefFromRequest(request: RequestLike): {
   return { invalid: false };
 }
 
-/** Everything of an edition that the request names, in its path and its body. */
+/** Every id the request names, in its path, body and query. */
 export function namedResources(request: RequestLike): ResourceRef[] {
   const refs: ResourceRef[] = [];
-  for (const source of [request.params, request.body]) {
+  for (const source of [request.params, request.body, request.query]) {
     const record = asRecord(source);
     if (!record) continue;
     for (const [key, kind] of Object.entries(PARAM_KINDS)) {
-      if (kind === 'tournament' || kind === 'guild') continue;
       const id = resourceId(kind, key, stringOrNumber(record[key]));
       if (id != null) refs.push({ kind, id });
     }

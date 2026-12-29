@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Inject,
   Body,
   Controller,
@@ -55,6 +56,7 @@ import {
   ScreeningAppealService,
   screeningQueueTab,
   StaffCapability,
+  EditionResolverService,
 } from '@osutourney/roster';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 import { DiscordRoleSyncService } from './discord-role-sync.service.js';
@@ -72,6 +74,7 @@ export class RosterController {
     private readonly appeals: ScreeningAppealService,
     private readonly discordRoles: DiscordRoleSyncService,
     @Inject(DB_WRITE) private readonly dbWrite: Database,
+    private readonly editions: EditionResolverService,
   ) {}
 
   @Post('players')
@@ -439,9 +442,13 @@ export class RosterController {
 
   @Get('job-runs/:id')
   @RequireStaffCapability(StaffCapability.ReadDashboard)
-  async getJobRun(@Param('id') id: string) {
+  async getJobRun(@Param('id') id: string, @Query() query: Record<string, string>) {
     const row = await this.roster.getJobRun(requireEntityId(id, 'JobRun'));
-    if (!row) throw new NotFoundException('Job run not found');
+    // The role was checked on the edition named in the query: only its own runs are shown.
+    const edition = (row?.input as { edition_id?: unknown } | undefined)?.edition_id;
+    if (!row || String(edition) !== String(query.edition_id ?? query.editionId)) {
+      throw new NotFoundException('Job run not found');
+    }
     return row;
   }
 
@@ -477,18 +484,29 @@ export class RosterController {
   async announceScreeningResults(@Param('editionId') editionId: string, @Body() body: unknown) {
     const input = screeningAnnounceResultsSchema.parse(body ?? {});
     const env = loadEnv();
-    return this.roster.announceScreeningResults(requireEntityId(editionId, 'Edition'), input, {
+    const edition_id = requireEntityId(editionId, 'Edition');
+    const { hostGuildId } = await this.editions.resolveScopeTarget('edition', edition_id);
+    return this.roster.announceScreeningResults(edition_id, input, {
       frontendBaseUrl: env.FRONTEND_URL,
       saveAnnouncement: (id, settings) => mergeEditionSettings(this.dbWrite, id, settings),
       postMessage: env.DISCORD_BOT_TOKEN
         ? async (channelId, content) => {
+          // The bot is in many servers: it only writes in the one hosting this edition.
+          const channel = await fetch(`https://discord.com/api/v10/channels/${encodeURIComponent(channelId)}`, {
+            headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+          });
+          const { guild_id } = channel.ok ? await channel.json() as { guild_id?: string } : {};
+          if (!hostGuildId || guild_id !== hostGuildId) {
+            throw new BadRequestException('That channel is not part of the server of this edition');
+          }
           const response = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
             method: 'POST',
             headers: {
               Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`,
               'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ content }),
+            // No @everyone or @here from a text staff can edit freely.
+            body: JSON.stringify({ content, allowed_mentions: { parse: ['users', 'roles'] } }),
           });
           if (!response.ok) return undefined;
           const json = await response.json() as { id?: string };

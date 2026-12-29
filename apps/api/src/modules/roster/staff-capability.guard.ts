@@ -144,6 +144,8 @@ export class StaffCapabilityGuard implements CanActivate {
         const guildId = scope.hostGuildId
           ?? (resource.ref.kind === 'guild' ? String(resource.ref.id) : null);
         if (guildId && await this.guildAdmin.isGuildAdmin(request.userId, guildId)) {
+          const tournamentId = resource.ref.kind === 'tournament' ? Number(resource.ref.id) : undefined;
+          await this.assertNamedInScope(request, resource.ref, { tournamentId, guildId });
           return true;
         }
         throw new StaffAuthorizationException(
@@ -161,7 +163,7 @@ export class StaffCapabilityGuard implements CanActivate {
       );
     }
 
-    await this.assertSameEdition(request, edition_id, resource.ref);
+    await this.assertNamedInScope(request, resource.ref, await this.editionScope(edition_id));
 
     // Tournament and guild routes borrow an edition only to check the role.
     if (resource.ref?.kind !== 'tournament' && resource.ref?.kind !== 'guild') request.auditEditionId = edition_id;
@@ -211,6 +213,7 @@ export class StaffCapabilityGuard implements CanActivate {
       if (String(resource.ref.id) !== auth.guildId) {
         throw new StaffAuthorizationException('INSUFFICIENT_CAPABILITY', 'API key guild scope mismatch');
       }
+      await this.assertNamedInScope(request, resource.ref, { guildId: auth.guildId });
       return true;
     }
     if (resource.ref?.kind === 'tournament') {
@@ -221,6 +224,9 @@ export class StaffCapabilityGuard implements CanActivate {
       if (!apiKeyAllowsTournament(auth, resource.ref.id)) {
         throw new StaffAuthorizationException('INSUFFICIENT_CAPABILITY', 'API key tournament scope mismatch');
       }
+      await this.assertNamedInScope(request, resource.ref, {
+        tournamentId: Number(resource.ref.id), guildId: auth.guildId,
+      });
       return true;
     }
 
@@ -241,7 +247,6 @@ export class StaffCapabilityGuard implements CanActivate {
         'EDITION_NOT_RESOLVED', 'edition_id could not be resolved', HttpStatus.NOT_FOUND,
       );
     }
-    await this.assertSameEdition(request, edition_id, resource.ref);
     const tg = await this.editions.resolveTournamentGuild(edition_id);
     if (!tg || tg.guildId !== auth.guildId) {
       throw new StaffAuthorizationException('INSUFFICIENT_CAPABILITY', 'API key guild scope mismatch');
@@ -249,24 +254,38 @@ export class StaffCapabilityGuard implements CanActivate {
     if (!apiKeyAllowsTournament(auth, tg.tournamentId)) {
       throw new StaffAuthorizationException('INSUFFICIENT_CAPABILITY', 'API key tournament scope mismatch');
     }
+    await this.assertNamedInScope(request, resource.ref, { editionId: edition_id, ...tg });
     return true;
   }
 
+  private async editionScope(editionId: number) {
+    return { editionId, ...await this.editions.resolveTournamentGuild(editionId) };
+  }
+
   /**
-   * The capability was checked on one edition, so a write cannot name a match, team or mappool of
-   * another one next to it.
+   * The capability was checked on one id of the request, and the handler may act on another one:
+   * a player of your own edition next to the tournament of someone else. So everything named has
+   * to belong to what was authorized.
    */
-  private async assertSameEdition(
+  private async assertNamedInScope(
     request: StaffRequest,
-    editionId: number,
     checked: ResourceRef | undefined,
+    scope: { editionId?: number; tournamentId?: number; guildId?: string },
   ): Promise<void> {
-    if ((request.method ?? 'GET').toUpperCase() === 'GET') return;
-    if (checked?.kind === 'tournament' || checked?.kind === 'guild') return;
-    const others = namedResources(request)
-      .filter((ref) => ref.kind !== checked?.kind || ref.id !== checked.id);
-    const owners = await Promise.all(others.map((ref) => this.editions.resolveResource(ref.kind, ref.id)));
-    if (owners.some((owner) => owner && owner !== editionId)) {
+    const method = (request.method ?? 'GET').toUpperCase();
+    // Moving a tournament names the new server; its handler checks who administers it.
+    const movesTournament = checked?.kind === 'tournament' && (method === 'PATCH' || method === 'PUT');
+    const outside = await Promise.all(namedResources(request).map(async (ref) => {
+      if (ref.kind === checked?.kind && ref.id === checked.id) return false;
+      if (ref.kind === 'guild') {
+        return !movesTournament && scope.guildId !== undefined && ref.id !== scope.guildId;
+      }
+      if (ref.kind === 'tournament') return scope.tournamentId !== undefined && ref.id !== scope.tournamentId;
+      if (scope.editionId === undefined) return false;
+      const owner = await this.editions.resolveResource(ref.kind, ref.id);
+      return owner !== null && owner !== scope.editionId;
+    }));
+    if (outside.includes(true)) {
       throw new StaffAuthorizationException(
         'INSUFFICIENT_CAPABILITY', 'Resource belongs to a different edition',
       );

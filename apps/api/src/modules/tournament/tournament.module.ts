@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
   UnauthorizedException,
   UseGuards,
@@ -35,6 +36,7 @@ import {
 } from '@osutourney/tournament';
 import { ZodError, type ZodTypeAny } from 'zod';
 import { DB_READ, DB_WRITE } from '../data.module.js';
+import { GuildAdminAccessService } from '../discord-bot/guild-admin-access.service.js';
 import { DiscordLinkedGuard } from '../identity/discord-linked.guard.js';
 import { RequireStaffCapability } from '../roster/require-staff-capability.decorator.js';
 import { RosterModule } from '../roster/roster.module.js';
@@ -63,7 +65,11 @@ const tournamentLog = createLogger('api:tournament', loadEnv().LOG_LEVEL);
 
 @Controller('dashboard')
 class TournamentController {
-  constructor(@Inject(DB_READ) private readonly dbRead: Database, @Inject(DB_WRITE) private readonly dbWrite: Database) {}
+  constructor(
+    @Inject(DB_READ) private readonly dbRead: Database,
+    @Inject(DB_WRITE) private readonly dbWrite: Database,
+    private readonly guildAdmin: GuildAdminAccessService,
+  ) {}
   private tournaments() { return new DrizzleTournamentRepository(this.dbRead, this.dbWrite); }
   private divisions() { return new DrizzleDivisionRepository(this.dbRead, this.dbWrite); }
   private audit() { return createAuditWriter(this.dbWrite); }
@@ -187,12 +193,24 @@ class TournamentController {
   }
   @RequireStaffCapability(StaffCapability.ManageAll)
   @Patch('tournaments/:id')
-  async updateTournament(@Param('id') id: string, @Body() body: unknown) {
+  async updateTournament(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
     const resolved = await resolveTournamentId(this.dbRead, requireEntityId(id));
     if (!resolved) throw new NotFoundException('Tournament not found');
-    const updated = await updateTournament(this.tournaments(), this.audit(), resolved, updateTournamentSchema.parse(body));
+    const input = updateTournamentSchema.parse(body);
+    await this.assertMayMove(resolved, input.guild_id, request.userId);
+    const updated = await updateTournament(this.tournaments(), this.audit(), resolved, input);
     await invalidateTournamentReads(resolved, await listTournamentEditionIds(this.dbRead, resolved));
     return updated;
+  }
+
+  /** The bot acts in the server of a tournament: moving it there takes administering that server. */
+  private async assertMayMove(tournamentId: number, guildId: string | undefined, userId: string | undefined) {
+    if (guildId === undefined) return;
+    const current = await getTournament(this.tournaments(), tournamentId) as { guild_id?: string } | undefined;
+    if (current?.guild_id === guildId) return;
+    if (!await this.guildAdmin.isGuildAdmin(userId, guildId)) {
+      throw new ForbiddenException('You must administer the Discord server to move the tournament to it');
+    }
   }
 
   private sitePages() { return new DrizzleSitePageRepository(this.dbRead, this.dbWrite); }
