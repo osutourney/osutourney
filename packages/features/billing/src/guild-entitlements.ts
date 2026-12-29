@@ -66,6 +66,15 @@ export class GuildEntitlements {
     return this.guildHasDonorAccess(guild_id);
   }
 
+  /** When donor access ended; `null` while the server has it. */
+  async donorLapsedAt(guild_id: string, now = new Date()): Promise<Date | null> {
+    const row = await this.getGuildEntitlement(guild_id);
+    if (isEntitlementActive(row, now)) return null;
+    if (!row) return new Date(0);
+    // A revoked donation may still carry a future end: it lapsed when it was revoked.
+    return row.expiresAt && row.expiresAt <= now ? row.expiresAt : row.updatedAt;
+  }
+
   async assertGuildDonor(guild_id: string): Promise<void> {
     if (!(await this.guildHasDonorAccess(guild_id))) {
       throw DomainError.forbidden('donation_required');

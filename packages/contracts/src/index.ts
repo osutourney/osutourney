@@ -81,6 +81,7 @@ export const QUEUE_NAMES = {
   communitySurveys: 'community.surveys',
   communityFollows: 'community.follows',
   ratingsRebuild: 'ratings.rebuild',
+  mappoolSweepPacks: 'mappool.sweep-packs',
   billingReconcile: 'billing.reconcile',
   /** Cron: top_n qualifier standings → bracket when delay elapsed */
   /** Bulk approve players that pass edition eligibility during screening */
