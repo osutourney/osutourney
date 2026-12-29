@@ -31,7 +31,7 @@ Status legend: `Done` (implemented and hardened) | `Partial` (usable slice, thin
 | pool replays | features/mappool | Done — `.osr` header parsed, map checked against the osu! checksum, stats and download for pool staff |
 | public feedback and edition survey | features/community + worker | Done — tournament wall, mappool and edition reviews with stars, tournament average of its editions, one Discord DM per participant when an edition ends |
 | follows and match reminders | features/community + worker + discord-bot | Done — follow teams, players and matches; DMs for dates, reminders, results and cancellations |
-| player profiles and performance points | features/ratings + worker | Done — Elo from match history with tournament weight and inactivity decay; global leaderboard and profile |
+| player profiles and performance points | features/ratings + worker | Done — Elo from match history with tournament weight and results that fade with age; global leaderboard and profile |
 | team-sheet | features/product | Done — field parity + meta rounds/beatmaps + lineup generate + mappool-linked ensure/sync (published pools of active rounds only); sheets with no edition add their own rounds and maps |
 | team-workspace | features/product | Done — join-link CRUD, invite by user_id/discord_id with optional Discord DM notify, open-token accept, round/beatmap/sheet surfaces, realtime events |
 | user-availability | features/product | Done — weekly + overrides + user/team calendar resolve; JwtAuthGuard `/users/me` routes bind user_id from auth |

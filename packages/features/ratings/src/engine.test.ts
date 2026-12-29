@@ -36,9 +36,18 @@ describe('ratings', () => {
     expect(tournamentWeight({ players: 500, teams: 64, averageStars: 9, verified: true })).toBe(1.6);
   });
 
-  it('fades an idle rating above the start only', () => {
-    expect(decayedRating(1200, day(0), day(80))).toBe(1200);
-    expect(decayedRating(1200, day(0), day(90 + 365))).toBe(1000);
-    expect(decayedRating(900, day(0), day(900))).toBe(900);
+  it('fades gradually with the age of the result, gains and losses alike', () => {
+    expect(decayedRating(1200, day(0), day(0))).toBe(1200);
+    expect(decayedRating(1200, day(0), day(30))).toBeCloseTo(1188.8, 1);
+    expect(decayedRating(1200, day(0), day(365))).toBe(1100);
+    expect(decayedRating(800, day(0), day(730))).toBe(950);
+  });
+
+  it('counts each result by its own age', () => {
+    const first = rateMatches([match()]);
+    const gained = first.changes.find((change) => change.userId === 1)!.delta;
+    const both = rateMatches([match(), match({ matchId: 2, playedAt: day(365) })]);
+    const second = both.changes.find((change) => change.matchId === 2 && change.userId === 1)!.delta;
+    expect(rating(both, 1)).toBeCloseTo(1000 + gained / 2 + second, 6);
   });
 });
