@@ -41,7 +41,7 @@ apps/
     modules/<feature>/            HTTP controllers + Nest wiring (presentation only)
     billing-gates.ts              donor-gated endpoints
   ws/src/                         Socket.io gateways, realtime.subscriber.ts
-  worker/src/main.ts              BullMQ consumers registration
+  worker/src/                     main.ts, context.ts, consumers/<area>.ts (BullMQ)
   bancho/src/                     autoreferee-host.ts, irc-session-broker.ts
   web/src/
     app/[lng]/                    routes (es|en): dashboard/, ops/, tournaments/,
