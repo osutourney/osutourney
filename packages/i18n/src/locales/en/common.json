@@ -46,6 +46,7 @@
     "followHint": "We'll message you on Discord",
     "writeReview": "Tell how it was (with stars it counts as your review)",
     "noReviews": "No reviews yet",
-    "reviews": "Reviews"
+    "reviews": "Reviews",
+    "edit": "Edit"
   }
 }

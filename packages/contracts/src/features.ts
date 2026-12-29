@@ -98,6 +98,8 @@ export type SuggestionView = {
   starRating: number | null;
   starRatingMods: number | null;
   note: string | null;
+  /** What osu! said of the map when proposed: `coverUrl`, `beatmapSetId`, stats. */
+  metadata: unknown;
   createdAt: string;
   suggestedBy: { id: number; username: string | null; avatarUrl: string | null } | null;
   votes: VoteSummary;
