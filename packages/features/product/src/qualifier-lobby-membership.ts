@@ -161,25 +161,31 @@ export async function switchQualifierLobbyMembership(
   /** `from_lobby_id` is accepted from older clients and ignored. */
   input: { edition_id: number; lobby_id: number; team_id: number; from_lobby_id?: number | null },
 ): Promise<LobbyRow> {
-  return db.dbWrite.transaction(async (tx) => {
-    await lockTeamLobbies(tx, input.team_id);
-    await loadJoinableLobby(tx, input.edition_id, input.lobby_id);
-    // Where the team really is, whatever the client says it leaves.
-    const existing = await findQualifierLobbyContainingTeam(tx, input.edition_id, input.team_id);
-    const fromId = existing?.id ?? null;
-    if (fromId === input.lobby_id) {
-      const [same] = await tx.select().from(lobbies).where(eq(lobbies.id, input.lobby_id)).limit(1);
-      if (!same) throw DomainError.notFound('Lobby not found');
-      return same;
-    }
-    if (fromId != null) {
-      // Only an open qualifier lobby can be left: not a bracket match, nor one already played.
-      await loadJoinableLobby(tx, input.edition_id, fromId);
-      await updateLobbyTeams(tx, fromId, input.team_id, 'remove', input.edition_id);
-    }
-    await updateLobbyTeams(tx, input.lobby_id, input.team_id, 'add', input.edition_id);
-    const [updated] = await tx.select().from(lobbies).where(eq(lobbies.id, input.lobby_id)).limit(1);
-    if (!updated) throw DomainError.notFound('Lobby not found');
-    return updated;
-  });
+  return db.dbWrite.transaction((tx) => moveTeamToQualifierLobby(tx, input));
+}
+
+/** The switch itself, for callers that already hold a transaction. */
+export async function moveTeamToQualifierLobby(
+  tx: Transaction,
+  input: { edition_id: number; lobby_id: number; team_id: number },
+): Promise<LobbyRow> {
+  await lockTeamLobbies(tx, input.team_id);
+  await loadJoinableLobby(tx, input.edition_id, input.lobby_id);
+  // Where the team really is, whatever the client says it leaves.
+  const existing = await findQualifierLobbyContainingTeam(tx, input.edition_id, input.team_id);
+  const fromId = existing?.id ?? null;
+  if (fromId === input.lobby_id) {
+    const [same] = await tx.select().from(lobbies).where(eq(lobbies.id, input.lobby_id)).limit(1);
+    if (!same) throw DomainError.notFound('Lobby not found');
+    return same;
+  }
+  if (fromId != null) {
+    // Only an open qualifier lobby can be left: not a bracket match, nor one already played.
+    await loadJoinableLobby(tx, input.edition_id, fromId);
+    await updateLobbyTeams(tx, fromId, input.team_id, 'remove', input.edition_id);
+  }
+  await updateLobbyTeams(tx, input.lobby_id, input.team_id, 'add', input.edition_id);
+  const [updated] = await tx.select().from(lobbies).where(eq(lobbies.id, input.lobby_id)).limit(1);
+  if (!updated) throw DomainError.notFound('Lobby not found');
+  return updated;
 }

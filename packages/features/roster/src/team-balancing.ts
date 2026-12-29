@@ -72,6 +72,18 @@ export class TeamBalancing {
    * every team gets its share of each one.
    */
   async balanceFreeAgents(edition_id: number, includeExistingTeams = false) {
+    // Two runs at once would each create the teams. The second one is refused, not queued:
+    // waiting while the first one needs more connections could exhaust the pool.
+    return this.db.dbWrite.transaction(async (tx) => {
+      const [lock] = await tx.execute<{ locked: boolean }>(
+        sql`select pg_try_advisory_xact_lock(hashtext('team-balance'), ${edition_id}::int) as locked`,
+      );
+      if (!lock?.locked) throw new RosterError('Teams are already being balanced', 'CONFLICT');
+      return this.balanceLocked(edition_id, includeExistingTeams);
+    });
+  }
+
+  private async balanceLocked(edition_id: number, includeExistingTeams: boolean) {
     const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, edition_id)).limit(1);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
     const teamSize = Math.max(1, edition.teamSize);

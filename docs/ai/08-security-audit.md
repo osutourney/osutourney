@@ -99,6 +99,8 @@ Security-specific additions:
   tournament to another guild takes administering it.
 - Drafts change under a lock per lobby, donation extensions under a lock per guild, and a Paddle
   event is applied in one transaction.
+- Discord interactions are accepted only within 5 minutes of their signed timestamp.
+- Rounds sync under a lock per division; a second team balance of an edition is refused while one runs.
 - Messages to Discord built from user text send `allowed_mentions: { parse: [] }`.
 - Never put OAuth tokens or secrets into audit payloads or logs.
 - Redis leases (heartbeat) protect single-owner resources such as the Bancho

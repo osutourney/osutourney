@@ -3,7 +3,7 @@ import { DomainError } from '@osutourney/domain-kit';
 import { scheduleRequests, type DbPair } from '@osutourney/database';
 import { asArray, asObject, type JsonObject } from './team-sheet-fields.js';
 import { scheduleNode } from './match-proposal.js';
-import { updateLobbyTeams } from './qualifier-lobby-membership.js';
+import { moveTeamToQualifierLobby, updateLobbyTeams } from './qualifier-lobby-membership.js';
 
 export function lobbySchedulePatch(type: string, payload: unknown): { lobby_id: number; scheduledAt: Date } | undefined {
   const value = asObject(payload);
@@ -80,8 +80,10 @@ export async function applyScheduleRequest(
 
   if (kind === 'qualifier_switch_lobby') {
     if (!request.team_id) throw DomainError.invalid('Schedule request has no team');
-    await updateLobbyTeams(tx, requiredId(payload, 'from_lobby_id'), request.team_id, 'remove', request.edition_id);
-    await updateLobbyTeams(tx, requiredId(payload, 'lobby_id'), request.team_id, 'add', request.edition_id);
+    // The team may have moved since it asked: leave the lobby it is in now.
+    await moveTeamToQualifierLobby(tx, {
+      edition_id: request.edition_id, lobby_id: requiredId(payload, 'lobby_id'), team_id: request.team_id,
+    });
     return;
   }
 

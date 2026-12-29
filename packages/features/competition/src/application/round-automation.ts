@@ -251,7 +251,19 @@ async function removeStaleRounds(
  * Creates the rounds a division is missing from its enabled codes, removes the untouched ones
  * of a previous format and puts every round of the division in plan order.
  */
-export async function ensureDivisionRounds(
+export function ensureDivisionRounds(
+  read: CompetitionStore,
+  write: CompetitionStore,
+  audit: AuditWriter,
+  divisionId: number,
+): Promise<{ created: number; removed: number }> {
+  // The API and the worker both call this: together they would insert every round twice.
+  return write.withDivisionLock
+    ? write.withDivisionLock(divisionId, (locked) => syncDivisionRounds(locked, locked, audit, divisionId))
+    : syncDivisionRounds(read, write, audit, divisionId);
+}
+
+async function syncDivisionRounds(
   read: CompetitionStore,
   write: CompetitionStore,
   audit: AuditWriter,
