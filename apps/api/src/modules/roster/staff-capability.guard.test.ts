@@ -258,6 +258,16 @@ describe('StaffCapabilityGuard', () => {
       .rejects.toMatchObject({ code: 'INSUFFICIENT_CAPABILITY' });
   });
 
+  it.each([
+    ['an edition route', { params: { editionId: '7' }, body: { country_code: 'PE', division_id: 4 }, route: { path: '/dashboard/editions/:editionId/drafts' } }, undefined],
+    ['a write with a query', { body: { edition_id: 7 }, query: { country_code: 'PE' }, route: { path: '/dashboard/teams' } }, undefined],
+  ])('does not take the staff scope from the client on %s', async (_name, request) => {
+    await guardFor(StaffCapability.ManageScopedRoster)
+      .canActivate(contextFor({ userId: '9', method: 'POST', ...request }));
+    expect(hasCapability).toHaveBeenCalledWith(7, 9, StaffCapability.ManageScopedRoster,
+      expect.objectContaining({ countryCode: undefined }));
+  });
+
   it('derives the lobby-role capability from :role', async () => {
     const request: Request = {
       userId: '9',

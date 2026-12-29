@@ -69,6 +69,12 @@ export async function updateDivision(repo: DivisionRepository, audit: AuditWrite
 }
 
 export async function deleteDivision(repo: DivisionRepository, audit: AuditWriter, id: number, actor_id?: string) {
+  const current = await repo.get(id);
+  if (!current) throw DomainError.notFound('Division not found');
+  // Its rounds and brackets go with it, and players and teams lose their assignment.
+  if (await repo.isEditionUnderway(current.edition_id)) {
+    throw DomainError.conflict('A division cannot be deleted once the tournament has started');
+  }
   return audited(audit, 'division.delete', 'division', await repo.delete(id), actor_id);
 }
 

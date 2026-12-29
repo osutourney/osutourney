@@ -1,4 +1,5 @@
 import { evaluateEligibilitySchema } from '@osutourney/contracts';
+import { createEditionWithDefaults } from './create-edition-with-defaults.js';
 import {
   BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
   UseGuards,
@@ -83,38 +84,12 @@ class EditionController {
     const parsed = createEditionSchema.parse(body);
     const tournamentId = await resolveTournamentId(this.dbRead, parsed.tournament_id);
     if (!tournamentId) throw new NotFoundException('Tournament not found');
-    const result = await createEdition(
-      this.repo(),
-      this.audit(),
-      { ...parsed, tournament_id: tournamentId },
-      request.userId,
-    ) as { edition?: { id?: number }; phase?: unknown };
-    const editionId = result?.edition?.id;
     const actorId = request.userId ? requireUserId(request.userId) : null;
-    if (editionId != null) {
-      // Every edition starts with a default Main division (assignment SoT).
-      await ensureDefaultDivision(
-        new DrizzleDivisionRepository(this.dbRead, this.dbWrite),
-        this.audit(),
-        editionId,
-        request.userId,
-      );
-    }
-    if (editionId != null && actorId != null) {
-      try {
-        await this.roster.createStaffMember({
-          edition_id: editionId,
-          user_id: actorId,
-          roles: [StaffRole.Host],
-          permissions: [],
-          regionCodes: [],
-        });
-      } catch (error) {
-        // Concurrent create or already host — edition itself succeeded.
-        if (!(error instanceof RosterError) || error.code !== 'DUPLICATE') throw error;
-      }
-    }
-    return result;
+    return createEditionWithDefaults(
+      { dbRead: this.dbRead, dbWrite: this.dbWrite, roster: this.roster, audit: this.audit() },
+      { ...parsed, tournament_id: tournamentId },
+      actorId == null ? undefined : { id: actorId, auditId: request.userId! },
+    );
   }
   @RequireStaffCapability(StaffCapability.ReadDashboard)
   @Get('editions')

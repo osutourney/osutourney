@@ -1,0 +1,34 @@
+import type { AuditWriter } from '@osutourney/audit';
+import type { CreateEditionDto } from '@osutourney/contracts';
+import type { Database } from '@osutourney/database';
+import { createEdition, DrizzleEditionRepository } from '@osutourney/edition';
+import { RosterError, StaffRole, type RosterService } from '@osutourney/roster';
+import { DrizzleDivisionRepository, ensureDefaultDivision } from '@osutourney/tournament';
+
+/** An edition with what it needs to be usable, from the dashboard and from the bot alike. */
+export async function createEditionWithDefaults(
+  deps: { dbRead: Database; dbWrite: Database; roster: RosterService; audit: AuditWriter },
+  input: CreateEditionDto,
+  actor?: { id: number; auditId: string },
+) {
+  const result = await createEdition(
+    new DrizzleEditionRepository(deps.dbRead, deps.dbWrite), deps.audit, input, actor?.auditId,
+  ) as { edition?: { id?: number; name?: string }; phase?: unknown };
+  const editionId = result?.edition?.id;
+  if (editionId == null) return result;
+  // Every edition starts with a default Main division (assignment SoT).
+  await ensureDefaultDivision(
+    new DrizzleDivisionRepository(deps.dbRead, deps.dbWrite), deps.audit, editionId, actor?.auditId,
+  );
+  if (actor) {
+    try {
+      await deps.roster.createStaffMember({
+        edition_id: editionId, user_id: actor.id, roles: [StaffRole.Host], permissions: [], regionCodes: [],
+      });
+    } catch (error) {
+      // Concurrent create or already host — edition itself succeeded.
+      if (!(error instanceof RosterError) || error.code !== 'DUPLICATE') throw error;
+    }
+  }
+  return result;
+}

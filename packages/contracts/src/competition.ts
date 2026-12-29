@@ -37,7 +37,9 @@ export const createRoundSchema = z.object({
   endsAt: optionalDate,
   settings: jsonRecord.default({}),
 });
-export const updateRoundSchema = createRoundSchema.omit({ phase_id: true }).partial();
+/** Moving it is fine; leaving it without a division would take it out of every edition. */
+export const updateRoundSchema = createRoundSchema.omit({ phase_id: true, division_id: true }).partial()
+  .extend({ division_id: uuid.optional() });
 
 export const createBracketSchema = z.object({
   phase_id: uuid.nullish(),
@@ -46,7 +48,8 @@ export const createBracketSchema = z.object({
   type: z.string().min(1).max(32),
   state: jsonRecord.default({}),
 });
-export const updateBracketSchema = createBracketSchema.omit({ phase_id: true }).partial();
+export const updateBracketSchema = createBracketSchema.omit({ phase_id: true, division_id: true }).partial()
+  .extend({ division_id: uuid.optional() });
 export const createBracketNodeSchema = z.object({
   bracket_id: uuid,
   round_id: uuid.nullish(),

@@ -45,6 +45,7 @@ function build(tables: Tables) {
     insert: (table: unknown) => ({ values: write('insert', table) }),
     update: (table: unknown) => ({ set: write('update', table) }),
   };
+  db.execute = async () => [{ locked: true }];
   db.transaction = (run: (tx: unknown) => unknown) => run(db);
   const audit = vi.fn(async () => undefined);
   const notifier = vi.fn(async () => undefined);

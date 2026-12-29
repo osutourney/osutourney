@@ -15,6 +15,11 @@ export function createCompetitionStore(db: Database): CompetitionStore {
     .where(roundEditionScope(editionId));
 
   return {
+    withDivisionLock: <T>(divisionId: number, work: (store: CompetitionStore) => Promise<T>) =>
+      db.transaction(async (tx) => {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext('division-rounds'), ${divisionId}::int)`);
+        return work(createCompetitionStore(tx as unknown as Database));
+      }),
     async findEdition(id) {
       const [row] = await db.select().from(editions).where(eq(editions.id, id)).limit(1);
       return row ?? null;

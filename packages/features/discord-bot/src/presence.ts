@@ -11,9 +11,12 @@ type Logger = {
 
 type RedisLike = {
   set(key: string, value: string, mode: 'EX', ttl: number, flag: 'NX'): Promise<string | null>
-  del(key: string): Promise<number>
-  expire(key: string, ttl: number): Promise<number>
+  eval(script: string, keys: number, ...args: (string | number)[]): Promise<unknown>
 }
+
+// Only the holder may renew or release it.
+const RENEW = `if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('expire', KEYS[1], ARGV[2]) end return 0`
+const RELEASE = `if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) end return 0`
 
 const LOCK_KEY = 'osutourney:discord:presence:lock'
 const LOCK_TTL_SEC = 30
@@ -31,7 +34,7 @@ async function holdLock(redis: RedisLike, owner: string, signal: AbortSignal): P
       await sleep(10_000)
       if (signal.aborted) break
       try {
-        await redis.expire(LOCK_KEY, LOCK_TTL_SEC)
+        await redis.eval(RENEW, 1, LOCK_KEY, owner, LOCK_TTL_SEC)
       } catch {
         break
       }
@@ -82,7 +85,7 @@ export async function startDiscordPresence(options: {
     }
     socket = null
     try {
-      await redis.del(LOCK_KEY)
+      await redis.eval(RELEASE, 1, LOCK_KEY, owner)
     } catch {
       /* ignore */
     }
@@ -170,7 +173,9 @@ export async function startDiscordPresence(options: {
 
   const loop = async () => {
     while (!abort.signal.aborted) {
-      const gotLock = await holdLock(redis, owner, abort.signal)
+      // One renewal per acquisition: it ends with it, not with the process.
+      const held = new AbortController()
+      const gotLock = await holdLock(redis, owner, AbortSignal.any([abort.signal, held.signal]))
       if (!gotLock) {
         await sleep(15_000)
         continue
@@ -198,6 +203,7 @@ export async function startDiscordPresence(options: {
           error: error instanceof Error ? error.message : String(error),
         })
       } finally {
+        held.abort()
         stopHeartbeat()
         try {
           socket?.close()
@@ -206,7 +212,7 @@ export async function startDiscordPresence(options: {
         }
         socket = null
         try {
-          await redis.del(LOCK_KEY)
+          await redis.eval(RELEASE, 1, LOCK_KEY, owner)
         } catch {
           /* ignore */
         }

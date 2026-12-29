@@ -22,6 +22,8 @@ export type DiscordBotActions = {
   ): Promise<{ id: number; name: string; settings?: unknown }>;
   invitePlayer(editionId: number, captainId: number, member: string): Promise<unknown>;
   setStaff(editionId: number, userId: number, input: { roles?: string[]; active: boolean }, actorId: number): Promise<unknown>;
+  /** With its default division and the actor as host, as on the website. */
+  createEdition(tournamentId: number, name: string, actorId?: number): Promise<{ id: number; name: string } | undefined>;
   setEditionStatus(editionId: number, status: string): Promise<unknown>;
   advanceNode(nodeId: number, winnerTeamId: number, actorId: number): Promise<unknown>;
   forfeitLobby(lobbyId: number, winnerTeamId: number, actorId: number): Promise<unknown>;

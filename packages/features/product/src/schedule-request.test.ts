@@ -4,6 +4,12 @@ import { ProductService } from './index.js';
 import { nextMatchOf } from './match-proposal.js';
 import { selectQueue } from './select-queue.fixture.js';
 
+const moveTeam = vi.hoisted(() => vi.fn(async () => ({})));
+vi.mock('./qualifier-lobby-membership.js', async (original) => ({
+  ...await original<typeof import('./qualifier-lobby-membership.js')>(),
+  moveTeamToQualifierLobby: moveTeam,
+}));
+
 describe('schedule approval', () => {
   it('creates and seats the team in a proposed qualifier lobby', async () => {
     const request = {
@@ -66,22 +72,12 @@ describe('schedule approval', () => {
         })),
       })),
     };
-    const lobbies = [
-      { id: 10, settings: { team_ids: [3, 4] } },
-      { id: 20, settings: { team_ids: [] } },
-    ];
-    const settings: unknown[] = [];
     const tx = {
-      select: selectQueue([[request], ...lobbies.map((lobby) => [lobby])]).select,
+      select: selectQueue([[request]]).select,
       update: vi.fn(() => ({
-        set: vi.fn((values: Record<string, unknown>) => {
-          if ('settings' in values) settings.push(values.settings);
-          return {
-            where: vi.fn(() => ({
-              returning: vi.fn(async () => [{ ...request, ...values }]),
-            })),
-          };
-        }),
+        set: vi.fn((values: Record<string, unknown>) => ({
+          where: vi.fn(() => ({ returning: vi.fn(async () => [{ ...request, ...values }]) })),
+        })),
       })),
     };
     const dbWrite = { transaction: vi.fn(async (run: (value: unknown) => Promise<unknown>) => run(tx)) };
@@ -90,10 +86,8 @@ describe('schedule approval', () => {
       vi.fn(async () => undefined), undefined, 'https://app.test',
     );
     await service.approveScheduleRequest(1, {});
-    expect(settings).toEqual([
-      { team_ids: [4] },
-      { team_ids: [3] },
-    ]);
+    // The lobby it leaves is where the team is now, not the one the request remembered.
+    expect(moveTeam).toHaveBeenCalledWith(tx, { edition_id: request.edition_id, lobby_id: 20, team_id: request.team_id });
   });
 });
 
