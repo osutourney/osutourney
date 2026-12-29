@@ -78,7 +78,9 @@ rebuilt at any time (worker `ratings.rebuild`, every 15 minutes).
   less (factor between 0.5 and 1.5).
 - Tournament weight, 0.6 to 1.6: registered players (up to +0.25 at 128), teams (+0.15 at 32),
   mean star rating of the pool maps (+0.4 from 4★ to 8★), verified tournament (+0.2).
-- After 90 days without a match, a rating above 1000 fades to 1000 over the next year.
+- Results age, as in Fortnite Tracker's PR: what each match gave or took loses value gradually from
+  the day it was played, playing or not. It is worth half after a year (`HALF_LIFE_DAYS`), a quarter
+  after two. The rating is 1000 plus what every result is still worth.
 - Two views: current calendar year (UTC), which starts again at 1000, and all time.
 - Public: `/leaderboard`, `/users/:osuId` (with "Follow"), `GET /site/ratings/*`.
 - "Verified" is `tournaments.verified_at`, set by platform staff in `/ops/tournaments/:id`. The

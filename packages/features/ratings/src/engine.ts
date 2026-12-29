@@ -5,9 +5,8 @@
 export const START_RATING = 1000;
 const BASE_K = 32;
 const DAY_MS = 86_400_000;
-/** Inactive this long, a rating above the start begins to fade, over the following year. */
-export const DECAY_AFTER_DAYS = 90;
-const DECAY_DAYS = 365;
+/** What a match gave or took is worth half this many days after it was played. */
+export const HALF_LIFE_DAYS = 365;
 
 export type TournamentFacts = {
   players: number;
@@ -29,10 +28,15 @@ export function tournamentWeight(facts: TournamentFacts): number {
   return Math.round(weight * 1000) / 1000;
 }
 
+/**
+ * Every result fades from the day it happened, gradually, whether or not the player keeps playing.
+ * With one half-life for all of them, fading the total since the last match gives the same number
+ * as fading each result on its own, so only the total and that date need storing.
+ */
 export function decayedRating(rating: number, lastPlayedAt: Date | null, now: Date): number {
-  if (!lastPlayedAt || rating <= START_RATING) return rating;
-  const faded = ratio(((now.getTime() - lastPlayedAt.getTime()) / DAY_MS - DECAY_AFTER_DAYS) / DECAY_DAYS);
-  return rating - (rating - START_RATING) * faded;
+  if (!lastPlayedAt) return rating;
+  const days = Math.max(0, now.getTime() - lastPlayedAt.getTime()) / DAY_MS;
+  return START_RATING + (rating - START_RATING) * 0.5 ** (days / HALF_LIFE_DAYS);
 }
 
 export type RatedPlayer = { userId: number; score: number };
