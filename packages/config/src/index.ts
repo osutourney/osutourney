@@ -48,6 +48,8 @@ export const envSchema = z.object({
   JWT_ACCESS_TTL: z.string().regex(/^\d+(s|m|h|d)?$/).default('15m'),
   JWT_REFRESH_TTL: z.string().regex(/^\d+(s|m|h|d)?$/).default('30d'),
   FRONTEND_URL: z.string().url().default('http://localhost:5173'),
+  /** Where browsers reach the API: links the API hands out to download from it. */
+  API_PUBLIC_URL: z.string().url().default('http://localhost:3000'),
   /** Comma-separated extra CORS origins (optional). */
   CORS_ORIGINS: z.string().default(''),
   DISCORD_CLIENT_ID: z.string().default(''),

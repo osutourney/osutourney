@@ -1,4 +1,5 @@
-import { mkdir, writeFile, rm } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { access, mkdir, writeFile, rm } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 
 export type BlobStore = {
@@ -6,6 +7,8 @@ export type BlobStore = {
   publicUrl(relativePath: string): string;
   /** A file that is already gone is not an error. */
   delete(relativePath: string): Promise<void>;
+  /** The bytes of a stored file, as they arrive. */
+  read(relativePath: string): Promise<AsyncIterable<Uint8Array>>;
 };
 
 export type BlobgateConfig = {
@@ -67,6 +70,12 @@ export class LocalDiskStorage implements BlobStore {
     return joinUrl(this.publicBase, relativePath);
   }
 
+  async read(relativePath: string): Promise<AsyncIterable<Uint8Array>> {
+    const target = this.safePath(relativePath);
+    await access(target);
+    return createReadStream(target);
+  }
+
   async delete(relativePath: string): Promise<void> {
     await rm(this.safePath(relativePath), { force: true });
   }
@@ -102,6 +111,13 @@ export class BlobgateStore implements BlobStore {
 
   publicUrl(relativePath: string): string {
     return joinUrl(this.publicBase, encodePath(relativePath));
+  }
+
+  /** Through the public address: the write token cannot read, and the CDN caches the file. */
+  async read(relativePath: string): Promise<AsyncIterable<Uint8Array>> {
+    const response = await fetch(this.publicUrl(relativePath));
+    if (!response.ok || !response.body) throw new Error(`Reading ${relativePath} failed: ${response.status}`);
+    return response.body as unknown as AsyncIterable<Uint8Array>;
   }
 
   /** The token needs the delete permission of the app, besides write. */

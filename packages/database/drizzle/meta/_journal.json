@@ -225,6 +225,13 @@
       "when": 1797400000000,
       "tag": "0031_ratings",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797500000000,
+      "tag": "0032_mappacks",
+      "breakpoints": true
     }
   ]
 }

@@ -28,8 +28,8 @@ export const IMAGE_REFERENCES: Array<[PgTable, PgColumn[]]> = [
   [comments, [comments.body]],
 ];
 
-/** Only images and mappacks this app stored; replays and appeal evidence have their own rules. */
-const IMAGE_KEY = /(?:edition|tournament|mappool|team|team-workspace)\/(?:icon|cover|banner|background|favicon|pack)\/[0-9a-f-]{36}\.[a-z0-9]+$/;
+/** Only images this app stored; replays and appeal evidence have their own rules. */
+const IMAGE_KEY = /(?:edition|tournament|mappool|team|team-workspace)\/(?:icon|cover|banner|background|favicon)\/[0-9a-f-]{36}\.[a-z0-9]+$/;
 
 /** The storage key of an image this store served; `null` for anything else. */
 export function ownedImageKey(url: unknown, storage: Pick<BlobStore, 'publicUrl'>): string | null {

@@ -379,6 +379,9 @@ importers:
       '@osutourney/audit':
         specifier: workspace:*
         version: link:../../packages/features/audit
+      '@osutourney/billing':
+        specifier: workspace:*
+        version: link:../../packages/features/billing
       '@osutourney/community':
         specifier: workspace:*
         version: link:../../packages/features/community

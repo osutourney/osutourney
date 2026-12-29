@@ -1,3 +1,5 @@
+import { loadEnv } from '@osutourney/config';
+import { signPackLink } from './pack-link.js';
 import {
   BadRequestException, Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, Req, UnauthorizedException, UseGuards,
 } from '@nestjs/common';
@@ -173,6 +175,14 @@ export class MappoolController {
   @RequireStaffCapability(StaffCapability.ModifyMappools)
   @Delete('beatmaps/:id') removeBeatmap(@Param('id') id: string, @Query('reason') reason?: string) {
     return this.service.removeBeatmap(requireEntityId(id), slotTakeoverSchema.shape.reason.parse(reason));
+  }
+  @RequireStaffCapability(StaffCapability.ViewHiddenMappools)
+  @Post(':id/pack-link')
+  packLink(@Param('id') id: string) {
+    const mappoolId = requireEntityId(id);
+    const env = loadEnv();
+    const token = signPackLink(mappoolId, env.JWT_SECRET);
+    return { url: `${env.API_PUBLIC_URL.replace(/\/$/, '')}/site/mappools/${mappoolId}/pack?token=${token}` };
   }
   @RequireStaffCapability(StaffCapability.ModifyMappools)
   @Post(':id/generate-pack')

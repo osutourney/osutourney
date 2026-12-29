@@ -27,7 +27,7 @@ const TABLE_OWNERS = {
   ladder: ['editionPlacements', 'editionMovements'],
   community: ['comments', 'votes', 'editionSurveys', 'surveyInvites', 'follows', 'followStates'],
   ratings: ['playerRatings', 'ratingChanges'],
-  mappool: ['mappools', 'beatmaps', 'mappoolSuggestions', 'beatmapReplays', 'reveals', 'revealSlides'],
+  mappool: ['mappools', 'beatmaps', 'mappoolSuggestions', 'beatmapReplays', 'reveals', 'revealSlides', 'mappackFiles', 'mappoolPackFiles'],
   notify: ['notifications'],
   operations: ['platformMembers', 'platformRequests', 'supportTickets', 'supportTicketMessages'],
   product: ['teamSheets', 'teamWorkspaces', 'userAvailabilities', 'scheduleRequests'],
