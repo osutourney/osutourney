@@ -5,17 +5,13 @@ import { LadderService } from './ladder-service.js';
 type TeamRow = { edition_id: number };
 
 function serviceFor(team: TeamRow | null) {
-  const db = {
-    dbRead: {
-      select: () => ({
-        from: () => ({
-          where: () => ({ limit: async () => (team ? [team] : []) }),
-        }),
-      }),
-    },
-    dbWrite: {},
-  } as unknown as DbPair;
-  return new LadderService(db, vi.fn(async () => {}));
+  const db = { dbRead: {}, dbWrite: {} } as unknown as DbPair;
+  return new LadderService(db, vi.fn(async () => {}), {
+    readTeam: async () => (team ? { id: 2, franchise_id: null, name: 'A', logoUrl: null, ...team } : undefined),
+    listTeams: async () => [],
+    readEdition: async () => undefined,
+    listActiveDivisions: async () => [],
+  });
 }
 
 const input = {

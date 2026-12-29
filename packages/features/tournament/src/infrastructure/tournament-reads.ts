@@ -24,3 +24,7 @@ export async function readDivision(db: Database, divisionId: number) {
   const [row] = await db.select().from(divisions).where(eq(divisions.id, divisionId)).limit(1);
   return row;
 }
+
+export function listActiveDivisions(db: Database, editionId: number) {
+  return db.select().from(divisions).where(and(eq(divisions.edition_id, editionId), eq(divisions.active, true)));
+}

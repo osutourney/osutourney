@@ -97,9 +97,9 @@ Esto es lo que no vigilaba, medido entonces:
 
 | Regla de CI | Al empezar | Ahora | Fase |
 | --- | --- | --- | --- |
-| `table-read` | 272 | 259 | 2 |
+| `table-read` | 272 | 252 | 2 |
 | `db-handle` | 144 | 93 | 4 |
-| `raw-sql` | 106 | 88 | 4 |
+| `raw-sql` | 106 | 84 | 4 |
 | `drizzle-outside-infrastructure` | 91 | 68 | 4 |
 | `app-repository` | 55 | 55 | 5 |
 | `controller-database` | 24 | 24 | 5 |
@@ -107,8 +107,8 @@ Esto es lo que no vigilaba, medido entonces:
 | `app-env` | 15 | 1 | 1 |
 | `web-shared-imports-feature` | 171 | 0 | 7 |
 
-- **Fase 2:** `identity`, `staging-access`, `notify` y `bancho-bot` ya no leen tablas ajenas; cada
-  app les conecta un puerto. Es el patrón para el resto.
+- **Fase 2:** `identity`, `staging-access`, `notify`, `bancho-bot` y `ladder` ya no leen tablas ajenas; cada
+  app les conecta un puerto, y `mappool` le pregunta a `competition` si un mapa se jugó. Es el patrón para el resto.
 - **Fase 4:** los archivos que solo consultaban pasaron a `infrastructure/`. Lo que queda mezcla
   reglas y consultas en el mismo archivo y hay que separarlo caso por caso.
 - **Fase 7:** punto 1 y 4 hechos; faltan `dashboard`, `mappool`↔`settings` y las páginas largas.
