@@ -12,6 +12,7 @@ export const STAFF_CAPABILITY_VALUES = [
   'modifyLobbies',
   'modifyBracketNodes',
   'viewHiddenMappools',
+  'uploadReplays',
   'modifyMappools',
   'modifyOwnMappedBeatmaps',
   'joinLobbyAsStreamer',

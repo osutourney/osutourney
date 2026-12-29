@@ -170,6 +170,8 @@ export default function MappoolDetailPage() {
   const slotColors = resolveSlotColors(readEditionSettings(edition.data?.settings))
   const canModify = useEditionCan(edition_id, ["modifyMappools"])
   const canSeeSuggestions = useEditionCan(edition_id, ["viewHiddenMappools"])
+  const canUploadReplays = useEditionCan(edition_id, ["uploadReplays"])
+  const canManageEdition = useEditionCan(edition_id, ["manageAll"])
   const canEditBeatmaps = useEditionCan(edition_id, ["modifyMappools", "modifyOwnMappedBeatmaps"])
   const donorActive = Boolean(billing.data?.donorActive ?? billing.data?.pro)
 
@@ -242,12 +244,16 @@ export default function MappoolDetailPage() {
             <SuggestionsPanel
               mappoolId={mappool_id}
               canModify={canModify}
+              canUploadReplays={canUploadReplays}
+              canManageReplays={canManageEdition}
               slotColors={slotColors}
               gamemode={detail.data.gamemode}
             />
           ) : (
             <MappoolBeatmapsPanel
               canEdit={canEditBeatmaps}
+              canUploadReplays={canUploadReplays}
+              canManageReplays={canManageEdition}
               mappoolId={mappool_id}
               title={t("dashboard:mappools.beatmaps")}
               beatmaps={beatmaps}

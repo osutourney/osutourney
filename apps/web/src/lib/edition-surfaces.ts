@@ -42,6 +42,7 @@ const COMPETITION: readonly StaffCapabilityName[] = [
 const ROSTER: readonly StaffCapabilityName[] = ["manageScopedRoster", "manageScreenings"]
 const MAPPOOLS: readonly StaffCapabilityName[] = [
   "viewHiddenMappools",
+  "uploadReplays",
   "modifyMappools",
   "modifyOwnMappedBeatmaps",
 ]
