@@ -1,3 +1,4 @@
+import type { RosterSources } from './sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import {
   APPEAL_MAX_FILES,
@@ -11,7 +12,7 @@ import {
   type ScreeningAppealAttachment,
   type ScreeningAppealMessage,
 } from '@osutourney/contracts/screening-appeal';
-import { editions, players, screenings, type DbPair } from '@osutourney/database';
+import { players, screenings, type DbPair } from '@osutourney/database';
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { RosterError } from './roster-service.js';
 
@@ -64,6 +65,7 @@ export class ScreeningAppealService {
     private readonly db: DbPair,
     private readonly audit: AuditRecorder,
     private readonly files: AppealFileStorage,
+    private readonly sources: RosterSources,
   ) {}
 
   /** The signed-in player's screening for an edition, or `null` when they have none. */
@@ -172,8 +174,7 @@ export class ScreeningAppealService {
   }
 
   private async editionStatus(edition_id: number): Promise<string | undefined> {
-    const [edition] = await this.db.dbRead.select({ status: editions.status }).from(editions)
-      .where(eq(editions.id, edition_id)).limit(1);
+    const edition = await this.sources.edition(edition_id);
     return edition?.status;
   }
 

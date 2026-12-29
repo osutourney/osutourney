@@ -1,3 +1,5 @@
+import { usersById } from './sources.js';
+import type { RosterSources } from './sources.js';
 import { updateUser } from '@osutourney/identity';
 import { createJobRun, updateJobRun } from '@osutourney/jobs';
 import { randomUUID } from 'node:crypto';
@@ -9,7 +11,7 @@ import {
   readRosterRules,
   type RatingRow,
 } from '@osutourney/contracts/roster-rules';
-import { editions, players, teams, users, type DbPair } from '@osutourney/database';
+import { players, teams, users, type DbPair } from '@osutourney/database';
 import { asc, eq, sql } from 'drizzle-orm';
 import type { OsuUserFetcher, OsuUserSnapshot } from './osu-user-fetcher.js';
 import { asJson, RosterError, statsFrozen } from './roster-support.js';
@@ -22,16 +24,16 @@ export class PlayerProfiles {
     private readonly audit: AuditRecorder,
     private readonly osuUsers: OsuUserFetcher | null = null,
     private readonly teams: RosterTeams,
+    private readonly sources: RosterSources,
   ) {}
 
   /** Staff/manual refresh of live osu! stats (rank, PP, cover, country). */
   async refreshPlayerFromOsu(playerId: number) {
     const [player] = await this.db.dbRead.select().from(players).where(eq(players.id, playerId)).limit(1);
     if (!player) throw new RosterError('Player not found', 'NOT_FOUND');
-    const [user] = await this.db.dbRead.select().from(users).where(eq(users.id, player.user_id)).limit(1);
+    const [user] = await this.sources.users([player.user_id]);
     if (!user?.osuId) throw new RosterError('Player has no linked osu! account', 'INVALID');
-    const [edition] = await this.db.dbRead.select({ gamemode: editions.gamemode, settings: editions.settings })
-      .from(editions).where(eq(editions.id, player.edition_id)).limit(1);
+    const edition = await this.sources.edition(player.edition_id);
     const updated = await this.enrichPlayerFromOsu(player.id, player.user_id, user.osuId, edition);
     if (!updated) throw new RosterError('osu! profile could not be refreshed', 'UPSTREAM');
     return updated;
@@ -42,8 +44,7 @@ export class PlayerProfiles {
     edition_id: number,
     queue: { add: (name: string, data: unknown, options?: { jobId?: string }) => Promise<{ id?: string }> },
   ) {
-    const [edition] = await this.db.dbRead.select({ settings: editions.settings })
-      .from(editions).where(eq(editions.id, edition_id)).limit(1);
+    const edition = await this.sources.edition(edition_id);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
     if (statsFrozen(readRosterRules(edition.settings))) {
       throw new RosterError('The stats of this edition are frozen', 'STATS_FROZEN');
@@ -66,13 +67,13 @@ export class PlayerProfiles {
 
   /** Worker entry: one player at a time, slowly enough for the osu! API limit. */
   async runRefreshStats(edition_id: number, options: { job_run_id: number; delayMs?: number }) {
-    const [edition] = await this.db.dbRead.select({ gamemode: editions.gamemode, settings: editions.settings })
-      .from(editions).where(eq(editions.id, edition_id)).limit(1);
+    const edition = await this.sources.edition(edition_id);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
     if (!this.osuUsers) throw new RosterError('The osu! API is not configured', 'UPSTREAM');
-    const rows = await this.db.dbRead.select({ id: players.id, user_id: players.user_id, osuId: users.osuId })
-      .from(players).innerJoin(users, eq(players.user_id, users.id))
-      .where(eq(players.edition_id, edition_id)).orderBy(asc(players.id));
+    const entries = await this.db.dbRead.select({ id: players.id, user_id: players.user_id })
+      .from(players).where(eq(players.edition_id, edition_id)).orderBy(asc(players.id));
+    const people = await usersById(this.sources, entries.map((entry) => entry.user_id));
+    const rows = entries.map((entry) => ({ ...entry, osuId: people.get(entry.user_id)?.osuId }));
     const progress = { total: rows.length, done: 0, failed: 0 };
     for (const row of rows) {
       const updated = await this.enrichPlayerFromOsu(row.id, row.user_id, row.osuId, edition);
@@ -92,8 +93,7 @@ export class PlayerProfiles {
 
   /** Works out BWS and tier of every player again, from what is stored, after the rules change. */
   async recalculateStats(edition_id: number): Promise<{ changed: number }> {
-    const [edition] = await this.db.dbRead.select({ settings: editions.settings })
-      .from(editions).where(eq(editions.id, edition_id)).limit(1);
+    const edition = await this.sources.edition(edition_id);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
     const rules = readRosterRules(edition.settings);
     const rows = await this.db.dbRead.select().from(players).where(eq(players.edition_id, edition_id));
@@ -117,8 +117,7 @@ export class PlayerProfiles {
 
   /** Loads external ratings by osu! id or username; returns the names that nobody has here. */
   async importRatings(edition_id: number, rows: readonly RatingRow[]): Promise<{ updated: number; notFound: string[] }> {
-    const [edition] = await this.db.dbRead.select({ settings: editions.settings })
-      .from(editions).where(eq(editions.id, edition_id)).limit(1);
+    const edition = await this.sources.edition(edition_id);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
     const rules = readRosterRules(edition.settings);
     const list = await this.teams.listPlayers(edition_id);
@@ -188,7 +187,7 @@ export class PlayerProfiles {
       updatedAt: new Date(),
     }).where(eq(players.id, playerId)).returning();
 
-    const [user] = await this.db.dbRead.select().from(users).where(eq(users.id, userId)).limit(1);
+    const [user] = await this.sources.users([userId], true);
     if (user) {
       const userProfile = asJson(user.profile);
       const osuIdentity = {

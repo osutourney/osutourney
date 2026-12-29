@@ -1,3 +1,4 @@
+import type { RosterSources } from './sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import { type DbPair } from '@osutourney/database';
 import type { OsuUserFetcher } from './osu-user-fetcher.js';
@@ -28,19 +29,20 @@ export class RosterService {
   constructor(
     private readonly db: DbPair,
     private readonly audit: AuditRecorder,
+    private readonly sources: RosterSources,
     private readonly osuUsers: OsuUserFetcher | null = null,
     /** Tells a player that a team invited them. */
     private readonly inviteNotifier: ((notice: TeamInviteNotice) => Promise<void>) | null = null,
   ) {
-    this.teams = new RosterTeams(this.db, this.audit);
-    this.profiles = new PlayerProfiles(this.db, this.audit, this.osuUsers, this.teams);
-    this.registrar = new PlayerRegistrar(this.db, this.audit, this.profiles, this.teams);
-    this.invites = new TeamInvites(this.db, this.audit, this.inviteNotifier, this.teams, this.registrar);
-    this.self = new SelfRegistration(this.db, this.teams, this.registrar, this.invites);
-    this.screenings = new Screenings(this.db, this.audit);
-    this.announcements = new ScreeningAnnouncements(this.db, this.audit, this.teams, this.screenings);
-    this.balancing = new TeamBalancing(this.db, this.audit, this.teams);
-    this.staff = new StaffRegistry(this.db, this.audit);
+    this.teams = new RosterTeams(this.db, this.audit, this.sources);
+    this.profiles = new PlayerProfiles(this.db, this.audit, this.osuUsers, this.teams, this.sources);
+    this.registrar = new PlayerRegistrar(this.db, this.audit, this.profiles, this.teams, this.sources);
+    this.invites = new TeamInvites(this.db, this.audit, this.inviteNotifier, this.teams, this.registrar, this.sources);
+    this.self = new SelfRegistration(this.db, this.teams, this.registrar, this.invites, this.sources);
+    this.screenings = new Screenings(this.db, this.audit, this.sources);
+    this.announcements = new ScreeningAnnouncements(this.db, this.audit, this.teams, this.screenings, this.sources);
+    this.balancing = new TeamBalancing(this.db, this.audit, this.teams, this.sources);
+    this.staff = new StaffRegistry(this.db, this.audit, this.sources);
   }
   /** Staff/manual refresh of live osu! stats (rank, PP, cover, country). */
   refreshPlayerFromOsu: PlayerProfiles['refreshPlayerFromOsu'] = (...args) => this.profiles.refreshPlayerFromOsu(...args);

@@ -1,3 +1,5 @@
+import { usersById, type SourceEdition } from './sources.js';
+import type { RosterSources } from './sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
 import { rosterCap } from '@osutourney/contracts/roster-draft';
@@ -17,9 +19,7 @@ import {
   type TeamDraftSummary,
   type TeamDraftView,
 } from '@osutourney/contracts/team-draft';
-import {
-  divisions, editions, isUniqueViolation, players, teamDraftPicks, teamDrafts, teams, users, type DbPair,
-} from '@osutourney/database';
+import { isUniqueViolation, players, teamDraftPicks, teamDrafts, teams, users, type DbPair } from '@osutourney/database';
 import { and, asc, desc, eq, inArray, isNull, lte, ne, or } from 'drizzle-orm';
 import { bestFirst, draftSequence, pickBlocks, shuffled, timeoutPick } from './domain/team-draft.js';
 import { RosterError } from './roster-service.js';
@@ -40,7 +40,7 @@ type DraftState = {
   draft: DraftRow;
   settings: TeamDraftSettings;
   seats: TeamDraftSeats;
-  edition: Pick<typeof editions.$inferSelect, 'teamSize' | 'teamRoster' | 'teamFormationMode' | 'settings' | 'status'>;
+  edition: Pick<SourceEdition, 'teamSize' | 'teamRoster' | 'teamFormationMode' | 'settings' | 'status'>;
   people: Map<number, Person>;
   picks: DraftPick[];
   sequence: number[];
@@ -51,20 +51,27 @@ export class TeamDraftService {
     private readonly db: DbPair,
     private readonly audit: AuditRecorder,
     private readonly schedule: TurnScheduler,
+    private readonly sources: RosterSources,
   ) {}
 
   async list(edition_id: number, options: { includeSetup?: boolean } = {}): Promise<TeamDraftSummary[]> {
     const rows = await this.db.dbRead.select({
-      id: teamDrafts.id, name: teamDrafts.name, status: teamDrafts.status,
-      division_id: divisions.id, divisionName: divisions.name,
+      id: teamDrafts.id, name: teamDrafts.name, status: teamDrafts.status, division_id: teamDrafts.division_id,
     })
-      .from(teamDrafts).leftJoin(divisions, eq(teamDrafts.division_id, divisions.id))
+      .from(teamDrafts)
       .where(and(eq(teamDrafts.edition_id, edition_id), options.includeSetup ? undefined : ne(teamDrafts.status, 'setup')))
       .orderBy(desc(teamDrafts.id));
-    return rows.map(({ id, name, status, division_id, divisionName }) => ({
+    const names = await this.divisionNames(rows.map((row) => row.division_id));
+    return rows.map(({ id, name, status, division_id }) => ({
       id, name, status: status as TeamDraftStatus,
-      division: division_id == null ? null : { id: division_id, name: divisionName! },
+      division: division_id == null || !names.has(division_id) ? null : { id: division_id, name: names.get(division_id)! },
     }));
+  }
+
+  private async divisionNames(ids: Array<number | null>): Promise<Map<number, string>> {
+    const known = [...new Set(ids.flatMap((id) => (id == null ? [] : [id])))];
+    if (!known.length) return new Map();
+    return new Map((await this.sources.divisions(known)).map((division) => [division.id, division.name]));
   }
 
   /** The draft as every screen shows it. Without `includeSetup`, one still being prepared is not found. */
@@ -305,10 +312,7 @@ export class TeamDraftService {
       .where(and(eq(teamDrafts.id, id), eq(teamDrafts.edition_id, edition_id))).limit(1);
     const [draft] = await (lock ? query.for('update') : query);
     if (!draft) throw new RosterError('Draft not found', 'NOT_FOUND');
-    const [edition] = await db.select({
-      teamSize: editions.teamSize, teamRoster: editions.teamRoster, teamFormationMode: editions.teamFormationMode,
-      settings: editions.settings, status: editions.status,
-    }).from(editions).where(eq(editions.id, edition_id)).limit(1);
+    const edition = await this.sources.edition(edition_id, db !== this.db.dbRead);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
     const picks: DraftPick[] = await db.select({
       number: teamDraftPicks.number, seat: teamDraftPicks.seat,
@@ -333,16 +337,21 @@ export class TeamDraftService {
         ? undefined
         : or(isNull(players.division_id), eq(players.division_id, draft.division_id)),
     );
-    const rows = await db.select({
-      id: players.id, user_id: players.user_id, username: users.username, osuId: users.osuId, avatarUrl: users.avatarUrl,
+    const entries = await db.select({
+      id: players.id, user_id: players.user_id,
       country: players.country, rank: players.rank, bws: players.bws, rating: players.rating, tier: players.tier,
       team_id: players.team_id, status: players.status,
     })
-      .from(players).innerJoin(users, eq(players.user_id, users.id))
+      .from(players)
       .where(and(
         eq(players.edition_id, draft.edition_id),
         involved.length ? or(free, inArray(players.id, involved)) : free,
       ));
+    const users = await usersById(this.sources, entries.map((entry) => entry.user_id), db !== this.db.dbRead);
+    const rows = entries.flatMap((entry) => {
+      const user = users.get(entry.user_id);
+      return user ? [{ ...entry, username: user.username, osuId: user.osuId, avatarUrl: user.avatarUrl }] : [];
+    });
     return new Map<number, Person>(rows.map(({ status, ...row }) => [
       row.id, { ...row, free: status === 'accepted' && row.team_id == null },
     ]));
@@ -430,16 +439,14 @@ export class TeamDraftService {
   }
 
   private async draftValues(edition_id: number, { name, division_id, captains, ...settings }: SaveTeamDraftDto) {
-    const [edition] = await this.db.dbRead.select({ mode: editions.teamFormationMode }).from(editions)
-      .where(eq(editions.id, edition_id)).limit(1);
+    const edition = await this.sources.edition(edition_id);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
-    if (normalizeTeamFormationMode(edition.mode) !== 'staff') {
+    if (normalizeTeamFormationMode(edition.teamFormationMode) !== 'staff') {
       throw new RosterError('Players form their own teams in this edition', 'INVALID');
     }
     if (division_id != null) {
-      const [division] = await this.db.dbRead.select({ id: divisions.id }).from(divisions)
-        .where(and(eq(divisions.id, division_id), eq(divisions.edition_id, edition_id))).limit(1);
-      if (!division) throw new RosterError('Division not found', 'NOT_FOUND');
+      const [division] = await this.sources.divisions([division_id]);
+      if (division?.edition_id !== edition_id) throw new RosterError('Division not found', 'NOT_FOUND');
     }
     const people = await this.people(this.db.dbRead, { edition_id, division_id }, []);
     if (captains.some((captain) => !people.has(captain.player_id))) {
@@ -455,8 +462,8 @@ export class TeamDraftService {
 
   private async view(state: DraftState): Promise<TeamDraftView> {
     const { draft, settings, seats, picks, sequence } = state;
-    const [division] = draft.division_id == null ? [] : await this.db.dbRead
-      .select({ id: divisions.id, name: divisions.name }).from(divisions).where(eq(divisions.id, draft.division_id)).limit(1);
+    const [found] = draft.division_id == null ? [] : await this.sources.divisions([draft.division_id]);
+    const division = found ? { id: found.id, name: found.name } : undefined;
     const round = (number: number) => Math.floor(number / Math.max(1, seats.length)) + 1;
     const open = draft.status === 'live' || draft.status === 'paused';
     const pool = this.pool(state);

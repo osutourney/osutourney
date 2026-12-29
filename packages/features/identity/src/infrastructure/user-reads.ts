@@ -1,5 +1,5 @@
 import { users, type Database } from '@osutourney/database';
-import { eq, inArray } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 
 export async function readUser(db: Database, userId: number) {
   const [row] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
@@ -15,4 +15,20 @@ export async function listUserProfiles(db: Database, ids: number[]) {
   if (!ids.length) return [];
   return db.select({ id: users.id, name: users.username, avatarUrl: users.avatarUrl, countryCode: users.countryCode })
     .from(users).where(inArray(users.id, ids));
+}
+
+export function listUsers(db: Database, ids: number[]) {
+  if (!ids.length) return Promise.resolve([]);
+  return db.select().from(users).where(inArray(users.id, ids));
+}
+
+/** Sign-in names are matched whatever their case. */
+export async function findUser(db: Database, by: 'osuId' | 'username' | 'osuUsername', value: string) {
+  const where = by === 'osuId'
+    ? eq(users.osuId, value)
+    : by === 'username'
+      ? sql`lower(${users.username}) = lower(${value})`
+      : sql`lower(${users.profile}->'osuIdentity'->>'username') = lower(${value})`;
+  const [row] = await db.select({ id: users.id, discordId: users.discordId }).from(users).where(where).limit(1);
+  return row;
 }

@@ -1,7 +1,8 @@
+import type { SourceEdition } from './sources.js';
+import type { RosterSources } from './sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import { noticeLanguage } from '@osutourney/contracts/tournament-language';
-import { editions, screenings, teams, tournaments, users, type DbPair } from '@osutourney/database';
-import { eq, inArray } from 'drizzle-orm';
+import { editions, screenings, teams, tournaments, type DbPair } from '@osutourney/database';
 import {
   buildDefaultScreeningAnnouncePreview,
   defaultScreeningAnnounceTemplate,
@@ -20,28 +21,24 @@ export class ScreeningAnnouncements {
     private readonly audit: AuditRecorder,
     private readonly teams: RosterTeams,
     private readonly screenings: Screenings,
+    private readonly sources: RosterSources,
   ) {}
 
   private async loadScreeningAnnounceContext(
     edition_id: number,
     frontendBaseUrl: string,
   ): Promise<{
-    edition: typeof editions.$inferSelect
+    edition: SourceEdition
     tournament_short: string
     settings: Record<string, unknown>
     template: string
     buildInput: ScreeningAnnounceBuildInput
     defaultChannelId: string
   }> {
-    const [row] = await this.db.dbRead.select({
-      edition: editions,
-      tournament_short: tournaments.shortName,
-      tournamentSettings: tournaments.settings,
-    }).from(editions)
-      .innerJoin(tournaments, eq(tournaments.id, editions.tournament_id))
-      .where(eq(editions.id, edition_id))
-      .limit(1);
-    if (!row) throw new RosterError('Edition not found', 'NOT_FOUND');
+    const edition = await this.sources.edition(edition_id);
+    const tournament = edition && await this.sources.tournament(edition.tournament_id);
+    if (!edition || !tournament) throw new RosterError('Edition not found', 'NOT_FOUND');
+    const row = { edition, tournament_short: tournament.shortName, tournamentSettings: tournament.settings };
 
     const language = noticeLanguage(row.tournamentSettings);
     const settings = asJson(row.edition.settings);
@@ -54,9 +51,7 @@ export class ScreeningAnnouncements {
     const teamRows = await this.teams.listTeamsByEdition(edition_id);
     const screeningRows = await this.screenings.listScreenings(edition_id);
     const userIds = [...new Set(playerRows.map((p) => p.user_id))];
-    const userRows = userIds.length === 0
-      ? []
-      : await this.db.dbRead.select().from(users).where(inArray(users.id, userIds));
+    const userRows = userIds.length === 0 ? [] : await this.sources.users(userIds);
     const usersById = new Map(userRows.map((u) => [u.id, {
       username: u.username,
       discordId: u.discordId,

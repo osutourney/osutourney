@@ -3,9 +3,10 @@
  * TEST_DATABASE_URL (a `_test` database).
  */
 import { createDb, editions, players, screenings, tournaments, users } from '@osutourney/database';
-import { asc, sql } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import { Screenings } from './screenings-service.js';
+import type { RosterSources } from './sources.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -24,7 +25,9 @@ describe.skipIf(!url)('screening (real Postgres)', () => {
       { edition_id: 1, user_id: 3 },
     ]);
     await db.insert(screenings).values({ edition_id: 1, player_id: 3, status: 'rejected' });
-    const service = new Screenings({ dbRead: db, dbWrite: db }, vi.fn());
+    const service = new Screenings({ dbRead: db, dbWrite: db }, vi.fn(), {
+      edition: async (id) => (await db.select().from(editions).where(eq(editions.id, id)))[0],
+    } as RosterSources);
     const statuses = async () => (await db.select().from(players).orderBy(asc(players.id))).map((row) => row.status);
 
     await service.runAutoScreen(1);

@@ -33,3 +33,8 @@ export async function listGuildTournamentIds(db: Database, guildId: string): Pro
   const rows = await db.select({ id: tournaments.id }).from(tournaments).where(eq(tournaments.guild_id, guildId));
   return rows.map((row) => row.id);
 }
+
+export function listDivisionsById(db: Database, ids: number[]) {
+  if (!ids.length) return Promise.resolve([]);
+  return db.select().from(divisions).where(inArray(divisions.id, ids));
+}

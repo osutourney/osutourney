@@ -1,8 +1,9 @@
+import type { RosterSources } from './sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import type { RegisterPlayerDto, UpdatePlayerDto } from '@osutourney/contracts';
 import { derivePlayerStats, readRosterRules } from '@osutourney/contracts/roster-rules';
-import { editions, players, teams, users, type DbPair } from '@osutourney/database';
-import { and, eq, sql } from 'drizzle-orm';
+import { editions, players, teams, type DbPair } from '@osutourney/database';
+import { and, eq } from 'drizzle-orm';
 import { buildPlayerUpdatePatch, RosterError } from './roster-support.js';
 import type { PlayerProfiles } from './player-profiles.js';
 import type { RosterTeams } from './roster-teams.js';
@@ -14,10 +15,11 @@ export class PlayerRegistrar {
     private readonly audit: AuditRecorder,
     private readonly profiles: PlayerProfiles,
     private readonly teams: RosterTeams,
+    private readonly sources: RosterSources,
   ) {}
 
   async registerPlayer(edition_id: number, user_id: number, extras: Omit<RegisterPlayerDto, 'edition_id' | 'user_id'> = {}) {
-    const [edition] = await this.db.dbRead.select().from(editions).where(eq(editions.id, edition_id)).limit(1);
+    const edition = await this.sources.edition(edition_id);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
     if (edition.status !== 'registration') throw new RosterError('Edition registrations are closed', 'REGISTRATIONS_CLOSED');
 
@@ -25,7 +27,7 @@ export class PlayerRegistrar {
       .where(and(eq(players.edition_id, edition_id), eq(players.user_id, user_id))).limit(1);
     if (existing) throw new RosterError('Player is already registered', 'DUPLICATE');
 
-    const [user] = await this.db.dbRead.select().from(users).where(eq(users.id, user_id)).limit(1);
+    const [user] = await this.sources.users([user_id]);
     const [created] = await this.db.dbWrite.insert(players).values({
       edition_id,
       user_id,
@@ -47,26 +49,11 @@ export class PlayerRegistrar {
   async resolveMemberUserIds(keys: string[], captainUserId: number): Promise<number[]> {
     const ids: number[] = [];
     for (const key of keys) {
-      let userId: number | undefined;
-      let discordId: string | null | undefined;
-      if (/^\d+$/.test(key)) {
-        const [byOsuId] = await this.db.dbRead.select({ id: users.id, discordId: users.discordId }).from(users)
-          .where(eq(users.osuId, key)).limit(1);
-        userId = byOsuId?.id;
-        discordId = byOsuId?.discordId;
-      } else {
-        const [byUsername] = await this.db.dbRead.select({ id: users.id, discordId: users.discordId }).from(users)
-          .where(sql`lower(${users.username}) = lower(${key})`).limit(1);
-        userId = byUsername?.id;
-        discordId = byUsername?.discordId;
-        if (userId == null) {
-          const [byOsuName] = await this.db.dbRead.select({ id: users.id, discordId: users.discordId }).from(users)
-            .where(sql`lower(${users.profile}->'osuIdentity'->>'username') = lower(${key})`)
-            .limit(1);
-          userId = byOsuName?.id;
-          discordId = byOsuName?.discordId;
-        }
-      }
+      const found = /^\d+$/.test(key)
+        ? await this.sources.findUser('osuId', key)
+        : await this.sources.findUser('username', key) ?? await this.sources.findUser('osuUsername', key);
+      const userId = found?.id;
+      const discordId = found?.discordId;
       if (userId == null) {
         throw new RosterError(
           `Member "${key}" has no OsuTourney account yet — they must sign in first`,
@@ -110,8 +97,7 @@ export class PlayerRegistrar {
       updatedAt: new Date(),
     };
     if (input.rank !== undefined || input.rating !== undefined || input.tier !== undefined) {
-      const [edition] = await this.db.dbRead.select({ settings: editions.settings })
-        .from(editions).where(eq(editions.id, before.edition_id)).limit(1);
+      const edition = await this.sources.edition(before.edition_id);
       const rules = readRosterRules(edition?.settings);
       if (input.tier != null && !rules?.tiers.some((tier) => tier.name === input.tier)) {
         throw new RosterError(`This edition has no tier ${input.tier}`, 'INVALID');

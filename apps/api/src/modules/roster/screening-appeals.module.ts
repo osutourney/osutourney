@@ -1,3 +1,4 @@
+import { rosterSources } from './roster-sources.js';
 import { loadEnv } from '@osutourney/config';
 import { Module } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
@@ -17,6 +18,7 @@ import { DB_READ, DB_WRITE } from '../data.module.js';
         db,
         (entry) => recordAudit(dbWrite, entry),
         { save: (screeningId, file) => media.saveAppealAttachment(screeningId, file) },
+        rosterSources(db),
       );
     },
   }],

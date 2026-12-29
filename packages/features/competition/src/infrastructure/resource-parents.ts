@@ -1,5 +1,5 @@
-import { bracketNodes, brackets, lobbies, matchScores, matches, refereeReleases, rounds, type Database } from '@osutourney/database';
-import { eq } from 'drizzle-orm';
+import { bracketNodes, brackets, lobbies, matchScores, matches, refereeReleases, rounds, teamScores, type Database } from '@osutourney/database';
+import { eq, or } from 'drizzle-orm';
 
 /** What a competition resource hangs from, or undefined when the id is not one. */
 export async function competitionResourceParent(
@@ -45,4 +45,15 @@ export async function competitionResourceParent(
       return row;
     }
   }
+}
+
+/** Whether matches or scores name the team. */
+export async function teamHasHistory(db: Database, teamId: number): Promise<boolean> {
+  const [played] = await db.select({ id: matches.id }).from(matches)
+    .where(or(eq(matches.home_team_id, teamId), eq(matches.away_team_id, teamId), eq(matches.winner_team_id, teamId)))
+    .limit(1);
+  if (played) return true;
+  const [scored] = await db.select({ id: teamScores.match_id }).from(teamScores)
+    .where(eq(teamScores.team_id, teamId)).limit(1);
+  return scored !== undefined;
 }
