@@ -27773,6 +27773,588 @@
         }
       }
     },
+    "/dashboard/editions/{editionId}/drafts/{draftId}/captain": {
+      "post": {
+        "parameters": [
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "draftId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "seat": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "player_id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "seat",
+                  "player_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "draft": {
+                      "type": "object",
+                      "properties": {
+                        "division": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "number"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ]
+                            }
+                          ]
+                        },
+                        "edition_id": {
+                          "type": "number"
+                        },
+                        "id": {
+                          "type": "number"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "order": {
+                          "type": "string",
+                          "enum": [
+                            "linear",
+                            "snake"
+                          ]
+                        },
+                        "picks": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "auto": {
+                                "type": "boolean"
+                              },
+                              "number": {
+                                "type": "number"
+                              },
+                              "player": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "avatarUrl": {
+                                        "anyOf": [
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "bws": {
+                                        "anyOf": [
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "type": "number"
+                                          }
+                                        ]
+                                      },
+                                      "country": {
+                                        "anyOf": [
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "id": {
+                                        "type": "number"
+                                      },
+                                      "osuId": {
+                                        "anyOf": [
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "type": "number"
+                                          }
+                                        ]
+                                      },
+                                      "rating": {
+                                        "anyOf": [
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "type": "number"
+                                          }
+                                        ]
+                                      },
+                                      "tier": {
+                                        "anyOf": [
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "user_id": {
+                                        "type": "number"
+                                      },
+                                      "username": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "avatarUrl",
+                                      "bws",
+                                      "country",
+                                      "id",
+                                      "osuId",
+                                      "rank",
+                                      "rating",
+                                      "tier",
+                                      "user_id",
+                                      "username"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "round": {
+                                "type": "number"
+                              },
+                              "seat": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "auto",
+                              "number",
+                              "player",
+                              "round",
+                              "seat"
+                            ]
+                          }
+                        },
+                        "pickSeconds": {
+                          "type": "number"
+                        },
+                        "picksPerTeam": {
+                          "type": "number"
+                        },
+                        "pool": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "avatarUrl": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "block": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "TEAM_FULL",
+                                      "TIER_FULL",
+                                      "TIER_NEEDED"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "bws": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ]
+                              },
+                              "country": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "id": {
+                                "type": "number"
+                              },
+                              "osuId": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "rank": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ]
+                              },
+                              "rating": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ]
+                              },
+                              "tier": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "user_id": {
+                                "type": "number"
+                              },
+                              "username": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "avatarUrl",
+                              "block",
+                              "bws",
+                              "country",
+                              "id",
+                              "osuId",
+                              "rank",
+                              "rating",
+                              "tier",
+                              "user_id",
+                              "username"
+                            ]
+                          }
+                        },
+                        "seats": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "captain": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "avatarUrl": {
+                                        "anyOf": [
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "bws": {
+                                        "anyOf": [
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "type": "number"
+                                          }
+                                        ]
+                                      },
+                                      "country": {
+                                        "anyOf": [
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "id": {
+                                        "type": "number"
+                                      },
+                                      "osuId": {
+                                        "anyOf": [
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "rank": {
+                                        "anyOf": [
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "type": "number"
+                                          }
+                                        ]
+                                      },
+                                      "rating": {
+                                        "anyOf": [
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "type": "number"
+                                          }
+                                        ]
+                                      },
+                                      "tier": {
+                                        "anyOf": [
+                                          {
+                                            "type": "null"
+                                          },
+                                          {
+                                            "type": "string"
+                                          }
+                                        ]
+                                      },
+                                      "user_id": {
+                                        "type": "number"
+                                      },
+                                      "username": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "avatarUrl",
+                                      "bws",
+                                      "country",
+                                      "id",
+                                      "osuId",
+                                      "rank",
+                                      "rating",
+                                      "tier",
+                                      "user_id",
+                                      "username"
+                                    ]
+                                  }
+                                ]
+                              },
+                              "seat": {
+                                "type": "number"
+                              },
+                              "team_id": {
+                                "anyOf": [
+                                  {
+                                    "type": "null"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ]
+                              },
+                              "teamName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "captain",
+                              "seat",
+                              "team_id",
+                              "teamName"
+                            ]
+                          }
+                        },
+                        "sequence": {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          }
+                        },
+                        "serverNow": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "completed",
+                            "live",
+                            "paused",
+                            "review",
+                            "setup"
+                          ]
+                        },
+                        "timeout": {
+                          "type": "string",
+                          "enum": [
+                            "best",
+                            "random",
+                            "skip"
+                          ]
+                        },
+                        "turn": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "endsAt": {
+                                  "anyOf": [
+                                    {
+                                      "type": "null"
+                                    },
+                                    {
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "number": {
+                                  "type": "number"
+                                },
+                                "remainingSeconds": {
+                                  "type": "number"
+                                },
+                                "round": {
+                                  "type": "number"
+                                },
+                                "seat": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "endsAt",
+                                "number",
+                                "remainingSeconds",
+                                "round",
+                                "seat"
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "division",
+                        "edition_id",
+                        "id",
+                        "name",
+                        "order",
+                        "picks",
+                        "pickSeconds",
+                        "picksPerTeam",
+                        "pool",
+                        "seats",
+                        "sequence",
+                        "serverNow",
+                        "status",
+                        "timeout",
+                        "turn"
+                      ]
+                    },
+                    "leftOut": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "required": [
+                    "draft",
+                    "leftOut"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dashboard/editions/{editionId}/drafts/{draftId}/pick": {
       "post": {
         "parameters": [
@@ -40961,60 +41543,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "data": {
-                          "type": "object",
-                          "properties": {
-                            "allowed_mentions": {
-                              "type": "object",
-                              "properties": {
-                                "parse": {
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string"
-                                  }
-                                }
-                              },
-                              "required": [
-                                "parse"
-                              ]
-                            },
-                            "content": {
-                              "type": "string"
-                            },
-                            "flags": {
-                              "type": "number"
-                            }
-                          },
-                          "required": [
-                            "allowed_mentions",
-                            "content",
-                            "flags"
-                          ]
-                        },
-                        "type": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "data",
-                        "type"
-                      ]
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "type": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "type"
-                      ]
+                  "type": "object",
+                  "properties": {
+                    "data": {},
+                    "type": {
+                      "type": "number"
                     }
+                  },
+                  "required": [
+                    "type"
                   ]
                 }
               }

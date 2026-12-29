@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UnauthorizedException, UseGuards } from '@nestjs/common';
-import { saveTeamDraftSchema, teamDraftActionSchema, teamDraftPickSchema } from '@osutourney/contracts';
+import { saveTeamDraftSchema, teamDraftActionSchema, teamDraftCaptainSchema, teamDraftPickSchema } from '@osutourney/contracts';
 import { StaffCapability, TeamDraftService } from '@osutourney/roster';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';
@@ -66,6 +66,19 @@ export class TeamDraftController {
       requireEntityId(editionId, 'Edition'), requireEntityId(draftId, 'Draft'),
       teamDraftPickSchema.parse(body), { user_id: actorId(request), staff: true },
     );
+  }
+
+  @Post(':draftId/captain')
+  @RequireStaffCapability(StaffCapability.ManageScopedRoster)
+  async replaceCaptain(
+    @Param('editionId') editionId: string,
+    @Param('draftId') draftId: string,
+    @Body() body: unknown,
+  ) {
+    const draft = await this.drafts.replaceCaptain(
+      requireEntityId(editionId, 'Edition'), requireEntityId(draftId, 'Draft'), teamDraftCaptainSchema.parse(body),
+    );
+    return { draft, leftOut: [] };
   }
 
   /** `shuffle`, `start`, `pause`, `resume`, `undo` or `finish` (creates the teams). */

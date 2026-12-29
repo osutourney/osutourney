@@ -3,6 +3,7 @@ import {
   type SiteBundleResponse,
   type SiteBundleSource,
 } from '@osutourney/contracts';
+import { publicRow } from '../../public-row.js';
 import type { Database } from '@osutourney/database';
 import {
   DrizzleCompetitionRepository,
@@ -92,7 +93,7 @@ export async function buildSiteBundle(
       ? { matches: filterByDivision(matches as Array<{ division_id?: number | null }>, divisionId) }
       : {}),
     ...(teams !== undefined
-      ? { teams: filterByDivision(teams as Array<{ division_id?: number | null }>, divisionId) }
+      ? { teams: filterByDivision(teams as Array<{ division_id?: number | null }>, divisionId).map(publicRow) }
       : {}),
     ...(staff !== undefined ? { staff } : {}),
     ...(ladderBoard !== undefined ? { ladderBoard } : {}),
