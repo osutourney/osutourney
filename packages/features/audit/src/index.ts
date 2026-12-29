@@ -19,13 +19,18 @@ export { REALTIME_CHANNEL };
 export type RealtimeEnvelope = { room: string; event: string; data: unknown };
 let publisher: Redis | undefined;
 let publisherUrl: string | undefined;
+let publisherDown = false;
 let warnedUnconfigured = false;
+
+/** Longest a write waits for Redis to take what it publishes. */
+const PUBLISH_TIMEOUT_MS = 1_000;
 
 /** Each process that writes calls this once at boot; without it nothing is published. */
 export function configureRealtime(redisUrl: string): void {
   if (redisUrl === publisherUrl) return;
   publisher?.disconnect();
   publisher = undefined;
+  publisherDown = false;
   publisherUrl = redisUrl;
 }
 
@@ -147,24 +152,38 @@ function getPublisher(): Redis | undefined {
     return undefined;
   }
   if (!publisher) {
-    publisher = new Redis(publisherUrl, {
+    const redis = new Redis(publisherUrl, {
       lazyConnect: true,
       maxRetriesPerRequest: 1,
+      connectTimeout: PUBLISH_TIMEOUT_MS,
+      commandTimeout: PUBLISH_TIMEOUT_MS,
     });
-    publisher.on('error', () => undefined);
+    // An instance that `configureRealtime` replaced must not report for the current one.
+    redis.on('error', () => undefined);
+    redis.on('close', () => { if (publisher === redis) publisherDown = true; });
+    redis.on('ready', () => { if (publisher === redis) publisherDown = false; });
+    publisher = redis;
   }
   return publisher;
 }
 
-async function bumpGenerations(keys: string[]): Promise<void> {
+/**
+ * Sends one command and waits for it, except while Redis is known to be down: then the command
+ * stays queued for a quick reconnect and the write that published it goes on. A failure is
+ * only logged, and no command waits longer than `PUBLISH_TIMEOUT_MS`.
+ */
+async function send(command: (redis: Redis) => Promise<unknown>, failure: string): Promise<void> {
   const redis = getPublisher();
   if (!redis) return;
-  try {
-    if (redis.status === 'wait') await redis.connect();
-    await Promise.all(keys.map((key) => redis.incr(key)));
-  } catch (error) {
-    console.warn('Read cache generation bump failed', error);
-  }
+  const sent = command(redis).then(
+    () => undefined,
+    (error: unknown) => console.warn(failure, error),
+  );
+  if (!publisherDown) await sent;
+}
+
+async function bumpGenerations(keys: string[]): Promise<void> {
+  await send((redis) => Promise.all(keys.map((key) => redis.incr(key))), 'Read cache generation bump failed');
 }
 
 /** A tournament's settings (language, time zone, brand) show on its page and on every edition. */
@@ -173,14 +192,7 @@ export function invalidateTournamentReads(tournamentId: number, editionIds: numb
 }
 
 export async function publishRealtime(envelope: RealtimeEnvelope): Promise<void> {
-  const redis = getPublisher();
-  if (!redis) return;
-  try {
-    if (redis.status === 'wait') await redis.connect();
-    await redis.publish(REALTIME_CHANNEL, JSON.stringify(envelope));
-  } catch (error) {
-    console.warn('Realtime publish failed', error);
-  }
+  await send((redis) => redis.publish(REALTIME_CHANNEL, JSON.stringify(envelope)), 'Realtime publish failed');
 }
 
 /** Job counters the screenings page draws from the event itself. */
