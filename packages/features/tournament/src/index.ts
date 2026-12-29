@@ -8,3 +8,4 @@ export * from './infrastructure/drizzle-my-teams-reader.js';
 export * from './domain/tournament-directory.js';
 export * from './infrastructure/drizzle-tournament-directory.js';
 export * from './infrastructure/drizzle-public-lists.js';
+export * from './infrastructure/tournament-reads.js';

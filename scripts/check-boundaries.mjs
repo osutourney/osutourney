@@ -43,6 +43,16 @@ const INFRA_IMPORT = /from ['"](?:(?:drizzle-orm|@osutourney\/database|@nestjs\/
 const APP_IMPORT = /from ['"](?:@osutourney\/(?:api|ws|worker|bancho|web|referee)|(?:\.\.\/)+(?:apps\/)?(?:api|ws|worker|bancho|web|referee)\/src)(?:\/[^'"]*)?['"]/g;
 const TABLE_WRITE = /\.(?:insert|update|delete)\(\s*(?:schema\.)?(\w+)\s*\)/g;
 
+/** Table objects or query operators: apps ask a feature for data instead of querying. */
+function queryImports(source) {
+  let count = 0;
+  for (const [, names, from] of source.matchAll(/^import\s+(?!type\b)\{([^}]*)\}\s+from\s+['"](drizzle-orm|@osutourney\/database)['"]/gm)) {
+    const values = names.split(',').map((name) => name.trim()).filter((name) => name && !name.startsWith('type '));
+    count += values.filter((name) => from === 'drizzle-orm' || ownerOf.has(name.split(' ')[0])).length;
+  }
+  return count;
+}
+
 function sourceFiles() {
   return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', 'apps', 'packages'], {
     cwd: root,
@@ -77,6 +87,7 @@ function collect() {
       add(`env ${file}`, source.match(/process\.env\b/g)?.length ?? 0);
     }
     add(`app-import ${file}`, source.match(APP_IMPORT)?.length ?? 0);
+    if (file.startsWith('apps/')) add(`app-query ${file}`, queryImports(source));
 
     if (module !== 'database') {
       for (const [, table] of source.matchAll(TABLE_WRITE)) {
@@ -106,6 +117,7 @@ const HINTS = {
   layer: 'domain/ and application/ depend on ports; put the adapter in infrastructure/ and inject it',
   env: 'features receive configuration from their caller (@osutourney/config)',
   'app-import': 'apps never import each other; share through a package',
+  'app-query': 'put the query in the feature that reads it and call that',
   'table-write': 'call a use case of the module that owns the table',
   'file-size': `keep files under ${MAX_LINES} lines; split by responsibility`,
 };

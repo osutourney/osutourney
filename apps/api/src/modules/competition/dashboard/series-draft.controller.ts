@@ -22,7 +22,7 @@ import {
 } from '@osutourney/competition';
 import { StaffCapability } from '@osutourney/roster';
 import { DB_READ } from '../../data.module.js';
-import { loadDraftLocks } from '../draft-locks.js';
+import { loadDraftLocks } from '@osutourney/competition';
 import { RequireStaffCapability } from '../../roster/require-staff-capability.decorator.js';
 import { requireEntityId } from '../../../entity-id.js';
 import { CompetitionContext } from './competition-context.js';

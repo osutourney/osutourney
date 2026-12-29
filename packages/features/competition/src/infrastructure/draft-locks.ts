@@ -1,6 +1,6 @@
 import { beatmaps, type Database } from '@osutourney/database';
-import type { DraftLocks } from '@osutourney/competition';
 import { eq } from 'drizzle-orm';
+import type { DraftLocks } from '../domain/match-draft.js';
 
 const isTiebreakerSlot = (slot: string) => slot.toUpperCase().startsWith('TB');
 

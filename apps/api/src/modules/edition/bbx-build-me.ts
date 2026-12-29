@@ -5,9 +5,9 @@ import {
   type BbxLng,
   type BbxMe,
 } from '@osutourney/contracts';
-import { users, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
 import { listSitePlayers, type RosterService } from '@osutourney/roster';
-import { eq } from 'drizzle-orm';
+import { readUser } from '@osutourney/identity';
 import { type Row, str, int, formatWhen, statusBlock, type BbxMapContext } from './bbx-map-shared.js';
 import { mapTeamWithPlayers } from './bbx-map-entities.js';
 
@@ -92,9 +92,8 @@ export async function buildBbxMe(
   userId: number,
   options: { lng: BbxLng; base: string; screening: boolean; invites?: boolean },
 ): Promise<BbxMe | null> {
-  const [[user], mine, screening, invites] = await Promise.all([
-    deps.dbRead.select({ username: users.username, avatarUrl: users.avatarUrl, discordId: users.discordId })
-      .from(users).where(eq(users.id, userId)).limit(1),
+  const [user, mine, screening, invites] = await Promise.all([
+    readUser(deps.dbRead, userId),
     deps.roster.getMeInEdition(editionId, userId),
     options.screening && deps.appeals ? deps.appeals.getMine(editionId, userId) : Promise.resolve(undefined),
     options.invites ? deps.roster.listMyInvites(editionId, userId) : Promise.resolve(undefined),

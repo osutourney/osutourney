@@ -1,5 +1,5 @@
 import { Controller, Get, Inject, NotFoundException, Param, Query } from '@nestjs/common';
-import { divisions, rounds, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
 import {
   DrizzleBracketRepository,
   DrizzleCompetitionRepository,
@@ -12,10 +12,10 @@ import {
   listMatches,
   listMatchScores,
   listRoundsByEdition,
+  listRoundsByIds,
   listTeamScores,
 } from '@osutourney/competition';
 import { RosterService } from '@osutourney/roster';
-import { inArray } from 'drizzle-orm';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { inActiveRounds, publicMatches, publicRounds } from './site-rounds.js';
 import { buildSiteBracketsBundle } from './build-site-brackets-bundle.js';
@@ -39,9 +39,7 @@ export class CompetitionSiteController {
       const { round_id } = row as { round_id?: unknown };
       return round_id == null ? [] : [Number(round_id)];
     }))];
-    if (!ids.length) return [];
-    return this.dbRead.select({ id: rounds.id, settings: rounds.settings })
-      .from(rounds).where(inArray(rounds.id, ids));
+    return listRoundsByIds(this.dbRead, ids);
   }
   private async publicMatch(id: number) {
     const row = await getMatch(this.competition(), id);
