@@ -22,6 +22,14 @@ import { buildSiteBracketsBundle } from './build-site-brackets-bundle.js';
 import { requireEntityId } from '../../entity-id.js';
 import { respondList } from '../../list-page.js';
 
+/** Who stopped the autoreferee and its bookkeeping are for staff. */
+function withoutRefereeNotes<T extends object>(lobby: T): T {
+  const { settings } = lobby as { settings?: unknown };
+  if (!settings || typeof settings !== 'object') return lobby;
+  const { autoref_panic: _panic, autoref_counted_games: _counted, ...rest } = settings as Record<string, unknown>;
+  return { ...lobby, settings: rest };
+}
+
 @Controller('site/competition')
 export class CompetitionSiteController {
   constructor(
@@ -79,7 +87,7 @@ export class CompetitionSiteController {
     const [lobbies, rounds] = await Promise.all([
       listLobbies(this.competition(), editionId), listRoundsByEdition(this.rounds(), editionId),
     ]);
-    const rows = inActiveRounds(lobbies, rounds);
+    const rows = inActiveRounds(lobbies, rounds).map(withoutRefereeNotes);
     return respondList(rows as Array<Record<string, unknown>>, query, {
       keys: ['name', 'status'],
       filter: (row, record) => {
@@ -117,7 +125,7 @@ export class CompetitionSiteController {
   async lobby(@Param('id') id: string) {
     const row = await getLobby(this.competition(), requireEntityId(id));
     if (row && !inActiveRounds([row], await this.roundsOf([row])).length) throw new NotFoundException('Lobby not found');
-    return row;
+    return row && withoutRefereeNotes(row);
   }
   @Get('matches/:id')
   match(@Param('id') id: string) { return this.publicMatch(requireEntityId(id)); }
