@@ -60,7 +60,7 @@ import {
   EditionResolverService,
 } from '@osutourney/roster';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
-import { DiscordRoleSyncService } from './discord-role-sync.service.js';
+import { RosterObserver } from './roster-observer.js';
 import { RequireStaffCapability } from './require-staff-capability.decorator.js';
 
 type AuthRequest = { userId?: string };
@@ -73,7 +73,7 @@ export class RosterController {
   constructor(
     private readonly roster: RosterService,
     private readonly appeals: ScreeningAppealService,
-    private readonly discordRoles: DiscordRoleSyncService,
+    private readonly observer: RosterObserver,
     @Inject(DB_WRITE) private readonly dbWrite: Database,
     private readonly editions: EditionResolverService,
   ) {}
@@ -86,7 +86,7 @@ export class RosterController {
     const editionId = requireEntityId(edition_id);
     const userId = requireUserId(user_id);
     const created = await this.roster.registerPlayer(editionId, userId, extras);
-    void this.discordRoles.syncPlayerRole(editionId, userId);
+    this.observer.playerRegistered(editionId, userId);
     return created;
   }
 
@@ -138,7 +138,7 @@ export class RosterController {
     const teamId = requireEntityId(input.team_id, 'Team');
     const updated = await this.roster.assignToTeam(playerId, teamId, input.isReserve ?? false, input);
     if (updated?.user_id != null) {
-      void this.discordRoles.assignTeamRoleToUser(teamId, Number(updated.user_id));
+      this.observer.teamJoined(teamId, Number(updated.user_id));
     }
     return updated;
   }
@@ -176,11 +176,7 @@ export class RosterController {
       id?: number; captain_id?: number | null
     };
     if (created?.id != null) {
-      void this.discordRoles.ensureTeamRole(created.id).then(async () => {
-        if (created.captain_id != null) {
-          await this.discordRoles.assignTeamRoleToUser(created.id!, created.captain_id!);
-        }
-      });
+      this.observer.teamCreated(created.id, created.captain_id);
     }
     return created;
   }
@@ -192,7 +188,7 @@ export class RosterController {
     const input = updateTeamSchema.parse(body);
     const updated = await this.roster.updateTeam(teamId, input) as { name?: string };
     if (typeof input.name === 'string' && input.name) {
-      void this.discordRoles.renameTeamRole(teamId, input.name);
+      this.observer.teamRenamed(teamId, input.name);
     }
     return updated;
   }
@@ -206,7 +202,7 @@ export class RosterController {
     } | null;
     const deleted = await this.roster.deleteTeam(teamId);
     if (deleted && before) {
-      void this.discordRoles.deleteTeamRole(teamId, before.settings, before.edition_id ?? null);
+      this.observer.teamDeleted(teamId, before);
     }
     return deleted;
   }
@@ -243,14 +239,7 @@ export class RosterController {
       ...input,
       active: input.active ?? true,
     }, actorId, { guarded: true }) as { id?: number; edition_id?: number; user_id?: number; roles?: string[]; active?: boolean };
-    if (created?.active !== false && created.edition_id != null && created.user_id != null) {
-      void this.discordRoles.syncStaffRoles({
-        editionId: Number(created.edition_id),
-        userId: Number(created.user_id),
-        roles: Array.isArray(created.roles) ? created.roles.map(String) : [],
-        assign: true,
-      });
-    }
+    if (created?.active !== false) this.observer.staffChanged(created, true);
     return created;
   }
 
@@ -263,14 +252,7 @@ export class RosterController {
     const updated = await this.roster.setStaffStatus(staffId, active, actorId, { guarded: true }) as {
       edition_id?: number; user_id?: number; roles?: string[]; active?: boolean
     };
-    if (updated?.edition_id != null && updated.user_id != null) {
-      void this.discordRoles.syncStaffRoles({
-        editionId: Number(updated.edition_id),
-        userId: Number(updated.user_id),
-        roles: Array.isArray(updated.roles) ? updated.roles.map(String) : [],
-        assign: updated.active !== false,
-      });
-    }
+    this.observer.staffChanged(updated);
     return updated;
   }
 
@@ -283,14 +265,7 @@ export class RosterController {
     const updated = await this.roster.updateStaffMember(staffId, input, actorId, { guarded: true }) as {
       edition_id?: number; user_id?: number; roles?: string[]; active?: boolean
     };
-    if (updated?.edition_id != null && updated.user_id != null) {
-      void this.discordRoles.syncStaffRoles({
-        editionId: Number(updated.edition_id),
-        userId: Number(updated.user_id),
-        roles: Array.isArray(updated.roles) ? updated.roles.map(String) : [],
-        assign: updated.active !== false,
-      });
-    }
+    this.observer.staffChanged(updated);
     return updated;
   }
 
@@ -302,14 +277,7 @@ export class RosterController {
     const updated = await this.roster.setStaffStatus(staffId, true, actorId, { guarded: true }) as {
       edition_id?: number; user_id?: number; roles?: string[]
     };
-    if (updated?.edition_id != null && updated.user_id != null) {
-      void this.discordRoles.syncStaffRoles({
-        editionId: Number(updated.edition_id),
-        userId: Number(updated.user_id),
-        roles: Array.isArray(updated.roles) ? updated.roles.map(String) : [],
-        assign: true,
-      });
-    }
+    this.observer.staffChanged(updated, true);
     return updated;
   }
 
@@ -322,14 +290,7 @@ export class RosterController {
     const row = await this.roster.setStaffStatus(staffId, false, actorId, { guarded: true }) as {
       edition_id?: number; user_id?: number; roles?: string[]
     };
-    if (row?.edition_id != null && row.user_id != null) {
-      void this.discordRoles.syncStaffRoles({
-        editionId: Number(row.edition_id),
-        userId: Number(row.user_id),
-        roles: Array.isArray(row.roles) ? row.roles.map(String) : [],
-        assign: false,
-      });
-    }
+    this.observer.staffChanged(row, false);
     await this.roster.deleteStaffMember(staffId);
     return { ok: true };
   }
@@ -370,7 +331,7 @@ export class RosterController {
     const userId = inviteActionSchema.parse(body).user_id;
     const invite = await this.roster.acceptInvite(inviteId, userId);
     if (invite?.team_id != null && invite.user_id != null) {
-      void this.discordRoles.assignTeamRoleToUser(Number(invite.team_id), Number(invite.user_id));
+      this.observer.teamJoined(Number(invite.team_id), Number(invite.user_id));
     }
     return invite;
   }
