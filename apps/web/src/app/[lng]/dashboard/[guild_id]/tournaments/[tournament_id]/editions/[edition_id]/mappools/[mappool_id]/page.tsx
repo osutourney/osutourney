@@ -52,6 +52,15 @@ function packOf(pool: unknown) {
   }
 }
 
+/** What the pool aims at, as saved in its rules. */
+function targetOf(pool: unknown) {
+  const rules = asRecord(asRecord(pool)?.rules) ?? {}
+  return {
+    poolSize: Number(rules.poolSize) || undefined,
+    starRating: Number(rules.targetStarRating) || undefined,
+  }
+}
+
 /** The maps changed since the pack was built. */
 function isPackOutdated(pool: unknown) {
   const beatmaps = asRecord(pool)?.beatmaps
@@ -315,6 +324,7 @@ export default function MappoolDetailPage() {
               canSeeFeedback={canSeeSuggestions}
               base={`${base}/mappools/${mappool_id}`}
               mappoolId={mappool_id}
+              target={targetOf(detail.data)}
               title={t("dashboard:mappools.beatmaps")}
               beatmaps={beatmaps}
               loading={detail.isFetching && beatmaps.length === 0}

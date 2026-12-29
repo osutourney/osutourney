@@ -60,6 +60,11 @@ export type ThreadView = {
 
 export type Rating = { average: number | null; count: number };
 
+/** One person's stars on a subject. */
+export type Reviewer = { userId: number; username: string; stars: number };
+/** A map's average and who gave what, for the staff of its pool. */
+export type MapRating = Rating & { reviewers: Reviewer[] };
+
 /** Where a tournament takes feedback, with the stars each place has. */
 export type CommunityOverview = {
   /** Mean of the averages of its reviewed editions. */

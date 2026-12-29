@@ -83,7 +83,10 @@ export const suggestBeatmapSchema = z.object({
   osuBeatmapId: z.number().int().positive(),
   slot: z.string().trim().min(1).max(16).transform((slot) => slot.toUpperCase()),
   mods: z.array(z.string().min(1).max(8)).max(8).default([]),
+  /** Why it was proposed, for the staff only. */
   note: z.string().trim().max(500).optional(),
+  /** What the map tests (consistency, stamina…); the pool shows it once selected. */
+  comment: z.string().trim().max(500).optional(),
 });
 export type SuggestBeatmapDto = z.infer<typeof suggestBeatmapSchema>;
 export type SuggestionView = {

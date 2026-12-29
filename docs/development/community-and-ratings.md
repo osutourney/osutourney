@@ -16,6 +16,11 @@ forward-only migration, contracts, use cases, API, web, tests, deploy. Status is
   ask to mark the affected matches for review. No score is ever removed automatically.
 - Votes (`+1` / `-1`, one per user) on suggestions. The list shows total votes and the approval
   percentage.
+- A suggestion carries a private `note` (why, staff only) and a `comment` (what the map tests),
+  which stays on the map once selected and is shown with it on the public pool.
+- `GET /mappools/:id/map-ratings` gives each map its average stars and who gave what.
+- A pool may aim at a size and a star rating (`rules.poolSize`, `rules.targetStarRating`); the
+  dashboard shows both next to what the pool has, as cards or as a table.
 - Dashboard: two sections, suggestions (full list, filtered by mod chips as in team sheets) and the
   selected pool.
 

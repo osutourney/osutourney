@@ -8,6 +8,7 @@ import {
   Panel,
   Segmented,
   slotPrefixOf,
+  sortBySlot,
   Stack,
   Text,
 } from "@osutourney/ui"
@@ -24,7 +25,8 @@ import { SuggestionCard } from "@/features/mappool/suggestion-card"
 import { withSlotTakeover } from "@/features/mappool/slot-takeover"
 
 const ALL = "all"
-const NO_RATING = { average: null, count: 0 }
+type Sort = "newest" | "slot" | "rating"
+const NO_RATING = { average: null, count: 0, reviewers: [] }
 
 /** Maps proposed for a pool, newest first: filter by mod, vote, discuss and select. */
 export function SuggestionsPanel({
@@ -48,13 +50,19 @@ export function SuggestionsPanel({
   const queryKey = ["mappool-suggestions", mappoolId]
   const query = useQuery({ queryKey, queryFn: () => listSuggestions(mappoolId) })
   const [mod, setMod] = useState(ALL)
+  const [sort, setSort] = useState<Sort>("newest")
   const [adding, setAdding] = useState(false)
   const ratings = useQuery({ queryKey: ["map-ratings", mappoolId], queryFn: () => getMapRatings(mappoolId) })
   const [busy, setBusy] = useState(false)
 
   const suggestions = query.data ?? []
   const mods = [...new Set(suggestions.map((row) => slotPrefixOf(row.slot)))]
-  const visible = mod === ALL ? suggestions : suggestions.filter((row) => slotPrefixOf(row.slot) === mod)
+  const filtered = mod === ALL ? suggestions : suggestions.filter((row) => slotPrefixOf(row.slot) === mod)
+  const starsOf = (row: SuggestionView) => ratings.data?.[String(row.osuBeatmapId)]?.average ?? 0
+  // The list comes newest first.
+  const visible = sort === "slot"
+    ? sortBySlot(filtered, (row) => row.slot)
+    : sort === "rating" ? [...filtered].sort((a, b) => starsOf(b) - starsOf(a)) : filtered
   const refresh = () => qc.invalidateQueries({ queryKey })
 
   async function run(action: () => Promise<unknown>) {
@@ -70,7 +78,13 @@ export function SuggestionsPanel({
   }
 
   async function suggest(map: BeatmapFormResult) {
-    await addSuggestion(mappoolId, { osuBeatmapId: map.osuBeatmapId, slot: map.slot, mods: map.mods })
+    await addSuggestion(mappoolId, {
+      osuBeatmapId: map.osuBeatmapId,
+      slot: map.slot,
+      mods: map.mods,
+      note: map.note || undefined,
+      comment: String(map.metadata.comment ?? "") || undefined,
+    })
   }
 
   async function select(row: SuggestionView) {
@@ -121,6 +135,18 @@ export function SuggestionsPanel({
               ]}
             />
           ) : null}
+          {suggestions.length > 1 ? (
+            <Segmented
+              aria-label={t("dashboard:mappools.sort")}
+              value={sort}
+              onValueChange={setSort}
+              options={[
+                { value: "newest", label: t("dashboard:mappools.sortNewest") },
+                { value: "slot", label: t("dashboard:mappools.sortSlot") },
+                { value: "rating", label: t("dashboard:mappools.sortRating") },
+              ]}
+            />
+          ) : null}
           {query.isLoading ? <LoadingState /> : null}
           {!query.isLoading && !visible.length ? (
             <EmptyState title={t("dashboard:mappools.noSuggestions")} />
@@ -148,6 +174,7 @@ export function SuggestionsPanel({
         open={adding}
         onOpenChange={setAdding}
         save={suggest}
+        suggesting
         slotColors={slotColors}
         gamemode={gamemode}
         onSaved={async () => {

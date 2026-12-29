@@ -85,7 +85,7 @@ export class MappoolController {
       }),
     });
   }
-  /** Average stars of each map of the pool, proposed or selected, by osu! beatmap id. */
+  /** Stars of each map of the pool, proposed or selected, by osu! beatmap id: average and by whom. */
   @RequireStaffCapability(StaffCapability.ViewHiddenMappools)
   @Get(':id/map-ratings')
   async mapRatings(@Param('id') id: string) {
@@ -94,8 +94,14 @@ export class MappoolController {
       this.service.listBeatmaps(poolId), this.service.suggestions.list(poolId),
     ]);
     const maps = [...new Set([...selected.beatmaps, ...proposed].map((row) => String(row.osuBeatmapId)))];
-    const ratings = await this.community.ratings('pool_map', maps.map((map) => `${poolId}:${map}`));
-    return Object.fromEntries(maps.map((map) => [map, ratings.get(`${poolId}:${map}`)]));
+    const keys = maps.map((map) => `${poolId}:${map}`);
+    const [ratings, reviewers] = await Promise.all([
+      this.community.ratings('pool_map', keys), this.community.reviewers('pool_map', keys),
+    ]);
+    return Object.fromEntries(maps.map((map) => {
+      const key = `${poolId}:${map}`;
+      return [map, { ...ratings.get(key)!, reviewers: reviewers.get(key)! }];
+    }));
   }
   /** Proposed maps, newest first, with their votes. */
   @RequireStaffCapability(StaffCapability.ViewHiddenMappools)

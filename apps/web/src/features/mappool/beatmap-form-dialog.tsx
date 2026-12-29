@@ -60,6 +60,8 @@ export type BeatmapFormResult = {
   mapper: string
   mods: string[]
   metadata: Record<string, unknown>
+  /** Only with `suggesting`. */
+  note?: string
 }
 
 /**
@@ -67,7 +69,8 @@ export type BeatmapFormResult = {
  * Main: slot, metric, mods and draft switches; metadata, stats, links and Free Mod rules are
  * folded (the lookup fills them) and open on their own when they hold an error.
  * With `save` the map goes there instead of a mappool (Team sheets), and what only concerns a
- * tournament (mandatory, draft switches, Free Mod rules, public note) is left out.
+ * tournament (mandatory, draft switches, Free Mod rules, public note) is left out. A proposal for
+ * a pool (`suggesting`) keeps the public note and adds a private one for the staff.
  */
 export function BeatmapFormDialog({
   mode,
@@ -75,6 +78,7 @@ export function BeatmapFormDialog({
   onOpenChange,
   mappoolId = "",
   save,
+  suggesting = false,
   beatmap,
   initialSlot,
   nextIndex = 0,
@@ -88,6 +92,7 @@ export function BeatmapFormDialog({
   onOpenChange: (open: boolean) => void
   mappoolId?: string
   save?: (map: BeatmapFormResult) => Promise<void>
+  suggesting?: boolean
   beatmap?: Record<string, unknown> | null
   /** Slot offered for a new beatmap. */
   initialSlot?: string
@@ -105,6 +110,7 @@ export function BeatmapFormDialog({
   const notify = useNotify()
   const feedback = useFeedback()
   const [values, setValues] = useState<BeatmapFormValues>(EMPTY_VALUES)
+  const [note, setNote] = useState("")
   const [errors, setErrors] = useState<FieldErrors>({})
   const [sections, setSections] = useState<Record<SectionKey, boolean>>(CLOSED_SECTIONS)
   const openSection = (key: SectionKey) => setSections((prev) => ({ ...prev, [key]: true }))
@@ -119,6 +125,7 @@ export function BeatmapFormDialog({
     setErrors({})
     setLookupError(null)
     setLookingUp(false)
+    setNote("")
     setSections({ ...CLOSED_SECTIONS, freemod: fmRulesDraftFrom(beatmap?.metadata).mode === "custom" && mode === "edit" })
     setFmDraft(fmRulesDraftFrom(mode === "edit" ? beatmap?.metadata : undefined))
     setValues(mode === "edit" && beatmap ? valuesFromBeatmap(beatmap) : { ...EMPTY_VALUES, slot: initialSlot || "NM1" })
@@ -221,6 +228,7 @@ export function BeatmapFormDialog({
           mapper: text(full.mapper),
           mods: needsMods ? full.mods : [],
           metadata: metadataFromValues(full, existingMeta),
+          ...(suggesting ? { note: note.trim() } : {}),
         })
         notify.success(t(mode === "create" ? "dashboard:mappools.beatmapAdded" : "dashboard:mappools.beatmapSaved"))
       } else if (mode === "create") {
@@ -454,6 +462,35 @@ export function BeatmapFormDialog({
                   checked={values.enableFreeMod}
                   onCheckedChange={(enableFreeMod) => patch({ enableFreeMod })}
                 />
+                {save && !suggesting ? null : (
+                  <FormField
+                    className="prop-field--span-full"
+                    label={t("dashboard:mappools.fieldComment")}
+                    description={t("dashboard:mappools.fieldCommentHint")}
+                  >
+                    <Input
+                      value={values.comment}
+                      maxLength={500}
+                      aria-label={t("dashboard:mappools.fieldComment")}
+                      onChange={(event) => patch({ comment: event.target.value })}
+                      placeholder={t("dashboard:mappools.fieldCommentPlaceholder")}
+                    />
+                  </FormField>
+                )}
+                {suggesting ? (
+                  <FormField
+                    className="prop-field--span-full"
+                    label={t("dashboard:mappools.fieldNote")}
+                    description={t("dashboard:mappools.fieldNoteHint")}
+                  >
+                    <Input
+                      value={note}
+                      maxLength={500}
+                      aria-label={t("dashboard:mappools.fieldNote")}
+                      onChange={(event) => setNote(event.target.value)}
+                    />
+                  </FormField>
+                ) : null}
                 {save ? null : (
                   <>
                     <PropSwitch
@@ -468,18 +505,6 @@ export function BeatmapFormDialog({
                       checked={values.unprotectable}
                       onCheckedChange={(unprotectable) => patch({ unprotectable })}
                     />
-                    <FormField
-                      className="prop-field--span-full"
-                      label={t("dashboard:mappools.fieldComment")}
-                      description={t("dashboard:mappools.fieldCommentHint")}
-                    >
-                      <Input
-                        value={values.comment}
-                        aria-label={t("dashboard:mappools.fieldComment")}
-                        onChange={(event) => patch({ comment: event.target.value })}
-                        placeholder={t("dashboard:mappools.fieldCommentPlaceholder")}
-                      />
-                    </FormField>
                     <FormField
                       className="prop-field--span-full"
                       label={t("dashboard:mappools.fieldModMultipliers")}

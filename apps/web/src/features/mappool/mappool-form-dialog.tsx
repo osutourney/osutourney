@@ -37,6 +37,8 @@ type MappoolFormValues = {
   published: boolean
   coverMode: "auto" | "beatmap" | "custom"
   coverBeatmapId: string
+  poolSize: string
+  targetStarRating: string
 }
 
 const EMPTY: MappoolFormValues = {
@@ -45,6 +47,8 @@ const EMPTY: MappoolFormValues = {
   published: false,
   coverMode: "auto",
   coverBeatmapId: "",
+  poolSize: "",
+  targetStarRating: "",
 }
 
 function isHttpUrl(value: string): boolean {
@@ -77,6 +81,8 @@ function valuesFromPool(pool: Record<string, unknown>): MappoolFormValues {
     published: pool.published === true || pool.visibility === "published",
     coverMode,
     coverBeatmapId,
+    poolSize: rules.poolSize != null ? String(rules.poolSize) : "",
+    targetStarRating: rules.targetStarRating != null ? String(rules.targetStarRating) : "",
   }
 }
 
@@ -111,7 +117,7 @@ export function MappoolFormDialog({
   const notify = useNotify()
   const requireDonor = useRequireDonor()
   const [values, setValues] = useState<MappoolFormValues>(EMPTY)
-  const [errors, setErrors] = useState<{ name?: string; mappackUrl?: string }>({})
+  const [errors, setErrors] = useState<{ name?: string; mappackUrl?: string; poolSize?: string; targetStarRating?: string }>({})
   const [saving, setSaving] = useState(false)
   const [customFile, setCustomFile] = useState<File | null>(null)
 
@@ -153,6 +159,12 @@ export function MappoolFormDialog({
     if (mappackUrl && !isHttpUrl(mappackUrl)) {
       nextErrors.mappackUrl = t("dashboard:mappools.urlInvalid")
     }
+    const poolSize = Number(values.poolSize || 0)
+    const targetStarRating = Number(values.targetStarRating || 0)
+    if (!Number.isInteger(poolSize) || poolSize < 0) nextErrors.poolSize = t("dashboard:mappools.numberInvalid")
+    if (!Number.isFinite(targetStarRating) || targetStarRating < 0) {
+      nextErrors.targetStarRating = t("dashboard:mappools.numberInvalid")
+    }
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
 
@@ -163,6 +175,10 @@ export function MappoolFormDialog({
       }
       if (mappackUrl) rules.mappackUrl = mappackUrl
       else delete rules.mappackUrl
+      if (poolSize) rules.poolSize = poolSize
+      else delete rules.poolSize
+      if (targetStarRating) rules.targetStarRating = targetStarRating
+      else delete rules.targetStarRating
 
       if (values.coverMode === "auto") {
         delete rules.coverUrl
@@ -251,6 +267,34 @@ export function MappoolFormDialog({
                 onChange={(e) => patch({ mappackUrl: e.target.value })}
               />
               {errors.mappackUrl ? <FieldError>{errors.mappackUrl}</FieldError> : null}
+            </FormField>
+            <FormField
+              label={t("dashboard:mappools.fieldPoolSize")}
+              description={t("dashboard:mappools.fieldPoolSizeHint")}
+              invalid={Boolean(errors.poolSize)}
+            >
+              <Input
+                aria-label={t("dashboard:mappools.fieldPoolSize")}
+                inputMode="numeric"
+                value={values.poolSize}
+                aria-invalid={Boolean(errors.poolSize)}
+                onChange={(e) => patch({ poolSize: e.target.value })}
+              />
+              {errors.poolSize ? <FieldError>{errors.poolSize}</FieldError> : null}
+            </FormField>
+            <FormField
+              label={t("dashboard:mappools.fieldTargetSr")}
+              description={t("dashboard:mappools.fieldTargetSrHint")}
+              invalid={Boolean(errors.targetStarRating)}
+            >
+              <Input
+                aria-label={t("dashboard:mappools.fieldTargetSr")}
+                inputMode="decimal"
+                value={values.targetStarRating}
+                aria-invalid={Boolean(errors.targetStarRating)}
+                onChange={(e) => patch({ targetStarRating: e.target.value })}
+              />
+              {errors.targetStarRating ? <FieldError>{errors.targetStarRating}</FieldError> : null}
             </FormField>
             {mode === "edit" ? (
               <FormField
