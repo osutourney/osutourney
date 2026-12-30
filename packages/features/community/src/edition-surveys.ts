@@ -2,11 +2,10 @@
  * When an edition ends, asks its players and staff once for a review of it. An edition is marked
  * before anything is sent and a user is recorded before their message: a retry never asks twice.
  */
+import type { CommunitySources } from './sources.js';
 import { resolveEditionModules } from '@osutourney/contracts/edition-modules';
-import {
-  editions, editionSurveys, follows, matches, players, staffMembers, surveyInvites, teams, tournaments, users, type DbPair,
-} from '@osutourney/database';
-import { and, eq, inArray, isNotNull, notExists, or, sql } from 'drizzle-orm';
+import { editionSurveys, follows, surveyInvites, type DbPair } from '@osutourney/database';
+import { and, eq, inArray, or } from 'drizzle-orm';
 
 export type SurveyEdition = {
   id: number;
@@ -18,18 +17,29 @@ export type SurveyEdition = {
 
 export type SendSurvey = (edition: SurveyEdition, discordId: string, userId: number) => Promise<void>;
 
-export async function sendEditionSurveys(db: DbPair, send: SendSurvey): Promise<{ editions: number; invites: number }> {
-  const ended = await db.dbWrite.select({
-    id: editions.id, name: editions.name, settings: editions.settings,
-    tournamentId: tournaments.id, tournamentName: tournaments.name,
-    tournamentSettings: tournaments.settings, active: tournaments.active,
-  }).from(editions)
-    .innerJoin(tournaments, eq(tournaments.id, editions.tournament_id))
-    .where(and(
-      eq(editions.status, 'completed'),
-      notExists(db.dbWrite.select({ one: sql`1` }).from(editionSurveys).where(eq(editionSurveys.edition_id, editions.id))),
-    ))
-    .limit(10);
+/** Completed editions nobody has been asked about yet, a few at a time. */
+async function endedEditions(db: DbPair, sources: CommunitySources) {
+  const completed = await sources.completedEditionIds();
+  if (!completed.length) return [];
+  const asked = new Set((await db.dbWrite.select({ id: editionSurveys.edition_id }).from(editionSurveys)
+    .where(inArray(editionSurveys.edition_id, completed))).map((row) => row.id));
+  const editions = await sources.editions(completed.filter((id) => !asked.has(id)).slice(0, 10));
+  const tournaments = new Map(
+    (await sources.tournaments([...new Set(editions.map((row) => row.tournament_id))])).map((row) => [row.id, row]),
+  );
+  return editions.flatMap((edition) => {
+    const tournament = tournaments.get(edition.tournament_id);
+    return tournament ? [{
+      id: edition.id, name: edition.name, settings: edition.settings, tournamentId: tournament.id,
+      tournamentName: tournament.name, tournamentSettings: tournament.settings, active: tournament.active,
+    }] : [];
+  });
+}
+
+export async function sendEditionSurveys(
+  db: DbPair, sources: CommunitySources, send: SendSurvey,
+): Promise<{ editions: number; invites: number }> {
+  const ended = await endedEditions(db, sources);
 
   let invites = 0;
   let surveyed = 0;
@@ -41,7 +51,7 @@ export async function sendEditionSurveys(db: DbPair, send: SendSurvey): Promise<
     }).community;
     if (!claimed || !edition.active || !open) continue;
     surveyed += 1;
-    for (const person of await participants(db, edition.id)) {
+    for (const person of await participants(db, sources, edition.id)) {
       const [invite] = await db.dbWrite.insert(surveyInvites).values({ edition_id: edition.id, user_id: person.id })
         .onConflictDoNothing().returning({ id: surveyInvites.id });
       if (!invite) continue;
@@ -61,25 +71,17 @@ export async function sendEditionSurveys(db: DbPair, send: SendSurvey): Promise<
 }
 
 /** Players who were in a team, active staff and those who followed. */
-async function participants(db: DbPair, editionId: number) {
-  const [played, staff] = await Promise.all([
-    db.dbRead.select({ id: players.user_id }).from(players)
-      .where(and(eq(players.edition_id, editionId), isNotNull(players.team_id))),
-    db.dbRead.select({ id: staffMembers.user_id }).from(staffMembers)
-      .where(and(eq(staffMembers.edition_id, editionId), eq(staffMembers.active, true))),
-  ]);
+async function participants(db: DbPair, sources: CommunitySources, editionId: number) {
+  const [who, matchIds] = await Promise.all([sources.participants(editionId), sources.matchIdsOfEdition(editionId)]);
   // Spectators count when they followed a team, a player or a match of this edition.
-  const followers = await db.dbRead.select({ id: follows.user_id }).from(follows).where(or(
-    and(eq(follows.targetType, 'team'), inArray(follows.target_id,
-      db.dbRead.select({ id: teams.id }).from(teams).where(eq(teams.edition_id, editionId)))),
-    and(eq(follows.targetType, 'match'), inArray(follows.target_id,
-      db.dbRead.select({ id: matches.id }).from(matches).where(eq(matches.edition_id, editionId)))),
-    and(eq(follows.targetType, 'player'), inArray(follows.target_id,
-      db.dbRead.select({ id: players.user_id }).from(players).where(eq(players.edition_id, editionId)))),
-  ));
-  const ids = [...new Set([...played, ...staff, ...followers].flatMap((row) => (row.id == null ? [] : [row.id])))];
+  const targets = ([
+    ['team', who.teamIds], ['match', matchIds], ['player', who.playerUserIds],
+  ] as const).flatMap(([type, ids]) => (ids.length
+    ? [and(eq(follows.targetType, type), inArray(follows.target_id, ids))] : []));
+  const followers = targets.length
+    ? await db.dbRead.select({ id: follows.user_id }).from(follows).where(or(...targets)) : [];
+  const ids = [...new Set([...who.playingUserIds, ...who.staffUserIds, ...followers.map((row) => row.id)])];
   if (!ids.length) return [];
-  const rows = await db.dbRead.select({ id: users.id, discordId: users.discordId }).from(users)
-    .where(inArray(users.id, ids));
-  return rows.flatMap((row) => (row.discordId ? [{ id: row.id, discordId: row.discordId }] : []));
+  return (await sources.people(ids))
+    .flatMap((row) => (row.discordId ? [{ id: row.id, discordId: row.discordId }] : []));
 }

@@ -1,5 +1,5 @@
 import { beatmaps, mappools, type Database } from '@osutourney/database';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 export async function mappoolResourceParent(db: Database, kind: 'mappool' | 'beatmap', id: number) {
   if (kind === 'mappool') {
@@ -10,4 +10,16 @@ export async function mappoolResourceParent(db: Database, kind: 'mappool' | 'bea
     .from(beatmaps).innerJoin(mappools, eq(beatmaps.mappool_id, mappools.id))
     .where(eq(beatmaps.id, id)).limit(1);
   return row;
+}
+
+export async function readPoolPlace(db: Database, mappoolId: number) {
+  const [row] = await db.select({ edition_id: mappools.edition_id, published: mappools.published }).from(mappools)
+    .where(eq(mappools.id, mappoolId)).limit(1);
+  return row;
+}
+
+export function listPublishedPools(db: Database, editionIds: number[]) {
+  if (!editionIds.length) return Promise.resolve([]);
+  return db.select({ id: mappools.id, name: mappools.name, edition_id: mappools.edition_id }).from(mappools)
+    .where(and(inArray(mappools.edition_id, editionIds), eq(mappools.published, true)));
 }

@@ -1,3 +1,4 @@
+import { communitySources } from './community-sources.js';
 import { Module } from '@nestjs/common';
 import { CommunityService, FeedbackPlaces, FollowService } from '@osutourney/community';
 import type { Database } from '@osutourney/database';
@@ -18,11 +19,11 @@ import { subjectPolicies } from './subject-policies.js';
   providers: [{
     provide: FollowService,
     inject: [DB_READ, DB_WRITE],
-    useFactory: (dbRead: Database, dbWrite: Database) => new FollowService({ dbRead, dbWrite }),
+    useFactory: (dbRead: Database, dbWrite: Database) => new FollowService({ dbRead, dbWrite }, communitySources(dbWrite)),
   }, {
     provide: FeedbackPlaces,
     inject: [DB_READ],
-    useFactory: (dbRead: Database) => new FeedbackPlaces(dbRead),
+    useFactory: (dbRead: Database) => new FeedbackPlaces(communitySources(dbRead)),
   }, {
     provide: CommunityService,
     inject: [DB_READ, DB_WRITE, StaffPermissionService, EditionResolverService, GuildAdminAccessService, MappoolService],
@@ -34,8 +35,8 @@ import { subjectPolicies } from './subject-policies.js';
       guildAdmin: GuildAdminAccessService,
       mappools: MappoolService,
     ) => new CommunityService({ dbRead, dbWrite }, subjectPolicies(
-      { permissions, editions, guildAdmin }, mappools, new FeedbackPlaces(dbRead),
-    )),
+      { permissions, editions, guildAdmin }, mappools, new FeedbackPlaces(communitySources(dbRead)),
+    ), communitySources(dbRead)),
   }],
   exports: [CommunityService],
 })

@@ -6,6 +6,7 @@ export { startDiscordPresence } from './presence.js';
 export type { BotCapability, BotScheduleRequest, DiscordBotActions } from './actions.js';
 export { StaleCache, type StaleCacheOptions } from './stale-cache.js';
 
+import type { FollowService } from '@osutourney/community';
 import { FollowCommands } from './commands/follow-commands.js';
 import { createLogger } from '@osutourney/observability';
 import { respondInTime } from './respond-in-time.js';
@@ -54,6 +55,7 @@ export class DiscordBotService {
   constructor(
     private readonly db: Database,
     private readonly actions: DiscordBotActions,
+    follows: FollowService,
     private readonly verifyUrl: (language: TournamentLanguage) => string = () => '/settings',
     private readonly importQueue?: QueueLike,
     private readonly packQueue?: QueueLike,
@@ -65,7 +67,7 @@ export class DiscordBotService {
     this.competition = new CompetitionCommands(this.db, this.actions, this.packQueue, this.access);
     this.lobbies = new LobbyCommands(this.db, this.actions, this.importQueue, this.access);
     this.schedule = new ScheduleCommands(this.db, this.actions, this.access);
-    this.follow = new FollowCommands(this.db, this.access);
+    this.follow = new FollowCommands(this.db, this.access, follows);
   }
 
   async handleInteraction(input: DiscordInteraction) {

@@ -1,3 +1,5 @@
+import { communitySources } from '../community/community-sources.js';
+import { FollowService } from '@osutourney/community';
 import { botCommandRegistrationSchema, guildMemberSearchSchema } from '@osutourney/contracts/api-inputs';
 import { DiscordRoleSyncService } from '../roster/discord-role-sync.service.js';
 import {
@@ -339,6 +341,7 @@ class DiscordBotController {
         return new DiscordBotService(
           dbWrite,
           createDiscordBotActions({ dbRead, dbWrite, roster, permissions, discordRoles }),
+          new FollowService({ dbRead: dbWrite, dbWrite }, communitySources(dbWrite)),
           (language) => `${FRONTEND_URL.replace(/\/+$/, '')}/${language}/settings`,
           createQueue(QUEUE_NAMES.competitionImportOsuScores, redisUrl),
           createQueue(QUEUE_NAMES.mappoolGeneratePack, redisUrl),

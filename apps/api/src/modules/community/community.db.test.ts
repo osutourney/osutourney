@@ -1,8 +1,9 @@
 /** Votes and reviews rely on the database to stay one per user. Opt in with TEST_DATABASE_URL. */
+import { communitySources } from './community-sources.js';
 import { createDb, users } from '@osutourney/database';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { CommunityService } from './community-service.js';
+import { CommunityService } from '@osutourney/community';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -14,7 +15,7 @@ describe.skipIf(!url)('threads and votes (real Postgres)', () => {
     await db.insert(users).values(['a', 'b'].map((name) => ({ discordId: name, username: name })));
     const service = new CommunityService({ dbRead: db, dbWrite: db }, {
       wall: { reviews: true, access: async (_key, userId) => ({ read: true, write: userId != null }) },
-    });
+    }, communitySources(db));
     const subject = { type: 'wall', key: '1' };
 
     await Promise.all([2, 4].map((rating) => service.addComment(subject, 1, { body: 'review', rating })));

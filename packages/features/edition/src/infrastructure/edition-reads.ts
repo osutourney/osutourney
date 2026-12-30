@@ -1,5 +1,5 @@
 import { editions, tournaments, type Database } from '@osutourney/database';
-import { desc, eq, inArray } from 'drizzle-orm';
+import { asc, desc, eq, inArray } from 'drizzle-orm';
 
 export async function readEditionGuildId(db: Database, editionId: number): Promise<string | null> {
   const [row] = await db
@@ -52,4 +52,20 @@ export function listEditionNames(db: Database, tournamentIds: number[]) {
   if (!tournamentIds.length) return Promise.resolve([]);
   return db.select({ id: editions.id, name: editions.name, tournament_id: editions.tournament_id }).from(editions)
     .where(inArray(editions.tournament_id, tournamentIds));
+}
+
+export function listEditionsById(db: Database, editionIds: number[]) {
+  if (!editionIds.length) return Promise.resolve([]);
+  return db.select().from(editions).where(inArray(editions.id, editionIds));
+}
+
+/** Newest first. */
+export function listTournamentEditions(db: Database, tournamentId: number) {
+  return db.select().from(editions).where(eq(editions.tournament_id, tournamentId)).orderBy(desc(editions.index));
+}
+
+export async function listCompletedEditionIds(db: Database): Promise<number[]> {
+  const rows = await db.select({ id: editions.id }).from(editions).where(eq(editions.status, 'completed'))
+    .orderBy(asc(editions.id));
+  return rows.map((row) => row.id);
 }
