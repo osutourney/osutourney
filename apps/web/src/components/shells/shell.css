@@ -2307,3 +2307,7 @@
 [data-collapsible="icon"] .app-sidebar__desk {
   display: none;
 }
+
+[data-collapsible="icon"] .app-sidebar__powered {
+  display: none;
+}
