@@ -1,8 +1,8 @@
 import type { DbPair } from '@osutourney/database';
 import { describe, expect, it, vi } from 'vitest';
 import { DomainError } from '@osutourney/domain-kit';
-import { ProductService } from './index.js';
-import { stubSources } from './sources.fixture.js';
+import { createProductStore, ProductService } from '../index.js';
+import { stubSources } from '../sources.fixture.js';
 
 function serviceWith(row: Record<string, unknown> | undefined) {
   const updates: Array<Record<string, unknown>> = [];
@@ -20,7 +20,7 @@ function serviceWith(row: Record<string, unknown> | undefined) {
     })),
   };
   const audit = vi.fn(async () => undefined);
-  const service = new ProductService({ dbRead, dbWrite } as unknown as DbPair, audit, undefined, 'https://app.test', stubSources());
+  const service = new ProductService(createProductStore({ dbRead, dbWrite } as unknown as DbPair), audit, undefined, 'https://app.test', stubSources());
   return { service, updates, audit, dbWrite };
 }
 

@@ -1,8 +1,7 @@
-import type { ProductSources } from './infrastructure/sources.js';
+import type { ProductSources } from './sources.js';
+import type { ProductStore } from './stores.js';
 import { DomainError } from '@osutourney/domain-kit';
-import { teamSheets, teamWorkspaces, type DbPair } from '@osutourney/database';
-import { eq } from 'drizzle-orm';
-import { asArray, asObject } from './team-sheet-fields.js';
+import { asArray, asObject } from './sheets/team-sheet-fields.js';
 
 /** `captain` ⊂ `member`: a captain can do everything a member can. */
 export type TeamAccessLevel = 'none' | 'member' | 'captain';
@@ -40,15 +39,14 @@ export function teamAccessLevel(context: TeamAccessContext, userId: number): Tea
 
 /** Resolves who owns a team resource and what an actor may do with it. */
 export class TeamAccessService {
-  constructor(private readonly db: DbPair, private readonly sources: ProductSources) {}
+  constructor(private readonly store: ProductStore, private readonly sources: ProductSources) {}
 
   async context(target: TeamAccessTarget, userId: number): Promise<TeamAccessContext> {
     const teamId = await this.teamIdOf(target);
-    const team = await this.sources.team(this.db.dbRead, teamId);
+    const team = await this.sources.team(this.store.replica, teamId);
     if (!team) throw DomainError.notFound('Team not found');
-    const [workspace] = await this.db.dbRead.select({ settings: teamWorkspaces.settings }).from(teamWorkspaces)
-      .where(eq(teamWorkspaces.team_id, teamId)).limit(1);
-    const roster = await this.sources.teamPlayers(this.db.dbRead, teamId);
+    const workspace = await this.store.workspaces.settingsOfTeam(teamId);
+    const roster = await this.sources.teamPlayers(this.store.replica, teamId);
     return {
       teamId,
       editionId: team.edition_id ?? null,
@@ -65,15 +63,12 @@ export class TeamAccessService {
 
   private async teamIdOf(target: TeamAccessTarget): Promise<number> {
     if (target.kind === 'team') return target.id;
-    const db = this.db.dbRead;
     if (target.kind === 'sheet') {
-      const [sheet] = await db.select({ team_id: teamSheets.team_id }).from(teamSheets)
-        .where(eq(teamSheets.id, target.id)).limit(1);
+      const sheet = await this.store.sheets.teamOf(target.id);
       if (!sheet) throw DomainError.notFound('Team sheet not found');
       return sheet.team_id;
     }
-    const [workspace] = await db.select({ team_id: teamWorkspaces.team_id }).from(teamWorkspaces)
-      .where(eq(teamWorkspaces.id, target.id)).limit(1);
+    const workspace = await this.store.workspaces.teamOf(target.id);
     if (!workspace) throw DomainError.notFound('Workspace not found');
     return workspace.team_id;
   }
