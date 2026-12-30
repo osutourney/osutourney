@@ -57,6 +57,10 @@ chained in controllers), see [decoupling plan](../architecture/decoupling-plan.m
 - Web `components/`, `lib/` and `hooks/` import no feature, except the platform ones
   (`i18n`, `auth`, `realtime`). `components/shells/` composes the app and may import any.
 
+A module that needs another one's data declares a port (`CompetitionSources`) and
+`@osutourney/wiring` answers it with the owners' reads; apps pass it in and
+features never import it.
+
 A use case receives its port, not a `Database`: competition rules take a
 `CompetitionStore` (`createCompetitionStore(db)` in apps) and the public
 directory a `TournamentDirectoryReader`. SQL lives only in the Drizzle adapter.

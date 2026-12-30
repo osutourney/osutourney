@@ -1,38 +1,49 @@
-import {
-  beatmaps, divisions, lobbies, mappools, matches, matchScores, phases, players, playerScores, rounds, teams, users,
-  type Database,
-} from '@osutourney/database';
-import { and, asc, eq, inArray } from 'drizzle-orm';
-import { roundEditionScope } from './edition-scope.js';
+import { lobbies, matches, matchScores, playerScores, rounds, type Database } from '@osutourney/database';
+import { asc, eq, inArray } from 'drizzle-orm';
 import type { SeedBreakdownSource } from '../domain/seed-breakdown-source.js';
+import { editionRoundScope, type CompetitionSources } from './sources.js';
 
-export function createSeedBreakdownSource(db: Database): SeedBreakdownSource {
+export function createSeedBreakdownSource(db: Database, sources: CompetitionSources): SeedBreakdownSource {
+  const playersWithUsers = async (editionId: number) => {
+    const players = await sources.players(db, editionId);
+    const users = new Map((await sources.users(db, players.map((row) => row.user_id))).map((row) => [row.id, row]));
+    return players.flatMap((player) => {
+      const user = users.get(player.user_id);
+      return user ? [{ player, user }] : [];
+    });
+  };
+
   return {
     async editionRows(editionId) {
-      const [roundRows, teamRows, playerRows, poolRows] = await Promise.all([
-        db.select({ round: rounds, division: divisions }).from(rounds)
-          .leftJoin(phases, eq(rounds.phase_id, phases.id))
-          .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-          .where(roundEditionScope(editionId)).orderBy(asc(rounds.index), asc(rounds.id)),
-        db.select({
-          id: teams.id, name: teams.name, logoUrl: teams.logoUrl, countries: teams.countries, seed: teams.seed,
-        }).from(teams).where(eq(teams.edition_id, editionId)),
-        db.select({
-          player_id: players.id, team_id: players.team_id, osu_id: users.osuId, username: users.username,
-          avatar_url: users.avatarUrl, country: players.country, rank: players.rank,
-        }).from(players).innerJoin(users, eq(players.user_id, users.id))
-          .where(eq(players.edition_id, editionId)).orderBy(asc(players.id)),
-        db.select({
-          round_id: mappools.round_id, mappool_id: mappools.id, osuBeatmapId: beatmaps.osuBeatmapId,
-          slot: beatmaps.slot, title: beatmaps.title, artist: beatmaps.artist, difficulty: beatmaps.difficulty,
-        }).from(beatmaps).innerJoin(mappools, eq(beatmaps.mappool_id, mappools.id))
-          .where(eq(mappools.edition_id, editionId)).orderBy(asc(beatmaps.index), asc(beatmaps.id)),
+      const scope = await editionRoundScope(db, sources, editionId);
+      const [rounds_, teams, players, pools] = await Promise.all([
+        db.select().from(rounds).where(scope.where).orderBy(asc(rounds.index), asc(rounds.id)),
+        sources.teams(db, editionId),
+        playersWithUsers(editionId),
+        sources.editionPools(db, editionId),
       ]);
-      return { roundRows, teamRows, playerRows, poolRows };
+      const maps = await sources.poolBeatmaps(db, pools.map((pool) => pool.id));
+      return {
+        roundRows: rounds_.map((round) => ({
+          round, division: scope.divisionRows.find((row) => row.id === round.division_id) ?? null,
+        })),
+        teamRows: teams.map(({ id, name, logoUrl, countries, seed }) => ({ id, name, logoUrl, countries, seed })),
+        playerRows: players.map(({ player, user }) => ({
+          player_id: player.id, team_id: player.team_id, osu_id: user.osuId, username: user.username,
+          avatar_url: user.avatarUrl, country: player.country, rank: player.rank,
+        })),
+        poolRows: maps.flatMap((map) => {
+          const pool = pools.find((row) => row.id === map.mappool_id);
+          return pool ? [{
+            round_id: pool.round_id, mappool_id: pool.id, osuBeatmapId: map.osuBeatmapId,
+            slot: map.slot, title: map.title, artist: map.artist, difficulty: map.difficulty,
+          }] : [];
+        }),
+      };
     },
     async resultRows(editionId, roundIds) {
       const inRounds = inArray(lobbies.round_id, roundIds);
-      const [lobbyRows, scoreRows, playerScoreRows] = await Promise.all([
+      const [lobbyRows, scoreRows, playerScoreRows, players] = await Promise.all([
         db.select({ id: lobbies.id, round_id: lobbies.round_id, settings: lobbies.settings }).from(lobbies).where(inRounds),
         db.select({
           lobby_id: matches.lobby_id, index: matchScores.index, team_id: matchScores.team_id,
@@ -41,17 +52,23 @@ export function createSeedBreakdownSource(db: Database): SeedBreakdownSource {
           .innerJoin(matches, eq(matches.id, matchScores.match_id))
           .innerJoin(lobbies, eq(lobbies.id, matches.lobby_id)).where(inRounds),
         db.select({
-          lobby_id: matches.lobby_id, index: matchScores.index, osu_id: users.osuId,
+          lobby_id: matches.lobby_id, index: matchScores.index, player_id: playerScores.player_id,
           score: playerScores.score, details: matchScores.details,
         }).from(playerScores)
           .innerJoin(matchScores, eq(matchScores.id, playerScores.match_score_id))
           .innerJoin(matches, eq(matches.id, matchScores.match_id))
           .innerJoin(lobbies, eq(lobbies.id, matches.lobby_id))
-          .innerJoin(players, eq(players.id, playerScores.player_id))
-          .innerJoin(users, eq(users.id, players.user_id))
-          .where(and(inRounds, eq(players.edition_id, editionId))),
+          .where(inRounds),
+        playersWithUsers(editionId),
       ]);
-      return { lobbyRows, scoreRows, playerScoreRows };
+      const osuIds = new Map(players.map(({ player, user }) => [player.id, user.osuId]));
+      return {
+        lobbyRows,
+        scoreRows,
+        playerScoreRows: playerScoreRows.flatMap(({ player_id, ...row }) => (
+          osuIds.has(player_id) ? [{ ...row, osu_id: osuIds.get(player_id)! }] : []
+        )),
+      };
     },
   };
 }

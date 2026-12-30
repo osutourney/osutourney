@@ -1,3 +1,4 @@
+import { competitionSources } from '@osutourney/wiring';
 import { assignmentRepository } from '../tournament/tournament-sources.js';
 import {
   BadRequestException, Body, Controller, Get, Inject, Module, Param, Post, Query, Req,
@@ -110,7 +111,7 @@ class DivisionAssignmentController {
   async finalize(@Body() body: unknown, @Req() request: AuthRequest) {
     const input = parseBody(finalizeAssignmentSchema, body);
     const result = await finalizeAssignment(this.repo(), this.audit(), input, request.userId);
-    await refreshEditionCompetition(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.audit(), input.edition_id);
+    await refreshEditionCompetition(createCompetitionStore(this.dbRead, competitionSources), createCompetitionStore(this.dbWrite, competitionSources), this.audit(), input.edition_id);
     return result;
   }
 
@@ -119,7 +120,7 @@ class DivisionAssignmentController {
   async begin(@Body() body: unknown, @Req() request: AuthRequest) {
     const input = parseBody(beginCompetitionSchema, body);
     const result = await beginCompetition(this.repo(), this.audit(), input, request.userId);
-    await refreshEditionCompetition(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.audit(), input.edition_id);
+    await refreshEditionCompetition(createCompetitionStore(this.dbRead, competitionSources), createCompetitionStore(this.dbWrite, competitionSources), this.audit(), input.edition_id);
     return result;
   }
 
@@ -135,7 +136,7 @@ class DivisionAssignmentController {
   async complete(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
     const input = parseBody(completeDivisionSchema, { ...(body as object), division_id: id });
     const result = await completeDivision(this.repo(), this.audit(), input, request.userId);
-    await refreshEditionCompetition(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.audit(), input.edition_id);
+    await refreshEditionCompetition(createCompetitionStore(this.dbRead, competitionSources), createCompetitionStore(this.dbWrite, competitionSources), this.audit(), input.edition_id);
     return result;
   }
 

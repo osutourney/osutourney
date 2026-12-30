@@ -1,3 +1,4 @@
+import { competitionSources } from '@osutourney/wiring';
 import { editionRepository } from './edition-repository.js';
 import { BbxData } from './bbx-data.js';
 import { evaluateEligibilitySchema } from '@osutourney/contracts/api-inputs';
@@ -170,7 +171,7 @@ class EditionController {
     const updated = await updateEditionStatus(this.repo(), this.audit(), editionId, status);
     // Going active starts the rounds with the edition (or by their dates); completing finishes them.
     try {
-      await refreshEditionCompetition(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.audit(), editionId);
+      await refreshEditionCompetition(createCompetitionStore(this.dbRead, competitionSources), createCompetitionStore(this.dbWrite, competitionSources), this.audit(), editionId);
     } catch (error) {
       editionLog.warn('edition.competition_refresh_failed', { editionId, error: String(error) });
     }

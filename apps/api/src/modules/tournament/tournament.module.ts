@@ -1,3 +1,4 @@
+import { competitionSources } from '@osutourney/wiring';
 import { listFreeAgentsPublic } from '@osutourney/roster';
 import { divisionRepository, myTeamsReader, tournamentDirectory } from './tournament-sources.js';
 import {
@@ -86,8 +87,8 @@ class TournamentController {
   private async prepareDivision(editionId: number, divisionId: number | undefined) {
     if (divisionId == null) return;
     try {
-      await ensureDivisionRounds(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.audit(), divisionId);
-      await refreshEditionCompetition(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.audit(), editionId);
+      await ensureDivisionRounds(createCompetitionStore(this.dbRead, competitionSources), createCompetitionStore(this.dbWrite, competitionSources), this.audit(), divisionId);
+      await refreshEditionCompetition(createCompetitionStore(this.dbRead, competitionSources), createCompetitionStore(this.dbWrite, competitionSources), this.audit(), editionId);
     } catch (error) {
       tournamentLog.warn('division.auto_rounds_failed', { editionId, divisionId, error: String(error) });
     }

@@ -195,3 +195,7 @@ export async function isTeamPlayer(db: Database, teamId: number, userId: number)
     .where(and(eq(players.team_id, teamId), eq(players.user_id, userId))).limit(1);
   return row !== undefined;
 }
+
+export function listEditionPlayersById(db: Database, editionId: number) {
+  return db.select().from(players).where(eq(players.edition_id, editionId)).orderBy(asc(players.id));
+}

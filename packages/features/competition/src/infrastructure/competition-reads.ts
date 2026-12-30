@@ -1,8 +1,8 @@
 import {
-  beatmaps, bracketNodes, brackets, divisions, editions, lobbies, mappools, matches, matchScores, phases, rounds,
-  type Database,
+  bracketNodes, brackets, lobbies, matches, matchScores, rounds, type Database,
 } from '@osutourney/database';
-import { and, asc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, lte, or } from 'drizzle-orm';
+import type { CompetitionSources } from './sources.js';
 
 export async function listBracketsByDivisions(db: Database, divisionIds: number[]) {
   if (!divisionIds.length) return [];
@@ -29,24 +29,23 @@ export async function listRoundsByIds(db: Database, ids: number[]) {
 }
 
 /** Edition of a round through its division. */
-export async function readDivisionRoundEditionId(db: Database, roundId: number): Promise<number | null> {
-  const [row] = await db.select({ edition_id: divisions.edition_id })
-    .from(rounds)
-    .innerJoin(divisions, eq(rounds.division_id, divisions.id))
-    .where(eq(rounds.id, roundId))
-    .limit(1);
-  return row?.edition_id ?? null;
+export async function readDivisionRoundEditionId(
+  db: Database, roundId: number, sources: CompetitionSources,
+): Promise<number | null> {
+  const [round] = await db.select({ division_id: rounds.division_id }).from(rounds).where(eq(rounds.id, roundId)).limit(1);
+  if (!round?.division_id) return null;
+  return (await sources.division(db, round.division_id))?.edition_id ?? null;
 }
 
 /** Edition of a round whether it hangs from a division (V1) or a legacy phase. */
-export async function readRoundEditionId(db: Database, roundId: number): Promise<number | null> {
-  const [row] = await db.select({ edition_id: sql<number | null>`coalesce(${divisions.edition_id}, ${phases.edition_id})`.mapWith(Number) })
-    .from(rounds)
-    .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-    .leftJoin(phases, eq(rounds.phase_id, phases.id))
-    .where(eq(rounds.id, roundId))
-    .limit(1);
-  return row?.edition_id ?? null;
+export async function readRoundEditionId(
+  db: Database, roundId: number, sources: CompetitionSources,
+): Promise<number | null> {
+  const fromDivision = await readDivisionRoundEditionId(db, roundId, sources);
+  if (fromDivision != null) return fromDivision;
+  const [round] = await db.select({ phase_id: rounds.phase_id }).from(rounds).where(eq(rounds.id, roundId)).limit(1);
+  if (!round?.phase_id) return null;
+  return (await sources.phase(db, round.phase_id))?.edition_id ?? null;
 }
 
 export function listTeamMatches(db: Database, editionId: number, teamId: number) {
@@ -56,34 +55,33 @@ export function listTeamMatches(db: Database, editionId: number, teamId: number)
 }
 
 /** Map scores of a match with their slot, for the public pages. */
-export function listMatchGameScores(db: Database, matchId: number) {
-  return db.select({
-    index: matchScores.index,
-    team_id: matchScores.team_id,
-    score: matchScores.score,
-    won: matchScores.won,
-    slot: beatmaps.slot,
+export async function listMatchGameScores(db: Database, matchId: number, sources: CompetitionSources) {
+  const scores = await db.select({
+    index: matchScores.index, team_id: matchScores.team_id, score: matchScores.score, won: matchScores.won,
+    beatmap_id: matchScores.beatmap_id,
+  }).from(matchScores).where(eq(matchScores.match_id, matchId));
+  const maps = await sources.beatmaps(db, scores.flatMap((row) => row.beatmap_id ?? []));
+  const pools = await sources.pools(db, maps.flatMap((row) => row.mappool_id ?? []));
+  return scores.map(({ beatmap_id, ...row }) => {
+    const map = maps.find((candidate) => candidate.id === beatmap_id);
+    const published = pools.some((pool) => pool.id === map?.mappool_id && pool.published);
     // The cover would give away a map whose pool is not published.
-    metadata: sql<unknown>`case when ${mappools.published} then ${beatmaps.metadata} end`,
-  }).from(matchScores)
-    .leftJoin(beatmaps, eq(beatmaps.id, matchScores.beatmap_id))
-    .leftJoin(mappools, eq(mappools.id, beatmaps.mappool_id))
-    .where(eq(matchScores.match_id, matchId));
+    return { ...row, slot: map?.slot ?? null, metadata: (published ? map?.metadata : null) as unknown };
+  });
 }
 
 /** Scheduled lobbies starting within a window, with the settings that decide their IRC warmup. */
-export function listScheduledLobbiesBetween(db: Database, from: Date, to: Date) {
-  return db.select({
-    lobbyId: lobbies.id,
-    editionId: lobbies.edition_id,
-    scheduledAt: lobbies.scheduledAt,
-    editionSettings: editions.settings,
-    lobbySettings: lobbies.settings,
-  }).from(lobbies)
-    .innerJoin(editions, eq(editions.id, lobbies.edition_id))
-    .where(and(
-      eq(lobbies.status, 'scheduled'),
-      gte(lobbies.scheduledAt, from),
-      lte(lobbies.scheduledAt, to),
-    ));
+export async function listScheduledLobbiesBetween(db: Database, from: Date, to: Date, sources: CompetitionSources) {
+  const rows = await db.select().from(lobbies).where(and(
+    eq(lobbies.status, 'scheduled'), gte(lobbies.scheduledAt, from), lte(lobbies.scheduledAt, to),
+  ));
+  const editions = new Map((await sources.editions(db, [...new Set(rows.map((row) => row.edition_id))]))
+    .map((row) => [row.id, row]));
+  return rows.flatMap((lobby) => {
+    const edition = editions.get(lobby.edition_id);
+    return edition ? [{
+      lobbyId: lobby.id, editionId: lobby.edition_id, scheduledAt: lobby.scheduledAt,
+      editionSettings: edition.settings, lobbySettings: lobby.settings,
+    }] : [];
+  });
 }

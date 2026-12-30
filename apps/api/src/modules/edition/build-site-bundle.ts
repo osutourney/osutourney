@@ -1,3 +1,4 @@
+import { competitionSources } from '@osutourney/wiring';
 import {
   parseSiteBundleSources,
   type SiteBundleResponse,
@@ -52,8 +53,8 @@ export async function buildSiteBundle(
 ): Promise<SiteBundleResponse> {
   const sources = parseSiteBundleSources(options.sourcesRaw);
   const sourceSet = new Set(sources);
-  const roundsRepo = createRoundRepository(deps.dbRead, deps.dbWrite);
-  const competition = createCompetitionRepository(deps.dbRead, deps.dbWrite);
+  const roundsRepo = createRoundRepository(deps.dbRead, deps.dbWrite, competitionSources);
+  const competition = createCompetitionRepository(deps.dbRead, deps.dbWrite, competitionSources);
 
   const [allRounds, allMatches, teams, staff, ladderBoard, mappools, allLobbies] = await Promise.all([
     wants(sourceSet, 'rounds') || wants(sourceSet, 'matches') || wants(sourceSet, 'lobbies')

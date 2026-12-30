@@ -1,3 +1,4 @@
+import { competitionSources } from '@osutourney/wiring';
 import { QUEUE_NAMES } from '@osutourney/contracts';
 import { competitionImportJobSchema, type CompetitionImportJob } from '@osutourney/contracts/competition';
 import { createAuditWriter } from '@osutourney/audit';
@@ -22,7 +23,7 @@ export async function startCompetition(context: WorkerContext) {
         jobName: QUEUE_NAMES.competitionImportOsuScores,
         region: env.REGION,
         run: () => importOsuScores(
-          createCompetitionRepository(dbRead, dbWrite),
+          createCompetitionRepository(dbRead, dbWrite, competitionSources),
           createAuditWriter(dbWrite),
           parsed.data.lobby_id,
           parsed.data.payload,

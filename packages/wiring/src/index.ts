@@ -1,0 +1,5 @@
+/**
+ * Where the modules are connected: each port of one feature is answered by the features that own
+ * the data. Server apps share it; features never import it.
+ */
+export { competitionSources } from './competition-sources.js';

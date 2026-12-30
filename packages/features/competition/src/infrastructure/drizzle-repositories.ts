@@ -1,5 +1,5 @@
 import type { LobbySettingsPatch } from '@osutourney/contracts/lobby-settings';
-import { and, asc, eq, getTableColumns, or, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { emitDomainEvent } from '@osutourney/audit';
 import type {
   CreateBracketDto,
@@ -18,20 +18,21 @@ import type {
   UpsertTeamScoreDto,
 } from '@osutourney/contracts/competition';
 import {
-  beatmaps, bracketNodes, brackets, divisions, lobbies, mappools, matches, matchScores, phases, players, playerScores,
-  refereeReleases, rounds, teamScores, users, type Database,
+  bracketNodes, brackets, lobbies, matches, matchScores, playerScores, refereeReleases, rounds, teamScores,
+  type Database,
 } from '@osutourney/database';
 import type {
   BracketNode, BracketRepository, CompetitionRepository, Entity, RoundRepository,
 } from '../domain/index.js';
 import { syncNodeTeams } from './node-teams.js';
+import { byPhaseThenIndex, editionRoundScope, osuPlayers, type CompetitionSources } from './sources.js';
 
 async function one<T>(query: Promise<T[]>): Promise<T | undefined> {
   return (await query)[0];
 }
 
 export class DrizzleRoundRepository implements RoundRepository {
-  constructor(private readonly dbRead: Database, private readonly dbWrite: Database) {}
+  constructor(private readonly dbRead: Database, private readonly dbWrite: Database, private readonly sources: CompetitionSources) {}
   create(input: CreateRoundDto) { return one(this.dbWrite.insert(rounds).values(input).returning()); }
   get(id: number) { return one(this.dbRead.select().from(rounds).where(eq(rounds.id, id)).limit(1)); }
   listByPhase(phaseId: number) {
@@ -40,23 +41,10 @@ export class DrizzleRoundRepository implements RoundRepository {
   listByDivision(divisionId: number) {
     return this.dbRead.select().from(rounds).where(eq(rounds.division_id, divisionId)).orderBy(asc(rounds.index));
   }
-  listByEdition(editionId: number) {
-    return this.dbRead.select({
-      id: rounds.id,
-      phase_id: rounds.phase_id,
-      division_id: rounds.division_id,
-      index: rounds.index,
-      name: rounds.name,
-      startsAt: rounds.startsAt,
-      endsAt: rounds.endsAt,
-      settings: rounds.settings,
-      createdAt: rounds.createdAt,
-      updatedAt: rounds.updatedAt,
-    }).from(rounds)
-      .leftJoin(phases, eq(rounds.phase_id, phases.id))
-      .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-      .where(or(eq(divisions.edition_id, editionId), eq(phases.edition_id, editionId)))
-      .orderBy(asc(phases.index), asc(rounds.index));
+  async listByEdition(editionId: number) {
+    const scope = await editionRoundScope(this.dbRead, this.sources, editionId);
+    const rows = await this.dbRead.select().from(rounds).where(scope.where);
+    return rows.sort(byPhaseThenIndex(scope.phaseRows));
   }
   update(id: number, input: UpdateRoundDto) {
     return one(this.dbWrite.update(rounds).set(input).where(eq(rounds.id, id)).returning());
@@ -65,7 +53,7 @@ export class DrizzleRoundRepository implements RoundRepository {
 }
 
 export class DrizzleBracketRepository implements BracketRepository {
-  constructor(private readonly dbRead: Database, private readonly dbWrite: Database) {}
+  constructor(private readonly dbRead: Database, private readonly dbWrite: Database, private readonly sources: CompetitionSources) {}
   create(input: CreateBracketDto) { return one(this.dbWrite.insert(brackets).values(input).returning()); }
   get(id: number) { return one(this.dbRead.select().from(brackets).where(eq(brackets.id, id)).limit(1)); }
   listByPhase(phaseId: number) {
@@ -94,19 +82,19 @@ export class DrizzleBracketRepository implements BracketRepository {
       // Only the keys given change: two matches finishing at once each fill their own slot.
       .set({ state: sql`coalesce(${bracketNodes.state}, '{}'::jsonb) || ${JSON.stringify(state)}::jsonb` })
       .where(eq(bracketNodes.id, id)).returning());
-    await syncNodeTeams(this.dbWrite, id);
+    await syncNodeTeams(this.dbWrite, id, this.sources);
     return node as BracketNode | undefined;
   }
 }
 
 export class DrizzleCompetitionRepository implements CompetitionRepository {
-  constructor(private readonly dbRead: Database, private readonly dbWrite: Database) {}
+  constructor(private readonly dbRead: Database, private readonly dbWrite: Database, private readonly sources: CompetitionSources) {}
 
   withLobbyLock<T>(lobbyId: number, work: (repo: CompetitionRepository) => Promise<T>): Promise<T> {
     return this.dbWrite.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext('lobby-draft'), ${lobbyId}::int)`);
       const connection = tx as unknown as Database;
-      return work(new DrizzleCompetitionRepository(connection, connection));
+      return work(new DrizzleCompetitionRepository(connection, connection, this.sources));
     });
   }
 
@@ -192,27 +180,33 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
   private async poolBeatmapId(matchId: number, osuBeatmapId: unknown): Promise<number | null> {
     const osuId = Number(osuBeatmapId);
     if (!Number.isSafeInteger(osuId) || osuId <= 0) return null;
-    const bound = sql`coalesce(${lobbies.settings}->>'mappool_id', ${rounds.settings}->>'mappool_id')`;
-    const [row] = await this.dbRead.select({ id: beatmaps.id }).from(matches)
-      .innerJoin(mappools, eq(mappools.edition_id, matches.edition_id))
-      // Maps retired after being played still score when an old match is imported again.
-      .innerJoin(beatmaps, and(
-        or(eq(beatmaps.mappool_id, mappools.id), eq(beatmaps.retired_from_mappool_id, mappools.id)),
-        eq(beatmaps.osuBeatmapId, osuId),
-      ))
-      .leftJoin(rounds, eq(rounds.id, matches.round_id))
-      .leftJoin(lobbies, eq(lobbies.id, matches.lobby_id))
-      .where(and(
-        eq(matches.id, matchId),
-        or(sql`${bound} is null`, sql`${bound} = ${mappools.id}::text`, eq(mappools.round_id, matches.round_id)),
-      ))
-      .orderBy(
-        sql`coalesce(${bound} = ${mappools.id}::text, false) desc`,
-        sql`coalesce(${mappools.round_id} = ${matches.round_id}, false) desc`,
-        sql`${beatmaps.retiredAt} is null desc`,
-        asc(beatmaps.id),
-      ).limit(1);
-    return row?.id ?? null;
+    const [match] = await this.dbRead.select().from(matches).where(eq(matches.id, matchId)).limit(1);
+    if (!match) return null;
+    const [lobby] = match.lobby_id
+      ? await this.dbRead.select().from(lobbies).where(eq(lobbies.id, match.lobby_id)).limit(1) : [];
+    const [round] = match.round_id
+      ? await this.dbRead.select().from(rounds).where(eq(rounds.id, match.round_id)).limit(1) : [];
+    const setting = (settings: unknown) => (settings as { mappool_id?: unknown } | null | undefined)?.mappool_id;
+    const boundId = setting(lobby?.settings) ?? setting(round?.settings);
+    const bound = boundId == null ? null : String(boundId);
+
+    const pools = await this.sources.editionPools(this.dbRead, match.edition_id);
+    const maps = (await this.sources.poolBeatmaps(this.dbRead, pools.map((pool) => pool.id)))
+      .filter((map) => map.osuBeatmapId === osuId);
+    // Maps retired after being played still score when an old match is imported again.
+    const candidates = pools.flatMap((pool) => maps
+      .filter((map) => map.mappool_id === pool.id || map.retired_from_mappool_id === pool.id)
+      .map((map) => ({
+        map,
+        isBound: bound === String(pool.id),
+        ofRound: match.round_id != null && pool.round_id === match.round_id,
+      })))
+      .filter((candidate) => bound === null || candidate.isBound || candidate.ofRound)
+      .sort((a, b) => Number(b.isBound) - Number(a.isBound)
+        || Number(b.ofRound) - Number(a.ofRound)
+        || Number(!b.map.retiredAt) - Number(!a.map.retiredAt)
+        || a.map.id - b.map.id);
+    return candidates[0]?.map.id ?? null;
   }
 
   async upsertMatchScore(score: UpsertMatchScoreDto): Promise<Entity> {
@@ -230,10 +224,12 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
     if (!result) throw new Error('Unable to upsert match score');
     return result;
   }
-  listMatchScores(matchId: number) {
-    return this.dbRead.select({ ...getTableColumns(matchScores), osuBeatmapId: beatmaps.osuBeatmapId }).from(matchScores)
-      .leftJoin(beatmaps, eq(beatmaps.id, matchScores.beatmap_id))
+  async listMatchScores(matchId: number) {
+    const scores = await this.dbRead.select().from(matchScores)
       .where(eq(matchScores.match_id, matchId)).orderBy(asc(matchScores.index), asc(matchScores.id));
+    const maps = await this.sources.beatmaps(this.dbRead, scores.flatMap((row) => row.beatmap_id ?? []));
+    const osuIds = new Map(maps.map((map) => [map.id, map.osuBeatmapId]));
+    return scores.map((row) => ({ ...row, osuBeatmapId: osuIds.get(row.beatmap_id ?? 0) ?? null }));
   }
   async recountMap(matchScoreId: number) {
     const [total] = await this.dbWrite.select({ score: sql<number>`sum(${playerScores.score})::int` })
@@ -266,11 +262,7 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
     )).limit(1));
   }
   importPlayers(editionId: number) {
-    return this.dbRead.select({
-      player_id: players.id, team_id: players.team_id, osu_id: users.osuId,
-    }).from(players).innerJoin(users, eq(players.user_id, users.id))
-      .where(and(eq(players.edition_id, editionId), sql`${users.osuId} is not null`))
-      .then((rows) => rows.flatMap((row) => row.osu_id ? [{ ...row, osu_id: row.osu_id }] : []));
+    return osuPlayers(this.dbRead, this.sources, editionId);
   }
   emitImportEvent(input: { lobbyId: number; matchId: number; osuMatchId: string; games: number }) {
     return emitDomainEvent(this.dbWrite, {

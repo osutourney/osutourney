@@ -1,3 +1,4 @@
+import { competitionSources } from '@osutourney/wiring';
 import { editionRepository } from './edition-repository.js';
 import { readTournament } from '@osutourney/tournament';
 import { readEditionWithTournament } from '@osutourney/edition';
@@ -68,7 +69,7 @@ async function main() {
   const ledger = createProcessedLedger(dbWrite);
   const redis = createRedisConnection(env.REDIS_URL);
   const affinity = createBanchoAffinityStore(redis);
-  const repo = createCompetitionRepository(dbRead, dbWrite);
+  const repo = createCompetitionRepository(dbRead, dbWrite, competitionSources);
   const audit = createAuditWriter(dbWrite);
 
   const osuFetcher = createOsuMatchFetcher(loadBanchoEnv());
@@ -97,7 +98,7 @@ async function main() {
       accountId,
       db: dbRead,
       repo,
-      brackets: createBracketRepository(dbRead, dbWrite),
+      brackets: createBracketRepository(dbRead, dbWrite, competitionSources),
       audit,
       affinity,
       osuFetcher,

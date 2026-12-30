@@ -91,3 +91,21 @@ export const editionImageColumns = [
   [sitePages, [sitePages.bbcode]],
   [siteTemplates, [siteTemplates.source]],
 ] satisfies Array<[unknown, unknown[]]>;
+
+export async function readEdition(db: Database, editionId: number) {
+  const [row] = await db.select().from(editions).where(eq(editions.id, editionId)).limit(1);
+  return row;
+}
+
+export function listActiveEditions(db: Database) {
+  return db.select().from(editions).where(eq(editions.status, 'active'));
+}
+
+export function listEditionPhases(db: Database, editionId: number) {
+  return db.select().from(phases).where(eq(phases.edition_id, editionId));
+}
+
+export async function readPhase(db: Database, phaseId: number) {
+  const [row] = await db.select().from(phases).where(eq(phases.id, phaseId)).limit(1);
+  return row;
+}

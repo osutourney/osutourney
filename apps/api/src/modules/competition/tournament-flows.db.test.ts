@@ -9,14 +9,8 @@ import {
 } from '@osutourney/database';
 import { asc, eq, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { runAutoSchedule } from '../application/auto-schedule.js';
-import { createCompetitionStore } from '../infrastructure/drizzle-competition-store.js';
-import { finalizeGroupStage, getGroupStage, setGroupDraw } from '../application/group-stage.js';
-import { getMatchCorrections } from '../application/match-corrections.js';
-import { finalizeQualifierRound } from '../application/qualifier-round.js';
-import {
-  ensureDivisionRounds, refreshEditionCompetition, runCompetitionAutomation,
-} from '../application/round-automation.js';
+import { runAutoSchedule, createCompetitionStore, finalizeGroupStage, getGroupStage, setGroupDraw, getMatchCorrections, finalizeQualifierRound, ensureDivisionRounds, refreshEditionCompetition, runCompetitionAutomation } from '@osutourney/competition';
+import { competitionSources } from '@osutourney/wiring';
 
 const url = process.env.TEST_DATABASE_URL;
 const NOW = new Date('2026-06-10T12:00:00.000Z');
@@ -31,7 +25,7 @@ describe.skipIf(!url)('tournament flows (real Postgres)', () => {
   beforeEach(async () => {
     if (!/_test(\?|$)/.test(url!)) throw new Error('TEST_DATABASE_URL must point to a *_test database');
     db ??= createDb(`${url!}?client_min_messages=warning`);
-    store ??= createCompetitionStore(db);
+    store ??= createCompetitionStore(db, competitionSources);
     await db.execute(sql`truncate tournaments, users restart identity cascade`);
     await db.execute(sql`alter sequence franchise_id_seq restart`);
     audits = [];

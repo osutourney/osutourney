@@ -1,3 +1,4 @@
+import { competitionSources } from '@osutourney/wiring';
 import { editionRepository } from '../edition/edition-repository.js';
 import { loadEnv } from '@osutourney/config';
 import { createAuditWriter } from '@osutourney/audit';
@@ -63,7 +64,7 @@ export function createDiscordBotActions(deps: {
       const next = updateEditionStatusSchema.parse({ status }).status;
       const updated = await updateEditionStatus(editionRepository(dbRead, dbWrite), audit, editionId, next);
       try {
-        await refreshEditionCompetition(createCompetitionStore(dbRead), createCompetitionStore(dbWrite), audit, editionId);
+        await refreshEditionCompetition(createCompetitionStore(dbRead, competitionSources), createCompetitionStore(dbWrite, competitionSources), audit, editionId);
       } catch (error) {
         log.warn('edition.competition_refresh_failed', { editionId, error: String(error) });
       }
@@ -71,13 +72,13 @@ export function createDiscordBotActions(deps: {
     },
     advanceNode: (nodeId, winnerTeamId, actorId) =>
       advanceNodeWithResult(
-        createCompetitionRepository(dbRead, dbWrite), createBracketRepository(dbRead, dbWrite),
+        createCompetitionRepository(dbRead, dbWrite, competitionSources), createBracketRepository(dbRead, dbWrite, competitionSources),
         audit, nodeId, winnerTeamId, String(actorId),
       ),
     forfeitLobby: (lobbyId, winnerTeamId, actorId) =>
       forfeitLobby(
-        createCompetitionRepository(dbRead, dbWrite), audit, lobbyId, { winner_team_id: winnerTeamId },
-        String(actorId), createBracketRepository(dbRead, dbWrite),
+        createCompetitionRepository(dbRead, dbWrite, competitionSources), audit, lobbyId, { winner_team_id: winnerTeamId },
+        String(actorId), createBracketRepository(dbRead, dbWrite, competitionSources),
       ),
     requestSchedule: (input) => product.createScheduleRequest(input),
     approveSchedule: (requestId) => product.approveScheduleRequest(requestId, {}),

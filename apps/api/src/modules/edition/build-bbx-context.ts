@@ -1,3 +1,4 @@
+import { competitionSources } from '@osutourney/wiring';
 import { editionRepository } from './edition-repository.js';
 import { communitySources } from '../community/community-sources.js';
 import {
@@ -450,7 +451,7 @@ export async function buildBbxEditionContext(
       if (!row) context.match = null;
       else {
         const match = mapMatch(row, ctx);
-        const scores = await listMatchGameScores(deps.dbRead, match.id);
+        const scores = await listMatchGameScores(deps.dbRead, match.id, competitionSources);
         context.match = {
           ...match,
           games: mapGames(scores, match.home?.id ?? null, match.away?.id ?? null, ctx.slotColors),

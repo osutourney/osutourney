@@ -59,3 +59,7 @@ export const tournamentImageColumns = [
   [tournaments, [tournaments.logoUrl, tournaments.description, tournaments.rules, tournaments.settings]],
   [divisions, [divisions.description, divisions.settings]],
 ] satisfies Array<[unknown, unknown[]]>;
+
+export function listDivisionRows(db: Database, editionId: number) {
+  return db.select().from(divisions).where(eq(divisions.edition_id, editionId)).orderBy(asc(divisions.id));
+}
