@@ -141,7 +141,8 @@
       "open": "Abierto",
       "required": "Obligatorio",
       "is_staging": "Staging",
-      "staging": "Staging"
+      "staging": "Staging",
+      "main_guild_id": "Servidor de Discord"
     }
   },
   "nav": {

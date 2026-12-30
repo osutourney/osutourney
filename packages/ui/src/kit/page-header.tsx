@@ -1,6 +1,6 @@
 import { IconArrowLeft } from "@tabler/icons-react"
 import type { ComponentPropsWithoutRef, ReactNode } from "react"
-import { buttonVariants } from "../components/button"
+import { buttonVariants } from "../lib/button-variants"
 import { cn } from "../lib/cn"
 
 export type PageHeaderProps = Omit<ComponentPropsWithoutRef<"header">, "title" | "children"> & {

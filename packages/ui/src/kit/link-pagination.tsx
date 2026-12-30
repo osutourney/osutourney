@@ -1,6 +1,6 @@
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react"
 import type { ComponentPropsWithoutRef, ReactNode } from "react"
-import { buttonVariants } from "../components/button"
+import { buttonVariants } from "../lib/button-variants"
 import { cn } from "../lib/cn"
 import { pageWindow } from "../lib/page-window"
 

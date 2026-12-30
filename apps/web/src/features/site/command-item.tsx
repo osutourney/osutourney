@@ -2,13 +2,13 @@
 
 import {
   Badge,
-  Button,
   cn,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
+  IconButton,
 } from "@osutourney/ui"
-import { IconChevronDown, IconTerminal2 } from "@tabler/icons-react"
+import { IconCheck, IconChevronDown, IconCopy, IconTerminal2 } from "@tabler/icons-react"
 import { useState } from "react"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { type CommandRow, commandUsage, capitalize, writeClipboard, roleBadgeVariant } from "@/features/site/commands-model"
@@ -48,17 +48,17 @@ export function CommandItem({ row }: { row: CommandRow }) {
               )}
             />
           </CollapsibleTrigger>
-          <Button
-            size="sm"
-            variant="outline"
+          <IconButton
+            variant="ghost"
+            aria-label={copied ? t("commands.copied") : t("commands.copy")}
             onClick={() => {
               writeClipboard(usage)
               setCopied(true)
               window.setTimeout(() => setCopied(false), 1500)
             }}
           >
-            {copied ? t("commands.copied") : t("commands.copy")}
-          </Button>
+            {copied ? <IconCheck aria-hidden /> : <IconCopy aria-hidden />}
+          </IconButton>
         </div>
         <CollapsibleContent>
           <div className="site-bot-commands-commands__command-card-article-box">

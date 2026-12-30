@@ -1,8 +1,8 @@
 "use client"
 
-import { IconArrowUpRight } from "@tabler/icons-react"
+import { IconArrowLeft, IconArrowUpRight } from "@tabler/icons-react"
 import { VerifyToggle } from "@/features/ops/verify-toggle"
-import { Button, EmptyState, LoadingState, Panel, Stack, Text, IconButton } from "@osutourney/ui"
+import { Button, EmptyState, LoadingState, Stack, IconButton } from "@osutourney/ui"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { useParams } from "next/navigation"
@@ -54,9 +54,19 @@ export default function OpsTournamentDetailPage() {
       crumb={t("dashboard:ops.tournamentDetailTitle")}
       description={t("dashboard:ops.tournamentDetailDescription")}
       actions={
-        <Button variant="outline" render={<Link href={`/${lng}/ops/tournaments`} />}>
-          {t("dashboard:ops.backToTournaments")}
-        </Button>
+        <Stack row spacing="tight">
+          <IconButton
+            variant="ghost"
+            render={<Link href={`/${lng}/ops/tournaments`} />}
+            aria-label={t("dashboard:ops.backToTournaments")}
+          >
+            <IconArrowLeft aria-hidden />
+          </IconButton>
+          <Button variant="outline" render={<Link href={`/${lng}/dashboard/${tournament_id}`} />}>
+            <IconArrowUpRight aria-hidden />
+            {t("dashboard:common.open")}
+          </Button>
+        </Stack>
       }
     >
       <div className="dash-page">
@@ -71,13 +81,6 @@ export default function OpsTournamentDetailPage() {
           />
           <VerifyToggle id={String(row.id)} verified={row.is_verified === true} onDone={() => void query.refetch()} />
         </Stack>
-        <Panel variant="glass" tight>
-          <Panel.Body>
-            <Text muted style={{ fontSize: "var(--text-xs)" }}>
-              {String(row.main_guild_id ?? "—")}
-            </Text>
-          </Panel.Body>
-        </Panel>
         <RecordDetail
           data={row}
           fields={[
@@ -86,16 +89,9 @@ export default function OpsTournamentDetailPage() {
             "short_name",
             "main_guild_id",
             "format",
-            "is_verified",
             "created_at",
           ]}
         />
-        <IconButton
-            variant="ghost"
-            render={
-              <Link href={`/${lng}/dashboard/${tournament_id}`} />
-            }
-           aria-label={t("dashboard:common.open")}><IconArrowUpRight aria-hidden /></IconButton>
       </div>
     </OpsPageChrome>
   )

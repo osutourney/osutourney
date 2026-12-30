@@ -1,14 +1,19 @@
 "use client"
 
+import { rowUserAvatar } from "@/components/entity-row-fields"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+  Badge,
   Button,
-  Checkbox,
   EmptyState,
   LoadingState,
   Panel,
   Stack,
   Text,
+  Switch,
   Toolbar,
 } from "@osutourney/ui"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
@@ -125,43 +130,36 @@ export default function StaffDetailPage() {
         <Toolbar className="dash-page__toolbar">
           <StatusChip kind="staff" status={row.active === false ? "inactive" : "active"} />
           {canEdit ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                void patchStaffStatus(staff_id, row.active === false)
+            <Switch
+              checked={row.active !== false}
+              aria-label={t("dashboard:staff.activeLabel")}
+              onCheckedChange={(next) =>
+                void patchStaffStatus(staff_id, next)
                   .then(() => {
                     notify.success(t("dashboard:common.statusUpdated"))
                     refreshStaff()
                   })
                   .catch((e) => notify.error(e))
               }
-            >
-              {row.active === false
-                ? t("dashboard:staff.activate")
-                : t("dashboard:staff.deactivate")}
-            </Button>
+            />
           ) : null}
-          <Button size="sm" variant="ghost" render={<Link href={`${base}/staff`} />}>
-            {t("dashboard:staff.backToList")}
-          </Button>
         </Toolbar>
       }
     >
       <div className="dash-page">
         <Stack spacing="loose">
           <Panel>
-            <Panel.Header>
-              <Text style={{ fontWeight: 600 }}>{t("dashboard:staff.profile")}</Text>
-            </Panel.Header>
             <Panel.Body>
-              <Stack spacing="tight">
-                <Text>{labelOf(row)}</Text>
-                <Text muted>
-                  {current.length
-                    ? current.map(humanizeOptionLabel).join(", ")
-                    : "—"}
-                </Text>
+              <Stack row wrap spacing="tight">
+                <Avatar>
+                  {rowUserAvatar(row) ? <AvatarImage src={rowUserAvatar(row)!} alt="" /> : null}
+                  <AvatarFallback>{labelOf(row).slice(0, 2).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                {current.map((role) => (
+                  <Badge key={role} variant="outline">
+                    {humanizeOptionLabel(role)}
+                  </Badge>
+                ))}
               </Stack>
             </Panel.Body>
           </Panel>
@@ -174,16 +172,6 @@ export default function StaffDetailPage() {
               <Panel.Body>
                 <Stack spacing="loose">
                   <Text muted>{t("dashboard:staff.rolesHint")}</Text>
-                  <label
-                    className="discord-setup-editor__row"
-                    style={{ border: "none", padding: 0 }}
-                  >
-                    <Checkbox
-                      checked={active}
-                      onCheckedChange={(checked) => setActive(checked === true)}
-                    />
-                    <Text>{t("dashboard:staff.activeLabel")}</Text>
-                  </label>
                   <StaffRoleChecklist value={roles} onChange={setRoles} />
                   {roles.length === 0 ? (
                     <Text muted>{t("dashboard:staff.rolesRequired")}</Text>

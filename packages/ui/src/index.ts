@@ -5,13 +5,13 @@ export { useIsMobile } from "./hooks/use-mobile"
 export {
   Button,
   IconButton,
-  buttonVariants,
   type ButtonProps,
   type ButtonVariant,
   type ButtonSize,
   type IconButtonSize,
   type IconButtonProps,
 } from "./components/button"
+export { buttonVariants } from "./lib/button-variants"
 export { Input } from "./components/input"
 export {
   CommandPalette,
