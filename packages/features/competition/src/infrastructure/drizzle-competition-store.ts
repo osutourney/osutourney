@@ -1,66 +1,43 @@
-import {
-  bracketNodes, brackets, divisions, editions, lobbies, mappools, matches, matchScores, phases, players,
-  rounds, teams, tournaments, userAvailabilities, users, type Database,
-} from '@osutourney/database';
+import { bracketNodes, brackets, lobbies, matches, matchScores, rounds, type Database } from '@osutourney/database';
 import { and, asc, eq, inArray, isNotNull, ne, notInArray, sql } from 'drizzle-orm';
 import type { CompetitionStore } from '../domain/competition-store.js';
-import { roundEditionScope } from './edition-scope.js';
+import { byPhaseThenIndex, editionRoundScope, osuPlayers, type CompetitionSources } from './sources.js';
 import { syncNodeTeams } from './node-teams.js';
 
-export function createCompetitionStore(db: Database): CompetitionStore {
-  const editionRounds = (editionId: number) => db.select({ round: rounds })
-    .from(rounds)
-    .leftJoin(phases, eq(rounds.phase_id, phases.id))
-    .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-    .where(roundEditionScope(editionId));
-
+export function createCompetitionStore(db: Database, sources: CompetitionSources): CompetitionStore {
   return {
     withDivisionLock: <T>(divisionId: number, work: (store: CompetitionStore) => Promise<T>) =>
       db.transaction(async (tx) => {
         await tx.execute(sql`select pg_advisory_xact_lock(hashtext('division-rounds'), ${divisionId}::int)`);
-        return work(createCompetitionStore(tx as unknown as Database));
+        return work(createCompetitionStore(tx as unknown as Database, sources));
       }),
     async findEdition(id) {
-      const [row] = await db.select().from(editions).where(eq(editions.id, id)).limit(1);
-      return row ?? null;
+      return await sources.edition(db, id) ?? null;
     },
-    listActiveEditions: () => db.select().from(editions).where(eq(editions.status, 'active')),
-    async findGuildId(editionId) {
-      const [row] = await db.select({ guild_id: tournaments.guild_id })
-        .from(editions)
-        .innerJoin(tournaments, eq(tournaments.id, editions.tournament_id))
-        .where(eq(editions.id, editionId))
-        .limit(1);
-      return row?.guild_id ?? null;
-    },
+    listActiveEditions: () => sources.activeEditions(db),
+    findGuildId: (editionId) => sources.guildId(db, editionId),
 
     async findPhaseEditionId(phaseId) {
-      const [row] = await db.select({ edition_id: phases.edition_id }).from(phases).where(eq(phases.id, phaseId)).limit(1);
-      return row?.edition_id ?? null;
+      return (await sources.phase(db, phaseId))?.edition_id ?? null;
     },
 
     async findDivision(id) {
-      const [row] = await db.select().from(divisions).where(eq(divisions.id, id)).limit(1);
-      return row ?? null;
+      return await sources.division(db, id) ?? null;
     },
-    listDivisions: (editionId) => db.select().from(divisions)
-      .where(eq(divisions.edition_id, editionId)).orderBy(asc(divisions.id)),
+    listDivisions: (editionId) => sources.divisions(db, editionId),
 
     async findRound(id) {
-      const [row] = await db.select({
-        round: rounds, divisionEditionId: divisions.edition_id, phaseEditionId: phases.edition_id,
-      }).from(rounds)
-        .leftJoin(phases, eq(rounds.phase_id, phases.id))
-        .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-        .where(eq(rounds.id, id)).limit(1);
-      return row ?? null;
+      const [round] = await db.select().from(rounds).where(eq(rounds.id, id)).limit(1);
+      if (!round) return null;
+      const division = round.division_id ? await sources.division(db, round.division_id) : undefined;
+      const phase = round.phase_id ? await sources.phase(db, round.phase_id) : undefined;
+      return { round, divisionEditionId: division?.edition_id ?? null, phaseEditionId: phase?.edition_id ?? null };
     },
     async listEditionRounds(editionId, order) {
-      const query = editionRounds(editionId);
-      const rows = await (order === 'index' ? query.orderBy(asc(rounds.index))
-        : order === 'phase' ? query.orderBy(asc(phases.index), asc(rounds.index))
-          : query);
-      return rows.map((row) => row.round);
+      const scope = await editionRoundScope(db, sources, editionId);
+      const rows = await db.select().from(rounds).where(scope.where);
+      if (order === 'index') return rows.sort((a, b) => a.index - b.index);
+      return order === 'phase' ? rows.sort(byPhaseThenIndex(scope.phaseRows)) : rows;
     },
     listDivisionRounds: (divisionId) => db.select().from(rounds)
       .where(eq(rounds.division_id, divisionId)).orderBy(asc(rounds.index)),
@@ -84,8 +61,7 @@ export function createCompetitionStore(db: Database): CompetitionStore {
     },
     async listRoundPools(roundIds) {
       if (roundIds.length === 0) return [];
-      return db.select({ id: mappools.id, round_id: mappools.round_id }).from(mappools)
-        .where(and(isNotNull(mappools.round_id), inArray(mappools.round_id, roundIds)));
+      return (await sources.roundPools(db, roundIds)).map(({ id, round_id }) => ({ id, round_id }));
     },
 
     async findBracket(id) {
@@ -174,28 +150,18 @@ export function createCompetitionStore(db: Database): CompetitionStore {
       if (nodeIds.length > 0) await db.delete(matches).where(inArray(matches.bracket_node_id, nodeIds));
     },
     async syncNodeTeams(nodeId) {
-      await syncNodeTeams(db, nodeId);
+      await syncNodeTeams(db, nodeId, sources);
     },
 
-    listTeams: (editionId) => db.select().from(teams).where(eq(teams.edition_id, editionId)),
+    listTeams: (editionId) => sources.teams(db, editionId),
     async listRosterPlayers(editionId, teamIds, excludedStatuses) {
       if (teamIds.length === 0) return [];
-      return db.select().from(players).where(and(
-        eq(players.edition_id, editionId),
-        inArray(players.team_id, teamIds),
-        notInArray(players.status, excludedStatuses),
-      )).orderBy(asc(players.id));
-    },
-    listOsuPlayers: (editionId) => db.select({ player_id: players.id, team_id: players.team_id, osu_id: users.osuId })
-      .from(players).innerJoin(users, eq(players.user_id, users.id))
-      .where(and(eq(players.edition_id, editionId), isNotNull(users.osuId))),
-    async listAvailabilities(editionId, userIds) {
-      if (userIds.length === 0) return [];
-      return db.select().from(userAvailabilities).where(and(
-        eq(userAvailabilities.edition_id, editionId),
-        inArray(userAvailabilities.user_id, userIds),
+      return (await sources.players(db, editionId)).filter((player) => (
+        player.team_id != null && teamIds.includes(player.team_id) && !excludedStatuses.includes(player.status)
       ));
     },
+    listOsuPlayers: (editionId) => osuPlayers(db, sources, editionId),
+    listAvailabilities: (editionId, userIds) => sources.availabilities(db, editionId, userIds),
 
     async listScoresOfRoundLobbies(roundIds) {
       if (roundIds.length === 0) return [];
@@ -219,7 +185,7 @@ export function createCompetitionStore(db: Database): CompetitionStore {
 
     withLock: (scope, key, work) => db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${scope}), ${key}::int)`);
-      return work(createCompetitionStore(tx as unknown as Database));
+      return work(createCompetitionStore(tx as unknown as Database, sources));
     }),
   };
 }

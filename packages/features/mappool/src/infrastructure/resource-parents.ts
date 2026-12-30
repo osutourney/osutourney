@@ -28,8 +28,3 @@ export function listPublishedPools(db: Database, editionIds: number[]) {
 export const mappoolImageColumns = [
   [mappools, [mappools.rules]],
 ] satisfies Array<[unknown, unknown[]]>;
-
-export async function readMappool(db: Database, mappoolId: number) {
-  const [row] = await db.select().from(mappools).where(eq(mappools.id, mappoolId)).limit(1);
-  return row;
-}

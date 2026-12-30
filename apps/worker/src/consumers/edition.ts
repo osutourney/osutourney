@@ -1,3 +1,4 @@
+import { competitionSources } from '@osutourney/wiring';
 import { editionRepository } from '../edition-repository.js';
 import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
 import { QUEUE_NAMES, lifecycleJobSchema } from '@osutourney/contracts';
@@ -36,7 +37,7 @@ export async function startEdition(context: WorkerContext) {
           { persistJobRun: false },
         );
         // Rounds follow their dates and brackets follow rounds and teams, without manual steps.
-        await runCompetitionAutomation(createCompetitionStore(dbRead), createCompetitionStore(dbWrite), createAuditWriter(dbWrite), new Date(), (editionId, error) => {
+        await runCompetitionAutomation(createCompetitionStore(dbRead, competitionSources), createCompetitionStore(dbWrite, competitionSources), createAuditWriter(dbWrite), new Date(), (editionId, error) => {
           logger.error('competition automation failed', { editionId, error: String(error) });
         });
         return result.output;
@@ -56,7 +57,7 @@ export async function startEdition(context: WorkerContext) {
       return tracked(QUEUE_NAMES.banchoIrcWarmup, job.id, parsed.data, async () => {
         const now = new Date();
         const windowEnd = new Date(now.getTime() + 10 * 60_000);
-        const rows = await listScheduledLobbiesBetween(dbRead, now, windowEnd);
+        const rows = await listScheduledLobbiesBetween(dbRead, now, windowEnd, competitionSources);
         let warmed = 0;
         for (const row of rows) {
           const config = readStoredIrcConfig(

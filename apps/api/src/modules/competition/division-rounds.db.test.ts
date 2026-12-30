@@ -2,8 +2,8 @@
 import { createDb, divisions, editions, rounds, tournaments } from '@osutourney/database';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
-import { ensureDivisionRounds } from '../application/round-automation.js';
-import { createCompetitionStore } from './drizzle-competition-store.js';
+import { ensureDivisionRounds, createCompetitionStore } from '@osutourney/competition';
+import { competitionSources } from '@osutourney/wiring';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -15,7 +15,7 @@ describe.skipIf(!url)('rounds of a division (real Postgres)', () => {
     await db.insert(tournaments).values({ guild_id: '1', name: 'Cup', shortName: 'CUP' });
     await db.insert(editions).values({ tournament_id: 1, index: 1, name: 'First' });
     await db.insert(divisions).values({ edition_id: 1, name: 'Open', slug: 'open' });
-    const store = createCompetitionStore(db);
+    const store = createCompetitionStore(db, competitionSources);
 
     const results = await Promise.all([1, 2, 3].map(() => ensureDivisionRounds(store, store, vi.fn(), 1)));
 

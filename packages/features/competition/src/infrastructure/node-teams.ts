@@ -1,5 +1,6 @@
+import type { CompetitionSources } from './sources.js';
 import { eq, sql } from 'drizzle-orm';
-import { bracketNodes, lobbies, matches, rounds, teams, type Database } from '@osutourney/database';
+import { bracketNodes, lobbies, matches, rounds, type Database } from '@osutourney/database';
 import { asLobbySettings } from '../domain/index.js';
 import { lobbyNeedsTeams, nodeLobbyName } from '../domain/node-lobbies.js';
 
@@ -9,7 +10,7 @@ const idOf = (value: unknown): number | null => (typeof value === 'number' && va
  * Copies the teams of a node to its lobbies and matches. They are created before the teams are
  * known, and everything that plays the match (Autoreferee, forfeits, schedule) reads them there.
  */
-export async function syncNodeTeams(db: Database, nodeId: number): Promise<void> {
+export async function syncNodeTeams(db: Database, nodeId: number, sources: CompetitionSources): Promise<void> {
   const [node] = await db.select({ state: bracketNodes.state, round: rounds.name }).from(bracketNodes)
     .leftJoin(rounds, eq(rounds.id, bracketNodes.round_id))
     .where(eq(bracketNodes.id, nodeId)).limit(1);
@@ -24,7 +25,7 @@ export async function syncNodeTeams(db: Database, nodeId: number): Promise<void>
 
   const nameOf = async (id: number | null) => {
     if (id == null) return 'TBD';
-    const [team] = await db.select({ name: teams.name }).from(teams).where(eq(teams.id, id)).limit(1);
+    const team = await sources.team(db, id);
     return team?.name ?? `#${id}`;
   };
   const names = { home: await nameOf(home), away: await nameOf(away) };

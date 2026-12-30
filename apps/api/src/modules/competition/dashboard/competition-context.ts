@@ -1,3 +1,4 @@
+import { competitionSources } from '@osutourney/wiring';
 import { Inject, Injectable } from '@nestjs/common';
 import { createAuditWriter } from '@osutourney/audit';
 import type { Database } from '@osutourney/database';
@@ -21,23 +22,23 @@ export class CompetitionContext {
     @Inject(DB_WRITE) private readonly dbWrite: Database,
   ) {}
 
-  rounds() { return createRoundRepository(this.dbRead, this.dbWrite); }
+  rounds() { return createRoundRepository(this.dbRead, this.dbWrite, competitionSources); }
 
-  brackets() { return createBracketRepository(this.dbRead, this.dbWrite); }
+  brackets() { return createBracketRepository(this.dbRead, this.dbWrite, competitionSources); }
 
-  competition() { return createCompetitionRepository(this.dbRead, this.dbWrite); }
+  competition() { return createCompetitionRepository(this.dbRead, this.dbWrite, competitionSources); }
 
   audit() { return createAuditWriter(this.dbWrite); }
 
   findEditionIdForRound(roundId: number): Promise<number | null> {
-    return readRoundEditionId(this.dbRead, roundId);
+    return readRoundEditionId(this.dbRead, roundId, competitionSources);
   }
 
   /** Rounds drive statuses and brackets: any change here refreshes both, never failing the request. */
   async refreshCompetition(editionId: number | null) {
     if (editionId == null) return;
     try {
-      await refreshEditionCompetition(createCompetitionStore(this.dbRead), createCompetitionStore(this.dbWrite), this.audit(), editionId);
+      await refreshEditionCompetition(createCompetitionStore(this.dbRead, competitionSources), createCompetitionStore(this.dbWrite, competitionSources), this.audit(), editionId);
     } catch (error) {
       competitionLog.warn('competition.refresh_failed', { editionId, error: String(error) });
     }

@@ -60,6 +60,7 @@ apps/
 packages/
   contracts/        Zod DTOs, WS payloads, pure domain helpers (draft, mod-score,
                     referee helpers, site-pages schema). Types via z.infer.
+  wiring/           answers each feature port with the features that own the data (server apps only)
   realtime/         publishes to `ot:realtime` and counts read-cache generations (Redis only)
   slots/            mappool slot names, colors and order; used by contracts and ui
   database/         Drizzle schema (src/schema/*.ts) + forward-only migrations (drizzle/)

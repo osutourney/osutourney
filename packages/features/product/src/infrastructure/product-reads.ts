@@ -20,3 +20,10 @@ export function listOpenTimeProposals(db: Database, editionId: number) {
       inArray(scheduleRequests.status, ['pending', 'peer_accepted']),
     ));
 }
+
+export function listUserAvailabilities(db: Database, editionId: number, userIds: number[]) {
+  if (!userIds.length) return Promise.resolve([]);
+  return db.select().from(userAvailabilities).where(and(
+    eq(userAvailabilities.edition_id, editionId), inArray(userAvailabilities.user_id, userIds),
+  ));
+}
