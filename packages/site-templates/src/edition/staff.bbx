@@ -8,7 +8,7 @@
 [each {{staffGroups}} as=group]
 [section-header title={{group.label}} badge={{group.people.length}}][/section-header]
 [items cols=3][each {{group.people}} as=person]
-[item={{person.username}} image={{person.avatarUrl}}][flag code={{person.countryCode}} src={{person.flagUrl}}][each {{person.otherRoles}} as=role][badge]{{role.label}}[/badge][/each][/item]
+[item={{person.username}} color=teal image={{person.avatarUrl}}][flag code={{person.countryCode}} src={{person.flagUrl}}][each {{person.otherRoles}} as=role][badge]{{role.label}}[/badge][/each][/item]
 [/each][/items]
 [/each]
 [else][if {{filters.active}}][empty-state title={{t.edition.noResults}} icon=search][/empty-state][else][empty-state title={{t.edition.staff}} sub={{t.edition.staffEmpty}}][/empty-state][/if][/if]

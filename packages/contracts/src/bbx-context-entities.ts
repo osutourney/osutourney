@@ -89,6 +89,12 @@ export const bbxMatchSchema = z.object({
   roundName: z.string().nullable(),
   divisionId: z.number().int().nullable(),
   ...statusFields,
+  /** `live`, `soon`, `overdue`, `upcoming`, `pending`, `finished` or `cancelled`. */
+  phase: z.string(),
+  phaseLabelKey: z.string(),
+  phaseLabel: z.string().nullable(),
+  /** Accent of the phase, for `color=`. */
+  phaseColor: z.string().nullable(),
   isLive: z.boolean(),
   isFinished: z.boolean(),
   bestOf: z.number().int().nullable(),

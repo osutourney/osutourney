@@ -1,3 +1,4 @@
+import { MATCH_PHASE_ACCENT, matchPhase } from '@osutourney/rules/match-phase';
 import { loadApiEnv } from '@osutourney/config';
 import {
   beatmapPreviewUrl,
@@ -86,6 +87,18 @@ export function mapRound(row: Row, ctx: BbxMapContext) {
   };
 }
 
+/** Where the match stands for a visitor, with the accent its card takes. */
+function phaseBlock(status: string, scheduledAt: unknown, hasTeams: boolean, ctx: BbxMapContext) {
+  const at = scheduledAt instanceof Date ? scheduledAt : str(scheduledAt);
+  const phase = matchPhase({ status, scheduledAt: at, hasTeams, now: ctx.now });
+  return {
+    phase,
+    phaseLabelKey: `edition.matchPhase.${phase}`,
+    phaseLabel: null,
+    phaseColor: MATCH_PHASE_ACCENT[phase] ?? null,
+  };
+}
+
 export function mapMatch(row: Row, ctx: BbxMapContext) {
   const id = int(row.id) ?? 0;
   const result = record(row.result);
@@ -110,6 +123,7 @@ export function mapMatch(row: Row, ctx: BbxMapContext) {
     roundName: roundId == null ? null : str(ctx.rounds.get(roundId)?.name),
     divisionId: divisionOf(row, ctx),
     ...statusBlock('match', status),
+    ...phaseBlock(status, row.scheduledAt, homeId != null && awayId != null, ctx),
     isLive: LIVE_STATUSES.has(status),
     isFinished: FINISHED_STATUSES.has(status),
     bestOf: int(row.bestOf),

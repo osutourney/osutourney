@@ -8,7 +8,7 @@
 [if {{rounds}}]
 [grid cols=2]
 [each {{rounds}} as=round]
-[card id="round-{{round.id}}" title={{round.name}} badge={{round.statusLabel}} badge-type={{round.statusTone}} icon=calendar-event]
+[card id="round-{{round.id}}" color=amber title={{round.name}} badge={{round.statusLabel}} badge-type={{round.statusTone}} icon=calendar-event]
 [facts]
 [fact={{t.edition.startsAt}}]{{round.startsAt.zonedLabel || t.edition.dateTbd}}[/fact]
 [fact={{t.edition.endsAt}}]{{round.endsAt.zonedLabel || t.edition.dateTbd}}[/fact]
