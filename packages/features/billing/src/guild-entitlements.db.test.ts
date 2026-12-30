@@ -6,6 +6,7 @@ import { createDb, entitlements } from '@osutourney/database';
 import { eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { GuildEntitlements } from './guild-entitlements.js';
+import { createBillingStore } from './infrastructure/store.js';
 import { addPaidMonths } from './plans.js';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -15,7 +16,7 @@ describe.skipIf(!url)('concurrent donations (real Postgres)', () => {
     if (!/_test(\?|$)/.test(url!)) throw new Error('TEST_DATABASE_URL must point to a *_test database');
     const db = createDb(`${url!}?client_min_messages=warning`);
     await db.execute(sql`truncate entitlements, billing_actions restart identity cascade`);
-    const service = new GuildEntitlements({ dbRead: db, dbWrite: db }, {} as never, { discordIdOf: async () => null });
+    const service = new GuildEntitlements(createBillingStore({ dbRead: db, dbWrite: db }), {} as never, { discordIdOf: async () => null });
 
     const before = new Date();
     await Promise.all([1, 2, 3].map(() => service.forceExtend('guild-1', 1)));

@@ -1,7 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { parseEntityId, parseUserId } from '@osutourney/contracts/ids';
-import { and, eq, lt } from 'drizzle-orm';
-import { billingActions, type DbPair } from '@osutourney/database';
 import {
   DONATION_MONTHS,
   extractGuildIdsFromPaddleData,
@@ -11,12 +9,13 @@ import {
 } from './plans.js';
 import { DomainError } from '@osutourney/domain-kit';
 import { type BillingEnv, WEBHOOK_CLAIM_MS } from './billing-types.js';
-import type { GuildEntitlements, Writer } from './guild-entitlements.js';
+import type { GuildEntitlements } from './guild-entitlements.js';
+import type { PaymentTx, WebhookStore } from './stores.js';
 
 /** Signed Paddle events: claimed once, then applied to the donation and the entitlement. */
 export class PaddleWebhooks {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: WebhookStore,
     private readonly env: BillingEnv,
     private readonly entitlements: GuildEntitlements,
   ) {}
@@ -53,7 +52,7 @@ export class PaddleWebhooks {
     if (!event) return { duplicate: true as const };
     try {
       // All or nothing: a retry must not find one server extended and the rest not.
-      return await this.db.dbWrite.transaction(async (tx) => {
+      return await this.store.payment(async (tx) => {
         let entitlementId: number | undefined;
         let status = 'logged';
         if (isCompleted) {
@@ -68,17 +67,14 @@ export class PaddleWebhooks {
           }
         }
         const processed = { status, entitlement_id: entitlementId, processedAt: new Date(), updatedAt: new Date() };
-        const claimed = await tx.update(billingActions).set(processed)
-          .where(and(eq(billingActions.id, event.id), eq(billingActions.status, 'processing')))
-          .returning();
+        const claimed = await tx.closeClaim(event.id, processed);
         // Another delivery took over a slow claim and finished first: undo what this one granted.
-        if (!claimed.length) throw DomainError.conflict('Paddle event already processed');
+        if (!claimed) throw DomainError.conflict('Paddle event already processed');
         return { ...event, ...processed };
       });
     } catch (error) {
       // Paddle sends it again: it has to find the event free.
-      await this.db.dbWrite.delete(billingActions)
-        .where(and(eq(billingActions.id, event.id), eq(billingActions.status, 'processing')));
+      await this.store.releaseClaim(event.id);
       throw error;
     }
   }
@@ -94,36 +90,21 @@ export class PaddleWebhooks {
     user_id: number | undefined,
   ) {
     const providerActionId = eventId == null ? undefined : String(eventId);
-    const [created] = await this.db.dbWrite
-      .insert(billingActions)
-      .values({
-        provider: 'paddle',
-        providerActionId,
-        type: type ?? 'webhook',
-        status: 'processing',
-        payload: payload as Record<string, unknown>,
-        user_id,
-      })
-      .onConflictDoNothing()
-      .returning();
+    const created = await this.store.claimEvent({
+      provider: 'paddle',
+      providerActionId,
+      type: type ?? 'webhook',
+      status: 'processing',
+      payload: payload as Record<string, unknown>,
+      user_id,
+    });
     if (created || providerActionId === undefined) return created ?? null;
     const now = new Date();
-    const [stale] = await this.db.dbWrite
-      .update(billingActions)
-      .set({ updatedAt: now })
-      .where(and(
-        eq(billingActions.provider, 'paddle'),
-        eq(billingActions.providerActionId, providerActionId),
-        eq(billingActions.status, 'processing'),
-        lt(billingActions.updatedAt, new Date(now.getTime() - WEBHOOK_CLAIM_MS)),
-      ))
-      .returning();
+    const stale = await this.store.takeStaleClaim(providerActionId, new Date(now.getTime() - WEBHOOK_CLAIM_MS), now);
     if (stale) return stale;
-    const [current] = await this.db.dbWrite.select({ status: billingActions.status }).from(billingActions)
-      .where(and(eq(billingActions.provider, 'paddle'), eq(billingActions.providerActionId, providerActionId)))
-      .limit(1);
+    const status = await this.store.eventStatus(providerActionId);
     // Still being applied, maybe by a process that died: a 2xx would stop Paddle from retrying.
-    if (current?.status === 'processing') throw DomainError.conflict('Paddle event is still being processed');
+    if (status === 'processing') throw DomainError.conflict('Paddle event is still being processed');
     return null;
   }
 
@@ -146,18 +127,15 @@ export class PaddleWebhooks {
     };
   }
 
-  private async markDonationPaid(tx: Writer, id: number, entitlement_id: number | undefined, webhookEvent: string | undefined) {
+  private async markDonationPaid(tx: PaymentTx, id: number, entitlement_id: number | undefined, webhookEvent: string | undefined) {
     const payload = (await this.entitlements.getByActionId(id, tx))?.payload as Record<string, unknown> | undefined;
-    await tx
-      .update(billingActions)
-      .set({
-        status: 'completed',
-        entitlement_id,
-        processedAt: new Date(),
-        updatedAt: new Date(),
-        payload: { ...payload, webhookEvent, paymentStatus: 'paid' },
-      })
-      .where(eq(billingActions.id, id));
+    await tx.updateAction(id, {
+      status: 'completed',
+      entitlement_id,
+      processedAt: new Date(),
+      updatedAt: new Date(),
+      payload: { ...payload, webhookEvent, paymentStatus: 'paid' },
+    });
   }
 
   private verifySignature(body: string, signature: string) {
