@@ -1,23 +1,22 @@
 import { DomainError } from '@osutourney/domain-kit';
 import { type AuditRecorder } from '@osutourney/audit';
 import type { CreateScheduleRequestDto } from '@osutourney/contracts/features';
-import { scheduleRequests, type DbPair } from '@osutourney/database';
-import { and, asc, eq } from 'drizzle-orm';
-import { asObject, type JsonObject } from '../team-sheet-fields.js';
-import { proposalNode, resolveProposalNode } from '../match-proposal.js';
+import type { ProductStore } from '../stores.js';
+import { asObject, type JsonObject } from '../sheets/team-sheet-fields.js';
+import { proposalNode, resolveProposalNode } from './match-proposal.js';
 import {
   isQualifierRound,
   joinQualifierLobbyMembership,
   resolveEditionTeamForUser,
   switchQualifierLobbyMembership,
-} from '../qualifier-lobby-membership.js';
-import { applyScheduleRequest, requiredId, optionalDate } from '../product-support.js';
+} from './qualifier-lobby-membership.js';
+import { applyScheduleRequest, requiredId, optionalDate } from './apply-schedule-request.js';
 import type { ProductLookups } from '../product-lookups.js';
 
 /** Time changes and qualifier lobbies that players ask for. */
 export class ScheduleRequests {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: ProductStore,
     private readonly audit: AuditRecorder,
     private readonly lookups: ProductLookups,
   ) {}
@@ -27,7 +26,7 @@ export class ScheduleRequests {
     const { kind, ...values } = input;
     const team_id = values.team_id != null
       ? await this.editionTeamId(values.edition_id, values.team_id)
-      : await resolveEditionTeamForUser(this.db.dbRead, this.lookups.sources, values.edition_id, values.requested_by);
+      : await resolveEditionTeamForUser(this.store.replica, this.lookups.sources, values.edition_id, values.requested_by);
     const payload = asObject(values.payload);
     const scheduledAt = optionalDate(payload.schedule_at ?? payload.proposedScheduleAt);
     if (kind === 'qualifier_propose_lobby') {
@@ -37,9 +36,9 @@ export class ScheduleRequests {
     if (kind === 'bracket_propose_time') {
       if (!scheduledAt) throw DomainError.invalid('schedule_at is required');
       const nodeId = payload.bracket_node_id == null ? null : requiredId(payload, 'bracket_node_id');
-      payload.bracket_node_id = (await resolveProposalNode(this.db.dbRead, this.lookups.sources, values.edition_id, team_id, nodeId)).id;
+      payload.bracket_node_id = (await resolveProposalNode(this.store.replica, this.lookups.sources, values.edition_id, team_id, nodeId)).id;
     }
-    const [created] = await this.db.dbWrite.insert(scheduleRequests).values({
+    const created = await this.store.schedule.insert({
       ...values,
       team_id,
       payload,
@@ -47,7 +46,7 @@ export class ScheduleRequests {
       type: kind,
       // Match-time proposals wait for the opposing captain before staff.
       status: 'pending',
-    }).returning();
+    });
     if (!created) throw new Error('Schedule request could not be created');
     await this.audit({ action: 'schedule_request.create', entityType: 'schedule_request', entityId: String(created.id), after: created });
     return created;
@@ -61,7 +60,7 @@ export class ScheduleRequests {
 
   /** The named qualifier round, or the only one the edition has. */
   private async proposalRoundId(edition_id: number, named: unknown): Promise<number> {
-    const rows = await this.lookups.sources.editionRounds(this.db.dbRead, edition_id);
+    const rows = await this.lookups.sources.editionRounds(this.store.replica, edition_id);
     const qualifiers = rows.filter(isQualifierRound);
     if (named == null && qualifiers.length !== 1) throw DomainError.invalid('round_id is required');
     const round = named == null ? qualifiers[0] : qualifiers.find((row) => row.id === Number(named));
@@ -77,13 +76,13 @@ export class ScheduleRequests {
     team_id?: number | null;
   }) {
     const team_id = await resolveEditionTeamForUser(
-      this.db.dbRead,
+      this.store.replica,
       this.lookups.sources,
       input.edition_id,
       input.user_id,
       input.team_id,
     );
-    const lobby = await joinQualifierLobbyMembership(this.db, this.lookups.sources, {
+    const lobby = await joinQualifierLobbyMembership(this.store, this.lookups.sources, {
       edition_id: input.edition_id,
       lobby_id: input.lobby_id,
       team_id,
@@ -106,13 +105,13 @@ export class ScheduleRequests {
     from_lobby_id?: number | null;
   }) {
     const team_id = await resolveEditionTeamForUser(
-      this.db.dbRead,
+      this.store.replica,
       this.lookups.sources,
       input.edition_id,
       input.user_id,
       input.team_id,
     );
-    const lobby = await switchQualifierLobbyMembership(this.db, this.lookups.sources, {
+    const lobby = await switchQualifierLobbyMembership(this.store, this.lookups.sources, {
       edition_id: input.edition_id,
       lobby_id: input.lobby_id,
       team_id,
@@ -133,8 +132,7 @@ export class ScheduleRequests {
   }
 
   listScheduleRequests(edition_id: number) {
-    return this.db.dbRead.select().from(scheduleRequests)
-      .where(eq(scheduleRequests.edition_id, edition_id)).orderBy(asc(scheduleRequests.createdAt));
+    return this.store.schedule.ofEdition(edition_id);
   }
 
   /**
@@ -142,7 +140,7 @@ export class ScheduleRequests {
    * edition, which opposing captains must be able to find to accept. Non-participants see none.
    */
   async listScheduleRequestsForUser(edition_id: number, user_id: number) {
-    const player = await this.lookups.sources.editionPlayer(this.db.dbRead, edition_id, user_id);
+    const player = await this.lookups.sources.editionPlayer(this.store.replica, edition_id, user_id);
     if (!player) return [];
     const rows = await this.listScheduleRequests(edition_id);
     return rows.filter((row) =>
@@ -156,7 +154,7 @@ export class ScheduleRequests {
    * Qualifier kinds do not require peer accept — staff can approve from `pending`.
    */
   async peerAcceptScheduleRequest(id: number, acceptedBy: number, note?: string) {
-    const [before] = await this.db.dbRead.select().from(scheduleRequests).where(eq(scheduleRequests.id, id)).limit(1);
+    const before = await this.store.schedule.request(id);
     if (!before) throw DomainError.notFound('Schedule request not found');
     if (before.status !== 'pending') throw DomainError.invalid('Schedule request is not awaiting peer acceptance');
     if (before.type !== 'bracket_propose_time') {
@@ -165,9 +163,9 @@ export class ScheduleRequests {
     if (Number(before.requested_by) === Number(acceptedBy)) {
       throw DomainError.invalid('Requester cannot peer-accept their own proposal');
     }
-    const captained = await this.lookups.sources.captainedTeams(this.db.dbRead, before.edition_id, acceptedBy);
+    const captained = await this.lookups.sources.captainedTeams(this.store.replica, before.edition_id, acceptedBy);
     const { teamIds } = await proposalNode(
-      this.db.dbRead, this.lookups.sources, before.edition_id, requiredId(asObject(before.payload), 'bracket_node_id'),
+      this.store.replica, this.lookups.sources, before.edition_id, requiredId(asObject(before.payload), 'bracket_node_id'),
     );
     if (!captained.some((team) => team.id !== before.team_id && teamIds.includes(team.id))) {
       throw DomainError.forbidden('Only the captain of the other team can accept a proposal');
@@ -178,9 +176,9 @@ export class ScheduleRequests {
       ...(note ? { peer_note: note } : {}),
       peer_accepted_at: new Date().toISOString(),
     };
-    const [updated] = await this.db.dbWrite.update(scheduleRequests)
-      .set({ status: 'peer_accepted', resolution, updatedAt: new Date() })
-      .where(and(eq(scheduleRequests.id, id), eq(scheduleRequests.status, before.status))).returning();
+    const updated = await this.store.schedule.updateInStatus(
+      id, before.status, { status: 'peer_accepted', resolution, updatedAt: new Date() },
+    );
     if (!updated) throw DomainError.conflict('Schedule request was just resolved');
     await this.audit({
       action: 'schedule_request.peer_accept',
@@ -193,7 +191,7 @@ export class ScheduleRequests {
   }
 
   async approveScheduleRequest(id: number, resolution: JsonObject) {
-    const [before] = await this.db.dbRead.select().from(scheduleRequests).where(eq(scheduleRequests.id, id)).limit(1);
+    const before = await this.store.schedule.request(id);
     if (!before) throw DomainError.notFound('Schedule request not found');
     if (before.type === 'bracket_propose_time' && before.status !== 'peer_accepted') {
       throw DomainError.invalid('Match-time proposals need captain agreement before staff approval');
@@ -202,15 +200,14 @@ export class ScheduleRequests {
       throw DomainError.invalid('Schedule request cannot be approved in its current status');
     }
     const payload = { ...asObject(before.payload), ...resolution };
-    const [updated] = await this.db.dbWrite.transaction(async (tx) => {
+    const updated = await this.store.schedule.transaction(async (tx) => {
       // A double click or a second staff member must not apply it twice.
-      const [current] = await tx.select({ status: scheduleRequests.status }).from(scheduleRequests)
-        .where(eq(scheduleRequests.id, id)).for('update').limit(1);
+      const current = await tx.lockStatus(id);
       if (current?.status !== before.status) throw DomainError.conflict('Schedule request was just resolved');
       await applyScheduleRequest(tx, this.lookups.sources, before.type, before, payload);
-      return tx.update(scheduleRequests).set({
+      return tx.save(id, {
         status: 'approved', resolution: { ...asObject(before.resolution), ...resolution }, updatedAt: new Date(),
-      }).where(eq(scheduleRequests.id, id)).returning();
+      });
     });
     await this.audit({
       action: 'schedule_request.approve',
@@ -223,18 +220,16 @@ export class ScheduleRequests {
   }
 
   async rejectScheduleRequest(id: number, resolution: JsonObject) {
-    const [before] = await this.db.dbRead.select().from(scheduleRequests).where(eq(scheduleRequests.id, id)).limit(1);
+    const before = await this.store.schedule.request(id);
     if (!before) throw DomainError.notFound('Schedule request not found');
     if (before.status === 'approved' || before.status === 'rejected') {
       throw DomainError.invalid('Schedule request is already resolved');
     }
-    const [updated] = await this.db.dbWrite.update(scheduleRequests)
-      .set({
-        status: 'rejected',
-        resolution: { ...asObject(before.resolution), ...resolution },
-        updatedAt: new Date(),
-      })
-      .where(and(eq(scheduleRequests.id, id), eq(scheduleRequests.status, before.status))).returning();
+    const updated = await this.store.schedule.updateInStatus(id, before.status, {
+      status: 'rejected',
+      resolution: { ...asObject(before.resolution), ...resolution },
+      updatedAt: new Date(),
+    });
     if (!updated) throw DomainError.conflict('Schedule request was just resolved');
     await this.audit({
       action: 'schedule_request.reject',

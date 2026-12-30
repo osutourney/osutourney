@@ -1,16 +1,16 @@
 /** Test double of the owners' reads: each one selects its table from the same stubbed connection. */
 import {
-  beatmaps, bracketNodes, editions, lobbies, mappools, players, rounds, teamInvites, teams, tournaments, users,
+  beatmaps, bracketNodes, editions, lobbies, mappools, matches, players, rounds, teamInvites, teams, tournaments, users,
 } from '@osutourney/database';
-import type { ProductSources, Reads } from './infrastructure/sources.js';
+import type { Handle, ProductSources } from './sources.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export function stubSources(): ProductSources {
-  const many = async (db: Reads, table: unknown): Promise<any[]> => (
+  const many = async (db: Handle, table: unknown): Promise<any[]> => (
     await (db as any).select().from(table).where()
   );
-  const one = async (db: Reads, table: unknown): Promise<any> => (await many(db, table))[0];
-  const locked = async (db: Reads, table: unknown): Promise<any> => (
+  const one = async (db: Handle, table: unknown): Promise<any> => (await many(db, table))[0];
+  const locked = async (db: Handle, table: unknown): Promise<any> => (
     (await (db as any).select().from(table).where().for('update').limit(1))[0]
   );
   return {
@@ -40,5 +40,22 @@ export function stubSources(): ProductSources {
     invites: (db) => many(db, teamInvites),
     users: (db) => many(db, users),
     userIdByDiscordId: async (db) => (await one(db, users))?.id ?? null,
+    insertTeam: async (db, values) => (await (db as any).insert(teams).values(values).returning())[0],
+    updateTeam: async (db, _id, values) => (await (db as any).update(teams).set(values).where().returning())[0],
+    updatePlayer: async (db, _id, values) => { await (db as any).update(players).set(values).where(); },
+    upsertTeamInvite: async (db, team_id, user_id, values) => (
+      await (db as any).insert(teamInvites).values({ team_id, user_id, ...values }).returning()
+    )[0],
+    answerTeamInvite: async (db, _id, status) => (
+      await (db as any).update(teamInvites).set({ status }).where().returning()
+    )[0],
+    insertLobby: async (db, values) => (await (db as any).insert(lobbies).values(values).returning())[0],
+    updateLobby: async (db, _id, values) => { await (db as any).update(lobbies).set(values).where(); },
+    rescheduleLobbies: async (db, _ids, scheduledAt, updatedAt) => {
+      await (db as any).update(lobbies).set({ scheduledAt, updatedAt }).where();
+    },
+    rescheduleMatchesOfLobbies: async (db, _editionId, _lobbyIds, scheduledAt, updatedAt) => {
+      await (db as any).update(matches).set({ scheduledAt, updatedAt }).where();
+    },
   };
 }

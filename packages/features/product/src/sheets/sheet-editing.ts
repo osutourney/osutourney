@@ -9,8 +9,7 @@ import type {
   UpsertTeamSheetMarkDto,
   UpsertTeamSheetVoteDto,
 } from '@osutourney/contracts/features';
-import { teamSheets, teamWorkspaces, type DbPair } from '@osutourney/database';
-import { eq, inArray } from 'drizzle-orm';
+import type { ProductStore } from '../stores.js';
 import {
   appendMetaListItem,
   asArray,
@@ -24,19 +23,19 @@ import {
   upsertVoteEntry,
   type JsonObject,
   type TeamSheetListField,
-} from '../team-sheet-fields.js';
-import { keepHiddenEntries, sheetMappoolId, visibleSheetContent, visibleSheetList } from '../sheet-visibility.js';
-import type { SheetStore } from './sheet-store.js';
-import type { WorkspaceStore } from '../workspaces/workspace-store.js';
+} from './team-sheet-fields.js';
+import { keepHiddenEntries, sheetMappoolId, visibleSheetContent, visibleSheetList } from './sheet-visibility.js';
+import type { SheetWriter } from './sheet-writer.js';
+import type { WorkspaceViews } from '../workspaces/workspace-views.js';
 import type { ProductLookups } from '../product-lookups.js';
 
 /** What a team reads and edits on its sheet. */
 export class TeamSheetEditing {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: ProductStore,
     private readonly audit: AuditRecorder,
-    private readonly sheets: SheetStore,
-    private readonly store: WorkspaceStore,
+    private readonly sheets: SheetWriter,
+    private readonly views: WorkspaceViews,
     private readonly lookups: ProductLookups,
   ) {}
 
@@ -58,16 +57,13 @@ export class TeamSheetEditing {
   }
 
   async getTeamSheet(id: number) {
-    const [sheet] = await this.db.dbRead.select().from(teamSheets).where(eq(teamSheets.id, id)).limit(1);
+    const sheet = await this.store.sheets.sheet(id);
     if (!sheet) throw DomainError.notFound('Team sheet not found');
     await this.assertPublishedPool(sheet);
-    const team = await this.lookups.sources.team(this.db.dbRead, sheet.team_id);
-    const workspace = team
-      ? await this.db.dbRead.select().from(teamWorkspaces).where(eq(teamWorkspaces.team_id, team.id)).limit(1)
-        .then((rows) => rows[0] ?? null)
-      : null;
-    if (workspace) await this.store.normalizeWorkspaceIfNeeded(workspace.id);
-    const [fresh] = await this.db.dbRead.select().from(teamSheets).where(eq(teamSheets.id, id)).limit(1);
+    const team = await this.lookups.sources.team(this.store.replica, sheet.team_id);
+    const workspace = team ? await this.store.workspaces.ofTeam(team.id) ?? null : null;
+    if (workspace) await this.views.normalizeWorkspaceIfNeeded(workspace.id);
+    const fresh = await this.store.sheets.sheet(id);
     return {
       ...(fresh ?? sheet),
       edition_id: team?.edition_id ?? null,
@@ -82,7 +78,7 @@ export class TeamSheetEditing {
   private async assertPublishedPool(sheet: { name: string; content: unknown }) {
     const mappool_id = sheetMappoolId(sheet);
     if (mappool_id == null) return;
-    const pool = await this.lookups.sources.mappool(this.db.dbRead, mappool_id);
+    const pool = await this.lookups.sources.mappool(this.store.replica, mappool_id);
     if (pool && !pool.published) throw DomainError.notFound('Team sheet not found');
   }
 
@@ -96,10 +92,9 @@ export class TeamSheetEditing {
   }
 
   async listEditionSheets(edition_id: number) {
-    const teams = await this.lookups.sources.editionTeams(this.db.dbRead, edition_id);
+    const teams = await this.lookups.sources.editionTeams(this.store.replica, edition_id);
     if (!teams.length) return [];
-    const sheets = await this.db.dbRead.select().from(teamSheets)
-      .where(inArray(teamSheets.team_id, teams.map((team) => team.id)));
+    const sheets = await this.store.sheets.ofTeams(teams.map((team) => team.id));
     return sheets.flatMap((sheet) => {
       const team = teams.find((candidate) => candidate.id === sheet.team_id);
       return team ? [{ sheet, team }] : [];

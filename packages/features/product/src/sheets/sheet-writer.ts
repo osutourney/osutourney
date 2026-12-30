@@ -1,24 +1,23 @@
 import { DomainError } from '@osutourney/domain-kit';
-import { emitDomainEvent, type AuditRecorder } from '@osutourney/audit';
-import { type mappools, teamSheets, type DbPair } from '@osutourney/database';
-import { and, eq } from 'drizzle-orm';
-import { asObject, type JsonObject } from '../team-sheet-fields.js';
-import { sheetMappoolId, visibleSheetContent, type HiddenFromTeams } from '../sheet-visibility.js';
+import { type AuditRecorder } from '@osutourney/audit';
+import type { mappools } from '@osutourney/database';
+import type { ProductStore } from '../stores.js';
+import { asObject, type JsonObject } from './team-sheet-fields.js';
+import { sheetMappoolId, visibleSheetContent, type HiddenFromTeams } from './sheet-visibility.js';
 import type { ProductLookups } from '../product-lookups.js';
 
 /** Creating, linking and writing team sheets. */
-export class SheetStore {
+export class SheetWriter {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: ProductStore,
     private readonly audit: AuditRecorder,
     private readonly lookups: ProductLookups,
   ) {}
 
   async ensureTeamSheet(team_id: number, name = 'default') {
-    const [existing] = await this.db.dbRead.select().from(teamSheets)
-      .where(and(eq(teamSheets.team_id, team_id), eq(teamSheets.name, name))).limit(1);
+    const existing = await this.store.sheets.named(team_id, name);
     if (existing) return existing;
-    const [created] = await this.db.dbWrite.insert(teamSheets).values({ team_id, name }).returning();
+    const created = await this.store.sheets.insert({ team_id, name });
     if (!created) throw new Error('Team sheet could not be created');
     await this.audit({ action: 'team_sheet.ensure', entityType: 'team_sheet', entityId: String(created.id), after: created });
     return created;
@@ -89,7 +88,7 @@ export class SheetStore {
   /** Sheets a team can open: those of a mappool only while it is published. */
   async listTeamSheets(team_id: number, hidden?: HiddenFromTeams) {
     const [sheets, notPublic] = await Promise.all([
-      this.db.dbRead.select().from(teamSheets).where(eq(teamSheets.team_id, team_id)),
+      this.store.sheets.ofTeam(team_id),
       hidden ?? this.lookups.hiddenFromTeam(team_id),
     ]);
     return sheets
@@ -98,22 +97,19 @@ export class SheetStore {
   }
 
   /** One writer at a time per sheet: several members edit it at once and each save rewrites the content. */
-  updateSheetContent(
+  async updateSheetContent(
     id: number,
     patch: (content: JsonObject) => JsonObject,
     extra: { published?: boolean } = {},
   ) {
-    return this.db.dbWrite.transaction(async (tx) => {
-      const [before] = await tx.select().from(teamSheets).where(eq(teamSheets.id, id)).for('update').limit(1);
-      if (!before) throw DomainError.notFound('Team sheet not found');
-      const [updated] = await tx.update(teamSheets).set({
-        content: patch(asObject(before.content)),
-        ...extra,
-        version: before.version + 1,
-        updatedAt: new Date(),
-      }).where(eq(teamSheets.id, id)).returning();
-      return { before, updated };
-    });
+    const saved = await this.store.sheets.rewrite(id, (before) => ({
+      content: patch(asObject(before.content)),
+      ...extra,
+      version: before.version + 1,
+      updatedAt: new Date(),
+    }));
+    if (!saved) throw DomainError.notFound('Team sheet not found');
+    return saved;
   }
 
   async writeSheetContent(
@@ -121,8 +117,7 @@ export class SheetStore {
     patch: (content: JsonObject, hidden: HiddenFromTeams) => JsonObject,
     action: string,
   ) {
-    const [sheet] = await this.db.dbRead.select({ team_id: teamSheets.team_id }).from(teamSheets)
-      .where(eq(teamSheets.id, id)).limit(1);
+    const sheet = await this.store.sheets.teamOf(id);
     if (!sheet) throw DomainError.notFound('Team sheet not found');
     const hidden = await this.lookups.hiddenFromTeam(sheet.team_id);
     const { before, updated } = await this.updateSheetContent(id, (content) => patch(content, hidden));
@@ -133,7 +128,7 @@ export class SheetStore {
   }
 
   emitSheetEvent(id: number, team_id: number, type: string, payload: unknown, version: number) {
-    return emitDomainEvent(this.db.dbWrite, {
+    return this.store.emit({
       aggregateType: 'team-sheet', aggregateId: String(id), type, version,
       payload, metadata: { room: `team-sheet:${id}`, team_id },
     });

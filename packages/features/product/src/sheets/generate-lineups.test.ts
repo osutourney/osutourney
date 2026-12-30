@@ -4,8 +4,8 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@osutourney/audit', () => ({ emitDomainEvent: vi.fn(async () => undefined) }));
-import { ProductService } from './index.js';
-import { stubSources } from './sources.fixture.js';
+import { createProductStore, ProductService } from '../index.js';
+import { stubSources } from '../sources.fixture.js';
 
 /** Tables as lists; conditions are not evaluated, so each holds just the rows the case needs. */
 function setup(input: {
@@ -41,7 +41,7 @@ function setup(input: {
     return { where: () => ({ returning: async () => [sheet] }) };
   } }));
   const dbWrite = { update, transaction: async (run: (tx: unknown) => Promise<unknown>) => run({ ...dbRead, update }) };
-  const service = new ProductService({ dbRead, dbWrite } as unknown as DbPair, vi.fn(async () => undefined), undefined, 'https://app.test', stubSources());
+  const service = new ProductService(createProductStore({ dbRead, dbWrite } as unknown as DbPair), vi.fn(async () => undefined), undefined, 'https://app.test', stubSources());
   return { service, sheet, update };
 }
 

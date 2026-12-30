@@ -1,31 +1,29 @@
-import { answerTeamInvite, updatePlayer, updateTeam, upsertTeamInvite } from '@osutourney/roster';
 import { randomBytes } from 'node:crypto';
 import { DomainError } from '@osutourney/domain-kit';
 import { type AuditRecorder } from '@osutourney/audit';
-import { teamWorkspaces, type DbPair } from '@osutourney/database';
 import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
 import { rosterBlock } from '@osutourney/contracts/roster-rules';
 import { noticeLanguage } from '@osutourney/contracts/tournament-language';
-import { sql } from 'drizzle-orm';
-import { asArray, asObject } from '../team-sheet-fields.js';
-import { type WorkspaceInviteNotifier } from '../product-support.js';
-import type { WorkspaceStore } from './workspace-store.js';
+import type { ProductStore } from '../stores.js';
+import { asArray, asObject } from '../sheets/team-sheet-fields.js';
+import type { WorkspaceInviteNotifier } from './workspace-settings.js';
+import type { WorkspaceViews } from './workspace-views.js';
 import type { ProductLookups } from '../product-lookups.js';
 
 /** Who belongs to a workspace: invites, join links and captaincy. */
 export class WorkspaceMembers {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: ProductStore,
     private readonly audit: AuditRecorder,
     private readonly inviteNotifier: WorkspaceInviteNotifier | undefined,
     private readonly frontendUrl = '',
-    private readonly store: WorkspaceStore,
+    private readonly views: WorkspaceViews,
     private readonly lookups: ProductLookups,
   ) {}
 
   async createWorkspaceJoinLink(id: number) {
     const token = randomBytes(24).toString('base64url');
-    const workspace = await this.store.patchWorkspace(id, (settings) => ({
+    const workspace = await this.views.patchWorkspace(id, (settings) => ({
       ...settings,
       joinLink: { token, createdAt: new Date().toISOString() },
     }), 'team_workspace.create_join_link');
@@ -33,23 +31,21 @@ export class WorkspaceMembers {
   }
 
   async getWorkspaceJoinLink(id: number) {
-    const workspace = await this.store.visibleWorkspace(await this.lookups.workspace(id));
+    const workspace = await this.views.visibleWorkspace(await this.lookups.workspace(id));
     const joinLink = asObject(asObject(workspace.settings).joinLink);
     if (typeof joinLink.token !== 'string') return null;
     return { workspace, token: joinLink.token };
   }
 
   revokeWorkspaceJoinLink(id: number) {
-    return this.store.patchWorkspace(id, (settings) => {
+    return this.views.patchWorkspace(id, (settings) => {
       const { joinLink: _removed, ...rest } = settings;
       return rest;
     }, 'team_workspace.revoke_join_link');
   }
 
   async acceptWorkspaceOpenToken(token: string, user_id: number) {
-    const [workspace] = await this.db.dbRead.select().from(teamWorkspaces)
-      .where(sql`${teamWorkspaces.settings}->'joinLink'->>'token' = ${token}`)
-      .limit(1);
+    const workspace = await this.store.workspaces.byJoinToken(token);
     if (!workspace) throw DomainError.notFound('Open token not found');
     const joinLink = asObject(asObject(workspace.settings).joinLink);
     if (joinLink.token !== token) throw DomainError.notFound('Open token not found');
@@ -63,7 +59,7 @@ export class WorkspaceMembers {
 
     const ids = (list: unknown) => asArray(list).map(Number).filter((n) => Number.isFinite(n));
     // Built from the settings read under the lock: two people may open the link at once.
-    const updated = await this.store.patchWorkspace(workspace.id, (settings) => ({
+    const updated = await this.views.patchWorkspace(workspace.id, (settings) => ({
       ...settings,
       members: [...new Set([...ids(settings.members ?? settings.member_user_ids), user_id])],
       member_user_ids: [...new Set([...ids(settings.member_user_ids), user_id])],
@@ -78,7 +74,7 @@ export class WorkspaceMembers {
   }
 
   private async joinEditionTeamAs(user_id: number, edition_id: number, team_id: number) {
-    const player = await this.lookups.sources.editionPlayer(this.db.dbRead, edition_id, user_id);
+    const player = await this.lookups.sources.editionPlayer(this.store.replica, edition_id, user_id);
     if (!player) throw DomainError.notFound('Registered player not found');
     if (player.team_id !== team_id) await this.joinEditionTeam(player, team_id);
   }
@@ -91,7 +87,7 @@ export class WorkspaceMembers {
     player: { id: number; team_id: number | null; tier: string | null }, team_id: number,
   ) {
     if (player.team_id != null) throw DomainError.conflict('You already belong to a team', 'DUPLICATE');
-    await this.db.dbWrite.transaction(async (tx) => {
+    await this.store.transaction(async (tx) => {
       // The lock keeps two players off the last spot.
       const team = await this.lookups.sources.lockTeam(tx, team_id);
       const found = team?.edition_id == null ? undefined : await this.lookups.sources.edition(tx, team.edition_id);
@@ -104,14 +100,14 @@ export class WorkspaceMembers {
       if (block) throw DomainError.conflict(block.message, block.code);
       const current = await this.lookups.sources.lockPlayer(tx, player.id);
       if (current?.team_id != null) throw DomainError.conflict('You already belong to a team', 'DUPLICATE');
-      await updatePlayer(tx, player.id, { team_id });
+      await this.lookups.sources.updatePlayer(tx, player.id, { team_id });
     });
   }
 
   listInvites(workspaceId: number) {
     return this.lookups.workspace(workspaceId).then(async (workspace) => {
-      const invites = await this.lookups.sources.invites(this.db.dbRead, workspace.team_id);
-      const people = await this.lookups.sources.users(this.db.dbRead, invites.map((invite) => invite.user_id));
+      const invites = await this.lookups.sources.invites(this.store.replica, workspace.team_id);
+      const people = await this.lookups.sources.users(this.store.replica, invites.map((invite) => invite.user_id));
       return invites.flatMap((invite) => {
         const user = people.find((candidate) => candidate.id === invite.user_id);
         return user ? [{ ...invite, username: user.username }] : [];
@@ -121,9 +117,9 @@ export class WorkspaceMembers {
 
   async declineInvite(workspaceId: number, user_id: number) {
     const workspace = await this.lookups.workspace(workspaceId);
-    const invite = await this.lookups.sources.invite(this.db.dbRead, workspace.team_id, user_id);
+    const invite = await this.lookups.sources.invite(this.store.replica, workspace.team_id, user_id);
     if (!invite || invite.status !== 'pending') throw DomainError.notFound('Pending invite not found');
-    const [updated] = await answerTeamInvite(this.db.dbWrite, invite.id, 'declined').returning();
+    const updated = await this.lookups.sources.answerTeamInvite(this.store.primary, invite.id, 'declined');
     await this.audit({
       action: 'team_workspace.decline_invite',
       entityType: 'team_workspace',
@@ -135,9 +131,9 @@ export class WorkspaceMembers {
   }
 
   async transferCaptain(team_id: number, user_id: number) {
-    const member = (await this.lookups.sources.teamPlayers(this.db.dbRead, team_id)).find((player) => player.user_id === user_id);
+    const member = (await this.lookups.sources.teamPlayers(this.store.replica, team_id)).find((player) => player.user_id === user_id);
     if (!member) throw DomainError.invalid('New captain must be a team member');
-    const [updated] = await updateTeam(this.db.dbWrite, team_id, { captain_id: user_id }).returning();
+    const updated = await this.lookups.sources.updateTeam(this.store.primary, team_id, { captain_id: user_id });
     await this.audit({ action: 'team.transfer_captain', entityType: 'team', entityId: String(team_id), after: updated });
     return updated;
   }
@@ -146,7 +142,7 @@ export class WorkspaceMembers {
     if (typeof input.user_id === 'number' && input.user_id > 0) return input.user_id;
     const discordId = typeof input.discord_id === 'string' ? input.discord_id.trim() : '';
     if (!discordId) throw DomainError.invalid('user_id or discord_id is required');
-    const userId = await this.lookups.sources.userIdByDiscordId(this.db.dbRead, discordId);
+    const userId = await this.lookups.sources.userIdByDiscordId(this.store.replica, discordId);
     if (userId == null) throw DomainError.invalid('User not found for discord_id');
     return userId;
   }
@@ -164,13 +160,15 @@ export class WorkspaceMembers {
     }
     // One row per user and team: an answered or expired invite is sent again.
     const values = { invited_by: input.invited_by, expiresAt: input.expiresAt ?? null };
-    const [invite] = await upsertTeamInvite(this.db.dbWrite, workspace.team_id, user_id, values).returning();
+    const invite = await this.lookups.sources.upsertTeamInvite(
+      this.store.primary, workspace.team_id, user_id, values,
+    );
     if (!invite) throw new Error('Invite could not be created');
 
-    const found = team.edition_id == null ? undefined : await this.lookups.sources.edition(this.db.dbRead, team.edition_id);
-    const tournament = found ? await this.lookups.sources.tournament(this.db.dbRead, found.tournament_id) : undefined;
+    const found = team.edition_id == null ? undefined : await this.lookups.sources.edition(this.store.replica, team.edition_id);
+    const tournament = found ? await this.lookups.sources.tournament(this.store.replica, found.tournament_id) : undefined;
     const edition = found && tournament ? { name: found.name, settings: tournament.settings } : undefined;
-    const [user] = await this.lookups.sources.users(this.db.dbRead, [user_id]);
+    const [user] = await this.lookups.sources.users(this.store.replica, [user_id]);
     const discord_id = (typeof input.discord_id === 'string' ? input.discord_id.trim() : '') || user?.discordId || null;
     // Without an edition the site picks the language of whoever opens the link.
     const prefix = edition ? `/${noticeLanguage(edition.settings)}` : '';
@@ -199,15 +197,15 @@ export class WorkspaceMembers {
 
   async acceptInvite(workspaceId: number, user_id: number) {
     const workspace = await this.lookups.workspace(workspaceId);
-    const invite = await this.lookups.sources.invite(this.db.dbRead, workspace.team_id, user_id);
+    const invite = await this.lookups.sources.invite(this.store.replica, workspace.team_id, user_id);
     if (!invite || invite.status !== 'pending') throw DomainError.notFound('Pending invite not found');
     // A request to join is the player's own: only the captain can accept it.
     if (invite.invited_by === user_id) throw DomainError.forbidden('The captain has to accept this request');
     if (invite.expiresAt && invite.expiresAt <= new Date()) throw DomainError.invalid('Invite has expired', 'EXPIRED');
     const team = await this.lookups.team(workspace.team_id);
     if (team.edition_id != null) await this.joinEditionTeamAs(user_id, team.edition_id, workspace.team_id);
-    await answerTeamInvite(this.db.dbWrite, invite.id, 'accepted');
-    await this.store.patchWorkspace(workspaceId, (settings) => ({
+    await this.lookups.sources.answerTeamInvite(this.store.primary, invite.id, 'accepted');
+    await this.views.patchWorkspace(workspaceId, (settings) => ({
       ...settings,
       members: [...new Set([
         ...asArray(settings.members).map(Number).filter((n) => Number.isFinite(n)),
@@ -218,7 +216,7 @@ export class WorkspaceMembers {
         user_id,
       ])],
     }), 'team_workspace.accept_invite_members');
-    const updated = await this.store.visibleWorkspace(await this.lookups.workspace(workspaceId));
+    const updated = await this.views.visibleWorkspace(await this.lookups.workspace(workspaceId));
     await this.audit({ action: 'team_workspace.accept_invite', entityType: 'team_workspace', entityId: String(workspaceId), after: { user_id } });
     return updated;
   }
@@ -226,12 +224,12 @@ export class WorkspaceMembers {
   /** Guests can be taken off; the players of the edition team come and go with the roster. */
   async removeMember(id: number, user_id: number) {
     const { team_id } = await this.lookups.workspace(id);
-    const player = (await this.lookups.sources.teamPlayers(this.db.dbRead, team_id)).find((seat) => seat.user_id === user_id);
+    const player = (await this.lookups.sources.teamPlayers(this.store.replica, team_id)).find((seat) => seat.user_id === user_id);
     if (player) {
       throw DomainError.conflict('This person plays in the edition team: change the team roster instead', 'TEAM_MEMBER');
     }
     const without = (value: unknown) => asArray(value).filter((entry) => Number(entry) !== user_id);
-    return this.store.patchWorkspace(id, (settings) => ({
+    return this.views.patchWorkspace(id, (settings) => ({
       ...settings,
       members: without(settings.members),
       ...(settings.member_user_ids === undefined ? {} : { member_user_ids: without(settings.member_user_ids) }),

@@ -1,23 +1,23 @@
 import { DomainError } from '@osutourney/domain-kit';
-import { emitDomainEvent, type AuditRecorder } from '@osutourney/audit';
-import { type teams, teamWorkspaces, type DbPair } from '@osutourney/database';
-import { eq } from 'drizzle-orm';
-import { asObject, type JsonObject } from '../team-sheet-fields.js';
-import { needsWorkspaceRoundsNormalization, normalizeWorkspaceRounds } from '../workspace-rounds-normalize.js';
-import { visibleWorkspaceSettings } from '../sheet-visibility.js';
+import { type AuditRecorder } from '@osutourney/audit';
+import type { teams } from '@osutourney/database';
+import type { ProductStore, WorkspaceRow } from '../stores.js';
+import { asObject, type JsonObject } from '../sheets/team-sheet-fields.js';
+import { needsWorkspaceRoundsNormalization, normalizeWorkspaceRounds } from './workspace-rounds-normalize.js';
+import { visibleWorkspaceSettings } from '../sheets/sheet-visibility.js';
 import type { ProductLookups } from '../product-lookups.js';
-import type { SheetStore } from '../sheets/sheet-store.js';
+import type { SheetWriter } from '../sheets/sheet-writer.js';
 
 /** Reading and writing a workspace with everything it shows. */
-export class WorkspaceStore {
+export class WorkspaceViews {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: ProductStore,
     private readonly audit: AuditRecorder,
     private readonly lookups: ProductLookups,
-    private readonly sheets: SheetStore,
+    private readonly sheets: SheetWriter,
   ) {}
 
-  async visibleWorkspace(workspace: typeof teamWorkspaces.$inferSelect) {
+  async visibleWorkspace(workspace: WorkspaceRow) {
     const hidden = await this.lookups.hiddenFromTeam(workspace.team_id);
     return { ...workspace, settings: visibleWorkspaceSettings(workspace.settings, hidden) };
   }
@@ -25,7 +25,7 @@ export class WorkspaceStore {
   async normalizeWorkspaceIfNeeded(id: number) {
     const workspace = await this.lookups.workspace(id);
     if (!needsWorkspaceRoundsNormalization(workspace.settings)) {
-      return { workspace, sheet: null as Awaited<ReturnType<SheetStore['ensureTeamSheet']>> | null, changed: false };
+      return { workspace, sheet: null as Awaited<ReturnType<SheetWriter['ensureTeamSheet']>> | null, changed: false };
     }
     const normalized = normalizeWorkspaceRounds(workspace.settings);
     // The sheet first: once the settings are saved the workspace no longer looks legacy, and a
@@ -46,7 +46,7 @@ export class WorkspaceStore {
   }
 
   /** Everything the sheet page shows next to the saved settings. */
-  async viewWorkspace(workspace: typeof teamWorkspaces.$inferSelect) {
+  async viewWorkspace(workspace: WorkspaceRow) {
     const [enriched, members, round_maps] = await Promise.all([
       this.enrichWorkspace(workspace),
       this.lookups.teamMembers(workspace.team_id),
@@ -72,7 +72,7 @@ export class WorkspaceStore {
   }
 
   async enrichWorkspace(
-    workspace: typeof teamWorkspaces.$inferSelect,
+    workspace: WorkspaceRow,
     teamRow?: typeof teams.$inferSelect | null,
   ) {
     const team = teamRow ?? await this.lookups.team(workspace.team_id);
@@ -83,8 +83,8 @@ export class WorkspaceStore {
     const editionId = team.edition_id
       ?? (typeof settings.edition_id === 'number' ? settings.edition_id : null);
     if (editionId != null) {
-      const found = await this.lookups.sources.edition(this.db.dbRead, editionId);
-      const tournament = found ? await this.lookups.sources.tournament(this.db.dbRead, found.tournament_id) : undefined;
+      const found = await this.lookups.sources.edition(this.store.replica, editionId);
+      const tournament = found ? await this.lookups.sources.tournament(this.store.replica, found.tournament_id) : undefined;
       const edition = found && tournament
         ? { name: found.name, gamemode: found.gamemode, tournamentName: tournament.name } : undefined;
       gamemode = edition?.gamemode ?? null;
@@ -119,21 +119,16 @@ export class WorkspaceStore {
     extra?: { slug?: string },
   ) {
     // One writer at a time: each save rewrites the settings and the whole team edits them.
-    const { before, updated } = await this.db.dbWrite.transaction(async (tx) => {
-      const [current] = await tx.select().from(teamWorkspaces).where(eq(teamWorkspaces.id, id)).for('update').limit(1);
-      if (!current) throw DomainError.notFound('Workspace not found');
-      const [saved] = await tx.update(teamWorkspaces)
-        .set({
-          ...(extra?.slug !== undefined ? { slug: extra.slug } : {}),
-          settings: patch(asObject(current.settings)),
-          updatedAt: new Date(),
-        })
-        .where(eq(teamWorkspaces.id, id)).returning();
-      return { before: current, updated: saved };
-    });
+    const saved = await this.store.workspaces.rewrite(id, (current) => ({
+      ...(extra?.slug !== undefined ? { slug: extra.slug } : {}),
+      settings: patch(asObject(current.settings)),
+      updatedAt: new Date(),
+    }));
+    if (!saved) throw DomainError.notFound('Workspace not found');
+    const { before, updated } = saved;
     await this.audit({ action, entityType: 'team_workspace', entityId: String(id), before, after: updated });
     const visible = updated && await this.visibleWorkspace(updated);
-    await emitDomainEvent(this.db.dbWrite, {
+    await this.store.emit({
       aggregateType: 'team-workspace',
       aggregateId: String(id),
       type: 'team-workspace.updated',
