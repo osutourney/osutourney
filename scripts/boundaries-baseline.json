@@ -53,10 +53,5 @@
   "raw-sql product": 2,
   "raw-sql ratings": 11,
   "raw-sql roster": 5,
-  "raw-sql stats": 7,
-  "table-read operations>billing.billingActions": 1,
-  "table-read operations>billing.entitlements": 1,
-  "table-read operations>edition.editions": 1,
-  "table-read operations>identity.users": 1,
-  "table-read operations>tournament.tournaments": 1
+  "raw-sql stats": 7
 }

@@ -97,7 +97,7 @@ Esto es lo que no vigilaba, medido entonces:
 
 | Regla de CI | Al empezar | Ahora | Fase |
 | --- | --- | --- | --- |
-| `table-read` | 272 | 5 | 2 |
+| `table-read` | 272 | 0 | 2 |
 | `db-handle` | 144 | 91 | 4 |
 | `raw-sql` | 106 | 71 | 4 |
 | `drizzle-outside-infrastructure` | 91 | 64 | 4 |
@@ -110,7 +110,7 @@ Esto es lo que no vigilaba, medido entonces:
 | Fase | Hecho | Falta |
 | --- | --- | --- |
 | 1 | `jobs`, `realtime` y `slots` aparte; tipos de entorno por proceso; `contracts` con una entrada por archivo | que `audit` deje de leer tablas ajenas; mover a su dominio lo que aún declara `contracts/src/index.ts`. El punto 6 (`database` por módulo) lo cubre la regla `table-read` |
-| 2 | cada dueño contesta por un puerto y `@osutourney/wiring` o las apps los conectan; ya no leen tablas ajenas `identity`, `staging-access`, `notify`, `bancho-bot`, `ladder`, `billing`, `mappool`, `audit`, `community`, `tournament`, `edition`, `roster`, `media`, `competition`, `product` y `discord-bot` | `operations` (decidir si es módulo de lectura, como `stats`) |
+| 2 | hecha: cada dueño contesta por un puerto y `@osutourney/wiring` o las apps los conectan; ningún módulo lee tablas ajenas, salvo los de lectura declarados (`catalogs`, `stats`, `ratings`, `operations`) | nada |
 | 3 | los efectos de Discord de `roster.controller` pasan por `RosterObserver`, sin cambiar cuándo ocurren | outbox sobre `domain_events`, consumidor en `worker` y los demás controladores |
 | 4 | los archivos que solo consultaban pasaron a `infrastructure/` | separar reglas y consultas en el resto; partir `product` y `community` |
 | 5 | las apps piden los repositorios a su feature; ningún controlador recibe la base de datos; el `worker` tiene un archivo por grupo de consumidores | partir `autoreferee-host` y la autorización de `ws` |
@@ -156,7 +156,7 @@ competición (9), mappool (10).
 1. `identity`: perfiles por id; deja de leer billing, roster y operations.
 2. `tournament` + `edition`: un «contexto de edición» (guild, idioma, zona, modo, estado).
 3. `roster`, `competition`, `mappool`.
-4. `catalogs`, `stats`, `ratings` y bbx quedan como módulos de lectura declarados.
+4. `catalogs`, `stats`, `ratings`, `operations` y bbx quedan como módulos de lectura declarados.
 
 **Lista cuando:** A1 solo contiene los módulos de lectura declarados.
 
