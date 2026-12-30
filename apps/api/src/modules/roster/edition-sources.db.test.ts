@@ -21,7 +21,7 @@ describe.skipIf(!url)('edition of a resource (real Postgres)', () => {
     if (!/_test(\?|$)/.test(url!)) throw new Error('TEST_DATABASE_URL must point to a *_test database');
     const db = createDb(`${url!}?client_min_messages=warning`);
     await db.execute(sql`truncate tournaments, users restart identity cascade`);
-    await db.insert(tournaments).values({ guild_id: '7', name: 'Cup', shortName: 'CUP' });
+    await db.insert(tournaments).values({ main_guild_id: '7', name: 'Cup', shortName: 'CUP' });
     await db.insert(editions).values([
       { tournament_id: 1, index: 1, name: 'First' },
       { tournament_id: 1, index: 2, name: 'Second' },
@@ -42,8 +42,8 @@ describe.skipIf(!url)('edition of a resource (real Postgres)', () => {
     expect(await resolver.resolveResource('tournament', 1)).toBe(2);
     expect(await resolver.resolveResource('guild', '7')).toBe(2);
     expect(await resolver.resolveStaffEdition('guild', '7', 1)).toBe(1);
-    expect(await resolver.resolveTournamentGuild(2)).toEqual({ tournamentId: 1, guildId: '7' });
-    expect(await resolver.resolveScopeTarget('tournament', 1)).toEqual({ hostGuildId: '7' });
+    expect(await resolver.resolveTournamentGuild(2)).toEqual({ tournamentId: 1, guildId: '7', ownerUserId: null });
+    expect(await resolver.resolveScopeTarget('tournament', 1)).toEqual({ hostGuildId: '7', hostOwnerId: null });
 
     const kinds: EditionResourceKind[] = [
       'edition', 'player', 'team', 'staffMember', 'screening', 'invite', 'lobby', 'match', 'round', 'bracket',

@@ -1,5 +1,6 @@
 "use client"
 
+import { editionPhase } from "@/lib/edition-status"
 import type { MyTournamentView } from '@osutourney/contracts/read-views';
 import {
   Button,
@@ -26,22 +27,7 @@ import { useUrlFilters } from "@/lib/use-url-filters"
 import { cardStaff, editionDatesLabel, editionFactChips } from "@/lib/edition-card"
 import { publicEditionId, publicTournamentId } from "@/lib/public-id"
 
-type Involvement = "all" | "staff" | "player" | "both"
-
-type MyEditionCard = Record<string, unknown> & {
-  involvement?: string
-  is_staff?: boolean
-  is_player?: boolean
-}
-
-function involvementOf(card: MyEditionCard): Involvement {
-  const raw = String(card.involvement ?? "")
-  if (raw === "staff" || raw === "player" || raw === "both") return raw
-  if (card.is_staff && card.is_player) return "both"
-  if (card.is_staff) return "staff"
-  if (card.is_player) return "player"
-  return "all"
-}
+type MyEditionCard = Record<string, unknown>
 
 /** Map tournament-card snake_case fields onto an EditionRow-shaped object for helpers. */
 function asEditionRow(card: MyEditionCard) {
@@ -64,7 +50,7 @@ function asEditionRow(card: MyEditionCard) {
 export function MyTourneysClient({ lng }: { lng: string }) {
   const { t } = useSiteI18n(lng)
   const { user, loading: authLoading, login } = useAuth()
-  const filters = useUrlFilters(["q", "involvement", "status"] as const, { searchKey: "q" })
+  const filters = useUrlFilters(["q", "status"] as const, { searchKey: "q" })
   const paging = useListPage()
 
   const query = useQuery({
@@ -74,7 +60,7 @@ export function MyTourneysClient({ lng }: { lng: string }) {
         withPageParams(
           {
             q: filters.values.q,
-            involvement: filters.values.involvement,
+            involvement: "player",
             status: filters.values.status,
           },
           paging.page,
@@ -90,16 +76,6 @@ export function MyTourneysClient({ lng }: { lng: string }) {
     const values = Array.isArray(facets?.statuses) ? facets.statuses.map(String) : []
     return values.map((value) => ({ value, label: humanizeOptionLabel(value) }))
   }, [page.meta.facets])
-
-  const involvementOptions = useMemo(
-    () => [
-      { value: "all", label: t("myTourneys.filterAllRoles") },
-      { value: "staff", label: t("myTourneys.filterStaff") },
-      { value: "player", label: t("myTourneys.filterPlayer") },
-      { value: "both", label: t("myTourneys.filterBoth") },
-    ],
-    [t],
-  )
 
   const cards = page.items
 
@@ -143,12 +119,6 @@ export function MyTourneysClient({ lng }: { lng: string }) {
         onClear={filters.clear}
       >
         <FilterSelect
-          label={t("myTourneys.filterAllRoles")}
-          value={filters.values.involvement}
-          onChange={(involvement) => filters.set({ involvement })}
-          options={involvementOptions.filter((option) => option.value !== "all")}
-        />
-        <FilterSelect
           label={t("myTourneys.filterAllStatuses")}
           value={filters.values.status}
           onChange={(status) => filters.set({ status })}
@@ -171,20 +141,11 @@ export function MyTourneysClient({ lng }: { lng: string }) {
           const edition = asEditionRow(card)
           const tournamentId = publicTournamentId(card)
           const editionId = publicEditionId({ id: card.edition_id ?? card.id })
-          const guildId = String(card.guild_id ?? "")
-          const role = involvementOf(card)
           const statusKey = String(card.status ?? "draft")
           const factChips = editionFactChips(edition)
-          const roleChips = [
-            ...(role === "staff" || role === "both" ? [t("myTourneys.chipStaff")] : []),
-            ...(role === "player" || role === "both" ? [t("myTourneys.chipPlayer")] : []),
-          ]
-          const href =
-            guildId && tournamentId && editionId
-              ? `/${lng}/dashboard/${guildId}/tournaments/${tournamentId}/editions/${editionId}`
-              : tournamentId
-                ? `/${lng}/tournaments/${tournamentId}`
-                : `/${lng}/dashboard`
+          const href = tournamentId && editionId
+            ? `/${lng}/tournaments/${tournamentId}/editions/${editionId}/my-team`
+            : `/${lng}/tournaments`
           return (
             <EditionSummaryCard
               key={`${tournamentId}-${editionId}`}
@@ -192,9 +153,9 @@ export function MyTourneysClient({ lng }: { lng: string }) {
               name={String(card.edition_name ?? card.name ?? "")}
               tournamentName={String(card.name ?? "")}
               tournamentIcon={typeof card.icon === "string" ? card.icon : null}
-              status={t(`dashboard:editionStatus.${statusKey}`)}
+              status={t(`dashboard:editionPhase.${editionPhase(statusKey)}`)}
               edition={edition}
-              chips={[...factChips, ...roleChips]}
+              chips={factChips}
               dates={editionDatesLabel(edition, lng)}
               staff={cardStaff(edition)}
             />

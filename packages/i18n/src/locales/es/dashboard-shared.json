@@ -1,4 +1,5 @@
 {
+  "editionPhase": {"preparation": "Preparación", "registration": "Inscripción", "closing": "Cierre y asignación", "active": "En curso", "completed": "Completada", "archived": "Archivada"},
   "common": {
     "save": "Guardar",
     "cancel": "Cancelar",

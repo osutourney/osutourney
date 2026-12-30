@@ -2099,12 +2099,14 @@ exports[`product operations (real Postgres) > creates, links and lists team shee
     "members": [
       {
         "avatar": "a1",
+        "is_editor": false,
         "name": "captain",
         "player_id": 1,
         "user_id": 1,
       },
       {
         "avatar": null,
+        "is_editor": false,
         "name": "mate",
         "player_id": 2,
         "user_id": 2,
@@ -17902,6 +17904,7 @@ exports[`product operations (real Postgres) > knows who may touch what > captain
   "effects": [],
   "ok": {
     "context": {
+      "actorIsEditor": false,
       "actorIsPlayer": true,
       "captainId": 1,
       "editionId": 1,
@@ -17927,6 +17930,7 @@ exports[`product operations (real Postgres) > knows who may touch what > context
 {
   "effects": [],
   "ok": {
+    "actorIsEditor": false,
     "actorIsPlayer": true,
     "captainId": 8,
     "editionId": 2,
@@ -17943,6 +17947,7 @@ exports[`product operations (real Postgres) > knows who may touch what > member 
   "effects": [],
   "ok": {
     "context": {
+      "actorIsEditor": false,
       "actorIsPlayer": true,
       "captainId": 1,
       "editionId": 1,
@@ -18066,6 +18071,7 @@ exports[`product operations (real Postgres) > knows who may touch what > strange
   "effects": [],
   "ok": {
     "context": {
+      "actorIsEditor": false,
       "actorIsPlayer": false,
       "captainId": 1,
       "editionId": 1,
@@ -18102,12 +18108,14 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
     "members": [
       {
         "avatar": "a1",
+        "is_editor": false,
         "name": "captain",
         "player_id": 1,
         "user_id": 1,
       },
       {
         "avatar": null,
+        "is_editor": false,
         "name": "mate",
         "player_id": 2,
         "user_id": 2,
@@ -19303,12 +19311,14 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
     "members": [
       {
         "avatar": "a1",
+        "is_editor": false,
         "name": "captain",
         "player_id": 1,
         "user_id": 1,
       },
       {
         "avatar": null,
+        "is_editor": false,
         "name": "mate",
         "player_id": 2,
         "user_id": 2,

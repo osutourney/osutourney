@@ -37,3 +37,11 @@ export function editionStatusNeedsConfirm(from: string, to: string): boolean {
   if (to === "completed" || to === "archived") return true
   return EDITION_STATUSES.indexOf(to) < EDITION_STATUSES.indexOf(from)
 }
+
+/** What players and the public see: four stages instead of every internal step. */
+export function editionPhase(status: string) {
+  if (status === "screening" || status === "assignment") return "closing"
+  if (status === "registration" || status === "active") return status
+  if (status === "completed" || status === "archived") return status
+  return "preparation"
+}

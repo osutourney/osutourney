@@ -58,7 +58,7 @@ Canonical detail: [docs/operations/security.md](../operations/security.md),
 - User scope: `/user/*` takes the actor from the JWT; a `user_id` in the body is
   only accepted when it equals the caller (`actingUserId`). Team-scoped
   dashboard routes use `@TeamAccess({ from, source, level, staff })`
-  (`captain` > `member`); a staff capability or host-guild admin may override.
+  (`captain` > `member`); a staff capability or tournament owner or host-guild admin may override.
   Overrides of someone else's availability, billing actions and cancelling a
   guild subscription are checked against the owner / guild access.
 - Catalog search (`/catalogs/*`): only site entities (tournaments, editions,
@@ -67,9 +67,9 @@ Canonical detail: [docs/operations/security.md](../operations/security.md),
   fields, never `settings`, `profile`, permissions or Discord ids.
 - Operational endpoints (`POST /health/jobs`, `POST /bot-commands/registration`)
   require a platform role `owner` or `operations` (`@PlatformAdminOnly`).
-- Dashboard: `@RequireStaffCapability` resolves an edition; Discord guild
-  owners/admins (and platform members) may bootstrap tournament/edition
-  create when no staff row exists yet. First edition create seeds `host`
+- Dashboard: any user with Discord linked may create a tournament. `@RequireStaffCapability`
+  resolves an edition; the tournament owner, the admins of its server (and platform members) pass
+  without a staff row, which bootstraps the first edition. First edition create seeds `host`
   staff for the actor. When a request names an edition, its guild is read from
   that edition, never from a `guild_id` sent by the client. A write that names
   resources of two editions (path, query or body) is rejected, also with an API key. `ReadDashboard` on a

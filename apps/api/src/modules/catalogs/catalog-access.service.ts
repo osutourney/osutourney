@@ -67,6 +67,6 @@ export class CatalogAccessService {
     } catch (error) {
       if (!(error instanceof StaffScopeError)) throw error;
     }
-    return Boolean(scope.hostGuildId) && this.guildAdmin.isGuildAdmin(String(userId), scope.hostGuildId!);
+    return this.guildAdmin.runsTournament(userId, scope);
   }
 }

@@ -83,9 +83,10 @@ export class DomainGateway implements OnGatewayConnection {
         if (context.editionId === null) return false;
         const staff = new StaffPermissionService(createRosterStore(db));
         if (await staff.getAcceptedStaff(context.editionId, userId)) return true;
-        // Owners and admins of the host server run the edition before they have a staff row.
+        // The owner and the admins of the server run the edition before they have a staff row.
         const host = await readEditionWithTournament(wsDb(), context.editionId, readTournament);
-        return Boolean(host) && isHostGuildAdmin(db, discordGuilds, userId, host!.guildId);
+        if (host?.ownerUserId === userId) return true;
+        return Boolean(host?.guildId) && isHostGuildAdmin(db, discordGuilds, userId, host!.guildId!);
       } catch (error) {
         // A room of something that does not exist: nobody follows it.
         if (error instanceof DomainError) return false;

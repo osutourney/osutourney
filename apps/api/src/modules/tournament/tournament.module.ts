@@ -20,7 +20,8 @@ import {
   updateDivisionSchema,
   updateTournamentSchema,
 } from '@osutourney/contracts/dashboard';
-import { parseEntityId } from '@osutourney/contracts/ids';
+import { parseEntityId, parseUserId } from '@osutourney/contracts/ids';
+import { apiKeyAllowsWrite, type ApiKeyAuthContext } from '@osutourney/identity';
 import { reorderSitePagesSchema, upsertSitePageSchema } from '@osutourney/contracts/site-pages';
 import {
   deleteSitePage,
@@ -35,7 +36,7 @@ import {
   assertOwnedDivision, buildTournamentCards, createDivision, createTournament, deleteDivision, deleteTournament,
   createTournamentRepository, ensureDefaultDivision, getDivision,
   getTournament, listDivisions, listMyTeamCards, listMyTournamentCards, listTournamentDivisionsPublic,
-  listTournamentsByGuild, reorderDivisions, resolveEditionId,
+  listOwnedOrOwnerlessTournaments, listTournamentsByGuild, reorderDivisions, resolveEditionId,
   resolveTournamentId, searchTournamentsPublic, updateDivision, updateTournament,
 } from '@osutourney/tournament';
 import { ZodError, type ZodTypeAny } from 'zod';
@@ -63,7 +64,7 @@ function parseBody<T extends ZodTypeAny>(schema: T, body: unknown): ReturnType<T
   }
 }
 
-type AuthRequest = Request & { userId?: string };
+type AuthRequest = Request & { userId?: string; auth?: ApiKeyAuthContext | { kind: 'jwt'; userId: string } };
 
 @Controller('dashboard')
 class TournamentController {
@@ -142,11 +143,48 @@ class TournamentController {
     });
   }
 
-  @RequireStaffCapability(StaffCapability.ManageAll)
-  // Runs before the capability guard (decorators apply bottom-up), so the missing link is the error shown.
+  /**
+   * Anyone with Discord linked may create a tournament and owns it. A server is optional, and
+   * linking one takes administering it. An integration key creates only in its own server.
+   */
   @UseGuards(DiscordLinkedGuard)
   @Post('tournaments')
-  createTournament(@Body() body: unknown) { return createTournament(this.tournaments(), this.audit(), createTournamentSchema.parse(body)); }
+  async createTournament(@Body() body: unknown, @Req() request: AuthRequest) {
+    const input = createTournamentSchema.parse(body);
+    const auth = request.auth;
+    if (auth?.kind === 'apiKey') {
+      if (!apiKeyAllowsWrite(auth) || input.main_guild_id !== auth.guildId) {
+        throw new ForbiddenException('The API key may only create tournaments in its own server');
+      }
+    } else if (input.main_guild_id && !await this.guildAdmin.isGuildAdmin(request.userId, input.main_guild_id)) {
+      throw new ForbiddenException('You must administer the Discord server to link it to a tournament');
+    }
+    const ownerUserId = auth?.kind === 'apiKey' ? null : parseUserId(request.userId) ?? null;
+    return createTournament(this.tournaments(), this.audit(), { ...input, ownerUserId }, request.userId);
+  }
+
+  /** The dashboard: tournaments the signed-in user owns, is staff of or administers. */
+  @Get('managed-tournaments')
+  async managedTournaments(@Req() request: AuthRequest, @Query() query: Record<string, string>) {
+    const userId = parseUserId(request.userId);
+    if (!userId) throw new UnauthorizedException('Authentication required');
+    const [mine, involved] = await Promise.all([
+      listOwnedOrOwnerlessTournaments(this.dbRead, userId),
+      listMyTournamentCards(tournamentDirectory(this.dbRead), String(userId)),
+    ]);
+    const ids = new Set<number>(involved.filter((card) => card.is_staff).map((card) => Number(card.tournament_id)));
+    for (const row of mine) {
+      if (await this.guildAdmin.runsTournament(userId, { hostOwnerId: row.ownerUserId, hostGuildId: row.main_guild_id })) {
+        ids.add(row.id);
+      }
+    }
+    const cards = ids.size === 0 ? [] : await buildTournamentCards(
+      tournamentDirectory(this.dbRead),
+      { tournament_ids: [...ids] },
+      { includeDrafts: true, allowWithoutEdition: true },
+    );
+    return respondList(cards as Array<Record<string, unknown>>, query, { keys: ['name', 'short_name'] });
+  }
   @RequireStaffCapability(StaffCapability.ReadDashboard)
   @Get('tournaments')
   async listTournaments(
@@ -190,16 +228,17 @@ class TournamentController {
     const resolved = await resolveTournamentId(this.dbRead, requireEntityId(id));
     if (!resolved) throw new NotFoundException('Tournament not found');
     const input = updateTournamentSchema.parse(body);
-    await this.assertMayMove(resolved, input.guild_id, request.userId);
+    await this.assertMayMove(resolved, input.main_guild_id, request.userId);
     const updated = await updateTournament(this.tournaments(), this.audit(), resolved, input);
     return updated;
   }
 
   /** The bot acts in the server of a tournament: moving it there takes administering that server. */
-  private async assertMayMove(tournamentId: number, guildId: string | undefined, userId: string | undefined) {
-    if (guildId === undefined) return;
-    const current = await getTournament(this.tournaments(), tournamentId) as { guild_id?: string } | undefined;
-    if (current?.guild_id === guildId) return;
+  private async assertMayMove(tournamentId: number, guildId: string | null | undefined, userId: string | undefined) {
+    // Unlinking (null) takes nothing beyond managing the tournament.
+    if (!guildId) return;
+    const current = await getTournament(this.tournaments(), tournamentId) as { main_guild_id?: string | null } | undefined;
+    if (current?.main_guild_id === guildId) return;
     if (!await this.guildAdmin.isGuildAdmin(userId, guildId)) {
       throw new ForbiddenException('You must administer the Discord server to move the tournament to it');
     }

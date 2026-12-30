@@ -40,7 +40,6 @@ export function PlayersView({ model }: { model: PlayersPageModel }) {
     t,
     router,
     lng,
-    guild_id,
     tournament_id,
     edition_id,
     playersBase,
@@ -282,7 +281,7 @@ export function PlayersView({ model }: { model: PlayersPageModel }) {
         editionId={edition_id}
         player={screenFor}
         playerName={screenFor ? rowUserDisplayName(screenFor) : ""}
-        screeningsHref={`/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}/screenings`}
+        screeningsHref={`/${lng}/dashboard/${tournament_id}/${edition_id}/screenings`}
         open={screenFor !== null}
         onOpenChange={(open) => !open && setScreenFor(null)}
         onDone={refresh}

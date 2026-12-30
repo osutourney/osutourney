@@ -1,9 +1,12 @@
 import { timestamp, boolean, index, jsonb, pgTable, text, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
-import { idColumn, timestamps } from './common.js';
+import { fkColumn, idColumn, timestamps } from './common.js';
+import { users } from './identity.js';
 
 export const tournaments = pgTable('tournaments', {
   id: idColumn(),
-  guild_id: varchar('guild_id', { length: 32 }).notNull(),
+  /** Discord server the tournament works in; chosen by its staff, not its owner. */
+  main_guild_id: varchar('main_guild_id', { length: 32 }),
+  ownerUserId: fkColumn('owner_user_id').references(() => users.id, { onDelete: 'set null' }),
   name: varchar('name', { length: 128 }).notNull(),
   shortName: varchar('short_name', { length: 32 }).notNull(),
   description: text('description'),
@@ -15,7 +18,7 @@ export const tournaments = pgTable('tournaments', {
   verifiedAt: timestamp('verified_at', { withTimezone: true }),
   ...timestamps(),
 }, (table) => [
-  uniqueIndex('tournaments_guild_short_name_idx').on(table.guild_id, table.shortName),
+  uniqueIndex('tournaments_main_guild_short_name_idx').on(table.main_guild_id, table.shortName),
 ]);
 
 export const tournamentSchema = { tournaments };

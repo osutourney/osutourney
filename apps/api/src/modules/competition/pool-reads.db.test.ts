@@ -16,7 +16,7 @@ const url = process.env.TEST_DATABASE_URL;
 async function seed(db: Database) {
   await db.execute(sql`truncate tournaments, users restart identity cascade`);
   await db.insert(users).values({ osuId: 100, username: 'alpha' });
-  await db.insert(tournaments).values({ guild_id: '1', name: 'Cup', shortName: 'CUP' });
+  await db.insert(tournaments).values({ main_guild_id: '1', name: 'Cup', shortName: 'CUP' });
   await db.insert(editions).values({ tournament_id: 1, index: 1, name: 'First', settings: { a: 1 } });
   await db.insert(divisions).values({ edition_id: 1, name: 'Open', slug: 'open' });
   await db.insert(rounds).values({ division_id: 1, index: 1, name: 'Qualifiers' });

@@ -102,7 +102,7 @@ export type ContributorView = z.infer<typeof contributorViewSchema>;
 
 export const tournamentSummaryViewSchema = z.object({
   id: id, tournament_id: id, edition_id: id.nullable(), edition_count: int,
-  name: text, short_name: text, edition_name: text.nullable(), guild_id: text,
+  name: text, short_name: text, edition_name: text.nullable(), main_guild_id: text.nullable(),
   icon: text.nullable(), cover: text.nullable(), banner: text.nullable(), favicon: text.nullable(),
   brand_color: text.nullable(), is_verified: bool, format: text.nullable(), status: text.nullable(),
   gamemode: text.nullable(), team_size: int.nullable(), min_rank: int.nullable(), max_rank: int.nullable(),
@@ -166,7 +166,7 @@ export const opsOverviewViewSchema = z.object({
 export type OpsOverviewView = z.infer<typeof opsOverviewViewSchema>;
 
 export const opsTournamentViewSchema = z.object({
-  id: id, name: text, short_name: text, guild_id: text, is_verified: bool,
+  id: id, name: text, short_name: text, main_guild_id: text.nullable(), is_verified: bool,
 });
 export type OpsTournamentView = z.infer<typeof opsTournamentViewSchema>;
 

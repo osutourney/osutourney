@@ -47,7 +47,9 @@ async function audited(audit: AuditWriter, action: string, entityType: string, r
   return result;
 }
 
-export async function createTournament(repo: TournamentRepository, audit: AuditWriter, input: CreateTournamentDto, actor_id?: string) {
+export async function createTournament(
+  repo: TournamentRepository, audit: AuditWriter, input: CreateTournamentDto & { ownerUserId: number | null }, actor_id?: string,
+) {
   return audited(audit, 'tournament.create', 'tournament', await repo.create(input), actor_id);
 }
 export async function updateTournament(repo: TournamentRepository, audit: AuditWriter, id: number, input: UpdateTournamentDto, actor_id?: string) {

@@ -16,7 +16,7 @@ describe.skipIf(!url)('audit views (real Postgres)', () => {
     const db = createDb(`${url!}?client_min_messages=warning`);
     await db.execute(sql`truncate tournaments, users, audit_logs restart identity cascade`);
     await db.insert(tournaments).values([
-      { guild_id: '7', name: 'Cup', shortName: 'CUP' }, { guild_id: '8', name: 'Other', shortName: 'OTH' },
+      { main_guild_id: '7', name: 'Cup', shortName: 'CUP' }, { main_guild_id: '8', name: 'Other', shortName: 'OTH' },
     ]);
     await db.insert(editions).values([
       { tournament_id: 1, index: 1, name: 'First' }, { tournament_id: 2, index: 1, name: 'Theirs' },

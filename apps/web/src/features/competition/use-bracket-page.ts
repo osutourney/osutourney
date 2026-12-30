@@ -30,9 +30,8 @@ import { type Row } from "@/features/competition/bracket-model"
 
 export function useBracketPage() {
   const { t } = useSiteI18n()
-  const { lng, guild_id, tournament_id, edition_id } = useParams<{
+  const { lng, tournament_id, edition_id } = useParams<{
     lng: string
-    guild_id: string
     tournament_id: string
     edition_id: string
   }>()
@@ -46,7 +45,7 @@ export function useBracketPage() {
   const [nodeOpen, setNodeOpen] = useState(false)
   const [deepLinkDone, setDeepLinkDone] = useState(false)
 
-  const editionBase = `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}`
+  const editionBase = `/${lng}/dashboard/${tournament_id}/${edition_id}`
   const lobbyBase = `${editionBase}/matches`
 
   const divisions = useQuery({

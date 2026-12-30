@@ -63,8 +63,7 @@ export function useMatchesPage() {
   const { user } = useAuth()
   const notify = useNotify()
   const feedback = useFeedback()
-  const { guild_id, tournament_id, edition_id } = useParams<{
-    guild_id: string
+  const { tournament_id, edition_id } = useParams<{
     tournament_id: string
     edition_id: string
   }>()
@@ -86,7 +85,7 @@ export function useMatchesPage() {
   const { modules } = useEditionModules(edition_id, tournament_id)
   const multiDivision = modules.multiDivision !== false
 
-  const editionBase = `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}`
+  const editionBase = `/${lng}/dashboard/${tournament_id}/${edition_id}`
   const lobbyBase = `${editionBase}/matches/lobbies`
 
   const rounds = useQuery({

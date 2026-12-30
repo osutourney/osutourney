@@ -26,9 +26,9 @@ async function seed(db: Database) {
     profile: { osuIdentity: { username: `osu${index + 1}`, avatarUrl: `a${index + 1}` } },
   })));
   await db.insert(tournaments).values([
-    { guild_id: 'g1', name: 'Cup', shortName: 'CUP' },
-    { guild_id: 'g2', name: 'Closed', shortName: 'CLS', active: false },
-    { guild_id: 'g3', name: 'Quiet', shortName: 'QT', settings: { modules: { community: false } } },
+    { main_guild_id: 'g1', name: 'Cup', shortName: 'CUP' },
+    { main_guild_id: 'g2', name: 'Closed', shortName: 'CLS', active: false },
+    { main_guild_id: 'g3', name: 'Quiet', shortName: 'QT', settings: { modules: { community: false } } },
   ]);
   await db.insert(editions).values([
     { tournament_id: 1, index: 1, name: 'One', status: 'completed' },

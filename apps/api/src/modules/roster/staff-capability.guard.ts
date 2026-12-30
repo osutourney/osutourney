@@ -144,9 +144,9 @@ export class StaffCapabilityGuard implements CanActivate {
         const scope = await this.editions.resolveScopeTarget(resource.ref.kind, resource.ref.id);
         const guildId = scope.hostGuildId
           ?? (resource.ref.kind === 'guild' ? String(resource.ref.id) : null);
-        if (guildId && await this.guildAdmin.isGuildAdmin(request.userId, guildId)) {
+        if (await this.guildAdmin.runsTournament(request.userId, { ...scope, hostGuildId: guildId })) {
           const tournamentId = resource.ref.kind === 'tournament' ? Number(resource.ref.id) : undefined;
-          await this.assertNamedInScope(request, resource.ref, { tournamentId, guildId });
+          await this.assertNamedInScope(request, resource.ref, { tournamentId, guildId: guildId ?? undefined });
           return true;
         }
         throw new StaffAuthorizationException(
@@ -183,11 +183,11 @@ export class StaffCapabilityGuard implements CanActivate {
       // Fall through to guild-admin override below.
     }
 
-    // Host Discord admins keep full control of editions hosted in their guild. The guild comes
-    // from the edition itself: most routes only name the edition, and one sent by the client
-    // must not decide who owns it.
-    const { hostGuildId } = await this.editions.resolveScopeTarget('edition', edition_id);
-    if (hostGuildId && await this.guildAdmin.isGuildAdmin(request.userId, hostGuildId)) {
+    // The owner of the tournament and the admins of its Discord server keep full control. Both
+    // come from the edition itself: most routes only name the edition, and a guild sent by the
+    // client must not decide who owns it.
+    const host = await this.editions.resolveScopeTarget('edition', edition_id);
+    if (await this.guildAdmin.runsTournament(request.userId, host)) {
       return true;
     }
     throw new StaffAuthorizationException('INSUFFICIENT_CAPABILITY', 'Insufficient staff capability');
@@ -258,12 +258,15 @@ export class StaffCapabilityGuard implements CanActivate {
     if (!apiKeyAllowsTournament(auth, tg.tournamentId)) {
       throw new StaffAuthorizationException('INSUFFICIENT_CAPABILITY', 'API key tournament scope mismatch');
     }
-    await this.assertNamedInScope(request, resource.ref, { editionId: edition_id, ...tg });
+    await this.assertNamedInScope(request, resource.ref, {
+      editionId: edition_id, tournamentId: tg.tournamentId, guildId: auth.guildId,
+    });
     return true;
   }
 
   private async editionScope(editionId: number) {
-    return { editionId, ...await this.editions.resolveTournamentGuild(editionId) };
+    const host = await this.editions.resolveTournamentGuild(editionId);
+    return { editionId, tournamentId: host?.tournamentId, guildId: host?.guildId ?? undefined };
   }
 
   /**

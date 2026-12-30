@@ -16,7 +16,7 @@ function setup(level: TeamAccessLevel, opts: { staff?: boolean; guildAdmin?: boo
   } as unknown as TeamAccessService;
   const permissions = { hasCapability: vi.fn(async () => Boolean(opts.staff)) } as unknown as StaffPermissionService;
   const editions = { resolveScopeTarget: vi.fn(async () => ({ hostGuildId: 'g1' })) } as unknown as EditionResolverService;
-  const guildAdmin = { isGuildAdmin: vi.fn(async () => Boolean(opts.guildAdmin)) } as unknown as GuildAdminAccessService;
+  const guildAdmin = { runsTournament: vi.fn(async () => Boolean(opts.guildAdmin)) } as unknown as GuildAdminAccessService;
   const guard = new TeamAccessGuard(new Reflector(), access, permissions, editions, guildAdmin);
   return { guard, permissions };
 }

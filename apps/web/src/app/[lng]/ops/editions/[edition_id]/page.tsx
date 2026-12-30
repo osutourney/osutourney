@@ -37,7 +37,6 @@ export default function OpsEditionDetailPage() {
 
   const row = query.data as Record<string, unknown>
   const tournamentId = String(row.tournament_id ?? row.tournamentId ?? "")
-  const guildId = String(row.guild_id ?? row.guildId ?? "")
 
   return (
     <OpsPageChrome
@@ -57,16 +56,15 @@ export default function OpsEditionDetailPage() {
             "name",
             "status",
             "periodicity",
-            "guild_id",
             "created_at",
           ]}
         />
-        {guildId && tournamentId ? (
+        {tournamentId ? (
           <Button
             variant="secondary"
             render={
               <Link
-                href={`/${lng}/dashboard/${guildId}/tournaments/${tournamentId}/editions/${edition_id}`}
+                href={`/${lng}/dashboard/${tournamentId}/${edition_id}`}
               />
             }
           >

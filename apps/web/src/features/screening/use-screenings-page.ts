@@ -1,5 +1,6 @@
 "use client"
 
+import { useTournamentGuildId } from "@/hooks/use-tournament-guild"
 import type { ScreeningQueueItemView } from "@osutourney/contracts/read-views"
 import { appealsOpenForEdition } from "@osutourney/contracts/screening-appeal"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -39,11 +40,11 @@ import { readEditionSettings as readStoredEditionSettings } from "@osutourney/co
 
 export function useScreeningsPage() {
   const { t, lng } = useSiteI18n()
-  const { edition_id, guild_id, tournament_id } = useParams<{
+  const { edition_id, tournament_id } = useParams<{
     edition_id: string
-    guild_id: string
     tournament_id: string
   }>()
+  const guild_id = useTournamentGuildId(tournament_id)
   const notify = useNotify()
   const feedback = useFeedback()
   const [announceOpen, setAnnounceOpen] = useState(false)
@@ -51,7 +52,7 @@ export function useScreeningsPage() {
   useEditionRealtime(edition_id, ["screenings", "players"], ["screening", "player"])
   const filters = useUrlFilters(FILTER_KEYS, { searchKey: "q" })
   const paging = useListPage()
-  const editionBase = `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}`
+  const editionBase = `/${lng}/dashboard/${tournament_id}/${edition_id}`
 
   const tab = (filters.values.tab || "pending") as QueueTab
   const setTab = (next: QueueTab) => filters.set({ tab: next === "pending" ? "" : next })

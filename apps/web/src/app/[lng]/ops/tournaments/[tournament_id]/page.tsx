@@ -73,7 +73,7 @@ export default function OpsTournamentDetailPage() {
         <Panel variant="glass" tight>
           <Panel.Body>
             <Text muted style={{ fontSize: "var(--text-xs)" }}>
-              {String(row.guild_id ?? row.guildId ?? "—")}
+              {String(row.main_guild_id ?? "—")}
             </Text>
           </Panel.Body>
         </Panel>
@@ -83,22 +83,20 @@ export default function OpsTournamentDetailPage() {
             "id",
             "name",
             "short_name",
-            "guild_id",
+            "main_guild_id",
             "format",
             "is_verified",
             "created_at",
           ]}
         />
-        {row.guild_id ? (
-          <Button
+        <Button
             variant="secondary"
             render={
-              <Link href={`/${lng}/dashboard/${String(row.guild_id)}/tournaments/${tournament_id}`} />
+              <Link href={`/${lng}/dashboard/${tournament_id}`} />
             }
           >
             {t("dashboard:common.open")}
           </Button>
-        ) : null}
       </div>
     </OpsPageChrome>
   )

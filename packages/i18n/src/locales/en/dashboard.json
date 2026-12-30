@@ -1,4 +1,15 @@
 {
+  "editionCreate": {"hint": "It is created as a draft. Everything can change later.", "copyFrom": "Start from an earlier edition", "copyFromHint": "Copies mode, format and access rules. No players or results.", "copyNone": "Start from scratch", "what": "What tournament", "format": "Format", "custom": "Other", "whenWho": "When and who", "registration": "Registration", "opens": "Opens", "closes": "Closes", "later": "Set later", "timezone": "Times in the tournament time zone: {{timezone}}", "access": "Who can join", "accessOpen": "Open", "accessRank": "By rank", "accessCountry": "By country or region", "bestRank": "Best rank allowed", "worstRank": "Worst rank allowed", "mapsDiscord": "Maps and Discord", "discordHint": "Link the Discord server from the tournament console whenever you like."},
+  "tournamentDiscord": {
+    "title": "Discord server",
+    "hint": "It is free. The tournament bot works in this server; link it now or later.",
+    "none": "No server linked",
+    "saved": "Server updated",
+    "test": "Test connection",
+    "testOk": "The bot answers in the server.",
+    "testFailed": "The bot cannot see the server. Invite it and try again.",
+    "unlink": "Unlink"
+  },
   "billing": {
     "premiumBadge": "Donation",
     "donorModalTitle": "Donation required",
@@ -309,6 +320,7 @@
     "paymentsDescription": "Donation and server status (read-only)."
   },
   "tournaments": {
+    "firstEditionName": "Edition 1",
     "title": "Tournaments",
     "description": "Tournaments on this Discord server",
     "pageDescription": "A tournament is the brand on this Discord server. Open one to manage editions.",
@@ -2106,6 +2118,10 @@
     "noMembers": "No members yet",
     "captainTransferred": "Captain transferred",
     "removeMember": "Remove member",
+    "editor": "Editor",
+    "editorGrant": "Make editor",
+    "editorRevoke": "Remove editor",
+    "editorHint": "The captain and the editors can generate lineups.",
     "teamMembersHint": "Players of the edition team cannot be removed here: they come and go with the roster.",
     "transferCaptain": "Transfer captain",
     "searchMaps": "Search map, artist or slot…",

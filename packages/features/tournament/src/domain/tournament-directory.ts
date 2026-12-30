@@ -2,7 +2,7 @@
 
 export type TournamentRecord = {
   id: number;
-  guild_id: string;
+  main_guild_id: string | null;
   name: string;
   shortName: string;
   description: string | null;

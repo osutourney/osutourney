@@ -42,7 +42,7 @@
     "linkDiscord": "Link Discord",
     "linkDiscordTitle": "Link your Discord",
     "linkDiscordRegisterHint": "You need a linked Discord to register as a player, team, or Staff.",
-    "linkDiscordOrganizeHint": "You need a linked Discord to pick your server and create tournaments."
+    "linkDiscordOrganizeHint": "You need a linked Discord to create tournaments."
   },
   "theme": {
     "label": "Theme",

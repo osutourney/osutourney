@@ -19,7 +19,7 @@ const NOW = new Date('2030-03-15T12:00:00.000Z');
 async function seed(db: Database) {
   await db.execute(sql`truncate notifications, job_runs, tournaments, users restart identity cascade`);
   await db.insert(users).values({ osuId: '101', username: 'user1', discordId: 'd1' });
-  await db.insert(tournaments).values({ guild_id: 'g1', name: 'Cup', shortName: 'CUP' });
+  await db.insert(tournaments).values({ main_guild_id: 'g1', name: 'Cup', shortName: 'CUP' });
   await db.insert(editions).values({ tournament_id: 1, index: 1, name: 'E' });
 }
 

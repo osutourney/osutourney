@@ -13,7 +13,7 @@ function service(opts: { editionOf?: Record<number, number>; staffOf?: number[];
   const permissions = {
     hasCapability: vi.fn(async (edition: number) => (opts.staffOf ?? []).includes(edition)),
   } as unknown as StaffPermissionService;
-  const guildAdmin = { isGuildAdmin: vi.fn(async () => false) } as unknown as GuildAdminAccessService;
+  const guildAdmin = { runsTournament: vi.fn(async () => false) } as unknown as GuildAdminAccessService;
   const operations = { getMember: vi.fn(async () => (opts.platform ? { id: 1 } : null)) } as unknown as OperationsService;
   return new CatalogAccessService(editions, permissions, guildAdmin, operations);
 }

@@ -17,6 +17,17 @@ export class GuildAdminAccessService {
     private readonly guilds: DiscordGuildService,
   ) {}
 
+  /** The owner of a tournament, or an admin of the server it works in. */
+  async runsTournament(
+    userId: string | number | undefined,
+    host: { hostOwnerId?: number | null; hostGuildId?: string | null },
+  ): Promise<boolean> {
+    const uid = parseUserId(userId);
+    if (uid == null) return false;
+    if (host.hostOwnerId === uid) return true;
+    return Boolean(host.hostGuildId) && this.isGuildAdmin(uid, host.hostGuildId!);
+  }
+
   async isGuildAdmin(userId: string | number | undefined, guildId: string): Promise<boolean> {
     const uid = parseUserId(userId);
     const gid = guildId.trim();

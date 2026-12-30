@@ -93,8 +93,9 @@ Operational configuration and provider callback URLs are documented in
 ## Dashboard staff vs Discord guild admin
 
 Edition-scoped dashboard routes use `@RequireStaffCapability` and resolve an
-`edition_id` from the request resource. Creating the first tournament or
-edition for a Discord guild has no staff row yet, so the guard also accepts
-**Discord guild owners/admins** (and active platform members) for that
-`guild_id` / tournament host guild. Creating an edition bootstraps the actor
-as `host` staff so later capability checks use the roster path.
+`edition_id` from the request resource. A new tournament has no staff row yet,
+so the guard also accepts its **owner**, the **owners/admins of its Discord
+server** (`main_guild_id`) and active platform members. Creating a tournament
+needs a linked Discord account; linking a server to it needs admin rights
+there. Creating an edition bootstraps the actor as `host` staff so later
+capability checks use the roster path.

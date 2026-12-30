@@ -28,9 +28,8 @@ export function useDivisionsPage() {
   const notify = useNotify()
   const feedback = useFeedback()
   const qc = useQueryClient()
-  const { lng, guild_id, tournament_id, edition_id } = useParams<{
+  const { lng, tournament_id, edition_id } = useParams<{
     lng: string
-    guild_id: string
     tournament_id: string
     edition_id: string
   }>()
@@ -91,7 +90,7 @@ export function useDivisionsPage() {
   const poolPending = players.isLoading || teams.isLoading
   const poolError = players.error ?? teams.error
 
-  const editionBase = `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}`
+  const editionBase = `/${lng}/dashboard/${tournament_id}/${edition_id}`
   const refresh = () => void qc.invalidateQueries({ queryKey: ["division-assignment"] })
   const onError = (error: unknown) => notify.error(error)
 

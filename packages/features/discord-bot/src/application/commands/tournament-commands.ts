@@ -47,7 +47,7 @@ export class TournamentCommands {
     const [existing] = await this.sources.guildTournaments(input.guild_id);
     if (existing) return say((t) => t.tournamentExists(existing.name));
     const row = await this.sources.createTournament({
-      guild_id: input.guild_id, name, shortName, active: true,
+      main_guild_id: input.guild_id, ownerUserId: user.id, name, shortName, active: true,
     });
     await this.access.audit('tournament.create', 'tournament', row?.id, user.id, row);
     return row ? say((t) => t.tournamentCreated(row.name, row.id)) : say((t) => t.notFound.tournament);
@@ -129,7 +129,7 @@ export class TournamentCommands {
   private async editionOfGuild(guildId: string, id: number) {
     const edition = await this.sources.edition(id);
     const tournament = edition ? await this.sources.tournament(edition.tournament_id) : undefined;
-    return tournament?.guild_id === guildId ? edition : undefined;
+    return tournament?.main_guild_id === guildId ? edition : undefined;
   }
 
   async editionCreate(input: DiscordInteraction, options?: InteractionOption[]) {

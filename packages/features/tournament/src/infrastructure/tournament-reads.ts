@@ -1,6 +1,6 @@
 import type { Database } from '@osutourney/database';
 import { divisions, tournaments } from '@osutourney/database/tournament';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 
 export async function readTournament(db: Database, tournamentId: number) {
   const [row] = await db.select().from(tournaments).where(eq(tournaments.id, tournamentId)).limit(1);
@@ -11,7 +11,7 @@ export async function readTournament(db: Database, tournamentId: number) {
 export async function findTournamentIds(db: Database, ids: number[], guildId?: string): Promise<number[]> {
   const rows = await db.select({ id: tournaments.id })
     .from(tournaments)
-    .where(and(guildId === undefined ? undefined : eq(tournaments.guild_id, guildId), inArray(tournaments.id, ids)));
+    .where(and(guildId === undefined ? undefined : eq(tournaments.main_guild_id, guildId), inArray(tournaments.id, ids)));
   return rows.map((row) => row.id);
 }
 
@@ -31,7 +31,7 @@ export function listActiveDivisions(db: Database, editionId: number) {
 }
 
 export async function listGuildTournamentIds(db: Database, guildId: string): Promise<number[]> {
-  const rows = await db.select({ id: tournaments.id }).from(tournaments).where(eq(tournaments.guild_id, guildId));
+  const rows = await db.select({ id: tournaments.id }).from(tournaments).where(eq(tournaments.main_guild_id, guildId));
   return rows.map((row) => row.id);
 }
 
@@ -41,7 +41,7 @@ export function listDivisionsById(db: Database, ids: number[]) {
 }
 
 export function listGuildTournaments(db: Database, guildId: string) {
-  return db.select().from(tournaments).where(eq(tournaments.guild_id, guildId));
+  return db.select().from(tournaments).where(eq(tournaments.main_guild_id, guildId));
 }
 
 export function listTournamentsById(db: Database, ids: number[]) {
@@ -63,4 +63,17 @@ export const tournamentImageColumns = [
 
 export function listDivisionRows(db: Database, editionId: number) {
   return db.select().from(divisions).where(eq(divisions.edition_id, editionId)).orderBy(asc(divisions.id));
+}
+
+/**
+ * Tournaments `userId` may run without being staff of them: their own, and those nobody owns that
+ * work in a Discord server, for that server's admins (the caller checks which).
+ */
+export function listOwnedOrOwnerlessTournaments(db: Database, userId: number) {
+  return db.select({ id: tournaments.id, main_guild_id: tournaments.main_guild_id, ownerUserId: tournaments.ownerUserId })
+    .from(tournaments)
+    .where(or(
+      eq(tournaments.ownerUserId, userId),
+      and(isNull(tournaments.ownerUserId), isNotNull(tournaments.main_guild_id)),
+    ));
 }

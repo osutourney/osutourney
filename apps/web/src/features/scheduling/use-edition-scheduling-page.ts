@@ -1,5 +1,6 @@
 "use client"
 
+import { useTournamentGuildId } from "@/hooks/use-tournament-guild"
 import type { TeamListItemView } from "@osutourney/contracts/entity-views"
 import type { ScheduleRequestView } from "@osutourney/contracts/read-views"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -21,7 +22,8 @@ import { FILTER_KEYS } from "@/features/scheduling/edition-scheduling-model"
 
 export function useEditionSchedulingPage() {
   const { t } = useSiteI18n()
-  const { edition_id, guild_id } = useParams<{ edition_id: string; guild_id: string }>()
+  const { edition_id, tournament_id } = useParams<{ edition_id: string; tournament_id: string }>()
+  const guild_id = useTournamentGuildId(tournament_id)
   const notify = useNotify()
   const qc = useQueryClient()
   const filters = useUrlFilters(FILTER_KEYS, { searchKey: "q" })

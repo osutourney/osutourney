@@ -1601,16 +1601,16 @@ exports[`operations use cases (real Postgres) > reports over the platform 1`] = 
         ],
         "tournaments": [
           {
-            "guild_id": "g3",
             "id": 3,
             "is_verified": true,
+            "main_guild_id": "g3",
             "name": "Gamma",
             "short_name": "GM",
           },
           {
-            "guild_id": "g2",
             "id": 2,
             "is_verified": false,
+            "main_guild_id": "g2",
             "name": "Beta Cup",
             "short_name": "BC",
           },
@@ -1643,16 +1643,16 @@ exports[`operations use cases (real Postgres) > reports over the platform 1`] = 
         "editions": [],
         "tournaments": [
           {
-            "guild_id": "g2",
             "id": 2,
             "is_verified": false,
+            "main_guild_id": "g2",
             "name": "Beta Cup",
             "short_name": "BC",
           },
           {
-            "guild_id": "g1",
             "id": 1,
             "is_verified": true,
+            "main_guild_id": "g1",
             "name": "Alpha Cup",
             "short_name": "AC",
           },
@@ -1694,9 +1694,9 @@ exports[`operations use cases (real Postgres) > reports over the platform 1`] = 
         },
         "tournaments": [
           {
-            "guild_id": "g1",
             "id": 1,
             "is_verified": true,
+            "main_guild_id": "g1",
             "name": "Alpha Cup",
             "short_name": "AC",
           },
@@ -1749,9 +1749,9 @@ exports[`operations use cases (real Postgres) > reports over the platform 1`] = 
         },
         "tournaments": [
           {
-            "guild_id": "g1",
             "id": 1,
             "is_verified": true,
+            "main_guild_id": "g1",
             "name": "Alpha Cup",
             "short_name": "AC",
           },
@@ -1863,23 +1863,23 @@ exports[`operations use cases (real Postgres) > reports over the platform 1`] = 
       "tournaments",
       [
         {
-          "guild_id": "g3",
           "id": 3,
           "is_verified": true,
+          "main_guild_id": "g3",
           "name": "Gamma",
           "short_name": "GM",
         },
         {
-          "guild_id": "g2",
           "id": 2,
           "is_verified": false,
+          "main_guild_id": "g2",
           "name": "Beta Cup",
           "short_name": "BC",
         },
         {
-          "guild_id": "g1",
           "id": 1,
           "is_verified": true,
+          "main_guild_id": "g1",
           "name": "Alpha Cup",
           "short_name": "AC",
         },
@@ -1889,9 +1889,9 @@ exports[`operations use cases (real Postgres) > reports over the platform 1`] = 
       "tournaments window",
       [
         {
-          "guild_id": "g2",
           "id": 2,
           "is_verified": false,
+          "main_guild_id": "g2",
           "name": "Beta Cup",
           "short_name": "BC",
         },
@@ -1902,9 +1902,9 @@ exports[`operations use cases (real Postgres) > reports over the platform 1`] = 
       {
         "items": [
           {
-            "guild_id": "g1",
             "id": 1,
             "is_verified": true,
+            "main_guild_id": "g1",
             "name": "Alpha Cup",
             "short_name": "AC",
           },
@@ -1921,9 +1921,9 @@ exports[`operations use cases (real Postgres) > reports over the platform 1`] = 
       "tournament by id",
       [
         {
-          "guild_id": "g2",
           "id": 2,
           "is_verified": false,
+          "main_guild_id": "g2",
           "name": "Beta Cup",
           "short_name": "BC",
         },
@@ -1945,23 +1945,23 @@ exports[`operations use cases (real Postgres) > reports over the platform 1`] = 
       "tournaments search",
       [
         {
-          "guild_id": "g3",
           "id": 3,
           "is_verified": true,
+          "main_guild_id": "g3",
           "name": "Gamma",
           "short_name": "GM",
         },
         {
-          "guild_id": "g2",
           "id": 2,
           "is_verified": false,
+          "main_guild_id": "g2",
           "name": "Beta Cup",
           "short_name": "BC",
         },
         {
-          "guild_id": "g1",
           "id": 1,
           "is_verified": true,
+          "main_guild_id": "g1",
           "name": "Alpha Cup",
           "short_name": "AC",
         },
@@ -1971,16 +1971,16 @@ exports[`operations use cases (real Postgres) > reports over the platform 1`] = 
       "tournaments verified",
       [
         {
-          "guild_id": "g3",
           "id": 3,
           "is_verified": true,
+          "main_guild_id": "g3",
           "name": "Gamma",
           "short_name": "GM",
         },
         {
-          "guild_id": "g1",
           "id": 1,
           "is_verified": true,
+          "main_guild_id": "g1",
           "name": "Alpha Cup",
           "short_name": "AC",
         },
@@ -1991,9 +1991,9 @@ exports[`operations use cases (real Postgres) > reports over the platform 1`] = 
       {
         "items": [
           {
-            "guild_id": "g2",
             "id": 2,
             "is_verified": false,
+            "main_guild_id": "g2",
             "name": "Beta Cup",
             "short_name": "BC",
           },
@@ -2011,9 +2011,9 @@ exports[`operations use cases (real Postgres) > reports over the platform 1`] = 
       {
         "items": [
           {
-            "guild_id": "g1",
             "id": 1,
             "is_verified": true,
+            "main_guild_id": "g1",
             "name": "Alpha Cup",
             "short_name": "AC",
           },

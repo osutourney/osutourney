@@ -17,7 +17,7 @@ import { openTestDb, runSteps, stable, testDatabaseUrl, watchedPair } from '../.
 
 async function seed(db: Database) {
   await db.execute(sql`truncate tournaments, users, audit_logs restart identity cascade`);
-  await db.insert(tournaments).values({ guild_id: 'g1', name: 'Cup', shortName: 'CUP' });
+  await db.insert(tournaments).values({ main_guild_id: 'g1', name: 'Cup', shortName: 'CUP' });
   await db.insert(editions).values([
     { tournament_id: 1, index: 1, name: 'One', status: 'active' },
     { tournament_id: 1, index: 2, name: 'Two', status: 'active' },

@@ -42,7 +42,7 @@
     "linkDiscord": "Vincular Discord",
     "linkDiscordTitle": "Vincula tu Discord",
     "linkDiscordRegisterHint": "Necesitas un Discord vinculado para inscribirte como jugador, equipo o Staff.",
-    "linkDiscordOrganizeHint": "Necesitas un Discord vinculado para elegir tu servidor y crear torneos."
+    "linkDiscordOrganizeHint": "Necesitas un Discord vinculado para crear torneos."
   },
   "theme": {
     "label": "Tema",

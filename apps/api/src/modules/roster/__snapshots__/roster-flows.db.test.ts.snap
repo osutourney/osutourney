@@ -4119,9 +4119,11 @@ exports[`roster use cases (real Postgres) > finds the edition behind an id 1`] =
         },
         {
           "hostGuildId": "g1",
+          "hostOwnerId": null,
         },
         {
           "hostGuildId": "g1",
+          "hostOwnerId": null,
         },
       ],
     ],

@@ -46,7 +46,7 @@ describe('ops servers / directory helpers', () => {
   it('maps tournament directory rows', () => {
     expect(mapOpsTournamentRow({
       id: 't1',
-      guild_id: 'guild-9',
+      main_guild_id: 'guild-9',
       name: 'Osu Tourney',
       shortName: 'OT',
       description: null,
@@ -61,7 +61,7 @@ describe('ops servers / directory helpers', () => {
       id: 't1',
       name: 'Osu Tourney',
       short_name: 'OT',
-      guild_id: 'guild-9',
+      main_guild_id: 'guild-9',
       is_verified: true,
     });
   });

@@ -1,5 +1,6 @@
 "use client"
 
+import { editionPhase } from "@/lib/edition-status"
 import { cn } from "@osutourney/ui"
 import { type ReactNode } from "react"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
@@ -128,7 +129,7 @@ function TournamentSummaryCardDefault({
     ...(format ? [humanizeOptionLabel(format)] : []),
     ...(labels ?? []),
   ]
-  const statusLabel = status ? t(`dashboard:editionStatus.${status}`) : null
+  const statusLabel = status ? t(`dashboard:editionPhase.${editionPhase(status)}`) : null
 
   return (
     <Root

@@ -22,8 +22,8 @@ async function seed(db: Database) {
     { osuId: '33', username: 'nodiscord' },
   ]);
   await db.insert(tournaments).values([
-    { guild_id: 'g1', name: 'Cup', shortName: 'CUP' },
-    { guild_id: '', name: 'No server', shortName: 'NS' },
+    { main_guild_id: 'g1', name: 'Cup', shortName: 'CUP' },
+    { main_guild_id: '', name: 'No server', shortName: 'NS' },
   ]);
   const discordSetup = { roles: [
     { key: 'player', discordRoleId: 'role-player' },

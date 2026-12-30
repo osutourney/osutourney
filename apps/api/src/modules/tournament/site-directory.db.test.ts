@@ -34,10 +34,10 @@ describe.skipIf(!url)('public directory (real Postgres)', () => {
     await db.insert(users).values(['host', 'ref', 'player', 'agent'].map((username, i) => (
       { username, osuId: String(100 + i), ...stamps })));
     await db.insert(tournaments).values([
-      { guild_id: '1', name: 'Alpha Cup', shortName: 'AC', settings: { timezone: 'America/Mexico_City', language: 'es' } },
-      { guild_id: '2', name: 'Beta Open', shortName: 'BO' },
-      { guild_id: '1', name: 'Draft Only', shortName: 'DO' },
-      { guild_id: '1', name: 'Inactive', shortName: 'IN', active: false },
+      { main_guild_id: '1', name: 'Alpha Cup', shortName: 'AC', settings: { timezone: 'America/Mexico_City', language: 'es' } },
+      { main_guild_id: '2', name: 'Beta Open', shortName: 'BO' },
+      { main_guild_id: '1', name: 'Draft Only', shortName: 'DO' },
+      { main_guild_id: '1', name: 'Inactive', shortName: 'IN', active: false },
     ].map((row) => ({ ...row, ...stamps })));
     await db.insert(editions).values([
       { tournament_id: 1, index: 1, name: 'Old', status: 'completed', teamSize: 2, countries: ['MX'] },

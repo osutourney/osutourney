@@ -10,7 +10,7 @@ import { DomainError } from '@osutourney/domain-kit';
 export * from './division-assignment.js';
 
 export interface TournamentRepository {
-  create(input: CreateTournamentDto): Promise<unknown>;
+  create(input: CreateTournamentDto & { ownerUserId: number | null }): Promise<unknown>;
   get(id: number): Promise<unknown>;
   listByGuild(guildId: string): Promise<unknown[]>;
   update(id: number, input: UpdateTournamentDto): Promise<unknown>;

@@ -1,5 +1,6 @@
 "use client"
 
+import { editionPhase } from "@/lib/edition-status"
 import {
   Button,
   EmptyState,
@@ -143,7 +144,7 @@ export function MyTeamsView({ model }: { model: MyTeamsPageModel }) {
             onOpen={() => openTeam.mutate(team.edition_id)}
             name={team.name}
             meta={`${team.tournament_name} - ${team.edition_name}`}
-            status={t(`dashboard:editionStatus.${team.status}`)}
+            status={t(`dashboard:editionPhase.${editionPhase(String(team.status))}`)}
             coverUrl={team.logo_url}
             chips={editionFactChips({
               gamemode: team.gamemode,

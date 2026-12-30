@@ -52,6 +52,11 @@ export async function listMyTeams(params?: Record<string, string>) {
   return apiGet<MyTeamCard[] | { items: MyTeamCard[]; meta: Record<string, unknown> }>(`/dashboard/my-teams${qs}`)
 }
 
+/** Tournaments the signed-in user owns, is staff of or administers. */
+export async function listManagedTournaments(params: Record<string, string> = {}) {
+  return apiGet<unknown>(`/dashboard/managed-tournaments?${new URLSearchParams(params)}`)
+}
+
 export async function getTournament(tournament_id: string) {
   return apiGet<TournamentView>(`/dashboard/tournaments/${tournament_id}`)
 }
