@@ -37,6 +37,8 @@ import { listPoolBeatmaps, readMappool } from '@osutourney/mappool';
 import { listTeamPlayers, readTeam } from '@osutourney/roster';
 import { listLobbyReferees } from './lobby-referees.js';
 import { readDivision } from '@osutourney/tournament';
+import { readLobbySettings, type LobbySettings } from '@osutourney/contracts/lobby-settings';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? value as Record<string, unknown> : {};
@@ -90,7 +92,7 @@ function mergeRules(input: {
   roundSettings?: RoundMatchSettings;
   roundDraft?: RoundDraftSettings;
   draftRules?: Record<string, unknown>;
-  lobbySettings?: Record<string, unknown>;
+  lobbySettings?: LobbySettings;
   /** Column `editions.win_condition` (`score` / `score_v2` / …) used when MP has no override. */
   editionWinCondition?: string;
   /** Column `editions.team_size` — edition default for lobby cupo when match_rules omit it. */
@@ -102,7 +104,7 @@ function mergeRules(input: {
   const roundSettings = input.roundSettings;
   const round = input.roundDraft ?? roundSettings?.draft ?? edition?.draft;
   const draft = input.draftRules ?? {};
-  const lobby = input.lobbySettings ?? {};
+  const lobby: LobbySettings = input.lobbySettings ?? {};
 
   const firstTo = Number(draft.firstTo ?? round?.firstTo ?? 3) || 3;
   const bestOf = Number(draft.bestOf ?? round?.bestOf ?? firstTo * 2 - 1) || firstTo * 2 - 1;
@@ -266,7 +268,7 @@ export async function buildMatchRefereeOptions(input: {
   const roundId = typeof lobby.round_id === 'number' ? lobby.round_id : undefined;
   const [round] = roundId ? await listRoundsByIds(input.db, [roundId]) : [];
 
-  const editionSettings = asRecord(editionRow?.edition.settings);
+  const editionSettings = readEditionSettings(editionRow?.edition.settings);
   const editionRulesParsed = editionMatchRulesSchema.safeParse(editionSettings.match_rules ?? {});
   const editionRules = editionRulesParsed.success ? editionRulesParsed.data : undefined;
 
@@ -299,7 +301,7 @@ export async function buildMatchRefereeOptions(input: {
 
   const match = await input.repo.getMatchByLobby(input.lobbyId);
   const draft = readDraftFromResult(match?.result);
-  const lobbySettings = asRecord(lobby.settings);
+  const lobbySettings = readLobbySettings(lobby.settings);
 
   // The bracket node owns the round, so its mappool wins over a stale lobby round.
   const nodeId = typeof match?.bracket_node_id === 'number' ? match.bracket_node_id : undefined;
@@ -441,7 +443,7 @@ export async function buildMatchRefereeOptions(input: {
   ) ? editionWc as 'score' | 'accuracy' | 'combo' | 'score_v2' : undefined;
 
   const referees = editionId
-    ? await listLobbyReferees(input.db, editionId, lobbySettings)
+    ? await listLobbyReferees(input.db, editionId, lobby.settings)
     : [];
 
   return {

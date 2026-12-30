@@ -1,5 +1,6 @@
 import type { CreateMatchRefereeOptions } from '@osutourney/autoreferee';
 import type { OsuMatchFetcher } from '@osutourney/competition';
+import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
 
 type Resume = NonNullable<CreateMatchRefereeOptions['resume']>;
 
@@ -13,7 +14,7 @@ export function resumeFromLobby(
   match?: object | null,
 ): Resume | undefined {
   const { externalId, settings: raw } = lobby as { externalId?: unknown; settings?: unknown };
-  const settings = recordOf(raw);
+  const settings = readLobbySettings(raw);
   const mpId = typeof externalId === 'string' && externalId
     ? externalId.replace(/^#?mp_?/i, '')
     : typeof settings.osuLobbyId === 'string'

@@ -8,6 +8,8 @@ import { resolveFmRules } from './fm-rules-inheritance.js';
 import type { FmRules } from './mod-score.js';
 import type { DraftStep, NodeDraft } from './node-draft.js';
 import { readRosterRules, tierBanSchema, tierLimitsLabel, type TierBan } from './roster-rules.js';
+import { readEditionSettings } from './stored-edition-settings.js';
+import { readLobbySettings } from './lobby-settings.js';
 
 export type DraftActionTimers = {
   /** Seconds for a protect step (`!mp timer`). */
@@ -202,10 +204,10 @@ export function refereeRulesFacts(input: {
   editionSettings?: unknown;
   mappoolRules?: unknown;
 }): RefereeRulesFacts {
-  const edition = asRecord(input.editionSettings) ?? {};
+  const edition = readEditionSettings(input.editionSettings);
   const matchRules = asRecord(edition.match_rules ?? edition.matchRules) ?? {};
   const round = asRecord(input.roundSettings) ?? {};
-  const lobby = asRecord(input.lobbySettings) ?? {};
+  const lobby = readLobbySettings(input.lobbySettings);
   const draftRules = input.draft?.rules ?? {};
   const roundDraft = asRecord(round.draft) ?? {};
   const editionDraft = asRecord(matchRules.draft) ?? {};

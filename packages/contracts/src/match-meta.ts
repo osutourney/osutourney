@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { httpUrlSchema } from './json.js';
+import { readLobbySettings } from './lobby-settings.js';
 
 const httpUrl = httpUrlSchema(500);
 
@@ -64,7 +65,7 @@ export function editionMatchIndex(
 ): number | undefined {
   const match = matchRow ?? {};
   const lobby = lobbyRow ?? {};
-  const settings = asRecord(lobby.settings) ?? {};
+  const settings = readLobbySettings(lobby.settings);
   const result = asRecord(match.result) ?? {};
   const candidates = [
     preferred,

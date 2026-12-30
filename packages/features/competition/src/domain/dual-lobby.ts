@@ -1,3 +1,4 @@
+import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
 /** Nest-style dual-lobby / async advance gates. */
 
 export type LobbyGateRow = {
@@ -13,7 +14,7 @@ export function isLobbyClosedForAdvance(status: string): boolean {
 }
 
 function settingsOf(lobby: LobbyGateRow): Record<string, unknown> {
-  return lobby.settings && typeof lobby.settings === 'object' ? lobby.settings : {};
+  return readLobbySettings(lobby.settings);
 }
 
 /** Pair key from settings.dualLobbyGroup / paired_lobby_id. */

@@ -3,6 +3,7 @@ import type { CreateTeamDto, UpdatePlayerDto, UpdateTeamDto } from '@osutourney/
 import { eligibilityRank, readRosterRules, type RosterRules } from '@osutourney/contracts/roster-rules';
 import { type TournamentLanguage } from '@osutourney/contracts/tournament-language';
 import type { teamInvites } from '@osutourney/database';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 export function asJson(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -22,8 +23,7 @@ export function editionMaxPerformance(edition: {
   maxPerformance?: number | null
 }): number | null {
   if (typeof edition.maxPerformance === 'number') return edition.maxPerformance
-  const settings = asJson(edition.settings);
-  const eligibility = asJson(settings.eligibility);
+  const eligibility = asJson(readEditionSettings(edition.settings).eligibility);
   const value = eligibility.maxPerformance ?? eligibility.maxPp;
   const n = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(n) && n > 0 ? n : null;

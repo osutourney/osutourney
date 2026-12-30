@@ -67,10 +67,7 @@ export function createIrcSessionBroker(input: {
     const editionId = editionIdForAccountKey(accountKey);
     if (!editionId) throw new Error('invalid_irc_account_key');
     const row = await editionRepo.get(editionId);
-    const config = readStoredIrcConfig(
-      editionId,
-      (row?.edition?.settings ?? {}) as Record<string, unknown>,
-    );
+    const config = readStoredIrcConfig(editionId, row?.edition?.settings);
     // Credentials may exist without the deprecated edition-wide `enabled` flag.
     if (config?.username && config.passwordEncrypted) {
       return {
