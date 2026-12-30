@@ -1,6 +1,6 @@
 import type { DomainEventInput } from '@osutourney/audit';
 import type { ImageColumns } from './infrastructure/orphans.js';
-import type { BlobStore } from './storage.js';
+import type { BlobStore } from './application/storage.js';
 
 /** What media asks of the database itself, besides the rows of `MediaSources`. */
 export interface MediaStore {

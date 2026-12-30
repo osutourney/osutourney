@@ -1,19 +1,19 @@
 import type { ProductSources } from './sources.js';
 import type { ProductStore } from './stores.js';
 import { type AuditRecorder } from '@osutourney/audit';
-import type { WorkspaceInviteNotifier } from './workspaces/workspace-settings.js';
-import { ProductLookups } from './product-lookups.js';
-import { SheetWriter } from './sheets/sheet-writer.js';
-import { WorkspaceViews } from './workspaces/workspace-views.js';
-import { TeamSheetEditing } from './sheets/sheet-editing.js';
-import { SheetAutomation } from './sheets/sheet-automation.js';
-import { WorkspaceMembers } from './workspaces/workspace-members.js';
-import { WorkspaceRounds } from './workspaces/workspace-rounds.js';
-import { Workspaces } from './workspaces/workspaces.js';
-import { Availability } from './availability/availability.js';
-import { ScheduleRequests } from './schedule-requests/schedule-requests.js';
-export { lobbySchedulePatch } from './schedule-requests/apply-schedule-request.js';
-export type { WorkspaceInviteNotifier } from './workspaces/workspace-settings.js';
+import type { WorkspaceInviteNotifier } from './application/workspaces/workspace-settings.js';
+import { ProductLookups } from './application/product-lookups.js';
+import { SheetWriter } from './application/sheets/sheet-writer.js';
+import { WorkspaceViews } from './application/workspaces/workspace-views.js';
+import { TeamSheetEditing } from './application/sheets/sheet-editing.js';
+import { SheetAutomation } from './application/sheets/sheet-automation.js';
+import { WorkspaceMembers } from './application/workspaces/workspace-members.js';
+import { WorkspaceRounds } from './application/workspaces/workspace-rounds.js';
+import { Workspaces } from './application/workspaces/workspaces.js';
+import { Availability } from './application/availability/availability.js';
+import { ScheduleRequests } from './application/schedule-requests/schedule-requests.js';
+export { lobbySchedulePatch } from './application/schedule-requests/apply-schedule-request.js';
+export type { WorkspaceInviteNotifier } from './application/workspaces/workspace-settings.js';
 
 export * from './infrastructure/writes.js';
 export {
@@ -21,35 +21,35 @@ export {
   buildUserCalendarCells,
   mergeWeeklySlots,
   teamCellColor,
-} from './availability/availability-resolve.js';
+} from './domain/availability/availability-resolve.js';
 export type {
   AvailabilityCell,
   AvailabilityStatus,
   TeamCellColor,
   TimedSlot,
   WeeklyAvailabilitySlot,
-} from './availability/availability-resolve.js';
-export type { JsonObject } from './sheets/team-sheet-fields.js';
+} from './domain/availability/availability-resolve.js';
+export type { JsonObject } from './domain/sheets/team-sheet-fields.js';
 export {
   patchSheetContent,
   upsertComfortEntry,
   upsertVoteEntry,
-} from './sheets/team-sheet-fields.js';
+} from './domain/sheets/team-sheet-fields.js';
 export {
   generateLineupForBeatmap,
   rankLineupCandidates,
-} from './sheets/team-sheet-lineup.js';
+} from './domain/sheets/team-sheet-lineup.js';
 export {
   needsWorkspaceRoundsNormalization,
   normalizeWorkspaceRounds,
-} from './workspaces/workspace-rounds-normalize.js';
+} from './domain/workspaces/workspace-rounds-normalize.js';
 export {
   findQualifierLobbyContainingTeam,
   isQualifierRound,
   joinQualifierLobbyMembership,
   resolveEditionTeamForUser,
   switchQualifierLobbyMembership,
-} from './schedule-requests/qualifier-lobby-membership.js';
+} from './application/schedule-requests/qualifier-lobby-membership.js';
 
 export class ProductService {
   private readonly lookups: ProductLookups;
@@ -187,7 +187,7 @@ export class ProductService {
   approveScheduleRequest: ScheduleRequests['approveScheduleRequest'] = (...args) => this.schedule.approveScheduleRequest(...args);
   rejectScheduleRequest: ScheduleRequests['rejectScheduleRequest'] = (...args) => this.schedule.rejectScheduleRequest(...args);
 }
-export * from './team-access.js';
+export * from './application/team-access.js';
 export * from './infrastructure/product-reads.js';
 export { productResourceParent } from './infrastructure/resource-parents.js';
 export { productImageColumns } from './infrastructure/resource-parents.js';

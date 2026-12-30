@@ -6,10 +6,10 @@ import { asRecord } from '@osutourney/contracts/json';
 import { sanitizeSiteTheme } from '@osutourney/contracts/site-theme';
 import type { editions, mappools, teamWorkspaces, teams, tournaments } from '@osutourney/database';
 import { withoutEditionSecrets } from '@osutourney/contracts/edition-settings';
-import { optimizeImageAsset, type AssetKind } from './optimize.js';
+import { optimizeImageAsset, type AssetKind } from './application/optimize.js';
 import {
   createBlobStore, type BlobStore, type StorageConfig,
-} from './storage.js';
+} from './application/storage.js';
 import type { ImageColumns } from './infrastructure/orphans.js';
 import type { MediaStore } from './stores.js';
 import { DomainError } from '@osutourney/domain-kit';
@@ -17,8 +17,8 @@ import { DomainError } from '@osutourney/domain-kit';
 export {
   BlobgateStore, createBlobStore, loadStorageConfig, LocalDiskStorage,
   type BlobStore, type StorageConfig,
-} from './storage.js';
-export { optimizeImageAsset, type AssetKind } from './optimize.js';
+} from './application/storage.js';
+export { optimizeImageAsset, type AssetKind } from './application/optimize.js';
 export { createMediaStore } from './infrastructure/store.js';
 export type { MediaStore } from './stores.js';
 export { isImageReferenced, ownedImageKey, releaseImages, type ImageColumns } from './infrastructure/orphans.js';

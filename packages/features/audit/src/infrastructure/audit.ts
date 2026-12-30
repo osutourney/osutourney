@@ -1,8 +1,8 @@
 /** The rules bound to the database each caller hands in: its own connection or its transaction. */
 import { auditLogs, domainEvents, type Database } from '@osutourney/database';
-import { writeAudit, writeDomainEvent, type AuditInput, type AuditWriter, type DomainEventInput } from '../recording.js';
+import { writeAudit, writeDomainEvent, type AuditInput, type AuditWriter, type DomainEventInput } from '../application/recording.js';
 import type { AuditDirectory } from '../stores.js';
-import { editionAuditEntry, editionAuditPage, guildAuditLog } from '../views.js';
+import { editionAuditEntry, editionAuditPage, guildAuditLog } from '../application/views.js';
 import { insertDomainEvent } from './outbox.js';
 import { createAuditStore } from './store.js';
 

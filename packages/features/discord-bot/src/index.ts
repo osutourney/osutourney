@@ -1,25 +1,25 @@
-import type { BotFollows, DiscordBotData } from './infrastructure/sources.js';
-export * from './bot-commands.catalog.js';
-export * from './edition-role-sync.js';
-export { DiscordRoleSync } from './role-sync.js';
-export { handleRosterEffect } from './roster-effects.js';
-export type { RoleSyncSources } from './infrastructure/sources.js';
-export { verifyDiscordInteractionRequest } from './verify-interaction.js';
-export { startDiscordPresence } from './presence.js';
-export type { BotFollows, DiscordBotData, DiscordBotSources, DiscordBotWrites } from './infrastructure/sources.js';
-export type { BotCapability, BotScheduleRequest, DiscordBotActions } from './actions.js';
-export { StaleCache, type StaleCacheOptions } from './stale-cache.js';
+import type { BotFollows, DiscordBotData } from './sources.js';
+export * from './application/bot-commands.catalog.js';
+export * from './application/edition-role-sync.js';
+export { DiscordRoleSync } from './application/role-sync.js';
+export { handleRosterEffect } from './application/roster-effects.js';
+export type { RoleSyncSources } from './sources.js';
+export { verifyDiscordInteractionRequest } from './domain/verify-interaction.js';
+export { startDiscordPresence } from './application/presence.js';
+export type { BotFollows, DiscordBotData, DiscordBotSources, DiscordBotWrites } from './sources.js';
+export type { BotCapability, BotScheduleRequest, DiscordBotActions } from './application/actions.js';
+export { StaleCache, type StaleCacheOptions } from './application/stale-cache.js';
 
-import { FollowCommands } from './commands/follow-commands.js';
+import { FollowCommands } from './application/commands/follow-commands.js';
 import { createLogger } from '@osutourney/observability';
-import { respondInTime } from './respond-in-time.js';
+import { respondInTime } from './application/respond-in-time.js';
 import { readTournamentLanguage, type TournamentLanguage } from '@osutourney/contracts/tournament-language';
 import { isDomainError } from '@osutourney/domain-kit';
 
-import type { DiscordBotActions } from './actions.js';
-import { domainErrorText } from './domain-errors.js';
-import { BOT_TEXTS, type Reply } from './replies.js';
-import { botCommandCatalog, getBotCommandCatalog } from './bot-commands.catalog.js';
+import type { DiscordBotActions } from './application/actions.js';
+import { domainErrorText } from './domain/domain-errors.js';
+import { BOT_TEXTS, type Reply } from './domain/replies.js';
+import { botCommandCatalog, getBotCommandCatalog } from './application/bot-commands.catalog.js';
 import {
   type InteractionOption,
   type DiscordInteraction,
@@ -28,20 +28,20 @@ import {
   message,
   say,
   option,
-} from './bot-support.js';
-import { BotAccess } from './commands/bot-access.js';
-import { TournamentCommands } from './commands/tournament-commands.js';
-import { RosterCommands } from './commands/roster-commands.js';
-import { CompetitionCommands } from './commands/competition-commands.js';
-import { LobbyCommands } from './commands/lobby-commands.js';
-import { ScheduleCommands } from './commands/schedule-commands.js';
-export { implementedBotCommandPaths, listMissingBotCommandHandlers, validStatusTransition } from './bot-support.js';
-export type { DiscordInteraction } from './bot-support.js';
+} from './application/bot-support.js';
+import { BotAccess } from './application/commands/bot-access.js';
+import { TournamentCommands } from './application/commands/tournament-commands.js';
+import { RosterCommands } from './application/commands/roster-commands.js';
+import { CompetitionCommands } from './application/commands/competition-commands.js';
+import { LobbyCommands } from './application/commands/lobby-commands.js';
+import { ScheduleCommands } from './application/commands/schedule-commands.js';
+export { implementedBotCommandPaths, listMissingBotCommandHandlers, validStatusTransition } from './application/bot-support.js';
+export type { DiscordInteraction } from './application/bot-support.js';
 
 export {
   registerDiscordApplicationCommands,
   toDiscordRegistrationPayloads,
-} from './bot-commands.catalog.js';
+} from './application/bot-commands.catalog.js';
 
 const log = createLogger('discord-bot');
 
@@ -261,4 +261,4 @@ export class DiscordBotService {
   }
 }
 
-export * from './guild-service.js';
+export * from './application/guild-service.js';

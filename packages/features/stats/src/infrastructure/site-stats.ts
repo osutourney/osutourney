@@ -12,9 +12,9 @@ import {
   type Database,
 } from '@osutourney/database';
 import { and, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
-import { isStatsRow } from '../draft-stats.js';
-import { rankRoundMvp } from '../mvp.js';
-import { slotLeaderboards, sortedSlots, summarizePlayers, summarizeTeamSlots } from '../score-stats.js';
+import { isStatsRow } from '../domain/draft-stats.js';
+import { rankRoundMvp } from '../domain/mvp.js';
+import { slotLeaderboards, sortedSlots, summarizePlayers, summarizeTeamSlots } from '../domain/score-stats.js';
 import { SiteStatsVisibilityError, asRecord, numeric } from './stats-shared.js';
 import type { RoundVisibility } from './round-visibility.js';
 import type { EditionStats } from './edition-stats.js';
