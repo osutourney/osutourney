@@ -24,6 +24,11 @@
   .ref-match-layout__bento {
     grid-template-columns: 1fr;
   }
+
+  /* One column: the steps come first, chat and state after. */
+  .ref-match-layout__bento > .ref-match-layout__side {
+    order: 1;
+  }
 }
 
 .ref-match-layout__side,
@@ -48,9 +53,18 @@
   flex-wrap: wrap;
 }
 
-.ref-match-layout__sheet-tabs {
-  flex-wrap: wrap;
-  gap: var(--space-1);
+.ref-match-layout__flow {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding-block: var(--space-2);
+  background: var(--background);
+}
+
+.ref-match-layout__nav {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 
 .ref-state-rail__preview {
@@ -87,19 +101,14 @@
 /* Brigitta-style Telemetry + Timers strip (full-width span) */
 .ref-brigitta-strip {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* By the room the column has, not by the window: the sheet is often narrow. */
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
   gap: var(--space-3);
   align-items: stretch;
 }
 
 .ref-brigitta-strip > * {
   min-height: 100%;
-}
-
-@media (max-width: 900px) {
-  .ref-brigitta-strip {
-    grid-template-columns: 1fr;
-  }
 }
 
 .ref-telemetry__title {

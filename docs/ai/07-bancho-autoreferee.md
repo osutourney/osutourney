@@ -88,13 +88,17 @@ bracket by itself ([03 — Domain](./03-domain.md#match-results)).
 
 **Desktop (`apps/referee`)**
 
-- `MatchWorkspace` uses the same Steps flow and span + bento layout, with a
-  fixed-height IRC panel. Controls send IRC (`DraftHelperBar`, `mappool-panel`,
+- `MatchWorkspace`: match bar on top, then the sticky `Steps` (Setup → Draft →
+  Scores → Finish) beside a fixed-height IRC panel (below them in one column).
+  The step follows the match until the referee picks one. Setup holds lobby
+  controls, teams, rules and broadcast copy; Scores imports from the MP link
+  (`…/import-osu-scores`; hidden for offline matches, which have no manual entry
+  there either); Finish holds win by default, End match and broadcast copy. Controls send IRC (`DraftHelperBar`, `mappool-panel`,
   team invites, streamer `!mp addref`); lobby create uses `formatBanchoLobbyName`.
 - Roll winner is marked **before** Start; **Omitir turno** skips the active
   protect/ban/pick (`POST …/draft/skip`). Draft tab has a quick-select mappool
   (available maps only; protects stay pickable). Setup keeps covers / copy map / mods.
-- **End match** sends `!mp close` (when an MP channel is bound) then
+- **End match** (Finish step) sends `!mp close` (when an MP channel is bound) then
   `POST …/lobbies/:id/close?advance=true`. Realtime invalidates the lobby.
 - Chrome: undecorated Tauri window with brand titlebar; icons from
   `apps/web/public/brand/icon-512.png` via `pnpm tauri icon`. Inside an edition

@@ -228,6 +228,8 @@ export type RefereeRemoteClient = {
     userId: string,
   ) => Promise<unknown>
   closeLobby: (lobbyId: string, advance?: boolean) => Promise<unknown>
+  /** Queues the scores of an osu! MP; offline matches have no server to read them. */
+  importScores?: (lobbyId: string, body: { osuMatchId: string; linkOnly?: boolean }) => Promise<unknown>
   forfeitLobby: (
     lobbyId: string,
     body: { side?: "home" | "away"; winner_team_id?: string },
@@ -391,6 +393,11 @@ export function createRefereeRemoteClient(options: {
       request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/close${advance ? "?advance=true" : ""}`, {
         method: "POST",
         body: {},
+      }),
+    importScores: (lobbyId, body) =>
+      request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/import-osu-scores`, {
+        method: "POST",
+        body,
       }),
     forfeitLobby: (lobbyId, body) =>
       request(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/forfeit`, {
