@@ -98,25 +98,36 @@ Esto es lo que no vigilaba, medido entonces:
 | Regla de CI | Al empezar | Ahora | Fase |
 | --- | --- | --- | --- |
 | `table-read` | 272 | 0 | 2 |
-| `db-handle` | 144 | 57 | 4 |
-| `raw-sql` | 106 | 37 | 4 |
-| `drizzle-outside-infrastructure` | 91 | 34 | 4 |
+| `db-handle` | 144 | 0 | 4 |
+| `raw-sql` | 106 | 0 | 4 |
+| `drizzle-outside-infrastructure` | 91 | 0 | 4 |
 | `app-repository` | 55 | 0 | 5 |
 | `controller-database` | 24 | 0 | 5 |
-| `feature-dep` | 24 | 4 | 3 y 4 |
-| `app-env` | 15 | 1 | 1 |
+| `feature-dep` | 24 | 0 | 3 y 4 |
+| `app-env` | 15 | 0 | 1 |
 | `web-shared-imports-feature` | 171 | 0 | 7 |
 
 | Fase | Hecho | Falta |
 | --- | --- | --- |
-| 1 | `jobs`, `realtime` y `slots` aparte; tipos de entorno por proceso; `contracts` con una entrada por archivo | que `audit` deje de leer tablas ajenas; mover a su dominio lo que aún declara `contracts/src/index.ts`. El punto 6 (`database` por módulo) lo cubre la regla `table-read` |
+| 1 | `jobs`, `realtime` y `slots` aparte; tipos de entorno por proceso; `contracts` con una entrada por archivo y un `index.ts` que solo reexporta; `audit` con puerto y sin tablas ajenas | decidido no hacer por ahora: que cada proceso lea solo su configuración (punto 4), llevar la lógica pura de `contracts` a los paquetes de dominio (punto 5) y entradas de `database` por módulo (punto 6, lo cubre `table-read`) |
 | 2 | hecha: cada dueño contesta por un puerto y `@osutourney/wiring` o las apps los conectan; ningún módulo lee tablas ajenas, salvo los de lectura declarados (`catalogs`, `stats`, `ratings`, `operations`) | nada |
 | 3 | hecha: outbox sobre `domain_events` para los roles de Discord del roster; recálculos de competición en `CompetitionObserver` (síncronos, para que la respuesta ya muestre el resultado); el bot lee y escribe por puertos | decidido dejar en la petición las invalidaciones de caché |
-| 4 | consultas en `infrastructure/`: lo que solo consultaba, los módulos de reportes (`stats`, `ratings`, `catalogs`) y `contributor`; el bot no recibe la base de datos; `roster` completo: las reglas dependen del puerto `stores.ts` y las consultas viven en `infrastructure/` | separar reglas y consultas (con pruebas antes) en `product`, `mappool`, `community`, `billing`, `operations`, `audit`, `notify`, `ladder`, `staging-access`; partir `product` y `community` |
+| 4 | hecha en lo que mide CI: las reglas dependen de un puerto (`stores.ts`) y las consultas viven en `infrastructure/`, con lo que hacía cada módulo grabado antes contra Postgres; `product` y `community` partidos por responsabilidad | la mayoría de paquetes no tiene carpetas `domain/` y `application/`: las reglas están en la raíz de `src/` |
 | 5 | hecha: las apps piden los repositorios a su feature; ningún controlador recibe la base de datos; el `worker` tiene un archivo por grupo de consumidores; `autoreferee-host` separado de la persistencia (`match-recording.ts`) y las órdenes de sala (`room-commands.ts`); `ws` decide las salas en `room-access.ts` | nada (ver nota de seguridad: cualquier usuario con sesión entra a cualquier sala) |
-| 6 | esquema de `lobby.settings` (escritura tipada) y del estado del ZIP en `mappool.rules` | ajustes de edición y torneo; usar `readLobbySettings` en los lectores que aún convierten a mano; decidir qué pasa a columnas |
-| 7 | puntos 1 y 4; el API de `dashboard` y sus hooks salieron de la feature; `mappool` y `settings` ya no dependen entre sí | las páginas largas y `referee` |
-| 8 | sin empezar | va después de las fases 1 a 5 y necesita Docker para probarse |
+| 6 | esquemas de `lobby.settings`, ajustes de edición y torneo y estado del ZIP; los lectores usan `read*Settings` | decidir y migrar lo que pasa a columnas (abajo); quedan copias crudas a propósito donde se reescribe el JSON completo |
+| 7 | hecha: las páginas son composición, los componentes largos y `referee` partidos por responsabilidad | probar a mano en navegador y en la app de escritorio; `referee.css` sigue entero |
+| 8 | sin empezar | necesita Docker: se hará en la nube |
+
+### Columnas propuestas (pendiente de decisión)
+
+Cada una toca datos de producción: migración hacia adelante y respaldo antes.
+
+1. `lobbies.bracket_node_id` como columna con índice: se filtra por SQL en tres lugares.
+2. `team_ids` del lobby a una tabla `lobby_teams`: lo consulta SQL y lo escriben dos módulos sin coordinarse.
+3. Staff del lobby a `lobby_staff(lobby_id, user_id, role)`: competición y el bot leen, cambian y reescriben la lista.
+4. Estado del mappack (`mappools.rules`) a columnas: tres procesos lo escriben y guardar la portada o las reglas puede pisarlo.
+
+Los ajustes de edición y torneo no necesitan columnas: ningún SQL consulta sus claves.
 
 ## Fases
 
@@ -126,7 +137,7 @@ Cada fase deja todo compilando y desplegable, y baja un número que CI ya no dej
 
 La deuda está en `scripts/boundaries-baseline.json` y solo puede bajar.
 
-### Fase 1 — Plataforma (en curso)
+### Fase 1 — Plataforma (hecha, salvo lo que la tabla de avance deja fuera)
 
 Hechos:
 
@@ -136,7 +147,7 @@ Hechos:
 - Punto 2: `queue` solo depende de BullMQ y Redis; `jobs` implementa su `ProcessedLedger`.
 - Punto 3: `ui` usa `@osutourney/slots` en vez de `contracts`.
 
-Faltan los puntos 4 (`config` por proceso), 5 (`contracts` por dominio) y 6 (`database` por módulo).
+Quedan fuera por decisión los puntos 4 a 6, como explica la tabla de avance.
 
 1. Partir `audit` en auditoría, eventos, publicador en tiempo real y contador de caché; quien llama entrega la edición, sin consultarla.
 2. `queue` sin `database`: la idempotencia recibe un puerto.
