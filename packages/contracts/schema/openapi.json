@@ -4322,6 +4322,36 @@
                     "id": {
                       "type": "number"
                     },
+                    "mappackError": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "mappackMaps": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "mappackStatus": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -4351,6 +4381,9 @@
                     "createdAt",
                     "edition_id",
                     "id",
+                    "mappackError",
+                    "mappackMaps",
+                    "mappackStatus",
                     "name",
                     "published",
                     "round_id",
@@ -4419,6 +4452,36 @@
                     "id": {
                       "type": "number"
                     },
+                    "mappackError": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "mappackMaps": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "mappackStatus": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -4448,6 +4511,9 @@
                     "createdAt",
                     "edition_id",
                     "id",
+                    "mappackError",
+                    "mappackMaps",
+                    "mappackStatus",
                     "name",
                     "published",
                     "round_id",
@@ -4527,6 +4593,36 @@
                     "id": {
                       "type": "number"
                     },
+                    "mappackError": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "mappackMaps": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "mappackStatus": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -4556,6 +4652,9 @@
                     "createdAt",
                     "edition_id",
                     "id",
+                    "mappackError",
+                    "mappackMaps",
+                    "mappackStatus",
                     "name",
                     "published",
                     "round_id",
@@ -32571,6 +32670,36 @@
                         "id": {
                           "type": "number"
                         },
+                        "mappackError": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "mappackMaps": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "mappackStatus": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
                         "name": {
                           "type": "string"
                         },
@@ -32600,6 +32729,9 @@
                         "createdAt",
                         "edition_id",
                         "id",
+                        "mappackError",
+                        "mappackMaps",
+                        "mappackStatus",
                         "name",
                         "published",
                         "round_id",
@@ -41899,6 +42031,36 @@
                     "id": {
                       "type": "number"
                     },
+                    "mappackError": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "mappackMaps": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "mappackStatus": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -41928,6 +42090,9 @@
                     "createdAt",
                     "edition_id",
                     "id",
+                    "mappackError",
+                    "mappackMaps",
+                    "mappackStatus",
                     "name",
                     "published",
                     "round_id",
@@ -42862,6 +43027,36 @@
                     "id": {
                       "type": "number"
                     },
+                    "mappackError": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "mappackMaps": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "mappackStatus": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
                     },
@@ -42891,6 +43086,9 @@
                     "createdAt",
                     "edition_id",
                     "id",
+                    "mappackError",
+                    "mappackMaps",
+                    "mappackStatus",
                     "name",
                     "published",
                     "round_id",
@@ -46856,6 +47054,16 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "bracket_node_id": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -46942,6 +47150,7 @@
                     }
                   },
                   "required": [
+                    "bracket_node_id",
                     "createdAt",
                     "division_id",
                     "edition_id",
@@ -47011,6 +47220,16 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "bracket_node_id": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -47097,6 +47316,7 @@
                     }
                   },
                   "required": [
+                    "bracket_node_id",
                     "createdAt",
                     "division_id",
                     "edition_id",
