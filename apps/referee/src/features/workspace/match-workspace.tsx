@@ -1,58 +1,34 @@
-import { gamemodeIndex } from '@osutourney/contracts/beatmap-stats';
 import { resolveBroadcastTemplates } from '@osutourney/contracts/broadcast-templates';
 import { editionMatchIndex, readMatchMeta } from '@osutourney/contracts/match-meta';
-import {
-  forcedRollChoice,
-  readNodeDraft,
-  type DraftSide,
-  type RollChoice,
-} from '@osutourney/contracts/node-draft';
-import {
-  formatBanchoLobbyName,
-  mpCommands,
-  mapWinnersFromScores,
-  mpMapBlock,
-  type ResultsLabels,
-} from '@osutourney/contracts/referee-helpers';
-import { refereeRulesFacts, timerSecondsForDraftStep } from '@osutourney/contracts/referee-rules-facts';
-import { Button, Toolbar } from '@osutourney/ui';
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useMemo, useState } from "react"
+import type { DraftSide } from '@osutourney/contracts/node-draft';
+import { mpCommands, type ResultsLabels } from '@osutourney/contracts/referee-helpers';
+import { refereeRulesFacts } from '@osutourney/contracts/referee-rules-facts';
+import { useQueryClient } from "@tanstack/react-query"
+import { useMemo } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"
 import type { IrcStoreState } from "../../lib/irc-bridge"
-import {
-  claimCreatedLobby,
-  expectCreatedLobby,
-  forgetCreatedLobby,
-} from "../../lib/pending-lobby"
+import type { OpenMatchTab } from "../../lib/match-tabs"
 import {
   broadcastTournamentLabel,
   editionAbbreviation,
 } from "../../lib/osu-staff"
-import {
-  beatmapOsuId,
-  rosterDiscordMentions,
-  type RefereeRemoteClient,
-  type RemoteBeatmap,
-  type RemoteLobby,
-  type StaffEdition,
-} from '../../lib/remote-api';
-import { roundDraftRules } from "../../lib/round-draft-rules"
+import { type RefereeRemoteClient, type RemoteBeatmap } from '../../lib/remote-api';
 import { IrcPanel } from "../irc/irc-panel"
 import { MatchStateRail } from "./match-state-rail"
 import { skipDraftForFormat } from "./draft-ui-helpers"
-import { ConfirmActionDialog } from "./confirm-action-dialog"
-import { RefereeSheetPanel } from "./referee-sheet-panel"
-import type { MatchFlowStep } from './match-flow-step';
-import { WorkspaceMatchToolbar } from './workspace-match-toolbar';
-import { WorkspaceDraftBody } from './workspace-draft-body';
+import { MatchSheet } from "./match-sheet"
+import { banchoLobbyNameFor, isLobbyFinished, resolveMpId } from "./match-view"
+import { MatchWorkspaceDialogs } from "./match-workspace-dialogs"
+import { useDraftActions } from "./use-draft-actions"
+import { useEndMatch } from "./use-end-match"
+import { useIrcGuard } from "./use-irc-guard"
+import { useLobbyCreation } from "./use-lobby-creation"
+import { useLobbyRealtime } from "./use-lobby-realtime"
+import { useMatchData } from "./use-match-data"
+import { useMatchTeams } from "./use-match-teams"
 import { WorkspaceBroadcast } from './workspace-broadcast';
 
-export type OpenMatchTab = {
-  lobby: RemoteLobby
-  edition: StaffEdition
-  ircChannel: string | null
-}
+export type { OpenMatchTab }
 
 type MatchWorkspaceProps = {
   t: (key: RefereeMessageKey) => string
@@ -78,196 +54,30 @@ export function MatchWorkspace({
   onJoinChannel,
 }: MatchWorkspaceProps) {
   const qc = useQueryClient()
-  const lobbyId = String(tab.lobby.id)
-  const editionId = String(tab.edition.id)
-  const [creatingLobbyId, setCreatingLobbyId] = useState<string | null>(null)
-  const creatingLobby = creatingLobbyId === lobbyId
-  const [draftBusy, setDraftBusy] = useState(false)
-  const [flowStep, setFlowStep] = useState<MatchFlowStep>("setup")
-  const [autoLoadOnPick, setAutoLoadOnPick] = useState(true)
-  const [endMatchOpen, setEndMatchOpen] = useState(false)
-  const [endMatchBusy, setEndMatchBusy] = useState(false)
-  const [ircNeededOpen, setIrcNeededOpen] = useState(false)
+  const {
+    lobbyId,
+    draft,
+    edition,
+    lobby,
+    round,
+    match,
+    matchId,
+    homeTeamId,
+    awayTeamId,
+    mapWinners,
+    teams: teamList,
+    players,
+    beatmaps: poolBeatmaps,
+    targetMappoolId,
+  } = useMatchData(tab, remote)
 
-  const lobbyQuery = useQuery({
-    queryKey: ["ref-lobby", lobbyId],
-    queryFn: () => remote.getLobby(lobbyId),
-    initialData: tab.lobby,
-  })
+  useLobbyRealtime({ remote, accessToken, lobbyId, matchId })
 
-  const draftQuery = useQuery({
-    queryKey: ["ref-lobby-draft", lobbyId],
-    queryFn: () => remote.getLobbyDraft(lobbyId),
-  })
-
-  const editionQuery = useQuery({
-    queryKey: ["ref-edition", editionId],
-    queryFn: () => remote.getEdition(editionId),
-    initialData: tab.edition,
-  })
-
-  const roundsQuery = useQuery({
-    queryKey: ["ref-rounds", editionId],
-    queryFn: () => remote.listRounds(editionId),
-  })
-
-  // The lobby carries no match reference: the match points at its lobby.
-  const matchQuery = useQuery({
-    queryKey: ["ref-match", lobbyId],
-    queryFn: () => remote.getMatchByLobby(lobbyId),
-  })
-  const matchId = matchQuery.data?.id
-
-  const homeTeamId = matchQuery.data?.home_team_id
-  const awayTeamId = matchQuery.data?.away_team_id
-
-  const mapScoresQuery = useQuery({
-    queryKey: ["ref-match-scores", String(matchId ?? "")],
-    queryFn: () => remote.listMatchScores(String(matchId)),
-    enabled: matchId != null,
-  })
-
-  const mapWinners = useMemo(
-    () => mapWinnersFromScores(
-      Array.isArray(mapScoresQuery.data) ? mapScoresQuery.data : [],
-      homeTeamId,
-      awayTeamId,
-    ),
-    [mapScoresQuery.data, homeTeamId, awayTeamId],
-  )
-
-  async function runDraftAction(
-    job: () => Promise<unknown>,
-    extraInvalidations?: () => void,
-  ) {
-    setDraftBusy(true)
-    try {
-      await job()
-      void qc.invalidateQueries({ queryKey: ["ref-lobby-draft", lobbyId] })
-      extraInvalidations?.()
-    } finally {
-      setDraftBusy(false)
-    }
-  }
-
-  const teamsQuery = useQuery({
-    queryKey: ["edition-teams", editionId],
-    queryFn: () => remote.listTeams(editionId),
-  })
-
-  const playersQuery = useQuery({
-    queryKey: ["edition-players", editionId],
-    queryFn: () => remote.listPlayers(editionId),
-  })
-
-  const mappoolsQuery = useQuery({
-    queryKey: ["edition-mappools", editionId],
-    queryFn: () => remote.listMappools(editionId),
-  })
-
-  const draft = readNodeDraft(draftQuery.data)
-  const edition = editionQuery.data ?? tab.edition
-  const lobby = lobbyQuery.data ?? tab.lobby
-  const roundId = String(
-    matchQuery.data?.round_id ?? lobby.round_id ?? "",
-  )
-  const round =
-    (roundsQuery.data ?? []).find((r) => String(r.id) === roundId) ?? null
-
-  const targetMappoolId =
-    draft?.mappool_id ??
-    (round?.settings as Record<string, unknown> | undefined)?.mappool_id ??
-    mappoolsQuery.data?.find(
-      (mp) => roundId && String(mp.round_id) === roundId,
-    )?.id ??
-    mappoolsQuery.data?.[0]?.id
-
-  const mappoolDetailQuery = useQuery({
-    queryKey: ["mappool-detail", String(targetMappoolId ?? "")],
-    queryFn: () => remote.getMappool(String(targetMappoolId)),
-    enabled: targetMappoolId != null,
-  })
-
-  // Realtime: invalidate lobby/draft when the lobby room emits
-  useEffect(() => {
-    const numericId = Number(lobbyId)
-    if (!Number.isFinite(numericId) || numericId <= 0) return
-
-    const socket = remote.connectRealtime(accessToken || undefined)
-    const invalidate = () => {
-      void qc.invalidateQueries({ queryKey: ["ref-lobby", lobbyId] })
-      void qc.invalidateQueries({ queryKey: ["ref-lobby-draft", lobbyId] })
-      if (matchId != null) {
-        void qc.invalidateQueries({ queryKey: ["ref-match", lobbyId] })
-        void qc.invalidateQueries({ queryKey: ["ref-match-scores", String(matchId)] })
-      }
-    }
-
-    let retry: ReturnType<typeof setTimeout> | undefined
-    socket.on("connect", () => {
-      // Whatever happened while disconnected was not received.
-      void remote.subscribeLobbyRoom(socket, numericId).then(invalidate)
-    })
-    socket.on("disconnect", (reason) => {
-      if (reason !== "io server disconnect") return
-      // Expired token: reading again renews it, which opens a new connection. Otherwise retry this one.
-      invalidate()
-      retry = setTimeout(() => socket.connect(), 5_000)
-    })
-    socket.onAny(() => invalidate())
-    socket.connect()
-
-    return () => {
-      clearTimeout(retry)
-      void remote.unsubscribeLobbyRoom(socket, numericId).catch(() => undefined)
-      socket.removeAllListeners()
-      socket.disconnect()
-    }
-  }, [accessToken, lobbyId, matchId, qc, remote])
-
-  // Auto-bind newly created MP lobby from BanchoBot ack
-  useEffect(() => {
-    const created = irc.lastCreatedMp
-    if (!created || !claimCreatedLobby(lobbyId, created)) return
-    setCreatingLobbyId(null)
-
-    onBindMpChannel(lobbyId, created.mpId)
-    void onJoinChannel(created.channel)
-    remote.patchLobby(lobbyId, { externalId: created.mpId }).then(
-      () => void qc.invalidateQueries({ queryKey: ["ref-lobby", lobbyId] }),
-      (error: unknown) => console.warn("Referee could not save the room of the match:", error),
-    )
-    void sendSetRules(created.channel)
-    void onSendCommand(created.channel, mpCommands.settings())
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- bind once per Bancho create ack
-  }, [irc.lastCreatedMp, lobbyId, onBindMpChannel, onJoinChannel, onSendCommand, qc, remote])
-
-  const mpId =
-    (tab.ircChannel?.startsWith("#mp_") ? tab.ircChannel.slice(4) : null) ??
-    (lobby.externalId ? String(lobby.externalId) : null)
-
+  const mpId = resolveMpId(tab.ircChannel, lobby.externalId)
   const ircChannel = mpId ? `#mp_${mpId}` : tab.ircChannel
   const channelState = ircChannel ? irc.channels[ircChannel.toLowerCase()] : undefined
 
-  const teams = teamsQuery.data ?? []
-  const players = playersQuery.data ?? []
-  const redTeam = teams.find((tm) => String(tm.id) === String(homeTeamId))
-  const blueTeam = teams.find((tm) => String(tm.id) === String(awayTeamId))
-  const redTeamName = redTeam?.name ?? t("teamRed")
-  const blueTeamName = blueTeam?.name ?? t("teamBlue")
-  const homeSeed =
-    typeof redTeam?.seed === "number" && redTeam.seed > 0 ? Math.floor(redTeam.seed) : null
-  const awaySeed =
-    typeof blueTeam?.seed === "number" && blueTeam.seed > 0 ? Math.floor(blueTeam.seed) : null
-
-  const redRoster = redTeam
-    ? players.filter((p) => String(p.team_id) === String(redTeam.id))
-    : []
-  const blueRoster = blueTeam
-    ? players.filter((p) => String(p.team_id) === String(blueTeam.id))
-    : []
-
-  const beatmaps: RemoteBeatmap[] = mappoolDetailQuery.data?.beatmaps ?? []
+  const beatmaps: RemoteBeatmap[] = poolBeatmaps ?? []
   const editionSettings = (edition.settings ?? {}) as Record<string, unknown>
   const lobbySettings = (lobby.settings ?? {}) as Record<string, unknown>
   const roundSettings = (round?.settings ?? {}) as Record<string, unknown>
@@ -284,67 +94,40 @@ export function MatchWorkspace({
   const lobbySize = Math.max(2, (facts.playersPerSide ?? 4) * 2)
   const skipDraft = skipDraftForFormat(facts.format)
   const isQualifier = facts.format === "qualifier"
-  const qualifierTeamIds = useMemo(() => {
-    const raw = lobbySettings.team_ids
-    if (!Array.isArray(raw)) return [] as string[]
-    return raw.map((id) => String(id)).filter(Boolean)
-  }, [lobbySettings.team_ids])
-  const qualifierTeamColumns = useMemo(
-    () =>
-      qualifierTeamIds.map((id) => {
-        const team = teams.find((tm) => String(tm.id) === id)
-        return {
-          id,
-          name: team?.name ?? id,
-          side: null as "red" | "blue" | null,
-          roster: players.filter((p) => String(p.team_id) === id),
-          canRemove: true,
-        }
-      }),
-    [qualifierTeamIds, teams, players],
-  )
-  const h2hTeamColumns = useMemo(
-    () => [
-      {
-        id: homeTeamId != null ? String(homeTeamId) : "red",
-        name: redTeamName,
-        side: "red" as const,
-        roster: redRoster,
-        canRemove: false,
-      },
-      {
-        id: awayTeamId != null ? String(awayTeamId) : "blue",
-        name: blueTeamName,
-        side: "blue" as const,
-        roster: blueRoster,
-        canRemove: false,
-      },
-    ],
-    [homeTeamId, awayTeamId, redTeamName, blueTeamName, redRoster, blueRoster],
-  )
-  const [teamsBusy, setTeamsBusy] = useState(false)
-  const lobbyStatus = String(lobby.status ?? "")
-  const lobbyFinished =
-    lobbyStatus === "finished" ||
-    lobbyStatus === "completed" ||
-    lobbyStatus === "closed" ||
-    lobbyStatus === "forfeit"
-  const meta = readMatchMeta(matchQuery.data?.result)
+  const {
+    teams,
+    hasBothTeams,
+    redTeamName,
+    blueTeamName,
+    homeSeed,
+    awaySeed,
+    qualifierTeamColumns,
+    h2hTeamColumns,
+    inviteHint,
+  } = useMatchTeams({
+    t,
+    teams: teamList,
+    players,
+    homeTeamId,
+    awayTeamId,
+    lobbySettings,
+    isQualifier,
+  })
+  const lobbyFinished = isLobbyFinished(lobby.status)
+  const meta = readMatchMeta(match?.result)
   const broadcastTemplates = resolveBroadcastTemplates(
     editionSettings.match_rules ?? editionSettings.matchRules,
     roundSettings,
     lobbySettings,
     meta,
   )
-  const abbr = editionAbbreviation(edition as Record<string, unknown>)
-  const banchoLobbyName =
-    redTeam && blueTeam
-      ? formatBanchoLobbyName({
-          abbreviation: abbr,
-          home: redTeamName,
-          away: blueTeamName,
-        })
-      : lobby.name || formatBanchoLobbyName({ abbreviation: abbr, home: "Red", away: "Blue" })
+  const banchoLobbyName = banchoLobbyNameFor({
+    abbreviation: editionAbbreviation(edition as Record<string, unknown>),
+    hasBothTeams,
+    redTeamName,
+    blueTeamName,
+    lobbyName: lobby.name,
+  })
 
   const tournamentLabel = broadcastTournamentLabel(
     String(edition.tournamentName ?? edition.tournament_name ?? ""),
@@ -353,14 +136,6 @@ export function MatchWorkspace({
   const stageLabel = String(round?.name ?? "")
   const scheduledAt = lobby.scheduledAt
   const when = typeof scheduledAt === "string" ? scheduledAt : undefined
-  const inviteHint = useMemo(() => {
-    const mentions = rosterDiscordMentions(
-      isQualifier
-        ? qualifierTeamColumns.flatMap((col) => col.roster)
-        : [...redRoster, ...blueRoster],
-    )
-    return mentions || undefined
-  }, [isQualifier, qualifierTeamColumns, redRoster, blueRoster])
 
   const resultsLabels: ResultsLabels = {
     protects: t("rundownProtects"),
@@ -372,39 +147,10 @@ export function MatchWorkspace({
     pickedBy: t("resultsPickedBy"),
   }
 
-  const sheetSteps: { id: MatchFlowStep; label: string }[] = [
-    { id: "setup", label: t("flowSetup") },
-    ...(!skipDraft ? [{ id: "draft" as const, label: t("flowDraft") }] : []),
-  ]
-
-  async function handleEndMatch() {
-    setEndMatchBusy(true)
-    try {
-      if (ircChannel) {
-        if (!requireIrc()) return
-        await onSendCommand(ircChannel, mpCommands.close())
-      }
-      await remote.closeLobby(lobbyId, true)
-      void qc.invalidateQueries({ queryKey: ["ref-lobby", lobbyId] })
-      if (matchId != null) {
-        void qc.invalidateQueries({ queryKey: ["ref-match", lobbyId] })
-      }
-      setEndMatchOpen(false)
-    } finally {
-      setEndMatchBusy(false)
-    }
-  }
-
-  function requireIrc(): boolean {
-    if (irc.connected) return true
-    setIrcNeededOpen(true)
-    return false
-  }
-
-  async function sendCommand(channel: string, command: string) {
-    if (!requireIrc()) return
-    await onSendCommand(channel, command)
-  }
+  const { ircNeededOpen, setIrcNeededOpen, requireIrc, sendCommand } = useIrcGuard(
+    irc.connected,
+    onSendCommand,
+  )
 
   async function sendSetRules(channel: string) {
     await sendCommand(
@@ -417,186 +163,48 @@ export function MatchWorkspace({
     )
   }
 
-  async function handleCreateLobby() {
-    if (!requireIrc()) return
-    setCreatingLobbyId(lobbyId)
-    expectCreatedLobby(lobbyId, banchoLobbyName)
-    try {
-      await onSendCommand("BanchoBot", mpCommands.make(banchoLobbyName))
-    } catch (error) {
-      forgetCreatedLobby(lobbyId)
-      setCreatingLobbyId(null)
-      console.warn("Referee could not ask for a room:", error)
-    }
-  }
-
-  async function handleDraftStartWithSide(side: DraftSide) {
-    const homeId = homeTeamId != null ? String(homeTeamId) : ""
-    const awayId = awayTeamId != null ? String(awayTeamId) : ""
-    await runDraftAction(async () => {
-      if (!draft) {
-        if (homeId && awayId) {
-          await remote.patchDraftSides(lobbyId, {
-            red_team_id: homeId,
-            blue_team_id: awayId,
-          })
-        }
-        await remote.draftAction(lobbyId, "start", {
-          mode: "manual",
-          ...(targetMappoolId != null ? { mappool_id: Number(targetMappoolId) } : {}),
-          rules: roundDraftRules(
-            round as Record<string, unknown> | null,
-            editionSettings,
-          ),
-        })
-      }
-      await remote.draftAction(lobbyId, "roll", {
-        red: side === "red" ? 100 : 0,
-        blue: side === "blue" ? 100 : 0,
-      })
-      const forced = forcedRollChoice(facts.rollOutcome)
-      if (forced) {
-        await remote.draftAction(lobbyId, "choice", { choice: forced })
-      }
-    })
-  }
-
-  async function handleDraftChoice(choice: RollChoice) {
-    await runDraftAction(() => remote.draftAction(lobbyId, "choice", { choice }))
-  }
-
-  async function handleDraftMap(
-    action: "protect" | "ban" | "pick",
-    side: DraftSide,
-    bm: RemoteBeatmap,
-  ) {
-    await runDraftAction(async () => {
-      await remote.draftAction(lobbyId, action, {
-        side,
-        beatmap_id: beatmapOsuId(bm),
-        slot: bm.slot,
-      })
-    })
-    if (action === "pick" && autoLoadOnPick && ircChannel) {
-      const timerSec = timerSecondsForDraftStep("pick", facts.timers, facts.timers.pickSec ?? 90)
-      const lines = mpMapBlock({
-        beatmapId: beatmapOsuId(bm),
-        slot: bm.slot,
-        timerSeconds: timerSec,
-        mode: gamemodeIndex(bm.gamemode),
-      }).split("\n")
-      for (const line of lines) await sendCommand(ircChannel, line)
-    }
-  }
+  const { creatingLobby, handleCreateLobby } = useLobbyCreation({
+    lobbyId,
+    irc,
+    remote,
+    banchoLobbyName,
+    requireIrc,
+    sendSetRules,
+    onBindMpChannel,
+    onJoinChannel,
+    onSendCommand,
+  })
+  const { endMatchOpen, setEndMatchOpen, endMatchBusy, handleEndMatch } = useEndMatch({
+    lobbyId,
+    matchId,
+    ircChannel,
+    remote,
+    requireIrc,
+    onSendCommand,
+  })
+  const draftActions = useDraftActions({
+    lobbyId,
+    matchId,
+    remote,
+    draft,
+    round,
+    editionSettings,
+    facts,
+    homeTeamId,
+    awayTeamId,
+    targetMappoolId,
+    ircChannel,
+    sendCommand,
+  })
 
   const teamOf = (side: DraftSide) => (side === "red" ? redTeamName : blueTeamName)
   const slotOf = (entry: { side?: DraftSide; slot?: string | null; beatmap_id?: number | null }) =>
     entry.slot ?? String(entry.beatmap_id ?? "?")
 
-  // If draft was removed (qualifier), stay on setup.
-  const activeSheetStep: MatchFlowStep =
-    flowStep === "draft" && !skipDraft ? "draft" : "setup"
-
   const matchIndexNum = editionMatchIndex(
     null,
-    matchQuery.data as Record<string, unknown> | undefined,
+    match as Record<string, unknown> | undefined,
     lobby as Record<string, unknown>,
-  )
-
-  const sheetBody = (
-    <div className="ref-match-layout__sheet">
-      <WorkspaceMatchToolbar
-        matchIndexNum={matchIndexNum}
-        t={t}
-        redTeamName={redTeamName}
-        draft={draft}
-        blueTeamName={blueTeamName}
-        mpId={mpId}
-        creatingLobby={creatingLobby}
-        handleCreateLobby={handleCreateLobby}
-        skipDraft={skipDraft}
-        setFlowStep={setFlowStep}
-        lobbyFinished={lobbyFinished}
-        setEndMatchOpen={setEndMatchOpen}
-      />
-
-      {sheetSteps.length > 1 ? (
-        <Toolbar className="ref-match-layout__sheet-tabs" aria-label={t("flowTitle")}>
-          {sheetSteps.map((item) => (
-            <Button
-              key={item.id}
-              size="sm"
-              variant={activeSheetStep === item.id ? "secondary" : "ghost"}
-              onClick={() => setFlowStep(item.id)}
-            >
-              {item.label}
-            </Button>
-          ))}
-        </Toolbar>
-      ) : null}
-
-      {activeSheetStep === "setup" ? (
-        <WorkspaceDraftBody
-          t={t}
-          draft={draft}
-          editionSettings={editionSettings}
-          roundSettings={roundSettings}
-          lobbySettings={lobbySettings}
-          redTeamName={redTeamName}
-          blueTeamName={blueTeamName}
-          beatmaps={beatmaps}
-          ircChannel={ircChannel}
-          sendCommand={sendCommand}
-          isQualifier={isQualifier}
-          qualifierTeamColumns={qualifierTeamColumns}
-          h2hTeamColumns={h2hTeamColumns}
-          teams={teams}
-          channelState={channelState}
-          teamsBusy={teamsBusy}
-          setTeamsBusy={setTeamsBusy}
-          remote={remote}
-          lobbyId={lobbyId}
-          qc={qc}
-          autoLoadOnPick={autoLoadOnPick}
-          setAutoLoadOnPick={setAutoLoadOnPick}
-          facts={facts}
-          lobbyFinished={lobbyFinished}
-          matchId={matchId}
-        />
-      ) : null}
-
-      {activeSheetStep === "draft" && !skipDraft ? (
-        <RefereeSheetPanel
-          t={t}
-          flowStep="draft"
-          redTeamName={redTeamName}
-          blueTeamName={blueTeamName}
-          mpId={mpId}
-          draft={draft}
-          beatmaps={beatmaps}
-          draftBusy={draftBusy}
-          mapWinners={mapWinners}
-          protectsPerTeam={facts.protectsPerTeam ?? 1}
-          rollOutcome={facts.rollOutcome}
-          onStartWithSide={handleDraftStartWithSide}
-          onChoice={handleDraftChoice}
-          onDraftStep={(action) => runDraftAction(() => remote.draftAction(lobbyId, action))}
-          onDraftMap={handleDraftMap}
-          onDraftPlay={(winner) =>
-            void runDraftAction(
-              () => remote.draftAction(lobbyId, "play", { winner }),
-              () => {
-                if (matchId != null) {
-                  void qc.invalidateQueries({
-                    queryKey: ["ref-match-scores", String(matchId)],
-                  })
-                }
-              },
-            )
-          }
-        />
-      ) : null}
-    </div>
   )
 
   return (
@@ -651,32 +259,73 @@ export function MatchWorkspace({
             />
           </div>
         </div>
-        {sheetBody}
+        <MatchSheet
+          toolbar={{
+            matchIndexNum,
+            t,
+            redTeamName,
+            draft,
+            blueTeamName,
+            mpId,
+            creatingLobby,
+            handleCreateLobby,
+            skipDraft,
+            lobbyFinished,
+            setEndMatchOpen,
+          }}
+          setup={{
+            t,
+            draft,
+            editionSettings,
+            roundSettings,
+            lobbySettings,
+            redTeamName,
+            blueTeamName,
+            beatmaps,
+            ircChannel,
+            sendCommand,
+            isQualifier,
+            qualifierTeamColumns,
+            h2hTeamColumns,
+            teams,
+            channelState,
+            remote,
+            lobbyId,
+            qc,
+            autoLoadOnPick: draftActions.autoLoadOnPick,
+            setAutoLoadOnPick: draftActions.setAutoLoadOnPick,
+            facts,
+            lobbyFinished,
+            matchId,
+          }}
+          draftPanel={{
+            redTeamName,
+            blueTeamName,
+            mpId,
+            draft,
+            beatmaps,
+            draftBusy: draftActions.draftBusy,
+            mapWinners,
+            protectsPerTeam: facts.protectsPerTeam ?? 1,
+            rollOutcome: facts.rollOutcome,
+            onStartWithSide: draftActions.handleDraftStartWithSide,
+            onChoice: draftActions.handleDraftChoice,
+            onDraftStep: draftActions.handleDraftStep,
+            onDraftMap: draftActions.handleDraftMap,
+            onDraftPlay: draftActions.handleDraftPlay,
+          }}
+        />
       </div>
 
-      <ConfirmActionDialog
-        open={endMatchOpen}
-        title={t("endMatchConfirmTitle")}
-        body={t("endMatchConfirmBody")}
-        cancelLabel={t("cancel")}
-        confirmLabel={t("endMatch")}
-        busy={endMatchBusy}
-        onOpenChange={setEndMatchOpen}
-        onConfirm={handleEndMatch}
-      />
-
-      <ConfirmActionDialog
-        open={ircNeededOpen}
-        title={t("ircNeededTitle")}
-        body={t("ircNeededBody")}
-        cancelLabel={t("cancel")}
-        confirmLabel={t("ircNeededOpen")}
-        confirmVariant="secondary"
-        onOpenChange={setIrcNeededOpen}
-        onConfirm={() => {
-          setIrcNeededOpen(false)
-          onOpenIrcConfig()
-        }}
+      <MatchWorkspaceDialogs
+        t={t}
+        endMatchOpen={endMatchOpen}
+        endMatchBusy={endMatchBusy}
+        setEndMatchOpen={setEndMatchOpen}
+        onEndMatch={handleEndMatch}
+        ircNeededOpen={ircNeededOpen}
+        setIrcNeededOpen={setIrcNeededOpen}
+        onOpenIrcConfig={onOpenIrcConfig}
       />
     </div>
   )
