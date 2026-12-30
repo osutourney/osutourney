@@ -5,7 +5,7 @@
 [/filters]
 [if {{pagination.total}}][p][small]{{pagination.total}} {{t.edition.resultsUnit}}[/small][/p][/if]
 [each {{mappools}} as=pool]
-[card image={{pool.coverUrl}}]
+[card image={{pool.coverUrl}} color=rose]
 [section-header title={{pool.name}} sub={{pool.roundName}}][button href={{pool.href}} icon=arrow-right variant=secondary size=sm]{{t.common.open}}[/button][/section-header]
 [row wrap gap=sm]
 [badge icon=music]{{pool.beatmapCount}} {{t.edition.mapsUnit}}[/badge][if {{pool.ratingLabel}}][badge icon=messages]{{pool.ratingLabel}}[/badge][/if][badge icon=star]{{pool.starRangeLabel}}[/badge][each {{pool.slotCounts}} as=slot][badge color={{slot.color}} bg="{{slot.color}}26"]{{slot.prefix}} ×{{slot.count}}[/badge][/each]

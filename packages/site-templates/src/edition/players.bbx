@@ -7,7 +7,7 @@
 [/filters]
 [if {{pagination.total}}][p][small]{{pagination.total}} {{t.edition.resultsUnit}}[/small][/p][/if]
 [if {{players}}][items][each {{players}} as=player]
-[item={{player.username}} image={{player.avatarUrl}} href={{player.href}} sub={{player.rankLabel}}]
+[item={{player.username}} color=violet image={{player.avatarUrl}} href={{player.href}} sub={{player.rankLabel}}]
 [flag code={{player.countryCode}} src={{player.flagUrl}}][badge type=primary]{{player.tier}}[/badge][if {{player.team}}][badge icon=users href={{player.team.href}}]{{player.team.name}}[/badge][/if][if {{player.isCaptain}}][badge type=info]{{t.edition.teamCaptain}}[/badge][/if][if {{player.isReserve}}][badge type=warning]{{t.edition.teamReserve}}[/badge][/if][badge type={{player.statusTone}}]{{player.statusLabel}}[/badge][if {{player.osuUrl}}][button href={{player.osuUrl}} variant=ghost size=sm newtab]osu![/button][/if]
 [/item]
 [/each][/items][else][if {{filters.active}}][empty-state title={{t.edition.noResults}} icon=search][/empty-state][else][empty-state title={{t.edition.players}} sub={{t.edition.playersEmpty}}][/empty-state][/if][/if]

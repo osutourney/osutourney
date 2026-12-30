@@ -1,6 +1,8 @@
 "use client"
 
 import { cn } from "@osutourney/ui"
+import { IconCalendar, IconUsers, IconUsersGroup, IconWorld } from "@tabler/icons-react"
+import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { TournamentSummaryCard } from "@/features/dashboard/tournament-summary-card"
 import type { CardStaff } from "@/lib/edition-card"
 
@@ -36,6 +38,59 @@ export function brandColorOf(edition: Record<string, unknown> | null | undefined
 /** Icon of an edition (same brand resolution as the art). */
 export function editionCardIcon(edition: Record<string, unknown> | null | undefined) {
   return asUrl(((edition?.brand ?? {}) as EditionBrand).icon)
+}
+
+/** What an organizer checks before opening an edition: signups, roster, teams and countries. */
+function EditionDetails({ edition }: { edition: Record<string, unknown> }) {
+  const { lng, t } = useSiteI18n()
+  const day = (value: unknown) => {
+    const date = typeof value === "string" ? new Date(value) : null
+    return date && !Number.isNaN(date.getTime())
+      ? new Intl.DateTimeFormat(lng, { day: "numeric", month: "short" }).format(date)
+      : null
+  }
+  const signups = [day(edition.registrationOpensAt), day(edition.registrationClosesAt)].filter(Boolean).join(" – ")
+  const size = Number(edition.teamSize) || 0
+  const roster = Number(edition.teamRoster) || 0
+  const formation = typeof edition.teamFormationMode === "string" ? edition.teamFormationMode : ""
+  const countries = Array.isArray(edition.countries) ? edition.countries.map(String) : []
+  const stats = [
+    signups && { label: t("tournaments.cardRegistration"), value: signups, Icon: IconCalendar, accent: "teal", wide: true },
+    roster > 1 && {
+      label: t("tournaments.cardRoster"),
+      value: size && size !== roster ? `${size}–${roster}` : String(roster),
+      Icon: IconUsers,
+      accent: "violet",
+    },
+    // Editions created before the two modes were named store the old word for "players".
+    formation && {
+      label: t("tournaments.cardFormation"),
+      value: t(formation === "staff" ? "tournaments.formationStaff" : "tournaments.formationPlayers"),
+      Icon: IconUsersGroup,
+      accent: "sky",
+    },
+    {
+      label: t("tournaments.cardCountries"),
+      value: countries.length === 0 ? t("tournaments.allCountries") : countries.join(", "),
+      Icon: IconWorld,
+      accent: "rose",
+      wide: countries.length > 3,
+    },
+  ].filter((stat) => Boolean(stat)) as { label: string; value: string; Icon: typeof IconWorld; accent: string; wide?: boolean }[]
+
+  return (
+    <dl className="entity-card__stats edition-summary-card__details">
+      {stats.map(({ label, value, Icon, accent, wide }) => (
+        <div key={label} data-accent={accent} className={cn("entity-card__stat", wide && "entity-card__stat--wide")}>
+          <span className="entity-card__stat-icon" aria-hidden>
+            <Icon />
+          </span>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
 }
 
 /**
@@ -108,6 +163,7 @@ export function EditionSummaryCard({
         </TournamentSummaryCard.Identity>
         <TournamentSummaryCard.Body>
           <TournamentSummaryCard.Facts items={chips ?? []} />
+          {edition ? <EditionDetails edition={edition} /> : null}
           {staff ? <TournamentSummaryCard.Staff staff={staff} /> : null}
         </TournamentSummaryCard.Body>
         <TournamentSummaryCard.Action phase={status} />

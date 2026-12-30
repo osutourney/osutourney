@@ -201,7 +201,14 @@
     "openEdition": "Abrir {{name}}",
     "teamSizeOption": "{{n}}v{{n}}",
     "editionCount": "{count} ediciones",
-    "editionCountOne": "1 edición"
+    "editionCountOne": "1 edición",
+    "cardRegistration": "Inscripción",
+    "cardRoster": "Plantilla",
+    "cardFormation": "Arma equipos",
+    "cardCountries": "Países",
+    "allCountries": "Todos",
+    "formationPlayers": "Jugadores",
+    "formationStaff": "Staff"
   },
   "edition": {
     "poweredBy": "Powered by",

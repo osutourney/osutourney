@@ -307,6 +307,15 @@ The public edition menu is the `sidebar` view of the sheets (`site-templates/src
 editable per tournament): `[menu label=…]` is a section and `[menu-item href color icon]` a link.
 `color` takes an accent name (sky, violet, rose, amber, teal) or any CSS colour.
 
+## Cards of things
+
+Teams, players, rounds, mappools, staff and the Discord server use `EntityCard` (`@osutourney/ui`):
+accent, identity, labelled stats with an icon each, chips and actions. Add data as a `stat` or a
+chip rather than a new card. Matches say where they stand with `matchPhase`
+(`@osutourney/rules/match-phase`): live, soon, overdue, upcoming, pending, finished or cancelled —
+in the dashboard and, as `phaseLabel` / `phaseColor`, in the sheets. In sheets, `color=` on a card,
+matchup, stat or item is its accent.
+
 ## UI copy
 
 Written for players and organizers, never in system or developer language (no "payload",

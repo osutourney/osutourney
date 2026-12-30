@@ -30,7 +30,7 @@ import {
   TimelineItem,
   TrackCard,
 } from "@osutourney/ui"
-import { Children, useContext, useEffect, useState, type ReactNode } from "react"
+import { Children, useContext, useEffect, useState, type ReactNode, type CSSProperties } from "react"
 import { AudioPlayer } from "@/components/audio-player/audio-player"
 import { SheetField } from "./bbx-field"
 import { SheetFilterBar } from "./bbx-filter-bar"
@@ -56,6 +56,17 @@ const TONES: Record<Tone, string> = {
 function own({ className, id, style }: BbxHtmlAttributes) {
   const classes = className?.split(/\s+/).filter((name) => !name.startsWith("bbx-")).join(" ")
   return { id, style, className: classes || undefined }
+}
+
+const ACCENTS = ["sky", "violet", "rose", "amber", "teal"]
+
+/** For cards, `color=` is their accent: a theme accent by name, or any CSS colour; never the text's. */
+function tinted(html: BbxHtmlAttributes) {
+  const { style, ...rest } = own(html)
+  const { color, ...others } = style ?? {}
+  if (!color) return { ...rest, style }
+  if (ACCENTS.includes(color)) return { ...rest, style: others, "data-accent": color }
+  return { ...rest, style: { ...others, "--hue": color } as CSSProperties, "data-hue": "" }
 }
 
 /** The content of a tag, or nothing when it only has spaces. */
@@ -92,7 +103,7 @@ function SheetAudio({ src, html }: BbxOfficialProps<"audio">) {
 }
 
 function SheetCard({ title, sub, image, icon, badge, badgeType, footer, html, children }: BbxOfficialProps<"card">) {
-  const { className, ...rest } = own(html)
+  const { className, ...rest } = tinted(html)
   return (
     <Panel {...rest} variant="glass" className={cn("sheet-card", className)}>
       {image ? <img className="sheet-card__cover" src={image} alt="" loading="lazy" /> : null}
@@ -169,7 +180,7 @@ export const sheetComponents: BbxComponents & Record<(typeof SITE_DRAWS)[number]
   ),
   items: ({ cols, html, children }) => <ItemList {...own(html)} columns={cols}>{children}</ItemList>,
   item: ({ title, sub, image, icon, href, shape, html, children }) => (
-    <li {...own(html)}>
+    <li {...tinted(html)}>
       <ListRow
         lead={icon && !image ? glyph(icon) : image === undefined ? undefined : <EntityAvatar name={title ?? ""} src={image} shape={shape} />}
         title={href ? <a href={href}>{title}</a> : title}
@@ -183,7 +194,7 @@ export const sheetComponents: BbxComponents & Record<(typeof SITE_DRAWS)[number]
     winner, status, time, live, href, number, title, size, html, children,
   }) => (
     <Matchup
-      {...own(html)}
+      {...tinted(html)}
       a={{ name: a, score: aScore, image: aImage, flag: aFlag, href: aHref, label: aLabel, color: aColor, from: aFrom }}
       b={{ name: b, score: bScore, image: bImage, flag: bFlag, href: bHref, label: bLabel, color: bColor, from: bFrom }}
       winner={winner}
@@ -199,7 +210,7 @@ export const sheetComponents: BbxComponents & Record<(typeof SITE_DRAWS)[number]
     </Matchup>
   ),
   "media-card": ({ title, sub, image, href, badge, layout, html, children }) => (
-    <MediaCard {...own(html)} title={title} subtitle={sub} image={image} href={href} badge={badge} layout={layout}>
+    <MediaCard {...tinted(html)} title={title} subtitle={sub} image={image} href={href} badge={badge} layout={layout}>
       {content(children)}
     </MediaCard>
   ),
@@ -251,6 +262,6 @@ export const sheetComponents: BbxComponents & Record<(typeof SITE_DRAWS)[number]
   ),
   stats: ({ cols, html, children }) => <StatGrid {...own(html)} columns={cols}>{children}</StatGrid>,
   stat: ({ label, value, sub, icon, trend, href, html }) => (
-    <StatCard {...own(html)} label={label} value={value} hint={sub} icon={glyph(icon)} trend={trend} href={href} />
+    <StatCard {...tinted(html)} label={label} value={value} hint={sub} icon={glyph(icon)} trend={trend} href={href} />
   ),
 }
