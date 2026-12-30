@@ -1,0 +1,20 @@
+/* Torus is a commercial typeface: its files are not in this repository. A deploy that holds a
+   license puts them in the app's public/fonts/torus/; without them Nunito takes over. */
+@font-face {
+  font-family: "Torus";
+  font-weight: 400 500;
+  font-display: swap;
+  src: local("Torus"), url("/fonts/torus/Torus-Regular.otf") format("opentype");
+}
+@font-face {
+  font-family: "Torus";
+  font-weight: 600 700;
+  font-display: swap;
+  src: local("Torus SemiBold"), url("/fonts/torus/Torus-SemiBold.otf") format("opentype");
+}
+@font-face {
+  font-family: "Torus";
+  font-weight: 800 900;
+  font-display: swap;
+  src: local("Torus Heavy"), url("/fonts/torus/Torus-Heavy.otf") format("opentype");
+}

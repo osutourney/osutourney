@@ -1,4 +1,5 @@
-﻿@import "@osutourney/tokens/css";
+@import "@osutourney/tokens/fonts.css";
+@import "@osutourney/tokens/css";
 @import "@osutourney/tokens/base.css";
 @import "@osutourney/tokens/seasonal.css";
 @import "@osutourney/tokens/brand.css";

@@ -106,13 +106,13 @@
   transform-origin: var(--transform-origin);
   transition:
     opacity var(--duration-fast),
-    transform var(--duration-fast);
+    transform var(--duration-open) var(--ease);
 }
 
 .menu[data-starting-style],
 .menu[data-ending-style] {
   opacity: 0;
-  transform: scale(0.95);
+  transform: translateY(4px) scale(0.96);
 }
 
 .menu--sub {
@@ -188,7 +188,7 @@
 .tooltip[data-starting-style],
 .tooltip[data-ending-style] {
   opacity: 0;
-  transform: scale(0.95);
+  transform: translateY(4px) scale(0.96);
 }
 
 .tooltip__arrow {
