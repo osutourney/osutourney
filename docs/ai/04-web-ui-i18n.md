@@ -25,6 +25,13 @@ The style follows Miliastry UI; its components are not used yet. Values live in
   `DateTimeField`, `HexColorField`, `NumberStepper` (`arrows={false}` for scores, ports and ranks).
   Forms use `noValidate`.
 - A plain `title` is enough for a tooltip: `enableFeedback()` shows it styled.
+- An action whose icon says it all (edit, delete, copy, open a row, add people, clear filters,
+  previous/next) is an `IconButton`: its `aria-label` is also its tooltip. Keep text on the main
+  action of a view and wherever the icon would need explaining. `RowMenu` picks the icon by action
+  key. On/off is a `Switch`, not a button that says "toggle".
+- `data-accent` (`sky`, `violet`, `rose`, `amber`, `teal`) on a container gives its kickers, menu
+  markers, stat icons, empty states and row hovers a hue. Edition sections take theirs from
+  `dashboard-nav.ts` (compete, people, content, setup); ops is teal. Primary actions stay `--primary`.
 - Hover tints (`--hover`), press sinks (`--press-depth`); nothing lifts.
 - Ripple, sounds and movable dialogs come with `Button` and `DialogContent`; people turn sounds and
   motion off in `/settings`. Dark is the default theme.

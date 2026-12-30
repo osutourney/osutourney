@@ -12,6 +12,7 @@
 
 .list-row:hover {
   background: color-mix(in oklch, var(--foreground) 9%, transparent);
+  box-shadow: inset 3px 0 0 var(--hue, var(--primary));
 }
 
 .list-row--staff {

@@ -1,9 +1,10 @@
 "use client"
 
+import { IconFilterOff } from "@tabler/icons-react"
 import type { ReactNode } from "react"
 import { cn } from "../lib/cn"
 import { useUiLabels } from "../lib/ui-labels"
-import { Button } from "./button"
+import { IconButton } from "./button"
 
 export function FilterBar({
   children,
@@ -22,10 +23,10 @@ export function FilterBar({
   return (
     <div className={cn("filter-bar", className)}>
       {children}
-      {onReset ? (
-        <Button type="button" variant="outline" onClick={onReset} disabled={resetDisabled}>
-          {resetLabel ?? uiLabels.reset}
-        </Button>
+      {onReset && !resetDisabled ? (
+        <IconButton type="button" variant="ghost" size="icon" aria-label={resetLabel ?? uiLabels.reset} onClick={onReset}>
+          <IconFilterOff aria-hidden />
+        </IconButton>
       ) : null}
     </div>
   )

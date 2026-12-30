@@ -5,6 +5,8 @@ import { cn } from "../lib/cn"
 
 export type PageHeaderProps = Omit<ComponentPropsWithoutRef<"header">, "title" | "children"> & {
   title: ReactNode
+  /** Short section name above the title, in the accent of its `data-accent`. */
+  kicker?: ReactNode
   description?: ReactNode
   /** Buttons at the end. */
   actions?: ReactNode
@@ -14,7 +16,7 @@ export type PageHeaderProps = Omit<ComponentPropsWithoutRef<"header">, "title" |
   back?: { href: string; label: ReactNode }
 }
 
-export function PageHeader({ title, description, actions, media, back, className, ...props }: PageHeaderProps) {
+export function PageHeader({ title, kicker, description, actions, media, back, className, ...props }: PageHeaderProps) {
   return (
     <header {...props} className={cn("page-header", Boolean(actions) && "page-header--row", className)}>
       <div className="page-header__copy">
@@ -24,6 +26,7 @@ export function PageHeader({ title, description, actions, media, back, className
             {back.label}
           </a>
         ) : null}
+        {kicker ? <p className="page-kicker">{kicker}</p> : null}
         {media ? (
           <div className="page-header__heading">
             {media}

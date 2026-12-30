@@ -84,7 +84,6 @@ export function ListPagination({
             onClick={() => onPageChange(page - 1)}
           >
             <IconChevronLeft size={16} aria-hidden />
-            <span className="list-pagination__label">{labels.previous}</span>
           </Button>
 
           <ol className="list-pagination__pages">
@@ -124,7 +123,6 @@ export function ListPagination({
             disabled={disabled || page >= safePages}
             onClick={() => onPageChange(page + 1)}
           >
-            <span className="list-pagination__label">{labels.next}</span>
             <IconChevronRight size={16} aria-hidden />
           </Button>
         </div>

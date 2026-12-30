@@ -53,14 +53,15 @@ const SURFACE_ICONS: Record<EditionSurfaceKey, NavItem["icon"]> = {
   settings: IconSettings,
 }
 
-export type NavSection = { titleKey: string; items: NavItem[] }
+/** `accent` is the section's hue: its menu, page kickers and markers share it. */
+export type NavSection = { titleKey: string; accent: string; items: NavItem[] }
 
 /** Edition sidebar blocks: what is played, who plays, what is shown, how it is set up. */
-const EDITION_NAV_GROUPS: { titleKey: string; keys: readonly EditionSurfaceKey[] }[] = [
-  { titleKey: "nav.groupCompete", keys: ["matches", "bracket", "groups", "rounds", "divisions", "stats"] },
-  { titleKey: "nav.groupPeople", keys: ["teams", "players", "screenings", "eligibility", "staff"] },
-  { titleKey: "nav.groupContent", keys: ["mappools", "portal"] },
-  { titleKey: "nav.groupSetup", keys: ["scheduling", "discord", "audit", "settings"] },
+const EDITION_NAV_GROUPS: { titleKey: string; accent: string; keys: readonly EditionSurfaceKey[] }[] = [
+  { titleKey: "nav.groupCompete", accent: "sky", keys: ["matches", "bracket", "groups", "rounds", "divisions", "stats"] },
+  { titleKey: "nav.groupPeople", accent: "violet", keys: ["teams", "players", "screenings", "eligibility", "staff"] },
+  { titleKey: "nav.groupContent", accent: "rose", keys: ["mappools", "portal"] },
+  { titleKey: "nav.groupSetup", accent: "amber", keys: ["scheduling", "discord", "audit", "settings"] },
 ]
 
 /** Same items as `editionNav`, split into sections; surfaces not listed fall in the last one. */
@@ -71,10 +72,10 @@ export function editionNavSections(
   const items = editionNav(editionBase, surfaces)
   const keyOf = new Map(items.map((item, i) => [item, surfaces[i]!.key]))
   const placed = new Set<NavItem>()
-  const sections = EDITION_NAV_GROUPS.map(({ titleKey, keys }) => {
+  const sections = EDITION_NAV_GROUPS.map(({ titleKey, accent, keys }) => {
     const group = items.filter((item) => keys.includes(keyOf.get(item)!))
     group.forEach((item) => placed.add(item))
-    return { titleKey, items: group }
+    return { titleKey, accent, items: group }
   })
   const rest = items.filter((item) => !placed.has(item))
   if (rest.length) sections[sections.length - 1]!.items.push(...rest)
@@ -105,4 +106,9 @@ export function editionNav(editionBase: string, surfaces: readonly EditionSurfac
     labelKey: surface.key === "portal" ? "nav.pages" : `nav.${surface.key}`,
     icon: SURFACE_ICONS[surface.key],
   }))
+}
+
+/** The sidebar section a surface belongs to; unlisted ones fall in the last. */
+export function sectionOfSurface(key: EditionSurfaceKey) {
+  return EDITION_NAV_GROUPS.find((group) => group.keys.includes(key)) ?? EDITION_NAV_GROUPS.at(-1)!
 }

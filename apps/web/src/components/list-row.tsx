@@ -7,10 +7,18 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  IconButton,
   ListRow,
   cn,
 } from "@osutourney/ui"
-import { IconMenu2 } from "@tabler/icons-react"
+import {
+  IconArrowRight,
+  IconBroadcast,
+  IconListDetails,
+  IconMenu2,
+  IconPencil,
+  IconTrash,
+} from "@tabler/icons-react"
 import Link from "next/link"
 import { Fragment, type ReactNode } from "react"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
@@ -29,6 +37,16 @@ export type RowAction = {
   separated?: boolean
   /** Button look when the action is shown inline (≤2 actions). */
   variant?: "default" | "outline" | "ghost" | "secondary" | "destructive"
+}
+
+/** Actions whose icon says it all: inline they drop the text and keep it as tooltip. */
+const ACTION_ICONS: Record<string, typeof IconPencil> = {
+  delete: IconTrash,
+  edit: IconPencil,
+  meta: IconPencil,
+  open: IconArrowRight,
+  rundown: IconListDetails,
+  stream: IconBroadcast,
 }
 
 /** Overflow menu for a row; renders nothing without actions.
@@ -54,7 +72,19 @@ export function RowMenu({
   if (!forceMenu && actions.length <= 2) {
     return (
       <span className={cn("row-menu row-menu--inline", className)}>
-        {actions.map((action) => (
+        {actions.map((action) => {
+          const Icon = ACTION_ICONS[action.key]
+          return Icon ? (
+            <IconButton
+              key={action.key}
+              variant="ghost"
+              aria-label={action.label}
+              render={action.href ? <Link href={action.href} /> : undefined}
+              onClick={action.onSelect}
+            >
+              <Icon aria-hidden />
+            </IconButton>
+          ) : (
           <Button
             key={action.key}
             size="sm"
@@ -67,7 +97,8 @@ export function RowMenu({
           >
             {action.label}
           </Button>
-        ))}
+          )
+        })}
       </span>
     )
   }
@@ -88,7 +119,9 @@ export function RowMenu({
         {label ? <span>{label}</span> : null}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {actions.map((action) => (
+        {actions.map((action) => {
+          const Icon = ACTION_ICONS[action.key]
+          return (
           <Fragment key={action.key}>
             {action.separated ? <DropdownMenuSeparator /> : null}
             <DropdownMenuItem
@@ -96,10 +129,12 @@ export function RowMenu({
               render={action.href ? <Link href={action.href} /> : undefined}
               onClick={action.onSelect}
             >
+              {Icon ? <Icon size={16} aria-hidden /> : null}
               {action.label}
             </DropdownMenuItem>
           </Fragment>
-        ))}
+          )
+        })}
       </DropdownMenuContent>
     </DropdownMenu>
   )

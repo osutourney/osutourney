@@ -15,6 +15,7 @@ import type { ReactNode } from "react"
 import { useParams, usePathname } from "next/navigation"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { surfaceForSegment } from "@/lib/dashboard-surfaces"
+import { sectionOfSurface } from "@/components/shells/dashboard-nav"
 import "@/components/shells/dashboard-blocks.css"
 
 /**
@@ -48,8 +49,10 @@ export function EditionPageChrome({
   const surface = segment ? surfaceForSegment(segment) : undefined
   const showCrumb = Boolean(surface) && detail.length > 0
 
+  const section = surface ? sectionOfSurface(surface.key) : undefined
+
   return (
-    <Stack spacing="loose">
+    <Stack spacing="loose" data-accent={section?.accent}>
       {showCrumb && surface ? (
         <Breadcrumb className="edition-chrome__crumb">
           <BreadcrumbList>
@@ -65,7 +68,12 @@ export function EditionPageChrome({
           </BreadcrumbList>
         </Breadcrumb>
       ) : null}
-      <PageHeader title={title} description={description} actions={actions} />
+      <PageHeader
+        title={title}
+        kicker={section ? t(`dashboard:${section.titleKey}`) : undefined}
+        description={description}
+        actions={actions}
+      />
       <div className="dash-page">{children}</div>
     </Stack>
   )

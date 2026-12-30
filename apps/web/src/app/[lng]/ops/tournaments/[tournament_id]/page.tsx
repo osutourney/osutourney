@@ -1,7 +1,8 @@
 "use client"
 
+import { IconArrowUpRight } from "@tabler/icons-react"
 import { VerifyToggle } from "@/features/ops/verify-toggle"
-import { Button, EmptyState, LoadingState, Panel, Stack, Text } from "@osutourney/ui"
+import { Button, EmptyState, LoadingState, Panel, Stack, Text, IconButton } from "@osutourney/ui"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { useParams } from "next/navigation"
@@ -89,14 +90,12 @@ export default function OpsTournamentDetailPage() {
             "created_at",
           ]}
         />
-        <Button
-            variant="secondary"
+        <IconButton
+            variant="ghost"
             render={
               <Link href={`/${lng}/dashboard/${tournament_id}`} />
             }
-          >
-            {t("dashboard:common.open")}
-          </Button>
+           aria-label={t("dashboard:common.open")}><IconArrowUpRight aria-hidden /></IconButton>
       </div>
     </OpsPageChrome>
   )

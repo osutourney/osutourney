@@ -1,5 +1,6 @@
 "use client"
 
+import { IconPencil, IconTrash } from "@tabler/icons-react"
 import {
   Button,
   FilterBar,
@@ -10,6 +11,7 @@ import {
   Stat,
   Text,
   Toolbar,
+  IconButton,
 } from "@osutourney/ui"
 import { deleteContributor, patchContributor } from "@/lib/dashboard-api"
 import { labelOf } from "@/components/resource-list"
@@ -173,9 +175,7 @@ export function OpsContributorsView({ model }: { model: OpsContributorsPageModel
         ]}
         actions={(row) => (
           <Toolbar>
-            <Button size="sm" variant="outline" onClick={() => openEdit(row)}>
-              {t("dashboard:common.edit")}
-            </Button>
+            <IconButton variant="ghost" onClick={() => openEdit(row)} aria-label={t("dashboard:common.edit")}><IconPencil aria-hidden /></IconButton>
             <Button
               size="sm"
               variant="outline"
@@ -190,9 +190,8 @@ export function OpsContributorsView({ model }: { model: OpsContributorsPageModel
             >
               {row.active === false ? t("dashboard:ops.activate") : t("dashboard:ops.deactivate")}
             </Button>
-            <Button
-              size="sm"
-              variant="destructive"
+            <IconButton
+              variant="ghost"
               onClick={() =>
                 void (async () => {
                   const ok = await feedback.confirm({
@@ -215,9 +214,7 @@ export function OpsContributorsView({ model }: { model: OpsContributorsPageModel
                   }
                 })()
               }
-            >
-              {t("dashboard:common.delete")}
-            </Button>
+             aria-label={t("dashboard:common.delete")}><IconTrash aria-hidden /></IconButton>
           </Toolbar>
         )}
       />

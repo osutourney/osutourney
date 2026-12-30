@@ -1,13 +1,15 @@
 "use client"
 
+import { IconTrash } from "@tabler/icons-react"
 import {
   Button,
   FilterBar,
   FilterField,
   Input,
   Panel,
-  Stat,
   Toolbar,
+  IconButton,
+  Switch,
 } from "@osutourney/ui"
 import { CatalogSearch } from "@/features/catalogs/catalog-search"
 import { DataTable } from "@/components/data-table"
@@ -52,7 +54,8 @@ export function OpsMembersView({ model }: { model: OpsMembersPageModel }) {
       title={t("dashboard:ops.membersTitle")}
       crumb={t("dashboard:ops.membersTitle")}
       description={t("dashboard:ops.membersDescription")}
-      actions={
+    >
+      <Panel variant="glass" tight>
         <Toolbar>
           <CatalogSearch
             resource="users"
@@ -80,23 +83,7 @@ export function OpsMembersView({ model }: { model: OpsMembersPageModel }) {
             {t("dashboard:ops.addMember")}
           </Button>
         </Toolbar>
-      }
-    >
-      <div className="page-grid page-grid--cards">
-        <Panel variant="glass" tight>
-          <Stat label={t("dashboard:ops.members")} value={page.meta.total} size="sm" />
-        </Panel>
-        <Panel variant="glass" tight>
-          <Stat
-            label={t("dashboard:ops.showingCount", {
-              shown: rows.length,
-              total: page.meta.total,
-            })}
-            value={rows.length}
-            size="sm"
-          />
-        </Panel>
-      </div>
+      </Panel>
 
       <FilterBar
         onReset={() => {
@@ -179,27 +166,22 @@ export function OpsMembersView({ model }: { model: OpsMembersPageModel }) {
         ]}
         actions={(row) => (
           <Toolbar>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                void patchOpsMember(String(row.id), { active: row.active === false })
+            <Switch
+              checked={row.active !== false}
+              aria-label={t("dashboard:ops.toggle")}
+              onCheckedChange={(active) =>
+                void patchOpsMember(String(row.id), { active })
                   .then(() => {
                     notify.success(t("dashboard:common.updated"))
                     void qc.invalidateQueries({ queryKey: ["ops-members"] })
                   })
                   .catch((e) => notify.error(e))
               }
-            >
-              {t("dashboard:ops.toggle")}
-            </Button>
-            <Button
-              size="sm"
-              variant="destructive"
+            />
+            <IconButton
+              variant="ghost"
               onClick={() => void remove(row)}
-            >
-              {t("dashboard:common.delete")}
-            </Button>
+             aria-label={t("dashboard:common.delete")}><IconTrash aria-hidden /></IconButton>
           </Toolbar>
         )}
       />

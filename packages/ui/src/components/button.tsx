@@ -109,20 +109,23 @@ export function Button({
   )
 }
 
-export type IconButtonProps = Omit<ButtonPrimitive.Props, "size" | "aria-label"> & {
+export type IconButtonProps = Omit<ButtonProps, "size" | "aria-label"> & {
   variant?: ButtonVariant
   /** Icon-only sizes only; prevents text-oriented button sizing. */
   size?: IconButtonSize
   block?: boolean
   /** Required because an icon-only button has no visible text label. */
   "aria-label": string
+  /** The label also shows on hover and focus; `false` where something else already names it. */
+  tooltip?: boolean
 }
 
-/** Icon-only button: always an icon size, always labelled for assistive tech. */
+/** Icon-only button: always an icon size, always labelled; `enableFeedback()` shows the label as a tooltip. */
 export function IconButton({
   size = "icon-sm",
   block,
+  tooltip = true,
   ...props
 }: IconButtonProps) {
-  return <Button size={size} block={block} {...props} />
+  return <Button title={tooltip ? props["aria-label"] : undefined} size={size} block={block} {...props} />
 }

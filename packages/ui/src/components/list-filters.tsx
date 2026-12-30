@@ -1,10 +1,10 @@
 "use client"
 
-import { IconChevronDown, IconFilter, IconSearch, IconTrash } from "@tabler/icons-react"
+import { IconChevronDown, IconFilter, IconSearch, IconFilterOff } from "@tabler/icons-react"
 import { useId, useState, type ReactNode } from "react"
 import { Badge } from "./badge"
 import { useUiLabels } from "../lib/ui-labels"
-import { Button } from "./button"
+import { Button, IconButton } from "./button"
 import { Input } from "./input"
 import {
   Select,
@@ -93,10 +93,17 @@ export function ListFilters({
             />
           </Button>
         ) : null}
-        <Button type="button" variant="outline" onClick={onClear} disabled={!canClear}>
-          <IconTrash size={16} aria-hidden />
-          {labels?.clearFilters ?? "Clear"}
-        </Button>
+        {canClear ? (
+          <IconButton
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={labels?.clearFilters ?? "Clear"}
+            onClick={onClear}
+          >
+            <IconFilterOff aria-hidden />
+          </IconButton>
+        ) : null}
       </div>
       {children ? (
         <div id={panelId} className="list-filters__row" hidden={!open}>

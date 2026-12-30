@@ -15,8 +15,9 @@ import {
   Stack,
   Text,
   Toolbar,
+  IconButton,
 } from "@osutourney/ui"
-import { IconLink, IconTrash } from "@tabler/icons-react"
+import { IconLink, IconCopy, IconUserMinus, IconCrown } from "@tabler/icons-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { EntityThumb } from "@/components/entity"
@@ -259,9 +260,7 @@ export function WorkspaceMembersPanel({
             {inviteUrl ? (
               <Toolbar>
                 <Input readOnly value={inviteUrl} />
-                <Button size="sm" variant="ghost" onClick={() => void copy(inviteUrl)}>
-                  {t("dashboard:common.copy")}
-                </Button>
+                <IconButton variant="ghost" onClick={() => void copy(inviteUrl)} aria-label={t("dashboard:common.copy")}><IconCopy aria-hidden /></IconButton>
               </Toolbar>
             ) : null}
             {inviteRows.length === 0 ? (
@@ -316,14 +315,9 @@ export function WorkspaceMembersPanel({
                   ) : null}
                   {canManage && captainId !== member.id ? (
                     member.inTeam ? (
-                      <Button size="sm" variant="ghost" onClick={() => setTransferId(member.id)}>
-                        {t("dashboard:sheets.transferCaptain")}
-                      </Button>
+                      <IconButton variant="ghost" onClick={() => setTransferId(member.id)} aria-label={t("dashboard:sheets.transferCaptain")}><IconCrown aria-hidden /></IconButton>
                     ) : (
-                      <Button size="sm" variant="destructive" onClick={() => setRemoveId(member.id)}>
-                        <IconTrash className="icon icon--sm" />
-                        {t("dashboard:common.remove")}
-                      </Button>
+                      <IconButton variant="ghost" onClick={() => setRemoveId(member.id)} aria-label={t("dashboard:common.remove")}><IconUserMinus aria-hidden /></IconButton>
                     )
                   ) : null}
                 </Toolbar>

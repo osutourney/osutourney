@@ -50,7 +50,8 @@
   height: 2rem;
   padding-inline: var(--space-2);
   font-size: var(--text-xs);
-  color: var(--muted-foreground);
+  color: var(--hue, var(--muted-foreground));
+  font-weight: 600;
 }
 
 .sidebar__menu {
@@ -83,15 +84,15 @@
 }
 
 .sidebar__menu-button:hover {
-  background: color-mix(in oklch, var(--brand, var(--primary)) 12%, transparent);
+  background: color-mix(in oklch, var(--hue, var(--brand, var(--primary))) 12%, transparent);
 }
 
 /* Active = tinted pill plus a short accent bar: shape and colour, not only colour. */
 .sidebar__menu-button.is-active,
 .sidebar__menu-button[data-active] {
   position: relative;
-  background: color-mix(in oklch, var(--brand, var(--primary)) 18%, transparent);
-  color: var(--brand-ink, var(--primary));
+  background: color-mix(in oklch, var(--hue, var(--brand, var(--primary))) 18%, transparent);
+  color: var(--hue, var(--brand-ink, var(--primary)));
   font-weight: 600;
 }
 
@@ -103,7 +104,7 @@
   inset-inline-start: 0;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: var(--brand, var(--primary));
+  background: var(--hue, var(--brand, var(--primary)));
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -139,4 +140,8 @@
 
 .sidebar-trigger {
   display: inline-flex;
+}
+
+.sidebar__group[data-accent] .sidebar__menu-button svg {
+  color: var(--hue);
 }

@@ -1,8 +1,8 @@
 "use client"
 
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { Button, Stack, Toolbar } from "@osutourney/ui"
-import { IconDownload, IconPackage } from "@tabler/icons-react"
+import { Button, Stack, Toolbar, IconButton } from "@osutourney/ui"
+import { IconDownload, IconPackage, IconPencil } from "@tabler/icons-react"
 import { IconAction } from "@/components/icon-action"
 import { StatusChip } from "@/components/status-chip"
 import { RowMenu } from "@/components/list-row"
@@ -82,9 +82,7 @@ export function MappoolDetailActions({
           >
             {published ? t("dashboard:mappools.unpublish") : t("dashboard:mappools.publish")}
           </Button>
-          <Button size="sm" variant="outline" onClick={onEdit}>
-            {t("dashboard:common.edit")}
-          </Button>
+          <IconButton variant="ghost" onClick={onEdit} aria-label={t("dashboard:common.edit")}><IconPencil aria-hidden /></IconButton>
           <Button
             size="sm"
             variant="ghost"

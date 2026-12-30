@@ -232,14 +232,26 @@
 }
 
 .kit-empty__icon {
+  color: var(--hue, var(--brand, var(--primary)));
   display: inline-grid;
   width: 3.5rem;
   height: 3.5rem;
   place-items: center;
   border-radius: 999px;
-  background: color-mix(in oklch, var(--brand, var(--primary)) 16%, transparent);
+  background: color-mix(in oklch, var(--hue, var(--brand, var(--primary))) 16%, transparent);
+  animation: kit-float 4s ease-in-out infinite;
   color: var(--brand-vivid, var(--primary));
 }
+
+@keyframes kit-float {
+  50% { transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-empty__icon { animation: none; }
+}
+
+html[data-motion="minimal"] .kit-empty__icon { animation: none; }
 
 .kit-empty--compact {
   --kit-pad: var(--space-4);
