@@ -9,22 +9,22 @@ import {
 import { sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
-  buildTournamentCards, listMyTournamentCards, searchTournamentsPublic,
-} from '../application/site-directory.js';
-import { createTournamentDirectoryReader } from '../infrastructure/drizzle-tournament-directory.js';
-import { listFreeAgentsPublic, listTournamentDivisionsPublic } from '../infrastructure/drizzle-public-lists.js';
+  buildTournamentCards, listMyTournamentCards, listTournamentDivisionsPublic, searchTournamentsPublic,
+} from '@osutourney/tournament';
+import { listFreeAgentsPublic } from '@osutourney/roster';
+import { tournamentDirectory } from './tournament-sources.js';
 
 const url = process.env.TEST_DATABASE_URL;
 const at = new Date('2026-06-10T12:00:00.000Z');
 
 describe.skipIf(!url)('public directory (real Postgres)', () => {
   let db: Database;
-  let reader: ReturnType<typeof createTournamentDirectoryReader>;
+  let reader: ReturnType<typeof tournamentDirectory>;
 
   beforeAll(async () => {
     if (!/_test(\?|$)/.test(url!)) throw new Error('TEST_DATABASE_URL must point to a *_test database');
     db = createDb(`${url!}?client_min_messages=warning`);
-    reader = createTournamentDirectoryReader(db);
+    reader = tournamentDirectory(db);
     await db.execute(sql`truncate tournaments, users restart identity cascade`);
     await db.execute(sql`alter sequence franchise_id_seq restart`);
 

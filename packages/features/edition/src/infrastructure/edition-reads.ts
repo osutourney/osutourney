@@ -1,5 +1,5 @@
-import { editions, tournaments, type Database } from '@osutourney/database';
-import { asc, desc, eq, inArray } from 'drizzle-orm';
+import { editions, tournaments, type Database, phases } from '@osutourney/database';
+import { asc, desc, eq, inArray, and, ne } from 'drizzle-orm';
 
 export async function readEditionGuildId(db: Database, editionId: number): Promise<string | null> {
   const [row] = await db
@@ -68,4 +68,24 @@ export async function listCompletedEditionIds(db: Database): Promise<number[]> {
   const rows = await db.select({ id: editions.id }).from(editions).where(eq(editions.status, 'completed'))
     .orderBy(asc(editions.id));
   return rows.map((row) => row.id);
+}
+
+/** Tournaments with at least one edition that is not a draft. */
+export async function listPublicTournamentIds(db: Database): Promise<number[]> {
+  const rows = await db.selectDistinct({ id: editions.tournament_id }).from(editions)
+    .where(ne(editions.status, 'draft'));
+  return rows.map((row) => row.id);
+}
+
+export function listDirectoryEditions(db: Database, tournamentIds: number[], includeDrafts: boolean) {
+  if (!tournamentIds.length) return Promise.resolve([]);
+  return db.select().from(editions).where(and(
+    inArray(editions.tournament_id, tournamentIds), includeDrafts ? undefined : ne(editions.status, 'draft'),
+  ));
+}
+
+export function listPhasesOfEditions(db: Database, editionIds: number[]) {
+  if (!editionIds.length) return Promise.resolve([]);
+  return db.select({ id: phases.id, edition_id: phases.edition_id }).from(phases)
+    .where(inArray(phases.edition_id, editionIds));
 }

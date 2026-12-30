@@ -1,3 +1,5 @@
+import { listFreeAgentsPublic } from '@osutourney/roster';
+import { divisionRepository, myTeamsReader, tournamentDirectory } from './tournament-sources.js';
 import {
   ForbiddenException,
   BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
@@ -35,11 +37,10 @@ import {
 } from '@osutourney/edition';
 import {
   assertOwnedDivision, buildTournamentCards, createDivision, createTournament, deleteDivision, deleteTournament,
-  createDivisionRepository, createTournamentRepository, ensureDefaultDivision, getDivision,
-  getTournament, listDivisions, listFreeAgentsPublic, createMyTeamsReader, listMyTeamCards, listMyTournamentCards, listTournamentDivisionsPublic,
+  createTournamentRepository, ensureDefaultDivision, getDivision,
+  getTournament, listDivisions, listMyTeamCards, listMyTournamentCards, listTournamentDivisionsPublic,
   listTournamentsByGuild, reorderDivisions, resolveEditionId,
   resolveTournamentId, searchTournamentsPublic, updateDivision, updateTournament,
-  createTournamentDirectoryReader,
 } from '@osutourney/tournament';
 import { ZodError, type ZodTypeAny } from 'zod';
 import { DB_READ, DB_WRITE } from '../data.module.js';
@@ -78,7 +79,7 @@ class TournamentController {
     private readonly guildAdmin: GuildAdminAccessService,
   ) {}
   private tournaments() { return createTournamentRepository(this.dbRead, this.dbWrite); }
-  private divisions() { return createDivisionRepository(this.dbRead, this.dbWrite); }
+  private divisions() { return divisionRepository(this.dbRead, this.dbWrite); }
   private audit() { return createAuditWriter(this.dbWrite); }
 
   /** A new division starts with its rounds and an up-to-date bracket; never fails the request. */
@@ -110,7 +111,7 @@ class TournamentController {
   @Get('my-tournaments')
   async myTournaments(@Req() request: AuthRequest, @Query() query: Record<string, string>) {
     if (!request.userId) throw new UnauthorizedException('Authentication required');
-    const rows = await listMyTournamentCards(createTournamentDirectoryReader(this.dbRead), request.userId);
+    const rows = await listMyTournamentCards(tournamentDirectory(this.dbRead), request.userId);
     return respondList(rows as Array<Record<string, unknown>>, query, {
       keys: ['name', 'edition_name', 'status', 'tournament_name'],
       filter: (row, record) => {
@@ -133,7 +134,7 @@ class TournamentController {
   @Get('my-teams')
   async myTeams(@Req() request: AuthRequest, @Query() query: Record<string, string>) {
     if (!request.userId) throw new UnauthorizedException('Authentication required');
-    const rows = await listMyTeamCards(createMyTeamsReader(this.dbRead), request.userId);
+    const rows = await listMyTeamCards(myTeamsReader(this.dbRead), request.userId);
     return respondList(rows as Array<Record<string, unknown>>, query, {
       keys: ['name', 'tournament_name', 'edition_name', 'gamemode'],
       filter: (row, record) => {
@@ -183,7 +184,7 @@ class TournamentController {
     for (let index = 0; index < window.length; index += 80) {
       const chunk = window.slice(index, index + 80);
       cards.push(...await buildTournamentCards(
-        createTournamentDirectoryReader(this.dbRead),
+        tournamentDirectory(this.dbRead),
         { tournament_ids: chunk.map((row) => row.id) },
         { includeDrafts: true, allowWithoutEdition: true },
       ));
@@ -405,12 +406,12 @@ class SiteTournamentController {
       Promise.all((parsed.tournament_ids ?? []).map((ref) => resolveTournamentId(this.dbRead, ref))).then(known),
       Promise.all((parsed.edition_ids ?? []).map((ref) => resolveEditionId(this.dbRead, ref))).then(known),
     ]);
-    return buildTournamentCards(createTournamentDirectoryReader(this.dbRead), { tournament_ids, edition_ids });
+    return buildTournamentCards(tournamentDirectory(this.dbRead), { tournament_ids, edition_ids });
   }
 
   @Post('tournaments/search')
   search(@Body() body: unknown) {
-    return searchTournamentsPublic(createTournamentDirectoryReader(this.dbRead), parseBody(searchTournamentsBodySchema, body));
+    return searchTournamentsPublic(tournamentDirectory(this.dbRead), parseBody(searchTournamentsBodySchema, body));
   }
 
   @Get('editions/:editionId/divisions')

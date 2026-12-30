@@ -1,5 +1,5 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { editions, divisions, tournaments, type Database } from '@osutourney/database';
+import { divisions, tournaments, type Database } from '@osutourney/database';
 import type { CreateTournamentDto, UpdateTournamentDto } from '@osutourney/contracts/dashboard';
 import type { DivisionRepository, DivisionRow, TournamentRepository } from '../domain/index.js';
 
@@ -17,7 +17,11 @@ export class DrizzleTournamentRepository implements TournamentRepository {
 }
 
 export class DrizzleDivisionRepository implements DivisionRepository {
-  constructor(private readonly dbRead: Database, private readonly dbWrite: Database) {}
+  constructor(
+    private readonly dbRead: Database,
+    private readonly dbWrite: Database,
+    private readonly editionStatus: (editionId: number) => Promise<string | undefined>,
+  ) {}
   async create(input: DivisionInsert) { return this.one(this.dbWrite.insert(divisions).values(input).returning()) as Promise<DivisionRow | undefined>; }
   async get(id: number) {
     return this.one(this.dbRead.select().from(divisions).where(eq(divisions.id, id)).limit(1)) as Promise<DivisionRow | undefined>;
@@ -37,9 +41,7 @@ export class DrizzleDivisionRepository implements DivisionRepository {
     return this.one(this.dbWrite.update(divisions).set(input).where(eq(divisions.id, id)).returning()) as Promise<DivisionRow | undefined>;
   }
   async isEditionUnderway(editionId: number) {
-    const [row] = await this.dbWrite.select({ status: editions.status }).from(editions)
-      .where(eq(editions.id, editionId)).limit(1);
-    return ['active', 'completed', 'archived'].includes(row?.status ?? '');
+    return ['active', 'completed', 'archived'].includes(await this.editionStatus(editionId) ?? '');
   }
   async delete(id: number) {
     return this.one(this.dbWrite.delete(divisions).where(eq(divisions.id, id)).returning()) as Promise<DivisionRow | undefined>;

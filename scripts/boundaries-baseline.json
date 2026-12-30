@@ -54,8 +54,6 @@
   "feature-dep product>roster": 1,
   "feature-dep roster>identity": 1,
   "feature-dep stats>competition": 1,
-  "feature-dep tournament>edition": 1,
-  "feature-dep tournament>roster": 1,
   "raw-sql audit": 9,
   "raw-sql billing": 7,
   "raw-sql catalogs": 10,
@@ -139,16 +137,5 @@
   "table-read roster>competition.matches": 1,
   "table-read roster>edition.editions": 6,
   "table-read roster>identity.users": 4,
-  "table-read roster>tournament.tournaments": 2,
-  "table-read tournament>competition.bracketNodes": 1,
-  "table-read tournament>competition.brackets": 1,
-  "table-read tournament>competition.matches": 2,
-  "table-read tournament>competition.rounds": 1,
-  "table-read tournament>edition.editions": 4,
-  "table-read tournament>edition.phases": 1,
-  "table-read tournament>identity.users": 1,
-  "table-read tournament>roster.players": 4,
-  "table-read tournament>roster.screenings": 1,
-  "table-read tournament>roster.staffMembers": 1,
-  "table-read tournament>roster.teams": 3
+  "table-read roster>tournament.tournaments": 2
 }

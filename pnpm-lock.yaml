@@ -1296,12 +1296,6 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
-      '@osutourney/edition':
-        specifier: workspace:*
-        version: link:../edition
-      '@osutourney/roster':
-        specifier: workspace:*
-        version: link:../roster
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)

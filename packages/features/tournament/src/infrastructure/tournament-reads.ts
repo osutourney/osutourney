@@ -47,3 +47,9 @@ export function listTournamentsById(db: Database, ids: number[]) {
   if (!ids.length) return Promise.resolve([]);
   return db.select().from(tournaments).where(inArray(tournaments.id, ids));
 }
+
+export function listDivisionsOfEditions(db: Database, editionIds: number[]) {
+  if (!editionIds.length) return Promise.resolve([]);
+  return db.select({ id: divisions.id, edition_id: divisions.edition_id }).from(divisions)
+    .where(inArray(divisions.edition_id, editionIds));
+}
