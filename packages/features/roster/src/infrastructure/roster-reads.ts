@@ -1,5 +1,5 @@
 import { editions, players, staffMembers, teams, tournaments, users, type Database } from '@osutourney/database';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 
 export async function readScreeningPlayer(db: Database, playerId: number) {
   const [row] = await db.select({
@@ -65,4 +65,40 @@ export async function readStaffMember(db: Database, editionId: number, userId: n
   const [row] = await db.select({ active: staffMembers.active, roles: staffMembers.roles }).from(staffMembers)
     .where(and(eq(staffMembers.edition_id, editionId), eq(staffMembers.user_id, userId))).limit(1);
   return row;
+}
+
+export async function listTeamNames(db: Database, teamIds: number[]): Promise<Map<number, string>> {
+  if (!teamIds.length) return new Map();
+  const rows = await db.select({ id: teams.id, name: teams.name }).from(teams).where(inArray(teams.id, teamIds));
+  return new Map(rows.map((row) => [row.id, row.name]));
+}
+
+export async function readTeamEdition(db: Database, teamId: number): Promise<number | null> {
+  const [row] = await db.select({ editionId: teams.edition_id }).from(teams).where(eq(teams.id, teamId)).limit(1);
+  return row?.editionId ?? null;
+}
+
+/** Teams each user plays in, across editions. */
+export async function listTeamsOfUsers(db: Database, userIds: number[]): Promise<Map<number, number[]>> {
+  const result = new Map<number, number[]>();
+  if (!userIds.length) return result;
+  const rows = await db.select({ userId: players.user_id, teamId: players.team_id }).from(players)
+    .where(and(inArray(players.user_id, userIds), isNotNull(players.team_id)));
+  for (const row of rows) result.set(row.userId, [...(result.get(row.userId) ?? []), row.teamId!]);
+  return result;
+}
+
+export async function listEditionParticipants(db: Database, editionId: number) {
+  const [teamRows, playerRows, staffRows] = await Promise.all([
+    db.select({ id: teams.id }).from(teams).where(eq(teams.edition_id, editionId)),
+    db.select({ userId: players.user_id, teamId: players.team_id }).from(players).where(eq(players.edition_id, editionId)),
+    db.select({ userId: staffMembers.user_id }).from(staffMembers)
+      .where(and(eq(staffMembers.edition_id, editionId), eq(staffMembers.active, true))),
+  ]);
+  return {
+    teamIds: teamRows.map((row) => row.id),
+    playerUserIds: playerRows.map((row) => row.userId),
+    playingUserIds: playerRows.filter((row) => row.teamId != null).map((row) => row.userId),
+    staffUserIds: staffRows.map((row) => row.userId),
+  };
 }

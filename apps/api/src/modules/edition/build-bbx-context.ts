@@ -1,3 +1,4 @@
+import { communitySources } from '../community/community-sources.js';
 import {
   BBX_CONTEXT_VERSION,
   BBX_EDITION_VIEWS,
@@ -313,7 +314,7 @@ export async function buildBbxEditionContext(
     mappools: rows(bundle?.mappools),
   };
   if (modules.community && (sources.has('mappools') || sources.has('mappool'))) {
-    ctx.poolRatings = await new CommunityService(deps, {}).ratings('mappool_review', ctx.mappools!.map((pool) => String(pool.id)));
+    ctx.poolRatings = await new CommunityService(deps, {}, communitySources(deps.dbRead)).ratings('mappool_review', ctx.mappools!.map((pool) => String(pool.id)));
   }
 
   const activeKey = view.endsWith('_detail') ? view.replace(/_detail$/, 's').replace('matchs', 'matches') : view;

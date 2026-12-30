@@ -1,10 +1,10 @@
 /** Averages and once-only invites rest on real queries and unique indexes. Opt in with TEST_DATABASE_URL. */
+import { communitySources } from './community-sources.js';
 import { createDb, editions, mappools, staffMembers, tournaments, users } from '@osutourney/database';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
-import { CommunityService } from './community-service.js';
-import { sendEditionSurveys } from './edition-surveys.js';
-import { FeedbackPlaces } from './infrastructure/feedback-places.js';
+import { CommunityService, sendEditionSurveys } from '@osutourney/community';
+import { FeedbackPlaces } from '@osutourney/community';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -31,7 +31,7 @@ describe.skipIf(!url)('public feedback (real Postgres)', () => {
     const pair = { dbRead: db, dbWrite: db };
     const community = new CommunityService(pair, {
       edition_review: { reviews: true, access: async () => ({ read: true, write: true }) },
-    });
+    }, communitySources(db));
     const review = (edition: number, user: number, rating: number) => community.addComment(
       { type: 'edition_review', key: String(edition) }, user, { body: 'ok', rating },
     );
@@ -40,7 +40,7 @@ describe.skipIf(!url)('public feedback (real Postgres)', () => {
     await review(1, 3, 5);
     await review(2, 1, 1);
 
-    const places = new FeedbackPlaces(db);
+    const places = new FeedbackPlaces(communitySources(db));
     const overview = await places.overview(1, community);
     expect(overview!.rating).toEqual({ average: 3, count: 4 });
     expect(overview!.editions.map((row) => row.name)).toEqual(['Two', 'One']);
@@ -49,9 +49,9 @@ describe.skipIf(!url)('public feedback (real Postgres)', () => {
     expect(await places.edition(3)).toBeNull();
 
     const send = vi.fn(async () => {});
-    const runs = await Promise.all([sendEditionSurveys(pair, send), sendEditionSurveys(pair, send)]);
+    const runs = await Promise.all([sendEditionSurveys(pair, communitySources(db), send), sendEditionSurveys(pair, communitySources(db), send)]);
     expect(runs.reduce((sum, run) => sum + run.invites, 0)).toBe(2);
-    expect((await sendEditionSurveys(pair, send)).invites).toBe(0);
+    expect((await sendEditionSurveys(pair, communitySources(db), send)).invites).toBe(0);
     expect(send).toHaveBeenCalledTimes(2);
   });
 
@@ -59,7 +59,7 @@ describe.skipIf(!url)('public feedback (real Postgres)', () => {
     const db = createDb(`${url!}?client_min_messages=warning`);
     const community = new CommunityService({ dbRead: db, dbWrite: db }, {
       wall: { access: async () => ({ read: true, write: true }) },
-    });
+    }, communitySources(db));
     const write = () => community.addComment({ type: 'wall', key: '9' }, 3, { body: 'spam' });
     await expect((async () => { for (let i = 0; i < 12; i += 1) await write(); })())
       .rejects.toMatchObject({ code: 'COMMENT_RATE' });

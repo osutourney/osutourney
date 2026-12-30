@@ -439,3 +439,4 @@ export { parseOsr, osrAccuracy, osrMods } from './osr.js';
 export type { ReplayStore } from './replays.js';
 export type { MappoolDirectory } from './directory.js';
 export { mappoolResourceParent } from './infrastructure/resource-parents.js';
+export { listPublishedPools, readPoolPlace } from './infrastructure/resource-parents.js';

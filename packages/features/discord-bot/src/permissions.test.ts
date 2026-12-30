@@ -18,7 +18,7 @@ function botWith(answers: unknown[][], actions: Partial<DiscordBotActions> = {})
   const insert = vi.fn(() => query([]));
   const db = { select: () => query(queue.shift() ?? []), update, insert } as unknown as Database;
   const port = { hasCapability: vi.fn(async () => true), ...actions } as unknown as DiscordBotActions;
-  return { bot: new DiscordBotService(db, port), update, insert, port };
+  return { bot: new DiscordBotService(db, port, {} as never), update, insert, port };
 }
 
 const command = (name: string, sub: string, options: Record<string, string | number> = {}, permissions = '0', locale = 'en-US'): DiscordInteraction => ({

@@ -13,3 +13,4 @@ export * from './infrastructure/competition-reads.js';
 export * from './infrastructure/draft-locks.js';
 export { wasMapPlayed } from './infrastructure/map-history.js';
 export { competitionResourceParent, teamHasHistory } from './infrastructure/resource-parents.js';
+export { findExistingFixtures, listEditionMatchIds, listFixtures } from './infrastructure/resource-parents.js';

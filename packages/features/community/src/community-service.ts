@@ -3,6 +3,7 @@
  * rule of who reads and writes it, so a new use adds a rule and no table. Nobody hides what another
  * wrote; only its author deletes a comment.
  */
+import type { CommunitySources } from './sources.js';
 import type {
   CommentView,
   CommunitySubject,
@@ -13,7 +14,7 @@ import type {
   UpdateCommentDto,
   VoteSummary,
 } from '@osutourney/contracts/community';
-import { comments, users, votes, type DbPair } from '@osutourney/database';
+import { comments, votes, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { and, eq, gt, inArray, isNotNull, isNull, sql, desc, type SQL } from 'drizzle-orm';
 
@@ -34,7 +35,11 @@ const MAX_PER_MINUTE = 10;
 type CommentRow = typeof comments.$inferSelect;
 
 export class CommunityService {
-  constructor(private readonly db: DbPair, private readonly policies: Record<string, SubjectPolicy>) {}
+  constructor(
+    private readonly db: DbPair,
+    private readonly policies: Record<string, SubjectPolicy>,
+    private readonly sources: Pick<CommunitySources, 'people'>,
+  ) {}
 
   async thread(subject: CommunitySubject, userId: number | null): Promise<ThreadView> {
     const access = await this.require(subject, userId, 'read');
@@ -59,13 +64,17 @@ export class CommunityService {
 
   /** The newest comments, oldest first, plus the older ones they answer. */
   private async latestComments(subject: CommunitySubject) {
-    const read = (where: SQL | undefined) => this.db.dbRead.select({
-      comment: comments, username: users.username, avatarUrl: users.avatarUrl,
-    }).from(comments)
-      .innerJoin(users, eq(users.id, comments.author_id))
-      .where(where)
-      .orderBy(desc(comments.createdAt), desc(comments.id))
-      .limit(MAX_THREAD);
+    const read = async (where: SQL | undefined) => {
+      const found = await this.db.dbRead.select().from(comments)
+        .where(where)
+        .orderBy(desc(comments.createdAt), desc(comments.id))
+        .limit(MAX_THREAD);
+      const authors = await this.authors(found.map((comment) => comment.author_id));
+      return found.flatMap((comment) => {
+        const author = authors.get(comment.author_id);
+        return author ? [{ comment, username: author.username, avatarUrl: author.avatarUrl }] : [];
+      });
+    };
     const rows = await read(and(eq(comments.subjectType, subject.type), eq(comments.subjectKey, subject.key)));
     if (rows.length < MAX_THREAD) return rows.reverse();
     const known = new Set(rows.map((row) => row.comment.id));
@@ -185,16 +194,23 @@ export class CommunityService {
     const result = new Map<string, Reviewer[]>(keys.map((key) => [key, []]));
     if (!keys.length) return result;
     const rows = await this.db.dbRead.select({
-      key: comments.subjectKey, userId: comments.author_id, username: users.username, stars: comments.rating,
-    }).from(comments)
-      .innerJoin(users, eq(users.id, comments.author_id))
-      .where(and(
-        eq(comments.subjectType, type), inArray(comments.subjectKey, keys),
-        isNotNull(comments.rating), isNull(comments.deletedAt),
-      ))
-      .orderBy(users.username);
-    for (const { key, stars, ...who } of rows) result.get(key)!.push({ ...who, stars: stars! });
+      key: comments.subjectKey, userId: comments.author_id, stars: comments.rating,
+    }).from(comments).where(and(
+      eq(comments.subjectType, type), inArray(comments.subjectKey, keys),
+      isNotNull(comments.rating), isNull(comments.deletedAt),
+    ));
+    const authors = await this.authors(rows.map((row) => row.userId));
+    const named = rows.flatMap(({ key, userId, stars }) => {
+      const author = authors.get(userId);
+      return author ? [{ key, userId, username: author.username, stars: stars! }] : [];
+    });
+    for (const { key, ...who } of named.sort((a, b) => a.username.localeCompare(b.username))) result.get(key)!.push(who);
     return result;
+  }
+
+  private async authors(ids: number[]) {
+    const known = [...new Set(ids)];
+    return new Map((known.length ? await this.sources.people(known) : []).map((person) => [person.id, person]));
   }
 
   private async assertNotFlooding(userId: number) {

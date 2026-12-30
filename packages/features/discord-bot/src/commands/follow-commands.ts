@@ -1,4 +1,4 @@
-import { FollowService } from '@osutourney/community';
+import type { FollowService } from '@osutourney/community';
 import { followTargetSchema, type FollowTarget } from '@osutourney/contracts/community';
 import { matches, teams, users, type Database } from '@osutourney/database';
 import { and, eq, inArray, sql } from 'drizzle-orm';
@@ -7,11 +7,11 @@ import type { BotAccess } from './bot-access.js';
 
 /** What a member wants to hear about; the worker sends the news by DM. */
 export class FollowCommands {
-  private readonly follows: FollowService;
-
-  constructor(private readonly db: Database, private readonly access: BotAccess) {
-    this.follows = new FollowService(access.dbPair());
-  }
+  constructor(
+    private readonly db: Database,
+    private readonly access: BotAccess,
+    private readonly follows: FollowService,
+  ) {}
 
   async team(input: DiscordInteraction, options?: InteractionOption[]) {
     const name = String(option(options, 'name') ?? '').trim();

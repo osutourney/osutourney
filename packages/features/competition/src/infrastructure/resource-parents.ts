@@ -1,5 +1,5 @@
 import { bracketNodes, brackets, lobbies, matchScores, matches, refereeReleases, rounds, teamScores, type Database } from '@osutourney/database';
-import { eq, or } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 
 /** What a competition resource hangs from, or undefined when the id is not one. */
 export async function competitionResourceParent(
@@ -56,4 +56,42 @@ export async function teamHasHistory(db: Database, teamId: number): Promise<bool
   const [scored] = await db.select({ id: teamScores.match_id }).from(teamScores)
     .where(eq(teamScores.team_id, teamId)).limit(1);
   return scored !== undefined;
+}
+
+/** Matches of those teams or ids, and the qualifier lobbies of those teams. */
+export async function listFixtures(db: Database, teamIds: number[], matchIds: number[]) {
+  const [matchRows, lobbyRows] = await Promise.all([
+    db.select({ match: matches, lobbyScheduledAt: lobbies.scheduledAt, lobbyName: lobbies.name }).from(matches)
+      .leftJoin(lobbies, eq(lobbies.id, matches.lobby_id))
+      .where(or(
+        inArray(matches.home_team_id, teamIds), inArray(matches.away_team_id, teamIds), inArray(matches.id, matchIds),
+      )),
+    teamIds.length ? db.select().from(lobbies).where(and(
+      sql`jsonb_typeof(${lobbies.settings}->'team_ids') = 'array'`,
+      sql`exists (select 1 from jsonb_array_elements_text(${lobbies.settings}->'team_ids') as t(id)
+        where t.id in (${sql.join(teamIds.map((id) => sql`${String(id)}`), sql`, `)}))`,
+    )) : [],
+  ]);
+  const lobbyIds = lobbyRows.map((row) => row.id);
+  const played = lobbyIds.length
+    ? await db.select({ id: matches.lobby_id }).from(matches).where(inArray(matches.lobby_id, lobbyIds))
+    : [];
+  return {
+    matches: matchRows.map(({ match, lobbyScheduledAt, lobbyName }) => ({ ...match, lobbyScheduledAt, lobbyName })),
+    lobbies: lobbyRows,
+    playedLobbyIds: played.flatMap((row) => (row.id == null ? [] : [row.id])),
+  };
+}
+
+export async function findExistingFixtures(db: Database, matchIds: number[], lobbyIds: number[]) {
+  const [foundMatches, foundLobbies] = await Promise.all([
+    matchIds.length ? db.select({ id: matches.id }).from(matches).where(inArray(matches.id, matchIds)) : [],
+    lobbyIds.length ? db.select({ id: lobbies.id }).from(lobbies).where(inArray(lobbies.id, lobbyIds)) : [],
+  ]);
+  return { matchIds: foundMatches.map((row) => row.id), lobbyIds: foundLobbies.map((row) => row.id) };
+}
+
+export async function listEditionMatchIds(db: Database, editionId: number): Promise<number[]> {
+  const rows = await db.select({ id: matches.id }).from(matches).where(eq(matches.edition_id, editionId));
+  return rows.map((row) => row.id);
 }

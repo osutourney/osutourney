@@ -1,3 +1,4 @@
+import { communitySources } from '../community/community-sources.js';
 import { mappoolDirectory } from './mappool-directory.js';
 import { PoolReads } from './pool-reads.js';
 import { wasMapPlayed } from '@osutourney/competition';
@@ -24,7 +25,7 @@ import { PackDownloadController } from './pack-download.controller.js';
     // Vote counts only: the access rules live with CommunityModule, which depends on this module.
     provide: CommunityService,
     inject: [DB_READ, DB_WRITE],
-    useFactory: (dbRead: Database, dbWrite: Database) => new CommunityService({ dbRead, dbWrite }, {}),
+    useFactory: (dbRead: Database, dbWrite: Database) => new CommunityService({ dbRead, dbWrite }, {}, communitySources(dbRead)),
   }, {
     provide: MappoolService,
     inject: [DB_READ, DB_WRITE],
