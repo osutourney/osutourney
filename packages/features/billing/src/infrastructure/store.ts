@@ -1,8 +1,11 @@
 import type { Database, DbPair } from '@osutourney/database';
-import { billingActions, editionLicenses, licenseCredits } from '@osutourney/database/billing';
-import { and, count, desc, eq, lt, sql, sum } from 'drizzle-orm';
+import {
+  billingActions, editionLicenses, licenseCredits, licensePerks, licenseSupporters,
+} from '@osutourney/database/billing';
+import { and, asc, count, desc, eq, lt, sql, sum } from 'drizzle-orm';
 import type {
-  ActionStore, BillingStore, LicenseReads, LicenseStore, LicenseTx, NewLicenseCredit, PaymentTx, WebhookStore,
+  ActionStore, BillingStore, LicenseReads, LicenseStore, LicenseTx, NewLicenseCredit, PaymentTx, PerkStore,
+  WebhookStore,
 } from '../stores.js';
 
 /** The primary connection, or a transaction already open on it. */
@@ -133,6 +136,44 @@ function webhookStore(db: DbPair): WebhookStore {
         .where(and(eq(billingActions.id, id), eq(billingActions.status, 'processing')));
     },
     payment: (work) => db.dbWrite.transaction((tx) => work(paymentTx(tx))),
+  };
+}
+
+/** The perk tables over a database. */
+export function createPerkStore(db: DbPair): PerkStore {
+  return {
+    perks: () => db.dbRead.select().from(licensePerks).orderBy(asc(licensePerks.id)),
+    async insertPerk(values) {
+      const [row] = await db.dbWrite.insert(licensePerks).values(values).returning();
+      return row;
+    },
+    async updatePerk(id, patch) {
+      const [row] = await db.dbWrite.update(licensePerks).set({ ...patch, updatedAt: new Date() })
+        .where(eq(licensePerks.id, id)).returning();
+      return row;
+    },
+    async deletePerk(id) {
+      const [row] = await db.dbWrite.delete(licensePerks).where(eq(licensePerks.id, id)).returning();
+      return row;
+    },
+    supporters: () => db.dbRead
+      .select({ tournament_id: licenseSupporters.tournament_id, note: licenseSupporters.note })
+      .from(licenseSupporters)
+      .orderBy(asc(licenseSupporters.id)),
+    async isSupporter(tournamentId) {
+      const rows = await db.dbRead.select({ id: licenseSupporters.id }).from(licenseSupporters)
+        .where(eq(licenseSupporters.tournament_id, tournamentId)).limit(1);
+      return rows.length > 0;
+    },
+    async addSupporter(values) {
+      await db.dbWrite.insert(licenseSupporters).values(values)
+        .onConflictDoUpdate({ target: licenseSupporters.tournament_id, set: { note: values.note } });
+    },
+    async removeSupporter(tournamentId) {
+      const rows = await db.dbWrite.delete(licenseSupporters)
+        .where(eq(licenseSupporters.tournament_id, tournamentId)).returning();
+      return rows.length > 0;
+    },
   };
 }
 

@@ -16,3 +16,20 @@ and [docs/operations/paddle.md](../operations/paddle.md).
 - This repository's license is independent of edition licenses: commercial use of the
   software still requires written authorization under
   [09 — Legal](./09-legal.md).
+
+## Donation perks
+
+Operators define them in `/ops/perks` (`license_perks`) and switch each one on or off; new ones
+start off. Audience is every tournament or only the supporter tournaments (`license_supporters`,
+marked by hand until there is a donation channel).
+
+| Kind | Effect |
+| --- | --- |
+| `free_editions` | Adds free editions per year |
+| `extra_lobbies` | Adds simultaneous autorefereed lobbies, capped by the installation |
+| `pack_discount` | Sends its Paddle `discount_id` with the checkout; the largest wins |
+| `bonus_credits` | Adds credits to a purchase, fixed when the checkout starts |
+| `premium_features` | Free editions get licensed features |
+| `custom` | Text shown to the host; no automatic effect |
+
+A new automatic effect needs code (`billing/src/domain/perks.ts`).

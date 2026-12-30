@@ -18,6 +18,7 @@ import { buyEditionCredits, getTournamentLicense, licenseEdition, licenseQueryKe
 import { formatUsd } from "./format-usd"
 import { openPaddleCheckout } from "./paddle-checkout"
 import "./license-console.css"
+import "@/components/perk-list.css"
 
 /** A tournament's licenses: free editions left, credits, buying more and licensing an edition. */
 export function LicenseConsole({ tournamentId, lng }: { tournamentId: string; lng: string }) {
@@ -83,7 +84,28 @@ export function LicenseConsole({ tournamentId, lng }: { tournamentId: string; ln
           <Stat label={t("license.credits")} value={data.credits} />
         </Panel>
       </div>
-      <Text muted>{t("license.freeNote")}</Text>
+      <Text muted>{t("license.freeNote", { count: String(data.freeLimit) })}</Text>
+
+      {data.perks.length || data.discountPercent ? (
+        <Panel>
+          <Panel.Header><Text style={{ fontWeight: 600 }}>{t("license.perks")}</Text></Panel.Header>
+          <Panel.Body>
+            <Stack spacing="tight">
+              {data.discountPercent ? (
+                <Text>{t("license.discount", { percent: String(data.discountPercent) })}</Text>
+              ) : null}
+              <ul className="license-console__perks">
+                {data.perks.map((perk) => (
+                  <li key={perk.name}>
+                    <Text style={{ fontWeight: 600 }}>{perk.name}</Text>
+                    {perk.description ? <Text muted>{perk.description}</Text> : null}
+                  </li>
+                ))}
+              </ul>
+            </Stack>
+          </Panel.Body>
+        </Panel>
+      ) : null}
 
       <Panel>
         <Panel.Header><Text style={{ fontWeight: 600 }}>{t("license.editions")}</Text></Panel.Header>

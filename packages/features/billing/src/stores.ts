@@ -2,7 +2,9 @@
  * What billing needs from its own tables. The rules depend on this; `infrastructure/` answers it.
  * A `locked` or `payment` method runs the callback with the writes of one transaction.
  */
-import type { billingActions, editionLicenses, licenseCredits } from '@osutourney/database/billing';
+import type {
+  billingActions, editionLicenses, licenseCredits, licensePerks, licenseSupporters,
+} from '@osutourney/database/billing';
 
 export type ActionRow = typeof billingActions.$inferSelect;
 export type NewAction = typeof billingActions.$inferInsert;
@@ -57,6 +59,21 @@ export type WebhookStore = {
   /** Deletes the claim while it is still `processing`. */
   releaseClaim(id: number): Promise<void>;
   payment<T>(work: (tx: PaymentTx) => Promise<T>): Promise<T>;
+};
+
+export type PerkRow = typeof licensePerks.$inferSelect;
+export type NewPerk = typeof licensePerks.$inferInsert;
+export type NewSupporter = typeof licenseSupporters.$inferInsert;
+
+export type PerkStore = {
+  perks(): Promise<PerkRow[]>;
+  insertPerk(values: NewPerk): Promise<PerkRow | undefined>;
+  updatePerk(id: number, patch: Partial<NewPerk>): Promise<PerkRow | undefined>;
+  deletePerk(id: number): Promise<PerkRow | undefined>;
+  supporters(): Promise<{ tournament_id: number; note: string }[]>;
+  isSupporter(tournamentId: number): Promise<boolean>;
+  addSupporter(values: NewSupporter): Promise<void>;
+  removeSupporter(tournamentId: number): Promise<boolean>;
 };
 
 export type BillingStore = { licenses: LicenseStore; actions: ActionStore; webhooks: WebhookStore };

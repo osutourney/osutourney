@@ -2389,7 +2389,66 @@
     },
     "navLicenses": "Licenses",
     "statLicensedEditions": "Licensed editions",
-    "colGuild": "Server"
+    "colGuild": "Server",
+    "navPerks": "Perks",
+    "perks": {
+      "title": "Donation perks",
+      "description": "What donations to the platform unlock in licenses. Define each perk and switch it on when you want.",
+      "new": "New perk",
+      "newHint": "It is created switched off; turn it on from the list.",
+      "empty": "No perks yet",
+      "emptyHint": "Create the first one. It affects nobody until you switch it on.",
+      "toggle": "Switch on {name}",
+      "on": "Active",
+      "off": "Off",
+      "remove": "Delete {name}",
+      "removeTitle": "Delete {name}?",
+      "removeBody": "Tournaments stop getting it. What was already opened or bought does not change.",
+      "supporters": "Supporter tournaments",
+      "supportersHint": "They get the perks that are for supporters only.",
+      "pickTournament": "Pick a tournament",
+      "addSupporter": "Mark as supporter",
+      "noSupporters": "No tournament marked.",
+      "removeSupporter": "Remove {name}",
+      "kind": "Kind",
+      "name": "Name",
+      "publicText": "Text for the host",
+      "publicTextHint": "Shown on the tournament's License tab.",
+      "amount": "Amount",
+      "percent": "Discount percentage",
+      "paddleId": "Paddle discount",
+      "paddleIdHint": "Create the discount in Paddle and paste its id; Paddle charges the reduced price.",
+      "for": "For",
+      "create": "Create perk",
+      "kindName": {
+        "free_editions": "Extra free editions",
+        "extra_lobbies": "Extra simultaneous lobbies",
+        "pack_discount": "Pack discount",
+        "bonus_credits": "Bonus credits per purchase",
+        "premium_features": "License features",
+        "custom": "Free-form perk (text only)"
+      },
+      "kindHelp": {
+        "free_editions": "Adds free editions per year.",
+        "extra_lobbies": "Adds Autoreferee lobbies at once, up to the installation cap.",
+        "pack_discount": "Lowers pack prices. With several, the largest applies.",
+        "bonus_credits": "Every purchase delivers extra credits.",
+        "premium_features": "Free editions get what a licensed one has.",
+        "custom": "Changes nothing by itself: it is announced to the host."
+      },
+      "effect": {
+        "free_editions": "+{amount} free editions a year",
+        "extra_lobbies": "+{amount} lobbies",
+        "pack_discount": "{amount}% off",
+        "bonus_credits": "+{amount} credits per purchase",
+        "premium_features": "License features",
+        "custom": "Text only"
+      },
+      "audience": {
+        "supporters": "Supporters only",
+        "everyone": "Every tournament"
+      }
+    }
   },
   "contributors": {
     "name": "Name",

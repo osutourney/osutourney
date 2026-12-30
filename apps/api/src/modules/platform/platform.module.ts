@@ -1,3 +1,4 @@
+import { listTournamentNames } from '@osutourney/tournament';
 import { PlatformData } from './platform-data.js';
 import { EditionGates } from './edition-gates.js';
 import { billingDirectory } from './billing-directory.js';
@@ -5,7 +6,7 @@ import { createNotifyService } from '@osutourney/wiring';
 import { findUserIdByDiscordId } from '@osutourney/identity';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { BillingService, createBillingStore } from '@osutourney/billing';
+import { BillingService, createBillingStore, createPerkStore, PerkService } from '@osutourney/billing';
 import { loadApiEnv } from '@osutourney/config';
 import { ContributorService } from '@osutourney/contributor';
 import type { Database } from '@osutourney/database';
@@ -40,8 +41,16 @@ const env = loadApiEnv();
         createNotifyService({ dbRead, dbWrite }, createQueue('notify.deliver', env.REDIS_URL)),
     },
     {
-      provide: BillingService, inject: [DB_READ, DB_WRITE],
-      useFactory: (dbRead: Database, dbWrite: Database) => new BillingService(
+      provide: PerkService, inject: [DB_READ, DB_WRITE],
+      useFactory: (dbRead: Database, dbWrite: Database) =>
+        new PerkService(
+          createPerkStore({ dbRead, dbWrite }), createAuditWriter(dbWrite),
+          (ids) => listTournamentNames(dbRead, ids),
+        ),
+    },
+    {
+      provide: BillingService, inject: [DB_READ, DB_WRITE, PerkService],
+      useFactory: (dbRead: Database, dbWrite: Database, perks: PerkService) => new BillingService(
         createBillingStore({ dbRead, dbWrite }),
         {
           PADDLE_API_KEY: env.PADDLE_API_KEY,
@@ -56,6 +65,9 @@ const env = loadApiEnv();
           BANCHO_MAX_CONCURRENT_LOBBIES: env.BANCHO_MAX_CONCURRENT_LOBBIES,
         },
         billingDirectory(dbRead),
+        fetch,
+        () => new Date(),
+        (tournamentId) => perks.effectsFor(tournamentId),
       ),
     },
     {
@@ -88,7 +100,7 @@ const env = loadApiEnv();
   ],
   exports: [EditionGates, 
     StagingAccessService, StagingAccessGuard, NotifyService, BillingService,
-    OperationsService, PlatformMemberGuard, PlatformRoleGuard,
+    OperationsService, PlatformMemberGuard, PlatformRoleGuard, PerkService,
   ],
 })
 export class PlatformModule {}

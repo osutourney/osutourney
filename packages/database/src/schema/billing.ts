@@ -1,4 +1,4 @@
-import { index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { fkColumn, idColumn, timestamps } from './common.js';
 import { editions } from './edition.js';
 import { users } from './identity.js';
@@ -79,4 +79,28 @@ export const editionLicenses = pgTable('edition_licenses', {
   index('edition_licenses_tournament_year_idx').on(t.tournament_id, t.year),
 ]);
 
-export const billingSchema = { entitlements, billingActions, licenseCredits, editionLicenses };
+/** A perk funded by platform donations; operators switch it on and off. */
+export const licensePerks = pgTable('license_perks', {
+  id: idColumn(),
+  kind: varchar('kind', { length: 32 }).notNull(),
+  name: varchar('name', { length: 80 }).notNull(),
+  description: varchar('description', { length: 400 }).notNull().default(''),
+  amount: integer('amount').notNull().default(0),
+  reference: varchar('reference', { length: 128 }).notNull().default(''),
+  audience: varchar('audience', { length: 16 }).notNull().default('supporters'),
+  active: boolean('active').notNull().default(false),
+  ...timestamps(),
+});
+
+/** Tournaments that get the supporter-only perks. */
+export const licenseSupporters = pgTable('license_supporters', {
+  id: idColumn(),
+  tournament_id: fkColumn('tournament_id').notNull().references(() => tournaments.id, { onDelete: 'cascade' }),
+  note: varchar('note', { length: 200 }).notNull().default(''),
+  user_id: fkColumn('user_id').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex('license_supporters_tournament_idx').on(t.tournament_id)]);
+
+export const billingSchema = {
+  entitlements, billingActions, licenseCredits, editionLicenses, licensePerks, licenseSupporters,
+};
