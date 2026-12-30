@@ -163,7 +163,7 @@ export class BbxController {
         lng: context.lng,
         base: editionBaseUrl(this.frontendUrl, urlLng, context.tournament.id, editionId),
         screening: context.view === 'screening',
-        invites: context.view === 'my_team',
+        invites: ['my_team', 'teams', 'team_detail'].includes(context.view),
       },
     );
     if (!me || context.view !== 'my_team') return me;

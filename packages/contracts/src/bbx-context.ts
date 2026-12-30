@@ -510,10 +510,14 @@ export const bbxMeSchema = z.object({
   isEditor: z.boolean(),
   player: z.object({ id: z.number().int(), ...statusFields }).nullable(),
   team: bbxTeamWithPlayersSchema.nullable(),
-  /** Pending invites, only on the `my_team` view. */
+  /** Pending invites, only on the `my_team`, `teams` and `team_detail` views. */
   invites: z.object({
     /** The captain can still invite: registration is open and the roster has room. */
     canInvite: z.boolean(),
+    /** The visitor is a free agent and may ask a team to take them. */
+    canRequest: z.boolean(),
+    /** Teams the visitor asked to join, waiting for the captain. */
+    requested: z.array(bbxInviteSchema),
     /** Teams that invited the visitor. */
     received: z.array(bbxInviteSchema),
     /** Players asking to join the visitor's team (captain). */

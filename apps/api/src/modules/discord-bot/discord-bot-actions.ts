@@ -44,6 +44,12 @@ export function createDiscordBotActions(deps: {
     registerPlayer: (editionId, userId) => roster.selfRegisterPlayer(editionId, userId),
     createTeam: (editionId, captainId, input) => roster.selfCreateTeam(editionId, captainId, input),
     invitePlayer: (editionId, captainId, member) => roster.invitePlayer(editionId, captainId, member),
+    async requestToJoin(editionId, userId, teamId) {
+      const invite = await roster.requestToJoin(editionId, userId, teamId);
+      // As on the website: a request that meets an invite puts the player on the team.
+      if (invite?.status === 'accepted') await observer.teamJoined(teamId, userId);
+      return invite;
+    },
     async setStaff(editionId, userId, input, actorId) {
       // The command already checked who asks: a server admin may not be staff of the edition.
       const row = await roster.setStaffByUser(editionId, userId, input, actorId, { guarded: true }) as

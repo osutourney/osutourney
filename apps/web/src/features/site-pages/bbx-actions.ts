@@ -19,6 +19,7 @@ import {
   createEditionTeamAsPlayer,
   inviteTeamPlayer,
   registerAsPlayer,
+  requestToJoinTeam,
   respondTeamInvite,
   submitMyAppeal,
   uploadTeamBanner,
@@ -140,6 +141,10 @@ export function useBbxSiteActions({
       "team.invite": async (value) => {
         await inviteTeamPlayer(editionId, text(values(value).member))
         done(t("edition.inviteSentDone"))
+      },
+      "team.requestJoin": async (id) => {
+        const invite = await requestToJoinTeam(editionId, String(id))
+        done(t(invite?.status === "accepted" ? "edition.inviteDone.accept" : "edition.joinRequestDone"))
       },
       "team.acceptInvite": (id) => respond(id, "accept"),
       "team.rejectInvite": (id) => respond(id, "reject"),

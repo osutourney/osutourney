@@ -167,6 +167,25 @@ export class UserRosterController {
     );
   }
 
+  /** A free agent asks to join a team; joins at once when the captain had already invited them. */
+  @Post('editions/:editionId/teams/:teamId/join-requests')
+  @UseGuards(JwtAuthGuard, DiscordLinkedGuard)
+  async requestToJoin(
+    @Req() request: AuthRequest,
+    @Param('editionId') editionId: string,
+    @Param('teamId') teamId: string,
+  ) {
+    const invite = await this.roster.requestToJoin(
+      requireEntityId(editionId, 'Edition'),
+      requireUserId(authUserId(request)),
+      requireEntityId(teamId, 'Team'),
+    );
+    if (invite?.status === 'accepted') {
+      await this.observer.teamJoined(Number(invite.team_id), Number(invite.user_id));
+    }
+    return invite;
+  }
+
   /** `response`: accept or reject an invite (or join request), or cancel the one you sent. */
   @Post('team-invites/:id/:response')
   @UseGuards(JwtAuthGuard, DiscordLinkedGuard)

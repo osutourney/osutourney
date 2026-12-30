@@ -69,6 +69,16 @@ export class RosterCommands {
     return say((t) => t.inviteSent(member));
   }
 
+  async teamJoin(input: DiscordInteraction, teamId: number) {
+    if (!teamId) return required('id');
+    const user = await this.access.linkedUser(input);
+    if (!user) return this.access.linkFirst();
+    const edition = await this.access.activeEdition(input.guild_id);
+    if (!edition) return say((t) => t.noEdition);
+    const invite = await this.actions.requestToJoin(edition.id, user.id, teamId);
+    return say((t) => (invite?.status === 'accepted' ? t.joinedTeam : t.joinRequestSent));
+  }
+
   async playerGet(guildId: string | undefined, id: number) {
     if (!id) return required('id');
     const edition = await this.access.activeEdition(guildId);

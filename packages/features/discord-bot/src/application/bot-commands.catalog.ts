@@ -105,6 +105,7 @@ export const botCommandCatalog: BotCommandGroup[] = [
         opt('name', 'Team name', true),
         opt('members', 'osu! usernames separated by commas'),
       ]),
+      command('join', 'Ask to join a team (free agents)', undefined, [opt('id', 'Team id', true)]),
       command('invite', 'Invite a player to the team you lead', undefined, [
         opt('player', 'osu! username or id', true),
       ]),

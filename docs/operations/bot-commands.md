@@ -79,6 +79,8 @@ member roles best-effort:
 - **Staff approve / host add** → Discord roles mapped from `staff.roles[]` to setup keys
   (`host`, `referee`, …). Deactivate/reject removes them.
 - **Player register** (API + `/player register`) → configured setup role with key `player`.
+- **Join request** (`/team join <id>`, or the button on the team page): a registered free agent
+  asks a team and its captain answers. It joins at once when the captain had already invited them.
 - **Team create** (API + `/team create`) → creates a guild role named after the team, stores
   `teams.settings.discordRoleId`, and assigns it to captain/members with a linked `discordId`.
 
