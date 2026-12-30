@@ -29,6 +29,7 @@ import {
   type ApiKeyRepository,
 } from '@osutourney/identity';
 import type { Server, Socket } from 'socket.io';
+import { mayJoin, mayLeave, type RoomAccess, type RoomSubject } from './room-access.js';
 
 const editionRoom = (id: number | string) => `edition:${id}`;
 const lobbyRoom = (id: number | string) => `lobby:${id}`;
@@ -58,6 +59,15 @@ function wsApiKeys(): ApiKeyRepository {
 export class DomainGateway implements OnGatewayConnection {
   @WebSocketServer()
   server!: Server;
+
+  private readonly rooms: RoomAccess<ApiKeyAuthContext> = {
+    async apiKeyMayJoinEdition(auth, editionId) {
+      if (!Number.isInteger(editionId) || editionId <= 0) return false;
+      const row = await readEditionWithTournament(wsDb(), editionId, readTournament);
+      if (!row || row.guildId !== auth.guildId) return false;
+      return apiKeyAllowsTournament(auth, row.edition.tournament_id);
+    },
+  };
 
   handleConnection(client: Socket) {
     client.data.identified = this.identify(client);
@@ -142,27 +152,12 @@ export class DomainGateway implements OnGatewayConnection {
     const room = parsed.data.room ?? (parsed.data.edition_id
       ? editionRoom(parsed.data.edition_id)
       : lobbyRoom(parsed.data.lobby_id!));
-    const isEditionRoom = /^edition:\d+$/i.test(room);
 
-    const apiKey = client.data.apiKey as ApiKeyAuthContext | null | undefined;
-    if (apiKey) {
-      if (!isEditionRoom) return { ok: false, error: 'unauthorized' };
-      const editionId = Number(room.split(':')[1]);
-      if (!(await this.apiKeyMayJoinEdition(apiKey, editionId))) {
-        return { ok: false, error: 'unauthorized' };
-      }
-      await client.join(room);
-      return { ok: true, room };
-    }
-
-    // Guests may only join edition rooms (portal live invalidate+refetch).
-    if (!client.data.userId) {
-      if (!client.data.guest || !isEditionRoom) return { ok: false, error: 'unauthorized' };
-      await client.join(room);
-      return { ok: true, room };
-    }
+    const subject = subjectOf(client);
+    if (!(await mayJoin(this.rooms, subject, room))) return { ok: false, error: 'unauthorized' };
     await client.join(room);
-    await this.publishPresence(room);
+    // Only accounts appear in the viewer list.
+    if (subject.kind === 'user') await this.publishPresence(room);
     return { ok: true, room };
   }
 
@@ -174,30 +169,12 @@ export class DomainGateway implements OnGatewayConnection {
     const room = parsed.data.room ?? (parsed.data.edition_id
       ? editionRoom(parsed.data.edition_id)
       : lobbyRoom(parsed.data.lobby_id!));
-    const isEditionRoom = /^edition:\d+$/i.test(room);
 
-    const apiKey = client.data.apiKey as ApiKeyAuthContext | null | undefined;
-    if (apiKey) {
-      if (!isEditionRoom) return { ok: false, error: 'unauthorized' };
-      await client.leave(room);
-      return { ok: true, room };
-    }
-
-    if (!client.data.userId) {
-      if (!client.data.guest || !isEditionRoom) return { ok: false, error: 'unauthorized' };
-      await client.leave(room);
-      return { ok: true, room };
-    }
+    const subject = subjectOf(client);
+    if (!mayLeave(subject, room)) return { ok: false, error: 'unauthorized' };
     await client.leave(room);
-    await this.publishPresence(room);
+    if (subject.kind === 'user') await this.publishPresence(room);
     return { ok: true, room };
-  }
-
-  private async apiKeyMayJoinEdition(auth: ApiKeyAuthContext, editionId: number): Promise<boolean> {
-    if (!Number.isInteger(editionId) || editionId <= 0) return false;
-    const row = await readEditionWithTournament(wsDb(), editionId, readTournament);
-    if (!row || row.guildId !== auth.guildId) return false;
-    return apiKeyAllowsTournament(auth, row.edition.tournament_id);
   }
 
   /** Rebuild the viewer list through the Redis adapter so every WS replica agrees. */
@@ -231,6 +208,14 @@ export class DomainGateway implements OnGatewayConnection {
   emitRoom(room: string, event: string, payload: unknown) {
     this.server.to(room).emit(event, payload);
   }
+}
+
+/** What `identify` left on the socket. */
+function subjectOf(client: Socket): RoomSubject<ApiKeyAuthContext> {
+  const key = client.data.apiKey as ApiKeyAuthContext | null | undefined;
+  if (key) return { kind: 'api-key', key };
+  if (client.data.userId) return { kind: 'user' };
+  return { kind: client.data.guest ? 'guest' : 'unknown' };
 }
 
 async function accountPresence(userId: string | number): Promise<PresenceAvatar> {
