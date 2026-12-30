@@ -37,7 +37,9 @@
     "test": "Probar conexión",
     "testOk": "El bot responde en el servidor.",
     "testFailed": "El bot no puede ver el servidor. Invítalo e intenta de nuevo.",
-    "unlink": "Desvincular"
+    "unlink": "Desvincular",
+    "linked": "Conectado",
+    "notLinked": "Sin conectar"
   },
   "userChip": {
     "discord": "Discord",
@@ -118,7 +120,8 @@
     "noneAssignedHint": "Tu cola muestra los matches donde eres referee, streamer o comentarista.",
     "noneUpcoming": "No queda nada en la agenda",
     "noneUpcomingHint": "Los matches ya jugados no aparecen aquí.",
-    "showAll": "Ver todos"
+    "showAll": "Ver todos",
+    "openMp": "Abrir sala multijugador"
   },
   "groups": {
     "title": "Grupos",
@@ -1607,7 +1610,9 @@
     "rosterEmpty": "Aún no hay jugadores en este equipo.",
     "rosterCount": "Tamaño de roster",
     "captain": "Capitán",
-    "tierFullBody": "El equipo ya tiene el máximo de jugadores de {{tier}}. Para añadir a {{name}} de todos modos, escribe el motivo: queda en el registro de auditoría."
+    "tierFullBody": "El equipo ya tiene el máximo de jugadores de {{tier}}. Para añadir a {{name}} de todos modos, escribe el motivo: queda en el registro de auditoría.",
+    "members": "Integrantes",
+    "averagePp": "PP promedio"
   },
   "stats": {
     "title": "Estadísticas",

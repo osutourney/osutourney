@@ -1,6 +1,7 @@
 "use client"
 
-import { Button, Text, Toolbar } from "@osutourney/ui"
+import { Badge, Button, EntityCard } from "@osutourney/ui"
+import { IconShieldCheck } from "@tabler/icons-react"
 import Link from "next/link"
 import { EntityThumb } from "@/components/entity"
 import { RowMenu, type RowAction } from "@/components/list-row"
@@ -38,26 +39,31 @@ export function StaffMemberCard({
   const { t } = useSiteI18n()
 
   return (
-    <article className="match-staff-card staff-member-card">
-      <header className="match-staff-card__header">
-        <div className="match-staff-card__title-block">
-          <Toolbar>
-            <EntityThumb kind="avatar" src={avatarUrl} name={name} />
-            <div>
-              <Text style={{ fontWeight: 700 }}>{name}</Text>
-              {country ? <Text muted>{country}</Text> : null}
-            </div>
-          </Toolbar>
-          <Text muted>{rolesLabel || "—"}</Text>
-        </div>
-        <Toolbar>
-          <StatusChip
-            kind="staff"
-            status={pending ? "pending" : "active"}
-            label={
-              pending ? t("dashboard:staff.statusPending") : t("dashboard:ops.statusActive")
-            }
-          />
+    <EntityCard
+      accent={pending ? "amber" : "teal"}
+      className="staff-member-card"
+      media={<EntityThumb kind="avatar" src={avatarUrl} name={name} />}
+      kicker={country || null}
+      title={name}
+      status={
+        <StatusChip
+          kind="staff"
+          status={pending ? "pending" : "active"}
+          label={pending ? t("dashboard:staff.statusPending") : t("dashboard:ops.statusActive")}
+        />
+      }
+      chips={
+        rolesLabel
+          ? rolesLabel.split(",").map((role) => (
+              <Badge key={role} variant="secondary">
+                <IconShieldCheck size={14} aria-hidden />
+                {role.trim()}
+              </Badge>
+            ))
+          : "—"
+      }
+      actions={
+        <>
           {pending && canMutate ? (
             <>
               <Button size="sm" loading={busy} onClick={onApprove}>
@@ -78,8 +84,8 @@ export function StaffMemberCard({
             </Button>
           ) : null}
           <RowMenu actions={menuActions} />
-        </Toolbar>
-      </header>
-    </article>
+        </>
+      }
+    />
   )
 }

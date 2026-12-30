@@ -208,7 +208,17 @@ export class RosterController {
   @RequireStaffCapability(StaffCapability.ReadDashboard)
   @Get('teams')
   async listTeams(@Query('edition_id') edition_id: string, @Query() query?: Record<string, string>) {
-    const rows = await this.roster.listTeamsByEdition(requireEntityId(edition_id, 'Edition'));
+    const editionId = requireEntityId(edition_id, 'Edition');
+    const [teams, players] = await Promise.all([
+      this.roster.listTeamsByEdition(editionId),
+      this.roster.listPlayers(editionId),
+    ]);
+    const rows = teams.map((team) => ({
+      ...team,
+      members: players
+        .filter((player) => player.team_id === team.id)
+        .map(({ id, username, avatarUrl, pp }) => ({ id, username, avatarUrl, pp })),
+    }));
     const ids = parseIdList(query?.ids);
     const scoped = ids.length ? rows.filter((row) => ids.includes(String(row.id))) : rows;
     if (ids.length && !query?.page) return scoped;

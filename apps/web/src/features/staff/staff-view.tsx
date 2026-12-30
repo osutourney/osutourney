@@ -116,7 +116,7 @@ export function StaffView({ model }: { model: StaffPageModel }) {
           </EmptyState>
         ) : null}
 
-        <div className="staff-member-grid">
+        <div className="entity-card-grid">
           {rows.map((row) => {
             const pending = row.active === false
             const mutable = canMutateRow(row)

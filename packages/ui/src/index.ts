@@ -306,3 +306,4 @@ export {
   type FeedbackPreferences,
 } from "./feedback/preferences"
 export { playSound, type Sound } from "./feedback/sound"
+export { EntityCard, type Accent, type EntityCardProps, type EntityCardStat } from "./kit/entity-card"

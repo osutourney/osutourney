@@ -714,7 +714,16 @@
     "navOverview": "Tournament",
     "navCompete": "Compete",
     "navPeople": "People",
-    "navPages": "More"
+    "navPages": "More",
+    "matchPhase": {
+      "live": "Live",
+      "soon": "Starting soon",
+      "overdue": "Result due",
+      "upcoming": "Upcoming",
+      "pending": "To be decided",
+      "finished": "Finished",
+      "cancelled": "Cancelled"
+    }
   },
   "ladderBoard": {
     "title": "Standings board",

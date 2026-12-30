@@ -267,3 +267,14 @@
 .tournament-summary-card:active {
   transform: scale(var(--press-depth));
 }
+
+/* A colour per number, so players, teams and matches read apart at a glance. */
+.tournament-summary-card .kit-icon-stat:nth-child(1) .kit-icon-stat__icon { color: light-dark(#6a45c4, #b9a2ff); }
+.tournament-summary-card .kit-icon-stat:nth-child(2) .kit-icon-stat__icon { color: light-dark(#0a6c8c, #6fd3f5); }
+.tournament-summary-card .kit-icon-stat:nth-child(3) .kit-icon-stat__icon { color: light-dark(#b52a54, #ff8fae); }
+
+.tournament-summary-card__facts li {
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--brand-ink, var(--primary)) 12%, transparent);
+}

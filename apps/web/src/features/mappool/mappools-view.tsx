@@ -1,11 +1,13 @@
 "use client"
 
+import { IconMap2, IconMusic, IconStar, IconArrowsHorizontal, IconUsers } from "@tabler/icons-react"
 import { RatingSummary } from "@/features/community/stars"
 import {
   Button,
   EmptyState,
   LoadingState,
   Stack,
+  EntityCard,
 } from "@osutourney/ui"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import Link from "next/link"
@@ -100,71 +102,52 @@ export function MappoolsView({ model }: { model: MappoolsPageModel }) {
             </Button>
           </EmptyState>
         ) : (
-          <div className="mappool-card-grid">
+          <div className="entity-card-grid">
             {rows.map((row) => {
               const cover = poolCoverUrl(row)
               const hasMappack = Boolean(poolMappackUrl(row))
               const published = isPoolPublished(row)
               return (
-                <Link
+                <EntityCard
                   key={String(row.id)}
-                  href={`${mappoolBase}/${row.id}`}
-                  className="mappool-card mappool-card--interactive"
-                  aria-label={`${t("dashboard:mappools.viewDetails")}: ${labelOf(row)}`}
-                >
-                  <span
-                    className="mappool-card__banner"
-                    style={cover ? { backgroundImage: `url(${cover})` } : undefined}
-                  />
-                  <span className="mappool-card__body">
-                    <Stack as="span" row between full spacing="tight" className="mappool-card__head">
-                      <span className="mappool-card__title">
-                        <span className="mappool-card__name">{labelOf(row)}</span>
-                        <span className="mappool-card__sub">
-                          {row.beatmapCount != null
-                            ? `${String(row.beatmapCount)} ${t("dashboard:mappools.mapsSuffix")}`
-                            : String(row.status ?? "draft")}
-                        </span>
-                      </span>
-                      <StatusChip
-                        status={published ? "published" : "draft"}
-                        label={
-                          published
-                            ? t("dashboard:common.published")
-                            : t("dashboard:mappools.draft")
-                        }
+                  accent="rose"
+                  className="pool-card"
+                  cover={cover || null}
+                  media={<IconMap2 aria-hidden />}
+                  kicker={hasMappack ? t("dashboard:mappools.mappack") : null}
+                  title={
+                    <Link
+                      href={`${mappoolBase}/${row.id}`}
+                      className="pool-card__link"
+                      aria-label={`${t("dashboard:mappools.viewDetails")}: ${labelOf(row)}`}
+                    >
+                      {labelOf(row)}
+                    </Link>
+                  }
+                  subtitle={isRating(row.rating) && row.rating.average != null ? <RatingSummary rating={row.rating} /> : null}
+                  status={
+                    <StatusChip
+                      status={published ? "published" : "draft"}
+                      label={published ? t("dashboard:common.published") : t("dashboard:mappools.draft")}
+                    />
+                  }
+                  stats={[
+                    { label: t("dashboard:rounds.beatmaps"), icon: <IconMusic aria-hidden />, accent: "violet", value: row.beatmapCount != null ? String(row.beatmapCount) : "—" },
+                    { label: t("dashboard:rows.average"), icon: <IconStar aria-hidden />, accent: "amber", value: summaryByPool.get(String(row.id))?.average?.toFixed(2) ?? "—" },
+                    { label: t("dashboard:rows.range"), icon: <IconArrowsHorizontal aria-hidden />, accent: "sky", wide: true, value: formatStarRange(summaryByPool.get(String(row.id))) },
+                    ...(poolersFromApi(row.poolers).length > 0
+                      ? [{ label: t("dashboard:mappools.poolers"), icon: <IconUsers aria-hidden />, accent: "teal" as const, wide: true, value: poolersFromApi(row.poolers).map((pooler) => pooler.name).join(", ") }]
+                      : []),
+                  ]}
+                  chips={
+                    Array.isArray(row.slotTallies) && row.slotTallies.length > 0 ? (
+                      <SlotTallyChips
+                        tallies={row.slotTallies as Array<{ prefix: string; count: number }>}
+                        slotColors={slotColors}
                       />
-                    </Stack>
-                    {isRating(row.rating) && row.rating.average != null ? (
-                      <RatingSummary rating={row.rating} />
-                    ) : null}
-                    <span className="mappool-card__meta">
-                      <span>
-                        {t("dashboard:rows.average")}: {summaryByPool.get(String(row.id))?.average?.toFixed(2) ?? "—"}
-                      </span>
-                      <span>
-                        {t("dashboard:rows.range")}: {formatStarRange(summaryByPool.get(String(row.id)))}
-                      </span>
-                      {hasMappack ? <span>{t("dashboard:mappools.mappack")}</span> : null}
-                    </span>
-                    {Array.isArray(row.slotTallies) && row.slotTallies.length > 0 ? (
-                      <span className="mappool-card__slots">
-                        <SlotTallyChips
-                          tallies={row.slotTallies as Array<{ prefix: string; count: number }>}
-                          slotColors={slotColors}
-                        />
-                      </span>
-                    ) : null}
-                    {poolersFromApi(row.poolers).length > 0 ? (
-                      <span className="mappool-card__meta">
-                        <span>
-                          {t("dashboard:mappools.poolers")}:{" "}
-                          {poolersFromApi(row.poolers).map((pooler) => pooler.name).join(", ")}
-                        </span>
-                      </span>
-                    ) : null}
-                  </span>
-                </Link>
+                    ) : null
+                  }
+                />
               )
             })}
           </div>

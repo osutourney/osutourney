@@ -7,6 +7,7 @@ import {
   Stack,
   Toolbar,
 } from "@osutourney/ui"
+import { IconCalendar, IconChartBar, IconScale, IconStar, IconTrophy, IconBolt } from "@tabler/icons-react"
 import Link from "next/link"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import {
@@ -190,17 +191,18 @@ export function PlayersView({ model }: { model: PlayersPageModel }) {
                 statusKind="player"
                 onClick={() => router.push(`${playersBase}/${String(row.id)}`)}
                 stats={[
-                  { label: t("dashboard:rows.rank"), value: rowUserRank(row) ?? "—" },
-                  ...(rosterRules?.bws ? [{ label: "BWS", value: formatNumber(row.bws, lng) }] : []),
+                  { label: "PP", icon: <IconBolt aria-hidden />, accent: "rose" as const, value: formatNumber(row.pp, lng) },
+                  { label: t("dashboard:rows.rank"), icon: <IconChartBar aria-hidden />, accent: "sky" as const, value: rowUserRank(row) ?? "—" },
+                  ...(rosterRules?.bws ? [{ label: "BWS", icon: <IconScale aria-hidden />, accent: "violet" as const, value: formatNumber(row.bws, lng) }] : []),
                   ...(usesRating
-                    ? [{ label: t("dashboard:playerStats.rating"), value: formatNumber(row.rating, lng) }]
+                    ? [{ label: t("dashboard:playerStats.rating"), icon: <IconStar aria-hidden />, accent: "amber" as const, value: formatNumber(row.rating, lng) }]
                     : []),
                   {
-                    label: t("dashboard:rows.teamRecord"),
+                    label: t("dashboard:rows.teamRecord"), icon: <IconTrophy aria-hidden />, accent: "amber" as const,
                     value: record ? `${record.wins}-${record.losses}` : "—",
                   },
                   {
-                    label: t("dashboard:players.joinedAt"),
+                    label: t("dashboard:players.joinedAt"), icon: <IconCalendar aria-hidden />, accent: "teal" as const, wide: true,
                     value: joined ? formatDateTime(String(joined)) : "—",
                   },
                 ]}

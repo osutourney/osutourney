@@ -6,15 +6,9 @@ import {
   EmptyState,
   LoadingState,
   Stack,
+  EntityCard,
 } from "@osutourney/ui"
-import {
-  IconAdjustments,
-  IconCalendarEvent,
-  IconMusic,
-  IconPlus,
-  IconStar,
-  IconTrophy,
-} from "@tabler/icons-react"
+import { IconAdjustments, IconCalendarEvent, IconMusic, IconPlus, IconStar, IconTrophy, IconSwords, IconArrowsHorizontal } from "@tabler/icons-react"
 import Link from "next/link"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
@@ -125,7 +119,7 @@ export function RoundsView({ model }: { model: RoundsPageModel }) {
         ) : null}
 
         {rows.length > 0 ? (
-          <div className="mappool-card-grid">
+          <div className="entity-card-grid">
             {rows.map((row) => {
               const division = divisionIdOf(row)
               const pool = poolForRound(row, poolsById, poolsByRoundId)
@@ -134,85 +128,72 @@ export function RoundsView({ model }: { model: RoundsPageModel }) {
                 summaryByRound.get(String(row.id))
                 ?? (pool ? summaryByPool.get(String(pool.id)) : undefined)
               const mapCount = summary?.count ?? (pool?.beatmapCount != null ? Number(pool.beatmapCount) : 0)
-              const subParts = [
-                showDivision
-                  ? (division ? (divisionName.get(division) ?? division) : t("dashboard:rows.unassigned"))
-                  : null,
-                pool ? labelOf(pool) : roundCodeCaption(settingsOf(row).code),
-              ].filter((part): part is string => Boolean(part))
               const starts = formatDate(row.startsAt)
               const ends = formatDate(row.endsAt)
               const boLabel = formatBestOfForRound(settingsOf(row), edition.data?.settings)
               const customRules = hasRoundRuleOverrides(settingsOf(row))
 
               return (
-                <article
+                <EntityCard
                   key={String(row.id)}
-                  className="mappool-card mappool-card--interactive round-card"
-                >
-                  <span
-                    className="mappool-card__banner"
-                    style={cover ? { backgroundImage: `url(${cover})` } : undefined}
-                  />
-                  <div className="mappool-card__body">
-                    <Stack row between full spacing="tight" className="mappool-card__head">
-                      <span className="mappool-card__title">
-                        <Link href={roundHref(row)} className="mappool-card__name round-card__link">
-                          {labelOf(row)}
-                        </Link>
-                        {subParts.length > 0 ? (
-                          <span className="mappool-card__sub">{subParts.join(" · ")}</span>
-                        ) : null}
-                      </span>
-                      <span className="round-card__actions">
-                        <StatusChip kind="round" status={statusOf(row)} />
-                        {canManage ? <RowMenu actions={menuFor(row)} /> : null}
-                      </span>
-                    </Stack>
-
-                    <ul className="round-card__facts">
-                      {boLabel !== "—" ? (
-                        <li title={t("dashboard:matches.bestOf")}>
-                          <IconTrophy size={15} aria-hidden />
-                          <span className="sr-only">{t("dashboard:matches.bestOf")}: </span>
-                          {boLabel}
-                          {customRules ? (
-                            <IconAdjustments
-                              size={14}
-                              className="round-card__custom"
-                              aria-label={t("dashboard:rounds.rulesCustomize")}
-                            />
-                          ) : null}
-                        </li>
-                      ) : null}
-                      <li title={t("dashboard:rounds.beatmaps")}>
-                        <IconMusic size={15} aria-hidden />
-                        <span className="sr-only">{t("dashboard:rounds.beatmaps")}: </span>
-                        {mapCount}
-                      </li>
-                      <li title={`${t("dashboard:rows.average")} · ${t("dashboard:rows.range")}: ${formatStarRange(summary)}`}>
-                        <IconStar size={15} aria-hidden />
-                        <span className="sr-only">{t("dashboard:rows.average")}: </span>
-                        {summary?.average?.toFixed(2) ?? "—"}
-                      </li>
-                      {starts !== "—" || ends !== "—" ? (
-                        <li title={`${t("dashboard:structure.startsAt")} – ${t("dashboard:structure.endsAt")}`}>
-                          <IconCalendarEvent size={15} aria-hidden />
-                          {starts} – {ends}
-                        </li>
-                      ) : null}
-                    </ul>
-
-                    {pool && Array.isArray(pool.slotTallies) && pool.slotTallies.length > 0 ? (
-                      <span className="mappool-card__slots">
-                        <SlotTallyChips
-                          tallies={pool.slotTallies as Array<{ prefix: string; count: number }>}
-                          slotColors={slotColors}
-                        />
-                      </span>
-                    ) : null}
-                  </div>
-                </article>
+                  accent="amber"
+                  className="round-card"
+                  cover={cover || null}
+                  media={<IconSwords aria-hidden />}
+                  kicker={
+                    showDivision
+                      ? (division ? (divisionName.get(division) ?? division) : t("dashboard:rows.unassigned"))
+                      : roundCodeCaption(settingsOf(row).code)
+                  }
+                  title={
+                    <Link href={roundHref(row)} className="round-card__link">
+                      {labelOf(row)}
+                    </Link>
+                  }
+                  subtitle={pool ? labelOf(pool) : null}
+                  status={
+                    <>
+                      <StatusChip kind="round" status={statusOf(row)} />
+                      {canManage ? <span className="round-card__actions"><RowMenu actions={menuFor(row)} /></span> : null}
+                    </>
+                  }
+                  stats={[
+                    ...(boLabel !== "—"
+                      ? [{
+                          label: t("dashboard:matches.bestOf"),
+                          icon: <IconTrophy aria-hidden />,
+                          value: (
+                            <>
+                              {boLabel}
+                              {customRules ? (
+                                <IconAdjustments size={14} className="round-card__custom" aria-label={t("dashboard:rounds.rulesCustomize")} />
+                              ) : null}
+                            </>
+                          ),
+                        }]
+                      : []),
+                    { label: t("dashboard:rounds.beatmaps"), icon: <IconMusic aria-hidden />, accent: "violet", value: mapCount },
+                    { label: t("dashboard:rows.average"), icon: <IconStar aria-hidden />, accent: "rose", value: summary?.average?.toFixed(2) ?? "—" },
+                    { label: t("dashboard:rows.range"), icon: <IconArrowsHorizontal aria-hidden />, accent: "sky", value: formatStarRange(summary) },
+                    ...(starts !== "—" || ends !== "—"
+                      ? [{
+                          label: `${t("dashboard:structure.startsAt")} – ${t("dashboard:structure.endsAt")}`,
+                          icon: <IconCalendarEvent aria-hidden />,
+                          accent: "teal" as const,
+                          wide: true,
+                          value: `${starts} – ${ends}`,
+                        }]
+                      : []),
+                  ]}
+                  chips={
+                    pool && Array.isArray(pool.slotTallies) && pool.slotTallies.length > 0 ? (
+                      <SlotTallyChips
+                        tallies={pool.slotTallies as Array<{ prefix: string; count: number }>}
+                        slotColors={slotColors}
+                      />
+                    ) : null
+                  }
+                />
               )
             })}
           </div>

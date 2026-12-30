@@ -106,6 +106,11 @@ function writeClipboard(text: string) {
   void navigator.clipboard.writeText(text)
 }
 
+/** Stars, tempo and each difficulty setting keep their colour across cards. */
+const STAT_ACCENT: Record<string, string> = {
+  "★": "amber", BPM: "rose", Combo: "violet", AR: "sky", OD: "sky", CS: "sky", HP: "sky",
+}
+
 export type BeatmapCardProps = {
   beatmap: BeatmapRecord
   slotColors?: Record<string, string> | null
@@ -200,7 +205,7 @@ export function BeatmapCard({
         {comment ? <div className="beatmap-card__sub beatmap-card__comment">{comment}</div> : null}
         <div className="beatmap-card__stats">
           {stats.map(([label, value]) => (
-            <span key={label || value} className="beatmap-card__stat">
+            <span key={label || value} className="beatmap-card__stat" data-accent={STAT_ACCENT[label] ?? "teal"}>
               {label ? `${label} ${value}` : value}
             </span>
           ))}

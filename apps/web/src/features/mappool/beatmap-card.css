@@ -150,3 +150,26 @@
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
+
+.beatmap-card {
+  border: 1px solid var(--border);
+  transition: border-color var(--duration-fast), translate var(--duration-fast);
+}
+
+.beatmap-card:hover {
+  border-color: color-mix(in oklch, var(--primary) 50%, var(--border));
+  translate: 0 -2px;
+}
+
+.beatmap-card__stat {
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--hue) 14%, transparent);
+  color: var(--hue);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beatmap-card { transition: none; }
+  .beatmap-card:hover { translate: none; }
+}
