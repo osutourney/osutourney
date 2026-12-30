@@ -4,7 +4,9 @@ import { emitDomainEvent, type AuditRecorder } from '@osutourney/audit';
 import { pickThemeColors } from '@osutourney/contracts/branding';
 import { asRecord } from '@osutourney/contracts/json';
 import { sanitizeSiteTheme } from '@osutourney/contracts/site-theme';
-import type { DbPair } from '@osutourney/database';
+import type {
+  DbPair, editions, mappools, teamWorkspaces, teams, tournaments,
+} from '@osutourney/database';
 import { withoutEditionSecrets } from '@osutourney/contracts/edition-settings';
 import { optimizeImageAsset, type AssetKind } from './optimize.js';
 import {
@@ -22,25 +24,29 @@ export { isImageReferenced, ownedImageKey, releaseImages, type ImageColumns } fr
 
 type JsonObject = Record<string, unknown>;
 
-type Named = { captain_id: number | null; logoUrl: string | null; settings: unknown };
+type Edition = typeof editions.$inferSelect;
+type Tournament = typeof tournaments.$inferSelect;
+type Mappool = typeof mappools.$inferSelect;
+type Team = typeof teams.$inferSelect;
+type Workspace = typeof teamWorkspaces.$inferSelect;
 
 /** The rows media puts images on, read and written by the modules that own them. */
 export type MediaSources = {
   imageColumns: ImageColumns;
-  edition(id: number): Promise<{ portal: unknown } | undefined>;
-  tournament(id: number): Promise<{ logoUrl: string | null; settings: unknown } | undefined>;
-  mappool(id: number): Promise<{ rules: unknown } | undefined>;
-  team(id: number): Promise<Named | undefined>;
-  workspace(id: number): Promise<{ team_id: number; settings: unknown } | undefined>;
+  edition(id: number): Promise<Edition | undefined>;
+  tournament(id: number): Promise<Tournament | undefined>;
+  mappool(id: number): Promise<Mappool | undefined>;
+  team(id: number): Promise<Team | undefined>;
+  workspace(id: number): Promise<Workspace | undefined>;
   isTeamPlayer(teamId: number, userId: number): Promise<boolean>;
-  updateEdition(id: number, values: { portal: JsonObject }): Promise<{ portal: unknown } & JsonObject | undefined>;
-  updateTournament(id: number, values: { settings: JsonObject }): Promise<unknown>;
-  updateMappool(id: number, values: { rules: JsonObject }): Promise<unknown>;
-  updateTeam(id: number, values: { logoUrl?: string | null; settings?: JsonObject }): Promise<unknown>;
-  updateWorkspace(id: number, values: { settings: JsonObject }): Promise<unknown>;
+  updateEdition(id: number, values: { portal: JsonObject }): Promise<Edition | undefined>;
+  updateTournament(id: number, values: { settings: JsonObject }): Promise<Tournament | undefined>;
+  updateMappool(id: number, values: { rules: JsonObject }): Promise<Mappool | undefined>;
+  updateTeam(id: number, values: { logoUrl?: string | null; settings?: JsonObject }): Promise<Team | undefined>;
+  updateWorkspace(id: number, values: { settings: JsonObject }): Promise<Workspace | undefined>;
   /** Writes only the named keys, so two uploads at once do not undo each other. */
-  patchTournamentSettings(id: number, set: JsonObject, remove?: string, logoUrl?: string | null): Promise<unknown>;
-  patchTeamSettings(id: number, set: JsonObject, remove?: string): Promise<unknown>;
+  patchTournamentSettings(id: number, set: JsonObject, remove?: string, logoUrl?: string | null): Promise<Tournament | undefined>;
+  patchTeamSettings(id: number, set: JsonObject, remove?: string): Promise<Team | undefined>;
 };
 
 export class MediaService {
