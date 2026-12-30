@@ -1,4 +1,5 @@
 import { roundScoringModeSchema } from '@osutourney/contracts/competition';
+import type { EditionSeedBreakdown, SeedBreakdownRound } from '@osutourney/contracts/seed-breakdown';
 import {
   buildSeedBreakdown, seedListWithoutScores,
   type SeedBreakdownTeam, type SeedMapInfo, type SeedPlayerInfo, type SeedTeamInfo,
@@ -8,20 +9,7 @@ import { readQualifierResult } from './qualifier-round.js';
 import type { SeedBreakdownSource, SeedPoolMap } from '../domain/seed-breakdown-source.js';
 import { isQualifierRound } from './round-helpers.js';
 
-export type SeedBreakdownRound = {
-  /** `null` when the edition has no qualifier results and the seeds are the ones staff set. */
-  round_id: number | null;
-  round_name: string | null;
-  division_id: number | null;
-  division_name: string | null;
-  seeding_method: string | null;
-  /** `false` while the seeds can still change. */
-  final: boolean;
-  maps: SeedMapInfo[];
-  teams: SeedBreakdownTeam[];
-};
-
-export type EditionSeedBreakdown = { edition_id: number; rounds: SeedBreakdownRound[] };
+export type { EditionSeedBreakdown, SeedBreakdownRound };
 
 function asObject(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)

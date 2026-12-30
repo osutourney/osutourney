@@ -3,6 +3,7 @@
  * the data. Server apps share it; features never import it.
  */
 export { competitionSources } from './competition-sources.js';
+export { seedBreakdownReader } from './seed-breakdown.js';
 export { guildOfEdition } from './roster-sources.js';
 export { productSources } from './product-sources.js';
 

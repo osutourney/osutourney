@@ -1,7 +1,8 @@
-import type { CompetitionSources } from '@osutourney/competition';
-import { createSeedBreakdownSource, loadSeedBreakdown, type EditionSeedBreakdown } from '@osutourney/competition';
-import type { Database } from '@osutourney/database';
+import type { EditionSeedBreakdown } from '@osutourney/contracts/seed-breakdown';
 import { toCsv } from './export-edition.js';
+
+/** The seeds of an edition, or of one of its qualifier rounds: answered by competition. */
+export type SeedBreakdownReader = (editionId: number, roundId?: number) => Promise<EditionSeedBreakdown>;
 
 /** One row per team and round, with the score and the seed of each map in its own columns. */
 export function seedsToCsv(breakdown: EditionSeedBreakdown): string {
@@ -35,8 +36,8 @@ export function seedsToCsv(breakdown: EditionSeedBreakdown): string {
 
 /** Seeds of the teams, for reveal shows made outside: the JSON also has every player. */
 export async function exportEditionSeeds(
-  db: Database, sources: CompetitionSources, editionId: number, format: 'csv' | 'json', roundId?: number,
+  readBreakdown: SeedBreakdownReader, editionId: number, format: 'csv' | 'json', roundId?: number,
 ) {
-  const breakdown = await loadSeedBreakdown(createSeedBreakdownSource(db, sources), editionId, roundId);
+  const breakdown = await readBreakdown(editionId, roundId);
   return format === 'json' ? breakdown : seedsToCsv(breakdown);
 }

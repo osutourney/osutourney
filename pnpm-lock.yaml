@@ -715,9 +715,6 @@ importers:
 
   packages/features/bancho-bot:
     dependencies:
-      '@osutourney/competition':
-        specifier: workspace:*
-        version: link:../competition
       '@osutourney/contracts':
         specifier: workspace:*
         version: link:../../contracts
@@ -1208,9 +1205,6 @@ importers:
 
   packages/features/stats:
     dependencies:
-      '@osutourney/competition':
-        specifier: workspace:*
-        version: link:../competition
       '@osutourney/contracts':
         specifier: workspace:*
         version: link:../../contracts
