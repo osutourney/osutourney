@@ -67,6 +67,32 @@
         "job_run_id"
       ]
     },
+    "ImageOptimizeJob": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "icon",
+            "cover",
+            "banner",
+            "favicon",
+            "background"
+          ]
+        },
+        "extension": {
+          "type": "string"
+        },
+        "data": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "extension",
+        "data"
+      ]
+    },
     "RosterAutoScreenJob": {
       "type": "object",
       "properties": {

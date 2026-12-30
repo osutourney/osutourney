@@ -4,7 +4,7 @@ Uploads are stored in S3 through [Blobgate](https://github.com/lehenna/blobgate)
 OsuTourney never sees the bucket credentials.
 
 ```
-upload:  browser → api (sharp → WebP) → Blobgate → S3
+upload:  browser → api → worker (sharp → WebP) → api → Blobgate → S3
 read:    browser → Cloudflare → cdn (nginx, disk cache) → Blobgate → S3
 ```
 
@@ -64,7 +64,9 @@ Both return `{ url, portal }` and cap the library at 48 URLs.
 
 ## Optimization
 
-Uploads run through **sharp** (WebP + resize by kind). See `@osutourney/media`.
+Uploads run through **sharp** (WebP + resize by kind) in the `worker` service, so decoding a hostile or huge
+image cannot take the API down. The API waits up to 10 s on the `media.optimize` queue; without an answer it
+stores the upload as it came. See `@osutourney/media` and `apps/api/src/modules/media/image-optimizer.ts`.
 
 ---
 

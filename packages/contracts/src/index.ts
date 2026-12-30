@@ -45,3 +45,4 @@ export * from './stored-edition-settings.js';
 export * from './stored-tournament-settings.js';
 export * from './mappool-rules.js';
 export * from './fm-rules.js';
+export * from './media.js';
