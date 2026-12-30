@@ -47,7 +47,7 @@ old media directory to your PC and drop its folders into the root of the app in 
   without it the file stays and the API logs `replay.file_not_deleted`. The CDN may serve a cached copy for 30 days.
 - A replaced or removed image (branding, team and workspace art, mappool cover, a file that drops out of a
   library) is deleted when **no stored text mentions it**: settings, libraries, pages, sheets, shared templates,
-  team sheets and comments are searched (`packages/features/media/src/orphans.ts`, `IMAGE_REFERENCES`). A new
+  team sheets and comments are searched (`IMAGE_COLUMNS` in `apps/api/src/modules/media/media-sources.ts`). A new
   column that can hold an image URL goes in that list. A link copied outside the platform cannot be seen, and
   the CDN may serve its cached copy for 30 days. If the delete fails the API logs `image.release_failed`
   and the file stays.
