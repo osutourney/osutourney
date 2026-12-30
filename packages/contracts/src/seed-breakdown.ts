@@ -58,6 +58,8 @@ export type SeedBreakdownRound = {
   division_id: number | null;
   division_name: string | null;
   seeding_method: string | null;
+  /** Version of the published formulas the seeds were computed with. */
+  formula_version: number | null;
   /** `false` while the seeds can still change. */
   final: boolean;
   maps: SeedMapInfo[];

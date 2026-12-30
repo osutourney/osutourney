@@ -19,6 +19,15 @@ export const SEEDING_METHODS = [
 
 export type SeedingMethod = (typeof SEEDING_METHODS)[number];
 
+/**
+ * The published formulas (`/docs/seeding`). A version never changes what it computes: to change a
+ * formula, add a version, so results already ranked keep theirs.
+ *
+ * - 1: `percent_difference` counts from zero.
+ * - 2: `percent_difference` counts from the lowest score of the map.
+ */
+export const SEEDING_FORMULA_VERSION = 2;
+
 export type SeedingMatrix = {
   /** Entity id (osuId or team id string) → score on each map (aligned indices). */
   scoresByEntity: Record<string, number[]>;
@@ -115,6 +124,7 @@ function columnScores(matrix: SeedingMatrix, mapIndex: number): Array<{ id: stri
 export function computeSeedingScores(
   matrix: SeedingMatrix,
   method: SeedingMethod,
+  version: number = SEEDING_FORMULA_VERSION,
 ): SeedingResultRow[] {
   const ids = entities(matrix);
   const m = mapCount(matrix);
@@ -155,7 +165,7 @@ export function computeSeedingScores(
       const placements = mapPlacements(column);
       const scoresOnly = column.map((row) => row.score);
       const max = Math.max(...scoresOnly, 0);
-      const min = Math.min(...scoresOnly, 0);
+      const min = version === 1 ? Math.min(...scoresOnly, 0) : Math.min(...scoresOnly);
       const avg = mean(scoresOnly);
       const sd = sampleStdDev(scoresOnly);
 

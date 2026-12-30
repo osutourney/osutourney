@@ -1780,7 +1780,8 @@
     "bracketSingleHint": "Lose once and you are out.",
     "bracketDoubleHint": "You are out after losing twice.",
     "targetRound": "Skip to round",
-    "targetRoundPlaceholder": "Choose a round"
+    "targetRoundPlaceholder": "Choose a round",
+    "seedingFormulasLink": "See the formulas"
   },
   "portal": {
     "preset": {

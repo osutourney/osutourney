@@ -22,7 +22,7 @@ page: the rules in force stay in `docs/ai/`.
 | Referee with `!panic` and clean takeover | Done | `packages/autoreferee` (`panic.test.ts`) |
 | Referee immutable logs | Not verified | |
 | Screening without automatic rejection | Done | Rejecting is a staff action; automatic approval only takes undecided players |
-| Seeding formulas public, versioned and immutable | Pending | Methods are listed in `seedingMethodSchema`; none carries a version |
+| Seeding formulas public, versioned and immutable | Done | `/docs/seeding`; results keep the formula version they were ranked with, and a test pins each version. Version 2 fixes `percent_difference`, which equalled `percent_max` |
 
 ## Open decisions
 

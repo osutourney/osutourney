@@ -1780,7 +1780,8 @@
     "bracketSingleHint": "Pierdes una vez y quedas fuera.",
     "bracketDoubleHint": "Quedas fuera al perder dos veces.",
     "targetRound": "Saltar a la ronda",
-    "targetRoundPlaceholder": "Elige una ronda"
+    "targetRoundPlaceholder": "Elige una ronda",
+    "seedingFormulasLink": "Ver las fórmulas"
   },
   "portal": {
     "preset": {
