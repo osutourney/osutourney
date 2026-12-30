@@ -1,3 +1,4 @@
 export { createDb, createDbPair, type Database, type DbPair } from './client.js';
 export * from './schema/index.js';
 export { isUniqueViolation } from './processed-events.js';
+export * from './json-patch.js';

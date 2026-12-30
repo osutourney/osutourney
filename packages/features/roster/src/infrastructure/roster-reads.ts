@@ -184,3 +184,14 @@ export async function readPlayer(db: Database, playerId: number) {
   const [row] = await db.select().from(players).where(eq(players.id, playerId)).limit(1);
   return row;
 }
+
+/** Where an image URL can be written. */
+export const rosterImageColumns = [
+  [teams, [teams.logoUrl, teams.settings]],
+] satisfies Array<[unknown, unknown[]]>;
+
+export async function isTeamPlayer(db: Database, teamId: number, userId: number): Promise<boolean> {
+  const [row] = await db.select({ id: players.id }).from(players)
+    .where(and(eq(players.team_id, teamId), eq(players.user_id, userId))).limit(1);
+  return row !== undefined;
+}

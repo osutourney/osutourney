@@ -25,3 +25,14 @@ export async function productResourceParent(
     }
   }
 }
+
+/** Where an image URL can be written. */
+export const productImageColumns = [
+  [teamWorkspaces, [teamWorkspaces.settings]],
+  [teamSheets, [teamSheets.content]],
+] satisfies Array<[unknown, unknown[]]>;
+
+export async function readWorkspace(db: Database, workspaceId: number) {
+  const [row] = await db.select().from(teamWorkspaces).where(eq(teamWorkspaces.id, workspaceId)).limit(1);
+  return row;
+}
