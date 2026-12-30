@@ -1,6 +1,6 @@
 import { IconArrowRight } from "@tabler/icons-react"
 import type { ReactNode } from "react"
-import { buttonVariants } from "../components/button"
+import { buttonVariants } from "../lib/button-variants"
 import { cn } from "../lib/cn"
 
 export type CardActionBarProps = {

@@ -1,6 +1,5 @@
 "use client"
 
-import { IconPencil } from "@tabler/icons-react"
 import {
   Avatar,
   AvatarFallback,
@@ -16,7 +15,6 @@ import {
   Stat,
   Text,
   Toolbar,
-  IconButton,
 } from "@osutourney/ui"
 import { DataTable } from "@/components/data-table"
 import { FormField } from "@/components/form-field"
@@ -30,7 +28,6 @@ import {
 import { ListPagination } from "@/components/list-pagination"
 import { StatusChip } from "@/components/status-chip"
 import { labelOf } from "@/components/resource-list"
-import { patchTeam } from "@/lib/dashboard-api"
 import { RosterScoreStats } from "@/features/stats/roster-score-stats"
 import Link from "next/link"
 import type { TeamDetailPageModel } from "@/features/teams/use-team-detail-page"
@@ -41,9 +38,6 @@ export function TeamDetailView({ model }: { model: TeamDetailPageModel }) {
     edition_id,
     team_id,
     base,
-    notify,
-    feedback,
-    qc,
     paging,
     name,
     setName,
@@ -92,32 +86,6 @@ export function TeamDetailView({ model }: { model: TeamDetailPageModel }) {
       actions={
         <Toolbar className="dash-page__toolbar">
           <StatusChip kind="team" status={String(row.status ?? "active")} />
-          <IconButton
-            variant="ghost"
-            onClick={() => {
-              void (async () => {
-                const next = await feedback.prompt({
-                  title: t("dashboard:common.rename"),
-                  defaultValue: name,
-                })
-                if (!next) return
-                setName(next)
-                const done = notify.pending(t("dashboard:common.renaming"))
-                try {
-                  await patchTeam(team_id, { name: next })
-                  done()
-                  notify.success(t("dashboard:common.renamed"))
-                  void qc.invalidateQueries({ queryKey: ["team", team_id] })
-                } catch (e) {
-                  done()
-                  notify.error(e)
-                }
-              })()
-            }}
-           aria-label={t("dashboard:common.rename")}><IconPencil aria-hidden /></IconButton>
-          <Button size="sm" variant="ghost" render={<Link href={`${base}/teams`} />}>
-            {t("dashboard:teams.backToList")}
-          </Button>
         </Toolbar>
       }
     >

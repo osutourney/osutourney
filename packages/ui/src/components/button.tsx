@@ -3,30 +3,9 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { useState } from "react"
 import { cn, type ClassValue } from "../lib/cn"
+import { buttonVariants, type ButtonSize, type ButtonVariant, type IconButtonSize } from "../lib/button-variants"
 
-const VARIANT_CLASS = {
-  default: "btn--default",
-  outline: "btn--outline",
-  secondary: "btn--secondary",
-  ghost: "btn--ghost",
-  destructive: "btn--destructive",
-  link: "btn--link",
-} as const
-
-const SIZE_CLASS = {
-  default: "",
-  xs: "btn--xs",
-  sm: "btn--sm",
-  lg: "btn--lg",
-  icon: "btn--icon",
-  "icon-xs": "btn--icon-xs",
-  "icon-sm": "btn--icon-sm",
-  "icon-lg": "btn--icon-lg",
-} as const
-
-export type ButtonVariant = keyof typeof VARIANT_CLASS
-export type ButtonSize = keyof typeof SIZE_CLASS
-export type IconButtonSize = Extract<ButtonSize, `icon${string}`>
+export type { ButtonSize, ButtonVariant, IconButtonSize }
 
 type ButtonOptions = {
   variant?: ButtonVariant
@@ -38,26 +17,6 @@ type ButtonOptions = {
 }
 
 export type ButtonProps = ButtonPrimitive.Props & ButtonOptions
-
-export function buttonVariants({
-  variant = "default",
-  size = "default",
-  block,
-  className,
-}: {
-  variant?: ButtonVariant | null
-  size?: ButtonSize | null
-  block?: boolean
-  className?: ClassValue
-} = {}) {
-  return cn(
-    "btn",
-    VARIANT_CLASS[variant ?? "default"],
-    SIZE_CLASS[size ?? "default"],
-    block && "btn--block",
-    className,
-  )
-}
 
 export function Button({
   className,

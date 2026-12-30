@@ -136,9 +136,6 @@ export default function PlayerDetailPage() {
       actions={
         <Toolbar className="dash-page__toolbar">
           <StatusChip kind="player" status={String(player.status ?? "registered")} />
-          <Button size="sm" variant="ghost" render={<Link href={`${base}/players`} />}>
-            {t("dashboard:players.backToList")}
-          </Button>
         </Toolbar>
       }
     >

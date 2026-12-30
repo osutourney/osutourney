@@ -1,7 +1,7 @@
 "use client"
 
 import { IconArrowUpRight } from "@tabler/icons-react"
-import { EmptyState, LoadingState, Stack, IconButton } from "@osutourney/ui"
+import { EmptyState, LoadingState, Stack, Button } from "@osutourney/ui"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { useParams } from "next/navigation"
@@ -44,6 +44,14 @@ export default function OpsEditionDetailPage() {
       title={labelOf(row)}
       crumb={t("dashboard:ops.editionDetailTitle")}
       description={t("dashboard:ops.editionDetailDescription")}
+      actions={
+        tournamentId ? (
+          <Button variant="outline" render={<Link href={`/${lng}/dashboard/${tournamentId}/${edition_id}`} />}>
+            <IconArrowUpRight aria-hidden />
+            {t("dashboard:common.open")}
+          </Button>
+        ) : null
+      }
     >
       <div className="dash-page">
         <Stack row>
@@ -55,21 +63,9 @@ export default function OpsEditionDetailPage() {
             "id",
             "tournament_id",
             "name",
-            "status",
-            "periodicity",
             "created_at",
           ]}
         />
-        {tournamentId ? (
-          <IconButton
-            variant="ghost"
-            render={
-              <Link
-                href={`/${lng}/dashboard/${tournamentId}/${edition_id}`}
-              />
-            }
-           aria-label={t("dashboard:common.open")}><IconArrowUpRight aria-hidden /></IconButton>
-        ) : null}
       </div>
     </OpsPageChrome>
   )

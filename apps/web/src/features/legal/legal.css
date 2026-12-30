@@ -1,0 +1,54 @@
+.legal-doc {
+  max-width: 46rem;
+}
+
+.legal-doc__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.legal-doc__tabs a {
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.legal-doc__tabs a:hover {
+  border-color: var(--hue);
+}
+
+.legal-doc__tabs a[aria-current="page"] {
+  border-color: var(--hue);
+  background: color-mix(in oklch, var(--hue) 14%, transparent);
+  color: var(--hue);
+}
+
+.legal-doc__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
+  border-left: 3px solid color-mix(in oklch, var(--hue) 45%, transparent);
+}
+
+.legal-doc__section h2 {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.legal-doc__section a {
+  color: var(--hue);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+}
+
+.legal-doc__section code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}

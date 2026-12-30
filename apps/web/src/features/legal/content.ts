@@ -1,3 +1,5 @@
+import { OSUTOURNEY_DISCORD_INVITE } from "@/lib/osutourney-links"
+
 export type LegalSection = { heading: string; paragraphs: string[] }
 
 export type LegalDoc = {
@@ -25,54 +27,75 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
       title: "Terms of Service",
       updated: UPDATED,
       summary:
-        "Rules for using OsuTourney to run and join osu! tournaments, including Discord identity, edition licenses, and fair play.",
+        "Rules for using OsuTourney to run and join osu! tournaments: accounts, licenses, donation perks and fair play.",
       sections: [
         {
           heading: "Acceptance",
           paragraphs: [
-            "By accessing OsuTourney you agree to these Terms, Discord’s Terms of Service, osu! community guidelines, and the rules of any tournament you join or staff.",
+            "OsuTourney is operated by Lehenna S.A.S. de C.V. By using it you agree to these Terms, the osu! community rules, Discord’s terms when you link your account, and the rules of any tournament you join or staff.",
             "If you do not agree, do not use the service.",
           ],
         },
         {
           heading: "The service",
           paragraphs: [
-            "OsuTourney provides tournament tooling: public portals, brackets, lobbies, sheets, staff workflows, and related APIs operated by Nest services.",
-            "Every tournament can open two new editions a year at no cost, with the whole automation. Paid edition credits add more editions, more simultaneous lobbies and custom looks.",
+            "OsuTourney provides tournament tooling: public portals, brackets, lobbies, an automated Bancho referee, match sheets, staff workflows, a Discord bot, an API and a desktop referee app.",
+            "OsuTourney is not affiliated with osu!, ppy Pty Ltd or Discord.",
           ],
         },
         {
           heading: "Accounts",
           paragraphs: [
-            "You authenticate with Discord. Optional osu! linking may be required by tournament staff for eligibility.",
-            "You are responsible for activity under your Discord account and for keeping staff permissions appropriate inside each guild.",
+            "You sign in with osu!. To register for or organize tournaments you also need to link a Discord account.",
+            "You are responsible for activity under your account, for your API keys and for the staff permissions you grant.",
+          ],
+        },
+        {
+          heading: "Organizers and prizes",
+          paragraphs: [
+            "Each organizer is responsible for the rules, decisions, prizes, fees and legal duties of their tournament. OsuTourney is not a party to those arrangements and does not guarantee them.",
+            "Organizers must publish clear rules and handle registration and screening data with care.",
           ],
         },
         {
           heading: "Acceptable use",
           paragraphs: [
-            "Do not abuse Bancho automation, scrape private data, circumvent license limits, harass participants, or publish CSAM or other illegal content.",
-            "Tournament hosts must publish clear rules and respect player privacy for registrations and screenings.",
+            "Do not abuse Bancho automation, scrape private data, circumvent license limits, harass others, or publish content that is illegal or that you have no rights to.",
+            "We may limit or suspend accounts and tournaments that break these rules.",
           ],
         },
         {
           heading: "Edition licenses",
           paragraphs: [
-            "Edition credits are a one-time purchase (no subscription) that stays with the tournament it was bought for and does not expire. One credit licenses one edition; once used it cannot be moved to another edition.",
+            "Every tournament can open 2 new editions a year at no cost, with the whole automation and up to 2 refereed lobbies at once.",
+            "Edition credits are a one-time purchase (no subscription). They stay with the tournament they were bought for and do not expire. One credit licenses one edition, raises it to 4 lobbies at once and unlocks custom covers; once used it cannot be moved to another edition.",
             "Payments are processed by Paddle, which acts as merchant of record. See the Refunds policy.",
           ],
         },
         {
-          heading: "Availability & changes",
+          heading: "Donations and perks",
           paragraphs: [
-            "We aim for high availability but do not guarantee uninterrupted service. Realtime, Bancho, Discord, and third-party outages may affect tournaments.",
-            "We may update these Terms; the “Last updated” date will change. Continued use after updates constitutes acceptance.",
+            "Donations to the platform are voluntary and create no subscription. With them we may offer license perks, such as extra editions or lobbies, or discounts.",
+            "Perks may change or be switched off at any time; what you already paid for, and credits already used, are not affected.",
+          ],
+        },
+        {
+          heading: "Availability and liability",
+          paragraphs: [
+            "The service is provided as is. We aim to keep it available but do not guarantee it: our own failures, or those of Bancho, Discord or other third parties, may affect a tournament.",
+            "To the extent the law allows, we are not liable for indirect damages, prizes or tournament outcomes.",
+          ],
+        },
+        {
+          heading: "Changes",
+          paragraphs: [
+            "We may update these Terms; the “Last updated” date will change. Continued use means you accept them.",
           ],
         },
         {
           heading: "Contact",
           paragraphs: [
-            "For legal or abuse reports, contact the platform operators via the Discord community linked from the site.",
+            "For legal matters, personal data or abuse reports, reach Lehenna S.A.S. de C.V. on the OsuTourney Discord: " + OSUTOURNEY_DISCORD_INVITE + "",
           ],
         },
       ],
@@ -82,49 +105,54 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
       title: "Privacy Policy",
       updated: UPDATED,
       summary:
-        "How OsuTourney processes osu! identity, linked Discord data, tournament records, and session cookies on the API host.",
+        "Which personal data OsuTourney processes, why, who it is shared with and how to ask for correction or deletion.",
       sections: [
         {
-          heading: "Who we are",
+          heading: "Controller",
           paragraphs: [
-            "OsuTourney operates the web app and Nest API used to manage osu! tournaments. This policy describes personal data processed to provide that service.",
+            "Lehenna S.A.S. de C.V. operates OsuTourney and is responsible for the personal data processed to provide the service.",
           ],
         },
         {
           heading: "Data we process",
           paragraphs: [
-            "osu! account identifiers, username, avatar, and country needed for login, eligibility, rankings, and lobby scoring.",
-            "Discord account identifiers, username, avatar, and guild membership when you link Discord, which is required to register for or organize tournaments.",
-            "Tournament operational data: registrations, teams, staff roles, match scores, sheets, and audit logs generated while you use the product.",
-            "Purchase records (tournament, amount and date) of edition credits — no card details are stored by us.",
+            "From osu!: identifier, username, avatar and country.",
+            "From Discord, when you link it: identifier, username, avatar and the list of servers you belong to.",
+            "From your activity: registrations, teams, availability and time zone, screening answers and results, staff roles, scores, comments, support tickets, files you upload and the audit trail of changes.",
+            "From purchases: tournament, amount, date and transaction reference. We do not store card details.",
+            "Technical: IP address and request data in server logs, for security and rate limits.",
           ],
         },
         {
-          heading: "Cookies & sessions",
+          heading: "What is public",
           paragraphs: [
-            "Authentication uses HTTP-only cookies (`auth_access_token`, `auth_refresh_token`) set by the API host with credentials included from the browser.",
-            "Theme preference may be stored locally in your browser. See the Cookies page for details.",
+            "Tournament pages show the username, avatar, country, team and results of participants and staff.",
           ],
         },
         {
-          heading: "Purposes & legal bases",
+          heading: "Referee app",
           paragraphs: [
-            "Operate tournaments, authenticate users, enforce staff permissions, record purchases, and keep security/audit trails.",
-            "Where GDPR/UK GDPR applies, processing is based on contract performance, legitimate interests in securing the platform, and consent where required for optional linking.",
+            "The Bancho IRC password you enter in the desktop app is kept in your system’s credential store and used to connect to Bancho directly.",
+          ],
+        },
+        {
+          heading: "Purposes and legal bases",
+          paragraphs: [
+            "Run tournaments, sign you in, enforce permissions, record purchases and keep the platform secure.",
+            "Where GDPR applies, the bases are performance of a contract, legitimate interest in protecting the platform and consent for optional linking.",
           ],
         },
         {
           heading: "Sharing",
           paragraphs: [
-            "We share data with osu! (login), Discord (account linking), payment providers only when you make a purchase through them, and infrastructure providers needed to host the API and web app.",
-            "Tournament staff in your guild can see operational data required to run their event. We do not sell personal data.",
+            "With osu! (sign-in), Discord (linking and bot), Paddle (if you buy something) and the infrastructure providers we need. Your tournament staff see the operational data of the event. We do not sell personal data.",
           ],
         },
         {
-          heading: "Retention & rights",
+          heading: "Retention and rights",
           paragraphs: [
-            "Tournament and audit data are retained while the guild/event needs them and for legitimate security periods afterward.",
-            "You may request access, correction, or deletion of account-linked data via support, subject to legal retention and tournament integrity needs.",
+            "Tournament and audit data are kept while the tournament needs them and for reasonable security periods.",
+            "You can ask for access, correction or deletion of your account data on the OsuTourney Discord (" + OSUTOURNEY_DISCORD_INVITE + "), subject to legal duties and the integrity of results.",
           ],
         },
       ],
@@ -134,32 +162,37 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
       title: "Cookie Policy",
       updated: UPDATED,
       summary:
-        "Cookies and local storage used for authentication, preferences, and a one-time cookie notice.",
+        "Cookies and local storage that keep you signed in and remember your preferences.",
       sections: [
         {
-          heading: "Essential authentication cookies",
+          heading: "Session cookies",
           paragraphs: [
-            "`auth_access_token` and `auth_refresh_token` are HTTP-only cookies set by the Nest API. They keep you signed in and are sent only with credentialed requests to the API origin. `auth_oauth_nonce` lasts up to ten minutes and protects the sign-in and account-linking round trip.",
-            "These cookies are required for dashboard, billing, sheets, and other authenticated features. Disabling them logs you out.",
+            "`auth_access_token` and `auth_refresh_token` are HTTP-only cookies set by the API to keep you signed in. `auth_oauth_nonce` lasts up to ten minutes and protects sign-in and account linking. Account features need them.",
           ],
         },
         {
-          heading: "Local preferences",
+          heading: "Preferences",
           paragraphs: [
-            "Theme (light/dark) is stored in local browser storage so your preference survives reloads.",
-            "A cookie-notice acknowledgment key may be stored locally after you dismiss the banner so we do not show it on every visit.",
+            "The `sidebar_state` cookie remembers for 7 days whether the side menu is open.",
+            "Your browser’s local storage keeps theme, season and hemisphere, sounds and motion, time zone, preview volume, the last staff role used and that you dismissed the cookie notice.",
           ],
         },
         {
-          heading: "Analytics & ads",
+          heading: "Payments",
           paragraphs: [
-            "OsuTourney does not set third-party advertising cookies in the default product build.",
+            "Paying loads Paddle’s checkout, which may use its own cookies to process the payment and prevent fraud.",
+          ],
+        },
+        {
+          heading: "Analytics and ads",
+          paragraphs: [
+            "OsuTourney uses no third-party advertising or analytics cookies.",
           ],
         },
         {
           heading: "Managing cookies",
           paragraphs: [
-            "You can clear site data in your browser. Clearing API cookies ends your session. Clearing local storage resets theme and the cookie notice.",
+            "You can clear site data in your browser: you are signed out and preferences go back to their defaults.",
           ],
         },
       ],
@@ -181,7 +214,7 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
           heading: "Refunds",
           paragraphs: [
             "Unused credits can be refunded on request within 14 days of the purchase. A credit already used on an edition is not refunded, except where the law requires it or the charge was made in error.",
-            "Contact support with the tournament and the transaction reference.",
+            "Ask for a refund on the OsuTourney Discord (" + OSUTOURNEY_DISCORD_INVITE + ") with the tournament and the transaction reference. Paddle returns the money to the same payment method.",
           ],
         },
         {
@@ -202,13 +235,13 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
         {
           heading: "Source available",
           paragraphs: [
-            "OsuTourney first-party source code is published under the OsuTourney Community License 1.0 (LicenseRef-Osutourney-Community-1.0). You may read, study, fork, and run it for non-commercial purposes subject to this license.",
+            "OsuTourney first-party source code, © Lehenna S.A.S. de C.V., is published under the OsuTourney Community License 1.0 (LicenseRef-Osutourney-Community-1.0). You may read, study, fork, and run it for non-commercial purposes subject to this license.",
           ],
         },
         {
           heading: "Allowed non-commercial use",
           paragraphs: [
-            "Non-commercial use — including running tournaments, self-hosting for your community, study, and contributing patches — is allowed without a fee, provided attribution is preserved.",
+            "Non-commercial use — including running tournaments that earn no revenue, self-hosting for your community, study, and contributing patches — is allowed without a fee, provided attribution is preserved.",
           ],
         },
         {
@@ -239,54 +272,75 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
       title: "Términos del servicio",
       updated: UPDATED,
       summary:
-        "Reglas para usar OsuTourney al organizar o participar en torneos de osu!, incluyendo Discord, licencias de edición y juego limpio.",
+        "Reglas para usar OsuTourney al organizar o participar en torneos de osu!: cuentas, licencias, ventajas por donación y juego limpio.",
       sections: [
         {
           heading: "Aceptación",
           paragraphs: [
-            "Al usar OsuTourney aceptas estos Términos, los de Discord, las normas de la comunidad de osu! y las reglas de cada torneo en el que participes o staffees.",
+            "OsuTourney es operado por Lehenna S.A.S. de C.V. Al usarlo aceptas estos Términos, las reglas de la comunidad de osu!, los términos de Discord cuando vinculas tu cuenta y las reglas de cada torneo en el que participes o formes parte del staff.",
             "Si no estás de acuerdo, no uses el servicio.",
           ],
         },
         {
           heading: "El servicio",
           paragraphs: [
-            "OsuTourney ofrece herramientas de torneo: portales públicos, brackets, lobbies, sheets, flujos de staff y APIs Nest asociadas.",
-            "Cada torneo puede abrir dos ediciones nuevas al año sin costo, con toda la automatización. Los créditos de edición de pago suman más ediciones, más lobbies a la vez y personalización.",
+            "OsuTourney ofrece herramientas de torneo: portales públicos, brackets, lobbies, árbitro automático en Bancho, hojas de partida, flujos de staff, bot de Discord, API y una app de escritorio para referees.",
+            "OsuTourney no está afiliado a osu!, ppy Pty Ltd ni Discord.",
           ],
         },
         {
           heading: "Cuentas",
           paragraphs: [
-            "La autenticación es con Discord. El enlace opcional a osu! puede exigirlo el staff para elegibilidad.",
-            "Eres responsable de la actividad bajo tu cuenta de Discord y de los permisos de staff en cada guild.",
+            "Se inicia sesión con osu!. Para inscribirte u organizar torneos también debes vincular una cuenta de Discord.",
+            "Eres responsable de la actividad de tu cuenta, de tus llaves de API y de los permisos de staff que otorgas.",
+          ],
+        },
+        {
+          heading: "Organizadores y premios",
+          paragraphs: [
+            "Cada organizador es responsable de las reglas, decisiones, premios, cuotas y obligaciones legales de su torneo. OsuTourney no es parte de esos acuerdos ni garantiza su cumplimiento.",
+            "Los organizadores deben publicar reglas claras y tratar con respeto los datos de inscripciones y screenings.",
           ],
         },
         {
           heading: "Uso aceptable",
           paragraphs: [
-            "No abuses de la automatización Bancho, no extraigas datos privados, no evadas los límites de licencia, no acoses participantes ni publiques contenido ilegal.",
-            "Los hosts deben publicar reglas claras y respetar la privacidad en registros y screenings.",
+            "No abuses de la automatización de Bancho, no extraigas datos privados, no evadas los límites de licencia, no acoses a otras personas ni publiques contenido ilegal o sobre el que no tengas derechos.",
+            "Podemos limitar o suspender cuentas y torneos que incumplan estas reglas.",
           ],
         },
         {
           heading: "Licencias de edición",
           paragraphs: [
-            "Los créditos de edición son una compra de pago único (sin suscripción) que queda en el torneo para el que se compró y no caduca. Un crédito licencia una edición; una vez usado no se puede pasar a otra.",
+            "Cada torneo puede abrir 2 ediciones nuevas al año sin costo, con toda la automatización y hasta 2 lobbies arbitrados a la vez.",
+            "Los créditos de edición son una compra de pago único (sin suscripción). Quedan en el torneo para el que se compraron y no caducan. Un crédito licencia una edición, sube a 4 los lobbies a la vez y habilita portadas propias; una vez usado no se puede pasar a otra edición.",
             "Paddle procesa los pagos como comercio registrado (merchant of record). Consulta la política de reembolsos.",
           ],
         },
         {
-          heading: "Disponibilidad y cambios",
+          heading: "Donaciones y ventajas",
           paragraphs: [
-            "Buscamos alta disponibilidad, pero no garantizamos servicio ininterrumpido. Caídas de realtime, Bancho, Discord u otros terceros pueden afectar torneos.",
-            "Podemos actualizar estos Términos; la fecha “Última actualización” cambiará. Seguir usando el servicio implica aceptación.",
+            "Las donaciones a la plataforma son voluntarias y no crean una suscripción. Con ellas podemos ofrecer ventajas en las licencias, como ediciones o lobbies extra o descuentos.",
+            "Las ventajas pueden cambiar o desactivarse en cualquier momento; lo que ya hayas pagado o el crédito ya usado no se ve afectado.",
+          ],
+        },
+        {
+          heading: "Disponibilidad y responsabilidad",
+          paragraphs: [
+            "El servicio se ofrece tal como está. Buscamos que esté siempre disponible, pero no lo garantizamos: fallos propios, de Bancho, Discord u otros terceros pueden afectar un torneo.",
+            "Hasta donde la ley lo permita, no respondemos por daños indirectos, premios ni resultados de un torneo.",
+          ],
+        },
+        {
+          heading: "Cambios",
+          paragraphs: [
+            "Podemos actualizar estos Términos; la fecha de “Última actualización” cambiará. Seguir usando el servicio implica aceptarlos.",
           ],
         },
         {
           heading: "Contacto",
           paragraphs: [
-            "Para temas legales o reportes de abuso, contacta a los operadores a través de la comunidad Discord enlazada desde el sitio.",
+            "Para temas legales, datos personales o reportes de abuso, escribe a Lehenna S.A.S. de C.V. en el Discord de OsuTourney: " + OSUTOURNEY_DISCORD_INVITE + "",
           ],
         },
       ],
@@ -296,49 +350,54 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
       title: "Política de privacidad",
       updated: UPDATED,
       summary:
-        "Cómo OsuTourney trata identidad de osu!, datos vinculados de Discord, registros de torneo y cookies de sesión en el host de la API.",
+        "Qué datos personales trata OsuTourney, para qué, con quién se comparten y cómo pedir que se corrijan o borren.",
       sections: [
         {
-          heading: "Quiénes somos",
+          heading: "Responsable",
           paragraphs: [
-            "OsuTourney opera la web y la API Nest para gestionar torneos de osu!. Esta política describe los datos personales tratados para prestar ese servicio.",
+            "Lehenna S.A.S. de C.V. opera OsuTourney y es responsable de los datos personales tratados para prestar el servicio.",
           ],
         },
         {
           heading: "Datos que tratamos",
           paragraphs: [
-            "Identificadores de osu!, nombre de usuario, avatar y país necesarios para login, elegibilidad, rankings y scoring de lobby.",
-            "Identificadores de Discord, nombre de usuario, avatar y membresía de guild cuando vinculas Discord, requisito para inscribirte u organizar torneos.",
-            "Datos operativos del torneo: registros, equipos, roles de staff, scores, sheets y auditoría generada al usar el producto.",
-            "Registros de compra (torneo, monto y fecha) de créditos de edición — no guardamos datos de tarjeta.",
+            "De osu!: identificador, nombre de usuario, avatar y país.",
+            "De Discord, cuando lo vinculas: identificador, nombre de usuario, avatar y la lista de servidores a los que perteneces.",
+            "De tu actividad: inscripciones, equipos, disponibilidad y zona horaria, respuestas y resultados de screening, roles de staff, puntajes, comentarios, tickets de soporte, archivos que subas y el registro de auditoría de los cambios.",
+            "De compras: torneo, monto, fecha y referencia de la transacción. No guardamos datos de tarjeta.",
+            "Técnicos: dirección IP y datos de la petición en registros del servidor, para seguridad y límites de uso.",
           ],
         },
         {
-          heading: "Cookies y sesiones",
+          heading: "Qué es público",
           paragraphs: [
-            "La autenticación usa cookies HTTP-only (`auth_access_token`, `auth_refresh_token`) en el host de la API, enviadas con `credentials: include` desde el navegador.",
-            "La preferencia de tema puede guardarse en almacenamiento local. Ver la página de Cookies.",
+            "Las páginas de un torneo muestran el nombre de usuario, avatar, país, equipo y resultados de quienes participan y forman parte del staff.",
           ],
         },
         {
-          heading: "Finalidades",
+          heading: "App de referee",
           paragraphs: [
-            "Operar torneos, autenticar usuarios, aplicar permisos de staff, registrar compras y mantener trazas de seguridad.",
-            "Cuando aplique GDPR, las bases son ejecución de contrato, interés legítimo en asegurar la plataforma y consentimiento cuando se requiera para vínculos opcionales.",
+            "La contraseña de IRC de Bancho que escribes en la app de escritorio se guarda en el almacén de credenciales de tu sistema y se usa para conectarse directamente a Bancho.",
           ],
         },
         {
-          heading: "Compartición",
+          heading: "Para qué y con qué base",
           paragraphs: [
-            "Compartimos datos con osu! (login), Discord (vinculación de cuenta), proveedores de pago solo si haces una compra a través de ellos y proveedores de infraestructura necesarios.",
-            "El staff del guild ve los datos operativos del evento. No vendemos datos personales.",
+            "Operar torneos, iniciar sesión, aplicar permisos, registrar compras y mantener la seguridad.",
+            "Cuando aplique el GDPR, las bases son la ejecución del contrato, el interés legítimo en proteger la plataforma y el consentimiento para vínculos opcionales.",
+          ],
+        },
+        {
+          heading: "Con quién se comparten",
+          paragraphs: [
+            "Con osu! (inicio de sesión), Discord (vinculación y bot), Paddle (si haces una compra) y los proveedores de infraestructura necesarios. El staff de tu torneo ve los datos operativos del evento. No vendemos datos personales.",
           ],
         },
         {
           heading: "Conservación y derechos",
           paragraphs: [
-            "Los datos de torneo y auditoría se conservan mientras el guild/evento los necesite y por periodos de seguridad legítimos.",
-            "Puedes solicitar acceso, corrección o borrado de datos ligados a tu cuenta vía soporte, sujeto a retención legal e integridad del torneo.",
+            "Los datos de torneos y auditoría se conservan mientras el torneo los necesite y por periodos razonables de seguridad.",
+            "Puedes pedir acceso, corrección o borrado de los datos de tu cuenta en el Discord de OsuTourney (" + OSUTOURNEY_DISCORD_INVITE + "), sujeto a obligaciones legales y a la integridad de los resultados.",
           ],
         },
       ],
@@ -348,32 +407,37 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
       title: "Política de cookies",
       updated: UPDATED,
       summary:
-        "Cookies y almacenamiento local usados para autenticación, preferencias y el aviso de cookies.",
+        "Cookies y almacenamiento local para mantener la sesión y recordar tus preferencias.",
       sections: [
         {
-          heading: "Cookies esenciales de autenticación",
+          heading: "Cookies de sesión",
           paragraphs: [
-            "`auth_access_token` y `auth_refresh_token` son cookies HTTP-only de la API Nest. Mantienen la sesión y solo se envían a la API con credenciales. `auth_oauth_nonce` dura hasta diez minutos y protege el inicio de sesión y la vinculación de cuentas.",
-            "Son necesarias para dashboard, billing, sheets y otras funciones autenticadas. Desactivarlas cierra la sesión.",
+            "`auth_access_token` y `auth_refresh_token` son cookies HTTP-only de la API que mantienen tu sesión. `auth_oauth_nonce` dura hasta diez minutos y protege el inicio de sesión y la vinculación de cuentas. Son necesarias para las funciones con cuenta; sin ellas no hay sesión.",
           ],
         },
         {
-          heading: "Preferencias locales",
+          heading: "Preferencias",
           paragraphs: [
-            "El tema (claro/oscuro) se guarda en almacenamiento local del navegador.",
-            "Tras aceptar el aviso de cookies, guardamos una clave local para no mostrar el banner en cada visita.",
+            "La cookie `sidebar_state` recuerda durante 7 días si el menú lateral está abierto.",
+            "En el almacenamiento local de tu navegador guardamos tema, temporada y hemisferio, sonidos y animaciones, zona horaria, volumen de las vistas previas, el último rol de staff usado y que ya viste el aviso de cookies.",
+          ],
+        },
+        {
+          heading: "Pagos",
+          paragraphs: [
+            "Al pagar se carga el checkout de Paddle, que puede usar sus propias cookies para procesar el pago y prevenir fraude.",
           ],
         },
         {
           heading: "Analítica y anuncios",
           paragraphs: [
-            "La build por defecto de OsuTourney no establece cookies publicitarias de terceros.",
+            "OsuTourney no usa cookies publicitarias ni de analítica de terceros.",
           ],
         },
         {
           heading: "Gestión",
           paragraphs: [
-            "Puedes borrar los datos del sitio en el navegador. Borrar cookies de la API cierra la sesión; borrar local storage reinicia tema y el aviso.",
+            "Puedes borrar los datos del sitio desde tu navegador: se cierra la sesión y las preferencias vuelven a su valor inicial.",
           ],
         },
       ],
@@ -395,7 +459,7 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
           heading: "Reembolsos",
           paragraphs: [
             "Los créditos sin usar se pueden reembolsar si se pide dentro de los 14 días posteriores a la compra. Un crédito ya usado en una edición no se reembolsa, salvo que la ley lo exija o el cobro haya sido un error.",
-            "Contacta soporte con el torneo y la referencia de la transacción.",
+            "Pide el reembolso en el Discord de OsuTourney (" + OSUTOURNEY_DISCORD_INVITE + ") con el torneo y la referencia de la transacción. Paddle devuelve el dinero por el mismo medio de pago.",
           ],
         },
         {
@@ -416,13 +480,13 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
         {
           heading: "Código disponible",
           paragraphs: [
-            "El código propio de OsuTourney se publica bajo la Licencia Comunitaria OsuTourney 1.0 (LicenseRef-Osutourney-Community-1.0). Puedes leerlo, estudiarlo, hacer fork y ejecutarlo con fines no comerciales según esta licencia.",
+            "El código propio de OsuTourney, © Lehenna S.A.S. de C.V., se publica bajo la Licencia Comunitaria OsuTourney 1.0 (LicenseRef-Osutourney-Community-1.0). Puedes leerlo, estudiarlo, hacer fork y ejecutarlo con fines no comerciales según esta licencia.",
           ],
         },
         {
           heading: "Uso no comercial permitido",
           paragraphs: [
-            "El uso no comercial —organizar torneos, auto-hospedarlo para tu comunidad, estudiarlo y aportar parches— es gratuito siempre que se conserve la atribución.",
+            "El uso no comercial —organizar torneos sin ingresos, auto-hospedarlo para tu comunidad, estudiarlo y aportar parches— es gratuito siempre que se conserve la atribución.",
           ],
         },
         {

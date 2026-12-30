@@ -63,7 +63,7 @@ export function DivisionDetailView({ model }: { model: DivisionDetailPageModel }
   if (divisions.isLoading) return <LoadingState />
   if (!division) {
     return (
-      <EditionPageChrome title={t("dashboard:divisions.title")}>
+      <EditionPageChrome title={t("dashboard:divisions.title")} crumb={t("dashboard:divisions.notFound")}>
         <EmptyState title={t("dashboard:divisions.notFound")}>
           <Link href={`${editionBase}/divisions`}>
             <Button variant="outline">{t("dashboard:divisions.backToList")}</Button>

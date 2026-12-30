@@ -1,6 +1,5 @@
 import { PageHeader, Panel, Stack, Text } from "@osutourney/ui"
 import { t } from "@osutourney/i18n"
-import Link from "next/link"
 import { DOCS_SECTIONS, type DocsSlug } from "@/features/site/docs-slugs"
 
 export function DocsArticle({ lng, slug }: { lng: string; slug: DocsSlug }) {
@@ -12,7 +11,7 @@ export function DocsArticle({ lng, slug }: { lng: string; slug: DocsSlug }) {
       <PageHeader
         title={title}
         description={summary}
-        actions={<Link href={`/${lng}/docs`}>{t(lng, "docs.backToIndex")}</Link>}
+        back={{ href: `/${lng}/docs`, label: t(lng, "docs.backToIndex") }}
       />
       {DOCS_SECTIONS[slug].map((section) => (
         <Panel key={section} variant="elevated">
