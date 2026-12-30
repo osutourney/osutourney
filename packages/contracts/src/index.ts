@@ -431,4 +431,6 @@ export type ScreenPlayerDto = z.infer<typeof screenPlayerSchema>;
 export type UpsertPlacementDto = z.infer<typeof upsertPlacementSchema>;
 export * from './read-views.js';
 export * from './lobby-settings.js';
+export * from './stored-edition-settings.js';
+export * from './stored-tournament-settings.js';
 export * from './mappool-rules.js';
