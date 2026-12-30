@@ -1,3 +1,7 @@
+'use client';
+
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import { readRosterRules } from '@osutourney/rules/roster-rules';
 import { NumberStepper, PropGrid, PropSwitch, Section, Segmented } from '@osutourney/ui';
 import { EntitySelect } from '@/components/entity-select';
@@ -54,6 +58,7 @@ export function RoundRulesSections({
   editionSettings: Record<string, unknown>;
   broadcast: BroadcastTemplatesDraft;
 }) {
+  const { lng } = useParams<{ lng: string }>();
   return (
     <>
       <Section title={t("dashboard:rounds.sectionLobby")}>
@@ -162,6 +167,9 @@ export function RoundRulesSections({
                   label: t(`dashboard:structure.${key}`),
                 }))}
               />
+              <Link href={`/${lng}/docs/seeding`} target="_blank">
+                {t("dashboard:structure.seedingFormulasLink")}
+              </Link>
             </FormField>
           </PropGrid>
         </Section>

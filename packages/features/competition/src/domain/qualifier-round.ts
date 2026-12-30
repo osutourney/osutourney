@@ -130,6 +130,7 @@ export function qualifierMapScores(
 export function rankQualifierRound(input: {
   runs: readonly QualifierRun[];
   seedingMethod: SeedingMethod;
+  formulaVersion?: number;
   scoringMode?: QualifierScoringMode;
   topN?: number | null;
   /** Registration seed per team id, the last tiebreaker. */
@@ -142,7 +143,7 @@ export function rankQualifierRound(input: {
   ]));
 
   const ranked = rankQualifierStandings(
-    computeSeedingScores({ scoresByEntity }, input.seedingMethod).map((row) => {
+    computeSeedingScores({ scoresByEntity }, input.seedingMethod, input.formulaVersion).map((row) => {
       const teamId = row.id.startsWith('team:') ? Number(row.id.slice(5)) : undefined;
       return {
         osuId: row.id,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   computeSeedingScores,
+  SEEDING_METHODS,
   mapPlacements,
   standardNormalCdf,
 } from './seeding-methods.js';
@@ -77,5 +78,118 @@ describe('standardNormalCdf', () => {
   it('is ~0.5 at 0 and near 1 for large z', () => {
     expect(standardNormalCdf(0)).toBeCloseTo(0.5, 5);
     expect(standardNormalCdf(3)).toBeGreaterThan(0.99);
+  });
+});
+
+describe('published formulas', () => {
+  const scoresByEntity = { a: [900_000, 400_000, 700_000], b: [800_000, 600_000, 500_000], c: [500_000, 500_000, 900_000] };
+  const values = (version: number) => Object.fromEntries(SEEDING_METHODS.map((method) => [
+    method,
+    computeSeedingScores({ scoresByEntity }, method, version).map((row) => Math.round(row.seedingScore * 1000) / 1000),
+  ]));
+
+  // These values are public and results depend on them. A change here needs a new version.
+  it('version 1 never changes', () => {
+    expect(values(1)).toMatchInlineSnapshot(`
+      {
+        "average_placement": [
+          -2,
+          -2,
+          -2,
+        ],
+        "average_score": [
+          666666.667,
+          633333.333,
+          633333.333,
+        ],
+        "cumulative_score": [
+          2000000,
+          1900000,
+          1900000,
+        ],
+        "percent_difference": [
+          2.444,
+          2.444,
+          2.389,
+        ],
+        "percent_max": [
+          2.444,
+          2.444,
+          2.389,
+        ],
+        "sum_of_placements": [
+          -6,
+          -6,
+          -6,
+        ],
+        "z_percentile": [
+          1.447,
+          1.626,
+          1.473,
+        ],
+        "z_sum": [
+          -0.199,
+          0.32,
+          -0.121,
+        ],
+        "zipf": [
+          0.592,
+          0.592,
+          0.592,
+        ],
+      }
+    `);
+  });
+
+  it('version 2 never changes', () => {
+    expect(values(2)).toMatchInlineSnapshot(`
+      {
+        "average_placement": [
+          -2,
+          -2,
+          -2,
+        ],
+        "average_score": [
+          666666.667,
+          633333.333,
+          633333.333,
+        ],
+        "cumulative_score": [
+          2000000,
+          1900000,
+          1900000,
+        ],
+        "percent_difference": [
+          1.5,
+          1.75,
+          1.5,
+        ],
+        "percent_max": [
+          2.444,
+          2.444,
+          2.389,
+        ],
+        "sum_of_placements": [
+          -6,
+          -6,
+          -6,
+        ],
+        "z_percentile": [
+          1.447,
+          1.626,
+          1.473,
+        ],
+        "z_sum": [
+          -0.199,
+          0.32,
+          -0.121,
+        ],
+        "zipf": [
+          0.592,
+          0.592,
+          0.592,
+        ],
+      }
+    `);
   });
 });

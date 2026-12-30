@@ -11,6 +11,7 @@ import {
   type QualifierPlayer,
   type QualifierStanding,
 } from '../domain/qualifier-round.js';
+import { SEEDING_FORMULA_VERSION } from '../domain/seeding-methods.js';
 import { isQualifierRound, sameJson } from './round-helpers.js';
 import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
@@ -21,6 +22,8 @@ export type QualifierRoundResult = {
   closed: boolean;
   topN: number | null;
   seedingMethod: string;
+  /** Version of the formulas the round was first ranked with; older results have 1. */
+  formulaVersion?: number;
   standings: QualifierStanding[];
   advanced_team_ids: number[];
 };
@@ -51,6 +54,8 @@ export function buildQualifierResult(input: {
   const mode = roundScoringModeSchema.safeParse(settings.scoringMode);
   const seedingMethod = method.success ? method.data : 'cumulative_score';
   const closed = asObject(settings.qualifier).closed === true;
+  const stored = readQualifierResult(input.roundSettings);
+  const formulaVersion = stored?.standings.length ? stored.formulaVersion ?? 1 : SEEDING_FORMULA_VERSION;
   const byOsuId = new Map(input.players.map((player) => [player.osu_id, player]));
   const perLobby = input.lobbies.map((lobby) => ({
     status: lobby.status,
@@ -62,6 +67,7 @@ export function buildQualifierResult(input: {
     runs: perLobby.flatMap((lobby) => lobby.runs)
       .filter((run) => !run.entity.startsWith('team:') || teamIds.has(Number(run.entity.slice(5)))),
     seedingMethod,
+    formulaVersion,
     scoringMode: mode.success ? mode.data : undefined,
     topN: input.topN,
     seedByTeam: new Map(input.teams.flatMap((team) => team.seed == null ? [] : [[team.id, team.seed] as const])),
@@ -78,6 +84,7 @@ export function buildQualifierResult(input: {
     closed,
     topN: input.topN,
     seedingMethod,
+    formulaVersion,
     standings,
     advanced_team_ids: final
       ? standings.flatMap((row) => row.advances && row.teamId != null ? [row.teamId] : [])

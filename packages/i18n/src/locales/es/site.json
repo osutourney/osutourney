@@ -959,24 +959,117 @@
     "articlesTitle": "Artículos",
     "repoHint": "Guías más detalladas están en la documentación de OsuTourney — pregunta en Discord si necesitas ayuda.",
     "backToIndex": "Toda la documentación",
-    "stubBody": "Este artículo aún se está redactando para el sitio público. Consulta el índice de docs o Discord para la guía completa.",
     "unknownTitle": "Doc no encontrado",
     "articles": {
       "getting-started": {
         "title": "Primeros pasos",
-        "summary": "Conecta Discord, crea un torneo y abre tu primera edición."
+        "summary": "Conecta Discord, crea un torneo y abre tu primera edición.",
+        "sections": {
+          "account": {
+            "title": "Entra con osu!",
+            "body": "Tu cuenta es tu cuenta de osu!. Discord solo se pide cuando hace falta: al inscribirte o al crear un torneo."
+          },
+          "create": {
+            "title": "Crea el torneo",
+            "body": "En el Dashboard, elige «Crear torneo», ponle nombre y el servidor de Discord donde va a vivir. El torneo es tuyo, no del servidor."
+          },
+          "edition": {
+            "title": "Abre una edición",
+            "body": "Cada edición define modo, formato y acceso. Puedes partir de una anterior. Mientras está en preparación es un borrador; al abrir la inscripción usa uno de tus cupos gratuitos o un crédito."
+          },
+          "stages": {
+            "title": "Las cuatro etapas",
+            "body": "Preparación, Inscripción, Cierre y asignación, En curso/Completada. Lo que puedes hacer en cada una aparece en el propio Dashboard."
+          }
+        }
       },
       "discord-bot": {
         "title": "Bot de Discord",
-        "summary": "Invita el bot, usa comandos slash y configura tu servidor."
+        "summary": "Invita el bot, usa comandos slash y configura tu servidor.",
+        "sections": {
+          "link": {
+            "title": "Vincula y comprueba",
+            "body": "/verify vincula tu Discord con osu!, /me muestra tu cuenta y /help lista los comandos disponibles."
+          },
+          "players": {
+            "title": "Jugadores",
+            "body": "/player register te inscribe en la edición activa. /team create crea un equipo y /team join pide entrar en uno. /follow avisa de equipos, jugadores y partidas."
+          },
+          "staff": {
+            "title": "Staff",
+            "body": "/tournament, /edition, /round, /mappool, /bracket, /lobby, /match y /schedule gestionan el torneo según tu rol. La referencia completa está en Comandos."
+          }
+        }
       },
       "portal": {
         "title": "Portal público",
-        "summary": "Personaliza el tema del Portal, organiza bloques de contenido y previsualiza antes de publicar."
+        "summary": "Personaliza el tema del Portal, organiza bloques de contenido y previsualiza antes de publicar.",
+        "sections": {
+          "brand": {
+            "title": "Marca del torneo",
+            "body": "Logo, colores y tipografías se definen en el torneo y sus ediciones los heredan."
+          },
+          "pages": {
+            "title": "Páginas y plantillas",
+            "body": "El Portal de cada edición se arma con bloques y plantillas de página. Revisa la vista previa antes de publicar."
+          },
+          "domain": {
+            "title": "Qué es público",
+            "body": "Las ediciones en borrador no se muestran. Los Mappools ocultos solo los ve el staff con permiso."
+          }
+        }
       },
       "billing": {
         "title": "Licencias y precios",
-        "summary": "Ediciones gratuitas, créditos de pago único y la licencia comunitaria."
+        "summary": "Ediciones gratuitas, créditos de pago único y la licencia comunitaria.",
+        "sections": {
+          "free": {
+            "title": "Gratis",
+            "body": "Cada torneo abre 2 ediciones nuevas por año natural con todo lo necesario, incluidos horarios automáticos, paquetes de mapas, configuración de Discord y Autoreferee con 2 lobbies a la vez."
+          },
+          "credits": {
+            "title": "Créditos de edición",
+            "body": "Pago único, sin suscripción y sin caducidad. Una edición licenciada no gasta cupo gratuito, llega a 4 lobbies y admite portadas propias en los Mappools."
+          },
+          "when": {
+            "title": "Cuándo se consume",
+            "body": "Al salir de borrador. Borrar una edición no devuelve el cupo."
+          }
+        }
+      },
+      "seeding": {
+        "title": "Fórmulas de seeding",
+        "summary": "Cómo se convierten los scores de Qualifiers en seeds. Fórmulas públicas y versionadas.",
+        "sections": {
+          "common": {
+            "title": "Cómo se calcula",
+            "body": "Se comparan todos los equipos de la ronda, mapa por mapa, sin importar en qué lobby jugaron. Un mapa no jugado cuenta 0. Los empates comparten el mejor puesto. A igualdad de puntos decide la media de puntuación y después el seed de inscripción."
+          },
+          "score": {
+            "title": "Cumulative y Average score",
+            "body": "Cumulative: suma de las puntuaciones de todos los mapas. Average: esa suma dividida entre el número de mapas."
+          },
+          "placements": {
+            "title": "Sum y Average of placements",
+            "body": "En cada mapa el primero recibe 1, el segundo 2… Se suman (o promedian) los puestos; gana el total más bajo."
+          },
+          "percent": {
+            "title": "Percent max y Percent difference",
+            "body": "Percent max: en cada mapa, puntuación ÷ mejor puntuación; se suma. Percent difference: (puntuación − peor) ÷ (mejor − peor); se suma."
+          },
+          "z": {
+            "title": "Z-sum y Z-percentile",
+            "body": "Z = (puntuación − media del mapa) ÷ desviación estándar muestral. Z-sum suma las Z; Z-percentile suma la probabilidad normal acumulada de cada Z."
+          },
+          "zipf": {
+            "title": "Zipf",
+            "body": "En cada mapa, 1 ÷ (puesto + 1.4 × número de mapas − 1); se suma. Premia los primeros puestos."
+          },
+          "versions": {
+            "title": "Versiones",
+            "body": "Una fórmula publicada no se modifica: un cambio crea una versión nueva y las rondas ya calculadas conservan la suya. Versión actual: 2. En la versión 1, Percent difference partía de cero en lugar de la peor puntuación."
+          }
+        }
       }
     }
   },

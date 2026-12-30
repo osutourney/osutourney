@@ -959,24 +959,117 @@
     "articlesTitle": "Articles",
     "repoHint": "More in-depth guides live in the OsuTourney docs — ask in Discord if you need a hand.",
     "backToIndex": "All docs",
-    "stubBody": "This article is still being written for the public site. Check the docs index or Discord for the full guide.",
     "unknownTitle": "Doc not found",
     "articles": {
       "getting-started": {
         "title": "Getting started",
-        "summary": "Connect Discord, create a tournament, and open your first edition."
+        "summary": "Connect Discord, create a tournament, and open your first edition.",
+        "sections": {
+          "account": {
+            "title": "Sign in with osu!",
+            "body": "Your account is your osu! account. Discord is only asked when needed: to register or to create a tournament."
+          },
+          "create": {
+            "title": "Create the tournament",
+            "body": "In the Dashboard, choose “Create tournament”, name it and pick the Discord server it will live in. The tournament is yours, not the server's."
+          },
+          "edition": {
+            "title": "Open an edition",
+            "body": "Each edition sets mode, format and access. It can start from an earlier one. While in preparation it is a draft; opening registration takes one of your free slots or a credit."
+          },
+          "stages": {
+            "title": "The four stages",
+            "body": "Preparation, Registration, Closing and assignment, Running/Completed. The Dashboard shows what you can do in each."
+          }
+        }
       },
       "discord-bot": {
         "title": "Discord bot",
-        "summary": "Invite the bot, use slash commands, and set up your server."
+        "summary": "Invite the bot, use slash commands, and set up your server.",
+        "sections": {
+          "link": {
+            "title": "Link and check",
+            "body": "/verify links your Discord and osu!, /me shows your account and /help lists the commands."
+          },
+          "players": {
+            "title": "Players",
+            "body": "/player register signs you up for the active edition. /team create makes a team and /team join asks to enter one. /follow tells you about teams, players and matches."
+          },
+          "staff": {
+            "title": "Staff",
+            "body": "/tournament, /edition, /round, /mappool, /bracket, /lobby, /match and /schedule run the tournament according to your role. The full reference is under Commands."
+          }
+        }
       },
       "portal": {
         "title": "Public Portal",
-        "summary": "Theme your Portal, arrange content blocks, and preview before you publish."
+        "summary": "Theme your Portal, arrange content blocks, and preview before you publish.",
+        "sections": {
+          "brand": {
+            "title": "Tournament brand",
+            "body": "Logo, colors and fonts are set on the tournament and its editions inherit them."
+          },
+          "pages": {
+            "title": "Pages and templates",
+            "body": "Each edition's Portal is built from blocks and page templates. Check the preview before publishing."
+          },
+          "domain": {
+            "title": "What is public",
+            "body": "Draft editions are not shown. Hidden mappools are only seen by staff with permission."
+          }
+        }
       },
       "billing": {
         "title": "Licenses and pricing",
-        "summary": "Free editions, one-time credits and the community license."
+        "summary": "Free editions, one-time credits and the community license.",
+        "sections": {
+          "free": {
+            "title": "Free",
+            "body": "Each tournament opens 2 new editions per calendar year with everything needed, including auto-schedule, map packs, Discord setup and Autoreferee with 2 lobbies at once."
+          },
+          "credits": {
+            "title": "Edition credits",
+            "body": "One-time payment, no subscription and no expiry. A licensed edition takes no free slot, gets 4 lobbies and custom mappool covers."
+          },
+          "when": {
+            "title": "When it is used",
+            "body": "When the edition leaves draft. Deleting an edition does not give the slot back."
+          }
+        }
+      },
+      "seeding": {
+        "title": "Seeding formulas",
+        "summary": "How Qualifier scores become seeds. Public, versioned formulas.",
+        "sections": {
+          "common": {
+            "title": "How it is computed",
+            "body": "Every team of the round is compared map by map, whatever lobby it played in. A map not played counts 0. Ties share the best place. Equal seeding points are decided by average score, then by registration seed."
+          },
+          "score": {
+            "title": "Cumulative and Average score",
+            "body": "Cumulative: the sum of the scores of all maps. Average: that sum divided by the number of maps."
+          },
+          "placements": {
+            "title": "Sum and Average of placements",
+            "body": "On each map first place gets 1, second 2… Places are added (or averaged); the lowest total wins."
+          },
+          "percent": {
+            "title": "Percent max and Percent difference",
+            "body": "Percent max: on each map, score ÷ best score, added up. Percent difference: (score − lowest) ÷ (best − lowest), added up."
+          },
+          "z": {
+            "title": "Z-sum and Z-percentile",
+            "body": "Z = (score − map mean) ÷ sample standard deviation. Z-sum adds the Z values; Z-percentile adds the standard normal cumulative probability of each."
+          },
+          "zipf": {
+            "title": "Zipf",
+            "body": "On each map, 1 ÷ (place + 1.4 × number of maps − 1), added up. It rewards top places."
+          },
+          "versions": {
+            "title": "Versions",
+            "body": "A published formula is not edited: a change makes a new version and rounds already ranked keep theirs. Current version: 2. In version 1, Percent difference started from zero instead of the lowest score."
+          }
+        }
       }
     }
   },

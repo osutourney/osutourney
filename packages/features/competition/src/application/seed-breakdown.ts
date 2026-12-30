@@ -62,7 +62,7 @@ export async function loadSeedBreakdown(source: SeedBreakdownSource, editionId: 
       edition_id: editionId,
       rounds: roundId != null ? [] : [{
         round_id: null, round_name: null, division_id: null, division_name: null,
-        seeding_method: null, final: false, maps: [], teams: seedListWithoutScores(teamInfo),
+        seeding_method: null, formula_version: null, final: false, maps: [], teams: seedListWithoutScores(teamInfo),
       }],
     };
   }
@@ -90,6 +90,7 @@ export async function loadSeedBreakdown(source: SeedBreakdownSource, editionId: 
         division_id: division?.id ?? null,
         division_name: division?.name ?? null,
         seeding_method: result.seedingMethod,
+        formula_version: result.formulaVersion ?? 1,
         final: result.final,
         maps,
         teams: buildSeedBreakdown({
