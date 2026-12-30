@@ -50,6 +50,7 @@ export default function GuildTicketsPage() {
   const [body, setBody] = useState("")
 
   const tickets = useQuery({
+    enabled: Boolean(guild_id),
     queryKey: ["guild-tickets", guild_id, paging.page, paging.limit, filters.values],
     queryFn: () =>
       listTickets(
@@ -83,7 +84,7 @@ export default function GuildTicketsPage() {
       key: "subject",
       header: t("dashboard:tickets.subject"),
       cell: (row) => (
-        <Link href={`/${lng}/dashboard/${guild_id}/tickets/${row.id}`}>{row.subject}</Link>
+        <Link href={`/${lng}/dashboard/${tournament_id}/tickets/${row.id}`}>{row.subject}</Link>
       ),
     },
     {

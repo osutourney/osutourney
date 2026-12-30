@@ -36,7 +36,7 @@ export default function EditionLayout({ children }: { children: ReactNode }) {
   useEditionRealtime(edition_id, [])
 
   const tournamentHref = `/${lng}/dashboard/${tournament_id}`
-  const editionBase = `${tournamentHref}/editions/${edition_id}`
+  const editionBase = `${tournamentHref}/${edition_id}`
   const segment = pathname.slice(editionBase.length).split("/").filter(Boolean)[0]
   const landing = visibleEditionSurfaces(access, modules)[0]
 
@@ -46,7 +46,7 @@ export default function EditionLayout({ children }: { children: ReactNode }) {
   }, [editionBase, landing, router, segment])
 
   if (isLoading || modulesLoading) return <LoadingState />
-  if (forbidden) return <NoAccess variant="notStaff" backHref={`${tournamentHref}/editions`} />
+  if (forbidden) return <NoAccess variant="notStaff" backHref={tournamentHref} />
   if (error) {
     return (
       <EmptyState title={t("dashboard:access.loadFailed")}>
@@ -72,7 +72,7 @@ export default function EditionLayout({ children }: { children: ReactNode }) {
   const allowed = surface
     ? isSurfaceAllowed(surface, access, modules)
     : canAny(access, ["manageAll"])
-  if (!allowed) return <NoAccess backHref={`${tournamentHref}/editions`} />
+  if (!allowed) return <NoAccess backHref={tournamentHref} />
 
   return children
 }

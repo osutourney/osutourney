@@ -41,9 +41,9 @@ export default function GuildTicketPage() {
   const qc = useQueryClient()
   const [reply, setReply] = useState("")
   const key = ["guild-ticket", guild_id, ticket_id]
-  const listHref = `/${lng}/dashboard/${guild_id}/tickets`
+  const listHref = `/${lng}/dashboard/${tournament_id}/tickets`
 
-  const detail = useQuery({ queryKey: key, queryFn: () => getTicket(guild_id, ticket_id) })
+  const detail = useQuery({ queryKey: key, queryFn: () => getTicket(guild_id, ticket_id), enabled: Boolean(guild_id) })
 
   const send = useMutation({
     mutationFn: () => replyTicket(guild_id, ticket_id, reply.trim()),

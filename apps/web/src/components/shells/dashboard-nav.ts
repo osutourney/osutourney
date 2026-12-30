@@ -95,7 +95,7 @@ export function tournamentNav(tourneyBase: string, hasGuild: boolean): NavItem[]
 /** Edition context, from the surfaces the user may see. */
 export function editionNav(editionBase: string, surfaces: readonly EditionSurface[]): NavItem[] {
   return surfaces.map((surface) => ({
-    href: surface.key === "portal" ? `${editionBase}/pages` : `${editionBase}/${surface.segment}`,
+    href: `${editionBase}/${surface.segment}`,
     labelKey: surface.key === "portal" ? "nav.pages" : `nav.${surface.key}`,
     icon: SURFACE_ICONS[surface.key],
   }))

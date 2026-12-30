@@ -1,6 +1,8 @@
+import { existsSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 import type { StaffAccess, StaffCapabilityName } from '@osutourney/contracts/staff-access';
 import { describe, expect, it } from "vitest"
-import { surfaceForSegment, visibleEditionSurfaces } from "@/lib/dashboard-surfaces"
+import { EDITION_SURFACES, surfaceForSegment, visibleEditionSurfaces } from "@/lib/dashboard-surfaces"
 import { canAny, isScopedStaff } from "@/lib/staff-access"
 
 function access(capabilities: StaffCapabilityName[], scopeType: StaffAccess["scope"]["scopeType"] = null): StaffAccess {
@@ -87,5 +89,12 @@ describe("isScopedStaff", () => {
     expect(isScopedStaff(access(["manageScopedRoster"], "country"))).toBe(true)
     expect(isScopedStaff(access(["manageAll"], "country"))).toBe(false)
     expect(isScopedStaff(access(["manageScopedRoster"]))).toBe(false)
+  })
+})
+
+describe("surface segments", () => {
+  it("name a page that exists, so no sidebar entry or landing is a 404", () => {
+    const root = fileURLToPath(new URL("../app/[lng]/dashboard/[tournament_id]/[edition_id]", import.meta.url))
+    expect(EDITION_SURFACES.filter((surface) => !existsSync(`${root}/${surface.segment}/page.tsx`))).toEqual([])
   })
 })
