@@ -18,7 +18,9 @@ export function replayStore(db: DbPair): ReplayRows {
       return row;
     },
     async delete(mappoolId, id) {
-      await db.dbWrite.delete(beatmapReplays).where(oneOf(mappoolId, id));
+      const deleted = await db.dbWrite.delete(beatmapReplays).where(oneOf(mappoolId, id))
+        .returning({ id: beatmapReplays.id });
+      return deleted.length > 0;
     },
     async isSelected(mappoolId, osuBeatmapId) {
       const [row] = await db.dbRead.select({ id: beatmaps.id }).from(beatmaps)

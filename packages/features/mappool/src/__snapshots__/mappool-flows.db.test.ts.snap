@@ -4786,6 +4786,10 @@ exports[`mappool use cases (real Postgres) > keeps replays of the maps of a pool
       "replay.delete",
       "replays/1/<uuid>.osr",
     ],
+    [
+      "replay.delete",
+      "replays/1/<uuid>.osr",
+    ],
   ],
   "queued": [],
   "tables": {

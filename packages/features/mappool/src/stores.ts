@@ -70,7 +70,8 @@ export type ReplayRows = {
   find(mappoolId: number, id: number): Promise<ReplayRow | undefined>;
   /** `undefined` when that file is already there. */
   insert(values: NewReplay): Promise<ReplayRow | undefined>;
-  delete(mappoolId: number, id: number): Promise<void>;
+  /** `false` when another request deleted it first. */
+  delete(mappoolId: number, id: number): Promise<boolean>;
   isSelected(mappoolId: number, osuBeatmapId: number): Promise<boolean>;
   isProposed(mappoolId: number, osuBeatmapId: number): Promise<boolean>;
 };
