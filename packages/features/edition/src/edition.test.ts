@@ -155,7 +155,7 @@ describe('planEditionLifecycle', () => {
 describe('evaluateEligibilityRules', () => {
   it('flags rank bounds', () => {
     expect(evaluateEligibilityRules(
-      { minRank: 1000, maxRank: 100 },
+      { minRank: 100, maxRank: 1000 },
       { status: 'registered', rank: 50 },
     )).toEqual({
       ok: false,

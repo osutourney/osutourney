@@ -111,7 +111,10 @@ export type StaffActorOptions = {
   guarded?: boolean;
 };
 
-/** Edition eligibility used by auto-screen (osu! rank: lower = better). Empty rules = open. */
+/**
+ * Edition eligibility used by auto-screen. osu! rank: lower = better, so `minRank` is the best
+ * rank allowed and `maxRank` the worst. Empty rules = open.
+ */
 export function checkEditionEligibility(
   edition: {
     minRank?: number | null
@@ -131,8 +134,8 @@ export function checkEditionEligibility(
   const minRank = typeof edition.minRank === 'number' ? edition.minRank : null;
   const maxRank = typeof edition.maxRank === 'number' ? edition.maxRank : null;
   if (rank == null && (minRank != null || maxRank != null)) reasons.push('rank_missing');
-  if (rank != null && minRank != null && rank > minRank) reasons.push('rank_too_low');
-  if (rank != null && maxRank != null && rank < maxRank) reasons.push('rank_too_high');
+  if (rank != null && minRank != null && rank < minRank) reasons.push('rank_too_high');
+  if (rank != null && maxRank != null && rank > maxRank) reasons.push('rank_too_low');
   const allowed = Array.isArray(edition.countries)
     ? edition.countries.map((c) => String(c).toUpperCase()).filter(Boolean)
     : [];

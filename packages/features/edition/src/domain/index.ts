@@ -256,11 +256,11 @@ export function evaluateEligibilityRules(
   const onFail = normalizeEligibilityOnFail(rules.onFail);
   const demoteLevels = typeof rules.demoteLevels === 'number' ? rules.demoteLevels : undefined;
 
-  if (typeof rules.minRank === 'number' && typeof subject.rank === 'number' && subject.rank > rules.minRank) {
-    reasons.push('rank_too_low');
-  }
-  if (typeof rules.maxRank === 'number' && typeof subject.rank === 'number' && subject.rank < rules.maxRank) {
+  if (typeof rules.minRank === 'number' && typeof subject.rank === 'number' && subject.rank < rules.minRank) {
     reasons.push('rank_too_high');
+  }
+  if (typeof rules.maxRank === 'number' && typeof subject.rank === 'number' && subject.rank > rules.maxRank) {
+    reasons.push('rank_too_low');
   }
   const pp = subject.pp ?? subject.performance;
   if (typeof rules.maxPerformance === 'number' && typeof pp === 'number' && pp > rules.maxPerformance) {

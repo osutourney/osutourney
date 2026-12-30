@@ -8,7 +8,7 @@ describe('ruleChangeImpact', () => {
   const entrants = [player(1, 100), player(1, 5000, 'US'), player(1, 900), player(2, 50), player(2, 60)];
 
   it('counts only players who stop meeting the rules', () => {
-    expect(ruleChangeImpact({ ...rules, minRank: 1000 }, { minRank: 500 }, entrants).players).toBe(1);
+    expect(ruleChangeImpact({ ...rules, maxRank: 1000 }, { maxRank: 500 }, entrants).players).toBe(1);
     expect(ruleChangeImpact(rules, { countries: ['MX'] }, entrants).players).toBe(1);
     expect(ruleChangeImpact(rules, {}, entrants)).toEqual({ entrants: 5, players: 0, teams: 0 });
   });

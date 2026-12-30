@@ -1,3 +1,4 @@
+import { storedPp } from '../domain/division-assignment.js';
 import { eq } from 'drizzle-orm';
 import type { Database } from '@osutourney/database';
 import { divisions, tournaments } from '@osutourney/database/tournament';
@@ -101,8 +102,7 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
     const rows = found.map((player) => ({ player, screening: screeningByPlayer.get(player.id) }));
     return rows.map(({ player, screening }) => {
       const profile = isObject(player.profile) ? player.profile : {};
-      const performanceValue = profile.performance ?? profile.performancePoints ?? player.rank;
-      const performance = typeof performanceValue === 'number' ? performanceValue : null;
+      const performance = storedPp(profile);
       const screened = screening != null && screening.status !== 'pending';
       const accepted = screening?.status === 'approved' || player.status === 'accepted';
       return {
@@ -148,13 +148,12 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
         return screening?.status === 'approved' || player.status === 'accepted';
       });
       const settings = isObject(team.settings) ? team.settings : {};
-      const performanceValue = settings.performance ?? team.averageRank;
       return {
         type: 'team' as const,
         id: team.id,
         name: team.name,
         rank: team.averageRank ?? null,
-        performance: typeof performanceValue === 'number' ? performanceValue : null,
+        performance: storedPp(settings),
         country: Array.isArray(team.countries) && typeof team.countries[0] === 'string'
           ? team.countries[0]
           : null,
