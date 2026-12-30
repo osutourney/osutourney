@@ -20,7 +20,7 @@ page: the rules in force stay in `docs/ai/`.
 | Desks per staff role with a role switcher, Regional Host hidden | Done | `lib/role-desks.ts`: staff with more than one job switch desks in the sidebar. A desk only narrows what capabilities already allow |
 | Licenses per tournament | Done | 2 free editions a year per tournament, one-time edition credits ([billing](billing.md)). Migration `0037` turns donated time into credits. Needs the three Paddle prices |
 | Referee with `!panic` and clean takeover | Done | `packages/autoreferee` (`panic.test.ts`) |
-| Referee immutable logs | Not verified | |
+| Referee immutable logs | Done | `audit_logs` (referee actions, scores, draft, panic and takeover) is append-only in the database, migration `0038`. Room chat is not stored |
 | Screening without automatic rejection | Done | Rejecting is a staff action; automatic approval only takes undecided players |
 | Seeding formulas public, versioned and immutable | Done | `/docs/seeding`; results keep the formula version they were ranked with, and a test pins each version. Version 2 fixes `percent_difference`, which equalled `percent_max` |
 
