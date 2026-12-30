@@ -1,3 +1,4 @@
+import type { SeasonSkinPreference } from '@osutourney/contracts/seasonal-skin';
 import { createCoalescer } from "@osutourney/coalesce"
 import type { ApiClient } from "./client"
 import { ApiError } from "./errors"
@@ -27,7 +28,7 @@ export type LinkProvider = "osu" | "discord"
 export type UserPreferencesPatch = {
   theme?: "light" | "dark" | "system"
   timezone?: string
-  seasonSkin?: "auto" | "off" | "spring" | "summer" | "autumn" | "winter"
+  seasonSkin?: SeasonSkinPreference
   seasonHemisphere?: "north" | "south"
 }
 

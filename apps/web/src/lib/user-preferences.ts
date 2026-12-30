@@ -1,5 +1,9 @@
 import type { AuthUser } from "@osutourney/api-client"
-import type { SeasonHemisphere, SeasonSkinPreference } from '@osutourney/contracts/seasonal-skin';
+import {
+  seasonSkinPreferenceSchema,
+  type SeasonHemisphere,
+  type SeasonSkinPreference,
+} from '@osutourney/contracts/seasonal-skin';
 import type { Theme } from "@/components/theme-provider"
 
 export const TIMEZONE_STORAGE_KEY = "osutourney.timezone"
@@ -9,14 +13,7 @@ function isTheme(value: unknown): value is Theme {
 }
 
 function isSeasonSkin(value: unknown): value is SeasonSkinPreference {
-  return (
-    value === "auto" ||
-    value === "off" ||
-    value === "spring" ||
-    value === "summer" ||
-    value === "autumn" ||
-    value === "winter"
-  )
+  return seasonSkinPreferenceSchema.safeParse(value).success
 }
 
 function isHemisphere(value: unknown): value is SeasonHemisphere {

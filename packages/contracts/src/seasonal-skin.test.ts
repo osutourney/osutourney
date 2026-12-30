@@ -10,7 +10,14 @@ describe('detectSeason', () => {
     expect(detectSeason(new Date(2026, 0, 15), 'north')).toBe('winter');
     expect(detectSeason(new Date(2026, 3, 10), 'north')).toBe('spring');
     expect(detectSeason(new Date(2026, 6, 1), 'north')).toBe('summer');
-    expect(detectSeason(new Date(2026, 9, 20), 'north')).toBe('autumn');
+    expect(detectSeason(new Date(2026, 9, 15), 'north')).toBe('autumn');
+  });
+
+  it('puts Halloween and Christmas on their dates in both hemispheres', () => {
+    expect(detectSeason(new Date(2026, 9, 31), 'north')).toBe('halloween');
+    expect(detectSeason(new Date(2026, 11, 30), 'south')).toBe('christmas');
+    expect(detectSeason(new Date(2027, 0, 6), 'north')).toBe('christmas');
+    expect(detectSeason(new Date(2027, 0, 7), 'north')).toBe('winter');
   });
 
   it('inverts for the southern hemisphere', () => {

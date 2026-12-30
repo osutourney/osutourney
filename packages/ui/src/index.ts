@@ -268,7 +268,6 @@ export { pageWindow, type PageWindowItem } from "./lib/page-window"
 export { ListRow } from "./components/list-row"
 export {
   SeasonAtmosphere,
-  type SeasonAtmosphereId,
 } from "./components/season-atmosphere"
 export { IconStat, IconStatGroup, type IconStatProps } from "./kit/icon-stat"
 export { AvatarStack, type AvatarStackProps, type AvatarStackPerson } from "./kit/avatar-stack"

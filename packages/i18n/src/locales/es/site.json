@@ -1201,23 +1201,27 @@
       "system": "Seguir la configuración del sistema."
     },
     "seasonLabel": "Skin de temporada",
-    "seasonHintActive": "Activa ahora: {season}. Tiñe el chrome de la plataforma; el branding del torneo sigue ganando en páginas con tema.",
-    "seasonHintOff": "El tinte de temporada está apagado. El chrome usa el look arena por defecto.",
+    "seasonHintActive": "Activa ahora: {season}. Es un ambiente detrás del contenido; no cambia los colores de la interfaz.",
+    "seasonHintOff": "La atmósfera de temporada está apagada.",
     "season": {
       "auto": "Auto",
       "spring": "Primavera",
       "summer": "Verano",
       "autumn": "Otoño",
       "winter": "Invierno",
-      "off": "Off"
+      "off": "Off",
+      "halloween": "Halloween",
+      "christmas": "Navidad"
     },
     "seasonHelp": {
-      "auto": "Elige la estación según la fecha de hoy (meses meteorológicos).",
-      "spring": "Atmósfera verde fresca de primavera.",
-      "summer": "Glow brillante de verano.",
-      "autumn": "Tinte cálido de otoño.",
-      "winter": "Teal frío de invierno.",
-      "off": "Sin tinte de temporada."
+      "auto": "Sigue la fecha de hoy, con Halloween y Navidad en sus días.",
+      "spring": "Pétalos de sakura.",
+      "summer": "Sol y motas que suben.",
+      "autumn": "Hojas cayendo.",
+      "winter": "Copos de nieve.",
+      "off": "Sin tinte de temporada.",
+      "halloween": "Luna, resplandor de calabaza y murciélagos.",
+      "christmas": "Nieve y luces en las esquinas."
     },
     "seasonHemisphereLabel": "Hemisferio",
     "seasonHemisphereHint": "Se usa cuando el skin de temporada es Auto (estaciones meteorológicas del norte o del sur).",

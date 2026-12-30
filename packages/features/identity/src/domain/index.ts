@@ -1,3 +1,4 @@
+import type { SeasonSkinPreference } from '@osutourney/contracts/seasonal-skin';
 export type User = {
   id: number;
   discordId: string | null;
@@ -13,7 +14,7 @@ export type User = {
 export type UserPreferencesPatch = {
   theme?: 'light' | 'dark' | 'system';
   timezone?: string;
-  seasonSkin?: 'auto' | 'off' | 'spring' | 'summer' | 'autumn' | 'winter';
+  seasonSkin?: SeasonSkinPreference;
   seasonHemisphere?: 'north' | 'south';
 };
 

@@ -603,6 +603,9 @@ importers:
       '@osutourney/coalesce':
         specifier: workspace:*
         version: link:../coalesce
+      '@osutourney/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       socket.io-client:
         specifier: ^4.8.1
         version: 4.8.4
@@ -1456,6 +1459,9 @@ importers:
       '@base-ui/react':
         specifier: ^1.6.0
         version: 1.9.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@osutourney/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@osutourney/slots':
         specifier: workspace:*
         version: link:../slots

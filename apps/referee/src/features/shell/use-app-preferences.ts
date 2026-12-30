@@ -1,4 +1,5 @@
-import type { SeasonAtmosphereId, ThemeChoice } from "@osutourney/ui"
+import type { SeasonId } from "@osutourney/contracts/seasonal-skin"
+import type { ThemeChoice } from "@osutourney/ui"
 import { useEffect, useMemo, useState } from "react"
 import { createTranslator, type RefereeLocale } from "../../lib/i18n"
 import { resolveSeasonFromStorage } from "../../lib/season-storage"
@@ -21,7 +22,7 @@ export function useAppPreferences(onHome: boolean) {
     const stored = localStorage.getItem(THEME_STORAGE_KEY)
     return stored === "light" || stored === "dark" || stored === "system" ? stored : "system"
   })
-  const [seasonPref, setSeasonPref] = useState<SeasonAtmosphereId | null>(() =>
+  const [seasonPref, setSeasonPref] = useState<SeasonId | null>(() =>
     resolveSeasonFromStorage(),
   )
   const t = useMemo(() => createTranslator(locale), [locale])

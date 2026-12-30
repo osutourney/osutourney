@@ -1,45 +1,21 @@
-import { type SeasonAtmosphereId } from '@osutourney/ui';
+import {
+  resolveSeasonSkin,
+  seasonSkinPreferenceSchema,
+  type SeasonId,
+} from '@osutourney/contracts/seasonal-skin';
 
 const SEASON_STORAGE_KEY = "osutourney.web.seasonSkin"
 
 const HEMISPHERE_STORAGE_KEY = "osutourney.web.seasonHemisphere"
 
-/** Resolve preferred season from storage (same buckets as web ThemeProvider). */
-export function resolveSeasonFromStorage(): SeasonAtmosphereId | null {
+/** The season this browser storage asks for, resolved like the web does. */
+export function resolveSeasonFromStorage(): SeasonId | null {
   try {
-    const pref = localStorage.getItem(SEASON_STORAGE_KEY) || "auto"
-    if (pref === "off") return null
-    let season = pref
-    if (pref === "auto") {
-      const month = new Date().getMonth()
-      const north = [
-        "winter",
-        "winter",
-        "spring",
-        "spring",
-        "spring",
-        "summer",
-        "summer",
-        "summer",
-        "autumn",
-        "autumn",
-        "autumn",
-        "winter",
-      ][month]!
-      const hemi = localStorage.getItem(HEMISPHERE_STORAGE_KEY) === "south" ? "south" : "north"
-      const invert: Record<string, string> = {
-        spring: "autumn",
-        summer: "winter",
-        autumn: "spring",
-        winter: "summer",
-      }
-      season = hemi === "south" ? invert[north]! : north
-    }
-    if (season === "spring" || season === "summer" || season === "autumn" || season === "winter") {
-      return season
-    }
-    return null
+    const pref = seasonSkinPreferenceSchema.safeParse(localStorage.getItem(SEASON_STORAGE_KEY))
+    const hemisphere = localStorage.getItem(HEMISPHERE_STORAGE_KEY) === "south" ? "south" : "north"
+    return resolveSeasonSkin(pref.success ? pref.data : "auto", { hemisphere })
   } catch {
+    // Blocked storage: no atmosphere.
     return null
   }
 }

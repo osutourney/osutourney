@@ -14,6 +14,8 @@ import { usePathname } from "next/navigation"
 import {
   hemisphereFromTimezone,
   resolveSeasonSkin,
+  seasonSkinPreferenceSchema,
+  SEASON_IDS,
   type SeasonHemisphere,
   type SeasonId,
   type SeasonSkinPreference,
@@ -69,17 +71,8 @@ function readStoredTheme(): Theme {
 function readStoredSeasonSkin(): SeasonSkinPreference {
   if (typeof window === "undefined") return "auto"
   const stored = localStorage.getItem(SEASON_STORAGE_KEY)
-  if (
-    stored === "auto" ||
-    stored === "off" ||
-    stored === "spring" ||
-    stored === "summer" ||
-    stored === "autumn" ||
-    stored === "winter"
-  ) {
-    return stored
-  }
-  return "auto"
+  const parsed = seasonSkinPreferenceSchema.safeParse(stored)
+  return parsed.success ? parsed.data : "auto"
 }
 
 function readStoredHemisphere(): SeasonHemisphere {
@@ -98,10 +91,10 @@ function resolveActiveSeason(
 
 /**
  * Inline script for `<head>` to avoid theme / season flash before hydration.
- * Kept in sync with {@link resolveSeasonSkin} month buckets (meteorological) and
+ * Kept in sync with {@link resolveSeasonSkin} month and festive-date buckets and
  * {@link seasonChromeAllowed} route gates.
  */
-export const themeInitScript = `(function(){try{var tk=${JSON.stringify(THEME_STORAGE_KEY)};var sk=${JSON.stringify(SEASON_STORAGE_KEY)};var hk=${JSON.stringify(HEMISPHERE_STORAGE_KEY)};var zk=${JSON.stringify(TZ_STORAGE_KEY)};var t=localStorage.getItem(tk)||"dark";var d=t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;try{var f=JSON.parse(localStorage.getItem(${JSON.stringify(FEEDBACK_STORAGE_KEY)})||"{}");r.dataset.motion=f.motion==="minimal"?"minimal":"system";r.dataset.sound=f.sound==="off"?"off":"on";r.dataset.volume=f.volume||"medium"}catch(_f){r.dataset.motion="system"}r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light";var path=location.pathname||"/";var segs=path.split("/").filter(Boolean);var rest=segs.length&&/^[a-z]{2}(-[A-Za-z]{2})?$/.test(segs[0])?"/"+segs.slice(1).join("/"):path;if(rest.length>1&&rest.charAt(rest.length-1)==="/")rest=rest.slice(0,-1);if(rest==="/dashboard"||rest.indexOf("/dashboard/")===0||rest.indexOf("/tournaments/")===0||rest==="/sheets"||rest.indexOf("/sheets/")===0){r.removeAttribute("data-season");return;}var pref=localStorage.getItem(sk)||"auto";if(pref==="off"){r.removeAttribute("data-season");return;}var season=pref;if(pref==="auto"){var m=new Date().getMonth();var north=["winter","winter","spring","spring","spring","summer","summer","summer","autumn","autumn","autumn","winter"][m];var hemi=localStorage.getItem(hk);if(hemi!=="north"&&hemi!=="south"){var tz=localStorage.getItem(zk)||"";hemi=/^(Australia\\/|Pacific\\/(Auckland|Chatham|Fiji)|Antarctica\\/|America\\/(Sao_Paulo|Argentina\\/|Santiago|Montevideo)|Africa\\/Johannesburg)/.test(tz)?"south":"north";}var inv={spring:"autumn",summer:"winter",autumn:"spring",winter:"summer"};season=hemi==="south"?inv[north]:north;}if(season==="spring"||season==="summer"||season==="autumn"||season==="winter")r.setAttribute("data-season",season);else r.removeAttribute("data-season");}catch(_e){/* private mode / blocked storage */}})();`
+export const themeInitScript = `(function(){try{var tk=${JSON.stringify(THEME_STORAGE_KEY)};var sk=${JSON.stringify(SEASON_STORAGE_KEY)};var hk=${JSON.stringify(HEMISPHERE_STORAGE_KEY)};var zk=${JSON.stringify(TZ_STORAGE_KEY)};var t=localStorage.getItem(tk)||"dark";var d=t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;try{var f=JSON.parse(localStorage.getItem(${JSON.stringify(FEEDBACK_STORAGE_KEY)})||"{}");r.dataset.motion=f.motion==="minimal"?"minimal":"system";r.dataset.sound=f.sound==="off"?"off":"on";r.dataset.volume=f.volume||"medium"}catch(_f){r.dataset.motion="system"}r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light";var path=location.pathname||"/";var segs=path.split("/").filter(Boolean);var rest=segs.length&&/^[a-z]{2}(-[A-Za-z]{2})?$/.test(segs[0])?"/"+segs.slice(1).join("/"):path;if(rest.length>1&&rest.charAt(rest.length-1)==="/")rest=rest.slice(0,-1);if(rest==="/dashboard"||rest.indexOf("/dashboard/")===0||rest.indexOf("/tournaments/")===0||rest==="/sheets"||rest.indexOf("/sheets/")===0){r.removeAttribute("data-season");return;}var pref=localStorage.getItem(sk)||"auto";if(pref==="off"){r.removeAttribute("data-season");return;}var season=pref;if(pref==="auto"){var m=new Date().getMonth();var north=["winter","winter","spring","spring","spring","summer","summer","summer","autumn","autumn","autumn","winter"][m];var hemi=localStorage.getItem(hk);if(hemi!=="north"&&hemi!=="south"){var tz=localStorage.getItem(zk)||"";hemi=/^(Australia\\/|Pacific\\/(Auckland|Chatham|Fiji)|Antarctica\\/|America\\/(Sao_Paulo|Argentina\\/|Santiago|Montevideo)|Africa\\/Johannesburg)/.test(tz)?"south":"north";}var inv={spring:"autumn",summer:"winter",autumn:"spring",winter:"summer"};season=hemi==="south"?inv[north]:north;var n=new Date(),md=(n.getMonth()+1)*100+n.getDate();if(md>=1020&&md<=1101)season="halloween";else if(md>=1201||md<=106)season="christmas";}if(${JSON.stringify(SEASON_IDS)}.indexOf(season)>=0)r.setAttribute("data-season",season);else r.removeAttribute("data-season");}catch(_e){/* private mode / blocked storage */}})();`
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname()
