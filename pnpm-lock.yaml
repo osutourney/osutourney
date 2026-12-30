@@ -193,9 +193,15 @@ importers:
       '@osutourney/edition':
         specifier: workspace:*
         version: link:../../packages/features/edition
+      '@osutourney/identity':
+        specifier: workspace:*
+        version: link:../../packages/features/identity
       '@osutourney/jobs':
         specifier: workspace:*
         version: link:../../packages/features/jobs
+      '@osutourney/ladder':
+        specifier: workspace:*
+        version: link:../../packages/features/ladder
       '@osutourney/mappool':
         specifier: workspace:*
         version: link:../../packages/features/mappool
@@ -421,6 +427,9 @@ importers:
       '@osutourney/jobs':
         specifier: workspace:*
         version: link:../../packages/features/jobs
+      '@osutourney/ladder':
+        specifier: workspace:*
+        version: link:../../packages/features/ladder
       '@osutourney/mappool':
         specifier: workspace:*
         version: link:../../packages/features/mappool
@@ -497,6 +506,9 @@ importers:
       '@osutourney/observability':
         specifier: workspace:*
         version: link:../../packages/observability
+      '@osutourney/tournament':
+        specifier: workspace:*
+        version: link:../../packages/features/tournament
       '@socket.io/redis-adapter':
         specifier: ^8.3.0
         version: 8.3.0(socket.io-adapter@2.5.8)

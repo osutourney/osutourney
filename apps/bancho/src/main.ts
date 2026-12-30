@@ -1,3 +1,5 @@
+import { editionRepository } from './edition-repository.js';
+import { readTournament } from '@osutourney/tournament';
 import { readEditionWithTournament } from '@osutourney/edition';
 import { readGuildTournamentSettings } from '@osutourney/tournament';
 import { randomUUID } from 'node:crypto';
@@ -12,7 +14,6 @@ import {
 import { createOsuMatchFetcher, createBracketRepository, createCompetitionRepository } from '@osutourney/competition';
 import {
   accountKeyForEdition,
-  createEditionRepository,
   recordEditionIrcTest,
 } from '@osutourney/edition';
 import { loadBanchoEnv } from '@osutourney/config';
@@ -104,7 +105,7 @@ async function main() {
         db: dbRead,
         repo,
         notify: new NotifyService({ dbRead, dbWrite }, createQueue(QUEUE_NAMES.notifyDeliver, env.REDIS_URL), {
-            ofEdition: async (id) => (await readEditionWithTournament(dbRead, id))?.tournamentSettings,
+            ofEdition: async (id) => (await readEditionWithTournament(dbRead, id, readTournament))?.tournamentSettings,
             ofGuild: (guildId) => readGuildTournamentSettings(dbRead, guildId),
           }),
       }),
@@ -326,7 +327,7 @@ async function main() {
     });
     workers.push(dispatchWorker);
 
-    const editionRepo = createEditionRepository(dbRead, dbWrite);
+    const editionRepo = editionRepository(dbRead, dbWrite);
 
     const processAccountCommand = async (data: unknown, routed: boolean) => {
       const parsed = banchoIrcAccountCommandSchema.safeParse(data);

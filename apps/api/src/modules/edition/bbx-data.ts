@@ -1,7 +1,7 @@
+import { editionRepository } from './edition-repository.js';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Database } from '@osutourney/database';
 import { resolveEditionId } from '@osutourney/tournament';
-import { createEditionRepository } from '@osutourney/edition';
 import { buildTeamAgenda } from './team-agenda.js';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 
@@ -16,7 +16,7 @@ export class BbxData {
   connections() { return { dbRead: this.dbRead, dbWrite: this.dbWrite }; }
   reader() { return { dbRead: this.dbRead }; }
   editionId(value: number) { return resolveEditionId(this.dbRead, value); }
-  editions() { return createEditionRepository(this.dbRead, this.dbWrite); }
+  editions() { return editionRepository(this.dbRead, this.dbWrite); }
   teamAgenda(...[editionId, me, context]: Tail<Parameters<typeof buildTeamAgenda>>) {
     return buildTeamAgenda(this.dbRead, editionId, me, context);
   }

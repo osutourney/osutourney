@@ -1,3 +1,4 @@
+import { readTournament } from '@osutourney/tournament';
 import { competitionResourceParent, findExistingFixtures, listEditionMatchIds, listFixtures } from '@osutourney/competition';
 import type { CommunitySources } from '@osutourney/community';
 import type { Database } from '@osutourney/database';
@@ -12,7 +13,7 @@ import { listTournamentsById } from '@osutourney/tournament';
 /** Community's questions about other modules, answered by the ones that own the data. */
 export function communitySources(db: Database): CommunitySources {
   return {
-    edition: async (id) => (await readEditionWithTournament(db, id))?.edition,
+    edition: async (id) => (await readEditionWithTournament(db, id, readTournament))?.edition,
     editions: (ids) => listEditionsById(db, ids),
     editionsOfTournament: (id) => listTournamentEditions(db, id),
     completedEditionIds: () => listCompletedEditionIds(db),

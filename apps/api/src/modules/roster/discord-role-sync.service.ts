@@ -1,3 +1,4 @@
+import { readTournament } from '@osutourney/tournament';
 import { listTeamMemberUserIds, readTeam, updateTeam } from '@osutourney/roster';
 import { readUser } from '@osutourney/identity';
 import { readEditionWithTournament } from '@osutourney/edition';
@@ -33,7 +34,7 @@ export class DiscordRoleSyncService {
   ) {}
 
   private async editionContext(editionId: number) {
-    const row = await readEditionWithTournament(this.dbRead, editionId);
+    const row = await readEditionWithTournament(this.dbRead, editionId, readTournament);
     if (!row?.guildId) return null;
     const setup = asObject(asObject(row.edition.settings).discordSetup);
     return { guildId: row.guildId, setup, edition: row.edition };

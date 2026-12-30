@@ -1,4 +1,5 @@
 /** "My team": the next match, what is at stake in it and what the visitor still has to do. */
+import { readTournament } from '@osutourney/tournament';
 import { type BbxEditionContext, type BbxLine, type BbxMe } from '@osutourney/contracts/bbx-context';
 import { type FormatLine } from '@osutourney/contracts/format-summary';
 import {
@@ -115,7 +116,7 @@ export async function buildTeamAgenda(
   const { teamId, userId } = me;
   if (teamId == null || !me.team) return { next: null, tasks: [] };
   const [owner, matchRows, available, requests] = await Promise.all([
-    readEditionWithTournament(db, editionId),
+    readEditionWithTournament(db, editionId, readTournament),
     listTeamMatches(db, editionId, teamId),
     hasAvailability(db, userId, editionId),
     listOpenTimeProposals(db, editionId),

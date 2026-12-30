@@ -1,3 +1,4 @@
+import { readTournament } from '@osutourney/tournament';
 import {
   ConnectedSocket,
   MessageBody,
@@ -194,7 +195,7 @@ export class DomainGateway implements OnGatewayConnection {
 
   private async apiKeyMayJoinEdition(auth: ApiKeyAuthContext, editionId: number): Promise<boolean> {
     if (!Number.isInteger(editionId) || editionId <= 0) return false;
-    const row = await readEditionWithTournament(wsDb(), editionId);
+    const row = await readEditionWithTournament(wsDb(), editionId, readTournament);
     if (!row || row.guildId !== auth.guildId) return false;
     return apiKeyAllowsTournament(auth, row.edition.tournament_id);
   }

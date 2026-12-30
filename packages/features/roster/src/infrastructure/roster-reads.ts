@@ -179,3 +179,8 @@ export async function countPendingAppeals(db: Database, editionId: number): Prom
     .where(and(eq(screenings.edition_id, editionId), eq(screenings.appealStatus, 'pending')));
   return row?.total ?? 0;
 }
+
+export async function readPlayer(db: Database, playerId: number) {
+  const [row] = await db.select().from(players).where(eq(players.id, playerId)).limit(1);
+  return row;
+}

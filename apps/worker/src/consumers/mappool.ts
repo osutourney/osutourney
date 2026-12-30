@@ -1,3 +1,4 @@
+import { readTournament } from '@osutourney/tournament';
 import { mappoolDirectory } from '../mappool-directory.js';
 import { billingDirectory } from '../billing-directory.js';
 import { createBlobStore, loadStorageConfig } from '@osutourney/media';
@@ -32,7 +33,7 @@ export async function startMappool(context: WorkerContext) {
   const storage = createBlobStore(loadStorageConfig(loadWorkerEnv()));
   const packBilling = new BillingService({ dbRead, dbWrite }, env, billingDirectory(dbRead));
   async function packPolicyOf(editionId: number) {
-    const row = await readEditionWithTournament(dbRead, editionId);
+    const row = await readEditionWithTournament(dbRead, editionId, readTournament);
     if (!row?.guildId) return 'drop' as const;
     return packPolicy({ status: row.edition.status, donorLapsedAt: await packBilling.donorLapsedAt(String(row.guildId)) });
   }
