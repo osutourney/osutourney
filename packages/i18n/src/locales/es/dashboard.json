@@ -338,10 +338,10 @@
     "firstEditionName": "Edición 1",
     "title": "Torneos",
     "description": "Torneos en este servidor de Discord",
-    "pageDescription": "Un torneo es la marca en este servidor de Discord. Abre uno para gestionar ediciones.",
+    "pageDescription": "Tus torneos. Abre uno para gestionar sus ediciones.",
     "create": "Crear torneo",
     "empty": "Aún no hay torneos",
-    "emptyDescription": "Crea el primer torneo para este servidor.",
+    "emptyDescription": "Crea tu primer torneo.",
     "namePlaceholder": "Nombre",
     "searchPlaceholder": "Filtrar torneos…",
     "tournamentCreated": "Torneo creado"

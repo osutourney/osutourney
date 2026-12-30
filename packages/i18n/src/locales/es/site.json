@@ -762,13 +762,13 @@
     "kindTeam": "Equipo de torneo"
   },
   "myTourneys": {
-    "description": "Torneos donde eres Staff o un jugador registrado",
+    "description": "Las ediciones donde juegas. Lo que organizas está en el Dashboard.",
     "descriptionMeta": "Tus torneos de OsuTourney",
     "searchPlaceholder": "Buscar nombre, edición o servidor…",
     "signInTitle": "Inicia sesión para ver tus torneos",
     "signInHint": "Listamos torneos donde eres Staff o estás en un Roster.",
     "empty": "Aún no hay torneos",
-    "emptyHint": "Únete a un equipo, añádete como Staff o abre el Dashboard para organizar uno.",
+    "emptyHint": "Regístrate en un torneo o únete a un equipo. Para organizar uno, abre el Dashboard.",
     "failed": "No se pudieron cargar los torneos.",
     "filterAllRoles": "Todos los roles",
     "filterStaff": "Staff",
