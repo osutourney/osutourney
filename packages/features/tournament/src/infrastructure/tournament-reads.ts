@@ -53,3 +53,9 @@ export function listDivisionsOfEditions(db: Database, editionIds: number[]) {
   return db.select({ id: divisions.id, edition_id: divisions.edition_id }).from(divisions)
     .where(inArray(divisions.edition_id, editionIds));
 }
+
+/** Where an image URL can be written. */
+export const tournamentImageColumns = [
+  [tournaments, [tournaments.logoUrl, tournaments.description, tournaments.rules, tournaments.settings]],
+  [divisions, [divisions.description, divisions.settings]],
+] satisfies Array<[unknown, unknown[]]>;

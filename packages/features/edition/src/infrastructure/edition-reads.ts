@@ -1,4 +1,4 @@
-import { editions, type Database, phases } from '@osutourney/database';
+import { editions, type Database, phases, sitePages, siteTemplates } from '@osutourney/database';
 import { asc, desc, eq, inArray, and, ne } from 'drizzle-orm';
 
 /** Reads a tournament; the caller passes the tournament module's own reader. */
@@ -84,3 +84,10 @@ export function listPhasesOfEditions(db: Database, editionIds: number[]) {
   return db.select({ id: phases.id, edition_id: phases.edition_id }).from(phases)
     .where(inArray(phases.edition_id, editionIds));
 }
+
+/** Where an image URL can be written. */
+export const editionImageColumns = [
+  [editions, [editions.portal, editions.colors, editions.settings]],
+  [sitePages, [sitePages.bbcode]],
+  [siteTemplates, [siteTemplates.source]],
+] satisfies Array<[unknown, unknown[]]>;

@@ -1,4 +1,4 @@
-import { tournaments, type Database } from '@osutourney/database';
+import { tournaments, type Database, patchJson } from '@osutourney/database';
 import { eq } from 'drizzle-orm';
 
 /** The only writes to these tables from outside this module. Each takes a database or a transaction;
@@ -16,4 +16,12 @@ export async function setTournamentVerified(db: Pick<Database, 'update'>, id: nu
   const rows = await updateTournamentRow(db, id, { verifiedAt: verified ? new Date() : null })
     .returning({ id: tournaments.id });
   return rows.length > 0;
+}
+
+/** Writes only these keys of the settings. */
+export function patchTournamentSettings(
+  db: Pick<Database, 'update'>, id: number, set: Record<string, unknown>, remove?: string,
+  values: Partial<typeof tournaments.$inferInsert> = {},
+) {
+  return updateTournamentRow(db, id, { ...values, settings: patchJson(tournaments.settings, set, remove) });
 }

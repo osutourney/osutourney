@@ -1,4 +1,4 @@
-import { players, teamInvites, teams, type Database } from '@osutourney/database';
+import { players, teamInvites, teams, type Database, patchJson } from '@osutourney/database';
 import { eq } from 'drizzle-orm';
 
 /** The only writes to these tables from outside this module. Each takes a database or a transaction;
@@ -30,4 +30,12 @@ export function upsertTeamInvite(db: Pick<Database, 'insert'>, team_id: number, 
 
 export function answerTeamInvite(db: Pick<Database, 'update'>, id: number, status: 'accepted' | 'declined') {
   return db.update(teamInvites).set({ status, respondedAt: new Date(), updatedAt: new Date() }).where(eq(teamInvites.id, id));
+}
+
+/** Writes only these keys of the settings. */
+export function patchTeamSettings(
+  db: Pick<Database, 'update'>, id: number, set: Record<string, unknown>, remove?: string,
+  values: Partial<typeof teams.$inferInsert> = {},
+) {
+  return updateTeam(db, id, { ...values, settings: patchJson(teams.settings, set, remove) });
 }

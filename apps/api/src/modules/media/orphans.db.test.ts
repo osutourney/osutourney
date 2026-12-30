@@ -2,7 +2,8 @@
 import { createDb, sitePages, tournaments } from '@osutourney/database';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
-import { ownedImageKey, releaseImages } from './infrastructure/orphans.js';
+import { ownedImageKey, releaseImages } from '@osutourney/media';
+import { IMAGE_COLUMNS } from './media-sources.js';
 
 const url = process.env.TEST_DATABASE_URL;
 const uuid = (digit: string) => `${digit.repeat(8)}-${digit.repeat(4)}-${digit.repeat(4)}-${digit.repeat(4)}-${digit.repeat(12)}`;
@@ -30,7 +31,7 @@ describe.skipIf(!url)('releasing replaced images (real Postgres)', () => {
       tournament_id: tournament!.id, slug: 'info', title: 'Info', bbcode: `[img]https://site.test/u/${file('c')}[/img]`,
     });
     const storage = store();
-    await releaseImages(db, storage, [`/cdn/${file('a')}`, `/cdn/${file('b')}`, `/cdn/${file('c')}`, 'https://x.test/a.png']);
+    await releaseImages(db, storage, IMAGE_COLUMNS, [`/cdn/${file('a')}`, `/cdn/${file('b')}`, `/cdn/${file('c')}`, 'https://x.test/a.png']);
     expect(storage.delete.mock.calls).toEqual([[file('a')]]);
   });
 });

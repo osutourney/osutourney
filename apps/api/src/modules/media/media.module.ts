@@ -1,3 +1,4 @@
+import { mediaSources } from './media-sources.js';
 import { PoolReads } from '../mappool/pool-reads.js';
 import { loadEnv } from '@osutourney/config';
 import { Module } from '@nestjs/common';
@@ -17,7 +18,7 @@ import { MediaController } from './media.controller.js';
     provide: MediaService,
     inject: [DB_READ, DB_WRITE],
     useFactory: (dbRead: Database, dbWrite: Database) =>
-      new MediaService({ dbRead, dbWrite }, loadStorageConfig(loadEnv()), (entry) => recordAudit(dbWrite, entry)),
+      new MediaService({ dbRead, dbWrite }, loadStorageConfig(loadEnv()), mediaSources({ dbRead, dbWrite }), (entry) => recordAudit(dbWrite, entry)),
   }],
 })
 export class MediaModule {}

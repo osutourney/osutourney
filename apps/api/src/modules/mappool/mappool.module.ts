@@ -1,3 +1,4 @@
+import { IMAGE_COLUMNS } from '../media/media-sources.js';
 import { communitySources } from '../community/community-sources.js';
 import { mappoolDirectory } from './mappool-directory.js';
 import { PoolReads } from './pool-reads.js';
@@ -42,7 +43,7 @@ import { PackDownloadController } from './pack-download.controller.js';
       );
       const storage = createBlobStore(loadStorageConfig(loadEnv()));
       service.useReplayStore(storage);
-      service.useImageRelease((urls) => releaseImages(dbWrite, storage, urls));
+      service.useImageRelease((urls) => releaseImages(dbWrite, storage, IMAGE_COLUMNS, urls));
       return service;
     },
   }],
