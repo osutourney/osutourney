@@ -18127,16 +18127,6 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
     },
     "sheets": [
       {
-        "content": {},
-        "createdAt": "<now>",
-        "id": 2,
-        "name": "default",
-        "published": false,
-        "team_id": 1,
-        "updatedAt": "<now>",
-        "version": 1,
-      },
-      {
         "content": {
           "meta": {
             "linkedRoundIds": [
@@ -18156,6 +18146,16 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
         "team_id": 1,
         "updatedAt": "<now>",
         "version": 3,
+      },
+      {
+        "content": {},
+        "createdAt": "<now>",
+        "id": 2,
+        "name": "default",
+        "published": false,
+        "team_id": 1,
+        "updatedAt": "<now>",
+        "version": 1,
       },
     ],
     "slug": "edition-1-team-1",
@@ -18749,16 +18749,6 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
       },
       "sheets": [
         {
-          "content": {},
-          "createdAt": "<now>",
-          "id": 2,
-          "name": "default",
-          "published": false,
-          "team_id": 1,
-          "updatedAt": "<now>",
-          "version": 1,
-        },
-        {
           "content": {
             "meta": {
               "linkedRoundIds": [
@@ -18778,6 +18768,16 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
           "team_id": 1,
           "updatedAt": "<now>",
           "version": 3,
+        },
+        {
+          "content": {},
+          "createdAt": "<now>",
+          "id": 2,
+          "name": "default",
+          "published": false,
+          "team_id": 1,
+          "updatedAt": "<now>",
+          "version": 1,
         },
       ],
       "slug": "edition-1-team-1",
@@ -19328,16 +19328,6 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
     },
     "sheets": [
       {
-        "content": {},
-        "createdAt": "<now>",
-        "id": 2,
-        "name": "default",
-        "published": false,
-        "team_id": 1,
-        "updatedAt": "<now>",
-        "version": 1,
-      },
-      {
         "content": {
           "meta": {
             "linkedRoundIds": [
@@ -19357,6 +19347,16 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
         "team_id": 1,
         "updatedAt": "<now>",
         "version": 3,
+      },
+      {
+        "content": {},
+        "createdAt": "<now>",
+        "id": 2,
+        "name": "default",
+        "published": false,
+        "team_id": 1,
+        "updatedAt": "<now>",
+        "version": 1,
       },
     ],
     "slug": "edition-1-team-1",
@@ -19577,16 +19577,6 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
       },
       "sheets": [
         {
-          "content": {},
-          "createdAt": "<now>",
-          "id": 2,
-          "name": "default",
-          "published": false,
-          "team_id": 1,
-          "updatedAt": "<now>",
-          "version": 1,
-        },
-        {
           "content": {
             "meta": {
               "linkedRoundIds": [
@@ -19606,6 +19596,16 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
           "team_id": 1,
           "updatedAt": "<now>",
           "version": 3,
+        },
+        {
+          "content": {},
+          "createdAt": "<now>",
+          "id": 2,
+          "name": "default",
+          "published": false,
+          "team_id": 1,
+          "updatedAt": "<now>",
+          "version": 1,
         },
       ],
       "slug": "edition-1-team-1",

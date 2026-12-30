@@ -1,5 +1,5 @@
 import { teamSheets, type DbPair } from '@osutourney/database';
-import { and, eq, inArray } from 'drizzle-orm';
+import { asc, and, eq, inArray } from 'drizzle-orm';
 import type { TeamSheetStore } from '../stores.js';
 
 export function teamSheetStore(db: DbPair): TeamSheetStore {
@@ -18,8 +18,8 @@ export function teamSheetStore(db: DbPair): TeamSheetStore {
         .where(eq(teamSheets.id, id)).limit(1);
       return sheet;
     },
-    ofTeam: async (teamId) => db.dbRead.select().from(teamSheets).where(eq(teamSheets.team_id, teamId)),
-    ofTeams: async (teamIds) => db.dbRead.select().from(teamSheets).where(inArray(teamSheets.team_id, teamIds)),
+    ofTeam: async (teamId) => db.dbRead.select().from(teamSheets).where(eq(teamSheets.team_id, teamId)).orderBy(asc(teamSheets.id)),
+    ofTeams: async (teamIds) => db.dbRead.select().from(teamSheets).where(inArray(teamSheets.team_id, teamIds)).orderBy(asc(teamSheets.id)),
     async insert(values) {
       const [created] = await db.dbWrite.insert(teamSheets).values(values).returning();
       return created;
