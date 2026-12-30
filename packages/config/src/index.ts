@@ -194,7 +194,7 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
  * fail-closed); the narrow type is what stops a process from depending on another's settings.
  */
 export type WsEnv = Pick<AppEnv,
-  'CORS_ORIGINS' | 'DATABASE_READ_URL' | 'FRONTEND_URL' | 'JWT_ACCESS_TTL' | 'JWT_REFRESH_TTL' | 'JWT_SECRET' | 'LOG_LEVEL' | 'NODE_ENV' | 'REDIS_URL' | 'REGION' | 'WS_PORT'>;
+  'CORS_ORIGINS' | 'DATABASE_READ_URL' | 'DISCORD_CLIENT_ID' | 'DISCORD_CLIENT_SECRET' | 'FRONTEND_URL' | 'JWT_ACCESS_TTL' | 'JWT_REFRESH_TTL' | 'JWT_SECRET' | 'LOG_LEVEL' | 'NODE_ENV' | 'REDIS_URL' | 'REGION' | 'WS_PORT'>;
 export const loadWsEnv = (source?: NodeJS.ProcessEnv): WsEnv => loadEnv(source);
 
 export type WorkerEnv = Pick<AppEnv,

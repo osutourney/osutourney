@@ -30,9 +30,22 @@ export type RoomSubscription = z.infer<typeof wsRoomSubscriptionSchema>
 
 export type RealtimeClientOptions = {
   wsUrl: string
-  /** Access JWT when cookies are not sent cross-origin to WS host. */
-  token?: string
+  /**
+   * Access JWT or socket ticket, when cookies are not sent cross-origin to the WS host. A function
+   * is asked on every connection attempt; `null` connects as a visitor.
+   */
+  token?: string | (() => Promise<string | null>)
   withCredentials?: boolean
+}
+
+function socketAuth(token: RealtimeClientOptions["token"]) {
+  if (typeof token !== "function") return token ? { token } : undefined
+  return (send: (auth: object) => void) => {
+    void token().then(
+      (value) => send(value ? { token: value } : {}),
+      () => send({}),
+    )
+  }
 }
 
 export function createRealtimeClient(options: RealtimeClientOptions): Socket {
@@ -42,7 +55,7 @@ export function createRealtimeClient(options: RealtimeClientOptions): Socket {
     transports: ["websocket", "polling"],
     tryAllTransports: true,
     withCredentials: options.withCredentials ?? true,
-    auth: options.token ? { token: options.token } : undefined,
+    auth: socketAuth(options.token),
   })
 }
 

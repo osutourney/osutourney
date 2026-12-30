@@ -24,6 +24,7 @@ import {
   readUser,
   resolveApiKeyAuth,
   verifyAccessJwt,
+  verifyWsTicket,
   apiKeyAllowsTournament,
   type ApiKeyAuthContext,
   type ApiKeyRepository,
@@ -31,7 +32,8 @@ import {
 import type { Server, Socket } from 'socket.io';
 import { createProductStore, TeamAccessService } from '@osutourney/product';
 import { createRosterStore, StaffPermissionService } from '@osutourney/roster';
-import { productSources } from '@osutourney/wiring';
+import { isHostGuildAdmin, productSources } from '@osutourney/wiring';
+import { DiscordGuildService } from '@osutourney/discord-bot';
 import { DomainError } from '@osutourney/domain-kit';
 import { mayJoin, mayLeave, showsViewers, type RoomAccess, type RoomSubject } from './room-access.js';
 
@@ -56,6 +58,9 @@ function wsApiKeys(): ApiKeyRepository {
   return apiKeys;
 }
 
+/** Only reads the guilds of the signed-in user, with their own token. */
+const discordGuilds = new DiscordGuildService('');
+
 /** CORS / allowRequest live on RedisIoAdapter — Nest forbids mismatched allowRequest across gateways. */
 @WebSocketGateway()
 export class DomainGateway implements OnGatewayConnection {
@@ -77,7 +82,10 @@ export class DomainGateway implements OnGatewayConnection {
         if (level !== 'none') return true;
         if (context.editionId === null) return false;
         const staff = new StaffPermissionService(createRosterStore(db));
-        return Boolean(await staff.getAcceptedStaff(context.editionId, userId));
+        if (await staff.getAcceptedStaff(context.editionId, userId)) return true;
+        // Owners and admins of the host server run the edition before they have a staff row.
+        const host = await readEditionWithTournament(wsDb(), context.editionId, readTournament);
+        return Boolean(host) && isHostGuildAdmin(db, discordGuilds, userId, host!.guildId);
       } catch (error) {
         // A room of something that does not exist: nobody follows it.
         if (error instanceof DomainError) return false;
@@ -142,7 +150,8 @@ export class DomainGateway implements OnGatewayConnection {
         client.disconnect(true);
         return;
       }
-      const verified = await verifyAccessJwt(token);
+      // The web sends a short ticket; the desktop app, its access token.
+      const verified = await verifyWsTicket(token).catch(() => verifyAccessJwt(token));
       client.data.userId = verified.userId;
       client.data.guest = false;
       client.data.apiKey = null;

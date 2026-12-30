@@ -50,6 +50,7 @@ import {
   setAuthCookies,
   setOAuthNonceCookie,
   signAuthJwtPair,
+  signWsTicket,
   updateUserPreferences,
   verifyRefreshJwt,
   type ApiKeyRow,
@@ -140,6 +141,17 @@ class IdentityController {
     const tokens = await signAuthJwtPair(user.id);
     setAuthCookies(response, tokens);
     return response.json({ user, token: tokens.accessToken, ...tokens });
+  }
+
+  /**
+   * The session cookie belongs to the API host and never reaches the realtime one: the web asks
+   * for this each time it connects.
+   */
+  @Post('ws-ticket')
+  @UseGuards(JwtAuthGuard)
+  async wsTicket(@Req() request: AuthRequest) {
+    assertNotApiKeyAuth(request);
+    return { ticket: await signWsTicket(request.userId!) };
   }
 
   /** Sign in. `/auth/discord` stays as an alias so installed referee apps keep working. */

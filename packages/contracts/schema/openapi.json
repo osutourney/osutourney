@@ -9451,6 +9451,31 @@
         }
       }
     },
+    "/auth/ws-ticket": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ticket": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "ticket"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/bot-commands/registration": {
       "post": {
         "parameters": [],

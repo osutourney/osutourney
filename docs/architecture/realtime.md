@@ -13,10 +13,12 @@ Who may join (`apps/ws/src/room-access.ts`):
 | Room | Who |
 | --- | --- |
 | `edition`, `lobby`, `match`, `bracket-node`, `round`, `mappool` | anyone, guests included: the public site shows them live |
-| `team`, `team-sheet`, `team-workspace` | the team's members and the staff of its edition; only these list who is viewing |
+| `team`, `team-sheet`, `team-workspace` | the team's members, the staff of its edition and the admins of the host server; only these list who is viewing |
 | `user` | that user |
 
 API keys only follow editions.
+
+The session cookie belongs to the API host, so it never reaches `ws`. The web asks `POST /auth/ws-ticket` for a ticket (60 s, not accepted by the API) on every connection and sends it in the socket's `auth.token`; signed out, it connects as a visitor. The desktop app sends its access token.
 
 `apps/ws` is the only Socket.io process. Each instance subscribes to `ot:realtime`, validates the envelope, and emits the event to the named Socket.io room. The Socket.io Redis adapter continues to fan broadcasts across WS replicas.
 

@@ -29,6 +29,7 @@
     "@osutourney/jobs": "workspace:*",
     "@osutourney/mappool": "workspace:*",
     "@osutourney/notify": "workspace:*",
+    "@osutourney/operations": "workspace:*",
     "@osutourney/product": "workspace:*",
     "@osutourney/roster": "workspace:*",
     "@osutourney/tournament": "workspace:*"

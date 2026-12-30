@@ -1,12 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { parseUserId } from '@osutourney/contracts/ids';
 import type { Database } from '@osutourney/database';
-import {
-  DiscordGuildService,
-  isDiscordAdminPermissions,
-} from '@osutourney/discord-bot';
-import { createUserRepository, getDiscordAccessToken } from '@osutourney/identity';
-import { isActivePlatformMember } from '@osutourney/operations';
+import { DiscordGuildService } from '@osutourney/discord-bot';
+import { isHostGuildAdmin } from '@osutourney/wiring';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 
 /**
@@ -26,17 +22,6 @@ export class GuildAdminAccessService {
     const gid = guildId.trim();
     if (uid == null || !gid) return false;
 
-    if (await isActivePlatformMember(this.dbRead, uid)) return true;
-
-    try {
-      const accessToken = await getDiscordAccessToken(createUserRepository(this.dbWrite, this.dbRead), uid);
-      if (!accessToken) return false;
-      const oauthGuilds = await this.guilds.userGuilds(accessToken);
-      const match = oauthGuilds.find((guild) => guild.id === gid);
-      if (!match) return false;
-      return match.owner || isDiscordAdminPermissions(match.permissions);
-    } catch {
-      return false;
-    }
+    return isHostGuildAdmin({ dbRead: this.dbRead, dbWrite: this.dbWrite }, this.guilds, uid, gid);
   }
 }

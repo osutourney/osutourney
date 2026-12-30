@@ -8,5 +8,10 @@ export function authConfigFrom(env: WsEnv): AuthConfig {
     accessTtl: env.JWT_ACCESS_TTL,
     refreshTtl: env.JWT_REFRESH_TTL,
     production: env.NODE_ENV === 'production',
+    // Only to renew a Discord token: nobody signs in here.
+    oauth: {
+      discord: { clientId: env.DISCORD_CLIENT_ID, clientSecret: env.DISCORD_CLIENT_SECRET, redirectUri: '' },
+      osu: { clientId: '', clientSecret: '', redirectUri: '' },
+    },
   };
 }

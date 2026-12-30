@@ -2,7 +2,8 @@ import { SignJWT, jwtVerify, type JWTPayload } from 'jose';
 import { authConfig, requireSetting } from './auth-config.js';
 import type { RefreshDenylist } from './refresh-denylist.js';
 
-export type AuthTokenType = 'access' | 'refresh';
+/** `ws` only opens a realtime socket: the API does not take it. */
+export type AuthTokenType = 'access' | 'refresh' | 'ws';
 
 export type VerifiedAuthJwt = {
   userId: string;
@@ -59,6 +60,11 @@ async function verify(
   return { userId, type, jti, payload };
 }
 
+/** Long enough to connect with it, too short to be worth stealing. */
+const WS_TICKET_TTL = '60s';
+
+export const signWsTicket = (userId: string | number) => sign(String(userId), 'ws', WS_TICKET_TTL);
+export const verifyWsTicket = (token: string) => verify(token, 'ws');
 export const signAccessJwt = (userId: string | number) => sign(String(userId), 'access', accessTtl());
 export const signRefreshJwt = (userId: string | number) => sign(String(userId), 'refresh', refreshTtl());
 export const verifyAccessJwt = (token: string) => verify(token, 'access');
