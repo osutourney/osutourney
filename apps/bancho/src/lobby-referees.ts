@@ -1,3 +1,4 @@
+import { listUsers } from '@osutourney/identity';
 import type { Database } from '@osutourney/database';
 import { listLobbyRefereeContacts, StaffCapability, staffHasCapability, type StaffRole } from '@osutourney/roster';
 
@@ -20,7 +21,7 @@ export async function listLobbyReferees(
   db: Database, editionId: number, settings: Record<string, unknown>,
 ): Promise<LobbyReferee[]> {
   const ids = assignedRefereeIds(settings);
-  const { assigned, staff } = await listLobbyRefereeContacts(db, editionId, ids);
+  const { assigned, staff } = await listLobbyRefereeContacts(db, editionId, ids, listUsers);
   const referees = staff.filter((row) =>
     staffHasCapability(row.roles as StaffRole[], StaffCapability.ModifyScores));
   const byUser = new Map<number, LobbyReferee>();

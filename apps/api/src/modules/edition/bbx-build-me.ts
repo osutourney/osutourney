@@ -1,3 +1,4 @@
+import { listUsers } from '@osutourney/identity';
 import { type BbxLng, type BbxMe } from '@osutourney/contracts/bbx-context';
 import { humanizeOptionValue } from '@osutourney/contracts/staff-card';
 import { statusBadgeType, statusLabelKey } from '@osutourney/contracts/status-tone';
@@ -104,7 +105,7 @@ export async function buildBbxMe(
     teams: new Map(team && teamId != null ? [[teamId, team]] : []),
     rounds: new Map(),
   };
-  const roster = teamId == null ? [] : await listSitePlayers(deps.dbRead, editionId) as Row[];
+  const roster = teamId == null ? [] : await listSitePlayers(deps.dbRead, editionId, listUsers) as Row[];
   const playerStatus = str(player?.status) ?? 'registered';
   type Invite = NonNullable<typeof invites>['received'][number];
   const mapInvite = (invite: Invite) => ({

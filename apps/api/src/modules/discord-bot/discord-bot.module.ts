@@ -1,3 +1,4 @@
+import { guildOfEdition } from '@osutourney/wiring';
 import { communitySources } from '../community/community-sources.js';
 import { FollowService } from '@osutourney/community';
 import { botCommandRegistrationSchema, guildMemberSearchSchema } from '@osutourney/contracts/api-inputs';
@@ -231,7 +232,7 @@ class DiscordBotController {
       /* OAuth guilds optional when Discord access was revoked: staff guilds still list. */
     }
 
-    const staffRows = await listStaffGuildRows(this.dbRead, userId);
+    const staffRows = await listStaffGuildRows(this.dbRead, userId, guildOfEdition);
 
     for (const row of staffRows) {
       const guildId = row.hostGuildId || row.guild_id;

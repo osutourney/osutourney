@@ -1,3 +1,4 @@
+import { listUsers } from '@osutourney/identity';
 import { competitionSources } from '@osutourney/wiring';
 import { Inject, Injectable } from '@nestjs/common';
 import { createAuditWriter } from '@osutourney/audit';
@@ -46,7 +47,7 @@ export class CompetitionContext {
 
   screening() {
     return {
-      getPlayer: (playerId: number) => readScreeningPlayer(this.dbRead, playerId),
+      getPlayer: (playerId: number) => readScreeningPlayer(this.dbRead, playerId, listUsers),
     };
   }
 }

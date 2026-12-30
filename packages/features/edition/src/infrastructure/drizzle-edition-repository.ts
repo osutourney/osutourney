@@ -1,9 +1,8 @@
+import { latestDomainEventVersion } from '@osutourney/audit';
 import { appendDomainEvent } from '@osutourney/audit';
 import { createJobRun } from '@osutourney/jobs';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
-import {
-  compositionTemplates, domainEvents, editions, eligibilityPolicies, phases, type Database,
-} from '@osutourney/database';
+import { compositionTemplates, editions, eligibilityPolicies, phases, type Database } from '@osutourney/database';
 import type {
   CreateEditionDto,
   CreatePhaseDto,
@@ -159,8 +158,7 @@ export class DrizzleEditionRepository implements EditionRepository {
   }
   async recordDiscordSetupApply(editionId: number, input: Record<string, unknown>, output: Record<string, unknown>) {
     return this.dbWrite.transaction(async (tx) => {
-      const [last] = await tx.select({ version: domainEvents.version }).from(domainEvents)
-        .where(eq(domainEvents.aggregateId, String(editionId))).orderBy(desc(domainEvents.version)).limit(1);
+      const last = await latestDomainEventVersion(tx, String(editionId));
       const [run] = await createJobRun(tx, {
         jobName: 'discord.setup.apply', status: 'completed', attempts: 1, input, output, finishedAt: new Date(),
       });
@@ -168,7 +166,7 @@ export class DrizzleEditionRepository implements EditionRepository {
         aggregateType: 'edition',
         aggregateId: String(editionId),
         type: 'discord.setup.apply.requested',
-        version: (last?.version ?? 0) + 1,
+        version: last + 1,
         payload: input,
         metadata: { edition_id: editionId, job_run_id: run?.id },
       });
@@ -185,14 +183,12 @@ export class DrizzleEditionRepository implements EditionRepository {
         input: { edition_id: editionId ?? null }, output, finishedAt: new Date(),
       });
       if (editionId) {
-        const [last] = await tx.select({ version: domainEvents.version }).from(domainEvents)
-          .where(and(eq(domainEvents.aggregateType, 'edition'), eq(domainEvents.aggregateId, String(editionId))))
-          .orderBy(desc(domainEvents.version)).limit(1);
+        const last = await latestDomainEventVersion(tx, String(editionId), 'edition');
         await appendDomainEvent(tx, {
           aggregateType: 'edition',
           aggregateId: String(editionId),
           type: 'edition.lifecycle.refreshed',
-          version: (last?.version ?? 0) + 1,
+          version: last + 1,
           payload: output,
           metadata: { edition_id: editionId, job_run_id: run?.id },
         });

@@ -3,3 +3,4 @@
  * the data. Server apps share it; features never import it.
  */
 export { competitionSources } from './competition-sources.js';
+export { guildOfEdition } from './roster-sources.js';

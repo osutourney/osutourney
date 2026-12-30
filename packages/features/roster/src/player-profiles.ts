@@ -1,6 +1,6 @@
 import { usersById } from './sources.js';
 import type { RosterSources } from './sources.js';
-import { updateUser } from '@osutourney/identity';
+import { patchUserProfile } from '@osutourney/identity';
 import { createJobRun, updateJobRun } from '@osutourney/jobs';
 import { randomUUID } from 'node:crypto';
 import type { AuditRecorder } from '@osutourney/audit';
@@ -11,8 +11,8 @@ import {
   readRosterRules,
   type RatingRow,
 } from '@osutourney/contracts/roster-rules';
-import { players, teams, users, type DbPair } from '@osutourney/database';
-import { asc, eq, sql } from 'drizzle-orm';
+import { players, teams, type DbPair } from '@osutourney/database';
+import { asc, eq } from 'drizzle-orm';
 import type { OsuUserFetcher, OsuUserSnapshot } from './osu-user-fetcher.js';
 import { asJson, RosterError, statsFrozen } from './roster-support.js';
 import type { RosterTeams } from './roster-teams.js';
@@ -196,11 +196,9 @@ export class PlayerProfiles {
         avatarUrl: snap.avatarUrl ?? asJson(userProfile.osuIdentity).avatarUrl ?? null,
         coverUrl: snap.coverUrl,
       };
-      await updateUser(this.db.dbWrite, userId, {
+      await patchUserProfile(this.db.dbWrite, userId, { osuIdentity }, {
         avatarUrl: snap.avatarUrl ?? user.avatarUrl,
         countryCode: snap.countryCode ?? user.countryCode,
-        // Merged in the database: the rest of the profile holds sign-in tokens that rotate.
-        profile: sql`coalesce(${users.profile}, '{}'::jsonb) || ${JSON.stringify({ osuIdentity })}::jsonb`,
       });
     }
     return updated ?? null;

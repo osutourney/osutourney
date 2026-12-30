@@ -37,6 +37,19 @@ export function appendAuditLog(db: Database, entry: typeof auditLogs.$inferInser
 }
 
 /** Stores an event inside the caller's transaction: no edition context or realtime fan-out. */
+/** Version of the last event of an aggregate; 0 when it has none. */
+export async function latestDomainEventVersion(
+  db: Pick<Database, 'select'>, aggregateId: string, aggregateType?: string,
+): Promise<number> {
+  const [last] = await db.select({ version: domainEvents.version }).from(domainEvents)
+    .where(and(
+      eq(domainEvents.aggregateId, aggregateId),
+      aggregateType ? eq(domainEvents.aggregateType, aggregateType) : undefined,
+    ))
+    .orderBy(desc(domainEvents.version)).limit(1);
+  return last?.version ?? 0;
+}
+
 export function appendDomainEvent(db: Pick<Database, 'insert'>, event: typeof domainEvents.$inferInsert) {
   return db.insert(domainEvents).values(event);
 }

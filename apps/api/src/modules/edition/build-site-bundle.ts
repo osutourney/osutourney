@@ -1,3 +1,4 @@
+import { listUsers } from '@osutourney/identity';
 import { competitionSources } from '@osutourney/wiring';
 import {
   parseSiteBundleSources,
@@ -67,7 +68,7 @@ export async function buildSiteBundle(
       ? deps.roster.listTeamsByEdition(editionId)
       : Promise.resolve(undefined),
     wants(sourceSet, 'staff')
-      ? listSiteStaff(deps.dbRead, editionId)
+      ? listSiteStaff(deps.dbRead, editionId, listUsers)
       : Promise.resolve(undefined),
     wants(sourceSet, 'ladder')
       ? deps.ladder.listLadderBoard(editionId)
