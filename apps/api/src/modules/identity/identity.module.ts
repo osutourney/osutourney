@@ -63,6 +63,7 @@ import { assertNotApiKeyAuth, resolveApiKeyTournamentIds } from './api-key-acces
 import type { AuthRequest } from './auth-request.js';
 import { JwtAuthGuard, OptionalJwtAuthGuard, ProtectedRoutesGuard } from './identity.guards.js';
 import { createDesktopCodeStore } from './desktop-codes.js';
+import { temporaryAccessUser } from './temporary-access.js';
 import { isDesktopAuthRedirect, resolveFrontendRedirect } from './redirects.js';
 
 export type { AuthRequest } from './auth-request.js';
@@ -152,6 +153,17 @@ class IdentityController {
   async wsTicket(@Req() request: AuthRequest) {
     assertNotApiKeyAuth(request);
     return { ticket: await signWsTicket(request.userId!) };
+  }
+
+  /** TEMPORARY, see temporary-access.ts. */
+  @Post('temporary-access')
+  async temporaryAccess(@Body() body: { secret?: unknown }, @Res() response: Response) {
+    const user = await temporaryAccessUser(this.dbRead, body?.secret);
+    if (!user) throw new UnauthorizedException('Not available');
+    identityLogger.warn(`temporary access used for user ${user.id}`);
+    const tokens = await signAuthJwtPair(user.id);
+    setAuthCookies(response, tokens);
+    return response.json({ userId: user.id, ...tokens });
   }
 
   /** Sign in. `/auth/discord` stays as an alias so installed referee apps keep working. */
