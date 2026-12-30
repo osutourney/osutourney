@@ -4,7 +4,7 @@
   display: grid;
   min-width: 0;
   overflow: hidden;
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-card);
   background: var(--brand-surface, color-mix(in oklch, var(--card) 90%, var(--primary)));
 }
 
@@ -39,7 +39,7 @@
   display: grid;
   gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-3);
+  padding: var(--space-4);
   align-content: start;
 }
 
