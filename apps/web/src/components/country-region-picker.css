@@ -30,13 +30,18 @@
 
 /* min-h-72 rounded-xl border border-border bg-muted/10 p-4 */
 .country-region-picker__section {
-  min-height: 18rem;
-  border-radius: calc(var(--radius) * 1.4);
+  border-radius: var(--radius-xl);
   border-style: solid;
   border-width: 1px;
   border-color: var(--border);
   background-color: color-mix(in oklab, var(--muted) 10%, transparent);
   padding: 1rem;
+}
+
+@media (min-width: 64rem) {
+  .country-region-picker__section {
+    min-height: 18rem;
+  }
 }
 
 /* mb-3 min-h-8 */
@@ -62,7 +67,7 @@
 /* min-h-10 rounded-lg border border-border bg-background px-3 py-2 text-start text-sm shadow-sm transition hover:border-destructive/50 hover:bg-destructive/5 disabled:pointer-events-none disabled:opacity-50 */
 .country-region-picker__button {
   min-height: 2.5rem;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   border-style: solid;
   border-width: 1px;
   border-color: var(--border);
@@ -108,7 +113,7 @@
 /* min-h-72 rounded-xl border border-border p-4 */
 .country-region-picker__section-2 {
   min-height: 18rem;
-  border-radius: calc(var(--radius) * 1.4);
+  border-radius: var(--radius-xl);
   border-style: solid;
   border-width: 1px;
   border-color: var(--border);
@@ -147,7 +152,7 @@
   min-height: 16rem;
   flex: 1;
   overflow-y: auto;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background-color: color-mix(in oklab, var(--muted) 15%, transparent);
   padding: 0.5rem;
 }

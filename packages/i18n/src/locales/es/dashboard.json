@@ -2607,7 +2607,7 @@
     "daysUnit": "días",
     "modulesFrozenBadge": "Bloqueado",
     "languageAuto": "El de cada visitante",
-    "roster": "Tiers y BWS",
+    "roster": "Balance de equipos",
     "feedback": {
       "title": "Sonido y movimiento",
       "sound": "Sonidos",
@@ -3308,7 +3308,7 @@
       "knockout": "Sin Qualifiers: quien pierde queda fuera."
     },
     "manual": {
-      "suiji": "Los tiers T1, T2 y T3 se llenan con rangos de rank de ejemplo. Cámbialos por los de tu torneo en Ajustes → Tiers y BWS.",
+      "suiji": "Los tiers T1, T2 y T3 se llenan con rangos de rank de ejemplo. Cámbialos por los de tu torneo en Ajustes → Balance de equipos.",
       "draft": "Los jugadores se registran solos. Después de aceptarlos, haz el draft en Equipos → Draft de capitanes."
     }
   },
@@ -3338,9 +3338,7 @@
     "ratingsSaved": "Ratings actualizados: {count}"
   },
   "rosterRules": {
-    "metricTitle": "Nivel de los jugadores",
-    "metricHint": "Con qué dato se decide el tier de cada jugador.",
-    "metric": "Dato para los tiers",
+    "metric": "Separar a los jugadores en tiers según",
     "metrics": {
       "rank": "Rank",
       "bws": "BWS",
@@ -3353,8 +3351,8 @@
     },
     "frozenAt": "Congelar datos desde",
     "frozenAtHint": "Desde esa fecha ya no se vuelven a leer de osu! el rank y los badges. Quien se registre después toma sus datos una sola vez.",
-    "useBws": "Usar BWS",
-    "useBwsHint": "Ajusta el rank según los badges. Los límites de rank de Elegibilidad pasan a usar el BWS.",
+    "useBws": "Ajustar el rank según los badges",
+    "useBwsHint": "Los límites de rank y los tiers usan entonces el número ajustado.",
     "bwsFormula": "BWS = rank ^ (base ^ (badges ^ exponente)).",
     "bwsBase": "Base",
     "bwsExponent": "Exponente",
@@ -3363,24 +3361,23 @@
     "allBadges": "Todos los badges",
     "bwsMaxRank": "Rank máximo para BWS",
     "bwsMaxRankHint": "A quien tenga un rank peor no se le aplica el BWS.",
-    "tiersTitle": "Tiers",
-    "tiersHint": "Grupos de nivel y cuántos jugadores de cada uno lleva un equipo.",
-    "noTiers": "La edición no usa tiers.",
+    "tiersTitle": "Tiers: equilibra los equipos",
+    "tiersHint": "Separa a los jugadores por nivel y di cuántos de cada uno puede tener un equipo. Ejemplo: solo un jugador top por equipo.",
+    "noTiers": "Sin tiers: los equipos pueden tener jugadores de cualquier nivel.",
     "tierName": "Nombre",
     "from": "Desde",
     "to": "Hasta",
     "rangeHint": "Incluye ambos extremos. En rank y BWS, el número menor es el mejor jugador.",
     "teamMin": "Mín. por equipo",
     "teamMax": "Máx. por equipo",
-    "perTeamHint": "Jugadores de este tier en el roster. El máximo impide que entren más.",
     "mapMin": "Mín. por mapa",
     "mapMax": "Máx. por mapa",
-    "perMapHint": "Jugadores de este tier dentro de cada mapa. El Autoreferee no inicia el mapa si la alineación no cumple.",
+    "perMapHint": "Cuántos jugadores de este tier juegan cada mapa. El Autoreferee no inicia un mapa con una alineación que no lo cumpla.",
     "noLimit": "Sin límite",
     "addTier": "Añadir tier",
     "removeTier": "Quitar",
     "useSuiji": "Usar T1, T2 y T3 de ejemplo",
-    "saved": "Tiers y BWS guardados",
+    "saved": "Balance de equipos guardado",
     "error": {
       "number": "{tier}: revisa que los campos tengan números válidos.",
       "name": "{tier}: cada tier necesita un nombre distinto de hasta 12 caracteres.",
@@ -3394,7 +3391,19 @@
       "perTeamTooFew": "Los máximos por equipo no alcanzan para jugar un mapa.",
       "perMapTooMany": "Los mínimos por mapa suman más jugadores de los que juegan cada mapa.",
       "perMapTooFew": "Los máximos por mapa no alcanzan para llenar la alineación."
-    }
+    },
+    "optional": "Opcional. Si tu torneo es abierto a cualquier equipo, deja todo esto apagado.",
+    "bwsTitle": "BWS: tomar en cuenta los badges",
+    "bwsHelp": "Quien tiene badges de torneos suele jugar mejor de lo que dice su rank. BWS le da un número mejor (más bajo) para compensarlo.",
+    "exampleTitle": "Un jugador con rank #{rank} contaría como:",
+    "exampleBadges": "Con {badges} badge(s)",
+    "advanced": "Opciones avanzadas",
+    "perMapTitle": "Límites en cada mapa",
+    "freezeTitle": "Congelar datos de jugadores",
+    "summaryMin": "mínimo {count}",
+    "summaryMax": "máximo {count}",
+    "summaryTeam": "por equipo: {limits}",
+    "summaryMap": "por mapa: {limits}"
   },
   "teamDraft": {
     "title": "Draft de capitanes",

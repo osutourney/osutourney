@@ -1,0 +1,62 @@
+.roster-tab__more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.roster-tab__more[data-panel-open] .roster-tab__chevron {
+  rotate: 180deg;
+}
+
+.roster-tab__more-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+
+.roster-tab__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.roster-tab__summary span {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+}
+
+.roster-tab__example {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklch, var(--primary) 10%, transparent);
+  font-size: var(--text-sm);
+}
+
+.roster-tab__example p {
+  margin: 0 0 var(--space-2);
+}
+
+.roster-tab__example ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roster-tab__example li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}

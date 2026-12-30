@@ -27,8 +27,8 @@
   --radius-sm: calc(var(--radius) * 0.357);
   --radius-md: calc(var(--radius) * 0.43);
   --radius-lg: calc(var(--radius) * 0.643);
-  --radius-xl: var(--radius);
-  --radius-2xl: calc(var(--radius) * 1.286);
+  --radius-xl: calc(var(--radius) * 0.714);
+  --radius-2xl: calc(var(--radius) * 0.857);
 
   --glass-mix: var(--site-glass-mix, 100%);
   --surface-glass: color-mix(in oklch, var(--card) var(--glass-mix), transparent);
