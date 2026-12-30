@@ -1,9 +1,1 @@
-{
-  "app-env app:bancho": 1,
-  "db-handle audit": 10,
-  "db-handle media": 1,
-  "drizzle-outside-infrastructure audit": 1,
-  "feature-dep bancho-bot>competition": 1,
-  "feature-dep stats>competition": 1,
-  "raw-sql audit": 8
-}
+{}
