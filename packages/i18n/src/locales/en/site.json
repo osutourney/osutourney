@@ -208,7 +208,14 @@
     "cardCountries": "Countries",
     "allCountries": "All",
     "formationPlayers": "Players",
-    "formationStaff": "Staff"
+    "formationStaff": "Staff",
+    "signupsOpen": "Open {{date}}",
+    "signupsClose": "Close {{date}}",
+    "pulseRound": "Current round",
+    "pulseNext": "Next match",
+    "pulseRounds": "Rounds done",
+    "pulseLive": "{{count}} live",
+    "pulseProgress": "{{done}} of {{total}} matches played"
   },
   "edition": {
     "poweredBy": "Powered by",

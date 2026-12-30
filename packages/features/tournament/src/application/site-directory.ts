@@ -154,19 +154,21 @@ function groupBy<T>(rows: T[], key: (row: T) => number | null): Map<number, T[]>
 /** What the cards show of each edition: one query per kind for all of them, at the same time. */
 async function loadCardDetails(reader: TournamentDirectoryReader, editionIds: number[]) {
   if (editionIds.length === 0) {
-    return { players: new Map<number, number>(), teams: new Map<number, number>(), matches: new Map<number, number>(), rounds: new Map<number, never[]>(), staff: new Map<number, never[]>() };
+    return { players: new Map<number, number>(), teams: new Map<number, number>(), matches: new Map<number, number>(), activity: new Map<number, { finished: number; live: number; nextAt: Date | null }>(), rounds: new Map<number, never[]>(), staff: new Map<number, never[]>() };
   }
-  const [playerCounts, teamCounts, matchCounts, roundRows, staffRows] = await Promise.all([
+  const [playerCounts, teamCounts, matchCounts, roundRows, staffRows, activity] = await Promise.all([
     reader.countByEdition('players', editionIds),
     reader.countByEdition('teams', editionIds),
     reader.countByEdition('matches', editionIds),
     reader.listEditionRounds(editionIds),
     reader.listActiveStaff(editionIds),
+    reader.matchActivity(editionIds),
   ]);
   return {
     players: playerCounts,
     teams: teamCounts,
     matches: matchCounts,
+    activity,
     rounds: groupBy(roundRows, (row) => row.edition_id),
     staff: groupBy(staffRows, (row) => row.edition_id),
   };
@@ -312,6 +314,11 @@ export async function buildTournamentCards(
       players: details.players.get(edition.id) ?? 0,
       teams: details.teams.get(edition.id) ?? 0,
       matches: details.matches.get(edition.id) ?? 0,
+      matches_finished: details.activity.get(edition.id)?.finished ?? 0,
+      matches_live: details.activity.get(edition.id)?.live ?? 0,
+      next_match_at: details.activity.get(edition.id)?.nextAt?.toISOString() ?? null,
+      rounds: roundRows.length,
+      rounds_completed: roundRows.filter((round) => ['completed', 'finished'].includes(roundStatus(round))).length,
       main_guild_id: tournament.main_guild_id,
       staff: rankedStaff.people,
       staff_count: rankedStaff.total,

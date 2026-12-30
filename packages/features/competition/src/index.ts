@@ -14,5 +14,5 @@ export * from './infrastructure/draft-locks.js';
 export { wasMapPlayed } from './infrastructure/map-history.js';
 export { competitionResourceParent, teamHasHistory } from './infrastructure/resource-parents.js';
 export { findExistingFixtures, listEditionMatchIds, listFixtures } from './infrastructure/resource-parents.js';
-export { countMatchesByEdition, listDivisionBracketData, listRoundsUnder } from './infrastructure/resource-parents.js';
+export { countMatchesByEdition, matchActivityByEdition, listDivisionBracketData, listRoundsUnder } from './infrastructure/resource-parents.js';
 export type { CompetitionSources } from './infrastructure/sources.js';

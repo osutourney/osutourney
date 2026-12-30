@@ -1,3 +1,4 @@
+import { matchPhase } from '@osutourney/rules/match-phase';
 import type { Database } from '@osutourney/database';
 import {
   bracketNodes,
@@ -110,6 +111,23 @@ export async function countMatchesByEdition(db: Database, editionIds: number[]):
   const rows = await db.select({ editionId: matches.edition_id, total: count() }).from(matches)
     .where(inArray(matches.edition_id, editionIds)).groupBy(matches.edition_id);
   return new Map(rows.map((row) => [row.editionId, Number(row.total)]));
+}
+
+/** How far along each edition is: matches played and running, and the next one with a time. */
+export async function matchActivityByEdition(db: Database, editionIds: number[], now = new Date()) {
+  const activity = new Map<number, { finished: number; live: number; nextAt: Date | null }>();
+  if (!editionIds.length) return activity;
+  const rows = await db.select({ editionId: matches.edition_id, status: matches.status, at: matches.scheduledAt })
+    .from(matches).where(inArray(matches.edition_id, editionIds));
+  for (const row of rows) {
+    const entry = activity.get(row.editionId) ?? { finished: 0, live: 0, nextAt: null };
+    const phase = matchPhase({ status: row.status, scheduledAt: row.at, hasTeams: true, now });
+    if (phase === 'finished') entry.finished += 1;
+    else if (phase === 'live') entry.live += 1;
+    else if (row.at && row.at >= now && phase !== 'cancelled' && (!entry.nextAt || row.at < entry.nextAt)) entry.nextAt = row.at;
+    activity.set(row.editionId, entry);
+  }
+  return activity;
 }
 
 /** Rounds hanging from these divisions or legacy phases, in round order. */

@@ -445,8 +445,8 @@ describe('competition blocks', () => {
       { index: 0, team_id: 10, score: 1000, won: true, slot: null },
     ], 10, 11);
     expect(games).toEqual([
-      { number: 1, slot: null, slotColor: null, aScore: '1,000', bScore: null, winner: 'a' },
-      { number: 2, slot: 'HD1', slotColor: '#F59E0B', aScore: '800,000', bScore: '900,000', winner: 'b' },
+      { number: 1, title: null, artist: null, difficulty: null, starRating: null, coverUrl: null, margin: null, slot: null, slotColor: null, aScore: '1,000', bScore: null, winner: 'a' },
+      { number: 2, title: null, artist: null, difficulty: null, starRating: null, coverUrl: null, margin: '100,000', slot: 'HD1', slotColor: '#F59E0B', aScore: '800,000', bScore: '900,000', winner: 'b' },
     ]);
     const rundown = mapRundown({ statistics: { draft: { bans: [{ side: 'blue', slot: 'DT1' }], picks: [{ side: 'red', slot: 'NM2' }] } } }, 'Red', 'Blue');
     expect(rundown).toMatchObject([
@@ -462,7 +462,7 @@ describe('competition blocks', () => {
     expect(played[0]).toMatchObject({ winner: 'b', winnerTeam: 'Blue', played: true, coverUrl: 'https://cdn.test/nm1.jpg' });
     expect(played[1]).toMatchObject({ winner: null, played: false });
     expect(mapRundown({}, 'Red', 'Blue')).toEqual([]);
-    const detail = { ...mapMatch({ id: 1, status: 'completed' }, ctx), games, rundown };
+    const detail = { ...mapMatch({ id: 1, status: 'completed' }, ctx), games, rundown, totals: null };
     expect(bbxMatchDetailSchema.parse(detail)).toBeTruthy();
   });
 

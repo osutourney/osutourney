@@ -10,7 +10,7 @@
 [bracket winner-label="{{t.edition.winnerOf}} #{number}" loser-label="{{t.edition.loserOf}} #{number}"]
 [each {{bracket.rounds}} as=round]
 [round={{round.title}} side={{round.side}}]
-[each {{round.nodes}} as=node][matchup number={{node.index}} title={{node.bestOfLabel}} status={{node.statusLabel}} live={{node.isLive}} href={{node.href}} winner={{node.winner}} winner-to={{node.winnerTo}} loser-to={{node.loserTo}} a={{node.a}} a-image={{node.aImage}} a-score={{node.aScore}} b={{node.b}} b-image={{node.bImage}} b-score={{node.bScore}}][/each]
+[each {{round.nodes}} as=node][matchup number={{node.index}} title={{node.bestOfLabel}} status={{node.phaseLabel}} color={{node.phaseColor}} time={{node.scheduledAt.zonedLabel}} live={{node.isLive}} href={{node.href}} winner={{node.winner}} winner-to={{node.winnerTo}} loser-to={{node.loserTo}} a={{node.a}} a-image={{node.aImage}} a-score={{node.aScore}} b={{node.b}} b-image={{node.bImage}} b-score={{node.bScore}}][/each]
 [/round]
 [/each]
 [/bracket]

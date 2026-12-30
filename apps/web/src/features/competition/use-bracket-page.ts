@@ -17,6 +17,7 @@ import {
   listLobbies,
   listRounds,
   syncEditionCompetition,
+  listMatches,
 } from "@/features/competition/api"
 import { lobbiesForNode } from "@/features/competition/node-utils"
 import { getEdition, listTeams } from "@/lib/dashboard-api"
@@ -63,6 +64,10 @@ export function useBracketPage() {
   const lobbies = useQuery({
     queryKey: ["lobbies", edition_id],
     queryFn: () => listLobbies(editionIdNum),
+  })
+  const matches = useQuery({
+    queryKey: ["matches", edition_id, "bracket"],
+    queryFn: () => listMatches(editionIdNum),
   })
   const teams = useQuery({
     queryKey: ["teams", edition_id],
@@ -121,6 +126,10 @@ export function useBracketPage() {
     const names = new Map(teamOptions.map((option) => [option.value, option.label]))
     return (id: string) => names.get(id) ?? id.slice(0, 8)
   }, [teamOptions])
+  const teamImages = useMemo(
+    () => new Map(rowsOf(teams.data).map((row) => [String(row.id), String(row.logoUrl ?? "")])),
+    [teams.data],
+  )
 
   const treeNodes = useMemo<BracketTreeNode[]>(
     () =>
@@ -129,15 +138,28 @@ export function useBracketPage() {
         const state = (row.state as Row | undefined) ?? {}
         const nodeRoundId = row.round_id ? String(row.round_id) : null
         const round = nodeRoundId ? roundRows.find((r) => String(r.id) === nodeRoundId) : undefined
+        // The match holds the score and the time of the node.
+        const match = rowsOf(matches.data).find((m) => String((m as Row).bracket_node_id) === id) as Row | undefined
+        const result = (match?.result as Row | undefined) ?? {}
         return {
           id,
           index: typeof row.index === "number" ? row.index : Number(row.index ?? 0),
           round_id: nodeRoundId,
           next_node_id: row.next_node_id ? String(row.next_node_id) : null,
           loser_next_node_id: row.loser_next_node_id ? String(row.loser_next_node_id) : null,
-          state,
+          state: {
+            ...state,
+            home_score: result.home_score ?? state.home_score,
+            away_score: result.away_score ?? state.away_score,
+          },
           mode: state.mode === "async" ? "async" : "sync",
           lobbyCount: lobbiesForNode(lobbies.data, id).length,
+          status: match?.status ? String(match.status) : undefined,
+          scheduledAt: [match, ...lobbiesForNode(lobbies.data, id) as Row[]]
+            .map((row) => String((row as Row | undefined)?.scheduledAt ?? ""))
+            .filter(Boolean)[0],
+          homeImage: teamImages.get(String(state.home_team_id ?? "")),
+          awayImage: teamImages.get(String(state.away_team_id ?? "")),
           roundLabel: round ? String(round.name ?? "") : undefined,
           bestOfLabel: formatBestOfForRound(
             round?.settings,
@@ -145,7 +167,7 @@ export function useBracketPage() {
           ),
         }
       }),
-    [nodes.data, lobbies.data, roundRows, edition.data?.settings],
+    [nodes.data, lobbies.data, roundRows, edition.data?.settings, teamImages, matches.data],
   )
   const { upper, lower } = useMemo(() => splitBracketNodes(treeNodes), [treeNodes])
 

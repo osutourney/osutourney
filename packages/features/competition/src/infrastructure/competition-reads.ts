@@ -65,7 +65,12 @@ export async function listMatchGameScores(db: Database, matchId: number, sources
     const map = maps.find((candidate) => candidate.id === beatmap_id);
     const published = pools.some((pool) => pool.id === map?.mappool_id && pool.published);
     // The cover would give away a map whose pool is not published.
-    return { ...row, slot: map?.slot ?? null, metadata: (published ? map?.metadata : null) as unknown };
+    const shown = published ? map : undefined;
+    return {
+      ...row, slot: map?.slot ?? null, metadata: (shown?.metadata ?? null) as unknown,
+      title: shown?.title ?? null, artist: shown?.artist ?? null, difficulty: shown?.difficulty ?? null,
+      starRating: shown?.starRatingMods ?? shown?.starRating ?? null,
+    };
   });
 }
 

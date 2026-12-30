@@ -22,6 +22,7 @@ import {
   Label,
 } from "./tournament-summary-card-parts"
 import "./tournament-summary-card.css"
+import { TournamentPulse } from "./tournament-pulse"
 
 export { safeBrandColor } from "./tournament-summary-card-parts"
 import { readTournamentSettings as readStoredTournamentSettings } from "@osutourney/contracts/stored-tournament-settings"
@@ -150,6 +151,7 @@ function TournamentSummaryCardDefault({
         <Body>
           <Facts items={facts} />
           <Metrics players={players} teams={teams} matches={matches} />
+          <TournamentPulse card={card} timezone={cardTimezone} />
           <Staff staff={staff} />
         </Body>
         <Action phase={currentRound ?? statusLabel} />
@@ -181,6 +183,16 @@ function TournamentSummaryCardCompact({
     icon ??
     undefined
   const editionCount = pickNumber(card, ["edition_count", "editionCount"]) ?? 0
+  const status = pickString(card, ["status"])
+  const editionName = pickString(card, ["edition_name", "editionName"])
+  const settings = readStoredTournamentSettings(card.settings)
+  const timezone = pickString(card, ["timezone"]) || (typeof settings.timezone === "string" ? settings.timezone : "UTC")
+  const facts = editionFactChips({
+    gamemode: pickString(card, ["gamemode"]),
+    teamSize: pickNumber(card, ["team_size"]),
+    minRank: pickNumber(card, ["min_rank"]),
+    maxRank: pickNumber(card, ["max_rank"]),
+  })
   return (
     <Root
       href={href}
@@ -196,6 +208,23 @@ function TournamentSummaryCardCompact({
               : t("tournaments.editionCount", { count: editionCount })}
           </p>
         </Identity>
+        {editionName ? (
+          <Body>
+            <p className="tournament-summary-card__featured">
+              <strong>{editionName}</strong>
+              {status ? <Chip kind="edition" status={status} label={t(`dashboard:editionPhase.${editionPhase(status)}`)} /> : null}
+            </p>
+            <Facts items={facts} />
+            <Metrics
+              players={pickNumber(card, ["players"]) ?? 0}
+              teams={pickNumber(card, ["teams"]) ?? 0}
+              matches={pickNumber(card, ["matches"]) ?? 0}
+            />
+            <TournamentPulse card={card} timezone={timezone} />
+            <Staff staff={cardStaff(card)} />
+          </Body>
+        ) : null}
+        <Action phase={pickString(card, ["current_round"])} />
       </LinkSurface>
     </Root>
   )
