@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { EditionGates } from '../platform/edition-gates.js';
-import { RosterService, StaffCapability, listEditionEntrants, ruleChangeImpact } from '@osutourney/roster';
+import { RosterService, StaffCapability, listDivisionTeams, listEditionEntrants, playerPp, ruleChangeImpact } from '@osutourney/roster';
 import type { Database } from '@osutourney/database';
 import { createAuditWriter } from '@osutourney/audit';
 import { loadApiEnv } from '@osutourney/config';
@@ -45,8 +45,7 @@ import { LadderService } from '@osutourney/ladder';
 import { MappoolService } from '@osutourney/mappool';
 import { createLogger } from '@osutourney/observability';
 import {
-  resolveEditionId, resolveTournamentId,
-} from '@osutourney/tournament';
+  resolveEditionId, resolveTournamentId, divisionRuleImpact, readDivision } from '@osutourney/tournament';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { DiscordLinkedGuard } from '../identity/discord-linked.guard.js';
 import { IdentityModule } from '../identity/identity.module.js';
@@ -151,9 +150,27 @@ class EditionController {
   @Post('editions/:id/rules-impact')
   async rulesImpact(@Param('id') id: string, @Body() body: unknown) {
     const editionId = await this.requireEditionId(requireEntityId(id));
-    const change = editionRuleChangeSchema.parse(body);
+    const { division_id, ...change } = editionRuleChangeSchema.parse(body);
     const edition = await getEditionViewer(this.repo(), editionId, { includeDrafts: true, canViewDrafts: true });
-    return ruleChangeImpact(edition, change, await listEditionEntrants(this.dbRead, editionId));
+    const entrants = await listEditionEntrants(this.dbRead, editionId);
+    if (division_id == null) return ruleChangeImpact(edition, change, entrants);
+    const division = await readDivision(this.dbRead, division_id);
+    if (Number(division?.edition_id) !== Number(editionId)) throw new NotFoundException('Division not found');
+    const defaults = readEditionSettings(edition.settings).eligibility ?? {};
+    const rules = {
+      minRank: change.minRank, maxRank: change.maxRank, maxPerformance: change.maxPerformance, countries: change.countries,
+    };
+    const count = (entries: Parameters<typeof divisionRuleImpact>[3]) => divisionRuleImpact(
+      { ...division, eligibility_rules: division!.eligibilityRules } as never, defaults, rules, entries,
+    );
+    const players = entrants.filter((row) => row.division_id === division_id)
+      .map((row) => ({ rank: row.rank, performance: playerPp(row.profile), country: row.country }));
+    const teams = (await listDivisionTeams(this.dbRead, division_id)).map((row) => ({
+      rank: row.averageRank,
+      performance: playerPp(row.settings),
+      country: Array.isArray(row.countries) ? String(row.countries[0] ?? '') : null,
+    }));
+    return { entrants: entrants.length, players: count(players), teams: count(teams) };
   }
   @RequireStaffCapability(StaffCapability.ManageAll)
   @Patch('editions/:id')

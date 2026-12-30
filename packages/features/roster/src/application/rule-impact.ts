@@ -3,8 +3,9 @@ import { checkEditionEligibility } from '../roster-support.js';
 type Rules = {
   teamSize: number; teamRoster: number; teamRosterMin?: number | null;
   minRank?: number | null; maxRank?: number | null; countries?: unknown; settings?: unknown;
+  maxPerformance?: number | null;
 };
-export type RuleChange = Partial<Pick<Rules, 'teamRoster' | 'teamRosterMin' | 'minRank' | 'maxRank' | 'countries'>>;
+export type RuleChange = Partial<Pick<Rules, 'teamRoster' | 'teamRosterMin' | 'minRank' | 'maxRank' | 'countries' | 'maxPerformance'>>;
 type Entrant = Parameters<typeof checkEditionEligibility>[1] & { team_id: number | null };
 
 /** Who meets the rules today and would stop meeting them with the change. */

@@ -296,3 +296,14 @@ keep `lng` for links.
 that reuse their components. Keys public pages use live in `dashboard-shared.json`; both are read
 as `t("dashboard:…")`. `messages-coverage.test.ts` walks the imports of every route and fails when
 one uses a key it does not load: move the key to the shared file, or import the module there.
+
+## UI copy
+
+Written for players and organizers, never in system or developer language (no "payload",
+"endpoint", "null", "schema", "job"). Natural and direct.
+
+- Never "Acc": "Accuracy" in `en`, "Precisión" in `es`.
+- Kept in English in `es`: PP, BPM, AR, OD, CS, HP, SR, FC, Combo, Miss, Mod/Mods, HD, HR,
+  DT, EZ, FL, NM, FM, TB, Bracket, Mappool, Seed, Lobby, Referee, Host, Co-host, Tryouts,
+  Screening, Replayer, Playtester. A tournament term with no natural equivalent stays in English.
+- Placeholders (`{count}`, `{{player}}`) stay as they are; buttons and labels keep their length.

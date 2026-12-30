@@ -8,6 +8,7 @@ import type {
 import { DomainError } from '@osutourney/domain-kit';
 
 export * from './division-assignment.js';
+export * from './division-impact.js';
 
 export interface TournamentRepository {
   create(input: CreateTournamentDto & { ownerUserId: number | null }): Promise<unknown>;

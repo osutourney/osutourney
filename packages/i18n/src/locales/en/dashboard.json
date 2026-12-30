@@ -648,7 +648,8 @@
     "rulesLocked": "Players have registered: game mode, team size and team formation cannot change.",
     "ruleImpactTitle": "This change leaves registrations outside the rules",
     "ruleImpactBody": "Players who would no longer qualify: {players}. Teams outside the roster limits: {teams}. Nobody is removed; review them afterwards.",
-    "ruleImpactConfirm": "Save anyway"
+    "ruleImpactConfirm": "Save anyway",
+    "accuracy": "Accuracy"
   },
   "audit": {
     "title": "Audit log",
@@ -719,7 +720,7 @@
     "divisionHint": "Tie this policy to one division, or leave it shared across all.",
     "searchPlaceholder": "Search…",
     "scopeEdition": "All divisions (shared)",
-    "scopeAllHint": "Shared rules for every division. A division can still override them.",
+    "scopeAllHint": "Shared rules for every division. Each division can change them.",
     "scopeDivision": "Division rules · {name}",
     "scopeDivisionHint": "Only for this division — also drives the recommended division for each registration.",
     "policiesSection": "Named policies",
@@ -833,7 +834,7 @@
       "manualScorePlayer": "Player",
       "manualScorePickPlayer": "Pick a player",
       "manualScorePlayerScore": "Score",
-      "manualScorePlayerAcc": "Acc %",
+      "manualScorePlayerAcc": "Accuracy %",
       "manualScorePlayerCombo": "Combo",
       "manualScoreMods": "Mods (Free Mod)",
       "manualScoreSubmit": "Save score",
@@ -1445,7 +1446,7 @@
     "verifyFail": "Failed eligibility",
     "bulkApprove": "Bulk approve passers",
     "bulkConfirmTitle": "Approve {count} players?",
-    "bulkConfirmBody": "Runs as one background job. Only players that pass rank/country rules will be approved. Failures stay pending for manual review.",
+    "bulkConfirmBody": "Runs in the background. Only players that pass rank and country rules are approved; the rest stay pending for manual review.",
     "bulkDone": "Approved {count} players",
     "bulkFailed": "The automatic review did not finish. Try again.",
     "bulkNonePass": "No pending players currently pass eligibility.",
@@ -2077,7 +2078,7 @@
     "tabTeam": "Team",
     "tabScores": "Scores",
     "workspaceName": "Team name",
-    "workspaceSlug": "Team sheet URL slug",
+    "workspaceSlug": "Team sheet link",
     "changeWorkspaceIcon": "Change icon",
     "workspaceIconHint": "Choose a flag or upload a custom image.",
     "flagSearch": "Search flags…",
@@ -2897,7 +2898,7 @@
   "rules": {
     "saved": "Rules saved",
     "matchTitle": "Match rules",
-    "matchHint": "Same knobs as a classic referee sheet: Best of, bans, protects, soft notices, lobby. Rounds can override.",
+    "matchHint": "The same settings as a classic referee sheet: Best of, bans, protects, notices, lobby. Each round can change them.",
     "badgeDefaults": "Edition defaults",
     "format": "Format",
     "formatHint": "Default match type when creating rounds.",
@@ -2911,7 +2912,7 @@
     },
     "playersPerSide": "Players per side",
     "playersPerSideHint": "How many players from each team join the lobby at once (e.g. 1 = 1v1, 2 = 2v2).",
-    "playersPerSideInheritHint": "Optional override. Empty inherits edition team size ({teamSize}).",
+    "playersPerSideInheritHint": "Optional. Empty uses the edition team size ({teamSize}).",
     "lineupMode": "Lineup mode",
     "lineupModeHint": "How strictly the match lineup must match the team roster.",
     "lineupStrict": "Strict",
@@ -2970,7 +2971,7 @@
     "badgeAutoref": "Autoreferee",
     "save": "Save changes",
     "reset": "Reset to defaults",
-    "footerHint": "Saved as edition defaults. Each round can override.",
+    "footerHint": "Applies to the whole edition. Each round can change it.",
     "timer": {
       "joinSec": "Join window",
       "warmupVoteSec": "Warmup vote",
@@ -3007,7 +3008,7 @@
     "sectionMoreHint": "Aborts, timeouts, Qualifier runs, advancement delay, same-mod streak caps.",
     "playersPerSideFromTeamSize": "From General → team size ({teamSize}v{teamSize}). Change it there.",
     "sectionBroadcast": "Broadcast templates",
-    "sectionBroadcastHint": "Customize stream title and Discord pastes. Rounds and matches can override individual fields."
+    "sectionBroadcastHint": "Customize the stream title and Discord messages. Each round and match can change them."
   },
   "setupWizard": {
     "open": "Setup",
@@ -3086,7 +3087,7 @@
     "empty": "No pages yet.",
     "draft": "Draft",
     "pageTitle": "Title",
-    "slug": "URL slug",
+    "slug": "Page link",
     "slugHint": "Lowercase letters, numbers and dashes. It cannot be changed after creation.",
     "published": "Published",
     "code": "Code (bbxlang)",

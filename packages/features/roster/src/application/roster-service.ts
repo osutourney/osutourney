@@ -12,7 +12,7 @@ import { Screenings } from './screenings-service.js';
 import { ScreeningAnnouncements } from './screening-announcements.js';
 import { TeamBalancing } from './team-balancing.js';
 import { StaffRegistry } from './staff-registry.js';
-export { normalizeTeamInput, nextAutoTeamName, buildPlayerUpdatePatch, RosterError, checkEditionEligibility } from '../roster-support.js';
+export { normalizeTeamInput, nextAutoTeamName, buildPlayerUpdatePatch, RosterError, checkEditionEligibility, playerPp } from '../roster-support.js';
 export type { StaffActorOptions, RosterOverride, TeamInviteNotice } from '../roster-support.js';
 
 export class RosterService {
