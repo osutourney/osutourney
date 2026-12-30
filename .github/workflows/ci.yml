@@ -4,7 +4,7 @@ name: CI
 # deploy.yml calls it with `publish` to push those same images to GHCR.
 #
 # Every package is compiled, linted and tested in the job that needs it, once:
-#   image (server)  api, ws, worker, bancho and the packages they use
+#   image (server)  api, ws, worker, bancho and the packages they use: one image each
 #   image (web)     web and the packages it uses
 #   checks          whatever is left (desktop referee…) and the checks of the whole repo
 on:
@@ -33,13 +33,14 @@ jobs:
       matrix:
         include:
           - image: server
+            apps: api ws worker bancho
             filter: >-
               --filter=@osutourney/api... --filter=@osutourney/ws...
               --filter=@osutourney/worker... --filter=@osutourney/bancho...
           - image: web
+            apps: web
             filter: --filter=@osutourney/web...
     env:
-      IMAGE: ghcr.io/osutourney/osutourney-${{ matrix.image }}
       FILTER: ${{ matrix.filter }}
       NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://api.osutourney.com' }}
       NEXT_PUBLIC_WS_URL: ${{ vars.NEXT_PUBLIC_WS_URL || 'https://ws.osutourney.com' }}
@@ -53,14 +54,6 @@ jobs:
       - name: Build, lint and test
         # shellcheck disable=SC2086
         run: pnpm exec turbo run build lint test typecheck ${FILTER}
-      # A copy of the workspace with only these apps: with node-linker=hoisted, pnpm installs the
-      # dependencies of every app (Next.js too) even when it is given filters.
-      - name: Production dependencies
-        if: matrix.image == 'server'
-        run: |
-          pnpm exec turbo prune @osutourney/api @osutourney/ws @osutourney/worker @osutourney/bancho --docker --out-dir=.image
-          cp .npmrc .image/json/
-          pnpm --dir .image/json install --prod --frozen-lockfile --prefer-offline
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         if: inputs.publish
@@ -68,18 +61,21 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: deploy/${{ matrix.image }}.Dockerfile
-          push: ${{ inputs.publish || false }}
-          provenance: false
-          tags: ${{ env.IMAGE }}:sha-${{ github.sha }}
-          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-          # Same dependencies = same layer: neither uploaded nor downloaded by the server again.
-          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
-          cache-to: ${{ inputs.publish && format('type=registry,ref={0}:buildcache,mode=max', env.IMAGE) || '' }}
+      - name: Images
+        env:
+          APPS: ${{ matrix.apps }}
+          PUBLISH: ${{ inputs.publish || false }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}
+        # Same dependencies = same layer: neither uploaded nor downloaded by the server again.
+        run: |
+          for app in ${APPS}; do
+            image="ghcr.io/osutourney/osutourney-${app}"
+            options=(--label "org.opencontainers.image.source=${SOURCE}" --cache-from "type=registry,ref=${image}:buildcache")
+            if [[ "${PUBLISH}" == true ]]; then
+              options+=(--push --cache-to "type=registry,ref=${image}:buildcache,mode=max")
+            fi
+            scripts/build-image.sh "${app}" "${image}:sha-${GITHUB_SHA}" "${options[@]}"
+          done
 
   # Tournament flows against a real Postgres: every row they write is compared with a snapshot.
   database:

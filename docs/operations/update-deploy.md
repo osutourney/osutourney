@@ -6,7 +6,7 @@ A push to `main` deploys. [`deploy.yml`](../../.github/workflows/deploy.yml):
 
    | Job | Builds, lints and tests | Result |
    |---|---|---|
-   | `image (server)` | api, ws, worker, bancho and their packages | `osutourney-server:sha-<commit>` |
+   | `image (server)` | api, ws, worker, bancho and their packages | `osutourney-{api,ws,worker,bancho}:sha-<commit>` |
    | `image (web)` | web and its packages | `osutourney-web:sha-<commit>` |
    | `checks` | everything else (desktop referee…), locales, helpers, audit | — |
 
@@ -19,10 +19,28 @@ What keeps it fast:
 
 - Code is compiled once, in the runner; the images (`deploy/*.Dockerfile`) only copy the result.
 - Turborepo keeps the results of earlier runs: packages that did not change are not built or tested again.
-- The server image gets only the production dependencies of its four apps (`turbo prune`), in a layer of their own. With the same lockfile it is not uploaded, and the server does not
-  download it again.
+- Each server image gets only its app, the packages it uses and their production dependencies (`turbo prune`),
+  the last in a layer of their own. While they do not change, that layer is not uploaded or downloaded again.
 
-To build an image on your PC, run the commands of the job first: the Dockerfiles do not compile.
+## Only what changed is restarted
+
+Each image carries the label `com.osutourney.content`: Turborepo's hash of the build (the files of the app and of
+the packages it uses, and the versions of their dependencies) plus the Dockerfile and `scripts/build-image.sh`.
+`scripts/deploy.sh` compares it with the label of the running service and, when it is the same, leaves the
+service on the image it has. The tag of a running service is then the commit where its content last changed.
+
+A change in a package that every app uses, such as `database` or `contracts`, moves them all. A newer build of
+the base image (`oven/bun`, `node`) alone moves nothing: it arrives with the next change.
+
+To build an image on your PC, compile first (the Dockerfiles do not) and use the script of the job:
+
+```bash
+pnpm exec turbo run build --filter=@osutourney/api...
+```
+
+```bash
+scripts/build-image.sh api osutourney-api:local
+```
 
 Changes only in `docs/`, `*.md` or `apps/referee/` do not deploy. Deploys run one at a time.
 
@@ -31,7 +49,7 @@ ones and the workflow ends in red. Migrations have to work with the previous ver
 
 ## bancho has its own pace
 
-bancho runs the live matches, so a push does not restart it. It moves to the new image only when `version` changes in
+bancho runs the live matches, so a push does not restart it, even if its image changed. It moves to the new one only when `version` changes in
 `apps/bancho/package.json`, or with **roll_bancho** in a manual run. **When a change affects bancho (also in a shared
 package or in the database), bump that version**, and merge it when no matches are being played.
 
