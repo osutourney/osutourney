@@ -4,8 +4,8 @@ import {
 } from '@osutourney/database';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { ProfileReads } from './profiles.js';
-import { rebuildRatings } from './rebuild.js';
+import { ProfileReads } from './infrastructure/profiles.js';
+import { rebuildRatings } from './infrastructure/rebuild.js';
 
 const url = process.env.TEST_DATABASE_URL;
 

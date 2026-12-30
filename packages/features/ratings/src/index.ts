@@ -1,3 +1,3 @@
 export * from './engine.js';
-export * from './profiles.js';
-export * from './rebuild.js';
+export * from './infrastructure/profiles.js';
+export * from './infrastructure/rebuild.js';

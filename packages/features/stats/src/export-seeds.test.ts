@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seedsToCsv } from './export-seeds.js';
+import { seedsToCsv } from './infrastructure/export-seeds.js';
 
 describe('seeds CSV', () => {
   it('writes a row per team with two columns per map', () => {
