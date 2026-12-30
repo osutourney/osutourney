@@ -5,7 +5,7 @@ import {
 } from '@osutourney/contracts/competition';
 import { divisions, phases, rounds, type Database } from '@osutourney/database';
 import { eq } from 'drizzle-orm';
-import { roundsForEdition, type SiteRoundStatsMeta, SiteStatsVisibilityError, asRecord } from '../stats-shared.js';
+import { roundsForEdition, type SiteRoundStatsMeta, SiteStatsVisibilityError, asRecord } from './stats-shared.js';
 
 /** Which rounds of an edition may show their statistics to the public. */
 export class RoundVisibility {

@@ -15,9 +15,9 @@ import {
   type Database,
 } from '@osutourney/database';
 import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
-import { computeTeamRecords, summarizeStars, type TeamRecord } from './summaries.js';
-import { summarizeDraftActions, isStatsRow } from './draft-stats.js';
-import { slotLeaderboards, sortedSlots, summarizePlayers, summarizeTeamSlots } from './score-stats.js';
+import { computeTeamRecords, summarizeStars, type TeamRecord } from '../summaries.js';
+import { summarizeDraftActions, isStatsRow } from '../draft-stats.js';
+import { slotLeaderboards, sortedSlots, summarizePlayers, summarizeTeamSlots } from '../score-stats.js';
 import {
   timesPlayed,
   roundsForEdition,
@@ -29,7 +29,7 @@ import {
   isQualifierSettings,
   collectDraftSources,
 } from './stats-shared.js';
-import type { RoundVisibility } from './infrastructure/round-visibility.js';
+import type { RoundVisibility } from './round-visibility.js';
 
 /** Numbers of an edition as staff see them. */
 export class EditionStats {
