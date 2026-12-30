@@ -11,13 +11,13 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import {
-  createQueuedBanchoInvitePort,
   enqueueBanchoAddref,
   enqueueRefereeDispatch,
   enqueueToLiveReferee,
   enqueueToLobbyOwner,
   reclaimLobbyToDispatch,
 } from '@osutourney/bancho-bot';
+import { createQueuedBanchoInvitePort } from './queued-bancho-invite.js';
 import {
   banchoAddrefSchema,
   banchoFailoverSchema,

@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import type { BanchoInvitePort } from '@osutourney/competition';
 import { QUEUE_NAMES, banchoLobbyQueueName } from '@osutourney/contracts';
 import { type BanchoIrcCommand, type BanchoLobbyCommand } from '@osutourney/contracts/competition';
 import type { Queue } from 'bullmq';
@@ -67,22 +66,6 @@ export async function enqueueToLobbyOwner(
     }
     throw error;
   }
-}
-
-export function createQueuedBanchoInvitePort(
-  ircQueue: Queue,
-  lobbyId: number,
-): BanchoInvitePort {
-  return {
-    async invitePlayer(lobbyExternalId, osuId) {
-      const job = await enqueueIrcCommand(ircQueue, {
-        type: 'invite_player',
-        lobby_id: lobbyId,
-        payload: { externalId: lobbyExternalId, osuId },
-      });
-      return { invited: true, stub: false, detail: 'queued_irc', event_id: job.event_id };
-    },
-  };
 }
 
 export async function enqueueBanchoAddref(

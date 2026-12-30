@@ -1,4 +1,4 @@
-import { competitionSources } from '@osutourney/wiring';
+import { seedBreakdownReader } from '@osutourney/wiring';
 import {
   Controller, Get, Inject, Module, NotFoundException, Param, Query, Req, Res, UseGuards,
 } from '@nestjs/common';
@@ -319,7 +319,7 @@ class EditionExportController {
   ) {
     const fmt = exportFormatSchema.parse(format ?? 'csv');
     const payload = await exportEditionSeeds(
-      this.dbRead, competitionSources, requireEntityId(editionId), fmt, round_id ? requireEntityId(round_id, 'Round') : undefined,
+      seedBreakdownReader(this.dbRead), requireEntityId(editionId), fmt, round_id ? requireEntityId(round_id, 'Round') : undefined,
     );
     return this.send(res, editionId, format, payload, `edition-${editionId}-seeds.csv`);
   }

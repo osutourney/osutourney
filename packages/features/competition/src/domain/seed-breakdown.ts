@@ -1,59 +1,14 @@
 import { qualifierMapScores, type QualifierRun, type QualifierScoringMode, type QualifierStanding } from './qualifier-round.js';
+import type {
+  MapTotals, SeedBreakdownPlayer, SeedBreakdownTeam, SeedMapInfo, SeedMapScore, SeedPlayerInfo, SeedTeamInfo,
+} from '@osutourney/contracts/seed-breakdown';
+
+export type {
+  SeedBreakdownPlayer, SeedBreakdownTeam, SeedMapInfo, SeedMapScore, SeedPlayerInfo, SeedTeamInfo,
+};
 
 /** One player on one map run, `player` being the osu! id. */
 export type QualifierPlayerRun = { player: string; map: string; score: number };
-
-export type SeedMapInfo = {
-  /** osu! beatmap id, or whatever the lobby log named the map with. */
-  key: string;
-  osu_beatmap_id: number | null;
-  slot: string;
-  title: string | null;
-  artist: string | null;
-  difficulty: string | null;
-};
-
-/** `seed` is the place on that map among everyone who played it; equal scores share it. */
-export type SeedMapScore = { slot: string; osu_beatmap_id: number | null; score: number; seed: number };
-
-export type SeedPlayerInfo = {
-  player_id: number;
-  osu_id: string | null;
-  username: string | null;
-  avatar_url: string | null;
-  country: string | null;
-  rank: number | null;
-};
-
-export type SeedTeamInfo = {
-  team_id: number;
-  name: string;
-  logo_url: string | null;
-  countries: string[];
-  seed: number | null;
-  players: SeedPlayerInfo[];
-};
-
-type MapTotals = {
-  maps_played: number;
-  total_score: number;
-  average_score: number | null;
-  average_map_seed: number | null;
-  maps: SeedMapScore[];
-};
-
-export type SeedBreakdownPlayer = SeedPlayerInfo & MapTotals & {
-  /** Place by average score among the players of the round. */
-  seed: number | null;
-};
-
-export type SeedBreakdownTeam = Omit<SeedTeamInfo, 'team_id' | 'players'> & MapTotals & {
-  team_id: number | null;
-  advances: boolean;
-  /** Value of the seeding method of the round: a sum, a percentage, Zipf points… */
-  seeding_score: number | null;
-  players: SeedBreakdownPlayer[];
-};
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const mean = (values: readonly number[]) => values.length === 0
