@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DbPair } from '@osutourney/database';
-import { BillingService, type BillingEnv } from './index.js';
+import { BillingService, createBillingStore, type BillingEnv } from './index.js';
 import { FREE_BANCHO_CONCURRENT_LOBBIES, PlanDonor } from './plans.js';
 
 const nobody = { isPlatformMember: async () => false, isGuildStaff: async () => false, discordIdOf: async () => null };
@@ -17,7 +17,7 @@ const env: BillingEnv = {
 
 function serviceWithDb(db: unknown, notifier = vi.fn(), fetchImpl?: typeof fetch) {
   return {
-    service: new BillingService(db as DbPair, env, nobody, notifier, fetchImpl),
+    service: new BillingService(createBillingStore(db as DbPair), env, nobody, notifier, fetchImpl),
     notifier,
   };
 }
@@ -113,7 +113,7 @@ describe('billing donor mode', () => {
       transaction: vi.fn(async (work: (tx: unknown) => unknown): Promise<unknown> => work(dbWrite)),
     };
     const service = new BillingService(
-      { dbRead: { select }, dbWrite } as unknown as DbPair, { ...env, ...options.env }, nobody, vi.fn(),
+      createBillingStore({ dbRead: { select }, dbWrite } as unknown as DbPair), { ...env, ...options.env }, nobody, vi.fn(),
     );
     const extend = vi.spyOn(service['entitlements'], 'forceExtend')
       .mockResolvedValue({ action: undefined, entitlement: { id: 9 } } as unknown as Awaited<ReturnType<BillingService['forceExtend']>>);
@@ -126,20 +126,21 @@ describe('billing donor mode', () => {
   });
 
   it('a payment extends the servers and months of our checkout', async () => {
-    const { service, extend, dbWrite } = webhookService({
+    const { service, extend } = webhookService({
       checkout: { id: 7, providerActionId: 'txn_1', payload: { guild_ids: ['g1', 'g2'], months: 3 } },
     });
     const result = await service.handlePaddleWebhook(payment({ billing_action_id: '7', user_id: '9', months: 1 }));
     expect(result).toMatchObject({ status: 'completed', entitlement_id: 9 });
-    expect(extend.mock.calls).toEqual([['g1', 3, 9, dbWrite], ['g2', 3, 9, dbWrite]]);
+    const inPayment = expect.objectContaining({ closeClaim: expect.any(Function) });
+    expect(extend.mock.calls).toEqual([['g1', 3, 9, inPayment], ['g2', 3, 9, inPayment]]);
   });
 
   it('without our checkout the price decides, not the data sent by the browser', async () => {
-    const { service, extend, dbWrite } = webhookService({
+    const { service, extend } = webhookService({
       checkout: { id: 7, providerActionId: 'txn_other', payload: { guild_ids: ['g1'], months: 12 } },
     });
     await service.handlePaddleWebhook(payment({ billing_action_id: '7', guild_ids: ['g1', 'g2'], months: 12 }));
-    expect(extend.mock.calls).toEqual([['g1', 1, undefined, dbWrite]]);
+    expect(extend.mock.calls).toEqual([['g1', 1, undefined, expect.objectContaining({ closeClaim: expect.any(Function) })]]);
   });
 
   it('counts a repeated event once', async () => {

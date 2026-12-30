@@ -1,7 +1,7 @@
 /** What every billing operation answers and leaves in the database. Needs a real Postgres. */
 import { createHmac } from 'node:crypto';
 import {
-  BillingService, hasBillingActivity, readGuildEntitlement, type BillingEnv,
+  BillingService, createBillingStore, hasBillingActivity, readGuildEntitlement, type BillingEnv,
 } from '@osutourney/billing';
 import { billingActions, createDb, entitlements, users, type Database } from '@osutourney/database';
 import { asc, sql } from 'drizzle-orm';
@@ -82,7 +82,7 @@ describe.skipIf(!url)('billing use cases (real Postgres)', () => {
 
   const pair = () => ({ dbRead: db, dbWrite: db });
   const service = (overrides: Partial<BillingEnv> = {}, notify: typeof notifier | null = notifier) =>
-    new BillingService(pair(), { ...env, ...overrides }, directory, notify ?? undefined, fetchImpl);
+    new BillingService(createBillingStore(pair()), { ...env, ...overrides }, directory, notify ?? undefined, fetchImpl);
 
   beforeEach(async () => {
     if (!/_test(\?|$)/.test(url!)) throw new Error('TEST_DATABASE_URL must point to a *_test database');

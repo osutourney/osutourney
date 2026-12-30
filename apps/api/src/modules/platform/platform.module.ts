@@ -7,7 +7,7 @@ import { readEditionWithTournament } from '@osutourney/edition';
 import { readGuildTournamentSettings } from '@osutourney/tournament';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { BillingService } from '@osutourney/billing';
+import { BillingService, createBillingStore } from '@osutourney/billing';
 import { loadEnv } from '@osutourney/config';
 import { ContributorService } from '@osutourney/contributor';
 import { parseUserId } from '@osutourney/contracts/ids';
@@ -50,7 +50,7 @@ const env = loadEnv();
     {
       provide: BillingService, inject: [DB_READ, DB_WRITE, NotifyService],
       useFactory: (dbRead: Database, dbWrite: Database, notify: NotifyService) => new BillingService(
-        { dbRead, dbWrite },
+        createBillingStore({ dbRead, dbWrite }),
         {
           PADDLE_API_KEY: env.PADDLE_API_KEY,
           PADDLE_WEBHOOK_SECRET: env.PADDLE_WEBHOOK_SECRET,

@@ -1,6 +1,4 @@
 import { parseUserId } from '@osutourney/contracts/ids';
-import { desc, eq, or, sql } from 'drizzle-orm';
-import { billingActions, type DbPair } from '@osutourney/database';
 import { PaddleBillingClient } from './paddle-client.js';
 import { toDonationHistoryRow, type DonationHistoryRow } from './history.js';
 import {
@@ -19,6 +17,7 @@ import { DomainError } from '@osutourney/domain-kit';
 import { type BillingDirectory, type BillingEnv, requireUserId, type BillingNotifier, type SubscribeInput } from './billing-types.js';
 import { GuildEntitlements } from './guild-entitlements.js';
 import { PaddleWebhooks } from './paddle-webhooks.js';
+import type { BillingStore } from './stores.js';
 export { expiredEntitlementIds, expiredActiveIds } from './entitlement-expiry.js';
 export type { ExpirableEntitlement } from './entitlement-expiry.js';
 export type { BillingEnv, BillingNotifier, SubscribeInput } from './billing-types.js';
@@ -32,14 +31,14 @@ export class BillingService {
   private readonly webhooks: PaddleWebhooks;
 
   constructor(
-    private readonly db: DbPair,
+    private readonly store: BillingStore,
     private readonly env: BillingEnv,
     private readonly directory: BillingDirectory,
     private readonly notifier?: BillingNotifier,
     private readonly fetchImpl: typeof fetch = fetch,
   ) {
-    this.entitlements = new GuildEntitlements(this.db, this.env, directory, this.notifier);
-    this.webhooks = new PaddleWebhooks(this.db, this.env, this.entitlements);
+    this.entitlements = new GuildEntitlements(this.store, this.env, directory, this.notifier);
+    this.webhooks = new PaddleWebhooks(this.store.webhooks, this.env, this.entitlements);
   }
   /** No separate payments API — guild entitlement is the paid access unit. */
   getGuildEntitlement: GuildEntitlements['getGuildEntitlement'] = (...args) => this.entitlements.getGuildEntitlement(...args);
@@ -95,23 +94,20 @@ export class BillingService {
     const quantity = Math.ceil(months / monthsPerUnit) * guildIds.length;
     const amountCents = DONATION_CENTS * months * guildIds.length;
 
-    const [action] = await this.db.dbWrite
-      .insert(billingActions)
-      .values({
-        user_id: actorId,
-        provider: 'paddle',
-        type: 'subscribe_donation',
-        status: 'pending',
-        payload: {
-          guild_id: guildIds[0],
-          guild_ids: guildIds,
-          months,
-          amountCents,
-          planCode: PlanDonor,
-          clientActionKey: input.clientActionKey ?? null,
-        },
-      })
-      .returning();
+    const action = await this.store.actions.insertAction({
+      user_id: actorId,
+      provider: 'paddle',
+      type: 'subscribe_donation',
+      status: 'pending',
+      payload: {
+        guild_id: guildIds[0],
+        guild_ids: guildIds,
+        months,
+        amountCents,
+        planCode: PlanDonor,
+        clientActionKey: input.clientActionKey ?? null,
+      },
+    });
     if (!action) throw new Error('Billing action could not be created');
 
     const successPath = input.successPath ?? '/es/billing?donated=1';
@@ -133,19 +129,15 @@ export class BillingService {
       checkoutPageUrl: `${this.frontendBase()}/checkout`,
     });
 
-    const [updated] = await this.db.dbWrite
-      .update(billingActions)
-      .set({
-        providerActionId: checkout.transactionId,
-        payload: {
-          ...(action.payload as Record<string, unknown>),
-          checkoutUrl: checkout.checkoutUrl,
-          transactionId: checkout.transactionId,
-        },
-        updatedAt: new Date(),
-      })
-      .where(eq(billingActions.id, action.id))
-      .returning();
+    const updated = await this.store.actions.updateAction(action.id, {
+      providerActionId: checkout.transactionId,
+      payload: {
+        ...(action.payload as Record<string, unknown>),
+        checkoutUrl: checkout.checkoutUrl,
+        transactionId: checkout.transactionId,
+      },
+      updatedAt: new Date(),
+    });
 
     return {
       status: 'pending' as const,
@@ -174,18 +166,15 @@ export class BillingService {
     const entitlement = await this.entitlements.markCanceled(guild_id, actorId);
     if (!entitlement) throw DomainError.notFound('Guild entitlement not found');
     const endsAt = entitlement.expiresAt ?? new Date();
-    const [action] = await this.db.dbWrite
-      .insert(billingActions)
-      .values({
-        user_id: actorId,
-        entitlement_id: entitlement.id,
-        provider: 'paddle',
-        type: 'cancel_guild',
-        status: 'completed',
-        payload: { guild_id, endsAt: endsAt.toISOString() },
-        processedAt: new Date(),
-      })
-      .returning();
+    const action = await this.store.actions.insertAction({
+      user_id: actorId,
+      entitlement_id: entitlement.id,
+      provider: 'paddle',
+      type: 'cancel_guild',
+      status: 'completed',
+      payload: { guild_id, endsAt: endsAt.toISOString() },
+      processedAt: new Date(),
+    });
     return { action, entitlement };
   }
 
@@ -220,30 +209,17 @@ export class BillingService {
 
   async listForUser(user_id: string | number) {
     const id = requireUserId(user_id);
-    return this.db.dbRead
-      .select()
-      .from(billingActions)
-      .where(eq(billingActions.user_id, id));
+    return this.store.actions.actionsOf(id);
   }
 
   async listActions() {
-    return this.db.dbRead.select().from(billingActions);
+    return this.store.actions.actions();
   }
 
   /** Donation attempts and payments that targeted this guild, newest first. */
   async listGuildHistory(guild_id: string): Promise<DonationHistoryRow[]> {
     if (!guild_id) return [];
-    const rows = await this.db.dbRead
-      .select()
-      .from(billingActions)
-      .where(
-        or(
-          sql`${billingActions.payload}->>'guild_id' = ${guild_id}`,
-          sql`${billingActions.payload}->'guild_ids' @> ${JSON.stringify([guild_id])}::jsonb`,
-        ),
-      )
-      .orderBy(desc(billingActions.createdAt))
-      .limit(100);
+    const rows = await this.store.actions.actionsForGuild(guild_id);
     return rows.map(toDonationHistoryRow);
   }
   /**
@@ -261,6 +237,8 @@ export class BillingService {
   }
 }
 export type { BillingDirectory } from './billing-types.js';
+export type { BillingStore } from './stores.js';
+export { createBillingStore } from './infrastructure/store.js';
 export { hasBillingActivity } from './infrastructure/user-activity.js';
 
 export { readGuildEntitlement } from './infrastructure/entitlement-reads.js';
