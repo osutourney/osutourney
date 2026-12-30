@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FollowItem } from './infrastructure/follow-items.js';
+import type { FollowItem } from './follow-items.js';
 import { nextNotice } from './follow-sweep.js';
 
 const now = new Date('2027-01-01T12:00:00Z');

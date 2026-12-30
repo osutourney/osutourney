@@ -6,8 +6,6 @@ import {
 import { importOsuScores, resolveImportPayload } from './application/import-osu-scores.js';
 import { mapOsuClientMatchToPayload } from './application/map-osu-match.js';
 import {
-} from './application/apply-qualifier-advancement.js';
-import {
   assertNotScreened, canAdvanceDualLobbyGroup, lobbyStaffPatch, resolveForfeitWinner,
 } from './domain/index.js';
 
