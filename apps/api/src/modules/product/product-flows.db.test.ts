@@ -4,7 +4,7 @@ import {
   beatmaps, bracketNodes, brackets, createDb, divisions, editions, lobbies, mappools, matches, players, rounds,
   teams, tournaments, users, type Database,
 } from '@osutourney/database';
-import { ProductService, TeamAccessService } from '@osutourney/product';
+import { createProductStore, ProductService, TeamAccessService } from '@osutourney/product';
 import { asc, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -87,7 +87,7 @@ describe.skipIf(!url)('team sheets and schedule (real Postgres)', () => {
   let db: Database;
   const audit = vi.fn(async () => {});
   const notify = vi.fn(async () => {});
-  const service = () => new ProductService({ dbRead: db, dbWrite: db }, audit, notify, 'https://site.test/', productSources);
+  const service = () => new ProductService(createProductStore({ dbRead: db, dbWrite: db }), audit, notify, 'https://site.test/', productSources);
 
   beforeEach(async () => {
     if (!/_test(\?|$)/.test(url!)) throw new Error('TEST_DATABASE_URL must point to a *_test database');
@@ -144,7 +144,7 @@ describe.skipIf(!url)('team sheets and schedule (real Postgres)', () => {
     expect(await outcome(() => product.acceptWorkspaceOpenToken(token, 4))).toMatchSnapshot('unregistered joins');
     const roster = await db.select({ user: players.user_id, team: players.team_id }).from(players).orderBy(asc(players.id));
     expect(roster).toMatchSnapshot('roster');
-    expect(await outcome(() => new TeamAccessService({ dbRead: db, dbWrite: db }, productSources)
+    expect(await outcome(() => new TeamAccessService(createProductStore({ dbRead: db, dbWrite: db }), productSources)
       .levelOf({ kind: 'team', id: 1 }, 2))).toMatchSnapshot('level');
   });
 

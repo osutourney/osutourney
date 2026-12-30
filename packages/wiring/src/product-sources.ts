@@ -1,5 +1,6 @@
 import {
-  createCompetitionStore, listEditionLobbies, listEditionNodes, listNodeLobbies, readLobby, readRound,
+  createCompetitionStore, insertLobby, listEditionLobbies, listEditionNodes, listNodeLobbies, readLobby, readRound,
+  rescheduleLobbies, rescheduleMatchesOfLobbies, updateLobbyRow,
 } from '@osutourney/competition';
 import type { Database } from '@osutourney/database';
 import { readEdition } from '@osutourney/edition';
@@ -9,8 +10,9 @@ import {
 } from '@osutourney/mappool';
 import type { ProductSources } from '@osutourney/product';
 import {
-  listCaptainedTeams, listEditionTeamRows, listPlayersOfTeamById, listTeamInvites, listTeamsByIds, lockPlayer,
-  lockTeam, readEditionPlayer, readTeam, readTeamInvite,
+  answerTeamInvite, insertTeam, listCaptainedTeams, listEditionTeamRows, listPlayersOfTeamById, listTeamInvites,
+  listTeamsByIds, lockPlayer, lockTeam, readEditionPlayer, readTeam, readTeamInvite, updatePlayer, updateTeam,
+  upsertTeamInvite,
 } from '@osutourney/roster';
 import { readTournament } from '@osutourney/tournament';
 import { competitionSources } from './competition-sources.js';
@@ -49,4 +51,34 @@ export const productSources: ProductSources = {
   invites: on(listTeamInvites),
   users: on(listUsersByName),
   userIdByDiscordId: on(findUserIdByDiscordId),
+
+  insertTeam: on(async (db, values: Parameters<typeof insertTeam>[1]) => (
+    (await insertTeam(db, values).returning())[0]
+  )),
+  updateTeam: on(async (db, id: number, values: Parameters<typeof updateTeam>[2]) => (
+    (await updateTeam(db, id, values).returning())[0]
+  )),
+  updatePlayer: on(async (db, id: number, values: Parameters<typeof updatePlayer>[2]) => {
+    await updatePlayer(db, id, values);
+  }),
+  upsertTeamInvite: on(async (
+    db, teamId: number, userId: number, values: Parameters<typeof upsertTeamInvite>[3],
+  ) => (await upsertTeamInvite(db, teamId, userId, values).returning())[0]),
+  answerTeamInvite: on(async (db, id: number, status: 'accepted' | 'declined') => (
+    (await answerTeamInvite(db, id, status).returning())[0]
+  )),
+  insertLobby: on(async (db, values: Parameters<typeof insertLobby>[1]) => (
+    (await insertLobby(db, values).returning())[0]
+  )),
+  updateLobby: on(async (db, id: number, values: Parameters<typeof updateLobbyRow>[2]) => {
+    await updateLobbyRow(db, id, values);
+  }),
+  rescheduleLobbies: on(async (db, ids: number[], scheduledAt: Date, updatedAt: Date) => {
+    await rescheduleLobbies(db, ids, scheduledAt, updatedAt);
+  }),
+  rescheduleMatchesOfLobbies: on(async (
+    db, editionId: number, lobbyIds: number[], scheduledAt: Date, updatedAt: Date,
+  ) => {
+    await rescheduleMatchesOfLobbies(db, editionId, lobbyIds, scheduledAt, updatedAt);
+  }),
 };

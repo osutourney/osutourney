@@ -2,8 +2,8 @@ import { players, teams, teamWorkspaces, users, type DbPair } from '@osutourney/
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@osutourney/audit', () => ({ emitDomainEvent: vi.fn(async () => undefined) }));
-import { ProductService } from './index.js';
-import { stubSources } from './sources.fixture.js';
+import { createProductStore, ProductService } from '../index.js';
+import { stubSources } from '../sources.fixture.js';
 
 /** Tables as lists; `where` is not evaluated, so each holds just the rows the case needs. */
 function setup(input: { edition_id: number | null; settings: Record<string, unknown>; users?: unknown[]; players?: unknown[] }) {
@@ -29,7 +29,7 @@ function setup(input: { edition_id: number | null; settings: Record<string, unkn
       return { where: () => ({ returning: async () => [workspace] }) };
     } }),
   };
-  const service = new ProductService({ dbRead, dbWrite } as unknown as DbPair, vi.fn(async () => undefined), undefined, 'https://app.test', stubSources());
+  const service = new ProductService(createProductStore({ dbRead, dbWrite } as unknown as DbPair), vi.fn(async () => undefined), undefined, 'https://app.test', stubSources());
   return { service, workspace };
 }
 

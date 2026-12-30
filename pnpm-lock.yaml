@@ -1105,9 +1105,6 @@ importers:
       '@osutourney/audit':
         specifier: workspace:*
         version: link:../audit
-      '@osutourney/competition':
-        specifier: workspace:*
-        version: link:../competition
       '@osutourney/contracts':
         specifier: workspace:*
         version: link:../../contracts
@@ -1117,9 +1114,6 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
-      '@osutourney/roster':
-        specifier: workspace:*
-        version: link:../roster
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
