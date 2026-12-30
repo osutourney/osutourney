@@ -38,6 +38,11 @@ app records an event (`recordOutboxEvent`, schema in `contracts/src/outbox.ts`) 
 worker relays it to the `outbox.effects` queue (`consumers/outbox.ts`). Only the Discord roles
 of rosters do so today; the rest is in the [decoupling plan](../architecture/decoupling-plan.md) phase 3.
 
+Most features keep their rules at the root of `src/` and state what they need from their own tables in
+`src/stores.ts`; `infrastructure/` answers it and exports a `create<Name>Store(db)` factory that the apps
+call. Change the port and its adapter together, and record behaviour against Postgres (`*-flows.db.test.ts`)
+before moving a query.
+
 ## Enforced boundaries
 
 `pnpm boundaries:check` (CI) fails when coupling grows:
