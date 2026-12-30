@@ -8,6 +8,7 @@ import { getEdition, getTournament, patchEdition } from "@/lib/dashboard-api"
 import { listEditionDivisions, patchEditionDivision } from "@/lib/divisions-api"
 import { effectiveModules, readEditionSettings, readTournamentSettings } from "@/lib/edition-config"
 import { useRuleImpact } from "@/components/use-rule-impact"
+import { toEntityId } from "@/lib/public-id"
 import { useNotify } from "@/components/notify/toast"
 import { labelOf } from "@/components/resource-list"
 import { asRecord } from "@/lib/format-record"
@@ -121,13 +122,17 @@ export function useEligibilityPage() {
   const saveDefaults = useMutation({
     mutationFn: async () => {
       const payload = rulesPayload()
+      const change = {
+        minRank: payload.minRank, maxRank: payload.maxRank, countries: payload.countries,
+        maxPerformance: payload.maxPerformance,
+      }
+      const scope = activeDivision ? { division_id: toEntityId(String(activeDivision.id)) } : {}
+      if (!(await confirmRuleChange({ ...change, ...scope }))) return false
       if (activeDivision) {
         await patchEditionDivision(String(activeDivision.id), { rules: { ...scopeRules, ...payload } })
         return true
       }
       // Persist columns used by screening + settings.eligibility for extras (PP, etc.).
-      const change = { minRank: payload.minRank, maxRank: payload.maxRank, countries: payload.countries }
-      if (!(await confirmRuleChange(change))) return false
       await patchEdition(edition_id, {
         minRank: payload.minRank,
         maxRank: payload.maxRank,

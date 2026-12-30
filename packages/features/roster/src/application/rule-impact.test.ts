@@ -13,6 +13,11 @@ describe('ruleChangeImpact', () => {
     expect(ruleChangeImpact(rules, {}, entrants)).toEqual({ entrants: 5, players: 0, teams: 0 });
   });
 
+  it('counts players over a new PP limit', () => {
+    const withPp = [{ ...player(1, 10), pp: 9000 }, { ...player(1, 20), pp: 4000 }];
+    expect(ruleChangeImpact(rules, { maxPerformance: 5000 }, withPp).players).toBe(1);
+  });
+
   it('counts teams that stop fitting the roster', () => {
     expect(ruleChangeImpact(rules, { teamRoster: 2 }, entrants).teams).toBe(1);
     expect(ruleChangeImpact(rules, { teamRosterMin: 3 }, entrants).teams).toBe(1);

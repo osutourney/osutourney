@@ -234,7 +234,7 @@ export const ES = {
   save: "Guardar",
   mapIndex: "Map #",
   scorePlaceholder: "Score",
-  accPlaceholder: "Acc %",
+  accPlaceholder: "Precisión %",
   comboPlaceholder: "Combo",
   statusNotFoundTitle: "No encontramos esa pantalla",
   statusNotFoundBody: "El match o la vista ya no está abierta. Vuelve al inicio e inténtalo de nuevo.",

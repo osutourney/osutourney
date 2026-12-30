@@ -32003,6 +32003,21 @@
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "maxPerformance": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "division_id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
                   }
                 }
               }

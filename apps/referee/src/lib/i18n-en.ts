@@ -230,7 +230,7 @@ export const EN: Record<RefereeMessageKey, string> = {
   save: "Save",
   mapIndex: "Map #",
   scorePlaceholder: "Score",
-  accPlaceholder: "Acc %",
+  accPlaceholder: "Accuracy %",
   comboPlaceholder: "Combo",
   statusNotFoundTitle: "We couldn’t find that screen",
   statusNotFoundBody: "That match or view is no longer open. Go home and try again.",

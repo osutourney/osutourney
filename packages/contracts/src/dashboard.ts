@@ -165,6 +165,10 @@ export const updateEditionSchema = createEditionSchema.omit({ tournament_id: tru
 /** Rules that may change with players registered, to count who they would leave out. */
 export const editionRuleChangeSchema = updateEditionSchema.pick({
   teamRoster: true, teamRosterMin: true, minRank: true, maxRank: true, countries: true,
+}).extend({
+  maxPerformance: z.number().nonnegative().nullable().optional(),
+  /** Count against this division's rules instead of the edition's. */
+  division_id: idSchema.optional(),
 });
 export type EditionRuleChangeDto = z.infer<typeof editionRuleChangeSchema>;
 export const updateEditionStatusSchema = z.object({ status: editionStatusSchema });

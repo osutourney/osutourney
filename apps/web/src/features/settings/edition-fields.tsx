@@ -48,7 +48,7 @@ export function WinConditionField({ value, onChange }: { value: string; onChange
       description={t("dashboard:edition.winConditionHint")}
       optionsHelp={[
         { label: "Score", description: t("dashboard:edition.winConditionHelp.score") },
-        { label: "Accuracy (Acc)", description: t("dashboard:edition.winConditionHelp.accuracy") },
+        { label: t("dashboard:edition.accuracy"), description: t("dashboard:edition.winConditionHelp.accuracy") },
         { label: "Combo", description: t("dashboard:edition.winConditionHelp.combo") },
         { label: "ScoreV2 (V2)", description: t("dashboard:edition.winConditionHelp.score_v2") },
       ]}
@@ -60,7 +60,7 @@ export function WinConditionField({ value, onChange }: { value: string; onChange
         onValueChange={onChange}
         options={[
           { value: "score", label: "Score" },
-          { value: "accuracy", label: "Acc" },
+          { value: "accuracy", label: t("dashboard:edition.accuracy") },
           { value: "combo", label: "Combo" },
           { value: "score_v2", label: "V2" },
         ]}
