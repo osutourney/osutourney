@@ -1,3 +1,1 @@
-
-
-export type MatchFlowStep = "setup" | "draft"
+export type MatchFlowStep = "setup" | "draft" | "scores" | "finish"

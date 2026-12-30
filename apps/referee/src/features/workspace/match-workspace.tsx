@@ -4,7 +4,7 @@ import type { DraftSide } from '@osutourney/rules/node-draft';
 import { mpCommands, type ResultsLabels } from '@osutourney/rules/referee-helpers';
 import { refereeRulesFacts } from '@osutourney/rules/referee-rules-facts';
 import { useQueryClient } from "@tanstack/react-query"
-import { useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"
 import type { IrcStoreState } from "../../lib/irc-bridge"
 import type { OpenMatchTab } from "../../lib/match-tabs"
@@ -13,6 +13,8 @@ import {
   editionAbbreviation,
 } from "../../lib/osu-staff"
 import { type RefereeRemoteClient, type RemoteBeatmap } from '../../lib/remote-api';
+import { Button, Panel } from "@osutourney/ui"
+import { IconFlag } from "@tabler/icons-react"
 import { IrcPanel } from "../irc/irc-panel"
 import { MatchStateRail } from "./match-state-rail"
 import { skipDraftForFormat } from "./draft-ui-helpers"
@@ -26,7 +28,10 @@ import { useLobbyCreation } from "./use-lobby-creation"
 import { useLobbyRealtime } from "./use-lobby-realtime"
 import { useMatchData } from "./use-match-data"
 import { useMatchTeams } from "./use-match-teams"
-import { WorkspaceBroadcast } from './workspace-broadcast';
+import { workspaceBroadcastParts } from './workspace-broadcast';
+import { WorkspaceMatchToolbar } from './workspace-match-toolbar';
+import { WorkspaceScores } from './workspace-scores';
+import type { MatchFlowStep } from './match-flow-step';
 import { readLobbySettings } from "@osutourney/contracts/lobby-settings";
 import { readEditionSettings } from "@osutourney/contracts/stored-edition-settings";
 
@@ -209,48 +214,67 @@ export function MatchWorkspace({
     lobby as Record<string, unknown>,
   )
 
+  const [chosenStep, setChosenStep] = useState<MatchFlowStep | null>(null)
+  useEffect(() => setChosenStep(null), [lobbyId])
+  const reachedStep: MatchFlowStep =
+    lobbyFinished || draft?.status === "finished" ? "finish" : mpId ? (skipDraft ? "setup" : "draft") : "setup"
+  const parts = workspaceBroadcastParts({
+    t,
+    tournamentLabel,
+    stageLabel,
+    redTeamName,
+    blueTeamName,
+    homeSeed,
+    awaySeed,
+    meta,
+    when,
+    inviteHint,
+    broadcastTemplates,
+    draft,
+    teamOf,
+    slotOf,
+    mpId,
+    resultsLabels,
+    facts,
+    lobbySettings,
+    roundSettings,
+    editionSettings,
+    ircChannel,
+    sendSetRules,
+    banchoLobbyName,
+    channelState,
+    sendCommand,
+  })
+  const importScores = remote.importScores
+
   return (
     <div className="ref-match-layout">
-      <WorkspaceBroadcast
+
+      <WorkspaceMatchToolbar
+        matchIndexNum={matchIndexNum}
         t={t}
-        tournamentLabel={tournamentLabel}
-        stageLabel={stageLabel}
         redTeamName={redTeamName}
-        blueTeamName={blueTeamName}
-        homeSeed={homeSeed}
-        awaySeed={awaySeed}
-        meta={meta}
-        when={when}
-        inviteHint={inviteHint}
-        broadcastTemplates={broadcastTemplates}
         draft={draft}
-        teamOf={teamOf}
-        slotOf={slotOf}
+        blueTeamName={blueTeamName}
         mpId={mpId}
-        resultsLabels={resultsLabels}
-        facts={facts}
-        lobbySettings={lobbySettings}
-        roundSettings={roundSettings}
-        editionSettings={editionSettings}
-        ircChannel={ircChannel}
-        sendSetRules={sendSetRules}
-        banchoLobbyName={banchoLobbyName}
-        channelState={channelState}
-        sendCommand={sendCommand}
+        creatingLobby={creatingLobby}
+        handleCreateLobby={handleCreateLobby}
       />
 
       <div className="ref-match-layout__bento">
         <div className="ref-match-layout__side">
-          <MatchStateRail
-            t={t}
-            draft={draft}
-            rules={{ ...editionSettings, ...roundSettings, ...lobbySettings }}
-            redTeamName={redTeamName}
-            blueTeamName={blueTeamName}
-            beatmaps={beatmaps}
-            ircChannel={ircChannel}
-            onSendCommand={sendCommand}
-          />
+          {(chosenStep ?? reachedStep) === "draft" ? (
+            <MatchStateRail
+              t={t}
+              draft={draft}
+              rules={{ ...editionSettings, ...roundSettings, ...lobbySettings }}
+              redTeamName={redTeamName}
+              blueTeamName={blueTeamName}
+              beatmaps={beatmaps}
+              ircChannel={ircChannel}
+              onSendCommand={sendCommand}
+            />
+          ) : null}
           <div className="ref-match-layout__irc">
             <IrcPanel
               t={t}
@@ -262,19 +286,37 @@ export function MatchWorkspace({
           </div>
         </div>
         <MatchSheet
-          toolbar={{
-            matchIndexNum,
-            t,
-            redTeamName,
-            draft,
-            blueTeamName,
-            mpId,
-            creatingLobby,
-            handleCreateLobby,
-            skipDraft,
-            lobbyFinished,
-            setEndMatchOpen,
-          }}
+          skipDraft={skipDraft}
+          reached={reachedStep}
+          chosen={chosenStep}
+          onChoose={setChosenStep}
+          controls={parts.controls}
+          rules={parts.rules}
+          broadcast={parts.broadcast}
+          scores={
+            importScores ? (
+              <WorkspaceScores
+                key={lobbyId}
+                t={t}
+                defaultMp={mpId ?? ""}
+                onImport={async (body) => {
+                  await importScores(lobbyId, body)
+                  void qc.invalidateQueries({ queryKey: ["ref-lobby", lobbyId] })
+                  void qc.invalidateQueries({ queryKey: ["ref-match", lobbyId] })
+                }}
+              />
+            ) : null
+          }
+          finish={
+            <Panel>
+              <Panel.Body>
+                <Button variant="destructive" disabled={lobbyFinished} onClick={() => setEndMatchOpen(true)}>
+                  <IconFlag size={15} aria-hidden />
+                  <span>{t("endMatch")}</span>
+                </Button>
+              </Panel.Body>
+            </Panel>
+          }
           setup={{
             t,
             draft,
