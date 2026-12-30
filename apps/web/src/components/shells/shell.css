@@ -2311,3 +2311,7 @@
 [data-collapsible="icon"] .app-sidebar__powered {
   display: none;
 }
+
+.app-sidebar__glyph {
+  display: contents;
+}

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { EditionPortalLayout } from "@/features/site/edition-portal-layout"
+import { loadSidebarMenu } from "@/features/site-pages/load-sidebar-menu"
 import {
   fetchSiteEdition,
   fetchSiteEditionPages,
@@ -17,12 +18,13 @@ export default async function EditionLayout({
   children: ReactNode
   params: Promise<Params>
 }) {
-  const { tournament_id, edition_id } = await params
-  const [edition, card, editions, pages] = await Promise.all([
+  const { lng, tournament_id, edition_id } = await params
+  const [edition, card, editions, pages, sidebar] = await Promise.all([
     fetchSiteEdition(edition_id),
     fetchSiteTournament(Number(tournament_id)),
     fetchSiteTournamentEditions(tournament_id),
     fetchSiteEditionPages(edition_id),
+    loadSidebarMenu(lng, edition_id),
   ])
   return (
     <EditionPortalLayout
@@ -30,6 +32,7 @@ export default async function EditionLayout({
         edition,
         card,
         editions,
+        sidebar,
         // The navigation only asks whether a sheet has source: sending it would weigh on every page.
         pages: pages?.map((page) => ({ ...page, bbcode: page.bbcode ? "…" : null })) ?? null,
       }}

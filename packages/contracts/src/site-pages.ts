@@ -8,7 +8,7 @@ export const SITE_PAGES_MAX_PER_SCOPE = 50;
 export const editionViewKeySchema = z.enum([
   'home', 'rules', 'about', 'schedule', 'matches', 'match_detail', 'standings', 'brackets', 'groups',
   'teams', 'team_detail', 'players', 'player_detail', 'staff', 'mappools', 'mappool_detail', 'rounds',
-  'lobbies', 'stats', 'free_agents', 'register', 'screening', 'my_team',
+  'lobbies', 'stats', 'free_agents', 'register', 'screening', 'my_team', 'sidebar',
 ]);
 /** Tournament hub views a sheet can override. */
 export const tournamentViewKeySchema = z.enum(['home']);

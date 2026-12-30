@@ -122,7 +122,7 @@ export function TournamentHubShell({
             </SidebarMenu>
           </SidebarHeader>
           <SidebarContent>
-            <SidebarSection label={t("tournaments.hubNav")} storageKey="tournament-hub.hubNav">
+            <SidebarSection accent="sky" label={t("tournaments.hubNav")} storageKey="tournament-hub.hubNav">
               <SidebarMenu>
                 <SidebarMenuItem>
                   <SidebarMenuButton
@@ -148,7 +148,7 @@ export function TournamentHubShell({
                 ))}
               </SidebarMenu>
             </SidebarSection>
-            <SidebarSection label={t("tournaments.editionsTitle")} storageKey="tournament-hub.editionsTitle">
+            <SidebarSection accent="violet" label={t("tournaments.editionsTitle")} storageKey="tournament-hub.editionsTitle">
               <SidebarMenu>
                 {editions.length === 0 ? (
                   <SidebarMenuItem>

@@ -303,6 +303,10 @@ Every shell uses the kit sidebar: `SidebarBack` above the entity, one `SidebarSe
 group (folds, remembers it, reopens for the current page). The current page scrolls into view and
 the mobile drawer closes on navigation.
 
+The public edition menu is the `sidebar` view of the sheets (`site-templates/src/edition/sidebar.bbx`,
+editable per tournament): `[menu label=…]` is a section and `[menu-item href color icon]` a link.
+`color` takes an accent name (sky, violet, rose, amber, teal) or any CSS colour.
+
 ## UI copy
 
 Written for players and organizers, never in system or developer language (no "payload",

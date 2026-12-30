@@ -1,3 +1,4 @@
+import { groupSiteNav } from '@osutourney/rules/site-nav-groups';
 import { listUsers } from '@osutourney/identity';
 import { competitionSources } from '@osutourney/wiring';
 import { editionRepository } from './edition-repository.js';
@@ -348,6 +349,7 @@ export async function buildBbxEditionContext(
     edition: editionBlock(viewer, tournament, base, lng, timeZone, now),
     divisions: divisionRows.map((row) => ({ id: row.id, name: row.name, slug: row.slug ?? null, color: row.color ?? null })),
     nav,
+    navGroups: groupSiteNav(nav).map((group) => ({ ...group, label: null })),
   };
 
   const lists: Partial<Record<BbxSource, unknown[]>> = {};
