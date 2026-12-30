@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { satisfiesLevel, teamAccessLevel, type TeamAccessContext } from './team-access.js';
 
 const base: TeamAccessContext = {
-  teamId: 1, editionId: 2, captainId: 10, actorIsPlayer: false, workspaceSettings: {},
+  teamId: 1, editionId: 2, captainId: 10, actorIsPlayer: false, actorIsEditor: false, workspaceSettings: {},
 };
 
 describe('teamAccessLevel', () => {
@@ -17,6 +17,14 @@ describe('teamAccessLevel', () => {
     expect(teamAccessLevel({ ...base, actorIsPlayer: true }, 11)).toBe('member');
     expect(teamAccessLevel({ ...base, workspaceSettings: { members: [12] } }, 12)).toBe('member');
     expect(teamAccessLevel({ ...base, workspaceSettings: { member_user_ids: ['13'] } }, 13)).toBe('member');
+  });
+  it('puts an editor between the members and the captain', () => {
+    const editor = { ...base, actorIsPlayer: true, actorIsEditor: true };
+    expect(teamAccessLevel(editor, 11)).toBe('editor');
+    expect(teamAccessLevel(editor, 10)).toBe('captain');
+    expect(satisfiesLevel('editor', 'member')).toBe(true);
+    expect(satisfiesLevel('member', 'editor')).toBe(false);
+    expect(satisfiesLevel('editor', 'captain')).toBe(false);
   });
   it('gives strangers nothing', () => {
     expect(teamAccessLevel(base, 99)).toBe('none');

@@ -81,6 +81,8 @@ export class ProductLookups {
     const settings = asObject(workspace?.settings);
     const roster = await this.sources.teamPlayers(this.store.replica, team_id);
     const playerByUser = new Map(roster.map((row) => [row.user_id, row.id]));
+    const team = await this.sources.team(this.store.replica, team_id);
+    const editors = asArray(team?.editorPlayerIds).map(Number);
     const ids = [...new Set([
       ...asArray(settings.members ?? settings.member_user_ids).map(Number),
       ...playerByUser.keys(),
@@ -90,6 +92,7 @@ export class ProductLookups {
     return rows.map((row) => ({
       user_id: row.id,
       player_id: playerByUser.get(row.id) ?? null,
+      is_editor: editors.includes(playerByUser.get(row.id) ?? 0),
       name: row.username,
       avatar: row.avatarUrl,
     }));

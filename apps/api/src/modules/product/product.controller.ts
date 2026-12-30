@@ -28,6 +28,7 @@ import {
   setTeamSheetReadersSchema,
   syncTeamSheetsSchema,
   teamUserSchema,
+  setSheetEditorSchema,
   transferCaptainSchema,
   updateTeamIconSchema,
   updateWorkspaceIconSchema,
@@ -161,7 +162,7 @@ export class ProductController {
   upsertLineup(@Param('id') id: string, @Body() body: unknown) {
     return this.service.upsertSheetLineupEntry(requireEntityId(id), upsertTeamSheetLineupEntrySchema.parse(body));
   }
-  @TeamAccess({ from: 'sheet', source: { param: 'id' }, level: 'member', staff: StaffCapability.ManageScopedRoster })
+  @TeamAccess({ from: 'sheet', source: { param: 'id' }, level: 'editor', staff: StaffCapability.ManageScopedRoster })
   @Post('team-sheets/:id/lineups/generate')
   generateLineups(@Param('id') id: string, @Body() body: unknown) {
     return this.service.generateLineups(requireEntityId(id), generateTeamSheetLineupsSchema.parse(body ?? {}));
@@ -302,6 +303,12 @@ export class ProductController {
   @Patch('teams/:teamId/captain')
   transferCaptain(@Param('teamId') teamId: string, @Body() body: unknown) {
     return this.service.transferCaptain(requireEntityId(teamId), transferCaptainSchema.parse(body).user_id);
+  }
+  @TeamAccess({ from: 'team', source: { param: 'teamId' }, level: 'captain', staff: StaffCapability.ManageScopedRoster })
+  @Patch('teams/:teamId/editors')
+  setSheetEditor(@Param('teamId') teamId: string, @Body() body: unknown) {
+    const input = setSheetEditorSchema.parse(body);
+    return this.service.setSheetEditor(requireEntityId(teamId), input.user_id, input.editor);
   }
   @TeamAccess({ from: 'team', source: { param: 'teamId' }, level: 'captain', staff: StaffCapability.ManageScopedRoster })
   @Patch('teams/:teamId/icon')

@@ -100,6 +100,7 @@ export class ProductService {
   listInvites: WorkspaceMembers['listInvites'] = (...args) => this.members.listInvites(...args);
   declineInvite: WorkspaceMembers['declineInvite'] = (...args) => this.members.declineInvite(...args);
   transferCaptain: WorkspaceMembers['transferCaptain'] = (...args) => this.members.transferCaptain(...args);
+  setSheetEditor: WorkspaceMembers['setSheetEditor'] = (...args) => this.members.setSheetEditor(...args);
   updateTeamIcon: Workspaces['updateTeamIcon'] = (...args) => this.workspaces.updateTeamIcon(...args);
   resolveUserId: WorkspaceMembers['resolveUserId'] = (...args) => this.members.resolveUserId(...args);
   createInvite: WorkspaceMembers['createInvite'] = (...args) => this.members.createInvite(...args);
