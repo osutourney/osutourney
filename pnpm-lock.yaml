@@ -901,9 +901,6 @@ importers:
       '@osutourney/tournament':
         specifier: workspace:*
         version: link:../tournament
-      drizzle-orm:
-        specifier: ^0.45.2
-        version: 0.45.4(postgres@3.4.9)
     devDependencies:
       typescript:
         specifier: ^5.8.3
@@ -1432,12 +1429,18 @@ importers:
 
   packages/wiring:
     dependencies:
+      '@osutourney/billing':
+        specifier: workspace:*
+        version: link:../features/billing
       '@osutourney/competition':
         specifier: workspace:*
         version: link:../features/competition
       '@osutourney/database':
         specifier: workspace:*
         version: link:../database
+      '@osutourney/discord-bot':
+        specifier: workspace:*
+        version: link:../features/discord-bot
       '@osutourney/edition':
         specifier: workspace:*
         version: link:../features/edition

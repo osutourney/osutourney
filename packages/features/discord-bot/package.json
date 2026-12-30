@@ -32,8 +32,7 @@
     "@osutourney/observability": "workspace:*",
     "@osutourney/queue": "workspace:*",
     "@osutourney/roster": "workspace:*",
-    "@osutourney/tournament": "workspace:*",
-    "drizzle-orm": "^0.45.2"
+    "@osutourney/tournament": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.8.3",

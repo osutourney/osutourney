@@ -109,3 +109,9 @@ export async function readPhase(db: Database, phaseId: number) {
   const [row] = await db.select().from(phases).where(eq(phases.id, phaseId)).limit(1);
   return row;
 }
+
+/** Newest first. */
+export function listEditionsOfTournamentIds(db: Database, tournamentIds: number[]) {
+  if (!tournamentIds.length) return Promise.resolve([]);
+  return db.select().from(editions).where(inArray(editions.tournament_id, tournamentIds)).orderBy(desc(editions.index));
+}

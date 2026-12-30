@@ -262,3 +262,5 @@ export class BillingService {
 }
 export type { BillingDirectory } from './billing-types.js';
 export { hasBillingActivity } from './infrastructure/user-activity.js';
+
+export { readGuildEntitlement } from './infrastructure/entitlement-reads.js';

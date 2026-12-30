@@ -1,7 +1,8 @@
+import type { DiscordBotSources } from '../infrastructure/sources.js';
 import { updateTeam } from '@osutourney/roster';
 import { DiscordGuildService } from '../guild-service.js';
-import { players, teams, users, type Database } from '@osutourney/database';
-import { and, asc, eq } from 'drizzle-orm';
+import { type Database } from '@osutourney/database';
+
 import type { DiscordBotActions } from '../actions.js';
 import { assignDiscordRoles, discordRoleIdForKey, withTeamDiscordRoleId } from '../edition-role-sync.js';
 import { type InteractionOption, type DiscordInteraction, say, required, option } from '../bot-support.js';
@@ -12,6 +13,7 @@ export class RosterCommands {
   constructor(
     private readonly db: Database,
     private readonly actions: DiscordBotActions,
+    private readonly sources: DiscordBotSources,
     private readonly botToken = '',
     private readonly access: BotAccess,
   ) {}
@@ -21,8 +23,7 @@ export class RosterCommands {
     if (!user) return this.access.linkFirst();
     const edition = await this.access.activeEdition(input.guild_id);
     if (!edition) return say((t) => t.noEdition);
-    const [existing] = await this.db.select().from(players)
-      .where(and(eq(players.edition_id, edition.id), eq(players.user_id, user.id))).limit(1);
+    const existing = await this.sources.editionPlayer(edition.id, user.id);
     if (existing) return say((t) => t.alreadyRegistered(edition.name));
     await this.actions.registerPlayer(edition.id, user.id);
     await this.syncPlayerDiscordRole(input.guild_id, edition, user);
@@ -32,7 +33,7 @@ export class RosterCommands {
   async teamList(guildId?: string) {
     const edition = await this.access.activeEdition(guildId);
     if (!edition) return say((t) => t.noEdition);
-    const rows = await this.db.select().from(teams).where(eq(teams.edition_id, edition.id)).orderBy(asc(teams.seed));
+    const rows = await this.sources.editionTeams(edition.id);
     if (rows.length === 0) return say((t) => t.empty.teams);
     return say(() => rows.map((team) => `${team.seed ? `#${team.seed} ` : ''}**${team.name}**`).join('\n'));
   }
@@ -41,9 +42,8 @@ export class RosterCommands {
     if (!id) return required('id');
     const edition = await this.access.activeEdition(guildId);
     if (!edition) return say((t) => t.noEdition);
-    const [team] = await this.db.select().from(teams)
-      .where(and(eq(teams.id, id), eq(teams.edition_id, edition.id))).limit(1);
-    if (!team) return say((t) => t.notFound.team);
+    const team = await this.sources.team(id);
+    if (team?.edition_id !== edition.id) return say((t) => t.notFound.team);
     return say((t) => `**${team.name}** · ${t.seed} ${team.seed ?? '—'} · \`${team.id}\``);
   }
 
@@ -75,34 +75,33 @@ export class RosterCommands {
     if (!id) return required('id');
     const edition = await this.access.activeEdition(guildId);
     if (!edition) return say((t) => t.noEdition);
-    const [row] = await this.db.select({ player: players, user: users, team: teams }).from(players)
-      .innerJoin(users, eq(players.user_id, users.id))
-      .leftJoin(teams, eq(players.team_id, teams.id))
-      .where(and(
-        eq(players.edition_id, edition.id),
-        eq(players.id, id),
-      )).limit(1);
-    if (!row) {
-      const [byUser] = await this.db.select({ player: players, user: users, team: teams }).from(players)
-        .innerJoin(users, eq(players.user_id, users.id))
-        .leftJoin(teams, eq(players.team_id, teams.id))
-        .where(and(eq(players.edition_id, edition.id), eq(players.user_id, id))).limit(1);
-      if (!byUser) return say((t) => t.notFound.player);
-      return say((t) => `**${byUser.user.username}** · ${byUser.team?.name ?? t.freeAgent} · ${t.status(byUser.player.status)}`);
-    }
-    return say((t) => `**${row.user.username}** · ${row.team?.name ?? t.freeAgent} · ${t.status(row.player.status)}`);
+    const byId = await this.sources.player(id);
+    // The option takes the id of the player or of their account.
+    const player = byId?.edition_id === edition.id ? byId : await this.sources.editionPlayer(edition.id, id);
+    if (!player) return say((t) => t.notFound.player);
+    const [entry] = await this.withNames([player]);
+    if (!entry) return say((t) => t.notFound.player);
+    return say((t) => `**${entry.user.username}** · ${entry.team?.name ?? t.freeAgent} · ${t.status(player.status)}`);
   }
 
   async rosterList(guildId?: string) {
     const edition = await this.access.activeEdition(guildId);
     if (!edition) return say((t) => t.noEdition);
-    const rows = await this.db.select({ player: players, user: users, team: teams }).from(players)
-      .innerJoin(users, eq(players.user_id, users.id))
-      .leftJoin(teams, eq(players.team_id, teams.id))
-      .where(eq(players.edition_id, edition.id));
+    const rows = await this.withNames(await this.sources.editionPlayers(edition.id));
     if (rows.length === 0) return say((t) => t.empty.players);
     return say((t) => rows.map(({ player, user, team }) =>
       `**${user.username}** · ${team?.name ?? t.freeAgent} · ${t.status(player.status)}`).join('\n'));
+  }
+
+  private async withNames<T extends { user_id: number; team_id: number | null }>(players: T[]) {
+    const [users, teams] = await Promise.all([
+      this.sources.users(players.map((player) => player.user_id)),
+      this.sources.teams(players.flatMap((player) => (player.team_id == null ? [] : [player.team_id]))),
+    ]);
+    return players.flatMap((player) => {
+      const user = users.find((row) => row.id === player.user_id);
+      return user ? [{ player, user, team: teams.find((row) => row.id === player.team_id) }] : [];
+    });
   }
 
   private guildApi() {

@@ -1,24 +1,23 @@
 import type { Database } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { describe, expect, it, vi } from 'vitest';
-import { DiscordBotService, type DiscordBotActions, type DiscordInteraction } from './index.js';
+import { DiscordBotService, type DiscordBotActions, type DiscordBotSources, type DiscordInteraction } from './index.js';
 
 const edition = { id: 7, name: 'Cup', status: 'registration' };
 const user = { id: 9, username: 'player' };
 
-/** Every `select()` answers the next list of rows, whatever the query is. */
-function botWith(answers: unknown[][], actions: Partial<DiscordBotActions> = {}) {
-  const queue = [...answers];
-  const query = (rows: unknown[]): unknown => new Proxy({}, {
-    get: (_target, key) => key === 'then'
-      ? (resolve: (value: unknown) => unknown) => Promise.resolve(rows).then(resolve)
-      : () => query(rows),
-  });
-  const update = vi.fn(() => query([]));
-  const insert = vi.fn(() => query([]));
-  const db = { select: () => query(queue.shift() ?? []), update, insert } as unknown as Database;
+/** The rows each case needs; any read left out finds nothing. */
+function botWith(rows: Partial<Record<keyof DiscordBotSources, unknown>> = {}, actions: Partial<DiscordBotActions> = {}) {
+  const lists = ['guildTournaments', 'guildEditions', 'users', 'teams', 'editionTeams', 'editionMatches'];
+  const sources = new Proxy({}, {
+    get: (_target, key: keyof DiscordBotSources) => async () => rows[key] ?? (lists.includes(key) ? [] : undefined),
+  }) as DiscordBotSources;
+  const write = () => ({ values: () => ({ returning: async () => [] }) });
+  const update = vi.fn(write);
+  const insert = vi.fn(write);
+  const db = { update, insert } as unknown as Database;
   const port = { hasCapability: vi.fn(async () => true), ...actions } as unknown as DiscordBotActions;
-  return { bot: new DiscordBotService(db, port, {} as never), update, insert, port };
+  return { bot: new DiscordBotService(db, port, {} as never, sources), update, insert, port };
 }
 
 const command = (name: string, sub: string, options: Record<string, string | number> = {}, permissions = '0', locale = 'en-US'): DiscordInteraction => ({
@@ -32,31 +31,31 @@ const text = (reply: unknown) => (reply as { data: { content: string } }).data.c
 
 describe('bot permissions', () => {
   it('does not touch a lobby of another server', async () => {
-    // permission (edition, user), then the edition again and no lobby of that edition.
-    const { bot, update } = botWith([[{ edition }], [user], [{ edition }], []]);
+    // The lobby exists, but its edition is not the one of this server.
+    const { bot, update } = botWith({ guildEditions: [edition], userByDiscordId: user, lobby: { id: 99, edition_id: 8 } });
     const reply = await bot.handleInteraction(command('lobby', 'schedule', { id: 99, schedule_at: '2026-11-14T20:00:00Z' }));
     expect(text(reply)).toBe('Lobby not found.');
     expect(update).not.toHaveBeenCalled();
   });
 
   it('asks for the capability of the dashboard', async () => {
-    const { bot, port } = botWith([[{ edition }], [user]], { hasCapability: vi.fn(async () => false) });
+    const { bot, port } = botWith({ guildEditions: [edition], userByDiscordId: user }, { hasCapability: vi.fn(async () => false) });
     const reply = await bot.handleInteraction(command('mappool', 'publish', { id: 1 }));
     expect(text(reply)).toContain('do not have permission');
     expect(port.hasCapability).toHaveBeenCalledWith(7, 9, 'modifyMappools');
   });
 
   it('only lets a server administrator claim the tournament of the server', async () => {
-    const { bot, insert } = botWith([[user]]);
+    const { bot, insert } = botWith({ userByDiscordId: user });
     expect(text(await bot.handleInteraction(command('tournament', 'create', { name: 'Cup' })))).toContain('administrator');
     expect(insert).not.toHaveBeenCalled();
-    const admin = botWith([[user], []]);
+    const admin = botWith({ userByDiscordId: user });
     await admin.bot.handleInteraction(command('tournament', 'create', { name: 'Cup' }, '8'));
     expect(admin.insert).toHaveBeenCalled();
   });
 
   it('answers a broken rule with its message', async () => {
-    const { bot } = botWith([[user], [{ edition }]], {
+    const { bot } = botWith({ userByDiscordId: user, guildEditions: [edition] }, {
       invitePlayer: vi.fn(async () => { throw DomainError.forbidden('Only the captain can invite players'); }),
     });
     expect(text(await bot.handleInteraction(command('team', 'invite', { player: 'cookiezi' })))).toBe('Only the captain can invite players');
@@ -64,28 +63,32 @@ describe('bot permissions', () => {
 
   it('answers in the language of the tournament, whatever Discord uses', async () => {
     const rule = { invitePlayer: vi.fn(async () => { throw DomainError.forbidden('Only the captain can invite players'); }) };
-    const { bot } = botWith([[user], [{ edition }], [{ settings: { language: 'es' } }]], rule);
+    const { bot } = botWith(
+      { userByDiscordId: user, guildEditions: [edition], guildTournaments: [{ settings: { language: 'es' } }] }, rule,
+    );
     expect(text(await bot.handleInteraction(command('team', 'invite', { player: 'cookiezi' })))).toBe('Solo el capitán puede invitar jugadores.');
-    const english = botWith([[], [{ settings: { language: 'en' } }]]);
+    const english = botWith({ guildTournaments: [{ settings: { language: 'en' } }] });
     expect(text(await english.bot.handleInteraction(command('team', 'list', {}, '0', 'es-ES'))))
       .toBe('No active edition is configured for this server.');
   });
 
   it('answers in the language of the reader when the tournament has none', async () => {
-    const reply = (locale: string) => botWith([[], [{ settings: {} }]]).bot.handleInteraction(command('team', 'list', {}, '0', locale));
+    const reply = (locale: string) => botWith({ guildTournaments: [{ settings: {} }] }).bot.handleInteraction(command('team', 'list', {}, '0', locale));
     expect(text(await reply('es-419'))).toBe('Este servidor no tiene ninguna edición activa.');
     expect(text(await reply('fr'))).toBe('No active edition is configured for this server.');
   });
 
   it('translates states and shows dates as Discord timestamps', async () => {
     const row = { id: 3, status: 'scheduled', scheduledAt: new Date('2026-11-14T20:00:00Z') };
-    const { bot } = botWith([[{ edition }], [row], [{ settings: { language: 'es' } }]]);
+    const { bot } = botWith({
+      guildEditions: [edition], editionMatches: [row], guildTournaments: [{ settings: { language: 'es' } }],
+    });
     expect(text(await bot.handleInteraction(command('match', 'list')))).toBe('`3` · programado · <t:1794686400:f>');
   });
 
   it('fits long lists in one Discord message without pinging anyone', async () => {
     const teams = Array.from({ length: 200 }, (_, index) => ({ seed: index + 1, name: `Team number ${index}` }));
-    const { bot } = botWith([[{ edition }], teams]);
+    const { bot } = botWith({ guildEditions: [edition], editionTeams: teams });
     const reply = await bot.handleInteraction(command('team', 'list'));
     expect(text(reply).length).toBeLessThanOrEqual(2000);
     expect(text(reply)).toMatch(/… \(\+\d+\)$/);

@@ -1,7 +1,8 @@
+import type { DiscordBotSources } from '../infrastructure/sources.js';
 import { insertLobby, rescheduleMatchOfLobby, updateLobbyRow } from '@osutourney/competition';
 import { discordTimestamp } from '@osutourney/contracts/tournament-language';
-import { divisions, lobbies, matches, phases, rounds, type Database } from '@osutourney/database';
-import { and, asc, desc, eq, or } from 'drizzle-orm';
+import { type Database } from '@osutourney/database';
+
 import type { DiscordBotActions } from '../actions.js';
 import {
   type InteractionOption,
@@ -20,6 +21,7 @@ export class LobbyCommands {
   constructor(
     private readonly db: Database,
     private readonly actions: DiscordBotActions,
+    private readonly sources: DiscordBotSources,
     private readonly importQueue: QueueLike | undefined,
     private readonly access: BotAccess,
   ) {}
@@ -27,9 +29,7 @@ export class LobbyCommands {
   async lobbyList(guildId?: string) {
     const edition = await this.access.activeEdition(guildId);
     if (!edition) return say((t) => t.noEdition);
-    const rows = await this.db.select().from(lobbies)
-      .where(eq(lobbies.edition_id, edition.id))
-      .orderBy(desc(lobbies.scheduledAt));
+    const rows = await this.sources.editionLobbies(edition.id);
     if (rows.length === 0) return say((t) => t.empty.lobbies);
     return say((t) => rows.map((lobby) => `**${lobby.name}** · ${t.status(lobby.status)} · \`${lobby.id}\``).join('\n'));
   }
@@ -38,8 +38,7 @@ export class LobbyCommands {
     if (!id) return required('id');
     const edition = await this.access.activeEdition(guildId);
     if (!edition) return say((t) => t.noEdition);
-    const [lobby] = await this.db.select().from(lobbies)
-      .where(and(eq(lobbies.id, id), eq(lobbies.edition_id, edition.id))).limit(1);
+    const lobby = await this.access.ownLobby(guildId, id);
     if (!lobby) return say((t) => t.notFound.lobby);
     return say((t) => `**${lobby.name}** · ${t.status(lobby.status)}${lobby.externalId ? ` · osu! ${lobby.externalId}` : ''}`);
   }
@@ -53,11 +52,8 @@ export class LobbyCommands {
     const roundOption = option(options, 'round_id');
     const roundId = slashEntityId(roundOption);
     if (roundOption !== undefined) {
-      const [round] = roundId == null ? [] : await this.db.select({ id: rounds.id }).from(rounds)
-        .leftJoin(phases, eq(rounds.phase_id, phases.id))
-        .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-        .where(and(eq(rounds.id, roundId), or(eq(divisions.edition_id, edition.id), eq(phases.edition_id, edition.id))))
-        .limit(1);
+      const rounds = await this.sources.editionRounds(edition.id);
+      const round = rounds.find((row) => row.round.id === roundId);
       if (!round) return say((t) => t.notFound.round);
     }
     const [lobby] = await insertLobby(this.db, {
@@ -208,8 +204,7 @@ export class LobbyCommands {
   async matchList(guildId?: string) {
     const edition = await this.access.activeEdition(guildId);
     if (!edition) return say((t) => t.noEdition);
-    const rows = await this.db.select().from(matches)
-      .where(eq(matches.edition_id, edition.id)).orderBy(asc(matches.scheduledAt));
+    const rows = await this.sources.editionMatches(edition.id);
     if (rows.length === 0) return say((t) => t.empty.matches);
     return say((t) => rows.map((match) =>
       `\`${match.id}\` · ${t.status(match.status)}${when(match.scheduledAt)}`).join('\n'));

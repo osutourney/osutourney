@@ -27,3 +27,8 @@ export function listUserAvailabilities(db: Database, editionId: number, userIds:
     eq(userAvailabilities.edition_id, editionId), inArray(userAvailabilities.user_id, userIds),
   ));
 }
+
+export async function readScheduleRequest(db: Database, requestId: number) {
+  const [row] = await db.select().from(scheduleRequests).where(eq(scheduleRequests.id, requestId)).limit(1);
+  return row;
+}

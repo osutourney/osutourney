@@ -1,4 +1,5 @@
 /** What every slash command answers, end to end. Needs a real Postgres. */
+import { discordBotSources } from '@osutourney/wiring';
 import { FollowService } from '@osutourney/community';
 import {
   auditLogs, beatmaps, bracketNodes, brackets, createDb, divisions, editions, entitlements, lobbies, mappools, matches,
@@ -149,7 +150,8 @@ describe.skipIf(!url)('Discord slash commands (real Postgres)', () => {
 
   it('answer each command and leave the same rows behind', async () => {
     const bot = new DiscordBotService(
-      db, actions, new FollowService({ dbRead: db, dbWrite: db }, communitySources(db)), undefined, queue, queue,
+      db, actions, new FollowService({ dbRead: db, dbWrite: db }, communitySources(db)), discordBotSources(db),
+      undefined, queue, queue,
     );
     for (const [path, options = {}, discordId = 'd1', permissions = '0'] of cases) {
       const [name, sub] = path.split('.') as [string, string];

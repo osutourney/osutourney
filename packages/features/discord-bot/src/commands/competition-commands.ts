@@ -1,7 +1,8 @@
+import type { DiscordBotSources } from '../infrastructure/sources.js';
 import { updateMappool } from '@osutourney/mappool';
 import { createJobRun } from '@osutourney/jobs';
-import { brackets, divisions, mappools, phases, rounds, type Database } from '@osutourney/database';
-import { and, asc, eq, or } from 'drizzle-orm';
+import { type Database } from '@osutourney/database';
+
 import type { DiscordBotActions } from '../actions.js';
 import {
   type InteractionOption,
@@ -19,6 +20,7 @@ export class CompetitionCommands {
   constructor(
     private readonly db: Database,
     private readonly actions: DiscordBotActions,
+    private readonly sources: DiscordBotSources,
     private readonly packQueue: QueueLike | undefined,
     private readonly access: BotAccess,
   ) {}
@@ -26,7 +28,7 @@ export class CompetitionCommands {
   async mappoolList(guildId?: string) {
     const edition = await this.access.activeEdition(guildId);
     if (!edition) return say((t) => t.noEdition);
-    const rows = await this.db.select().from(mappools).where(eq(mappools.edition_id, edition.id));
+    const rows = await this.sources.editionPools(edition.id);
     if (rows.length === 0) return say((t) => t.empty.mappools);
     return say((t) => rows.map((pool) => `**${pool.name}** · ${t.status(pool.status)} · \`${pool.id}\``).join('\n'));
   }
@@ -35,8 +37,7 @@ export class CompetitionCommands {
     if (!id) return required('id');
     const edition = await this.access.activeEdition(guildId);
     if (!edition) return say((t) => t.noEdition);
-    const [pool] = await this.db.select().from(mappools)
-      .where(and(eq(mappools.id, id), eq(mappools.edition_id, edition.id))).limit(1);
+    const pool = await this.access.ownMappool(guildId, id);
     if (!pool) return say((t) => t.notFound.mappool);
     return say((t) => `**${pool.name}** · ${t.status(pool.status)}${pool.published && pool.status !== 'published' ? ` · ${t.published}` : ''}`);
   }
@@ -77,30 +78,16 @@ export class CompetitionCommands {
   async roundList(guildId?: string) {
     const edition = await this.access.activeEdition(guildId);
     if (!edition) return say((t) => t.noEdition);
-    const rows = await this.db.select({
-      round: rounds,
-      phaseName: phases.name,
-      divisionName: divisions.name,
-    }).from(rounds)
-      .leftJoin(phases, eq(rounds.phase_id, phases.id))
-      .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-      .where(or(eq(divisions.edition_id, edition.id), eq(phases.edition_id, edition.id)))
-      .orderBy(asc(rounds.index));
+    const rows = await this.sources.editionRounds(edition.id);
     if (rows.length === 0) return say((t) => t.empty.rounds);
-    return say((t) => rows.map(({ round, phaseName, divisionName }) => {
-      const scope = divisionName ?? phaseName ?? t.edition;
-      return `**${scope} / ${round.name}** · \`${round.id}\``;
-    }).join('\n'));
+    return say((t) => rows.map(({ round, scope }) => `**${scope ?? t.edition} / ${round.name}** · \`${round.id}\``).join('\n'));
   }
 
   async roundGet(guildId: string | undefined, id: number) {
     if (!id) return required('id');
     const edition = await this.access.activeEdition(guildId);
-    const [row] = edition ? await this.db.select({ round: rounds }).from(rounds)
-      .leftJoin(phases, eq(rounds.phase_id, phases.id))
-      .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-      .where(and(eq(rounds.id, id), or(eq(divisions.edition_id, edition.id), eq(phases.edition_id, edition.id))))
-      .limit(1) : [];
+    const rows = edition ? await this.sources.editionRounds(edition.id) : [];
+    const row = rows.find(({ round }) => round.id === id);
     if (!row) return say((t) => t.notFound.round);
     return say((t) => `**${row.round.name}** · ${t.index} ${row.round.index} · \`${row.round.id}\``);
   }
@@ -108,29 +95,17 @@ export class CompetitionCommands {
   async bracketList(guildId?: string) {
     const edition = await this.access.activeEdition(guildId);
     if (!edition) return say((t) => t.noEdition);
-    const rows = await this.db.select({
-      bracket: brackets,
-      phaseName: phases.name,
-      divisionName: divisions.name,
-    }).from(brackets)
-      .leftJoin(phases, eq(brackets.phase_id, phases.id))
-      .leftJoin(divisions, eq(brackets.division_id, divisions.id))
-      .where(or(eq(divisions.edition_id, edition.id), eq(phases.edition_id, edition.id)));
+    const rows = await this.sources.editionBrackets(edition.id);
     if (rows.length === 0) return say((t) => t.empty.brackets);
-    return say((t) => rows.map(({ bracket, phaseName, divisionName }) => {
-      const scope = divisionName ?? phaseName ?? t.edition;
-      return `**${bracket.name}** · ${bracket.type} · ${scope} · \`${bracket.id}\``;
-    }).join('\n'));
+    return say((t) => rows.map(({ bracket, scope }) =>
+      `**${bracket.name}** · ${bracket.type} · ${scope ?? t.edition} · \`${bracket.id}\``).join('\n'));
   }
 
   async bracketGet(guildId: string | undefined, id: number) {
     if (!id) return required('id');
     const edition = await this.access.activeEdition(guildId);
-    const [row] = edition ? await this.db.select({ bracket: brackets }).from(brackets)
-      .leftJoin(phases, eq(brackets.phase_id, phases.id))
-      .leftJoin(divisions, eq(brackets.division_id, divisions.id))
-      .where(and(eq(brackets.id, id), or(eq(divisions.edition_id, edition.id), eq(phases.edition_id, edition.id))))
-      .limit(1) : [];
+    const rows = edition ? await this.sources.editionBrackets(edition.id) : [];
+    const row = rows.find(({ bracket }) => bracket.id === id);
     if (!row) return say((t) => t.notFound.bracket);
     return say(() => `**${row.bracket.name}** · ${row.bracket.type} · \`${row.bracket.id}\``);
   }

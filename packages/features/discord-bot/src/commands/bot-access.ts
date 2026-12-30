@@ -1,22 +1,10 @@
+import type { DiscordBotSources } from '../infrastructure/sources.js';
 import { mergeLobbySettingsRow } from '@osutourney/competition';
 import { isDiscordAdminPermissions } from '../guild-service.js';
 import { appendAuditLog } from '@osutourney/audit';
 import { type TournamentLanguage } from '@osutourney/contracts/tournament-language';
-import {
-  bracketNodes,
-  brackets,
-  divisions,
-  editions,
-  entitlements,
-  lobbies,
-  mappools,
-  matches,
-  phases,
-  tournaments,
-  users,
-  type Database,
-} from '@osutourney/database';
-import { and, desc, eq, or } from 'drizzle-orm';
+import { type Database } from '@osutourney/database';
+
 import type { BotCapability, DiscordBotActions } from '../actions.js';
 import { guildHasActiveDonation, type DiscordInteraction, say } from '../bot-support.js';
 
@@ -25,6 +13,7 @@ export class BotAccess {
   constructor(
     private readonly db: Database,
     private readonly actions: DiscordBotActions,
+    private readonly sources: DiscordBotSources,
     private readonly verifyUrl: (language: TournamentLanguage) => string = () => '/settings',
   ) {}
 
@@ -34,29 +23,18 @@ export class BotAccess {
 
   async activeEdition(guildId?: string) {
     if (!guildId) return undefined;
-    const [row] = await this.db.select({ edition: editions })
-      .from(tournaments)
-      .innerJoin(editions, eq(editions.tournament_id, tournaments.id))
-      .where(eq(tournaments.guild_id, guildId))
-      .orderBy(desc(editions.index))
-      .limit(1);
-    return row?.edition;
+    return (await this.sources.guildEditions(guildId))[0];
   }
 
   async linkedUser(input: DiscordInteraction) {
     const discordId = input.member?.user?.id ?? input.user?.id;
     if (!discordId) return undefined;
-    return (await this.db.select().from(users).where(eq(users.discordId, discordId)).limit(1))[0];
+    return this.sources.userByDiscordId(discordId);
   }
 
   async requireDonor(guildId?: string) {
     if (!guildId) return say((t) => t.serverOnly);
-    const [row] = await this.db
-      .select()
-      .from(entitlements)
-      .where(eq(entitlements.guild_id, guildId))
-      .limit(1);
-    if (!guildHasActiveDonation(row)) {
+    if (!guildHasActiveDonation(await this.sources.entitlement(guildId))) {
       return say((t) => t.packNeedsDonation);
     }
     return null;
@@ -83,36 +61,28 @@ export class BotAccess {
   }
 
   async ownLobby(guildId: string | undefined, id: number) {
-    const edition = await this.activeEdition(guildId);
-    if (!edition) return undefined;
-    return (await this.db.select().from(lobbies)
-      .where(and(eq(lobbies.id, id), eq(lobbies.edition_id, edition.id))).limit(1))[0];
+    return this.ofEdition(guildId, await this.sources.lobby(id));
   }
 
   async ownMappool(guildId: string | undefined, id: number) {
-    const edition = await this.activeEdition(guildId);
-    if (!edition) return undefined;
-    return (await this.db.select().from(mappools)
-      .where(and(eq(mappools.id, id), eq(mappools.edition_id, edition.id))).limit(1))[0];
+    return this.ofEdition(guildId, await this.sources.mappool(id));
   }
 
   async ownNode(guildId: string | undefined, id: number) {
     const edition = await this.activeEdition(guildId);
-    if (!edition) return undefined;
-    const [row] = await this.db.select({ node: bracketNodes }).from(bracketNodes)
-      .innerJoin(brackets, eq(bracketNodes.bracket_id, brackets.id))
-      .leftJoin(divisions, eq(brackets.division_id, divisions.id))
-      .leftJoin(phases, eq(brackets.phase_id, phases.id))
-      .where(and(eq(bracketNodes.id, id), or(eq(divisions.edition_id, edition.id), eq(phases.edition_id, edition.id))))
-      .limit(1);
-    return row?.node;
+    const node = edition ? await this.sources.bracketNode(id) : undefined;
+    if (!edition || !node) return undefined;
+    const brackets = await this.sources.editionBrackets(edition.id);
+    return brackets.some(({ bracket }) => bracket.id === node.bracket_id) ? node : undefined;
   }
 
   async ownMatch(guildId: string | undefined, id: number) {
+    return this.ofEdition(guildId, await this.sources.match(id));
+  }
+
+  private async ofEdition<T extends { edition_id: number }>(guildId: string | undefined, row: T | undefined) {
     const edition = await this.activeEdition(guildId);
-    if (!edition) return undefined;
-    return (await this.db.select().from(matches)
-      .where(and(eq(matches.id, id), eq(matches.edition_id, edition.id))).limit(1))[0];
+    return edition && row?.edition_id === edition.id ? row : undefined;
   }
 
   audit(
