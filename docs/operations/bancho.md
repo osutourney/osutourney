@@ -10,7 +10,7 @@ Development, PRs, and releases happen in this monorepo. `@osutourney/autoreferee
 | --- | --- |
 | IRC client, MP commands, MatchReferee FSM | Session broker, Redis queues/affinity |
 | Events: `lobby_created`, score, finished, forfeit | Persist `lobbies.externalId` + `settings.mp_url` |
-| Capacity gate (in-memory) | Free = 1 lobby; donor = `BANCHO_MAX_CONCURRENT_LOBBIES` + Redis dispatch |
+| Capacity gate (in-memory) | Free edition = 2 lobbies; licensed = 4 (within `BANCHO_MAX_CONCURRENT_LOBBIES`) + Redis dispatch |
 | Draft script / timers / warmups / FM gate | Edition/Round rules from Postgres |
 | Live adjusted scores (`applyModMultipliers`) | Persist map scores; qualifier standings (score DESC, seed ASC); `advancement.top_n` |
 | No standings / bracket knowledge | Manual import reuses same multipliers; staff may patch scores after |
@@ -41,7 +41,7 @@ pnpm --filter @osutourney/bancho build
 | `BANCHO_USERNAME` / `BANCHO_PASSWORD` | Legacy/fallback IRC creds — use edition config instead |
 | `BANCHO_FAKE` | Fake IRC |
 | `BANCHO_ACCOUNT_ID` | Legacy capacity key |
-| `BANCHO_MAX_CONCURRENT_LOBBIES` | Donor Autoreferee concurrent-lobby cap (default **4**). Free guilds are limited to **1** |
+| `BANCHO_MAX_CONCURRENT_LOBBIES` | Lobbies this installation autoreferees at once (default **4**) |
 | `BANCHO_WORKER_ID` | Sticky id — leave unset in Swarm; SoT = container `hostname` |
 | `BANCHO_HEALTH_PORT` | HTTP `GET /health` (default **3010**) |
 | `OSU_CLIENT_ID` / `OSU_CLIENT_SECRET` | osu! API for `score.apply` after each map |
@@ -124,8 +124,8 @@ pnpm --filter @osutourney/autoreferee example:smoke
 
 **1.0 gate:** live smoke green (`fake: false` + `OSU_CLIENT_*` on host) before bump — [autoreferee-release.md](./autoreferee-release.md).
 
-Free guilds are limited to **1** concurrent Autoreferee lobby. Active donations
-raise the limit to `BANCHO_MAX_CONCURRENT_LOBBIES` (default **4**).
+A free edition runs **2** concurrent Autoreferee lobbies and a licensed one **4**, never above
+`BANCHO_MAX_CONCURRENT_LOBBIES`.
 
 ---
 

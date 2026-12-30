@@ -14,7 +14,9 @@ export async function createEditionWithDefaults(
   actor?: { id: number; auditId: string },
 ) {
   const result = await createEdition(
-    editionRepository(deps.dbRead, deps.dbWrite), deps.audit, input, actor?.auditId,
+    editionRepository(deps.dbRead, deps.dbWrite), deps.audit,
+    // Editions are born as drafts: opening one takes a license, and that happens on the status change.
+    { ...input, status: 'draft' }, actor?.auditId,
   ) as { edition?: { id?: number; name?: string }; phase?: unknown };
   const editionId = result?.edition?.id;
   if (editionId == null) return result;

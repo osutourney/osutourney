@@ -1,6 +1,5 @@
 import type { WorkerEnv } from '@osutourney/config';
 import { QUEUE_NAMES } from '@osutourney/contracts';
-import { startBilling } from './consumers/billing.js';
 import { startCommunity } from './consumers/community.js';
 import { startCompetition } from './consumers/competition.js';
 import { startEdition } from './consumers/edition.js';
@@ -25,7 +24,6 @@ export const ROLES: Record<Role, Consumers[]> = {
     { start: startCommunity, queues: [QUEUE_NAMES.communitySurveys, QUEUE_NAMES.communityFollows] },
     { start: startRoster, queues: [QUEUE_NAMES.rosterAutoScreen, QUEUE_NAMES.rosterRefreshStats, QUEUE_NAMES.rosterDraftTurn] },
     { start: startEdition, queues: [QUEUE_NAMES.editionLifecycle, QUEUE_NAMES.banchoIrcWarmup, QUEUE_NAMES.banchoIrcAccount] },
-    { start: startBilling, queues: [QUEUE_NAMES.billingReconcile] },
   ],
   // Everything that talks to Discord: a slow or rate limited API holds up nothing else.
   discord: [

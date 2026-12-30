@@ -1,28 +1,17 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { parseEntityId, parseUserId } from '@osutourney/contracts/ids';
-import {
-  DONATION_MONTHS,
-  extractGuildIdsFromPaddleData,
-  extractMonthsFromPaddleData,
-  extractPriceIdFromPaddleData,
-  planFromPriceId,
-} from '../domain/plans.js';
 import { DomainError } from '@osutourney/domain-kit';
+import { firstPaddleItem, packOfPriceId } from '../domain/licenses.js';
 import { type BillingEnv, WEBHOOK_CLAIM_MS } from './billing-types.js';
-import type { GuildEntitlements } from './guild-entitlements.js';
 import type { PaymentTx, WebhookStore } from '../stores.js';
 
-/** Signed Paddle events: claimed once, then applied to the donation and the entitlement. */
+/** Signed Paddle events: claimed once, then turned into edition credits. */
 export class PaddleWebhooks {
   constructor(
     private readonly store: WebhookStore,
     private readonly env: BillingEnv,
-    private readonly entitlements: GuildEntitlements,
   ) {}
 
-  /**
-   * Activate / extend donor entitlements on completed Paddle transactions.
-   */
   async handlePaddleWebhook(payload: unknown, signature?: string, rawBody?: string) {
     const body = rawBody ?? JSON.stringify(payload);
     const { PADDLE_WEBHOOK_SECRET: secret, allowUnsignedWebhooks } = this.env;
@@ -37,36 +26,16 @@ export class PaddleWebhooks {
     };
     const data = (value.data ?? {}) as Record<string, unknown>;
     const custom = (data.custom_data ?? {}) as Record<string, unknown>;
-    const user_id = typeof custom.user_id === 'number'
-      ? custom.user_id
-      : typeof custom.user_id === 'string'
-        ? parseUserId(custom.user_id) ?? undefined
-        : undefined;
+    const user_id = parseUserId(custom.user_id as string | number | undefined) ?? undefined;
     const eventType = String(value.event_type ?? 'webhook').toLowerCase();
-    const isCompleted =
-      eventType.includes('transaction.completed')
-      || eventType.includes('payment.succeeded')
-      || eventType === 'payment.succeeded';
+    const isCompleted = eventType.includes('transaction.completed') || eventType.includes('payment.succeeded');
 
     const event = await this.claimWebhookEvent(value.event_id, value.event_type, payload, user_id);
     if (!event) return { duplicate: true as const };
     try {
-      // All or nothing: a retry must not find one server extended and the rest not.
       return await this.store.payment(async (tx) => {
-        let entitlementId: number | undefined;
-        let status = 'logged';
-        if (isCompleted) {
-          const billingActionId = parseEntityId(custom.billing_action_id as string | number | undefined);
-          const { guildIds, months } = await this.donationOf(data, billingActionId);
-          for (const guildId of guildIds) {
-            entitlementId = (await this.entitlements.forceExtend(guildId, months, user_id, tx)).entitlement.id;
-            status = 'completed';
-          }
-          if (billingActionId != null && status === 'completed') {
-            await this.markDonationPaid(tx, billingActionId, entitlementId, value.event_type);
-          }
-        }
-        const processed = { status, entitlement_id: entitlementId, processedAt: new Date(), updatedAt: new Date() };
+        const status = isCompleted && await this.grant(tx, data, event.id, user_id) ? 'completed' : 'logged';
+        const processed = { status, processedAt: new Date(), updatedAt: new Date() };
         const claimed = await tx.closeClaim(event.id, processed);
         // Another delivery took over a slow claim and finished first: undo what this one granted.
         if (!claimed) throw DomainError.conflict('Paddle event already processed');
@@ -77,6 +46,43 @@ export class PaddleWebhooks {
       await this.store.releaseClaim(event.id);
       throw error;
     }
+  }
+
+  /**
+   * Our own checkout record decides what a payment buys; `custom_data` can be written by whoever
+   * opens a checkout in the browser, so without that record the paid price decides how much.
+   */
+  private async grant(tx: PaymentTx, data: Record<string, unknown>, eventId: number, userId: number | undefined) {
+    const custom = (data.custom_data ?? {}) as Record<string, unknown>;
+    const actionId = parseEntityId(custom.billing_action_id as string | number | undefined);
+    const action = actionId == null ? undefined : await tx.action(actionId);
+    const ours = action?.providerActionId && action.providerActionId === String(data.id ?? '') ? action : undefined;
+    const record = (ours?.payload ?? {}) as Record<string, unknown>;
+    const item = firstPaddleItem(data);
+    const tournamentId = ours?.tournament_id
+      ?? parseEntityId(custom.tournament_id as string | number | undefined);
+    const editions = typeof record.editions === 'number'
+      ? record.editions
+      : (packOfPriceId(item.priceId, this.env)?.editions ?? 0) * item.quantity;
+    if (tournamentId == null || editions <= 0) return false;
+
+    await tx.addCredits({
+      tournament_id: tournamentId,
+      delta: editions,
+      reason: 'purchase',
+      // The checkout record when there is one, so one payment sent as two events counts once.
+      billing_action_id: ours?.id ?? eventId,
+      user_id: userId,
+    });
+    if (ours) {
+      await tx.updateAction(ours.id, {
+        status: 'completed',
+        processedAt: new Date(),
+        updatedAt: new Date(),
+        payload: { ...record, paymentStatus: 'paid' },
+      });
+    }
+    return true;
   }
 
   /**
@@ -106,36 +112,6 @@ export class PaddleWebhooks {
     // Still being applied, maybe by a process that died: a 2xx would stop Paddle from retrying.
     if (status === 'processing') throw DomainError.conflict('Paddle event is still being processed');
     return null;
-  }
-
-  /**
-   * What a payment buys. Our own checkout record decides; `custom_data` can be written by whoever
-   * opens a checkout in the browser, so without that record the price decides, for one server.
-   */
-  private async donationOf(data: Record<string, unknown>, billingActionId: number | null) {
-    const action = billingActionId == null ? null : await this.entitlements.getByActionId(billingActionId);
-    if (action?.providerActionId && action.providerActionId === String(data.id ?? '')) {
-      const checkout = { custom_data: action.payload };
-      return {
-        guildIds: extractGuildIdsFromPaddleData(checkout),
-        months: extractMonthsFromPaddleData(checkout) ?? DONATION_MONTHS,
-      };
-    }
-    return {
-      guildIds: extractGuildIdsFromPaddleData(data).slice(0, 1),
-      months: planFromPriceId(extractPriceIdFromPaddleData(data), this.env)?.months ?? DONATION_MONTHS,
-    };
-  }
-
-  private async markDonationPaid(tx: PaymentTx, id: number, entitlement_id: number | undefined, webhookEvent: string | undefined) {
-    const payload = (await this.entitlements.getByActionId(id, tx))?.payload as Record<string, unknown> | undefined;
-    await tx.updateAction(id, {
-      status: 'completed',
-      entitlement_id,
-      processedAt: new Date(),
-      updatedAt: new Date(),
-      payload: { ...payload, webhookEvent, paymentStatus: 'paid' },
-    });
   }
 
   private verifySignature(body: string, signature: string) {

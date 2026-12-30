@@ -11,7 +11,8 @@ Tournament platform for [osu!](https://osu.ppy.sh): tournaments → editions →
 divisions, registration/screening/assignment, mappools, brackets, lobbies,
 match draft, Bancho IRC autoreferee, Discord bot, public branded sites, and a
 desktop referee app. Owner: **Lehenna S.A.S. de C.V.** Core hosting is free;
-donations ($5 USD / 30 days per Discord guild, via Paddle) unlock automation.
+each tournament opens
+2 editions a year free; one-time edition credits (via Paddle) add more.
 
 Stack: pnpm 9 + Turborepo monorepo, TypeScript `strict`, Node ≥22 / Bun,
 NestJS (api/ws), BullMQ + Redis, Postgres + Drizzle, Next.js App Router
@@ -39,7 +40,6 @@ apps/
   api/src/
     main.ts, app.module.ts        Nest bootstrap
     modules/<feature>/            HTTP controllers + Nest wiring (presentation only)
-    billing-gates.ts              donor-gated endpoints
   ws/src/                         Socket.io gateways, realtime.subscriber.ts
   worker/src/                     main.ts, context.ts, consumers/<area>.ts (BullMQ)
   bancho/src/                     autoreferee-host.ts, irc-session-broker.ts
@@ -176,7 +176,7 @@ Open **one** topic that matches the task; follow its links only if needed.
 | Editions, divisions, assignment, automation rules | [03 — Domain](docs/ai/03-domain.md) |
 | Web UI, forms, lists, SSR/SEO, portal, i18n | [04 — Web, UI & i18n](docs/ai/04-web-ui-i18n.md) |
 | Local dev, CI/CD, deploy, ops admin, Discord, media | [05 — Operations](docs/ai/05-operations.md) |
-| Donations / donor unlocks | [06 — Billing](docs/ai/06-billing.md) |
+| Licenses, edition credits | [06 — Billing](docs/ai/06-billing.md) |
 | Bancho, autoreferee, referee sheet & desktop app | [07 — Bancho & referee](docs/ai/07-bancho-autoreferee.md) |
 | Auth, CORS, secrets, audit, concurrency | [08 — Security](docs/ai/08-security-audit.md) |
 | License, attribution, CLA | [09 — Legal](docs/ai/09-legal.md) |

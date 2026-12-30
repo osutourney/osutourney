@@ -20,7 +20,6 @@ export type DiscordBotSources = {
   edition(id: number): One<typeof editions>;
   userByDiscordId(discordId: string): One<typeof users>;
   users(ids: number[]): Many<typeof users>;
-  hasActiveDonation(guildId: string): Promise<boolean>;
   lobby(id: number): One<typeof lobbies>;
   /** Latest first. */
   editionLobbies(editionId: number): Many<typeof lobbies>;

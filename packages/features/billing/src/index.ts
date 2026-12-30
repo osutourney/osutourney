@@ -1,12 +1,8 @@
 export * from './application/billing-service.js';
-export { expiredEntitlementIds, expiredActiveIds } from './domain/entitlement-expiry.js';
-export type { ExpirableEntitlement } from './domain/entitlement-expiry.js';
-export type { BillingEnv, BillingNotifier, SubscribeInput } from './application/billing-types.js';
-export * from './domain/plans.js';
+export type { BillingDirectory, BillingEnv, CheckoutInput } from './application/billing-types.js';
 export * from './application/paddle-client.js';
-export { toDonationHistoryRow, type DonationHistoryRow } from './domain/history.js';
-export type { BillingDirectory } from './application/billing-types.js';
+export * from './domain/licenses.js';
+export { toPurchaseRow } from './domain/history.js';
 export type { BillingStore } from './stores.js';
 export { createBillingStore } from './infrastructure/store.js';
 export { hasBillingActivity } from './infrastructure/user-activity.js';
-export { readGuildEntitlement } from './infrastructure/entitlement-reads.js';

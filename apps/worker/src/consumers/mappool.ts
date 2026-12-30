@@ -1,7 +1,6 @@
 import { readTournament } from '@osutourney/tournament';
 import { wasMapPlayed } from '@osutourney/competition';
 import { mappoolDirectory } from '../mappool-directory.js';
-import { billingDirectory } from '../billing-directory.js';
 import { createBlobStore, loadStorageConfig } from '@osutourney/media';
 import { loadWorkerEnv } from '@osutourney/config';
 import { QUEUE_NAMES } from '@osutourney/contracts';
@@ -24,7 +23,6 @@ import {
   setMappackState,
 } from '@osutourney/mappool';
 import { readEditionWithTournament } from '@osutourney/edition';
-import { BillingService, createBillingStore } from '@osutourney/billing';
 import { createQueue, createWorker, withIdempotency } from '@osutourney/queue';
 import type { WorkerContext } from '../context.js';
 
@@ -34,11 +32,9 @@ export async function startMappool(context: WorkerContext) {
   const osuBeatmaps = createOsuBeatmapFetcher(env);
   const storage = createBlobStore(loadStorageConfig(loadWorkerEnv()));
   const mappools = createMappoolStore({ dbRead, dbWrite }, wasMapPlayed);
-  const packBilling = new BillingService(createBillingStore({ dbRead, dbWrite }), env, billingDirectory(dbRead));
   async function packPolicyOf(editionId: number) {
     const row = await readEditionWithTournament(dbRead, editionId, readTournament);
-    if (!row?.guildId) return 'drop' as const;
-    return packPolicy({ status: row.edition.status, donorLapsedAt: await packBilling.donorLapsedAt(String(row.guildId)) });
+    return row ? packPolicy({ status: row.edition.status }) : 'drop' as const;
   }
   const packSweepWorker = createWorker(
     QUEUE_NAMES.mappoolSweepPacks,

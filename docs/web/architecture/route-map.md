@@ -10,7 +10,7 @@ Shells and page chrome are described in [ui-shells.md](ui-shells.md).
 |---------|-------|------|
 | Host | `/dashboard` | Tournaments the user owns, is staff of or administers (`GET dashboard/managed-tournaments`), with the shared list filters, and Create (name only; the Discord server comes later) |
 | Tournament | `/dashboard/:tournament_id` | Console: Discord server (link, test the connection, invite the bot) and the editions list (URL filters: team size, country, time zone, game mode, rank) with full edition cards |
-| Tournament | `.../billing` | Donations of the linked server: premium state, validity bar, history, Create |
+| Tournament | `.../license` | Free editions left, edition credits, buying packs, licensing an edition, purchases |
 | Tournament | `.../tickets`, `.../tickets/:ticket_id` | Support tickets of the linked server: list, detail and Create |
 | Tournament | `.../branding` | Tournament branding: assets, colors, typography, shape and a live preview ([theme-branding.md](theme-branding.md)) |
 

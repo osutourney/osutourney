@@ -1,4 +1,3 @@
-import { EditionGates } from '../platform/edition-gates.js';
 import { loadApiEnv } from '@osutourney/config';
 import { signPackLink } from './pack-link.js';
 import {
@@ -43,7 +42,6 @@ type AuthRequest = Request & { userId?: string };
 export class MappoolController {
   constructor(
     private readonly service: MappoolService,
-    private readonly gates: EditionGates,
     private readonly community: CommunityService,
   ) {}
 
@@ -201,11 +199,6 @@ export class MappoolController {
   @Post(':id/generate-pack')
   async generatePack(@Param('id') id: string) {
     const mappoolId = requireEntityId(id);
-    const pool = await this.service.get(mappoolId);
-    const editionId = Number((pool as Record<string, unknown> | undefined)?.edition_id);
-    if (Number.isFinite(editionId) && editionId > 0) {
-      await this.gates.assertDonor(editionId);
-    }
     return this.service.enqueueGeneratePack(mappoolId);
   }
 }

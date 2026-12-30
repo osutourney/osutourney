@@ -1,9 +1,10 @@
+import type { OpsLicenseView } from '@osutourney/contracts/read-views';
 import { parseUserId } from '@osutourney/contracts/ids';
 import {
   type CreatePlatformMemberDto,
   type CreatePlatformRequestDto,
   type OpsDirectoryQuery,
-  type OpsServersQuery,
+  type OpsLicensesQuery,
   type OpsTournamentsQuery,
   type PlatformRole,
   type UpdatePlatformMemberDto,
@@ -11,7 +12,7 @@ import {
 import { DomainError } from '@osutourney/domain-kit';
 
 import type {
-  ActionRow, EditionRow, EntitlementRow, OperationsStore, TournamentRow, UserRow,
+  ActionRow, EditionRow, OperationsStore, TournamentRow, UserRow,
 } from '../stores.js';
 import type { TicketAuditPort } from './tickets.js';
 
@@ -25,8 +26,8 @@ export function requirePlatformRole(member: PlatformMember | undefined, roles: P
   return true;
 }
 
-/** Map billing_actions (+ optional entitlement) for the ops payments surface. Guild entitlement billing only. */
-export function mapBillingPaymentRow(action: ActionRow, entitlement?: EntitlementRow | null) {
+/** A billing action for the ops payments surface, with the tournament it was for. */
+export function mapBillingPaymentRow(action: ActionRow, tournament?: { id: number; name: string } | null) {
   return {
     id: action.id,
     provider: action.provider,
@@ -37,35 +38,7 @@ export function mapBillingPaymentRow(action: ActionRow, entitlement?: Entitlemen
     providerActionId: action.providerActionId,
     processedAt: action.processedAt,
     createdAt: action.createdAt,
-    entitlement: entitlement
-      ? {
-          id: entitlement.id,
-          guild_id: entitlement.guild_id,
-          plan: entitlement.plan,
-          status: entitlement.status,
-          paymentStatus: entitlement.paymentStatus,
-          billingInterval: entitlement.billingInterval,
-          expiresAt: entitlement.expiresAt,
-        }
-      : null,
-  };
-}
-
-/** Pure plan filter for ops servers/guilds (`premium` = paid donor / legacy pro). */
-export function matchesServerPlanFilter(plan: string, filter: OpsServersQuery['plan']): boolean {
-  const normalized = plan.toLowerCase();
-  if (filter === 'any') return true;
-  if (filter === 'premium') return normalized === 'pro' || normalized === 'donor';
-  return normalized === filter;
-}
-
-export function mapOpsServerRow(entitlement: EntitlementRow) {
-  return {
-    guild_id: entitlement.guild_id ?? '',
-    plan: entitlement.plan,
-    status: entitlement.status,
-    payment_status: entitlement.paymentStatus ?? null,
-    ends_at: entitlement.expiresAt?.toISOString() ?? entitlement.graceUntil?.toISOString() ?? null,
+    tournament: tournament ?? null,
   };
 }
 
@@ -218,11 +191,9 @@ export class OperationsService {
       openRequests: totals.pendingRequests,
       activeMembers: totals.activeMembers,
       users: totals.users,
-      entitlements: totals.entitlements,
-      activeEntitlements: totals.activeEntitlements,
+      licensedEditions: totals.licensedEditions,
       billingActions: totals.billingActions,
       pending_requests: totals.pendingRequests,
-      premium_servers: totals.activeEntitlements,
     };
   }
 
@@ -238,10 +209,10 @@ export class OperationsService {
     return { items, meta: { page, limit, total, pages } };
   }
 
-  /** Ops "payments" = guild entitlement billing_actions (no separate payments API). */
+  /** Ops "payments" = billing_actions (no separate payments API). */
   async listPayments(query: Record<string, string> = {}) {
     const rows = await this.store.reports.payments();
-    const mapped = rows.map(({ action, entitlement }) => mapBillingPaymentRow(action, entitlement));
+    const mapped = rows.map(({ action, tournament }) => mapBillingPaymentRow(action, tournament));
     if (query.page == null || query.page === '') return mapped;
     const needle = (query.q ?? '').trim().toLowerCase();
     const filtered = mapped.filter((row) => {
@@ -307,28 +278,16 @@ export class OperationsService {
     };
   }
 
-  /** Guild entitlement directory (manager `/platform/servers`). */
-  async listServers(query: OpsServersQuery) {
-    const rows = await this.store.reports.serverEntitlements(query.q.trim());
-
-    const matched = rows
-      .filter((row) => matchesServerPlanFilter(row.plan, query.plan))
-      .filter((row) => !query.status || query.status === 'all' || String(row.status ?? '') === query.status);
+  async listLicenses(query: OpsLicensesQuery): Promise<
+    OpsLicenseView[] | { items: OpsLicenseView[]; meta: { page: number; limit: number; total: number; pages: number } }
+  > {
+    const rows = await this.store.reports.tournamentLicenses(query.q.trim());
     const page = query.page;
     const offset = page ? (Math.max(page, 1) - 1) * query.limit : query.offset;
-    const items = matched.slice(offset, offset + query.limit).map(mapOpsServerRow);
+    const items = rows.slice(offset, offset + query.limit);
     if (!page) return items;
-    const pages = Math.max(1, Math.ceil(matched.length / query.limit) || 1);
-    return {
-      items,
-      meta: {
-        page: Math.min(page, pages),
-        limit: query.limit,
-        total: matched.length,
-        pages,
-        facets: { statuses: [...new Set(rows.filter((row) => matchesServerPlanFilter(row.plan, query.plan)).map((row) => String(row.status ?? '')).filter(Boolean))] },
-      },
-    };
+    const pages = Math.max(1, Math.ceil(rows.length / query.limit) || 1);
+    return { items, meta: { page: Math.min(page, pages), limit: query.limit, total: rows.length, pages } };
   }
 
   /** Tournament directory for ops admin. */

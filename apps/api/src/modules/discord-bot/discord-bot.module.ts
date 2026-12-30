@@ -1,3 +1,4 @@
+import { EditionGates } from '../platform/edition-gates.js';
 import { discordBotSources } from '@osutourney/wiring';
 import { guildOfEdition } from '@osutourney/wiring';
 import { communitySources } from '../community/community-sources.js';
@@ -24,7 +25,6 @@ import {
   forwardRef,
   type RawBodyRequest,
 } from '@nestjs/common';
-import { BillingService } from '@osutourney/billing';
 import { loadApiEnv } from '@osutourney/config';
 import { QUEUE_NAMES } from '@osutourney/contracts';
 import { parseUserId } from '@osutourney/contracts/ids';
@@ -72,7 +72,6 @@ class DiscordBotController {
     private readonly guilds: DiscordGuildService,
     @Inject(DB_READ) private readonly dbRead: Database,
     @Inject(DB_WRITE) private readonly dbWrite: Database,
-    private readonly billing: BillingService,
   ) {}
 
   @Get('bot-commands')
@@ -224,8 +223,6 @@ class DiscordBotController {
             is_staff: false,
             staff_pending: false,
             bot_in_guild: false,
-            pro: false,
-            plan_code: 'free',
           });
         }
       }
@@ -253,18 +250,12 @@ class DiscordBotController {
         is_staff: row.active,
         staff_pending: !row.active,
         bot_in_guild: false,
-        pro: false,
-        plan_code: 'free',
       });
     }
 
-    const results = await Promise.all([...byId.values()].map(async (guild) => {
-      const [botInGuild, plan] = await Promise.all([
-        this.token ? this.guilds.botInGuild(guild.id) : false,
-        this.billing.getGuildPlanCode(guild.id).catch(() => 'free'),
-      ]);
-      return { ...guild, bot_in_guild: botInGuild, plan_code: plan, pro: plan !== 'free' };
-    }));
+    const results = await Promise.all([...byId.values()].map(async (guild) => ({
+      ...guild, bot_in_guild: this.token ? await this.guilds.botInGuild(guild.id) : false,
+    })));
     results.sort((a, b) => Number(b.bot_in_guild) - Number(a.bot_in_guild));
     return respondList(results as unknown as Array<Record<string, unknown>>, query, { keys: ['name', 'id'] });
   }
@@ -334,14 +325,14 @@ class DiscordBotController {
   providers: [
     {
       provide: DiscordBotService,
-      inject: [DB_READ, DB_WRITE, RosterService, StaffPermissionService, RosterObserver],
+      inject: [DB_READ, DB_WRITE, RosterService, StaffPermissionService, RosterObserver, EditionGates],
       useFactory: (
         dbRead: Database, dbWrite: Database, roster: RosterService, permissions: StaffPermissionService,
-        observer: RosterObserver,
+        observer: RosterObserver, gates: EditionGates,
       ) => {
         const { REDIS_URL: redisUrl, FRONTEND_URL, DISCORD_BOT_TOKEN } = loadApiEnv();
         return new DiscordBotService(
-          createDiscordBotActions({ dbRead, dbWrite, roster, permissions, observer }),
+          createDiscordBotActions({ dbRead, dbWrite, roster, permissions, observer, openEdition: gates.opener() }),
           new FollowService(createCommunityStore({ dbRead: dbWrite, dbWrite }), communitySources(dbWrite)),
           discordBotSources(dbWrite),
           (language) => `${FRONTEND_URL.replace(/\/+$/, '')}/${language}/settings`,

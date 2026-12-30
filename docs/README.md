@@ -11,7 +11,7 @@ App / package how-to-run: each folder’s `README.md` (index under
 - [Overview](architecture/overview.md) — API, WS, worker, bancho, web
 - [Domain (V1)](architecture/domain.md) — Edition lifecycle, per-Edition Divisions, post-screening assignment
 - [Screening appeals](architecture/screening-appeals.md) — player appeals with evidence files (tournament site)
-- [Billing / donations](architecture/billing.md) — free core + $5/30d donor unlocks
+- [Billing](architecture/billing.md) — free editions and edition credits
 - [Authentication](architecture/auth.md) — JWT cookies and OAuth flows
 - [Inventory](architecture/inventory.md) — feature surface checklist
 - [Decoupling plan](architecture/decoupling-plan.md) — what is still coupled and the phases to undo it
@@ -31,7 +31,7 @@ App / package how-to-run: each folder’s `README.md` (index under
 - [Theme & branding](web/architecture/theme-branding.md) — palette, fonts and cascade
 - [Realtime client](web/architecture/realtime.md)
 - [UX / SSR feedback](web/architecture/ux-ssr-feedback.md)
-- [Legal & donations UI](web/architecture/legal-billing.md)
+- [Legal & pricing UI](web/architecture/legal-billing.md)
 - [Web update / deploy](web/operations/update-deploy.md)
 
 ## Development
@@ -61,6 +61,6 @@ per-area detail in [docs/ai/](ai/README.md). No other agent rule files.
 - [OAuth and web sessions](operations/oauth.md)
 - [Bancho host](operations/bancho.md) · [Autoreferee package release](operations/autoreferee-release.md)
 - [Referee desktop builds / GitHub Release](operations/referee-desktop.md)
-- [Donaciones / Paddle](operations/paddle.md)
+- [Paddle](operations/paddle.md)
 - [Bot commands](operations/bot-commands.md)
 - [Troubleshooting](operations/troubleshooting.md)

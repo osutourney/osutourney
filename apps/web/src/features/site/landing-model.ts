@@ -10,7 +10,7 @@ import {
   IconUsers,
   IconUsersGroup,
 } from "@tabler/icons-react"
-import { DONATION_MONTHLY_USD } from "@/lib/plan-pricing"
+import { LICENSE_PACKS } from "@osutourney/contracts/licensing"
 
 export const CYCLE_STEPS = [
   "setup",
@@ -47,8 +47,8 @@ export const COMMUNITY = [
 export const SUPPORT_TEASERS = [
   { key: "free", price: 0, href: "/dashboard", featured: false },
   {
-    key: "donation",
-    price: DONATION_MONTHLY_USD,
+    key: "license",
+    price: LICENSE_PACKS[0]!.cents,
     href: "/pricing",
     featured: true,
   },

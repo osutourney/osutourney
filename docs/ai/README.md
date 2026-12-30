@@ -11,7 +11,7 @@ Each rule lives in exactly one topic — link to it instead of copying it.
 | [03 — Domain (V1)](./03-domain.md) | Edition lifecycle, Divisions, assignment, automation, winners |
 | [04 — Web, UI & i18n](./04-web-ui-i18n.md) | Kit/BEM, forms, lists, theming, SSR/SEO, portal, realtime, en+es |
 | [05 — Operations](./05-operations.md) | Local dev, CI/CD, deploy, pre-release checks, ops admin, Discord, media |
-| [06 — Billing](./06-billing.md) | Free core + donor unlocks |
+| [06 — Billing](./06-billing.md) | Free editions + edition credits |
 | [07 — Bancho & referee](./07-bancho-autoreferee.md) | Engine vs host, IRC broker, referee sheet (web) & desktop app |
 | [08 — Security](./08-security-audit.md) | Secrets, auth/CORS, uploads, audit payloads, leases |
 | [09 — Legal](./09-legal.md) | License, attribution, commercial use, CLA |

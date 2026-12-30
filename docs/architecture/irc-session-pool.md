@@ -18,4 +18,4 @@ One socket per `accountKey = edition:<id>`. The broker in `apps/bancho/src/irc-s
 
 Credentials live in `editions.settings.irc` (encrypted). Env `BANCHO_USERNAME/PASSWORD` is fallback only. `POST /dashboard/editions/:id/irc/test` verifies credentials with a one-shot connection (or reuses the live session) and never logs the password.
 
-Related: [bancho operations](../operations/bancho.md), [match draft](./match-draft.md), [deferred donations](./billing.md).
+Related: [bancho operations](../operations/bancho.md), [match draft](./match-draft.md), [licenses](./billing.md).

@@ -6,7 +6,7 @@ import type {
   OpsMemberView,
   OpsOverviewView,
   OpsPaymentView,
-  OpsServerView,
+  OpsLicenseView,
   OpsTournamentView,
   OpsUserView,
   PlatformRequestView,
@@ -45,9 +45,13 @@ export async function listOpsTournaments(params?: Record<string, string>) {
   return apiGet<OpsTournamentView[] | Paged<OpsTournamentView>>(`/ops/tournaments${qs}`)
 }
 
-export async function listOpsServers(params?: Record<string, string>) {
+export async function listOpsLicenses(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""
-  return apiGet<OpsServerView[] | Paged<OpsServerView>>(`/ops/servers${qs}`)
+  return apiGet<OpsLicenseView[] | Paged<OpsLicenseView>>(`/ops/licenses${qs}`)
+}
+
+export async function grantLicenseCredits(body: { tournament_id: number; editions: number }) {
+  return apiSend<{ credits: number }>("/dashboard/billing/ops/grant", "POST", body)
 }
 
 export async function listOpsPayments(params?: Record<string, string>) {

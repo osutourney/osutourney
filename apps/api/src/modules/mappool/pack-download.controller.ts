@@ -1,5 +1,4 @@
 import { PoolReads } from './pool-reads.js';
-import { EditionGates } from '../platform/edition-gates.js';
 import { Readable } from 'node:stream';
 import {
   Controller,
@@ -27,7 +26,6 @@ export class PackDownloadController {
 
   constructor(
     private readonly reads: PoolReads,
-    private readonly gates: EditionGates,
   ) {}
 
   @Get(':id/pack')
@@ -37,7 +35,6 @@ export class PackDownloadController {
     if (!pool || (!pool.published && !(token && packLinkValid(mappoolId, token, this.secret)))) {
       throw new NotFoundException('Mappool not found');
     }
-    await this.gates.assertDonor(pool.edition_id);
     const files = await this.reads.packFiles(mappoolId);
     if (!files.length) throw new NotFoundException('This pool has no mappack');
     if (this.active >= MAX_DOWNLOADS) throw new ServiceUnavailableException('Too many downloads, try again shortly');

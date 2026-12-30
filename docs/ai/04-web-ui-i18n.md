@@ -204,7 +204,7 @@ The style follows Miliastry UI; its components are not used yet. Values live in
   islands in `*-client.tsx` with `initialData`. Dashboard/ops may be client-side
   but still need `loading.tsx`.
 - Auth/cookie routes use `export const dynamic = "force-dynamic"` (dashboard,
-  ops, donation info, settings, sheets, staging-gate, my-tourneys).
+  ops, pricing, settings, sheets, staging-gate, my-tourneys).
 - **Prerender safety:** no field access on `undefined` payloads; normalizers
   return `[]` for nullish input; no `window`/`document` outside `useEffect`.
 - Feedback: `useNotify()` for query **and** mutation failures, `notify.pending()`

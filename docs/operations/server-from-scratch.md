@@ -89,7 +89,7 @@ Without these the deploy or the apps do not start:
 | `BLOBGATE_WRITE_TOKEN`, `BLOBGATE_READ_TOKEN` | [media-storage](media-storage.md#blobgate-setup) |
 
 Without these a feature is missing: `WEB_API_TOKEN` (`openssl rand -hex 32`; without it pages arrive empty under load),
-`DISCORD_*` and `OSU_*` (sign-in, bot and matches), `PADDLE_*` and `BILLING_PRICE_DONATION` (donations). The rest have valid
+`DISCORD_*` and `OSU_*` (sign-in, bot and matches), `PADDLE_*` and `BILLING_PRICE_EDITION_*` (edition credits). The rest have valid
 values in the example.
 
 Bash reads the content: put values with spaces or symbols such as `$ & ; #` in single quotes. Keep a copy in your password

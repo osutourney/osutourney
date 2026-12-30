@@ -1,7 +1,7 @@
 # Mappool packs
 
 "Generate pack" (dashboard, or `/mappool generate-pack` in Discord) queues `mappool.generate-pack`.
-It needs an **active donation** and an edition that is not over.
+It needs an edition that is not over.
 
 ## Storage: each set once
 
@@ -23,8 +23,6 @@ refused.
 | The edition | The pack |
 | --- | --- |
 | is `completed` or `archived` | dropped |
-| lost its donation less than 7 days ago | `paused`: kept, not downloadable; renewing brings it back |
-| lost its donation 7 days ago or more | dropped |
 
 A dropped pack (or a deleted pool) releases its sets; a set no pack holds for an hour is deleted
 from Blobgate, which needs the **delete** permission. The CDN may keep serving its copy of a deleted

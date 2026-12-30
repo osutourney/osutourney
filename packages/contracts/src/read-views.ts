@@ -160,8 +160,8 @@ export type OpsMeView = z.infer<typeof opsMeViewSchema>;
 
 export const opsOverviewViewSchema = z.object({
   tournaments: int, editions: int, openRequests: int, activeMembers: int, users: int,
-  entitlements: int, activeEntitlements: int, billingActions: int,
-  pending_requests: int, premium_servers: int,
+  licensedEditions: int, billingActions: int,
+  pending_requests: int,
 });
 export type OpsOverviewView = z.infer<typeof opsOverviewViewSchema>;
 
@@ -180,19 +180,17 @@ export const opsDirectoryViewSchema = z.object({
 });
 export type OpsDirectoryView = z.infer<typeof opsDirectoryViewSchema>;
 
-export const opsServerViewSchema = z.object({
-  guild_id: text, plan: text, status: text, payment_status: text.nullable(), ends_at: text.nullable(),
+export const opsLicenseViewSchema = z.object({
+  tournament_id: id, name: text, short_name: text,
+  credits: int, licensedEditions: int, freeEditions: int,
 });
-export type OpsServerView = z.infer<typeof opsServerViewSchema>;
+export type OpsLicenseView = z.infer<typeof opsLicenseViewSchema>;
 
 export const opsPaymentViewSchema = z.object({
   id: id, provider: text, type: text, status: text,
   amount: z.union([z.number(), text]).nullable(), currency: text.nullable(),
   providerActionId: text.nullable(), processedAt: text.nullable(), createdAt: text,
-  entitlement: z.object({
-    id: id, guild_id: text.nullable(), plan: text, status: text, paymentStatus: text.nullable(),
-    billingInterval: text.nullable(), expiresAt: text.nullable(),
-  }).nullable(),
+  tournament: z.object({ id: id, name: text }).nullable(),
 });
 export type OpsPaymentView = z.infer<typeof opsPaymentViewSchema>;
 

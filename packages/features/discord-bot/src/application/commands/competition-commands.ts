@@ -54,8 +54,6 @@ export class CompetitionCommands {
     const denied = await this.access.requirePermission(input, 'modifyMappools');
     if (denied) return denied;
     if (!this.packQueue) return say((t) => t.packUnavailable);
-    const donorDenied = await this.access.requireDonor(input.guild_id);
-    if (donorDenied) return donorDenied;
     const mappoolId = slashEntityId(option(options, 'id'));
     if (!mappoolId) return required('id');
     if (!await this.access.ownMappool(input.guild_id, mappoolId)) return say((t) => t.notFound.mappool);

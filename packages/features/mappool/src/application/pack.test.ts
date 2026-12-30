@@ -3,15 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { packPolicy } from './pack-sweep.js';
 import { mappackSignature, zipPack } from './pack.js';
 
-const now = new Date('2030-01-10T00:00:00Z');
-const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000);
 
 describe('mappack', () => {
-  it('is paused for a week after the donation ends, then dropped', () => {
-    expect(packPolicy({ status: 'active', donorLapsedAt: null }, now)).toBe('keep');
-    expect(packPolicy({ status: 'active', donorLapsedAt: daysAgo(6) }, now)).toBe('pause');
-    expect(packPolicy({ status: 'active', donorLapsedAt: daysAgo(7) }, now)).toBe('drop');
-    expect(packPolicy({ status: 'completed', donorLapsedAt: null }, now)).toBe('drop');
+  it('lives until its edition is over', () => {
+    expect(packPolicy({ status: 'active' })).toBe('keep');
+    expect(packPolicy({ status: 'completed' })).toBe('drop');
+    expect(packPolicy({ status: 'archived' })).toBe('drop');
   });
 
   it('is zipped from the shared sets on the way out', async () => {

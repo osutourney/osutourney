@@ -16,7 +16,7 @@ function localeOf(lng: string): LegalLocale {
   return code === "es" ? "es" : "en"
 }
 
-const UPDATED = "2026-11-28"
+const UPDATED = "2026-12-30"
 
 const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
   en: {
@@ -25,7 +25,7 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
       title: "Terms of Service",
       updated: UPDATED,
       summary:
-        "Rules for using OsuTourney to run and join osu! tournaments, including Discord identity, voluntary donations, and fair play.",
+        "Rules for using OsuTourney to run and join osu! tournaments, including Discord identity, edition licenses, and fair play.",
       sections: [
         {
           heading: "Acceptance",
@@ -38,7 +38,7 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
           heading: "The service",
           paragraphs: [
             "OsuTourney provides tournament tooling: public portals, brackets, lobbies, sheets, staff workflows, and related APIs operated by Nest services.",
-            "Every tournament feature is free for every Discord guild. Optional donations support the project but never gate or restrict features.",
+            "Every tournament can open two new editions a year at no cost, with the whole automation. Paid edition credits add more editions, more simultaneous lobbies and custom looks.",
           ],
         },
         {
@@ -51,15 +51,15 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
         {
           heading: "Acceptable use",
           paragraphs: [
-            "Do not abuse Bancho automation, scrape private data, circumvent entitlements, harass participants, or publish CSAM or other illegal content.",
+            "Do not abuse Bancho automation, scrape private data, circumvent license limits, harass participants, or publish CSAM or other illegal content.",
             "Tournament hosts must publish clear rules and respect player privacy for registrations and screenings.",
           ],
         },
         {
-          heading: "Donations",
+          heading: "Edition licenses",
           paragraphs: [
-            "Donations are voluntary $5 USD support for one month. They are not a purchase, a subscription, or a feature unlock.",
-            "No plan gating or checkout exists in the web app. See the donation info page and the Refunds policy for details.",
+            "Edition credits are a one-time purchase (no subscription) that stays with the tournament it was bought for and does not expire. One credit licenses one edition; once used it cannot be moved to another edition.",
+            "Payments are processed by Paddle, which acts as merchant of record. See the Refunds policy.",
           ],
         },
         {
@@ -96,7 +96,7 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
             "osu! account identifiers, username, avatar, and country needed for login, eligibility, rankings, and lobby scoring.",
             "Discord account identifiers, username, avatar, and guild membership when you link Discord, which is required to register for or organize tournaments.",
             "Tournament operational data: registrations, teams, staff roles, match scores, sheets, and audit logs generated while you use the product.",
-            "Donation records (guild id, amount, and month of support) when voluntarily provided — no card details are stored by us.",
+            "Purchase records (tournament, amount and date) of edition credits — no card details are stored by us.",
           ],
         },
         {
@@ -109,14 +109,14 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
         {
           heading: "Purposes & legal bases",
           paragraphs: [
-            "Operate tournaments, authenticate users, enforce staff permissions, record voluntary donations, and keep security/audit trails.",
+            "Operate tournaments, authenticate users, enforce staff permissions, record purchases, and keep security/audit trails.",
             "Where GDPR/UK GDPR applies, processing is based on contract performance, legitimate interests in securing the platform, and consent where required for optional linking.",
           ],
         },
         {
           heading: "Sharing",
           paragraphs: [
-            "We share data with osu! (login), Discord (account linking), payment providers only when a donation is processed through them, and infrastructure providers needed to host the API and web app.",
+            "We share data with osu! (login), Discord (account linking), payment providers only when you make a purchase through them, and infrastructure providers needed to host the API and web app.",
             "Tournament staff in your guild can see operational data required to run their event. We do not sell personal data.",
           ],
         },
@@ -166,40 +166,28 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
     },
     refunds: {
       id: "refunds",
-      title: "Refunds & Donation Policy",
+      title: "Refunds Policy",
       updated: UPDATED,
       summary:
-        "How voluntary $5 USD donations, legacy entitlement records, and refund requests are handled.",
+        "How purchases of edition credits and refund requests are handled.",
       sections: [
         {
-          heading: "Donations",
+          heading: "Purchases",
           paragraphs: [
-            "Donations are voluntary $5 USD support for one month. They do not create an entitlement, unlock features, or renew automatically.",
-          ],
-        },
-        {
-          heading: "Checkout",
-          paragraphs: [
-            "The web app no longer offers checkout. If a legacy payment record exists, contact support with the guild id and transaction reference.",
-          ],
-        },
-        {
-          heading: "Cancellations",
-          paragraphs: [
-            "There is nothing to cancel: donations are one-month support and do not renew. Legacy entitlement records may remain visible as read-only status on the billing page.",
+            "Edition credits are a one-time purchase for one tournament. They do not renew and nothing is charged again.",
           ],
         },
         {
           heading: "Refunds",
           paragraphs: [
-            "Because donations are voluntary and not a purchase of features, refund requests are handled case by case by the platform operators and applicable law.",
-            "Contact support promptly with the guild id and transaction reference if you were charged in error.",
+            "Unused credits can be refunded on request within 14 days of the purchase. A credit already used on an edition is not refunded, except where the law requires it or the charge was made in error.",
+            "Contact support with the tournament and the transaction reference.",
           ],
         },
         {
-          heading: "Ops overrides",
+          heading: "Earlier donations",
           paragraphs: [
-            "Platform operators may adjust legacy entitlement records for support cases. Those actions are audited on the API.",
+            "Time left on a donation made before licenses was turned into edition credits of the tournaments of that Discord server.",
           ],
         },
       ],
@@ -251,7 +239,7 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
       title: "Términos del servicio",
       updated: UPDATED,
       summary:
-        "Reglas para usar OsuTourney al organizar o participar en torneos de osu!, incluyendo Discord, donaciones voluntarias y juego limpio.",
+        "Reglas para usar OsuTourney al organizar o participar en torneos de osu!, incluyendo Discord, licencias de edición y juego limpio.",
       sections: [
         {
           heading: "Aceptación",
@@ -264,7 +252,7 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
           heading: "El servicio",
           paragraphs: [
             "OsuTourney ofrece herramientas de torneo: portales públicos, brackets, lobbies, sheets, flujos de staff y APIs Nest asociadas.",
-            "Todas las funciones de torneo son gratis para cada guild de Discord. Las donaciones opcionales apoyan el proyecto pero nunca bloquean ni restringen funciones.",
+            "Cada torneo puede abrir dos ediciones nuevas al año sin costo, con toda la automatización. Los créditos de edición de pago suman más ediciones, más lobbies a la vez y personalización.",
           ],
         },
         {
@@ -277,15 +265,15 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
         {
           heading: "Uso aceptable",
           paragraphs: [
-            "No abuses de la automatización Bancho, no extraigas datos privados, no evadas entitlements, no acoses participantes ni publiques contenido ilegal.",
+            "No abuses de la automatización Bancho, no extraigas datos privados, no evadas los límites de licencia, no acoses participantes ni publiques contenido ilegal.",
             "Los hosts deben publicar reglas claras y respetar la privacidad en registros y screenings.",
           ],
         },
         {
-          heading: "Donaciones",
+          heading: "Licencias de edición",
           paragraphs: [
-            "Las donaciones son apoyo voluntario de $5 USD por un mes. No son una compra, una suscripción ni un desbloqueo de funciones.",
-            "No hay bloqueos por plan ni checkout en la web. Consulta la página de donaciones y la política de reembolsos.",
+            "Los créditos de edición son una compra de pago único (sin suscripción) que queda en el torneo para el que se compró y no caduca. Un crédito licencia una edición; una vez usado no se puede pasar a otra.",
+            "Paddle procesa los pagos como comercio registrado (merchant of record). Consulta la política de reembolsos.",
           ],
         },
         {
@@ -322,7 +310,7 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
             "Identificadores de osu!, nombre de usuario, avatar y país necesarios para login, elegibilidad, rankings y scoring de lobby.",
             "Identificadores de Discord, nombre de usuario, avatar y membresía de guild cuando vinculas Discord, requisito para inscribirte u organizar torneos.",
             "Datos operativos del torneo: registros, equipos, roles de staff, scores, sheets y auditoría generada al usar el producto.",
-            "Registros de donaciones (guild id, monto y mes de apoyo) cuando se aportan voluntariamente — no guardamos datos de tarjeta.",
+            "Registros de compra (torneo, monto y fecha) de créditos de edición — no guardamos datos de tarjeta.",
           ],
         },
         {
@@ -335,14 +323,14 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
         {
           heading: "Finalidades",
           paragraphs: [
-            "Operar torneos, autenticar usuarios, aplicar permisos de staff, registrar donaciones voluntarias y mantener trazas de seguridad.",
+            "Operar torneos, autenticar usuarios, aplicar permisos de staff, registrar compras y mantener trazas de seguridad.",
             "Cuando aplique GDPR, las bases son ejecución de contrato, interés legítimo en asegurar la plataforma y consentimiento cuando se requiera para vínculos opcionales.",
           ],
         },
         {
           heading: "Compartición",
           paragraphs: [
-            "Compartimos datos con osu! (login), Discord (vinculación de cuenta), proveedores de pago solo si una donación se procesa con ellos y proveedores de infraestructura necesarios.",
+            "Compartimos datos con osu! (login), Discord (vinculación de cuenta), proveedores de pago solo si haces una compra a través de ellos y proveedores de infraestructura necesarios.",
             "El staff del guild ve los datos operativos del evento. No vendemos datos personales.",
           ],
         },
@@ -392,40 +380,28 @@ const docs: Record<LegalLocale, Record<LegalDoc["id"], LegalDoc>> = {
     },
     refunds: {
       id: "refunds",
-      title: "Reembolsos y donaciones",
+      title: "Reembolsos",
       updated: UPDATED,
       summary:
-        "Cómo se gestionan las donaciones voluntarias de $5 USD, los registros de entitlement antiguos y las solicitudes de reembolso.",
+        "Cómo se gestionan las compras de créditos de edición y las solicitudes de reembolso.",
       sections: [
         {
-          heading: "Donaciones",
+          heading: "Compras",
           paragraphs: [
-            "Las donaciones son apoyo voluntario de $5 USD por un mes. No crean entitlements, desbloquean funciones ni se renuevan automáticamente.",
-          ],
-        },
-        {
-          heading: "Checkout",
-          paragraphs: [
-            "La web ya no ofrece checkout. Si existe un registro de pago antiguo, contacta soporte con el guild id y la referencia de transacción.",
-          ],
-        },
-        {
-          heading: "Cancelaciones",
-          paragraphs: [
-            "No hay nada que cancelar: las donaciones son apoyo de un mes y no se renuevan. Los registros antiguos pueden seguir visibles como estado de solo lectura en la página de billing.",
+            "Los créditos de edición son una compra de pago único para un torneo. No se renuevan y no se vuelve a cobrar nada.",
           ],
         },
         {
           heading: "Reembolsos",
           paragraphs: [
-            "Como las donaciones son voluntarias y no una compra de funciones, las solicitudes de reembolso se atienden caso por caso según la legislación aplicable.",
-            "Contacta soporte pronto con el guild id y la referencia de transacción si hubo un cobro erróneo.",
+            "Los créditos sin usar se pueden reembolsar si se pide dentro de los 14 días posteriores a la compra. Un crédito ya usado en una edición no se reembolsa, salvo que la ley lo exija o el cobro haya sido un error.",
+            "Contacta soporte con el torneo y la referencia de la transacción.",
           ],
         },
         {
-          heading: "Overrides de ops",
+          heading: "Donaciones anteriores",
           paragraphs: [
-            "Los operadores pueden ajustar registros de entitlement antiguos en casos de soporte. Esas acciones quedan auditadas en la API.",
+            "El tiempo que quedaba de una donación hecha antes de las licencias se convirtió en créditos de edición de los torneos de ese servidor de Discord.",
           ],
         },
       ],

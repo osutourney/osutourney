@@ -75,7 +75,9 @@ export function EditionStatusSelect({
     onError: (error, _status, dismiss) => {
       dismiss?.()
       const code = isApiError(error) ? (error.body as { code?: string } | null)?.code : null
-      notify.error(code === "REGISTRATION_DATES_PAST" ? t("dashboard:editionStatus.datesPast") : error)
+      if (code === "REGISTRATION_DATES_PAST") notify.error(t("dashboard:editionStatus.datesPast"))
+      else if (code === "LICENSE_REQUIRED") notify.error(t("dashboard:editionStatus.licenseRequired"))
+      else notify.error(error)
     },
   })
 

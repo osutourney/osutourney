@@ -4,7 +4,6 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
 import { useEffect, useState } from "react"
-import { getGuildBilling } from "@/features/billing/api"
 import {
   applyDiscordSetup,
   getDiscordSetup,
@@ -47,11 +46,6 @@ export function useDiscordSetupPage() {
     queryKey: ["dash-staff", edition_id],
     queryFn: () => listStaff({ edition_id }),
   })
-  const billing = useQuery({
-    queryKey: ["guild-billing", guild_id],
-    queryFn: () => getGuildBilling(guild_id),
-  })
-  const donorActive = Boolean(billing.data?.donorActive ?? billing.data?.pro)
 
   useEffect(() => {
     if (setup.data) setDraft(normalizeDiscordSetup(setup.data))
@@ -107,7 +101,6 @@ export function useDiscordSetupPage() {
     channels,
     roles,
     staff,
-    donorActive,
     rolesValid,
     save,
     apply,

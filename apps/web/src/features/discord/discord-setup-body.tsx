@@ -4,7 +4,6 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { Button, Text, Toolbar } from "@osutourney/ui"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { type ReactNode } from "react"
-import { PremiumBadge, useRequireDonor } from "@/features/billing/donor-feature-gate"
 
 export function DiscordSetupBody({
   draftReady,
@@ -24,7 +23,6 @@ export function DiscordSetupBody({
   children: ReactNode
 }) {
   const { t } = useSiteI18n()
-  const requireDonor = useRequireDonor()
   return (
     <EditionPageChrome
       title={t("dashboard:discord.title")}
@@ -39,12 +37,9 @@ export function DiscordSetupBody({
             variant="default"
             disabled={!rolesValid}
             loading={applyPending}
-            onClick={() => requireDonor(onApply)}
+            onClick={onApply}
           >
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-              {t("dashboard:common.apply")}
-              <PremiumBadge />
-            </span>
+            {t("dashboard:common.apply")}
           </Button>
           {!rolesValid ? <Text muted>{t("dashboard:discordSetup.fillRoles")}</Text> : null}
         </Toolbar>

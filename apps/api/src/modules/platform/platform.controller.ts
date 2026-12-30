@@ -30,15 +30,12 @@ import {
 } from '@osutourney/contracts/client-tokens';
 import { jobRunsQuerySchema } from '@osutourney/contracts/pagination';
 import {
-  billingCancelSchema,
-  billingForceExtendSchema,
-  billingSubscribeSchema,
   contributorSchema,
   createPlatformMemberSchema,
   createPlatformRequestSchema,
   enqueueNotificationSchema,
   opsDirectoryQuerySchema,
-  opsServersQuerySchema,
+  opsLicensesQuerySchema,
   opsTournamentsQuerySchema,
   paddleWebhookSchema,
   resolvePlatformRequestSchema,
@@ -48,6 +45,7 @@ import {
   updatePlatformMemberSchema,
   type PlatformRole,
 } from '@osutourney/contracts/platform-features';
+import { licenseGrantSchema } from '@osutourney/contracts/licensing';
 import { tournamentVerifiedSchema } from '@osutourney/contracts/ratings';
 import {
   createTicketSchema,
@@ -162,83 +160,21 @@ export class StagingAccessGuard implements CanActivate {
   }
 }
 
-@Controller('user/billing')
-@UseGuards(JwtAuthGuard)
-export class UserBillingController {
-  constructor(
-    private readonly billing: BillingService,
-    private readonly operations: OperationsService,
-  ) {}
-
-  @Post('subscribe')
-  subscribe(@Req() request: PlatformRequest, @Body() body: unknown) {
-    const input = billingSubscribeSchema.parse(body);
-    return this.billing.startSubscribe({ ...input, user_id: actingUserId(request, input.user_id) });
-  }
-
-  @Post('cancel')
-  async cancel(@Req() request: PlatformRequest, @Body() body: unknown) {
-    const input = billingCancelSchema.parse(body);
-    const userId = actingUserId(request, input.user_id);
-    if (!await this.billing.assertGuildAccess(userId, input.guild_id)) {
-      throw new ForbiddenException('Guild access denied');
-    }
-    return this.billing.startCancel(userId, input.guild_id);
-  }
-
-  /** A billing action is visible to the user who started it (and to platform members). */
-  @Get('actions/:actionId')
-  async actionStatus(@Req() request: PlatformRequest, @Param('actionId') actionId: string) {
-    const userId = actingUserId(request);
-    const action = await this.billing.getByActionId(actionId);
-    if (!action) return null;
-    if (Number(action.user_id) !== userId && !await this.operations.getMember(String(userId))) {
-      throw new ForbiddenException('Billing action belongs to another user');
-    }
-    return action;
-  }
-
-  @Get('me')
-  me(@Req() request: PlatformRequest) {
-    if (!request.userId) throw new UnauthorizedException('Authentication required');
-    return this.billing.me(request.userId);
-  }
-}
-
 @Controller('dashboard/billing')
 @UseGuards(JwtAuthGuard)
-export class DashboardBillingController {
+export class BillingOpsController {
   constructor(private readonly billing: BillingService) {}
 
-  @Get('guilds/:guildId')
-  @UseGuards(GuildAccessGuard)
-  async guildStatus(@Param('guildId') guildId: string) {
-    const entitlement = await this.billing.getGuildEntitlement(guildId);
-    const planCode = await this.billing.getGuildPlanCode(guildId);
-    const donorActive = await this.billing.guildHasDonorAccess(guildId);
-    return {
-      guild: entitlement,
-      pro: donorActive,
-      donorActive,
-      planCode,
-      expiresAt: entitlement?.expiresAt ?? null,
-      status: entitlement?.status ?? (donorActive ? 'active' : 'free'),
-      banchoConcurrentLimit: await this.billing.banchoConcurrentLimit(guildId),
-    };
-  }
-
-  @Get('guilds/:guildId/history')
-  @UseGuards(GuildAccessGuard)
-  guildHistory(@Param('guildId') guildId: string) {
-    return this.billing.listGuildHistory(guildId);
-  }
-
-  @Post('ops/extend')
+  @Post('ops/grant')
   @UseGuards(PlatformMemberGuard, PlatformRoleGuard)
   @PlatformRoles('billing', 'owner', 'operations')
-  forceExtend(@Req() request: PlatformRequest, @Body() body: unknown) {
-    const input = billingForceExtendSchema.parse(body);
-    return this.billing.forceExtend(input.guild_id, input.months, request.userId);
+  grant(@Req() request: PlatformRequest, @Body() body: unknown) {
+    const input = licenseGrantSchema.parse(body);
+    return this.billing.grantCredits({
+      tournament_id: input.tournament_id,
+      editions: input.editions,
+      user_id: requireUserId(actingUserId(request)),
+    });
   }
 }
 
@@ -377,14 +313,9 @@ export class OperationsController {
   directory(@Query() query: Record<string, string>) {
     return this.operations.listDirectory(opsDirectoryQuerySchema.parse(query));
   }
-  @Get('servers')
-  servers(@Query() query: Record<string, string>) {
-    return this.operations.listServers(opsServersQuerySchema.parse(query));
-  }
-  /** Alias for servers/guilds entitlement directory. */
-  @Get('guilds')
-  guilds(@Query() query: Record<string, string>) {
-    return this.operations.listServers(opsServersQuerySchema.parse(query));
+  @Get('licenses')
+  licenses(@Query() query: Record<string, string>) {
+    return this.operations.listLicenses(opsLicensesQuerySchema.parse(query));
   }
   @Get('tournaments')
   tournaments(@Query() query: Record<string, string>) {

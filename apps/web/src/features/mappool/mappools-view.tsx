@@ -19,14 +19,12 @@ import { poolersFromApi } from "@/features/mappool/poolers"
 import { SlotTallyChips } from "@/features/mappool/slot-counts"
 import { labelOf } from "@/components/resource-list"
 import { StatusChip } from "@/components/status-chip"
-import { DonorFeatureGateProvider } from "@/features/billing/donor-feature-gate"
 import { isRating } from "@/features/mappool/mappools-model"
 import type { MappoolsPageModel } from "@/features/mappool/use-mappools-page"
 
 export function MappoolsView({ model }: { model: MappoolsPageModel }) {
   const {
     t,
-    guild_id,
     edition_id,
     mappoolBase,
     canModify,
@@ -36,7 +34,7 @@ export function MappoolsView({ model }: { model: MappoolsPageModel }) {
     paging,
     query,
     edition,
-    donorActive,
+    licensed,
     page,
     all,
     summaryByPool,
@@ -46,7 +44,7 @@ export function MappoolsView({ model }: { model: MappoolsPageModel }) {
   } = model
 
   return (
-    <DonorFeatureGateProvider donorActive={donorActive} guildId={guild_id}>
+    <>
     <EditionPageChrome
       title={t("dashboard:mappools.title")}
       description={t("dashboard:mappools.description")}
@@ -194,10 +192,10 @@ export function MappoolsView({ model }: { model: MappoolsPageModel }) {
         editionId={edition_id}
         mappool={null}
         defaultName={`Pool ${page.meta.total + 1}`}
-        donorActive={donorActive}
+        licensed={licensed}
         onSaved={refresh}
       />
     </EditionPageChrome>
-    </DonorFeatureGateProvider>
+    </>
   )
 }

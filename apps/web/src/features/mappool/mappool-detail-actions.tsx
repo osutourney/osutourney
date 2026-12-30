@@ -12,7 +12,6 @@ import {
   getPackLink,
   setMappoolVisibility,
 } from "@/features/mappool/api"
-import { PremiumBadge, useRequireDonor } from "@/features/billing/donor-feature-gate"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
 import { useQueryClient } from "@tanstack/react-query"
@@ -41,7 +40,6 @@ export function MappoolDetailActions({
   const feedback = useFeedback()
   const router = useRouter()
   const qc = useQueryClient()
-  const requireDonor = useRequireDonor()
 
   return (
     <Toolbar className="dash-page__toolbar">
@@ -91,21 +89,18 @@ export function MappoolDetailActions({
             size="sm"
             variant="ghost"
             loading={pack.status === "building"}
-            onClick={() =>
-              requireDonor(() => {
-                void generatePack(mappoolId)
-                  .then(() => {
-                    notify.success(t("dashboard:mappools.packJobQueued"))
-                    void qc.invalidateQueries({ queryKey: ["mappool", mappoolId] })
-                  })
-                  .catch((e) => notify.error(e))
-              })
-            }
+            onClick={() => {
+              void generatePack(mappoolId)
+                .then(() => {
+                  notify.success(t("dashboard:mappools.packJobQueued"))
+                  void qc.invalidateQueries({ queryKey: ["mappool", mappoolId] })
+                })
+                .catch((e) => notify.error(e))
+            }}
           >
             <IconPackage size={14} aria-hidden />
             <Stack as="span" row spacing="tight" style={{ alignItems: "center" }}>
               <span>{t("dashboard:mappools.generatePack")}</span>
-              <PremiumBadge />
             </Stack>
           </Button>
           <RowMenu

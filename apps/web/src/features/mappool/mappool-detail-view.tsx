@@ -23,7 +23,6 @@ import { MappoolFmRulesPanel } from "@/features/mappool/mappool-fm-rules-panel"
 import { poolersFromApi } from "@/features/mappool/poolers"
 import { PoolersStrip } from "@/features/mappool/poolers-strip"
 import { resolveFmRules } from "@osutourney/rules/fm-rules-inheritance"
-import { DonorFeatureGateProvider } from "@/features/billing/donor-feature-gate"
 import Link from "next/link"
 import { MappoolDetailActions } from "@/features/mappool/mappool-detail-actions"
 import { packOf, isPackOutdated, targetOf } from "@/features/mappool/mappool-detail-model"
@@ -32,7 +31,6 @@ import type { MappoolDetailPageModel } from "@/features/mappool/use-mappool-deta
 export function MappoolDetailView({ model }: { model: MappoolDetailPageModel }) {
   const {
     t,
-    guild_id,
     edition_id,
     mappool_id,
     base,
@@ -48,7 +46,7 @@ export function MappoolDetailView({ model }: { model: MappoolDetailPageModel }) 
     canModify,
     canSeeSuggestions,
     canEditBeatmaps,
-    donorActive,
+    licensed,
   } = model
 
   if (detail.isLoading) return <LoadingState />
@@ -75,7 +73,7 @@ export function MappoolDetailView({ model }: { model: MappoolDetailPageModel }) 
     : []) as Record<string, unknown>[]
 
   return (
-    <DonorFeatureGateProvider donorActive={donorActive} guildId={guild_id}>
+    <>
       <EditionPageChrome
         title={String(detail.data.name ?? labelOf(detail.data))}
         crumb={t("dashboard:mappools.detailCrumb")}
@@ -193,13 +191,13 @@ export function MappoolDetailView({ model }: { model: MappoolDetailPageModel }) 
           onOpenChange={setEditOpen}
           mappool={detail.data}
           beatmaps={beatmaps}
-          donorActive={donorActive}
+          licensed={licensed}
           onSaved={() => {
             void qc.invalidateQueries({ queryKey: ["mappool", mappool_id] })
             void qc.invalidateQueries({ queryKey: ["mappools", edition_id] })
           }}
         />
       </EditionPageChrome>
-    </DonorFeatureGateProvider>
+    </>
   )
 }

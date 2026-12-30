@@ -1,48 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  mapOpsDirectoryEdition, mapOpsDirectoryUser, mapOpsServerRow, mapOpsTournamentRow,
-  matchesServerPlanFilter,
+  mapOpsDirectoryEdition, mapOpsDirectoryUser, mapOpsTournamentRow,
 } from '../index.js';
 
-describe('ops servers / directory helpers', () => {
-  it('matches premium as pro', () => {
-    expect(matchesServerPlanFilter('pro', 'premium')).toBe(true);
-    expect(matchesServerPlanFilter('donor', 'premium')).toBe(true);
-    expect(matchesServerPlanFilter('free', 'premium')).toBe(false);
-    expect(matchesServerPlanFilter('free', 'free')).toBe(true);
-    expect(matchesServerPlanFilter('pro', 'any')).toBe(true);
-  });
-
-  it('maps entitlement rows for the servers surface', () => {
-    const expiresAt = new Date('2026-06-01T00:00:00.000Z');
-    expect(mapOpsServerRow({
-      id: 'e1',
-      guild_id: 'g1',
-      user_id: null,
-      tournament_id: null,
-      edition_id: null,
-      key: 'guild_pro',
-      plan: 'pro',
-      status: 'active',
-      source: 'paddle',
-      paymentStatus: 'paid',
-      billingInterval: 'month',
-      limits: {},
-      startsAt: null,
-      expiresAt,
-      graceUntil: null,
-      cancelsOn: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    })).toEqual({
-      guild_id: 'g1',
-      plan: 'pro',
-      status: 'active',
-      payment_status: 'paid',
-      ends_at: expiresAt.toISOString(),
-    });
-  });
-
+describe('ops directory helpers', () => {
   it('maps tournament directory rows', () => {
     expect(mapOpsTournamentRow({
       id: 't1',

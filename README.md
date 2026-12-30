@@ -30,7 +30,7 @@ Separate processes (never mix Socket.io into the HTTP API or heavy work onto the
 | [`apps/referee`](apps/referee) | Desktop referee (Tauri) |
 
 Shared libraries live under [`packages/`](packages/README.md). Domain rules for V1
-(Editions + Divisions, free core, donations unlock automation) are in
+(Editions + Divisions, two free editions a year, one-time edition credits) are in
 [docs/architecture/domain.md](docs/architecture/domain.md).
 
 ## Documentation

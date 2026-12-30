@@ -1,102 +1,70 @@
 import type { Database, DbPair } from '@osutourney/database';
-import { billingActions, entitlements } from '@osutourney/database/billing';
-import { and, desc, eq, lt, lte, or, sql } from 'drizzle-orm';
+import { billingActions, editionLicenses, licenseCredits } from '@osutourney/database/billing';
+import { and, count, desc, eq, lt, sql, sum } from 'drizzle-orm';
 import type {
-  ActionStore, BillingStore, EntitlementStore, EntitlementWrites, Extensions, ExtensionTx, PaymentTx, WebhookStore,
+  ActionStore, BillingStore, LicenseReads, LicenseStore, LicenseTx, NewLicenseCredit, PaymentTx, WebhookStore,
 } from '../stores.js';
-import { StatusActive, StatusGrace } from '../domain/plans.js';
 
 /** The primary connection, or a transaction already open on it. */
-type Writer = Pick<Database, 'select' | 'insert' | 'update' | 'execute' | 'transaction'>;
+type Writer = Pick<Database, 'select' | 'insert' | 'update' | 'execute'>;
+type Reader = Pick<Database, 'select'>;
 
-async function entitlementOf(db: Pick<Database, 'select'>, guildId: string) {
-  const [row] = await db.select().from(entitlements).where(eq(entitlements.guild_id, guildId)).limit(1);
-  return row;
-}
-
-async function actionById(db: Pick<Database, 'select'>, id: number) {
+async function actionById(db: Reader, id: number) {
   const [row] = await db.select().from(billingActions).where(eq(billingActions.id, id)).limit(1);
   return row;
 }
 
-function entitlementWrites(db: Writer): EntitlementWrites {
+function licenseReads(db: Reader): LicenseReads {
   return {
-    async saveEntitlement(values, change) {
-      const [saved] = await db
-        .insert(entitlements)
-        .values(values)
-        .onConflictDoUpdate({ target: entitlements.guild_id, set: change })
-        .returning();
-      return saved;
+    async license(editionId) {
+      const [row] = await db.select().from(editionLicenses).where(eq(editionLicenses.edition_id, editionId)).limit(1);
+      return row;
+    },
+    async freeUsed(tournamentId, year) {
+      const [row] = await db.select({ value: count() }).from(editionLicenses).where(and(
+        eq(editionLicenses.tournament_id, tournamentId),
+        eq(editionLicenses.year, year),
+        eq(editionLicenses.tier, 'free'),
+      ));
+      return Number(row?.value ?? 0);
+    },
+    async balance(tournamentId) {
+      const [row] = await db.select({ value: sum(licenseCredits.delta) }).from(licenseCredits)
+        .where(eq(licenseCredits.tournament_id, tournamentId));
+      return Number(row?.value ?? 0);
     },
   };
 }
 
-function extensions(db: Writer): Extensions {
+async function addCredits(db: Pick<Database, 'insert'>, values: NewLicenseCredit) {
+  await db.insert(licenseCredits).values(values).onConflictDoNothing();
+}
+
+function licenseTx(tx: Writer): LicenseTx {
   return {
-    transaction: (work) => db.transaction((tx) => work(extensionTx(tx))),
+    ...licenseReads(tx),
+    async insertLicense(values) {
+      const [row] = await tx.insert(editionLicenses).values(values).returning();
+      return row;
+    },
+    async setFull(editionId) {
+      await tx.update(editionLicenses).set({ tier: 'full' }).where(eq(editionLicenses.edition_id, editionId));
+    },
+    addCredits: (values) => addCredits(tx, values),
   };
 }
 
-function extensionTx(tx: Writer): ExtensionTx {
+function licenseStore(db: DbPair): LicenseStore {
   return {
-    ...entitlementWrites(tx),
-    async lockGuild(guildId) {
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('guild-entitlement'), hashtext(${guildId}))`);
-    },
-    entitlement: (guildId) => entitlementOf(tx, guildId),
-    async insertAction(values) {
-      const [action] = await tx.insert(billingActions).values(values).returning();
-      return action;
-    },
-  };
-}
-
-function entitlementStore(db: DbPair): EntitlementStore {
-  return {
-    ...entitlementWrites(db.dbWrite),
-    ...extensions(db.dbWrite),
-    entitlement: (guildId) => entitlementOf(db.dbRead, guildId),
-    entitlements: () => db.dbRead.select().from(entitlements),
-    async setPlan(id, plan) {
-      const [updated] = await db.dbWrite
-        .update(entitlements)
-        .set({ plan, updatedAt: new Date() })
-        .where(eq(entitlements.id, id))
-        .returning();
-      return updated;
-    },
-    async markCanceled(guildId, userId) {
-      const [saved] = await db.dbWrite
-        .update(entitlements)
-        .set({
-          status: sql`case when ${entitlements.status} = ${StatusGrace} then ${StatusGrace} else ${StatusActive} end`,
-          cancelsOn: sql`coalesce(${entitlements.expiresAt}, now())`,
-          expiresAt: sql`coalesce(${entitlements.expiresAt}, now())`,
-          paymentStatus: 'canceled',
-          user_id: sql`coalesce(${entitlements.user_id}, ${userId})`,
-          updatedAt: new Date(),
-        })
-        .where(eq(entitlements.guild_id, guildId))
-        .returning();
-      return saved;
-    },
-    async enterGrace(id, status, now, patch) {
-      const [changed] = await db.dbWrite
-        .update(entitlements)
-        .set(patch)
-        .where(and(eq(entitlements.id, id), eq(entitlements.status, status), lte(entitlements.expiresAt, now)))
-        .returning({ id: entitlements.id });
-      return Boolean(changed);
-    },
-    async changeEntitlement(id, status, patch) {
-      const [changed] = await db.dbWrite
-        .update(entitlements)
-        .set(patch)
-        .where(and(eq(entitlements.id, id), eq(entitlements.status, status)))
-        .returning({ id: entitlements.id });
-      return Boolean(changed);
-    },
+    ...licenseReads(db.dbRead),
+    licensesOf: (tournamentId) => db.dbRead.select().from(editionLicenses)
+      .where(eq(editionLicenses.tournament_id, tournamentId))
+      .orderBy(desc(editionLicenses.activatedAt)),
+    addCredits: (values) => addCredits(db.dbWrite, values),
+    locked: (tournamentId, work) => db.dbWrite.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('tournament-license'), ${tournamentId}::int)`);
+      return work(licenseTx(tx));
+    }),
   };
 }
 
@@ -108,24 +76,11 @@ function actionStore(db: DbPair): ActionStore {
       return action;
     },
     async updateAction(id, patch) {
-      const [updated] = await db.dbWrite
-        .update(billingActions)
-        .set(patch)
-        .where(eq(billingActions.id, id))
-        .returning();
+      const [updated] = await db.dbWrite.update(billingActions).set(patch).where(eq(billingActions.id, id)).returning();
       return updated;
     },
-    actionsOf: (userId) => db.dbRead.select().from(billingActions).where(eq(billingActions.user_id, userId)),
-    actions: () => db.dbRead.select().from(billingActions),
-    actionsForGuild: (guildId) => db.dbRead
-      .select()
-      .from(billingActions)
-      .where(
-        or(
-          sql`${billingActions.payload}->>'guild_id' = ${guildId}`,
-          sql`${billingActions.payload}->'guild_ids' @> ${JSON.stringify([guildId])}::jsonb`,
-        ),
-      )
+    purchasesOf: (tournamentId) => db.dbRead.select().from(billingActions)
+      .where(and(eq(billingActions.tournament_id, tournamentId), eq(billingActions.type, 'license_purchase')))
       .orderBy(desc(billingActions.createdAt))
       .limit(100),
   };
@@ -133,11 +88,11 @@ function actionStore(db: DbPair): ActionStore {
 
 function paymentTx(tx: Writer): PaymentTx {
   return {
-    ...extensions(tx),
     action: (id) => actionById(tx, id),
     async updateAction(id, patch) {
       await tx.update(billingActions).set(patch).where(eq(billingActions.id, id));
     },
+    addCredits: (values) => addCredits(tx, values),
     async closeClaim(id, patch) {
       const claimed = await tx.update(billingActions).set(patch)
         .where(and(eq(billingActions.id, id), eq(billingActions.status, 'processing')))
@@ -183,5 +138,5 @@ function webhookStore(db: DbPair): WebhookStore {
 
 /** The billing tables over a database. */
 export function createBillingStore(db: DbPair): BillingStore {
-  return { entitlements: entitlementStore(db), actions: actionStore(db), webhooks: webhookStore(db) };
+  return { licenses: licenseStore(db), actions: actionStore(db), webhooks: webhookStore(db) };
 }

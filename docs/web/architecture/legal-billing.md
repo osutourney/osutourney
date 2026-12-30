@@ -1,23 +1,16 @@
-# Legal & donations (web)
+# Legal & pricing (web)
 
-## Legal
+Legal pages live in `features/legal/content.ts` (es/en). Change their text when what is sold
+or stored changes.
 
-- Copy lives in `apps/web/src/features/legal/content.ts` (EN + ES). There is **no** Nest CMS for legal docs.
-- Routes: `/terms`, `/privacy`, `/cookies`, `/refunds` — RSC + `generateMetadata`.
-- Footer + cookie notice: `SiteShell` / `CookieNotice`.
-- Sitemap includes all four legal paths.
-- These are user-facing terms; the repository's source-code license is separate: see [docs/legal/license.md](../../legal/license.md).
+## Licenses and pricing
 
-## Donaciones (web)
+Everything needed to run a tournament is free: two new editions a year per tournament. Paid
+edition credits are one-time purchases (see [billing](../../architecture/billing.md)).
 
-Core tournament tools stay free. **Donaciones** is a **$5 USD / 30-day** Paddle
-checkout on `/pricing` → `/checkout` that unlocks automation on a selected
-Discord guild (Autoreferee concurrency, map packs, auto-schedule, Discord apply).
+- `/pricing` compares the free and licensed editions and lists the packs.
+- `/dashboard/:tournament_id/license` shows free slots and credits, buys packs (Paddle.js over
+  the page), applies a credit to an edition and lists purchases.
+- `/checkout` only redirects to `/pricing`; it is the payment link Paddle asks for.
 
-`/billing` (and dashboard guild billing) show donation status, expiry, and a
-renew CTA. Subscribe goes through `POST /user/billing/subscribe`; Paddle
-webhooks activate entitlements. Never trust client-supplied donor flags.
-
----
-
-AI conventions: [AGENTS.md](../../../AGENTS.md) · [docs/ai](../../../docs/ai/README.md).
+Never trust client-supplied license flags.

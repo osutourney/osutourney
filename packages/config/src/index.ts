@@ -67,12 +67,10 @@ const fields = {
   /** Public client-side token of the same Paddle account (`live_…` or `test_…`). */
   PADDLE_CLIENT_TOKEN: z.string().default(''),
   PADDLE_API_URL: z.string().default('https://sandbox-api.paddle.com'),
-  /** Paddle catalog: 1 / 3 / 6 / 12 month Pro price ids. */
-  BILLING_PRICE_DONATION: z.string().default(''),
-  BILLING_PRICE_GUILD_PRO: z.string().default(''),
-  BILLING_PRICE_GUILD_PRO_3M: z.string().default(''),
-  BILLING_PRICE_GUILD_PRO_6M: z.string().default(''),
-  BILLING_PRICE_GUILD_PRO_12M: z.string().default(''),
+  /** Paddle catalog: one-time price ids of the 1, 3 and 10 edition packs. */
+  BILLING_PRICE_EDITION_1: z.string().default(''),
+  BILLING_PRICE_EDITION_3: z.string().default(''),
+  BILLING_PRICE_EDITION_10: z.string().default(''),
   DISCORD_BOT_TOKEN: z.string().default(''),
   /** On API boot, PUT slash commands to Discord when the catalog hash changes (see bot-commands.md). */
   DISCORD_SYNC_COMMANDS_ON_START: envBool.default(true),
@@ -198,8 +196,7 @@ function processEnv<const K extends keyof Env>(keys: readonly K[]) {
 }
 
 export const loadApiEnv = processEnv([
-  'API_PORT', 'API_PUBLIC_URL', 'BANCHO_ACCOUNT_ID', 'BANCHO_MAX_CONCURRENT_LOBBIES', 'BILLING_PRICE_DONATION', 'BILLING_PRICE_GUILD_PRO',
-  'BILLING_PRICE_GUILD_PRO_12M', 'BILLING_PRICE_GUILD_PRO_3M', 'BILLING_PRICE_GUILD_PRO_6M', 'BLOBGATE_APP',
+  'API_PORT', 'API_PUBLIC_URL', 'BANCHO_ACCOUNT_ID', 'BANCHO_MAX_CONCURRENT_LOBBIES', 'BILLING_PRICE_EDITION_1', 'BILLING_PRICE_EDITION_10', 'BILLING_PRICE_EDITION_3', 'BLOBGATE_APP',
   'BLOBGATE_TOKEN', 'BLOBGATE_URL', 'CORS_ORIGINS', 'DATABASE_READ_URL', 'DATABASE_WRITE_URL',
   'DISCORD_BOT_REDIRECT_URL', 'DISCORD_BOT_TOKEN', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET',
   'DISCORD_COMMANDS_GUILD_IDS', 'DISCORD_PUBLIC_KEY', 'DISCORD_REDIRECT_URI', 'DISCORD_SYNC_COMMANDS_ON_START',
@@ -219,8 +216,7 @@ export const loadWsEnv = processEnv([
 export type WsEnv = ReturnType<typeof loadWsEnv>;
 
 export const loadWorkerEnv = processEnv([
-  'BANCHO_MAX_CONCURRENT_LOBBIES', 'BILLING_PRICE_DONATION', 'BILLING_PRICE_GUILD_PRO', 'BILLING_PRICE_GUILD_PRO_12M',
-  'BILLING_PRICE_GUILD_PRO_3M', 'BILLING_PRICE_GUILD_PRO_6M', 'BLOBGATE_APP', 'BLOBGATE_TOKEN', 'BLOBGATE_URL',
+  'BANCHO_MAX_CONCURRENT_LOBBIES', 'BILLING_PRICE_EDITION_1', 'BILLING_PRICE_EDITION_10', 'BILLING_PRICE_EDITION_3', 'BLOBGATE_APP', 'BLOBGATE_TOKEN', 'BLOBGATE_URL',
   'DATABASE_READ_URL', 'DATABASE_WRITE_URL', 'DISCORD_BOT_TOKEN', 'FRONTEND_URL', 'LOG_LEVEL', 'MAPPACK_MIRROR_URL',
   'OSU_CLIENT_ID', 'OSU_CLIENT_SECRET', 'PADDLE_API_KEY', 'PADDLE_API_URL', 'PADDLE_CLIENT_TOKEN', 'PADDLE_WEBHOOK_SECRET',
   'REDIS_URL', 'REGION', 'STORAGE_DRIVER', 'STORAGE_PUBLIC_BASE_URL', 'STORAGE_ROOT', 'WORKER_ROLE',

@@ -110,7 +110,7 @@ export class LobbyBanchoController {
           {
             lobbyId,
             accountId: accountKey,
-            maxConcurrent: await this.gates.banchoLimit(Number(result.edition_id)),
+            maxConcurrent: await this.gates.lobbyLimit(Number(result.edition_id)),
             command: {
               type: 'start_auto_ref',
               accountKey,
@@ -126,7 +126,7 @@ export class LobbyBanchoController {
         });
         if (error instanceof Error && error.message === 'bancho_capacity_exceeded') {
           await setLobbyAutorefereeEnabled(this.context.competition(), this.context.audit(), lobbyId, false);
-          throw banchoCapacityExceeded(await this.gates.banchoLimit(Number(result.edition_id)));
+          throw banchoCapacityExceeded(await this.gates.lobbyLimit(Number(result.edition_id)));
         }
         // Flag is persisted; staff can retry via referee dispatch.
       }

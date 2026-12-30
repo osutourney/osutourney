@@ -10,7 +10,6 @@ import { asPagedList, withPageParams } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { useNotify } from "@/components/notify/toast"
 import { labelOf } from "@/components/resource-list"
-import { getGuildBilling } from "@/features/billing/api"
 import { autoScheduleEdition } from "@/features/competition/api"
 import { listTeams } from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
@@ -51,11 +50,6 @@ export function useEditionSchedulingPage() {
     queryKey: ["teams", edition_id],
     queryFn: () => listTeams({ edition_id }),
   })
-  const billing = useQuery({
-    queryKey: ["guild-billing", guild_id],
-    queryFn: () => getGuildBilling(guild_id),
-  })
-  const donorActive = Boolean(billing.data?.donorActive ?? billing.data?.pro)
 
   const refresh = () => void qc.invalidateQueries({ queryKey: ["schedule-requests", edition_id] })
 
@@ -110,7 +104,6 @@ export function useEditionSchedulingPage() {
     rejectReason,
     setRejectReason,
     query,
-    donorActive,
     approve,
     reject,
     autoSchedule,

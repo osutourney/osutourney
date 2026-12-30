@@ -1,5 +1,5 @@
 import { QUEUE_NAMES, healthJobPayloadSchema, type HealthJobPayload } from '@osutourney/contracts';
-import { createWorker, withIdempotency } from '@osutourney/queue';
+import { createQueue, createWorker, withIdempotency } from '@osutourney/queue';
 import type { WorkerContext } from '../context.js';
 
 /** Proves the queue round trip. */
@@ -37,4 +37,9 @@ export async function startHealth(context: WorkerContext) {
   );
 
   watch(worker, 'job failed');
+
+  // The hourly donation reconcile is gone; its schedule would keep adding jobs nobody takes.
+  const retired = createQueue('billing.reconcile', env.REDIS_URL);
+  await retired.obliterate({ force: true });
+  await retired.close();
 }

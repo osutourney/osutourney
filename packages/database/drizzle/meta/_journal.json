@@ -260,6 +260,13 @@
       "when": 1798641103787,
       "tag": "0036_tournament_owns_guild",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798641103788,
+      "tag": "0037_tournament_licenses",
+      "breakpoints": true
     }
   ]
 }

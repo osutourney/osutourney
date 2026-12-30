@@ -4,7 +4,7 @@ import { useTournamentGuildId } from "@/hooks/use-tournament-guild"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { rowsOf } from "@/lib/paged-list"
 import { getMappool, listMappools } from "@/features/mappool/api"
-import { getGuildBilling } from "@/features/billing/api"
+import { useEditionLicensed } from "@/features/license/use-edition-licensed"
 import { getEdition } from "@/lib/dashboard-api"
 import { useEditionCan } from "@/hooks/use-edition-access"
 import { readEditionSettings, resolveSlotColors } from "@/lib/edition-config"
@@ -40,17 +40,13 @@ export function useMappoolDetailPage() {
     queryKey: ["dash-edition", edition_id],
     queryFn: () => getEdition(edition_id),
   })
-  const billing = useQuery({
-    queryKey: ["guild-billing", guild_id],
-    queryFn: () => getGuildBilling(guild_id),
-  })
+  const licensed = useEditionLicensed(tournament_id, edition_id)
   const pools = useQuery({ queryKey: ["mappools", edition_id], queryFn: () => listMappools(edition_id) })
   const siblings = rowsOf(pools.data)
   const slotColors = resolveSlotColors(readEditionSettings(edition.data?.settings))
   const canModify = useEditionCan(edition_id, ["modifyMappools"])
   const canSeeSuggestions = useEditionCan(edition_id, ["viewHiddenMappools"])
   const canEditBeatmaps = useEditionCan(edition_id, ["modifyMappools", "modifyOwnMappedBeatmaps"])
-  const donorActive = Boolean(billing.data?.donorActive ?? billing.data?.pro)
 
   return {
     t,
@@ -70,7 +66,7 @@ export function useMappoolDetailPage() {
     canModify,
     canSeeSuggestions,
     canEditBeatmaps,
-    donorActive,
+    licensed,
   }
 }
 

@@ -16,7 +16,6 @@ const SCHEDULED_JOBS = [
   QUEUE_NAMES.communityFollows,
   QUEUE_NAMES.ratingsRebuild,
   QUEUE_NAMES.mappoolSweepPacks,
-  QUEUE_NAMES.billingReconcile,
 ];
 
 /** What every consumer shares, and what has to be closed when the process stops. */
