@@ -67,7 +67,7 @@ export const EDITION_SURFACES: readonly EditionSurface[] = [
   { key: "staff", segment: "staff", anyOf: HOST_ONLY },
   { key: "discord", segment: "discord", anyOf: HOST_ONLY },
   { key: "audit", segment: "audit", anyOf: HOST_ONLY },
-  { key: "portal", segment: "portal", anyOf: ["customizePortal"] },
+  { key: "portal", segment: "pages", anyOf: ["customizePortal"] },
   { key: "settings", segment: "settings", anyOf: ["customizePortal"] },
 ]
 

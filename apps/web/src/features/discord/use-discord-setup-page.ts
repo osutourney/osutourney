@@ -1,5 +1,6 @@
 "use client"
 
+import { useTournamentGuildId } from "@/hooks/use-tournament-guild"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
@@ -21,7 +22,8 @@ import {
 
 export function useDiscordSetupPage() {
   const { t } = useSiteI18n()
-  const { edition_id, guild_id } = useParams<{ edition_id: string; guild_id: string }>()
+  const { edition_id, tournament_id } = useParams<{ edition_id: string; tournament_id: string }>()
+  const guild_id = useTournamentGuildId(tournament_id)
   const notify = useNotify()
   const qc = useQueryClient()
   const [draft, setDraft] = useState<EditionDiscordSetup | null>(null)
@@ -33,14 +35,17 @@ export function useDiscordSetupPage() {
   const categories = useQuery({
     queryKey: ["discord-categories", guild_id],
     queryFn: () => listDiscordCategories(guild_id),
+    enabled: Boolean(guild_id),
   })
   const channels = useQuery({
     queryKey: ["discord-channels", guild_id],
     queryFn: () => listDiscordChannels(guild_id),
+    enabled: Boolean(guild_id),
   })
   const roles = useQuery({
     queryKey: ["discord-roles", guild_id],
     queryFn: () => listDiscordRoles(guild_id),
+    enabled: Boolean(guild_id),
   })
   const staff = useQuery({
     queryKey: ["dash-staff", edition_id],

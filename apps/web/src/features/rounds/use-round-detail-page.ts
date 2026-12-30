@@ -38,7 +38,6 @@ export function useRoundDetailPage() {
   const qc = useQueryClient()
   const { tournament_id, edition_id, round_id } = useParams<{
     lng: string
-    guild_id: string
     tournament_id: string
     edition_id: string
     round_id: string
