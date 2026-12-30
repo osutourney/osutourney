@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.22.0
+
+- Live pages: the public lobby, match, bracket and mappool views update for visitors. Team rooms are only open to the team and the staff of its edition.
+- Draft: no more picks are asked once a series is decided, and the draft follows the team size of the edition.
+- Discord: role changes are tried again when Discord cannot answer, and the roles of the roster are applied by the worker.
+- Lobbies and editions: saving settings no longer erases what Bancho or the server wrote meanwhile, and two changes to the teams or staff of a lobby keep both.
+- Donations: a lapsed donation now gets its grace notice.
+- Mappack: saving the rules of a pool no longer loses its zip.
+- Deploys: one image per process, only what changed restarts, and Discord and ratings run as their own services.
+- Migrations `0033_outbox` and `0034_columns`.
+- All server apps and the desktop referee share version 1.22.0.
+
 ## 1.21.0
 
 - Mappools: see a pool as cards or as a table, set the size and star rating it aims at, propose maps with a private note and what they test, and see who rated each map.
