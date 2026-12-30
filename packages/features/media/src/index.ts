@@ -1,18 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { extname } from 'node:path';
-import { emitDomainEvent, type AuditRecorder } from '@osutourney/audit';
+import type { AuditRecorder } from '@osutourney/audit';
 import { pickThemeColors } from '@osutourney/contracts/branding';
 import { asRecord } from '@osutourney/contracts/json';
 import { sanitizeSiteTheme } from '@osutourney/contracts/site-theme';
-import type {
-  DbPair, editions, mappools, teamWorkspaces, teams, tournaments,
-} from '@osutourney/database';
+import type { editions, mappools, teamWorkspaces, teams, tournaments } from '@osutourney/database';
 import { withoutEditionSecrets } from '@osutourney/contracts/edition-settings';
 import { optimizeImageAsset, type AssetKind } from './optimize.js';
 import {
   createBlobStore, type BlobStore, type StorageConfig,
 } from './storage.js';
-import { releaseImages, type ImageColumns } from './infrastructure/orphans.js';
+import type { ImageColumns } from './infrastructure/orphans.js';
+import type { MediaStore } from './stores.js';
 import { DomainError } from '@osutourney/domain-kit';
 
 export {
@@ -20,6 +19,8 @@ export {
   type BlobStore, type StorageConfig,
 } from './storage.js';
 export { optimizeImageAsset, type AssetKind } from './optimize.js';
+export { createMediaStore } from './infrastructure/store.js';
+export type { MediaStore } from './stores.js';
 export { isImageReferenced, ownedImageKey, releaseImages, type ImageColumns } from './infrastructure/orphans.js';
 
 type JsonObject = Record<string, unknown>;
@@ -53,7 +54,7 @@ export class MediaService {
   private readonly storage: BlobStore;
 
   constructor(
-    private readonly db: DbPair,
+    private readonly store: MediaStore,
     storage: BlobStore | StorageConfig,
     private readonly sources: MediaSources,
     private readonly audit?: AuditRecorder,
@@ -65,7 +66,7 @@ export class MediaService {
 
   /** Deletes the replaced images nothing mentions any more. Call it once the change is saved. */
   release(urls: readonly unknown[]): Promise<void> {
-    return releaseImages(this.db.dbWrite, this.storage, this.sources.imageColumns, urls);
+    return this.store.releaseImages(this.storage, this.sources.imageColumns, urls);
   }
 
   /** Custom mappool cover image; URL is stored under `mappools.rules.coverUrl`. */
@@ -280,7 +281,7 @@ export class MediaService {
     room: string,
   ) {
     if (!this.audit) return;
-    await emitDomainEvent(this.db.dbWrite, {
+    await this.store.emitDomainEvent({
       aggregateType, aggregateId: String(id), type, payload,
       metadata: { room },
     });
