@@ -1,5 +1,5 @@
 import { parseUserId } from '@osutourney/contracts/ids';
-import { and, desc, eq, or, sql } from 'drizzle-orm';
+import { desc, eq, or, sql } from 'drizzle-orm';
 import { billingActions, type DbPair } from '@osutourney/database';
 import { PaddleBillingClient } from './paddle-client.js';
 import { toDonationHistoryRow, type DonationHistoryRow } from './history.js';

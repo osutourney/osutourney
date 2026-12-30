@@ -9,7 +9,7 @@ import type {
   UpsertTeamSheetMarkDto,
   UpsertTeamSheetVoteDto,
 } from '@osutourney/contracts/features';
-import { mappools, teams, teamSheets, teamWorkspaces, rounds, type DbPair } from '@osutourney/database';
+import { mappools, teams, teamSheets, teamWorkspaces, type DbPair } from '@osutourney/database';
 import { eq } from 'drizzle-orm';
 import {
   appendMetaListItem,

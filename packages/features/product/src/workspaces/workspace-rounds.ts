@@ -4,7 +4,7 @@ import type {
   UpsertWorkspaceRoundDto,
   UpdateWorkspaceRoundBeatmapDto,
 } from '@osutourney/contracts/features';
-import { beatmaps, rounds, type DbPair } from '@osutourney/database';
+import { beatmaps, type DbPair } from '@osutourney/database';
 import { and, inArray } from 'drizzle-orm';
 import { asArray, asObject } from '../team-sheet-fields.js';
 import { nextRoundId } from '../product-support.js';

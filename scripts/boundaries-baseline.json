@@ -83,8 +83,7 @@
   "table-read product>competition.bracketNodes": 1,
   "table-read product>competition.brackets": 1,
   "table-read product>competition.lobbies": 2,
-  "table-read product>competition.matches": 1,
-  "table-read product>competition.rounds": 6,
+  "table-read product>competition.rounds": 4,
   "table-read product>edition.editions": 3,
   "table-read product>edition.phases": 3,
   "table-read product>identity.users": 3,
@@ -94,9 +93,5 @@
   "table-read product>roster.teamInvites": 1,
   "table-read product>roster.teams": 9,
   "table-read product>tournament.divisions": 3,
-  "table-read product>tournament.tournaments": 2,
-  "table-read roster>competition.matches": 1,
-  "table-read roster>edition.editions": 6,
-  "table-read roster>identity.users": 2,
-  "table-read roster>tournament.tournaments": 1
+  "table-read product>tournament.tournaments": 2
 }

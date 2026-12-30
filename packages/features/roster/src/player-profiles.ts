@@ -11,7 +11,7 @@ import {
   readRosterRules,
   type RatingRow,
 } from '@osutourney/contracts/roster-rules';
-import { players, teams, type DbPair } from '@osutourney/database';
+import { players, type DbPair } from '@osutourney/database';
 import { asc, eq } from 'drizzle-orm';
 import type { OsuUserFetcher, OsuUserSnapshot } from './osu-user-fetcher.js';
 import { asJson, RosterError, statsFrozen } from './roster-support.js';

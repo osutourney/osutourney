@@ -2,7 +2,7 @@ import type { RosterSources } from './sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import { completeTeams, rosterCap, snakeOrder } from '@osutourney/contracts/roster-draft';
 import { readRosterRules, teamComposition, type RosterRules } from '@osutourney/contracts/roster-rules';
-import { editions, players, teams, type DbPair } from '@osutourney/database';
+import { players, teams, type DbPair } from '@osutourney/database';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { bestFirst } from './domain/team-draft.js';
 import { nextAutoTeamName, RosterError, type RosterOverride } from './roster-support.js';

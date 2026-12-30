@@ -1,9 +1,7 @@
 import { rescheduleLobbies, rescheduleMatchesOfLobbies } from '@osutourney/competition';
-import {
-  bracketNodes, brackets, divisions, lobbies, matches, phases, rounds, type DbPair,
-} from '@osutourney/database';
+import { bracketNodes, brackets, divisions, lobbies, phases, rounds, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
-import { and, asc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, or, sql } from 'drizzle-orm';
 import { asObject } from './team-sheet-fields.js';
 
 type Reader = Pick<DbPair['dbRead'], 'select'>;
