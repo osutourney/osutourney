@@ -710,7 +710,11 @@
     },
     "tier": "Tier",
     "allTiers": "Todos los tiers",
-    "captainDraft": "Draft de capitanes"
+    "captainDraft": "Draft de capitanes",
+    "navOverview": "Torneo",
+    "navCompete": "Competencia",
+    "navPeople": "Participantes",
+    "navPages": "Más"
   },
   "ladderBoard": {
     "title": "Tablero de clasificación",

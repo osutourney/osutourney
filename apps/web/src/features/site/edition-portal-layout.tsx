@@ -15,6 +15,7 @@ import {
   editionModules,
   isPortalRouteEnabled,
 } from "@/lib/edition-portal-theme"
+import type { SidebarMenuGroup } from "@/lib/sidebar-sheet"
 import { useParams, usePathname } from "next/navigation"
 
 /** Read by the server layout; `null` when it could not (a draft, an API error): the browser asks. */
@@ -23,6 +24,8 @@ export type EditionPortalInitial = {
   card: Record<string, unknown> | null
   editions: Record<string, unknown>[] | null
   pages: SitePageDto[] | null
+  /** The menu of the sidebar sheet; `null` shows the built-in one. */
+  sidebar: SidebarMenuGroup[] | null
 }
 
 type LayoutProps = { initial: EditionPortalInitial; children: ReactNode }
@@ -83,6 +86,7 @@ function EditionPortalLayoutInner({ initial, children }: LayoutProps) {
       }}
       preview={edition.preview}
       initialPages={initial.pages}
+      menu={initial.sidebar}
     >
       {edition.preview ? <PortalDraftBanner lng={lng} /> : null}
       {routeEnabled ? (

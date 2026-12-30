@@ -3125,7 +3125,8 @@
       "free_agents": "Free agents",
       "register": "Registration",
       "screening": "Screening",
-      "my_team": "My team"
+      "my_team": "My team",
+      "sidebar": "Sidebar"
     },
     "viewHint": "This view uses the default template. Any change you publish makes it yours: it no longer gets the improvements of the template until you restore it.",
     "statusDefault": "Default",

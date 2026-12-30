@@ -197,7 +197,8 @@ button.sidebar__group-label:hover {
   display: inline-flex;
 }
 
-.sidebar__group[data-accent] .sidebar__menu-button svg {
+.sidebar__group[data-accent] .sidebar__menu-button svg,
+.sidebar__menu-item:is([data-accent], [data-hue]) .sidebar__menu-button svg {
   color: var(--hue);
 }
 

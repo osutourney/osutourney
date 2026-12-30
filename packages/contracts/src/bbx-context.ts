@@ -76,6 +76,8 @@ export const BBX_EDITION_VIEWS: Record<BbxEditionView, BbxViewManifest> = {
   register: { sources: ['registration'], personal: true, realtime: ['player', 'team'] },
   screening: { sources: [], personal: true, realtime: ['screening'] },
   my_team: { sources: [], personal: true, realtime: ['team', 'player', 'match'] },
+  /** The menu of the public site, not a page: the shell reads its `[menu]` and `[menu-item]`. */
+  sidebar: { sources: [] },
 };
 
 /** Context roots each source fills (most sources fill the root of the same name). */
@@ -555,6 +557,14 @@ export const bbxEditionContextSchema = z.object({
   edition: bbxEditionBlockSchema,
   divisions: z.array(bbxDivisionSchema),
   nav: z.array(bbxNavItemSchema),
+  /** The same links by theme, each with its accent colour. */
+  navGroups: z.array(z.object({
+    key: z.string(),
+    labelKey: z.string(),
+    label: z.string().nullable(),
+    color: z.string(),
+    links: z.array(bbxNavItemSchema.extend({ color: z.string() })),
+  })),
   pagination: bbxPaginationSchema.optional(),
   /** On list views (those that take `?limit=`). */
   filters: bbxFiltersSchema.optional(),
@@ -616,7 +626,7 @@ export type BbxTournamentContext = z.infer<typeof bbxTournamentContextSchema>;
 /** Roots a template may read for `view`: common blocks + the view's sources. */
 export function bbxContextRoots(view: BbxEditionView): string[] {
   const manifest = BBX_EDITION_VIEWS[view];
-  const common = ['contextVersion', 'view', 'lng', 'generatedAt', 'tournament', 'edition', 'divisions', 'nav', 'me', 'query'];
+  const common = ['contextVersion', 'view', 'lng', 'generatedAt', 'tournament', 'edition', 'divisions', 'nav', 'navGroups', 'me', 'query'];
   return [
     ...common,
     ...(manifest.paginated ? ['pagination'] : []),

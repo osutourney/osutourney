@@ -3125,7 +3125,8 @@
       "free_agents": "Agentes libres",
       "register": "Inscripción",
       "screening": "Screening",
-      "my_team": "Mi equipo"
+      "my_team": "Mi equipo",
+      "sidebar": "Menú lateral"
     },
     "viewHint": "Esta vista usa la plantilla por defecto. Con cualquier cambio que publiques pasa a ser tuya: ya no recibe las mejoras de la plantilla hasta que la restaures.",
     "statusDefault": "Por defecto",

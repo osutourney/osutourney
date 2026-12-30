@@ -1,0 +1,7 @@
+[each {{navGroups}} as=group]
+[menu label="{{group.label}}"]
+[each {{group.links}} as=link]
+[menu-item href="{{link.href}}" color={{link.color}}]{{link.label}}[/menu-item]
+[/each]
+[/menu]
+[/each]

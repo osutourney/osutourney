@@ -4,9 +4,11 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
@@ -58,6 +60,8 @@ import { listTeamDrafts } from "@/features/team-draft/api"
 import { editionNavItems } from "@/lib/site-nav"
 import type { ThemeSources } from "@/lib/site-theme"
 import { withPortalPreview } from "@/lib/portal-preview"
+import type { SidebarLink, SidebarMenuGroup } from "@/lib/sidebar-sheet"
+import { groupSiteNav } from "@osutourney/rules/site-nav-groups"
 import "./shell.css"
 import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
@@ -100,6 +104,54 @@ function portalPageIcon(systemKey: string | undefined | null) {
   }
 }
 
+const ACCENTS = ["sky", "violet", "rose", "amber", "teal"]
+const accentOf = (color: string | undefined) => (color && ACCENTS.includes(color) ? color : undefined)
+
+/** A link of the public menu: theme accent by name, any other CSS colour as written. */
+function PortalMenuLink({
+  link,
+  systemKey,
+  active,
+  preview,
+}: {
+  link: SidebarLink
+  systemKey: string | null | undefined
+  active: boolean
+  preview: boolean
+}) {
+  const Icon = portalPageIcon(systemKey)
+  const accent = accentOf(link.color)
+  const external = /^https?:/.test(link.href)
+  return (
+    <SidebarMenuItem
+      data-accent={accent}
+      data-hue={!accent && link.color ? "" : undefined}
+      style={!accent && link.color ? ({ "--hue": link.color } as CSSProperties) : undefined}
+    >
+      <SidebarMenuButton
+        isActive={active}
+        tooltip={link.label}
+        render={
+          external ? (
+            <a href={link.href} target="_blank" rel="noreferrer" />
+          ) : (
+            <PrefetchLink href={withPortalPreview(link.href, preview)} />
+          )
+        }
+      >
+        {link.icon ? (
+          // Drawn by bbxlang from an icon name, never from the sheet's own markup.
+          <span className="app-sidebar__glyph" aria-hidden dangerouslySetInnerHTML={{ __html: link.icon }} />
+        ) : (
+          <Icon />
+        )}
+        <span>{link.label}</span>
+      </SidebarMenuButton>
+      {link.badge ? <SidebarMenuBadge>{link.badge}</SidebarMenuBadge> : null}
+    </SidebarMenuItem>
+  )
+}
+
 export function PortalShell({
   lng,
   tournamentId,
@@ -112,6 +164,7 @@ export function PortalShell({
   themeSources,
   preview = false,
   initialPages,
+  menu,
   children,
 }: {
   lng: string
@@ -127,6 +180,8 @@ export function PortalShell({
   preview?: boolean
   /** Published pages the server already read for the navigation. */
   initialPages?: SitePageDto[] | null
+  /** Menu of the sidebar sheet, when the server could read it. */
+  menu?: SidebarMenuGroup[] | null
   children: ReactNode
 }) {
   const pathname = usePathname()
@@ -209,6 +264,18 @@ export function PortalShell({
       ? pathname === href || pathname === `${href}/`
       : pathname === href || pathname.startsWith(`${href}/`)
 
+  // Without a sheet of its own the menu is the site's sections, grouped like the sheet context.
+  const keyByHref = new Map(navItems.map((item) => [item.href, item.kind === "static" ? item.key : null]))
+  const sidebarGroups: SidebarMenuGroup[] =
+    menu ??
+    groupSiteNav(
+      navItems.map((item) => ({
+        key: item.key,
+        href: item.href,
+        label: item.kind === "static" ? t(item.labelKey) : item.title,
+      })),
+    ).map((group) => ({ label: t(group.labelKey), links: group.links }))
+
   return (
     <SidebarProvider>
       <div ref={portalHost} className="dash-shell dash-shell--sidebar portal-shell" style={themeStyle}>
@@ -257,7 +324,7 @@ export function PortalShell({
           </SidebarHeader>
           <SidebarContent>
             {editions.length > 0 ? (
-              <SidebarSection label={t("tournaments.editionsTitle")} storageKey="portal.editionsTitle">
+              <SidebarSection accent="amber" label={t("tournaments.editionsTitle")} storageKey="portal.editionsTitle">
                 <SidebarMenu>
                   {editions.map((row) => {
                     const id = String(row.id)
@@ -279,31 +346,37 @@ export function PortalShell({
               </SidebarSection>
             ) : null}
 
-            <SidebarSection label={t("edition.thisEdition")} storageKey="portal.thisEdition">
-              <SidebarMenu>
-                {navItems.map((item) => {
-                  const link = withPortalPreview(item.href, preview)
-                  const label = item.kind === "static" ? t(item.labelKey) : item.title
-                  const active = linkActive(item.href, item.key === "home")
-                  const Icon = portalPageIcon(item.kind === "static" ? item.key : null)
-                  return (
-                    <SidebarMenuItem key={item.key}>
-                      <SidebarMenuButton
-                        isActive={active}
-                        tooltip={label}
-                        render={<PrefetchLink href={link} />}
-                      >
-                        <Icon />
-                        <span>{label}</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  )
-                })}
-              </SidebarMenu>
-            </SidebarSection>
+            {sidebarGroups.map((group, index) => {
+              const links = (
+                <SidebarMenu>
+                  {group.links.map((link) => (
+                    <PortalMenuLink
+                      key={`${link.href}:${link.label}`}
+                      link={link}
+                      systemKey={keyByHref.get(link.href)}
+                      active={linkActive(link.href, link.href === base)}
+                      preview={preview}
+                    />
+                  ))}
+                </SidebarMenu>
+              )
+              return group.label ? (
+                <SidebarSection
+                  key={group.label}
+                  label={group.label}
+                  storageKey={`portal.${group.label}`}
+                  active={group.links.some((link) => linkActive(link.href, link.href === base))}
+                  accent={accentOf(group.links[0]?.color)}
+                >
+                  {links}
+                </SidebarSection>
+              ) : (
+                <SidebarGroup key={index}>{links}</SidebarGroup>
+              )
+            })}
 
             {myTeamItems.length > 0 ? (
-              <SidebarSection label={t("edition.myTeam")} storageKey="portal.myTeam">
+              <SidebarSection accent="teal" label={t("edition.myTeam")} storageKey="portal.myTeam">
                 <SidebarMenu>
                   {myTeamItems.map(({ href, label, icon: Icon, exact }) => {
                     const link = withPortalPreview(href, preview)

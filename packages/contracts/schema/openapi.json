@@ -31479,7 +31479,8 @@
                                   "free_agents",
                                   "register",
                                   "screening",
-                                  "my_team"
+                                  "my_team",
+                                  "sidebar"
                                 ]
                               },
                               {
@@ -31683,6 +31684,7 @@
                             "rules",
                             "schedule",
                             "screening",
+                            "sidebar",
                             "staff",
                             "standings",
                             "stats",
@@ -31855,6 +31857,7 @@
                             "rules",
                             "schedule",
                             "screening",
+                            "sidebar",
                             "staff",
                             "standings",
                             "stats",
@@ -41628,7 +41631,8 @@
                                   "free_agents",
                                   "register",
                                   "screening",
-                                  "my_team"
+                                  "my_team",
+                                  "sidebar"
                                 ]
                               },
                               {
@@ -41832,6 +41836,7 @@
                             "rules",
                             "schedule",
                             "screening",
+                            "sidebar",
                             "staff",
                             "standings",
                             "stats",
@@ -42004,6 +42009,7 @@
                             "rules",
                             "schedule",
                             "screening",
+                            "sidebar",
                             "staff",
                             "standings",
                             "stats",
@@ -45151,6 +45157,7 @@
                         "edition:rules",
                         "edition:schedule",
                         "edition:screening",
+                        "edition:sidebar",
                         "edition:staff",
                         "edition:standings",
                         "edition:stats",
@@ -45248,6 +45255,7 @@
                         "edition:rules",
                         "edition:schedule",
                         "edition:screening",
+                        "edition:sidebar",
                         "edition:staff",
                         "edition:standings",
                         "edition:stats",

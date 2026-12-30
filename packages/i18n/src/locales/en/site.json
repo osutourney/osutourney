@@ -710,7 +710,11 @@
     },
     "tier": "Tier",
     "allTiers": "All tiers",
-    "captainDraft": "Captain draft"
+    "captainDraft": "Captain draft",
+    "navOverview": "Tournament",
+    "navCompete": "Compete",
+    "navPeople": "People",
+    "navPages": "More"
   },
   "ladderBoard": {
     "title": "Standings board",
