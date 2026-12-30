@@ -1,0 +1,386 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`roster effects on Discord (real Postgres) > joined a team with role 1`] = `
+{
+  "calls": [
+    [
+      "addMemberRole",
+      "g1",
+      "d1",
+      "role-blue",
+    ],
+  ],
+  "teams": [
+    {
+      "name": "Red",
+      "settings": {},
+    },
+    {
+      "name": "Blue",
+      "settings": {
+        "color": "x",
+        "discordRoleId": "role-blue",
+      },
+    },
+    {
+      "name": "Alone",
+      "settings": {},
+    },
+  ],
+}
+`;
+
+exports[`roster effects on Discord (real Postgres) > joined a team without role 1`] = `
+{
+  "calls": [
+    [
+      "createRole",
+      "g1",
+      {
+        "mentionable": false,
+        "name": "Red",
+      },
+    ],
+    [
+      "addMemberRole",
+      "g1",
+      "d2",
+      "role-new",
+    ],
+  ],
+  "teams": [
+    {
+      "name": "Red",
+      "settings": {
+        "discordRoleId": "role-new",
+      },
+    },
+    {
+      "name": "Blue",
+      "settings": {
+        "color": "x",
+        "discordRoleId": "role-blue",
+      },
+    },
+    {
+      "name": "Alone",
+      "settings": {},
+    },
+  ],
+}
+`;
+
+exports[`roster effects on Discord (real Postgres) > player registered 1`] = `
+{
+  "calls": [
+    [
+      "addMemberRole",
+      "g1",
+      "d1",
+      "role-player",
+    ],
+  ],
+  "teams": [
+    {
+      "name": "Red",
+      "settings": {},
+    },
+    {
+      "name": "Blue",
+      "settings": {
+        "color": "x",
+        "discordRoleId": "role-blue",
+      },
+    },
+    {
+      "name": "Alone",
+      "settings": {},
+    },
+  ],
+}
+`;
+
+exports[`roster effects on Discord (real Postgres) > player without Discord registered 1`] = `
+{
+  "calls": [],
+  "teams": [
+    {
+      "name": "Red",
+      "settings": {},
+    },
+    {
+      "name": "Blue",
+      "settings": {
+        "color": "x",
+        "discordRoleId": "role-blue",
+      },
+    },
+    {
+      "name": "Alone",
+      "settings": {},
+    },
+  ],
+}
+`;
+
+exports[`roster effects on Discord (real Postgres) > registered where there is no server 1`] = `
+{
+  "calls": [],
+  "teams": [
+    {
+      "name": "Red",
+      "settings": {},
+    },
+    {
+      "name": "Blue",
+      "settings": {
+        "color": "x",
+        "discordRoleId": "role-blue",
+      },
+    },
+    {
+      "name": "Alone",
+      "settings": {},
+    },
+  ],
+}
+`;
+
+exports[`roster effects on Discord (real Postgres) > staff added 1`] = `
+{
+  "calls": [
+    [
+      "addMemberRole",
+      "g1",
+      "d2",
+      "role-ref",
+    ],
+  ],
+  "teams": [
+    {
+      "name": "Red",
+      "settings": {},
+    },
+    {
+      "name": "Blue",
+      "settings": {
+        "color": "x",
+        "discordRoleId": "role-blue",
+      },
+    },
+    {
+      "name": "Alone",
+      "settings": {},
+    },
+  ],
+}
+`;
+
+exports[`roster effects on Discord (real Postgres) > staff removed 1`] = `
+{
+  "calls": [
+    [
+      "removeMemberRole",
+      "g1",
+      "d2",
+      "role-ref",
+    ],
+  ],
+  "teams": [
+    {
+      "name": "Red",
+      "settings": {},
+    },
+    {
+      "name": "Blue",
+      "settings": {
+        "color": "x",
+        "discordRoleId": "role-blue",
+      },
+    },
+    {
+      "name": "Alone",
+      "settings": {},
+    },
+  ],
+}
+`;
+
+exports[`roster effects on Discord (real Postgres) > staff without row 1`] = `
+{
+  "calls": [],
+  "teams": [
+    {
+      "name": "Red",
+      "settings": {},
+    },
+    {
+      "name": "Blue",
+      "settings": {
+        "color": "x",
+        "discordRoleId": "role-blue",
+      },
+    },
+    {
+      "name": "Alone",
+      "settings": {},
+    },
+  ],
+}
+`;
+
+exports[`roster effects on Discord (real Postgres) > team created 1`] = `
+{
+  "calls": [
+    [
+      "createRole",
+      "g1",
+      {
+        "mentionable": false,
+        "name": "Red",
+      },
+    ],
+    [
+      "addMemberRole",
+      "g1",
+      "d1",
+      "role-new",
+    ],
+  ],
+  "teams": [
+    {
+      "name": "Red",
+      "settings": {
+        "discordRoleId": "role-new",
+      },
+    },
+    {
+      "name": "Blue",
+      "settings": {
+        "color": "x",
+        "discordRoleId": "role-blue",
+      },
+    },
+    {
+      "name": "Alone",
+      "settings": {},
+    },
+  ],
+}
+`;
+
+exports[`roster effects on Discord (real Postgres) > team created without captain 1`] = `
+{
+  "calls": [
+    [
+      "createRole",
+      "g1",
+      {
+        "mentionable": false,
+        "name": "Red",
+      },
+    ],
+  ],
+  "teams": [
+    {
+      "name": "Red",
+      "settings": {
+        "discordRoleId": "role-new",
+      },
+    },
+    {
+      "name": "Blue",
+      "settings": {
+        "color": "x",
+        "discordRoleId": "role-blue",
+      },
+    },
+    {
+      "name": "Alone",
+      "settings": {},
+    },
+  ],
+}
+`;
+
+exports[`roster effects on Discord (real Postgres) > team deleted 1`] = `
+{
+  "calls": [
+    [
+      "deleteRole",
+      "g1",
+      "role-blue",
+    ],
+  ],
+  "teams": [
+    {
+      "name": "Red",
+      "settings": {},
+    },
+    {
+      "name": "Blue",
+      "settings": {
+        "color": "x",
+        "discordRoleId": "role-blue",
+      },
+    },
+    {
+      "name": "Alone",
+      "settings": {},
+    },
+  ],
+}
+`;
+
+exports[`roster effects on Discord (real Postgres) > team renamed 1`] = `
+{
+  "calls": [
+    [
+      "renameRole",
+      "g1",
+      "role-blue",
+      "Azure",
+    ],
+  ],
+  "teams": [
+    {
+      "name": "Red",
+      "settings": {},
+    },
+    {
+      "name": "Blue",
+      "settings": {
+        "color": "x",
+        "discordRoleId": "role-blue",
+      },
+    },
+    {
+      "name": "Alone",
+      "settings": {},
+    },
+  ],
+}
+`;
+
+exports[`roster effects on Discord (real Postgres) > team without role renamed 1`] = `
+{
+  "calls": [],
+  "teams": [
+    {
+      "name": "Red",
+      "settings": {},
+    },
+    {
+      "name": "Blue",
+      "settings": {
+        "color": "x",
+        "discordRoleId": "role-blue",
+      },
+    },
+    {
+      "name": "Alone",
+      "settings": {},
+    },
+  ],
+}
+`;
