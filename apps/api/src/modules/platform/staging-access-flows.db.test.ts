@@ -2,7 +2,7 @@
 import { createAuditWriter } from '@osutourney/audit';
 import { auditLogs, stagingAccess, users, type Database } from '@osutourney/database';
 import { findUserIdByDiscordId } from '@osutourney/identity';
-import { isStagingExemptPath, StagingAccessService } from '@osutourney/staging-access';
+import { createStagingAccessStore, isStagingExemptPath, StagingAccessService } from '@osutourney/staging-access';
 import { asc, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { openTestDb, runSteps, stable, testDatabaseUrl, watchedPair } from '../../testing/flows.fixture.js';
@@ -13,7 +13,7 @@ describe.skipIf(!testDatabaseUrl)('staging access operations (real Postgres)', (
   let audits: unknown[];
   const service = (enabled: boolean) => {
     const audit = createAuditWriter(db);
-    return new StagingAccessService(watchedPair(db, statements), enabled, async (entry) => {
+    return new StagingAccessService(createStagingAccessStore(watchedPair(db, statements)), enabled, async (entry) => {
       audits.push(stable(entry));
       await audit(entry);
     }, (discordId) => findUserIdByDiscordId(db, discordId));

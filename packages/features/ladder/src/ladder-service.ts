@@ -1,16 +1,11 @@
 import { DomainError } from '@osutourney/domain-kit';
 import type { AuditRecorder } from '@osutourney/audit';
 import type { UpsertPlacementDto } from '@osutourney/contracts';
-import {
-  editionPlacements,
-  type DbPair,
-} from '@osutourney/database';
-import { and, asc, eq } from 'drizzle-orm';
+import type { LadderStore, PlacementRow } from './stores.js';
 
 type JsonObject = Record<string, unknown>;
 type DivisionRow = { id: number; name: string; color: string | null; settings: unknown };
 type TeamRow = { id: number; edition_id: number | null; franchise_id: number; name: string; logoUrl: string | null };
-type PlacementRow = typeof editionPlacements.$inferSelect;
 
 type LadderConfig = {
   promoteCount: number;
@@ -71,7 +66,7 @@ export type LadderSources = {
 
 export class LadderService {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: LadderStore,
     private readonly audit: AuditRecorder,
     private readonly sources: LadderSources,
   ) {}
@@ -80,17 +75,7 @@ export class LadderService {
     const team = await this.sources.readTeam(input.team_id);
     if (!team) throw new LadderError('Team not found', 'NOT_FOUND');
     if (team.edition_id !== input.edition_id) throw new LadderError('Team belongs to another edition', 'EDITION_MISMATCH');
-    const [placement] = await this.db.dbWrite.insert(editionPlacements).values(input)
-      .onConflictDoUpdate({
-        target: [editionPlacements.edition_id, editionPlacements.team_id],
-        set: {
-          division_id: input.division_id,
-          position: input.position,
-          points: input.points,
-          metadata: input.metadata ?? {},
-          updatedAt: new Date(),
-        },
-      }).returning();
+    const placement = await this.store.savePlacement(input);
     if (!placement) throw new LadderError('Placement could not be saved');
     await this.audit({
       action: 'placement.upsert',
@@ -102,10 +87,7 @@ export class LadderService {
   }
 
   async listStandings(edition_id: number, division_id: number) {
-    const rows = await this.db.dbRead.select().from(editionPlacements)
-      .where(and(eq(editionPlacements.edition_id, edition_id), eq(editionPlacements.division_id, division_id)))
-      .orderBy(asc(editionPlacements.createdAt));
-    return this.withTeams(rows);
+    return this.withTeams(await this.store.placementsOfDivision(edition_id, division_id));
   }
 
   private async withTeams(placements: PlacementRow[]) {
@@ -128,8 +110,7 @@ export class LadderService {
     const divisionRows = await this.sources.listActiveDivisions(edition_id);
     const ordered = orderDivisions(divisionRows);
 
-    const placementRows = await this.withTeams(await this.db.dbRead.select().from(editionPlacements)
-      .where(eq(editionPlacements.edition_id, edition_id)));
+    const placementRows = await this.withTeams(await this.store.placementsOfEdition(edition_id));
 
     const byDivision = new Map<number, LadderBoardTeam[]>();
     for (const row of placementRows) {
