@@ -33,7 +33,7 @@ import {
 } from '@osutourney/edition';
 import { hasPublicDraft, listSitePlayers } from '@osutourney/roster';
 import { DomainError } from '@osutourney/domain-kit';
-import { CommunityService } from '@osutourney/community';
+import { CommunityService, createCommunityStore } from '@osutourney/community';
 import { type StatsService } from '@osutourney/stats';
 import { buildSiteBracketsBundle } from '../competition/build-site-brackets-bundle.js';
 import {
@@ -316,7 +316,7 @@ export async function buildBbxEditionContext(
     mappools: rows(bundle?.mappools),
   };
   if (modules.community && (sources.has('mappools') || sources.has('mappool'))) {
-    ctx.poolRatings = await new CommunityService(deps, {}, communitySources(deps.dbRead)).ratings('mappool_review', ctx.mappools!.map((pool) => String(pool.id)));
+    ctx.poolRatings = await new CommunityService(createCommunityStore(deps), {}, communitySources(deps.dbRead)).ratings('mappool_review', ctx.mappools!.map((pool) => String(pool.id)));
   }
 
   const activeKey = view.endsWith('_detail') ? view.replace(/_detail$/, 's').replace('matchs', 'matches') : view;

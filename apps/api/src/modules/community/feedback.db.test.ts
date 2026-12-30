@@ -3,7 +3,7 @@ import { communitySources } from './community-sources.js';
 import { createDb, editions, mappools, staffMembers, tournaments, users } from '@osutourney/database';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
-import { CommunityService, sendEditionSurveys } from '@osutourney/community';
+import { CommunityService, createCommunityStore, sendEditionSurveys } from '@osutourney/community';
 import { FeedbackPlaces } from '@osutourney/community';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -29,7 +29,7 @@ describe.skipIf(!url)('public feedback (real Postgres)', () => {
       { edition_id: 1, user_id: 2, roles: ['referee'] },
     ]);
     const pair = { dbRead: db, dbWrite: db };
-    const community = new CommunityService(pair, {
+    const community = new CommunityService(createCommunityStore(pair), {
       edition_review: { reviews: true, access: async () => ({ read: true, write: true }) },
     }, communitySources(db));
     const review = (edition: number, user: number, rating: number) => community.addComment(
@@ -49,15 +49,15 @@ describe.skipIf(!url)('public feedback (real Postgres)', () => {
     expect(await places.edition(3)).toBeNull();
 
     const send = vi.fn(async () => {});
-    const runs = await Promise.all([sendEditionSurveys(pair, communitySources(db), send), sendEditionSurveys(pair, communitySources(db), send)]);
+    const runs = await Promise.all([sendEditionSurveys(createCommunityStore(pair), communitySources(db), send), sendEditionSurveys(createCommunityStore(pair), communitySources(db), send)]);
     expect(runs.reduce((sum, run) => sum + run.invites, 0)).toBe(2);
-    expect((await sendEditionSurveys(pair, communitySources(db), send)).invites).toBe(0);
+    expect((await sendEditionSurveys(createCommunityStore(pair), communitySources(db), send)).invites).toBe(0);
     expect(send).toHaveBeenCalledTimes(2);
   });
 
   it('stops someone who writes too fast', async () => {
     const db = createDb(`${url!}?client_min_messages=warning`);
-    const community = new CommunityService({ dbRead: db, dbWrite: db }, {
+    const community = new CommunityService(createCommunityStore({ dbRead: db, dbWrite: db }), {
       wall: { access: async () => ({ read: true, write: true }) },
     }, communitySources(db));
     const write = () => community.addComment({ type: 'wall', key: '9' }, 3, { body: 'spam' });
