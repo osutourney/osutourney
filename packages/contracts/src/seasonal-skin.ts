@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-/** Meteorological seasons — predictable month buckets (not solstice/equinox). */
-export const SEASON_IDS = ['spring', 'summer', 'autumn', 'winter'] as const;
+/** Meteorological seasons (month buckets, not solstice/equinox) plus two short festive ones. */
+export const SEASON_IDS = ['spring', 'summer', 'autumn', 'winter', 'halloween', 'christmas'] as const;
 export type SeasonId = (typeof SEASON_IDS)[number];
 
 export const seasonHemisphereSchema = z.enum(['north', 'south']);
@@ -11,13 +11,28 @@ export type SeasonHemisphere = z.infer<typeof seasonHemisphereSchema>;
 export const seasonSkinPreferenceSchema = z.enum(['auto', 'off', ...SEASON_IDS]);
 export type SeasonSkinPreference = z.infer<typeof seasonSkinPreferenceSchema>;
 
-const NORTH_BY_MONTH: SeasonId[] = [
+type MeteorologicalSeason = Exclude<SeasonId, 'halloween' | 'christmas'>;
+
+const NORTH_BY_MONTH: MeteorologicalSeason[] = [
   'winter', 'winter',
   'spring', 'spring', 'spring',
   'summer', 'summer', 'summer',
   'autumn', 'autumn', 'autumn',
   'winter',
 ];
+
+/** Calendar dates, the same in both hemispheres. `from`/`to` are `month * 100 + day`. */
+const FESTIVE: { season: SeasonId; from: number; to: number }[] = [
+  { season: 'halloween', from: 1020, to: 1101 },
+  { season: 'christmas', from: 1201, to: 106 },
+];
+
+function festiveSeason(date: Date): SeasonId | undefined {
+  const day = (date.getMonth() + 1) * 100 + date.getDate();
+  return FESTIVE.find(({ from, to }) =>
+    from <= to ? day >= from && day <= to : day >= from || day <= to,
+  )?.season;
+}
 
 /** Timezone prefixes that imply southern meteorological seasons when preference is `auto`. */
 const SOUTHERN_TZ_PREFIXES = [
@@ -52,15 +67,16 @@ export function hemisphereFromTimezone(timeZone: string | null | undefined): Sea
   return 'north';
 }
 
-/** Month is 1–12. Southern hemisphere inverts the northern meteorological map. */
+/** The festive season on its dates; otherwise the month's, inverted in the southern hemisphere. */
 export function detectSeason(
   date: Date = new Date(),
   hemisphere: SeasonHemisphere = 'north',
 ): SeasonId {
-  const month = date.getMonth(); // 0–11
-  const north = NORTH_BY_MONTH[month] ?? 'winter';
+  const festive = festiveSeason(date);
+  if (festive) return festive;
+  const north = NORTH_BY_MONTH[date.getMonth()] ?? 'winter';
   if (hemisphere === 'north') return north;
-  const invert: Record<SeasonId, SeasonId> = {
+  const invert: Record<MeteorologicalSeason, MeteorologicalSeason> = {
     spring: 'autumn',
     summer: 'winter',
     autumn: 'spring',

@@ -1,6 +1,8 @@
 import '@osutourney/i18n/dashboard';
 import {
+  IconChristmasTree,
   IconDeviceDesktop,
+  IconGhost2,
   IconLeaf,
   IconMoon,
   IconPlant,
@@ -30,5 +32,7 @@ export const SEASON_OPTIONS = [
   { id: "summer", icon: <IconSunHigh size={16} /> },
   { id: "autumn", icon: <IconLeaf size={16} /> },
   { id: "winter", icon: <IconSnowflake size={16} /> },
+  { id: "halloween", icon: <IconGhost2 size={16} /> },
+  { id: "christmas", icon: <IconChristmasTree size={16} /> },
   { id: "off", icon: <IconCircleOff size={16} /> },
 ] as const

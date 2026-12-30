@@ -1201,23 +1201,27 @@
       "system": "Follow the operating system setting."
     },
     "seasonLabel": "Seasonal skin",
-    "seasonHintActive": "Active now: {season}. Tints platform chrome; tournament branding still wins on branded pages.",
-    "seasonHintOff": "Seasonal tint is off. Platform chrome uses the default arena look.",
+    "seasonHintActive": "Active now: {season}. An atmosphere behind the content; it does not change the interface colors.",
+    "seasonHintOff": "The seasonal atmosphere is off.",
     "season": {
       "auto": "Auto",
       "spring": "Spring",
       "summer": "Summer",
       "autumn": "Autumn",
       "winter": "Winter",
-      "off": "Off"
+      "off": "Off",
+      "halloween": "Halloween",
+      "christmas": "Christmas"
     },
     "seasonHelp": {
-      "auto": "Pick the season from today’s date (meteorological months).",
-      "spring": "Fresh green spring atmosphere.",
-      "summer": "Bright summer glow.",
-      "autumn": "Warm autumn tint.",
-      "winter": "Cool winter teal.",
-      "off": "No seasonal tint."
+      "auto": "Follows today's date, with Halloween and Christmas on their days.",
+      "spring": "Sakura petals.",
+      "summer": "Sun and rising motes.",
+      "autumn": "Falling leaves.",
+      "winter": "Snowflakes.",
+      "off": "No seasonal tint.",
+      "halloween": "Moon, pumpkin glow and bats.",
+      "christmas": "Snow and lights in the corners."
     },
     "seasonHemisphereLabel": "Hemisphere",
     "seasonHemisphereHint": "Used when Seasonal skin is Auto (northern or southern meteorological seasons).",
