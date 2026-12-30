@@ -1,4 +1,4 @@
-import { competitionSources } from '@osutourney/wiring';
+import { CompetitionObserver } from '../competition/competition-observer.js';
 import { listFreeAgentsPublic } from '@osutourney/roster';
 import { divisionRepository, myTeamsReader, tournamentDirectory } from './tournament-sources.js';
 import {
@@ -12,9 +12,6 @@ import type { Database } from '@osutourney/database';
 import { createAuditWriter } from '@osutourney/audit';
 import { invalidateTournamentReads } from '@osutourney/realtime';
 import { StaffCapability } from '@osutourney/roster';
-import { ensureDivisionRounds, refreshEditionCompetition, createCompetitionStore } from '@osutourney/competition';
-import { loadEnv } from '@osutourney/config';
-import { createLogger } from '@osutourney/observability';
 import { searchTournamentsBodySchema, tournamentCardsBodySchema } from '@osutourney/contracts';
 import {
   createDivisionSchema,
@@ -70,8 +67,6 @@ function parseBody<T extends ZodTypeAny>(schema: T, body: unknown): ReturnType<T
 
 type AuthRequest = Request & { userId?: string };
 
-const tournamentLog = createLogger('api:tournament', loadEnv().LOG_LEVEL);
-
 @Controller('dashboard')
 class TournamentController {
   constructor(
@@ -83,16 +78,7 @@ class TournamentController {
   private divisions() { return divisionRepository(this.dbRead, this.dbWrite); }
   private audit() { return createAuditWriter(this.dbWrite); }
 
-  /** A new division starts with its rounds and an up-to-date bracket; never fails the request. */
-  private async prepareDivision(editionId: number, divisionId: number | undefined) {
-    if (divisionId == null) return;
-    try {
-      await ensureDivisionRounds(createCompetitionStore(this.dbRead, competitionSources), createCompetitionStore(this.dbWrite, competitionSources), this.audit(), divisionId);
-      await refreshEditionCompetition(createCompetitionStore(this.dbRead, competitionSources), createCompetitionStore(this.dbWrite, competitionSources), this.audit(), editionId);
-    } catch (error) {
-      tournamentLog.warn('division.auto_rounds_failed', { editionId, divisionId, error: String(error) });
-    }
-  }
+  private observer() { return new CompetitionObserver(this.dbRead, this.dbWrite); }
 
   private async requireEditionId(ref: string | number) {
     const id = await resolveEditionId(this.dbRead, ref);
@@ -272,7 +258,7 @@ class TournamentController {
     const parsed = ensureDefaultDivisionSchema.parse({ edition_id: editionId });
     const resolved = await this.requireEditionId(parsed.edition_id);
     const division = await ensureDefaultDivision(this.divisions(), this.audit(), resolved) as { id?: number } | undefined;
-    await this.prepareDivision(resolved, division?.id);
+    await this.observer().divisionAdded(resolved, division?.id);
     return division;
   }
 
@@ -287,7 +273,7 @@ class TournamentController {
   async ensureDefaultForTournament(@Param('id') tournamentId: string) {
     const editionId = await this.editionForTournament(tournamentId);
     const division = await ensureDefaultDivision(this.divisions(), this.audit(), editionId) as { id?: number } | undefined;
-    await this.prepareDivision(editionId, division?.id);
+    await this.observer().divisionAdded(editionId, division?.id);
     return division;
   }
 
@@ -306,7 +292,7 @@ class TournamentController {
       ...parsed,
       edition_id: editionId,
     }) as { id?: number } | undefined;
-    await this.prepareDivision(editionId, created?.id);
+    await this.observer().divisionAdded(editionId, created?.id);
     return created;
   }
   @RequireStaffCapability(StaffCapability.ReadDashboard)
@@ -359,7 +345,7 @@ class TournamentController {
       this.divisions(), this.audit(), resolved, updateDivisionSchema.parse(body),
     ) as { id?: number; edition_id?: number } | undefined;
     const editionId = updated?.edition_id;
-    if (editionId != null) await this.prepareDivision(editionId, updated?.id ?? resolved);
+    if (editionId != null) await this.observer().divisionAdded(editionId, updated?.id ?? resolved);
     return updated;
   }
   @RequireStaffCapability(StaffCapability.ManageAll)

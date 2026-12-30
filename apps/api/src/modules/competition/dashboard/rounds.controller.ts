@@ -39,7 +39,7 @@ export class RoundsController {
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
   async createRound(@Body() body: unknown) {
     const created = await createRound(this.context.rounds(), this.context.audit(), createRoundSchema.parse(body)) as { id?: number } | undefined;
-    if (created?.id != null) await this.context.refreshCompetition(await this.context.findEditionIdForRound(created.id));
+    if (created?.id != null) await this.context.observer().stagesChanged(await this.context.findEditionIdForRound(created.id));
     return created;
   }
 
@@ -83,7 +83,7 @@ export class RoundsController {
     const parsed = updateRoundSchema.parse(body);
     const updated = await updateRound(this.context.rounds(), this.context.audit(), roundId, parsed);
     // Dates, enabled flag or order changed: statuses and the bracket follow on their own.
-    if (updated) await this.context.refreshCompetition(await this.context.findEditionIdForRound(roundId));
+    if (updated) await this.context.observer().stagesChanged(await this.context.findEditionIdForRound(roundId));
     return updated;
   }
 
@@ -93,7 +93,7 @@ export class RoundsController {
     const roundId = requireEntityId(id);
     const editionId = await this.context.findEditionIdForRound(roundId);
     const removed = await deleteRound(this.context.rounds(), this.context.audit(), roundId);
-    await this.context.refreshCompetition(editionId);
+    await this.context.observer().stagesChanged(editionId);
     return removed;
   }
 
@@ -103,7 +103,7 @@ export class RoundsController {
   async ensureRounds(@Param('editionId') editionId: string) {
     const resolved = requireEntityId(editionId);
     const result = await ensureEditionRounds(this.stores.read(), this.stores.write(), this.context.audit(), resolved);
-    await this.context.refreshCompetition(resolved);
+    await this.context.observer().stagesChanged(resolved);
     return result;
   }
 

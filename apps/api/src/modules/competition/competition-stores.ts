@@ -1,3 +1,4 @@
+import { CompetitionObserver } from './competition-observer.js';
 import { competitionSources } from '@osutourney/wiring';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Database } from '@osutourney/database';
@@ -22,6 +23,7 @@ export class CompetitionStores {
   brackets() { return createBracketRepository(this.dbRead, this.dbWrite, competitionSources); }
   competition() { return createCompetitionRepository(this.dbRead, this.dbWrite, competitionSources); }
   audit() { return createAuditWriter(this.dbWrite); }
+  observer() { return new CompetitionObserver(this.dbRead, this.dbWrite); }
   roundsByIds(ids: number[]) { return listRoundsByIds(this.dbRead, ids); }
   divisionRoundEditionId(roundId: number) { return readDivisionRoundEditionId(this.dbRead, roundId, competitionSources); }
   draftLocks(mappoolId: Parameters<typeof loadDraftLocks>[1]) { return loadDraftLocks(this.dbRead, mappoolId, competitionSources); }

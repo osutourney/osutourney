@@ -1,4 +1,4 @@
-import { competitionSources } from '@osutourney/wiring';
+import { CompetitionObserver } from '../competition/competition-observer.js';
 import { editionRepository } from './edition-repository.js';
 import { BbxData } from './bbx-data.js';
 import { evaluateEligibilitySchema } from '@osutourney/contracts/api-inputs';
@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { BillingService } from '@osutourney/billing';
-import { RosterError, RosterService, StaffCapability, StaffRole } from '@osutourney/roster';
+import { RosterService, StaffCapability } from '@osutourney/roster';
 import type { Database } from '@osutourney/database';
 import { createAuditWriter } from '@osutourney/audit';
 import { loadEnv } from '@osutourney/config';
@@ -32,7 +32,7 @@ import {
 } from '@osutourney/contracts/dashboard';
 import { reorderSitePagesSchema, upsertSitePageSchema } from '@osutourney/contracts/site-pages';
 import {
-  accountKeyForEdition, applyDiscordSetup, applyEligibilityToPlayer, createEdition,
+  accountKeyForEdition, applyDiscordSetup, applyEligibilityToPlayer, 
   createEligibilityPolicy, deleteEdition, deleteEligibilityPolicy,
   deleteSitePage, createSitePageRepository, evaluateEligibilityForPlayer, evaluateEligibilityPolicy,
   getDiscordSetup, getEditionIrcConfig, getEditionPortal, getEditionViewer, getEligibilityPolicy,
@@ -42,12 +42,11 @@ import {
   updateEdition, updateEditionStatus,
   updateEligibilityPolicy,
 } from '@osutourney/edition';
-import { refreshEditionCompetition, createCompetitionStore } from '@osutourney/competition';
 import { LadderService } from '@osutourney/ladder';
 import { MappoolService } from '@osutourney/mappool';
 import { createLogger } from '@osutourney/observability';
 import {
-  DrizzleDivisionRepository, ensureDefaultDivision, resolveEditionId, resolveTournamentId,
+  resolveEditionId, resolveTournamentId,
 } from '@osutourney/tournament';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { DiscordLinkedGuard } from '../identity/discord-linked.guard.js';
@@ -67,7 +66,6 @@ import { BBX_FRONTEND_URL, BBX_REDIS, BbxController } from './bbx.controller.js'
 type AuthRequest = Request & { userId?: string };
 
 const ircEnv = loadEnv();
-const editionLog = createLogger('api:edition', ircEnv.LOG_LEVEL);
 const ircAccountQueue = createQueue(QUEUE_NAMES.banchoIrcAccount, ircEnv.REDIS_URL);
 
 @Controller('dashboard')
@@ -80,6 +78,7 @@ class EditionController {
   ) {}
   private repo() { return editionRepository(this.dbRead, this.dbWrite); }
   private audit() { return createAuditWriter(this.dbWrite); }
+  private observer() { return new CompetitionObserver(this.dbRead, this.dbWrite); }
   private async requireEditionId(ref: string | number) {
     const id = await resolveEditionId(this.dbRead, ref);
     if (!id) throw new NotFoundException('Edition not found');
@@ -169,12 +168,7 @@ class EditionController {
     const editionId = await this.requireEditionId(requireEntityId(id));
     const { status } = updateEditionStatusSchema.parse(body);
     const updated = await updateEditionStatus(this.repo(), this.audit(), editionId, status);
-    // Going active starts the rounds with the edition (or by their dates); completing finishes them.
-    try {
-      await refreshEditionCompetition(createCompetitionStore(this.dbRead, competitionSources), createCompetitionStore(this.dbWrite, competitionSources), this.audit(), editionId);
-    } catch (error) {
-      editionLog.warn('edition.competition_refresh_failed', { editionId, error: String(error) });
-    }
+    await this.observer().editionStatusChanged(editionId);
     return updated;
   }
   private sitePages() { return createSitePageRepository(this.dbRead, this.dbWrite); }

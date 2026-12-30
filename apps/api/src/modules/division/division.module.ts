@@ -1,11 +1,10 @@
-import { competitionSources } from '@osutourney/wiring';
+import { CompetitionObserver } from '../competition/competition-observer.js';
 import { assignmentRepository } from '../tournament/tournament-sources.js';
 import {
   BadRequestException, Body, Controller, Get, Inject, Module, Param, Post, Query, Req,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { createAuditWriter } from '@osutourney/audit';
-import { refreshEditionCompetition, createCompetitionStore } from '@osutourney/competition';
 import {
   assignDivisionSchema,
   autoAssignDivisionsSchema,
@@ -56,6 +55,7 @@ class DivisionAssignmentController {
 
   private repo() { return assignmentRepository(this.dbRead, this.dbWrite); }
   private audit() { return createAuditWriter(this.dbWrite); }
+  private observer() { return new CompetitionObserver(this.dbRead, this.dbWrite); }
 
   @Get('pool')
   @RequireStaffCapability(StaffCapability.ReadDashboard)
@@ -111,7 +111,7 @@ class DivisionAssignmentController {
   async finalize(@Body() body: unknown, @Req() request: AuthRequest) {
     const input = parseBody(finalizeAssignmentSchema, body);
     const result = await finalizeAssignment(this.repo(), this.audit(), input, request.userId);
-    await refreshEditionCompetition(createCompetitionStore(this.dbRead, competitionSources), createCompetitionStore(this.dbWrite, competitionSources), this.audit(), input.edition_id);
+    await this.observer().assignmentChanged(input.edition_id);
     return result;
   }
 
@@ -120,7 +120,7 @@ class DivisionAssignmentController {
   async begin(@Body() body: unknown, @Req() request: AuthRequest) {
     const input = parseBody(beginCompetitionSchema, body);
     const result = await beginCompetition(this.repo(), this.audit(), input, request.userId);
-    await refreshEditionCompetition(createCompetitionStore(this.dbRead, competitionSources), createCompetitionStore(this.dbWrite, competitionSources), this.audit(), input.edition_id);
+    await this.observer().assignmentChanged(input.edition_id);
     return result;
   }
 
@@ -136,7 +136,7 @@ class DivisionAssignmentController {
   async complete(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
     const input = parseBody(completeDivisionSchema, { ...(body as object), division_id: id });
     const result = await completeDivision(this.repo(), this.audit(), input, request.userId);
-    await refreshEditionCompetition(createCompetitionStore(this.dbRead, competitionSources), createCompetitionStore(this.dbWrite, competitionSources), this.audit(), input.edition_id);
+    await this.observer().assignmentChanged(input.edition_id);
     return result;
   }
 

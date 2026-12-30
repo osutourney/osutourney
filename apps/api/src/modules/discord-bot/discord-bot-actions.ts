@@ -1,3 +1,4 @@
+import { CompetitionObserver } from '../competition/competition-observer.js';
 import { joinQualifierLobbyMembership, resolveEditionTeamForUser, switchQualifierLobbyMembership } from '@osutourney/product';
 import { productSources } from '@osutourney/wiring';
 import { competitionSources } from '@osutourney/wiring';
@@ -5,8 +6,7 @@ import { editionRepository } from '../edition/edition-repository.js';
 import { loadEnv } from '@osutourney/config';
 import { createAuditWriter } from '@osutourney/audit';
 import {
-  advanceNodeWithResult, createBracketRepository, createCompetitionRepository, forfeitLobby, refreshEditionCompetition,
-  createCompetitionStore,
+  advanceNodeWithResult, createBracketRepository, createCompetitionRepository, forfeitLobby, 
 } from '@osutourney/competition';
 import { createEditionSchema, updateEditionStatusSchema } from '@osutourney/contracts/dashboard';
 import type { Database } from '@osutourney/database';
@@ -14,11 +14,8 @@ import type { DiscordBotActions } from '@osutourney/discord-bot';
 import type { RosterObserver } from '../roster/roster-observer.js';
 import { createEditionWithDefaults } from '../edition/create-edition-with-defaults.js';
 import { updateEditionStatus } from '@osutourney/edition';
-import { createLogger } from '@osutourney/observability';
 import { ProductService } from '@osutourney/product';
 import { StaffScopeError, type RosterService, type StaffCapability, type StaffPermissionService } from '@osutourney/roster';
-
-const log = createLogger('api-discord-bot');
 
 /** Slash commands run the use cases of the dashboard and the player pages. */
 export function createDiscordBotActions(deps: {
@@ -64,11 +61,7 @@ export function createDiscordBotActions(deps: {
     async setEditionStatus(editionId, status) {
       const next = updateEditionStatusSchema.parse({ status }).status;
       const updated = await updateEditionStatus(editionRepository(dbRead, dbWrite), audit, editionId, next);
-      try {
-        await refreshEditionCompetition(createCompetitionStore(dbRead, competitionSources), createCompetitionStore(dbWrite, competitionSources), audit, editionId);
-      } catch (error) {
-        log.warn('edition.competition_refresh_failed', { editionId, error: String(error) });
-      }
+      await new CompetitionObserver(dbRead, dbWrite).editionStatusChanged(editionId);
       return updated;
     },
     advanceNode: (nodeId, winnerTeamId, actorId) =>
