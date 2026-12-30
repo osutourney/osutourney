@@ -1,7 +1,7 @@
 import { discordBotSources } from '@osutourney/wiring';
 import { guildOfEdition } from '@osutourney/wiring';
 import { communitySources } from '../community/community-sources.js';
-import { FollowService } from '@osutourney/community';
+import { createCommunityStore, FollowService } from '@osutourney/community';
 import { botCommandRegistrationSchema, guildMemberSearchSchema } from '@osutourney/contracts/api-inputs';
 import { RosterObserver } from '../roster/roster-observer.js';
 import {
@@ -342,7 +342,7 @@ class DiscordBotController {
         const { REDIS_URL: redisUrl, FRONTEND_URL, DISCORD_BOT_TOKEN } = loadEnv();
         return new DiscordBotService(
           createDiscordBotActions({ dbRead, dbWrite, roster, permissions, observer }),
-          new FollowService({ dbRead: dbWrite, dbWrite }, communitySources(dbWrite)),
+          new FollowService(createCommunityStore({ dbRead: dbWrite, dbWrite }), communitySources(dbWrite)),
           discordBotSources(dbWrite),
           (language) => `${FRONTEND_URL.replace(/\/+$/, '')}/${language}/settings`,
           createQueue(QUEUE_NAMES.competitionImportOsuScores, redisUrl),

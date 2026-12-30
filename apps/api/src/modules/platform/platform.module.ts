@@ -16,7 +16,7 @@ import { NotifyService, createNotificationStore } from '@osutourney/notify';
 import { createAuditWriter } from '@osutourney/audit';
 import { OperationsService, TicketService, createOperationsStore, createTicketStore } from '@osutourney/operations';
 import { createQueue } from '@osutourney/queue';
-import { StagingAccessService } from '@osutourney/staging-access';
+import { createStagingAccessStore, StagingAccessService } from '@osutourney/staging-access';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { GuildAdminModule } from '../discord-bot/guild-admin.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
@@ -92,7 +92,7 @@ const env = loadEnv();
       provide: StagingAccessService, inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
         new StagingAccessService(
-          { dbRead, dbWrite }, env.STAGING_ACCESS_ENABLED, createAuditWriter(dbWrite),
+          createStagingAccessStore({ dbRead, dbWrite }), env.STAGING_ACCESS_ENABLED, createAuditWriter(dbWrite),
           (discordId) => findUserIdByDiscordId(dbRead, discordId),
         ),
     },

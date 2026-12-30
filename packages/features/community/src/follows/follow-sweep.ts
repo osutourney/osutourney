@@ -2,10 +2,9 @@
  * Compares the matches followers care about with what each was last told. What is told is stored
  * before it is sent, so a run that repeats or fails says nothing twice.
  */
-import { followStates, follows, type DbPair } from '@osutourney/database';
-import { eq } from 'drizzle-orm';
 import { existingItems, itemsFor, type FollowItem } from './follow-items.js';
-import type { CommunitySources } from './sources.js';
+import type { CommunitySources } from '../sources.js';
+import type { CommunityStore, FollowStateRow } from '../stores.js';
 
 export type FollowEvent = 'scheduled' | 'rescheduled' | 'unscheduled' | 'cancelled' | 'reminder' | 'result';
 
@@ -22,8 +21,7 @@ export const REMINDER_MS = 15 * 60_000;
 /** A result this old is history, not news. */
 const RESULT_NEWS_MS = 24 * 60 * 60_000;
 
-type State = typeof followStates.$inferSelect;
-type Known = Pick<State, 'scheduledAt' | 'remindedFor' | 'resultSent'>;
+type Known = Pick<FollowStateRow, 'scheduledAt' | 'remindedFor' | 'resultSent'>;
 
 const sameTime = (a: Date | null, b: Date | null) => a?.getTime() === b?.getTime();
 
@@ -54,9 +52,9 @@ export function nextNotice(
 }
 
 export async function sweepFollows(
-  db: DbPair, sources: CommunitySources, send: (notice: FollowNotice) => Promise<void>, now = new Date(),
+  store: CommunityStore, sources: CommunitySources, send: (notice: FollowNotice) => Promise<void>, now = new Date(),
 ): Promise<{ sent: number }> {
-  const rows = await db.dbWrite.select().from(follows);
+  const rows = await store.follows.allFollows();
   const playerIds = rows.filter((row) => row.targetType === 'player').map((row) => row.target_id);
   const teamsByPlayer = await sources.teamsOfUsers(playerIds);
   const teamFollowers = new Map<number, Set<number>>();
@@ -72,7 +70,7 @@ export async function sweepFollows(
     sources, [...teamFollowers.keys()], [...matchFollowers.keys()].map((key) => Number(key.slice(6))),
   );
 
-  const states = await db.dbWrite.select().from(followStates);
+  const states = await store.follows.allStates();
   const byUserItem = new Map(states.map((state) => [`${state.user_id}/${state.itemKey}`, state]));
   const notices: Array<Omit<FollowNotice, 'discordId'>> = [];
   const seen = new Set<string>();
@@ -86,12 +84,10 @@ export async function sweepFollows(
       const { event, known } = nextNotice(item, current, viaTeam.has(userId), now);
       if (!current || !sameTime(current.scheduledAt, known.scheduledAt)
         || !sameTime(current.remindedFor, known.remindedFor) || current.resultSent !== known.resultSent) {
-        const values = {
+        await store.follows.saveState(userId, item.key, {
           scheduledAt: known.scheduledAt, remindedFor: known.remindedFor,
           resultSent: known.resultSent, updatedAt: now,
-        };
-        await db.dbWrite.insert(followStates).values({ user_id: userId, itemKey: item.key, ...values })
-          .onConflictDoUpdate({ target: [followStates.user_id, followStates.itemKey], set: values });
+        });
       }
       if (event) notices.push({ event, userId, item, itemKey: item.key });
     }
@@ -101,7 +97,7 @@ export async function sweepFollows(
   const stale = states.filter((state) => !seen.has(`${state.user_id}/${state.itemKey}`));
   const stillThere = await existingItems(sources, [...new Set(stale.map((state) => state.itemKey))]);
   for (const state of stale) {
-    await db.dbWrite.delete(followStates).where(eq(followStates.id, state.id));
+    await store.follows.deleteState(state.id);
     if (!stillThere.has(state.itemKey) && !state.resultSent && state.scheduledAt && state.scheduledAt > now) {
       notices.push({ event: 'cancelled', userId: state.user_id, item: null, itemKey: state.itemKey });
     }

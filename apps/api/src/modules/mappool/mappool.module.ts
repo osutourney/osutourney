@@ -5,7 +5,7 @@ import { PoolReads } from './pool-reads.js';
 import { wasMapPlayed } from '@osutourney/competition';
 import { Module } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
-import { CommunityService } from '@osutourney/community';
+import { CommunityService, createCommunityStore } from '@osutourney/community';
 import { createBlobStore, loadStorageConfig, releaseImages } from '@osutourney/media';
 import { loadEnv } from '@osutourney/config';
 import type { Database } from '@osutourney/database';
@@ -26,7 +26,7 @@ import { PackDownloadController } from './pack-download.controller.js';
     // Vote counts only: the access rules live with CommunityModule, which depends on this module.
     provide: CommunityService,
     inject: [DB_READ, DB_WRITE],
-    useFactory: (dbRead: Database, dbWrite: Database) => new CommunityService({ dbRead, dbWrite }, {}, communitySources(dbRead)),
+    useFactory: (dbRead: Database, dbWrite: Database) => new CommunityService(createCommunityStore({ dbRead, dbWrite }), {}, communitySources(dbRead)),
   }, {
     provide: MappoolService,
     inject: [DB_READ, DB_WRITE],
