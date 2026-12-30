@@ -68,6 +68,19 @@ export const lobbies = pgTable('lobbies', {
   index('lobbies_status_scheduled_at_idx').on(t.status, t.scheduledAt),
 ]);
 
+/** Kept by a trigger from `lobbies.settings.team_ids`: read them here, write them there. */
+export const lobbyTeams = pgTable('lobby_teams', {
+  lobby_id: fkColumn('lobby_id').notNull().references(() => lobbies.id, { onDelete: 'cascade' }),
+  team_id: fkColumn('team_id').notNull().references(() => teams.id, { onDelete: 'cascade' }),
+}, (t) => [primaryKey({ columns: [t.lobby_id, t.team_id] }), index('lobby_teams_team_id_idx').on(t.team_id)]);
+
+/** Kept by a trigger from the referee, streamer and caster ids of `lobbies.settings`. */
+export const lobbyStaff = pgTable('lobby_staff', {
+  lobby_id: fkColumn('lobby_id').notNull().references(() => lobbies.id, { onDelete: 'cascade' }),
+  user_id: fkColumn('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  role: varchar('role', { length: 16 }).notNull(),
+}, (t) => [primaryKey({ columns: [t.lobby_id, t.role, t.user_id] }), index('lobby_staff_user_id_idx').on(t.user_id)]);
+
 export const matches = pgTable('matches', {
   id: idColumn(),
   edition_id: fkColumn('edition_id').notNull().references(() => editions.id, { onDelete: 'cascade' }),

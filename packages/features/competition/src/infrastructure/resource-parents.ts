@@ -1,5 +1,5 @@
-import { bracketNodes, brackets, lobbies, matchScores, matches, refereeReleases, rounds, teamScores, type Database } from '@osutourney/database';
-import { and, eq, inArray, or, sql, asc, count } from 'drizzle-orm';
+import { bracketNodes, brackets, lobbies, lobbyTeams, matchScores, matches, refereeReleases, rounds, teamScores, type Database } from '@osutourney/database';
+import { eq, inArray, or, asc, count } from 'drizzle-orm';
 
 /** What a competition resource hangs from, or undefined when the id is not one. */
 export async function competitionResourceParent(
@@ -66,10 +66,8 @@ export async function listFixtures(db: Database, teamIds: number[], matchIds: nu
       .where(or(
         inArray(matches.home_team_id, teamIds), inArray(matches.away_team_id, teamIds), inArray(matches.id, matchIds),
       )),
-    teamIds.length ? db.select().from(lobbies).where(and(
-      sql`jsonb_typeof(${lobbies.settings}->'team_ids') = 'array'`,
-      sql`exists (select 1 from jsonb_array_elements_text(${lobbies.settings}->'team_ids') as t(id)
-        where t.id in (${sql.join(teamIds.map((id) => sql`${String(id)}`), sql`, `)}))`,
+    teamIds.length ? db.select().from(lobbies).where(inArray(
+      lobbies.id, db.select({ id: lobbyTeams.lobby_id }).from(lobbyTeams).where(inArray(lobbyTeams.team_id, teamIds)),
     )) : [],
   ]);
   const lobbyIds = lobbyRows.map((row) => row.id);

@@ -17,7 +17,7 @@ const TABLE_OWNERS = {
   audit: ['auditLogs', 'domainEvents'],
   billing: ['entitlements', 'billingActions'],
   competition: [
-    'rounds', 'brackets', 'bracketNodes', 'lobbies', 'matches', 'teamScores', 'matchScores',
+    'rounds', 'brackets', 'bracketNodes', 'lobbies', 'lobbyTeams', 'lobbyStaff', 'matches', 'teamScores', 'matchScores',
     'playerScores', 'refereeReleases',
   ],
   contributor: ['contributors'],
