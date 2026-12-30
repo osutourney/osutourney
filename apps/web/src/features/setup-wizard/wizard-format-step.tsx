@@ -1,5 +1,6 @@
 "use client"
 
+import { useRuleImpact } from "@/components/use-rule-impact"
 import { normalizeTeamFormationMode } from "@osutourney/contracts/dashboard"
 import {
   Combobox,
@@ -38,6 +39,7 @@ export function FormatStep({
   const { t } = useSiteI18n()
   const notify = useNotify()
   const qc = useQueryClient()
+  const rules = useRuleImpact(editionId)
   const editionSettings = readStoredEditionSettings(edition.settings)
   const tournamentSettings = useMemo(() => readTournamentSettings(tournament.settings), [tournament.settings])
   const parsedEdition = useMemo(() => readEditionSettings(edition.settings), [edition.settings])
@@ -81,14 +83,15 @@ export function FormatStep({
       const mp = asRecord(matchRules.mp) ?? {}
       const editionSettingsWithoutTz = patchedEditionSettings(edition.settings, {})
       delete editionSettingsWithoutTz.timezone
+      const roster = { teamRoster: nextTeamRoster, teamRosterMin: Number(teamRosterMin) || null }
+      if (!(await rules.confirmRuleChange(roster))) return false
       await patchEdition(editionId, {
         name: name.trim() || undefined,
         shortName: shortName.trim() || undefined,
         gamemode,
         winCondition,
         teamSize: nextTeamSize,
-        teamRoster: nextTeamRoster,
-        teamRosterMin: Number(teamRosterMin) || null,
+        ...roster,
         teamFormationMode,
         settings: {
           ...editionSettingsWithoutTz,
@@ -104,8 +107,10 @@ export function FormatStep({
           settings: patchedTournamentSettings(tournament.settings, { timezone }),
         })
       }
+      return true
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      if (!saved) return
       notify.success(t("dashboard:edition.identitySaved"))
       void qc.invalidateQueries({ queryKey: ["dash-edition", editionId] })
       if (tournamentId) void qc.invalidateQueries({ queryKey: ["dash-tournament", tournamentId] })
@@ -123,12 +128,12 @@ export function FormatStep({
         <FormField label={t("dashboard:edition.shortName")} description={t("dashboard:edition.shortNameHint")}>
           <Input value={shortName} onChange={(e) => setShortName(e.target.value)} placeholder="OT" />
         </FormField>
-        <GamemodeField value={gamemode} onChange={setGamemode} />
+        <GamemodeField disabled={rules.locked} value={gamemode} onChange={setGamemode} />
         <WinConditionField value={winCondition} onChange={setWinCondition} />
       </PropGrid>
       <PropGrid columns={4}>
         <FormField label={t("dashboard:edition.teamSize")} description={t("dashboard:edition.teamSizeHint")}>
-          <NumberStepper min={1} max={8} aria-label={t("dashboard:edition.teamSize")} value={teamSize} onChange={setTeamSize} />
+          <NumberStepper min={1} max={8} disabled={rules.locked} aria-label={t("dashboard:edition.teamSize")} value={teamSize} onChange={setTeamSize} />
         </FormField>
         <FormField label={t("dashboard:edition.teamRoster")} description={t("dashboard:edition.teamRosterHint")}>
           <NumberStepper min={1} max={32} aria-label={t("dashboard:edition.teamRoster")} value={teamRoster} onChange={setTeamRoster} />
@@ -136,7 +141,7 @@ export function FormatStep({
         <FormField label={t("dashboard:edition.teamRosterMin")} description={t("dashboard:edition.teamRosterMinHint")}>
           <NumberStepper min={0} max={32} aria-label={t("dashboard:edition.teamRosterMin")} value={teamRosterMin} onChange={setTeamRosterMin} />
         </FormField>
-        <TeamFormationField className="prop-field--span-2" value={teamFormationMode} onChange={setTeamFormationMode} />
+        <TeamFormationField disabled={rules.locked} className="prop-field--span-2" value={teamFormationMode} onChange={setTeamFormationMode} />
         <FormField
           className="prop-field--span-2"
           label={t("dashboard:settings.timezone")}

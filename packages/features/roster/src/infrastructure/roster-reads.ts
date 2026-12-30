@@ -1,7 +1,7 @@
 import { byUserId, withAccount, type People } from './people.js';
 import type { Database } from '@osutourney/database';
 import { players, staffMembers, teams, screenings, teamInvites } from '@osutourney/database/roster';
-import { and, eq, inArray, isNotNull, asc, count, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, asc, count, isNull, notInArray } from 'drizzle-orm';
 
 export async function readScreeningPlayer(db: Database, playerId: number, people: People) {
   const [row] = await db.select({
@@ -167,6 +167,15 @@ export async function countInDivision(db: Database, divisionId: number, type: 'p
   const table = type === 'player' ? players : teams;
   const [row] = await db.select({ total: count() }).from(table).where(eq(table.division_id, divisionId));
   return Number(row?.total ?? 0);
+}
+
+/** Players still signed up: everyone but those rejected or out. */
+export async function listEditionEntrants(db: Database, editionId: number) {
+  return db.select({
+    team_id: players.team_id, rank: players.rank, bws: players.bws, tier: players.tier,
+    country: players.country, profile: players.profile,
+  }).from(players)
+    .where(and(eq(players.edition_id, editionId), notInArray(players.status, ['rejected', 'withdrawn'])));
 }
 
 export async function countPendingAppeals(db: Database, editionId: number): Promise<number> {

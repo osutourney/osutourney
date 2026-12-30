@@ -32,6 +32,7 @@ import {
   type CompositionGalleryScope, type EditionPortal, type EditionRepository, type EditionStatus,
   type EligibilitySubject,
 } from '../domain/index.js';
+import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
 import { DomainError } from '@osutourney/domain-kit';
 
 export * from './edition-irc.js';
@@ -120,12 +121,33 @@ async function assertStatusChange(repo: EditionRepository, id: number, input: Up
   return from;
 }
 
+/** What players signed up for: fixed from the first registration on. */
+const LOCKED_WITH_ENTRANTS = ['gamemode', 'teamSize', 'teamFormationMode'] as const;
+
+async function assertUnlockedRules(repo: EditionRepository, id: number, input: UpdateEditionDto) {
+  if (LOCKED_WITH_ENTRANTS.every((key) => input[key] === undefined)) return;
+  const row = await repo.get(id);
+  if (!row) throw DomainError.notFound('Edition not found');
+  // Old rows hold other spellings of the formation mode (`captain`): compare what they mean.
+  const meaning = (key: (typeof LOCKED_WITH_ENTRANTS)[number], value: unknown) =>
+    key === 'teamFormationMode' ? normalizeTeamFormationMode(value) : value;
+  const same = (key: (typeof LOCKED_WITH_ENTRANTS)[number]) =>
+    input[key] === undefined || meaning(key, input[key]) === meaning(key, row.edition[key]);
+  if (LOCKED_WITH_ENTRANTS.every(same)) return;
+  if (await repo.countEntrants(id) === 0) return;
+  throw DomainError.conflict(
+    'Game mode, team size and team formation cannot change once players have registered',
+    'RULES_LOCKED',
+  );
+}
+
 /** Takes the license an edition needs to leave draft; throws when there is none to take. */
 export type OpenEdition = (edition: { id: number; tournamentId: number }) => Promise<unknown>;
 
 export async function updateEdition(
   repo: EditionRepository, audit: AuditWriter, id: number, input: UpdateEditionDto, actor_id?: string, open?: OpenEdition,
 ) {
+  await assertUnlockedRules(repo, id, input);
   const fromStatus = await assertStatusChange(repo, id, input);
   if (open && fromStatus === 'draft' && input.status !== 'archived') {
     const row = await repo.get(id);

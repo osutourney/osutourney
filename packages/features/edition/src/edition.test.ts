@@ -315,3 +315,24 @@ describe('edition card staff', () => {
     expect(rows[0]!.brand.icon).toBe('https://cdn/t/icon.png');
   });
 });
+
+describe('rules players signed up under', () => {
+  const repo = (entrants: number) => ({
+    get: vi.fn(async () => ({ edition: { id: 5, status: 'registration', teamSize: 2, gamemode: 'osu', teamFormationMode: 'captain', settings: {} }, tournament: {} })),
+    update: vi.fn(async () => ({ id: 5 })),
+    countEntrants: vi.fn(async () => entrants),
+  });
+
+  it('locks team size once someone registered', async () => {
+    const locked = repo(1);
+    await expect(updateEdition(locked as never, vi.fn(), 5, { teamSize: 4 })).rejects.toMatchObject({ code: 'RULES_LOCKED' });
+    expect(locked.update).not.toHaveBeenCalled();
+  });
+
+  it('allows it before registrations and when nothing locked changes', async () => {
+    await updateEdition(repo(0) as never, vi.fn(), 5, { teamSize: 4 });
+    const same = repo(3);
+    await updateEdition(same as never, vi.fn(), 5, { teamSize: 2, teamFormationMode: 'players', teamRoster: 6 });
+    expect(same.update).toHaveBeenCalledOnce();
+  });
+});

@@ -8,7 +8,9 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 /** Edition fields shared by Settings → General and the setup wizard (same look, same help). */
 
-export function GamemodeField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function GamemodeField({ value, onChange, disabled }: {
+  value: string; onChange: (value: string) => void; disabled?: boolean
+}) {
   const { t } = useSiteI18n()
   return (
     <FormField
@@ -23,6 +25,7 @@ export function GamemodeField({ value, onChange }: { value: string; onChange: (v
     >
       <Segmented
         block
+        disabled={disabled}
         aria-label={t("dashboard:edition.gamemode")}
         value={value}
         onValueChange={onChange}
@@ -70,10 +73,12 @@ export function TeamFormationField({
   value,
   onChange,
   className,
+  disabled,
 }: {
   value: string
   onChange: (value: string) => void
   className?: string
+  disabled?: boolean
 }) {
   const { t } = useSiteI18n()
   return (
@@ -94,6 +99,7 @@ export function TeamFormationField({
     >
       <Segmented
         block
+        disabled={disabled}
         aria-label={t("dashboard:edition.teamFormation")}
         value={value}
         onValueChange={(next) => onChange(normalizeTeamFormationMode(next))}

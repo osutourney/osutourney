@@ -4,7 +4,7 @@ import { createEditionRepository, type EditionRepositorySources } from '@osutour
 import { listUserProfiles } from '@osutourney/identity';
 import { movePlacement, readTeamPlacement } from '@osutourney/ladder';
 import { clearStarRatingsOfEdition } from '@osutourney/mappool';
-import { countPendingAppeals, listActiveStaffOfEditions, readPlayer, updatePlayer } from '@osutourney/roster';
+import { countPendingAppeals, listEditionEntrants, listActiveStaffOfEditions, readPlayer, updatePlayer } from '@osutourney/roster';
 import { listEditionDivisions, readTournament } from '@osutourney/tournament';
 
 /** The edition repository with its questions about other modules answered by their owners. */
@@ -27,6 +27,7 @@ export function editionRepository(dbRead: Database, dbWrite: Database) {
     divisions: (editionId) => Promise.resolve(listEditionDivisions(dbRead, editionId)),
     roundsUnder: (divisionIds, phaseIds) => Promise.resolve(listRoundsUnder(dbRead, divisionIds, phaseIds)),
     countPendingAppeals: (editionId) => countPendingAppeals(dbWrite, editionId),
+    countEntrants: async (editionId) => (await listEditionEntrants(dbWrite, editionId)).length,
     clearStarRatings: async (tx, editionId) => { await clearStarRatingsOfEdition(tx as Database, editionId); },
   };
   return createEditionRepository(dbRead, dbWrite, sources);

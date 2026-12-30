@@ -644,7 +644,11 @@
     "screening": "Screening",
     "autoScreeningHint": "Revisa a los jugadores automáticamente al inscribirse.",
     "teamRosterMin": "Roster mínimo",
-    "teamRosterMinHint": "Jugadores que un equipo necesita para competir. En 0 basta con los que juegan cada mapa."
+    "teamRosterMinHint": "Jugadores que un equipo necesita para competir. En 0 basta con los que juegan cada mapa.",
+    "rulesLocked": "Ya hay inscritos: el modo de juego, el tamaño de equipo y la forma de armar equipos no se pueden cambiar.",
+    "ruleImpactTitle": "El cambio deja inscritos fuera de las reglas",
+    "ruleImpactBody": "Jugadores que dejarían de cumplir: {players}. Equipos fuera del roster: {teams}. No se les da de baja; revísalos después.",
+    "ruleImpactConfirm": "Guardar de todos modos"
   },
   "audit": {
     "title": "Registro de auditoría",

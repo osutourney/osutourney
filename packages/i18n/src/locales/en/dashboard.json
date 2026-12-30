@@ -644,7 +644,11 @@
     "screening": "Screening",
     "autoScreeningHint": "Screen players automatically as they register.",
     "teamRosterMin": "Minimum roster",
-    "teamRosterMinHint": "Players a team needs to compete. At 0, the ones who play each map are enough."
+    "teamRosterMinHint": "Players a team needs to compete. At 0, the ones who play each map are enough.",
+    "rulesLocked": "Players have registered: game mode, team size and team formation cannot change.",
+    "ruleImpactTitle": "This change leaves registrations outside the rules",
+    "ruleImpactBody": "Players who would no longer qualify: {players}. Teams outside the roster limits: {teams}. Nobody is removed; review them afterwards.",
+    "ruleImpactConfirm": "Save anyway"
   },
   "audit": {
     "title": "Audit log",

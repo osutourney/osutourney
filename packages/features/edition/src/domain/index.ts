@@ -85,6 +85,7 @@ export interface EditionRepository {
   recordLifecycleRefresh(editionId: number | undefined, output: Record<string, unknown>): Promise<unknown>;
   /** Screening appeals still waiting for a staff decision. */
   countPendingScreeningAppeals(editionId: number): Promise<number>;
+  countEntrants(editionId: number): Promise<number>;
 }
 
 // Viewer brand resolution is intentionally centralized here. Edition colors override
