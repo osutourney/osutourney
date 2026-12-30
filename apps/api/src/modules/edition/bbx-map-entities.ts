@@ -1,4 +1,3 @@
-import { MATCH_PHASE_ACCENT, matchPhase } from '@osutourney/rules/match-phase';
 import { loadApiEnv } from '@osutourney/config';
 import {
   beatmapPreviewUrl,
@@ -25,6 +24,7 @@ import {
   flagUrl,
   formatMods,
   statusBlock,
+  phaseBlock,
   type BbxMapContext,
   whenOf,
   urlOf,
@@ -84,18 +84,6 @@ export function mapRound(row: Row, ctx: BbxMapContext) {
     ...roundFormat(row.settings),
     mappool: roundMappool(id, row.settings, ctx),
     href: `${ctx.base}/rounds#round-${id}`,
-  };
-}
-
-/** Where the match stands for a visitor, with the accent its card takes. */
-function phaseBlock(status: string, scheduledAt: unknown, hasTeams: boolean, ctx: BbxMapContext) {
-  const at = scheduledAt instanceof Date ? scheduledAt : str(scheduledAt);
-  const phase = matchPhase({ status, scheduledAt: at, hasTeams, now: ctx.now });
-  return {
-    phase,
-    phaseLabelKey: `edition.matchPhase.${phase}`,
-    phaseLabel: null,
-    phaseColor: MATCH_PHASE_ACCENT[phase] ?? null,
   };
 }
 

@@ -1,3 +1,4 @@
+import { MATCH_PHASE_ACCENT, matchPhase } from '@osutourney/rules/match-phase';
 import type { Rating } from '@osutourney/contracts/community';
 import {
   beatmapSlotSortKey,
@@ -194,3 +195,16 @@ export function divisionOf(row: Row, ctx: BbxMapContext): number | null {
   const roundId = int(row.round_id);
   return int(row.division_id) ?? (roundId == null ? null : int(ctx.rounds.get(roundId)?.division_id));
 }
+
+/** Where the match stands for a visitor, with the accent its card takes. */
+export function phaseBlock(status: string, scheduledAt: unknown, hasTeams: boolean, ctx: BbxMapContext) {
+  const at = scheduledAt instanceof Date ? scheduledAt : str(scheduledAt);
+  const phase = matchPhase({ status, scheduledAt: at, hasTeams, now: ctx.now });
+  return {
+    phase,
+    phaseLabelKey: `edition.matchPhase.${phase}`,
+    phaseLabel: null,
+    phaseColor: MATCH_PHASE_ACCENT[phase] ?? null,
+  };
+}
+

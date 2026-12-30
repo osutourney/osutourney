@@ -316,6 +316,13 @@ chip rather than a new card. Matches say where they stand with `matchPhase`
 in the dashboard and, as `phaseLabel` / `phaseColor`, in the sheets. In sheets, `color=` on a card,
 matchup, stat or item is its accent.
 
+- **Tournament cards** add `TournamentPulse` (live matches, matches played, next match, signups,
+  rounds, countries); the directory API gives `matches_finished`, `matches_live`, `next_match_at`,
+  `rounds` and `rounds_completed`.
+- **Bracket and match cards** show the match phase. The dashboard tree reads score and time from the
+  match of each node; the public context gives `phase*` on bracket nodes, and `totals` and the
+  title, stars, cover and margin of each game on the match page (only for published pools).
+
 ## UI copy
 
 Written for players and organizers, never in system or developer language (no "payload",

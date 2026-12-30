@@ -208,7 +208,14 @@
     "cardCountries": "Países",
     "allCountries": "Todos",
     "formationPlayers": "Jugadores",
-    "formationStaff": "Staff"
+    "formationStaff": "Staff",
+    "signupsOpen": "Abren el {{date}}",
+    "signupsClose": "Cierran el {{date}}",
+    "pulseRound": "Ronda actual",
+    "pulseNext": "Próxima partida",
+    "pulseRounds": "Rondas cerradas",
+    "pulseLive": "{{count}} en vivo",
+    "pulseProgress": "{{done}} de {{total}} partidas jugadas"
   },
   "edition": {
     "poweredBy": "Powered by",

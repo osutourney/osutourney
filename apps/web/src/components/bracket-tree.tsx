@@ -1,10 +1,11 @@
 "use client"
 
-import { Text } from "@osutourney/ui"
+import { EntityAvatar, Text } from "@osutourney/ui"
+import { IconCalendarTime, IconTrophy } from "@tabler/icons-react"
 import { useId, useMemo } from "react"
-import { StatusChip } from "@/components/status-chip"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { layoutBracketTree, layoutMatchdays, resolveSlotSources } from '@osutourney/rules/bracket-layout';
+import { MATCH_PHASE_ACCENT, matchPhase } from '@osutourney/rules/match-phase';
 
 export type BracketTreeNode = {
   id: string
@@ -21,6 +22,10 @@ export type BracketTreeNode = {
   mode?: string
   /** Optional round label shown in the card header. */
   roundLabel?: string
+  /** First linked lobby, shown on matches not yet decided. */
+  scheduledAt?: string
+  homeImage?: string
+  awayImage?: string
   /** Effective series length label (e.g. `BO5`) from round/edition cascade. */
   bestOfLabel?: string
 }
@@ -30,12 +35,12 @@ export type BracketTreeNode = {
  * winner/loser routes + lobby footer) plus a small gap — keep in sync with CSS
  * `--bracket-slot` / `min-height: calc(var(--bracket-slot) - 0.75rem)`.
  */
-const SLOT_PX = 192
-const ROUND_PX = 240
+const SLOT_PX = 224
+const ROUND_PX = 264
 const ROUND_GAP_PX = 40
 const LABEL_PX = 40
 /** Midpoint of the card body for wire anchors (below the column label). */
-const CARD_MID_PX = 90
+const CARD_MID_PX = 104
 
 function sideIds(node: BracketTreeNode) {
   const state = node.state ?? {}
@@ -68,7 +73,7 @@ export function BracketTree({
   teamLabel?: (teamId: string) => string
   lookupNodes?: BracketTreeNode[]
 }) {
-  const { t } = useSiteI18n()
+  const { lng, t } = useSiteI18n()
   const wiresId = useId()
   const universe = lookupNodes ?? nodes
   const layout = useMemo(
@@ -198,41 +203,58 @@ export function BracketTree({
                 : sources.away
                   ? sourceLabel(sources.away.nodeId, sources.away.kind)
                   : "TBD"
+              const phase = matchPhase({
+                status: sides.winner ? "completed" : node.status ?? "scheduled",
+                scheduledAt: node.scheduledAt,
+                hasTeams: Boolean(sides.home && sides.away),
+                now: new Date(),
+              })
               return (
                 <button
                   key={node.id}
                   type="button"
                   className={`bracket-tree__node${selected ? " is-selected" : ""}`}
                   style={{ top: `calc(${LABEL_PX}px + ${node.slot} * var(--bracket-slot))` }}
+                  data-accent={MATCH_PHASE_ACCENT[phase]}
+                  data-phase={phase}
                   onClick={() => onSelect?.(node)}
                 >
                   <div className="bracket-tree__node-header">
-                    <span>#{node.index ?? "—"}</span>
+                    <span className="bracket-tree__number">#{node.index ?? "—"}</span>
                     {node.bestOfLabel && node.bestOfLabel !== "—" ? (
                       <span className="bracket-tree__bo">{node.bestOfLabel}</span>
                     ) : null}
-                    {node.status ? (
-                      <StatusChip kind="match" status={String(node.status)} />
-                    ) : null}
+                    <span className="bracket-tree__phase">{t(`edition.matchPhase.${phase}`)}</span>
                   </div>
-                  <div
-                    className={`bracket-tree__side${sides.winner && sides.winner === sides.home ? " is-winner" : ""}${!sides.home ? " is-pending" : ""}`}
-                  >
-                    <span className="bracket-tree__side-label">
-                      {t("dashboard:competitionFlow.home")}
-                    </span>
-                    <span>{homeText}</span>
-                    <span>{sides.homeScore != null ? String(sides.homeScore) : "—"}</span>
+                  <div className="bracket-tree__when">
+                    <IconCalendarTime size={13} aria-hidden />
+                    {node.scheduledAt
+                      ? new Date(node.scheduledAt).toLocaleString(lng, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+                      : t("edition.scheduleTimeTbd")}
                   </div>
-                  <div
-                    className={`bracket-tree__side${sides.winner && sides.winner === sides.away ? " is-winner" : ""}${!sides.away ? " is-pending" : ""}`}
-                  >
-                    <span className="bracket-tree__side-label">
-                      {t("dashboard:competitionFlow.away")}
-                    </span>
-                    <span>{awayText}</span>
-                    <span>{sides.awayScore != null ? String(sides.awayScore) : "—"}</span>
-                  </div>
+                  {([
+                    ["home", sides.home, homeText, sides.homeScore, node.homeImage],
+                    ["away", sides.away, awayText, sides.awayScore, node.awayImage],
+                  ] as const).map(([key, teamId, label, score, image]) => {
+                    const won = Boolean(sides.winner) && sides.winner === teamId
+                    return (
+                      <div
+                        key={key}
+                        data-accent={key === "home" ? "rose" : "sky"}
+                        className={`bracket-tree__side${won ? " is-winner" : ""}${sides.winner && !won ? " is-loser" : ""}${!teamId ? " is-pending" : ""}`}
+                        title={t(`dashboard:competitionFlow.${key}`)}
+                      >
+                        {teamId ? (
+                          <EntityAvatar name={label} src={image || undefined} />
+                        ) : (
+                          <span className="bracket-tree__slot" aria-hidden>?</span>
+                        )}
+                        <span className="bracket-tree__name">{label}</span>
+                        {won ? <IconTrophy size={14} aria-hidden /> : null}
+                        <span className="bracket-tree__score">{score != null ? String(score) : "—"}</span>
+                      </div>
+                    )
+                  })}
                   {next || loserNext ? (
                     <div className="bracket-tree__routes">
                       {next ? (

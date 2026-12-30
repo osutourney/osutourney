@@ -45762,6 +45762,12 @@
                           "matches": {
                             "type": "number"
                           },
+                          "matches_finished": {
+                            "type": "number"
+                          },
+                          "matches_live": {
+                            "type": "number"
+                          },
                           "max_rank": {
                             "anyOf": [
                               {
@@ -45784,6 +45790,16 @@
                           },
                           "name": {
                             "type": "string"
+                          },
+                          "next_match_at": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
                           },
                           "players": {
                             "type": "number"
@@ -45815,6 +45831,12 @@
                                 "type": "string"
                               }
                             ]
+                          },
+                          "rounds": {
+                            "type": "number"
+                          },
+                          "rounds_completed": {
+                            "type": "number"
                           },
                           "settings": {
                             "type": "object",
@@ -45936,12 +45958,17 @@
                           "is_verified",
                           "main_guild_id",
                           "matches",
+                          "matches_finished",
+                          "matches_live",
                           "max_rank",
                           "min_rank",
                           "name",
+                          "next_match_at",
                           "players",
                           "registration_closes_at",
                           "registration_opens_at",
+                          "rounds",
+                          "rounds_completed",
                           "settings",
                           "short_name",
                           "staff",
@@ -46049,6 +46076,12 @@
                           "matches": {
                             "type": "number"
                           },
+                          "matches_finished": {
+                            "type": "object"
+                          },
+                          "matches_live": {
+                            "type": "object"
+                          },
                           "max_rank": {
                             "type": "null"
                           },
@@ -46058,6 +46091,9 @@
                           "name": {
                             "type": "string"
                           },
+                          "next_match_at": {
+                            "type": "object"
+                          },
                           "players": {
                             "type": "number"
                           },
@@ -46066,6 +46102,12 @@
                           },
                           "registration_opens_at": {
                             "type": "null"
+                          },
+                          "rounds": {
+                            "type": "object"
+                          },
+                          "rounds_completed": {
+                            "type": "object"
                           },
                           "settings": {
                             "type": "object",

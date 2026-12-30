@@ -133,10 +133,22 @@ export const bbxMatchGroupSchema = z.object({
 
 /** Match page extras: maps played and the draft (protects, bans, picks). */
 export const bbxMatchDetailSchema = bbxMatchSchema.extend({
+  totals: z.object({
+    maps: z.number().int(),
+    a: z.object({ won: z.number().int(), points: z.string() }),
+    b: z.object({ won: z.number().int(), points: z.string() }),
+  }).nullable(),
   games: z.array(z.object({
     number: z.number().int(),
     slot: z.string().nullable(),
     slotColor: z.string().nullable(),
+    title: z.string().nullable(),
+    artist: z.string().nullable(),
+    difficulty: z.string().nullable(),
+    starRating: z.string().nullable(),
+    coverUrl: z.string().nullable(),
+    /** Points between both sides. */
+    margin: z.string().nullable(),
     aScore: z.string().nullable(),
     bScore: z.string().nullable(),
     winner: z.enum(['a', 'b']).nullable(),

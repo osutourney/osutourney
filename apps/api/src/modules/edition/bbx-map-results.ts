@@ -18,13 +18,28 @@ import {
   formatNumber,
   formatAccuracy,
   statusBlock,
+  phaseBlock,
+  whenOf,
   type BbxMapContext,
   bestOfLabel,
 } from './bbx-map-shared.js';
 
 type MatchScoreRow = {
   index: number; team_id: number | null; score: number; won: boolean; slot: string | null; metadata?: unknown;
+  title?: string | null; artist?: string | null; difficulty?: string | null; starRating?: number | null;
 };
+
+const stars = (value: number | null | undefined) => (value == null ? null : value.toFixed(2));
+
+/** Maps each side won and the points both added up, null until a map has been played. */
+export function matchTotals(rows: MatchScoreRow[], homeId: number | null, awayId: number | null) {
+  if (!rows.length) return null;
+  const of = (teamId: number | null) => {
+    const list = rows.filter((row) => row.team_id === teamId);
+    return { won: list.filter((row) => row.won).length, points: formatNumber(list.reduce((sum, row) => sum + row.score, 0), 'en') };
+  };
+  return { maps: new Set(rows.map((row) => row.index)).size, a: of(homeId), b: of(awayId) };
+}
 
 /** Maps played in a match, one row per map, home side first. */
 export function mapGames(
@@ -40,6 +55,12 @@ export function mapGames(
       number: index + 1,
       slot,
       slotColor: slot ? resolveSlotColor(slot, slotColors) : null,
+      title: list.find((row) => row.title)?.title ?? null,
+      artist: list.find((row) => row.artist)?.artist ?? null,
+      difficulty: list.find((row) => row.difficulty)?.difficulty ?? null,
+      starRating: stars(list.find((row) => row.starRating != null)?.starRating),
+      coverUrl: str(record(list.find((row) => row.metadata)?.metadata).coverUrl),
+      margin: home && away ? formatNumber(Math.abs(home.score - away.score), 'en') : null,
       aScore: home ? formatNumber(home.score, 'en') : null,
       bScore: away ? formatNumber(away.score, 'en') : null,
       winner: home?.won ? 'a' as const : away?.won ? 'b' as const : null,
@@ -273,6 +294,8 @@ export function mapBrackets(bundle: BracketsBundleLike, ctx: BbxMapContext, view
         bImage: side(awayId).image,
         winner: winnerId == null ? null : winnerId === homeId ? 'a' as const : winnerId === awayId ? 'b' as const : null,
         ...statusBlock('match', status),
+        ...phaseBlock(status, match?.scheduledAt, homeId != null && awayId != null, ctx),
+        scheduledAt: whenOf(match?.scheduledAt, ctx),
         isLive: LIVE_STATUSES.has(status),
         isFinished: FINISHED_STATUSES.has(status) || winnerId != null,
         bestOfLabel: bestOfLabel(ctx, int(row.round_id)),

@@ -363,7 +363,7 @@ a:where(.bbx-view *:not([class])) {
 
 /* Matches of a bracket: rows as high as a compact match with its number and format. */
 .bbx-view .bbx-bracket {
-  --bbx-bracket-row: 7.5rem;
+  --bbx-bracket-row: 9rem;
   --bbx-border: color-mix(in oklch, var(--foreground) 25%, transparent);
 }
 
@@ -432,4 +432,25 @@ a:where(.bbx-view *:not([class])) {
   border: 0;
   background: transparent;
   box-shadow: none;
+}
+
+/* Scores read as chips, and the side that won stands out. */
+.bbx-view .kit-matchup__score {
+  min-width: 2rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--foreground) 8%, transparent);
+  text-align: center;
+}
+
+.bbx-view .kit-matchup__side.is-winner .kit-matchup__score {
+  background: var(--brand-vivid, var(--primary));
+  color: var(--background);
+}
+
+/* The match card is the box: its wrapper only holds it and follows its corners. */
+.bbx-view .kit-matchup {
+  border-color: transparent;
+  border-radius: var(--radius-2xl);
+  background: transparent;
 }

@@ -662,54 +662,131 @@
 }
 
 .bracket-tree__node {
+  --card-hue: var(--hue, var(--border));
   position: absolute;
   left: 0;
   right: 0;
   box-sizing: border-box;
   min-height: calc(var(--bracket-slot) - 0.75rem);
-  border: 1px solid var(--card-border-color, var(--border));
-  border-radius: var(--radius-lg, var(--radius-md));
-  padding: var(--space-3);
-  background: var(--card, var(--background));
-  cursor: pointer;
-  text-align: left;
   display: grid;
   align-content: start;
-  gap: 0.45rem;
-  box-shadow: var(--shadow-sm);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in oklch, var(--card-hue) 40%, var(--border));
+  border-radius: var(--radius-2xl);
+  background: linear-gradient(180deg, color-mix(in oklch, var(--card-hue) 14%, transparent), transparent 4rem), var(--card);
+  box-shadow: inset 0.25rem 0 0 var(--card-hue), var(--shadow-sm);
+  cursor: pointer;
+  text-align: left;
+}
+
+.bracket-tree__node[data-phase="live"] {
+  box-shadow: 0 0 0 2px var(--card-hue), 0 0 1.5rem -0.5rem var(--card-hue);
 }
 
 .bracket-tree__node:hover,
 .bracket-tree__node.is-selected {
-  border-color: color-mix(in oklch, var(--primary) 50%, var(--border));
+  border-color: color-mix(in oklch, var(--primary) 60%, var(--border));
 }
 
 .bracket-tree__node-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
   gap: var(--space-2);
   font-size: var(--text-xs);
   color: var(--muted-foreground);
 }
 
+.bracket-tree__number,
 .bracket-tree__bo {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.bracket-tree__bo {
   color: var(--foreground);
 }
 
-.bracket-tree__side {
+.bracket-tree__phase {
+  margin-inline-start: auto;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--hue, var(--muted-foreground)) 18%, transparent);
+  color: var(--hue, var(--muted-foreground));
+  font-weight: 700;
+}
+
+.bracket-tree__when {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.bracket-tree__side {
+  --avatar-size: 1.625rem;
+  display: flex;
+  align-items: center;
   gap: var(--space-2);
+  min-width: 0;
+  padding: 0.25rem 0.375rem;
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklch, var(--foreground) 4%, transparent);
   font-size: var(--text-sm);
 }
 
-.bracket-tree__side.is-winner {
+.bracket-tree__side .avatar,
+.bracket-tree__slot {
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  flex: none;
+}
+
+.bracket-tree__slot {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--hue);
+  border-radius: 999px;
+  color: var(--hue);
+  font-size: var(--text-xs);
+}
+
+.bracket-tree__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bracket-tree__side svg {
+  flex: none;
+  color: var(--hue);
+}
+
+.bracket-tree__score {
+  min-width: 1.75rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--hue) 16%, transparent);
   font-weight: 700;
-  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.bracket-tree__side.is-winner {
+  background: color-mix(in oklch, var(--hue) 16%, transparent);
+  font-weight: 700;
+}
+
+.bracket-tree__side.is-winner .bracket-tree__score {
+  background: var(--hue);
+  color: var(--background);
+}
+
+.bracket-tree__side.is-loser {
+  opacity: 0.65;
 }
 
 .bracket-tree__side.is-pending {
@@ -721,29 +798,15 @@
   opacity: 0;
 }
 
-.bracket-tree__side-label {
-  color: var(--muted-foreground);
-  font-size: var(--text-xs);
-  min-width: 2.25rem;
-}
-
-.bracket-tree__routes {
-  display: grid;
-  gap: 0.15rem;
-  font-size: var(--text-xs);
-  color: var(--muted-foreground);
-  border-top: 1px dashed var(--border);
-  padding-top: 0.25rem;
-}
-
+.bracket-tree__routes,
 .bracket-tree__node-footer {
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--muted-foreground);
   border-top: 1px dashed var(--border);
   padding-top: 0.25rem;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
 }
 
 .discord-setup-editor {

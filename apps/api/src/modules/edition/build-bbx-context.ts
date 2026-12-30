@@ -73,7 +73,7 @@ import {
   mapLobby,
 } from './bbx-map-entities.js';
 import {
-  mapGames,
+  mapGames, matchTotals,
   mapRundown,
   mapStandings,
   mapBrackets,
@@ -455,6 +455,7 @@ export async function buildBbxEditionContext(
         const scores = await listMatchGameScores(deps.dbRead, match.id, competitionSources);
         context.match = {
           ...match,
+          totals: matchTotals(scores, match.home?.id ?? null, match.away?.id ?? null),
           games: mapGames(scores, match.home?.id ?? null, match.away?.id ?? null, ctx.slotColors),
           rundown: mapRundown(row, match.home?.name ?? 'TBD', match.away?.name ?? 'TBD', scores, ctx.slotColors),
         };

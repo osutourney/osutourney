@@ -1,5 +1,5 @@
 import { readTournament } from '@osutourney/tournament';
-import { countMatchesByEdition, listDivisionBracketData, listRoundsUnder } from '@osutourney/competition';
+import { countMatchesByEdition, matchActivityByEdition, listDivisionBracketData, listRoundsUnder } from '@osutourney/competition';
 import type { Database } from '@osutourney/database';
 import {
   listDirectoryEditions, listEditionsById, listPhasesOfEditions, listPublicTournamentIds,
@@ -24,6 +24,7 @@ function directorySources(db: Database): DirectorySources {
     listEditionOwners: (editionIds) => listEditionsById(db, editionIds),
     countByEdition: (kind, editionIds) => (kind === 'matches'
       ? countMatchesByEdition(db, editionIds) : countByEdition(db, kind, editionIds)),
+    matchActivity: (editionIds) => matchActivityByEdition(db, editionIds),
     listEditionRounds: async (editionIds) => {
       const [divisions, phases] = await Promise.all([
         listDivisionsOfEditions(db, editionIds), listPhasesOfEditions(db, editionIds),

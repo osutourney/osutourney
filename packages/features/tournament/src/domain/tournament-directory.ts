@@ -55,6 +55,7 @@ export interface TournamentDirectoryReader {
   /** The tournament of each of these editions. */
   listEditionOwners(editionIds: number[]): Promise<Array<{ id: number; tournament_id: number }>>;
   countByEdition(kind: 'players' | 'teams' | 'matches', editionIds: number[]): Promise<Map<number, number>>;
+  matchActivity(editionIds: number[]): Promise<Map<number, { finished: number; live: number; nextAt: Date | null }>>;
   /** Ordered by round index. */
   listEditionRounds(editionIds: number[]): Promise<CardRoundRecord[]>;
   listActiveStaff(editionIds: number[]): Promise<CardStaffRecord[]>;
