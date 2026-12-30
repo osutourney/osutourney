@@ -13,7 +13,7 @@ import { useMemo, useState } from "react"
 import { DataTable } from "@/components/data-table"
 import { EntitySelect } from "@/components/entity-select"
 import { OpsPageChrome } from "@/components/ops-page-chrome"
-import { StatusChip } from "@/components/status-chip"
+import { StatusChip, statusText } from "@/components/status-chip"
 import { ListPagination } from "@/components/list-pagination"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { asPagedList, withPageParams } from "@/lib/paged-list"
@@ -45,7 +45,7 @@ export default function OpsPaymentsPage() {
     const values = Array.isArray(facets?.statuses) ? facets.statuses.map(String) : []
     return [
       { value: "all", label: t("dashboard:ops.filterAll") },
-      ...values.map((value) => ({ value, label: value })),
+      ...values.map((value) => ({ value, label: statusText(t, "generic", value) })),
     ]
   }, [page.meta.facets, t])
   const filtered = allRows

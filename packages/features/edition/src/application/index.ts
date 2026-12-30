@@ -19,6 +19,7 @@ import {
 import { editionMatchRulesSchema } from '@osutourney/contracts/competition';
 import {
   keepServerOwnedSettings,
+  copiedDiscordSetup,
   copiedEditionSettings,
   SERVER_OWNED_EDITION_SETTINGS,
   withoutEditionSecrets,
@@ -49,14 +50,19 @@ export async function createEdition(repo: EditionRepository, audit: AuditWriter,
     throw DomainError.notFound('The edition to copy is not of this tournament');
   }
   const copied = source?.edition;
+  const discordSetup = copied ? copiedDiscordSetup(copied.settings) : undefined;
   const result = await repo.createWithDefaultPhase({
     ...fields,
     ...(copied ? { teamRosterMin: fields.teamRosterMin ?? copied.teamRosterMin, colors: copied.colors } : {}),
     // Every later step goes through the transition rules.
     status: 'draft',
-    settings: keepServerOwnedSettings(
-      { ...(copied ? copiedEditionSettings(copied.settings) : {}), ...asObject(input.settings) }, undefined,
-    ),
+    settings: {
+      ...keepServerOwnedSettings(
+        { ...(copied ? copiedEditionSettings(copied.settings) : {}), ...asObject(input.settings) }, undefined,
+      ),
+      // Server-owned, so it only ever comes from the copied edition, never from the form.
+      ...(discordSetup ? { discordSetup } : {}),
+    },
     index: nextIndex,
     portal: normalizePortal(copied ? copied.portal : input.portal ?? {}) as Record<string, unknown>,
   });

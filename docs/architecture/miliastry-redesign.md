@@ -21,6 +21,9 @@ page: the rules in force stay in `docs/ai/`.
 | Mapper sees only their maps | Done | Enforced by the API (`pool-visibility.ts`), which also keeps unpublished pools from staff with no job on them. A map is theirs when `mapper` holds their osu! name |
 | `miliastry-ui` rules: custom controls, tooltips, motion, feedback, windows | Done | `packages/ui/src/feedback` (ripple, synthesized sounds, styled tooltips, movable dialogs); sounds and reduced motion are set in `/settings`; dark by default |
 | Desks per staff role with a role switcher, Regional Host hidden | Done | `lib/role-desks.ts`: staff with more than one job switch desks in the sidebar. A desk only narrows what capabilities already allow |
+| Brand console: typography | Done | `theme.font`, one of four self-hosted families; frozen with a completed edition |
+| Cloning an edition keeps the Discord layout | Done | Categories, channels and roles, without the ids created for the earlier edition |
+| Broadcast and referee desks | Done | Broadcast opens on the day agenda, referee on their own queue |
 | Licenses per tournament | Done | 2 free editions a year per tournament, one-time edition credits ([billing](billing.md)). Migration `0037` turns donated time into credits. Needs the three Paddle prices |
 | Referee with `!panic` and clean takeover | Done | `packages/autoreferee` (`panic.test.ts`) |
 | Referee immutable logs | Done | `audit_logs` (referee actions, scores, draft, panic and takeover) is append-only in the database, migration `0038`. Room chat is not stored |

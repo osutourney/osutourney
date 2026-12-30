@@ -77,7 +77,6 @@ export function TeamDetailView({ model }: { model: TeamDetailPageModel }) {
   const captainId = String(row.captain_id ?? row.captainId ?? "")
   const captainPlayer =
     roster.find((player) => String(player.user_id) === captainId) ??
-    roster.find((player) => String(player.id) === captainId) ??
     null
   const captainLabel = captainPlayer
     ? rowUserDisplayName(captainPlayer)
@@ -187,8 +186,7 @@ export function TeamDetailView({ model }: { model: TeamDetailPageModel }) {
                         const country = rowUserCountry(player)
                         const isCaptain =
                           captainId !== "" &&
-                          (String(player.user_id) === captainId ||
-                            String(player.id) === captainId)
+                          String(player.user_id) === captainId
                         const isReserve = player.isReserve
                         return (
                           <Toolbar>

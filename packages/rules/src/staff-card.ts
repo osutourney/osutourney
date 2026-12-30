@@ -36,6 +36,7 @@ export const STAFF_APPLY_ROLES = [
 
 /** `co_host` → "Co host": the label the site shows for an option value without a catalog key. */
 export function humanizeOptionValue(value: string): string {
+  if (value === 'co_host') return 'Co-host';
   const cleaned = value.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   if (!cleaned) return value;
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);

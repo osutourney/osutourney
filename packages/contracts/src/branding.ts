@@ -131,20 +131,27 @@ export function isEditionBrandFrozen(status: unknown, editionSettings: unknown):
 /** The background image frozen with the colors when an edition completes. */
 export type BrandingThemeSnapshot = {
   background: string | null;
+  font?: string;
 };
 
 /** Reads the tournament's uploaded background (`settings.theme.images.background` / `settings.background`). */
 export function pickBrandingTheme(tournamentSettings: unknown): BrandingThemeSnapshot {
   const settings = readTournamentSettings(tournamentSettings);
   const theme = asRecord(settings.theme);
-  return { background: pickUrl(asRecord(theme.images).background) ?? pickUrl(settings.background) };
+  return {
+    background: pickUrl(asRecord(theme.images).background) ?? pickUrl(settings.background),
+    ...(typeof theme.font === 'string' ? { font: theme.font } : {}),
+  };
 }
 
 /** The frozen background of a completed edition, when it was snapshotted. */
 export function readEditionBrandingTheme(editionSettings: unknown): BrandingThemeSnapshot | null {
   const snapshot = asRecord(readEditionSettings(editionSettings).brandingTheme);
   if (Object.keys(snapshot).length === 0) return null;
-  return { background: pickUrl(snapshot.background) };
+  return {
+    background: pickUrl(snapshot.background),
+    ...(typeof snapshot.font === 'string' ? { font: snapshot.font } : {}),
+  };
 }
 
 export type EditionBrandingSnapshot = {

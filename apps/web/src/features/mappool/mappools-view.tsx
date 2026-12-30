@@ -58,11 +58,7 @@ export function MappoolsView({ model }: { model: MappoolsPageModel }) {
       }
     >
       <Stack spacing="loose">
-        <EditionSlotColorsPanel
-          editionId={edition_id}
-          settings={edition.data?.settings}
-          disabled={!canModify}
-        />
+        {canModify ? <EditionSlotColorsPanel editionId={edition_id} settings={edition.data?.settings} /> : null}
 
         <ListFilters
           search={filters.values.q}

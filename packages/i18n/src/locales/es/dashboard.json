@@ -112,7 +112,13 @@
     "scheduleExport": "Calendario para Discord",
     "scheduleExportHint": "Sigue los filtros de arriba; filtra por ronda para exportar una etapa.",
     "scheduleTimezone": "Horas en {timezone}",
-    "assignOther": "Asignar a…"
+    "assignOther": "Asignar a…",
+    "upcomingOnly": "Solo desde hoy",
+    "noneAssigned": "No tienes matches asignados",
+    "noneAssignedHint": "Tu cola muestra los matches donde eres referee, streamer o comentarista.",
+    "noneUpcoming": "No queda nada en la agenda",
+    "noneUpcomingHint": "Los matches ya jugados no aparecen aquí.",
+    "showAll": "Ver todos"
   },
   "groups": {
     "title": "Grupos",
@@ -294,7 +300,7 @@
   },
   "tickets": {
     "title": "Tickets de soporte",
-    "description": "Contacta con soporte de la plataforma sobre este servidor de Discord.",
+    "description": "Pide ayuda al soporte de la plataforma sobre este torneo.",
     "empty": "Aún no hay tickets",
     "emptyHint": "Abre un ticket cuando necesites ayuda del soporte de la plataforma.",
     "new": "Nuevo ticket",
@@ -344,7 +350,7 @@
   "tournaments": {
     "firstEditionName": "Edición 1",
     "title": "Torneos",
-    "description": "Torneos en este servidor de Discord",
+    "description": "Tus torneos",
     "pageDescription": "Tus torneos. Abre uno para gestionar sus ediciones.",
     "create": "Crear torneo",
     "empty": "Aún no hay torneos",
@@ -385,7 +391,7 @@
     "branding": {
       "tab": "Marca",
       "title": "Marca del torneo",
-      "hint": "Define la apariencia del torneo: imágenes, colores y tipografía del sitio y del panel.",
+      "hint": "Define la apariencia del torneo: imágenes, colores y tipografía del sitio del torneo.",
       "assets": "Imágenes de marca",
       "assetsHint": "Icono, cover, banner, favicon y fondo (máx. 5 MB).",
       "upload": "Subir",
@@ -429,7 +435,7 @@
         "danger": "Peligro"
       },
       "theme": "Tema",
-      "themeHint": "Colores, tipografía y forma del sitio y del panel. Vacío = valor por defecto.",
+      "themeHint": "Colores, tipografía e imágenes del sitio del torneo. Vacío = valor por defecto.",
       "saveTheme": "Guardar tema",
       "resetTheme": "Limpiar tema",
       "themeSaved": "Tema guardado",
@@ -454,11 +460,18 @@
       "previewTabOne": "Resumen",
       "previewTabTwo": "Detalles",
       "previewCardTitle": "Tarjeta de ejemplo",
-      "previewCardBody": "Las tarjetas siguen el radio, el borde y la sombra que elijas.",
+      "previewCardBody": "Las tarjetas siguen los colores y la tipografía que elijas.",
       "previewColTeam": "Equipo",
       "previewColScore": "Puntaje",
       "previewRowOne": "Cometas Rojos",
-      "previewRowTwo": "Olas Azules"
+      "previewRowTwo": "Olas Azules",
+      "font": "Tipografía",
+      "fontName": {
+        "default": "Predeterminada",
+        "rounded": "Redondeada",
+        "clean": "Limpia",
+        "mono": "Monoespaciada"
+      }
     }
   },
   "edition": {
@@ -724,7 +737,7 @@
     "maxPpHint": "Los jugadores por encima de este PP no son elegibles. Vacío = sin límite de PP.",
     "minAccountAgeHint": "Días desde que se creó la cuenta de osu!.",
     "minPlayTimeHint": "Horas de juego en osu! requeridas.",
-    "countriesHint": "Solo estos países pueden inscribirse (códigos ISO). Déjalo vacío para permitir a todos.",
+    "countriesHint": "Solo estos países pueden inscribirse. Déjalo vacío para permitir a todos.",
     "optionalHint": "Todos los campos son opcionales. Vacío = open ranks / sin límite de PP ni países.",
     "openPlaceholder": "Open (sin límite)",
     "openShort": "Abierto",
@@ -1171,7 +1184,6 @@
     "fieldPublishedHint": "Los pools publicados son visibles en el sitio público del torneo.",
     "viewDetails": "Detalles",
     "slotColorsHint": "Los cambios se aplican a todos los mappools y hojas de equipo de esta edición.",
-    "slotColorsLocked": "No tienes permiso para editar los colores de slots.",
     "saveSlotColors": "Guardar colores",
     "mapsSuffix": "mapas",
     "draft": "Borrador",
@@ -2204,7 +2216,7 @@
     "usersTitle": "Usuarios",
     "usersDescription": "Cuentas de la plataforma vinculadas a Discord / osu!",
     "tournamentsTitle": "Torneos",
-    "tournamentsDescription": "Todos los torneos en servidores de Discord",
+    "tournamentsDescription": "Todos los torneos de la plataforma",
     "paymentsTitle": "Pagos",
     "paymentsDescription": "Compras de créditos de edición.",
     "jobsTitle": "Trabajos fallidos",
@@ -2249,9 +2261,9 @@
     "statusFailed": "Fallido",
     "statusCompleted": "Completado",
     "statusRunning": "En ejecución",
-    "roleSupport": "Support",
-    "roleOperations": "Operations",
-    "roleBilling": "Billing",
+    "roleSupport": "Soporte",
+    "roleOperations": "Operaciones",
+    "roleBilling": "Facturación",
     "roleOwner": "Propietario",
     "filterType": "Tipo",
     "filterVerified": "Verificado",
@@ -2473,7 +2485,7 @@
     "maxPp": "PP máximo",
     "minAccountAge": "Antigüedad mínima de cuenta (días)",
     "minPlayTime": "Horas mínimas de juego",
-    "countries": "Países permitidos (códigos ISO, separados por comas)",
+    "countries": "Países permitidos",
     "advanced": "Avanzado",
     "danger": "Zona peligrosa",
     "accentColor": "Color de acento",
@@ -2600,7 +2612,7 @@
     "setupMake": "Crear lobby",
     "setupMakeHint": "Crea la sala multiplayer.",
     "setupSet": "Set rules",
-    "setupSetHint": "Team VS, ScoreV2 y tamaño según las Match Rules.",
+    "setupSetHint": "Team VS, ScoreV2 y tamaño según las reglas del match.",
     "setupFull": "Bloque completo de setup",
     "nextMap": "Cargar mapa {slot}",
     "streamTitle": "Título stream",
@@ -2678,7 +2690,7 @@
       "pickedBy": "pick de"
     },
     "rules": {
-      "title": "Match Rules",
+      "title": "Reglas del match",
       "hint": "Resueltas para este lobby desde la edición / ronda — lo que necesitas en el match.",
       "sectionMatch": "Match",
       "sectionDraft": "Draft y lobby",

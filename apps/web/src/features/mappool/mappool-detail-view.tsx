@@ -122,11 +122,7 @@ export function MappoolDetailView({ model }: { model: MappoolDetailPageModel }) 
             </Text>
           ) : null}
           <PoolersStrip poolers={poolersFromApi(detail.data.poolers)} />
-          <EditionSlotColorsPanel
-            editionId={edition_id}
-            settings={edition.data?.settings}
-            disabled={!canModify}
-          />
+          {canModify ? <EditionSlotColorsPanel editionId={edition_id} settings={edition.data?.settings} /> : null}
           {canModify ? (
             <MappoolFmRulesPanel
               mappoolId={mappool_id}

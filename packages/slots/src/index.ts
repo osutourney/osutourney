@@ -35,7 +35,7 @@ export const DEFAULT_SLOT_PREFIX_COLORS: Record<string, string> = {
   DT: "#8B5CF6",
   HT: "#0EA5E9",
   EZ: "#10B981",
-  FL: "#18181B",
+  FL: "#A1A1AA",
   NC: "#A855F7",
   HDHR: "#F97316",
   HDDT: "#D946EF",
@@ -50,12 +50,15 @@ export const DEFAULT_SLOT_PREFIX_COLORS: Record<string, string> = {
   TB: "#F97316",
 }
 
-/** NoMod used to be grey, and saving any slot color stored the whole palette with it. */
-const LEGACY_NM_COLOR = "#71717a"
+/**
+ * Defaults that changed (NoMod was grey; Flashlight nearly black, unreadable on a dark theme).
+ * Saving any slot color stored the whole palette, so a stored old default is no choice.
+ */
+const LEGACY_DEFAULTS: Record<string, string> = { NM: "#71717a", FL: "#18181b" }
 
 function ownSlotColor(prefix: string, colors?: Record<string, string> | null): string | undefined {
   const color = colors?.[prefix]
-  return prefix === "NM" && color?.toLowerCase() === LEGACY_NM_COLOR ? undefined : color
+  return color && color.toLowerCase() === LEGACY_DEFAULTS[prefix] ? undefined : color
 }
 
 /** The default palette with the colors someone chose on top. */

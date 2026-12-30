@@ -41,3 +41,24 @@ export function copiedEditionSettings(source: unknown): JsonObject {
   for (const key of RUN_EDITION_SETTINGS) delete next[key];
   return next;
 }
+
+/**
+ * The Discord layout of an earlier edition, ready to apply again: same categories, channels and
+ * roles, without the ids of what was created for it (roles linked by hand stay linked).
+ */
+export function copiedDiscordSetup(source: unknown): JsonObject | undefined {
+  const setup = asRecord(asRecord(source).discordSetup);
+  const list = (value: unknown, createdKey: string) =>
+    (Array.isArray(value) ? value : []).map((entry) => {
+      if (typeof entry === 'string') return entry;
+      const item = { ...asRecord(entry) };
+      if (item.mode !== 'link') delete item[createdKey];
+      return item;
+    });
+  const template = {
+    categories: list(setup.categories, 'discordCategoryId'),
+    channels: list(setup.channels, 'discordChannelId'),
+    roles: list(setup.roles, 'discordRoleId'),
+  };
+  return Object.values(template).some((entries) => entries.length > 0) ? template : undefined;
+}

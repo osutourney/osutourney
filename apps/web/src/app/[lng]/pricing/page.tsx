@@ -48,7 +48,6 @@ export default async function PricingPage({ params }: { params: Promise<Params> 
     <div className="landing-page site-billing-pricing__site-page-shell">
       <section className="site-billing-pricing__hero">
         <div className={cn("site-billing-pricing__hero-inner", SITE_CONTENT_MAX)}>
-          <p className="site-billing-pricing__brand">OsuTourney</p>
           <h1 className="site-billing-pricing__h1-strong">{t(lng, "pricing.title")}</h1>
           <p className="site-billing-pricing__p-2">{t(lng, "pricing.subtitle")}</p>
           <div className="site-billing-pricing__hero-cta">

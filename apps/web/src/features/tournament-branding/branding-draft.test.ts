@@ -8,13 +8,14 @@ describe("branding draft", () => {
     })
     expect(draft.colors.primary).toBe("#112233")
     expect(draft.colors.accent).toBe("")
-    expect(Object.keys(draft)).toEqual(["colors"])
+    expect(Object.keys(draft)).toEqual(["font", "colors"])
+    expect(draft.font).toBe("default")
   })
 
   it("sends only the filled colors", () => {
     const draft = draftFromTournament({ settings: { colors: { primary: "#112233" } } })
     draft.colors.accent = " #445566 "
-    expect(patchFromDraft(draft)).toEqual({ colors: { primary: "#112233", accent: "#445566" } })
+    expect(patchFromDraft(draft)).toEqual({ font: "default", colors: { primary: "#112233", accent: "#445566" } })
   })
 
   it("flags invalid colors", () => {

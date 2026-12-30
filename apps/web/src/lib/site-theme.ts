@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react"
-import type { SiteThemeColors } from '@osutourney/contracts/site-theme';
+import type { SiteFont, SiteThemeColors } from '@osutourney/contracts/site-theme';
 import {
   isEditionBrandFrozen,
   pickThemeColors,
@@ -82,7 +82,7 @@ function withoutLiveBackground(tournament: unknown): Bag {
   const settings = asObject(source.settings)
   const theme = asObject(settings.theme)
   const images = omit(asObject(theme.images), ["background"])
-  return { ...source, settings: { ...omit(settings, ["background"]), theme: { ...theme, images } } }
+  return { ...source, settings: { ...omit(settings, ["background"]), theme: { ...omit(theme, ["font"]), images } } }
 }
 
 /**
@@ -97,15 +97,22 @@ export function themeLevels(cascade: ThemeCascade): unknown[] {
     ? readEditionBrandingTheme(edition.settings)
     : null
   if (!frozen) return [cascade.tournament, cascade.edition, ...divisions]
-  const snapshot = { theme: { images: { background: frozen.background } } }
+  const snapshot = { theme: { images: { background: frozen.background }, font: frozen.font } }
   return [withoutLiveBackground(cascade.tournament), snapshot, cascade.edition, ...divisions]
 }
 
-/** Images only: colors are mapped separately; fonts, shape and effects belong to the base theme. */
+const FONT_STACKS: Partial<Record<SiteFont, string>> = {
+  rounded: '"Nunito Variable", Nunito, ui-sans-serif, system-ui, sans-serif',
+  clean: '"Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif',
+  mono: '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace',
+}
+
+/** Images and font; colors are mapped separately, shape and effects belong to the base theme. */
 function applyChrome(sources: ThemeSources, style: Record<string, string>) {
   let background: string | undefined
   let cover: string | undefined
   let banner: string | undefined
+  let font: string | undefined
   for (const level of themeLevels(sources)) {
     const source = asObject(level)
     const portal = asObject(source.portal)
@@ -115,6 +122,13 @@ function applyChrome(sources: ThemeSources, style: Record<string, string>) {
     background = pickUrl(images.background ?? settings.background) ?? background
     cover = pickUrl(images.cover ?? source.cover ?? source.banner) ?? cover
     banner = pickUrl(images.banner ?? source.banner) ?? banner
+    font = typeof theme.font === "string" ? theme.font : font
+  }
+  const stack = FONT_STACKS[font as SiteFont]
+  if (stack) {
+    style["--font-sans"] = stack
+    style["--font-heading"] = stack
+    style.fontFamily = stack
   }
   if (background) style["--site-background-image"] = `url(${background})`
   if (cover) style["--site-cover"] = `url(${cover})`

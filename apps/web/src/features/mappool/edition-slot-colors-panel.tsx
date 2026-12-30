@@ -1,8 +1,9 @@
 "use client"
 
-import { Button, Panel, Stack, Text, Toolbar } from "@osutourney/ui"
+import { Button, Stack, Toolbar } from "@osutourney/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
+import { RefereeCollapse } from "@/components/referee-collapse"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { patchEdition } from "@/lib/dashboard-api"
@@ -14,11 +15,9 @@ import { patchedEditionSettings, readEditionSettings as readStoredEditionSetting
 export function EditionSlotColorsPanel({
   editionId,
   settings,
-  disabled,
 }: {
   editionId: string
   settings: unknown
-  disabled?: boolean
 }) {
   const { t } = useSiteI18n()
   const notify = useNotify()
@@ -44,27 +43,16 @@ export function EditionSlotColorsPanel({
   })
 
   return (
-    <Panel variant="muted" tight>
-      <Panel.Header>
-        <Stack row wrap>
-          <Text style={{ fontWeight: 600 }}>{t("dashboard:settings.slotColors")}</Text>
-          <Text muted>{t("dashboard:mappools.slotColorsHint")}</Text>
-        </Stack>
-      </Panel.Header>
-      <Panel.Body>
-        <Stack spacing="tight">
-          <SlotColorsEditor value={colors} onChange={setColors} disabled={disabled} />
-          {disabled ? (
-            <Text muted>{t("dashboard:mappools.slotColorsLocked")}</Text>
-          ) : (
-            <Toolbar>
-              <Button size="sm" loading={save.isPending} onClick={() => save.mutate()}>
-                {t("dashboard:mappools.saveSlotColors")}
-              </Button>
-            </Toolbar>
-          )}
-        </Stack>
-      </Panel.Body>
-    </Panel>
+    // Set once per edition, so it stays folded and out of the way of the pools.
+    <RefereeCollapse title={t("dashboard:settings.slotColors")} hint={t("dashboard:mappools.slotColorsHint")}>
+      <Stack spacing="tight">
+        <SlotColorsEditor value={colors} onChange={setColors} />
+        <Toolbar>
+          <Button size="sm" loading={save.isPending} onClick={() => save.mutate()}>
+            {t("dashboard:mappools.saveSlotColors")}
+          </Button>
+        </Toolbar>
+      </Stack>
+    </RefereeCollapse>
   )
 }

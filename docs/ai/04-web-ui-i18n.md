@@ -36,8 +36,8 @@ The style follows Miliastry UI; its components are not used yet. Values live in
   BEM class names; icons are `@tabler/icons-react`; font is Nunito Sans Variable.
   Scrollbars are themed in `@osutourney/tokens/base.css` via `--scrollbar-*`
   (tied to `--primary` / `--muted` / `--border`, including edition remaps).
-- **Theme customization = 14 colors + images only** (see
-  `docs/web/architecture/theme-branding.md`); fonts, shape and density are fixed by the base
+- **Theme customization = 14 colors, images and one of the self-hosted fonts** (see
+  `docs/web/architecture/theme-branding.md`); shape and density are fixed by the base
   theme. Shared card parts live in `@osutourney/ui`: `IconStat`/`IconStatGroup` (icon + number
   + "?" tooltip), `AvatarStack`, `FactChip(s)`, `CardActionBar` (texts come in as props).
 - Prefer kit components (`Stack`, `Panel`, `Heading`, `Text`, `Select`, `Dialog`,

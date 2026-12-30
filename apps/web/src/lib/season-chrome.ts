@@ -13,6 +13,8 @@ export function seasonChromeAllowed(pathname: string | null | undefined): boolea
         : `/${pathname}`
   const path = rest === "/" ? "/" : rest.replace(/\/+$/, "") || "/"
   if (path === "/dashboard" || path.startsWith("/dashboard/")) return false
+  // Operations is a work console: nothing drifts over its tables.
+  if (path === "/ops" || path.startsWith("/ops/")) return false
   // Platform tournament directory keeps FX; a specific tournament/edition site does not.
   if (path.startsWith("/tournaments/")) return false
   if (path === "/sheets" || path.startsWith("/sheets/")) return false

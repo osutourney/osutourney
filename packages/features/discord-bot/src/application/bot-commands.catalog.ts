@@ -1,3 +1,4 @@
+import { botCommandsEs } from './bot-commands.es.js';
 export type DiscordOptionType = 'string' | 'integer' | 'boolean' | 'user';
 
 export type BotCommandOption = {
@@ -241,8 +242,20 @@ export const botCommandCatalog: BotCommandGroup[] = [
   { name: 'roster', description: 'Roster information', commands: [command('list', 'List active roster players')] },
 ];
 
+const spanish = (text: string) => botCommandsEs[text] ?? text;
+
+const localized = (group: BotCommandGroup): BotCommandGroup => ({
+  ...group,
+  description: spanish(group.description),
+  commands: group.commands.map((entry) => ({
+    ...entry,
+    description: spanish(entry.description),
+    options: entry.options?.map((option) => ({ ...option, description: spanish(option.description) })),
+  })),
+});
+
 export function getBotCommandCatalog(lang = 'en') {
-  return { lang, groups: botCommandCatalog };
+  return { lang, groups: lang.startsWith('es') ? botCommandCatalog.map(localized) : botCommandCatalog };
 }
 
 function commandRole(permission?: string): 'anyone' | 'staff' | 'admin' {
