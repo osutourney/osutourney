@@ -80,8 +80,9 @@
   z-index: 1;
   display: flex;
   justify-content: flex-end;
+  top: 2.5rem;
   height: 0;
-  padding: 2.5rem var(--space-6) 0;
+  padding-inline: var(--space-6);
 }
 
 .feedback-section {
