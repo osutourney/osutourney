@@ -9,7 +9,7 @@ import { env } from "./env"
 import { toEntityId } from "./public-id"
 import { serverApiGet, serverApiSend } from "./server-api"
 
-const DEFAULT_OG_IMAGE = "/marketing/hero.png"
+const DEFAULT_OG_IMAGE = "/marketing/og.png"
 
 /** Path without locale prefix, e.g. `/tournaments` or `` for home. */
 export function localeLanguages(pathWithoutLng = ""): Record<string, string> {

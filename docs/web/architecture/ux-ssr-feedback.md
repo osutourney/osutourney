@@ -15,7 +15,7 @@ Conventions for the Next app (`apps/web`). See [AGENTS.md](../../../AGENTS.md) a
 
 ### SEO helpers (`apps/web/src/lib/site-seo.ts`)
 
-- `publicPageMetadata` — marketing/public pages: title, description, OG image (`/marketing/hero.png` by default), optional `icons`/`keywords`, hreflang, canonical. Root layout icons come from `/brand/` (`favicon.svg`, `icon-192.png`, `apple-touch-icon.png`). Organization JSON-LD `logo` is `/brand/icon-512.png`.
+- `publicPageMetadata` — marketing/public pages: title, description, OG image (`/marketing/og.png` by default), optional `icons`/`keywords`, hreflang, canonical. Root layout icons come from `/brand/` (`favicon.svg`, `icon-192.png`, `apple-touch-icon.png`). Organization JSON-LD `logo` is `/brand/icon-512.png`.
 - `tournamentPageMetadata` / `editionPageMetadata` — cover/banner from tournament cards / edition brand + favicon/icon as `metadata.icons` + hreflang. Portal `/pages/[slug]` passes optional `seoTitle` / `seoDescription` / `seoKeywords` from the portal page document.
 - `fetchSiteBundle` — SSR data for the static edition views (same shape as client React Query).
 - JSON-LD builders + `<JsonLd>` (`components/seo/json-ld.tsx`): Organization, WebSite, SportsEvent, BreadcrumbList, ItemList.

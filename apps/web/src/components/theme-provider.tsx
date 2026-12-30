@@ -105,19 +105,24 @@ export const themeInitScript = `(function(){try{var tk=${JSON.stringify(THEME_ST
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname()
   const seasonOnThisPage = seasonChromeAllowed(pathname)
-  const [theme, setThemeState] = useState<Theme>(readStoredTheme)
-  const [resolved, setResolved] = useState<"light" | "dark">(() => {
-    const stored = readStoredTheme()
-    return stored === "light" || stored === "dark" ? stored : getSystemTheme()
-  })
-  const [seasonSkin, setSeasonSkinState] = useState<SeasonSkinPreference>(readStoredSeasonSkin)
-  const [seasonHemisphere, setSeasonHemisphereState] =
-    useState<SeasonHemisphere>(readStoredHemisphere)
-  const [resolvedSeason, setResolvedSeason] = useState<SeasonId | null>(() =>
-    resolveActiveSeason(readStoredSeasonSkin(), readStoredHemisphere()),
-  )
+  // The server does not know what this browser stored, so the first render uses the defaults
+  // (the head script has already painted the right theme) and the stored choices come after.
+  const [loaded, setLoaded] = useState(false)
+  const [theme, setThemeState] = useState<Theme>("system")
+  const [resolved, setResolved] = useState<"light" | "dark">("light")
+  const [seasonSkin, setSeasonSkinState] = useState<SeasonSkinPreference>("auto")
+  const [seasonHemisphere, setSeasonHemisphereState] = useState<SeasonHemisphere>("north")
+  const [resolvedSeason, setResolvedSeason] = useState<SeasonId | null>(null)
 
   useEffect(() => {
+    setThemeState(readStoredTheme())
+    setSeasonSkinState(readStoredSeasonSkin())
+    setSeasonHemisphereState(readStoredHemisphere())
+    setLoaded(true)
+  }, [])
+
+  useEffect(() => {
+    if (!loaded) return
     const next = theme === "system" ? getSystemTheme() : theme
     setResolved(next)
     applyThemeClass(next)
@@ -132,13 +137,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
     mq.addEventListener("change", onChange)
     return () => mq.removeEventListener("change", onChange)
-  }, [theme])
+  }, [loaded, theme])
 
   useEffect(() => {
+    if (!loaded) return
     const next = resolveActiveSeason(seasonSkin, seasonHemisphere)
     setResolvedSeason(next)
     applySeasonAttribute(seasonOnThisPage ? next : null)
-  }, [seasonSkin, seasonHemisphere, seasonOnThisPage])
+  }, [loaded, seasonSkin, seasonHemisphere, seasonOnThisPage])
 
   const setTheme = useCallback((next: Theme) => {
     setThemeState(next)

@@ -1,7 +1,6 @@
 "use client"
 
 import { Button } from "@osutourney/ui"
-import { IconSparkles } from "@tabler/icons-react"
 import Link from "next/link"
 import { useAuth } from "@/features/auth/auth-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
@@ -18,10 +17,8 @@ export function useLandingPage() {
       return (
         <Button
           size="lg"
-          className="site-marketing-landing__cta-primary"
           onClick={() => login(`${window.location.origin}${dashboardHref}`)}
         >
-          <IconSparkles data-icon="inline-start" />
           {label}
         </Button>
       )
@@ -29,10 +26,8 @@ export function useLandingPage() {
     return (
       <Button
         size="lg"
-        className="site-marketing-landing__cta-primary"
         render={<Link href={dashboardHref} />}
       >
-        <IconSparkles data-icon="inline-start" />
         {label}
       </Button>
     )

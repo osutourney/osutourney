@@ -21,7 +21,7 @@ export async function generateMetadata({
     pathWithoutLng: "",
     title: { absolute: "OsuTourney" },
     description: t(lng, "landing.subtitle"),
-    image: "/marketing/hero.png",
+    image: "/marketing/og.png",
   })
 }
 
