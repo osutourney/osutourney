@@ -1,4 +1,15 @@
 {
+  "editionCreate": {"hint": "Se crea como borrador. Todo se puede cambiar después.", "copyFrom": "Partir de una edición anterior", "copyFromHint": "Copia el modo, formato y reglas de acceso. No copia jugadores ni resultados.", "copyNone": "Empezar desde cero", "what": "Qué torneo", "format": "Formato", "custom": "Otro", "whenWho": "Cuándo y quién", "registration": "Inscripción", "opens": "Abre", "closes": "Cierra", "later": "Definir después", "timezone": "Horas en la zona del torneo: {{timezone}}", "access": "Quién puede entrar", "accessOpen": "Abierto", "accessRank": "Por rango", "accessCountry": "Por país o región", "bestRank": "Mejor rank permitido", "worstRank": "Peor rank permitido", "mapsDiscord": "Mapas y Discord", "discordHint": "El servidor de Discord se vincula en la consola del torneo, cuando quieras."},
+  "tournamentDiscord": {
+    "title": "Servidor de Discord",
+    "hint": "Es gratis. El bot del torneo trabaja en este servidor; puedes vincularlo ahora o más tarde.",
+    "none": "Sin servidor vinculado",
+    "saved": "Servidor actualizado",
+    "test": "Probar conexión",
+    "testOk": "El bot responde en el servidor.",
+    "testFailed": "El bot no puede ver el servidor. Invítalo e intenta de nuevo.",
+    "unlink": "Desvincular"
+  },
   "billing": {
     "premiumBadge": "Donación",
     "donorModalTitle": "Se requiere donación",
@@ -309,6 +320,7 @@
     "paymentsDescription": "Donaciones y estado del servidor (solo lectura)."
   },
   "tournaments": {
+    "firstEditionName": "Edición 1",
     "title": "Torneos",
     "description": "Torneos en este servidor de Discord",
     "pageDescription": "Un torneo es la marca en este servidor de Discord. Abre uno para gestionar ediciones.",
@@ -2106,6 +2118,10 @@
     "noMembers": "Aún no hay miembros",
     "captainTransferred": "Capitán transferido",
     "removeMember": "Quitar miembro",
+    "editor": "Editor",
+    "editorGrant": "Hacer editor",
+    "editorRevoke": "Quitar editor",
+    "editorHint": "El capitán y los editores pueden generar lineups.",
     "teamMembersHint": "Los jugadores del equipo de la edición no se pueden quitar desde aquí: entran y salen con el Roster.",
     "transferCaptain": "Transferir Capitán",
     "searchMaps": "Buscar mapa, artista o slot…",

@@ -11,7 +11,7 @@ users, donation records).
 
 `GET /ops/directory?q=` searches tournaments, editions, and users in one payload.
 
-`GET /ops/tournaments?q=` lists tournament directory rows (`id`, `name`, `short_name`, `guild_id`, `is_verified`).
+`GET /ops/tournaments?q=` lists tournament directory rows (`id`, `name`, `short_name`, `main_guild_id`, `is_verified`).
 
 `GET /ops/servers` and `GET /ops/guilds` list guild directory rows. Any plan/status
 fields shown are read-only legacy compatibility data and never gate access: all

@@ -1,5 +1,6 @@
 "use client"
 
+import { useTournamentGuildId } from "@/hooks/use-tournament-guild"
 import type { PlayerListItemView, TeamListItemView } from "@osutourney/contracts/entity-views"
 import { readRosterRules } from "@osutourney/rules/roster-rules"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -40,13 +41,13 @@ import { FILTER_KEYS, type Row, JOB_ENDED, teamIdOf } from "@/features/players/p
 export function usePlayersPage() {
   const { t } = useSiteI18n()
   const router = useRouter()
-  const { lng, guild_id, tournament_id, edition_id } = useParams<{
+  const { lng, tournament_id, edition_id } = useParams<{
     lng: string
-    guild_id: string
     tournament_id: string
     edition_id: string
   }>()
-  const playersBase = `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}/players`
+  const guild_id = useTournamentGuildId(tournament_id)
+  const playersBase = `/${lng}/dashboard/${tournament_id}/${edition_id}/players`
   const notify = useNotify()
   const feedback = useFeedback()
   const qc = useQueryClient()

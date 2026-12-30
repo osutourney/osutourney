@@ -18,7 +18,7 @@ describe.skipIf(!url)('pool replays (real Postgres)', () => {
     const db = createDb(`${url!}?client_min_messages=warning`);
     await db.execute(sql`truncate tournaments, users restart identity cascade`);
     await db.insert(users).values(['a', 'b'].map((name) => ({ discordId: name, username: name })));
-    await db.insert(tournaments).values({ guild_id: '1', name: 'Cup', shortName: 'CUP' });
+    await db.insert(tournaments).values({ main_guild_id: '1', name: 'Cup', shortName: 'CUP' });
     await db.insert(editions).values({ tournament_id: 1, index: 1, name: 'First' });
     await db.execute(sql`insert into mappools (edition_id, name) values (1, 'QF')`);
     await db.insert(mappoolSuggestions).values({ mappool_id: 1, osuBeatmapId: 101, slot: 'NM1' });

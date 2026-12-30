@@ -18,7 +18,7 @@ describe.skipIf(!url)('mappacks (real Postgres)', () => {
     const client = createDb(`${url!}?client_min_messages=warning`);
     const db = { packs: packStore({ dbRead: client, dbWrite: client }) };
     await client.execute(sql`truncate tournaments, mappack_files restart identity cascade`);
-    const [tournament] = await client.insert(tournaments).values({ guild_id: '1', name: 'T', shortName: 't' }).returning();
+    const [tournament] = await client.insert(tournaments).values({ main_guild_id: '1', name: 'T', shortName: 't' }).returning();
     const [edition] = await client.insert(editions)
       .values({ tournament_id: tournament!.id, index: 1, name: 'E' } as typeof editions.$inferInsert).returning();
     const pools = await client.insert(mappools)

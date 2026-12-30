@@ -26,7 +26,7 @@ function usersMatching({ q, osu }: UserFilter) {
 function tournamentsMatching({ q, id }: TournamentFilter) {
   const filters = [];
   if (id) filters.push(sql`${tournaments.id}::text = ${id}`);
-  if (q) filters.push(or(ilike(tournaments.name, `%${q}%`), ilike(tournaments.shortName, `%${q}%`), ilike(tournaments.guild_id, `%${q}%`)));
+  if (q) filters.push(or(ilike(tournaments.name, `%${q}%`), ilike(tournaments.shortName, `%${q}%`), ilike(tournaments.main_guild_id, `%${q}%`)));
   return filters.length === 0 ? undefined : filters.length === 1 ? filters[0] : and(...filters);
 }
 

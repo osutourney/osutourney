@@ -64,7 +64,7 @@ export type DiscordBotWrites = {
   }): Promise<unknown>;
   createJobRun(values: { jobName: string; status: string; input: Record<string, unknown> }): Promise<{ id: number } | undefined>;
   createTournament(values: {
-    guild_id: string; name: string; shortName: string; active: boolean;
+    main_guild_id: string; ownerUserId: number; name: string; shortName: string; active: boolean;
   }): One<typeof tournaments>;
   updateTournament(id: number, values: { name?: string; shortName?: string }): One<typeof tournaments>;
   saveTeamSettings(teamId: number, settings: Record<string, unknown>): Promise<unknown>;

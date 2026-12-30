@@ -1,20 +1,18 @@
 # Web route map
 
 Where each view lives after the wireframe redesign. Routes use the numeric
-`id` of every entity (`/dashboard/:guild_id/tournaments/:tournament_id/editions/:edition_id/...`).
+`id` of every entity (`/dashboard/:tournament_id/:edition_id/...`).
 Shells and page chrome are described in [ui-shells.md](ui-shells.md).
 
 ## Dashboard (staff, `force-dynamic`)
 
 | Context | Route | View |
 |---------|-------|------|
-| Community | `/dashboard` | Guild picker (cards + Add bot) with the shared list filters (search by name) |
-| Community | `/dashboard/:guild_id/tournaments` | Tournaments list: simple cards (cover, large icon, name, edition count) |
-| Community | `/dashboard/:guild_id/billing` | Donations: premium state, validity bar, history, Create |
-| Community | `/dashboard/:guild_id/tickets`, `/tickets/:ticket_id` | Tickets list, detail and Create |
-| Tournament | `.../tournaments/:tournament_id` | Redirects to Editions |
+| Host | `/dashboard` | Tournaments the user owns, is staff of or administers (`GET dashboard/managed-tournaments`), with the shared list filters, and Create (name only; the Discord server comes later) |
+| Tournament | `/dashboard/:tournament_id` | Console: Discord server (link, test the connection, invite the bot) and the editions list (URL filters: team size, country, time zone, game mode, rank) with full edition cards |
+| Tournament | `.../billing` | Donations of the linked server: premium state, validity bar, history, Create |
+| Tournament | `.../tickets`, `.../tickets/:ticket_id` | Support tickets of the linked server: list, detail and Create |
 | Tournament | `.../branding` | Tournament branding: assets, colors, typography, shape and a live preview ([theme-branding.md](theme-branding.md)) |
-| Tournament | `.../editions` | Editions list (URL filters: team size, country, time zone, game mode, rank); full edition cards (same component as the public directory): tall banner, large round icon, tournament name, "edition · dates" line, plain-text facts (mode, team size, rank range), staff avatar stack (most important role first, up to 12, "+N" for the rest) and a bottom bar with the current round or status plus Details |
 
 ### Edition surfaces
 

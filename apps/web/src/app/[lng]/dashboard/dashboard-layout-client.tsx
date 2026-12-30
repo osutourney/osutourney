@@ -9,9 +9,8 @@ import { useParams } from "next/navigation"
 import { Suspense, type ReactNode } from "react"
 
 export function DashboardLayoutClient({ children }: { children: ReactNode }) {
-  const { lng, guild_id, tournament_id, edition_id } = useParams<{
+  const { lng, tournament_id, edition_id } = useParams<{
     lng: string
-    guild_id?: string
     tournament_id?: string
     edition_id?: string
   }>()
@@ -22,7 +21,7 @@ export function DashboardLayoutClient({ children }: { children: ReactNode }) {
   return (
     <RequireAuth>
       <Suspense fallback={null}>
-        {guild_id ? (
+        {tournament_id ? (
           <DashboardShell lng={lng}>{children}</DashboardShell>
         ) : (
           children

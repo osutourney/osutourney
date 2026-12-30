@@ -19,14 +19,13 @@ import { useEffect, useMemo, useState } from "react"
 
 export function useTeamDetailPage() {
   const { t } = useSiteI18n()
-  const { lng, guild_id, tournament_id, edition_id, team_id } = useParams<{
+  const { lng, tournament_id, edition_id, team_id } = useParams<{
     lng: string
-    guild_id: string
     tournament_id: string
     edition_id: string
     team_id: string
   }>()
-  const base = `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}`
+  const base = `/${lng}/dashboard/${tournament_id}/${edition_id}`
   const notify = useNotify()
   const feedback = useFeedback()
   const qc = useQueryClient()

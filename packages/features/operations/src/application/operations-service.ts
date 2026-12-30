@@ -74,7 +74,7 @@ export function mapOpsTournamentRow(row: TournamentRow) {
     id: row.id,
     name: row.name,
     short_name: row.shortName,
-    guild_id: row.guild_id,
+    main_guild_id: row.main_guild_id,
     is_verified: row.verifiedAt != null,
   };
 }

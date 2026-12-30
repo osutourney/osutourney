@@ -213,9 +213,9 @@ export class UserRosterController {
     const access = await this.permissions.getAccess(edition_id, requireUserId(userId));
     if (access?.capabilities.includes('manageAll')) return access;
 
-    // Host guild admins keep full control of their editions (see StaffCapabilityGuard).
-    const { hostGuildId } = await this.editions.resolveScopeTarget('edition', edition_id);
-    if (hostGuildId && await this.guildAdmin.isGuildAdmin(userId, hostGuildId)) {
+    // Owners and host guild admins keep full control of their editions (see StaffCapabilityGuard).
+    const host = await this.editions.resolveScopeTarget('edition', edition_id);
+    if (await this.guildAdmin.runsTournament(userId, host)) {
       return guildAdminAccess(access);
     }
     if (!access) throw new ForbiddenException('Not staff in this edition');

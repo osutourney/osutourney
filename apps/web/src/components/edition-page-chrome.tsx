@@ -38,13 +38,12 @@ export function EditionPageChrome({
 }) {
   const { t } = useSiteI18n()
   const pathname = usePathname()
-  const { lng, guild_id, tournament_id, edition_id } = useParams<{
+  const { lng, tournament_id, edition_id } = useParams<{
     lng: string
-    guild_id: string
     tournament_id: string
     edition_id: string
   }>()
-  const editionHref = `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}`
+  const editionHref = `/${lng}/dashboard/${tournament_id}/${edition_id}`
   const [segment, ...detail] = pathname.slice(editionHref.length).split("/").filter(Boolean)
   const surface = segment ? surfaceForSegment(segment) : undefined
   const showCrumb = Boolean(surface) && detail.length > 0

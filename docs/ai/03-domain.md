@@ -7,7 +7,7 @@ Canonical detail: [docs/architecture/domain.md](../architecture/domain.md).
 V1 is deliberately small:
 
 ```
-Tournament (brand / guild)
+Tournament (brand; owned by a user, works in a Discord server)
 └── Edition[]                 # one cycle; each edition owns its Divisions
     └── Division[]            # per-edition competitive tier
         ├── Team / Player / Staff assignment state
@@ -15,6 +15,11 @@ Tournament (brand / guild)
         └── Mappool / Bracket
 ```
 
+- **A tournament owns its Discord server**, not the other way round: `tournaments.main_guild_id`
+  is optional, free and can change. `tournaments.owner_user_id` is whoever created it; the owner and
+  the admins of the linked server keep full control. `/dashboard` lists the tournaments a user runs,
+  `/my-tourneys` only the ones they play. API keys, support tickets and donations are still keyed by
+  server.
 - **Edition is the only periodicity concept.** Its lifecycle is
   `draft → registration → screening → assignment → active → completed`.
 - **Divisions belong to the Edition**, not a tournament-stable ladder. A new
@@ -103,6 +108,8 @@ Tournament (brand / guild)
   are a tool, not a phase of the Edition. The draft row holds the turn and is locked on every
   change; the worker (`roster.draft-turn`) only ends turns that ran out, and `apps/ws` only
   announces. Teams do not exist until staff finish the draft.
+- **Team sheet editors** (`teams.editorPlayerIds`): every player of the team edits the sheet; only the
+  captain and the editors generate lineups. The captain grants and revokes it.
 - **One roster:** a player's team link lives on the player assignment, not a
   second membership table.
 

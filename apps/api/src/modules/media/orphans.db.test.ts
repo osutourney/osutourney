@@ -27,7 +27,7 @@ describe.skipIf(!url)('releasing replaced images (real Postgres)', () => {
     const db = createDb(`${url!}?client_min_messages=warning`);
     await db.execute(sql`truncate tournaments restart identity cascade`);
     const [tournament] = await db.insert(tournaments)
-      .values({ guild_id: '1', name: 'Cup', shortName: 'CUP', settings: { banner: `/cdn/${file('b')}` } }).returning();
+      .values({ main_guild_id: '1', name: 'Cup', shortName: 'CUP', settings: { banner: `/cdn/${file('b')}` } }).returning();
     // Copied into a page, with another host.
     await db.insert(sitePages).values({
       tournament_id: tournament!.id, slug: 'info', title: 'Info', bbcode: `[img]https://site.test/u/${file('c')}[/img]`,

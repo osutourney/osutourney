@@ -1962,10 +1962,17 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "guild_id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 32
+                  "main_guild_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "name": {
                     "type": "string",
@@ -2011,7 +2018,6 @@
                   }
                 },
                 "required": [
-                  "guild_id",
                   "name",
                   "shortName"
                 ]
@@ -5768,10 +5774,17 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "guild_id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 32
+                  "main_guild_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "name": {
                     "type": "string",
@@ -40504,6 +40517,217 @@
         }
       }
     },
+    "/dashboard/teams/{teamId}/editors": {
+      "patch": {
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "user_id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "editor": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "user_id",
+                  "editor"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "averageRank": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "captain_id": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "countries": {},
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "division_assigned_at": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      ]
+                    },
+                    "division_assigned_by": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "division_assignment_reason": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "division_assignment_source": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "division_id": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "edition_id": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "editorPlayerIds": {},
+                    "franchise_id": {
+                      "type": "number"
+                    },
+                    "id": {
+                      "type": "number"
+                    },
+                    "logoUrl": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "seed": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "settings": {},
+                    "shortName": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "averageRank",
+                    "captain_id",
+                    "countries",
+                    "createdAt",
+                    "division_assigned_at",
+                    "division_assigned_by",
+                    "division_assignment_reason",
+                    "division_assignment_source",
+                    "division_id",
+                    "edition_id",
+                    "editorPlayerIds",
+                    "franchise_id",
+                    "id",
+                    "logoUrl",
+                    "name",
+                    "seed",
+                    "settings",
+                    "shortName",
+                    "source",
+                    "status",
+                    "updatedAt"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dashboard/teams/{teamId}/sheets/{name}": {
       "patch": {
         "parameters": [
@@ -40732,9 +40956,6 @@
                         }
                       ]
                     },
-                    "guild_id": {
-                      "type": "string"
-                    },
                     "id": {
                       "type": "number"
                     },
@@ -40748,8 +40969,28 @@
                         }
                       ]
                     },
+                    "main_guild_id": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
+                    },
+                    "ownerUserId": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
                     },
                     "rules": {},
                     "settings": {},
@@ -40776,10 +41017,11 @@
                     "active",
                     "createdAt",
                     "description",
-                    "guild_id",
                     "id",
                     "logoUrl",
+                    "main_guild_id",
                     "name",
+                    "ownerUserId",
                     "rules",
                     "settings",
                     "shortName",
@@ -40851,9 +41093,6 @@
                         }
                       ]
                     },
-                    "guild_id": {
-                      "type": "string"
-                    },
                     "id": {
                       "type": "number"
                     },
@@ -40867,8 +41106,28 @@
                         }
                       ]
                     },
+                    "main_guild_id": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
+                    },
+                    "ownerUserId": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
                     },
                     "rules": {},
                     "settings": {},
@@ -40895,10 +41154,11 @@
                     "active",
                     "createdAt",
                     "description",
-                    "guild_id",
                     "id",
                     "logoUrl",
+                    "main_guild_id",
                     "name",
+                    "ownerUserId",
                     "rules",
                     "settings",
                     "shortName",
@@ -41012,9 +41272,6 @@
                             }
                           ]
                         },
-                        "guild_id": {
-                          "type": "string"
-                        },
                         "id": {
                           "type": "number"
                         },
@@ -41028,8 +41285,28 @@
                             }
                           ]
                         },
+                        "main_guild_id": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
                         "name": {
                           "type": "string"
+                        },
+                        "ownerUserId": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
                         },
                         "rules": {},
                         "settings": {},
@@ -41056,10 +41333,11 @@
                         "active",
                         "createdAt",
                         "description",
-                        "guild_id",
                         "id",
                         "logoUrl",
+                        "main_guild_id",
                         "name",
+                        "ownerUserId",
                         "rules",
                         "settings",
                         "shortName",
@@ -41644,9 +41922,6 @@
                         }
                       ]
                     },
-                    "guild_id": {
-                      "type": "string"
-                    },
                     "id": {
                       "type": "number"
                     },
@@ -41660,8 +41935,28 @@
                         }
                       ]
                     },
+                    "main_guild_id": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
                     "name": {
                       "type": "string"
+                    },
+                    "ownerUserId": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
                     },
                     "rules": {},
                     "settings": {},
@@ -41688,10 +41983,11 @@
                     "active",
                     "createdAt",
                     "description",
-                    "guild_id",
                     "id",
                     "logoUrl",
+                    "main_guild_id",
                     "name",
+                    "ownerUserId",
                     "rules",
                     "settings",
                     "shortName",
@@ -45135,9 +45431,6 @@
                           "gamemode": {
                             "type": "string"
                           },
-                          "guild_id": {
-                            "type": "string"
-                          },
                           "icon": {
                             "anyOf": [
                               {
@@ -45153,6 +45446,16 @@
                           },
                           "is_verified": {
                             "type": "boolean"
+                          },
+                          "main_guild_id": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
                           },
                           "matches": {
                             "type": "number"
@@ -45326,10 +45629,10 @@
                           "favicon",
                           "format",
                           "gamemode",
-                          "guild_id",
                           "icon",
                           "id",
                           "is_verified",
+                          "main_guild_id",
                           "matches",
                           "max_rank",
                           "min_rank",
@@ -45415,9 +45718,6 @@
                           "gamemode": {
                             "type": "null"
                           },
-                          "guild_id": {
-                            "type": "string"
-                          },
                           "icon": {
                             "anyOf": [
                               {
@@ -45433,6 +45733,16 @@
                           },
                           "is_verified": {
                             "type": "boolean"
+                          },
+                          "main_guild_id": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
                           },
                           "matches": {
                             "type": "number"
@@ -45534,10 +45844,10 @@
                           "favicon",
                           "format",
                           "gamemode",
-                          "guild_id",
                           "icon",
                           "id",
                           "is_verified",
+                          "main_guild_id",
                           "matches",
                           "max_rank",
                           "min_rank",
@@ -45654,13 +45964,20 @@
                               }
                             ]
                           },
-                          "guild_id": {
-                            "type": "string"
-                          },
                           "id": {
                             "type": "number"
                           },
                           "logoUrl": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "string"
+                              }
+                            ]
+                          },
+                          "main_guild_id": {
                             "anyOf": [
                               {
                                 "type": "null"
@@ -45698,9 +46015,9 @@
                           "active",
                           "createdAt",
                           "description",
-                          "guild_id",
                           "id",
                           "logoUrl",
+                          "main_guild_id",
                           "name",
                           "rules",
                           "settings",
@@ -49683,8 +50000,25 @@
           "id": {
             "type": "integer"
           },
-          "guild_id": {
-            "type": "string"
+          "main_guild_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ownerUserId": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "name": {
             "type": "string"
@@ -49732,7 +50066,8 @@
         },
         "required": [
           "id",
-          "guild_id",
+          "main_guild_id",
+          "ownerUserId",
           "name",
           "shortName",
           "description",
@@ -50239,8 +50574,25 @@
               "id": {
                 "type": "integer"
               },
-              "guild_id": {
-                "type": "string"
+              "main_guild_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ownerUserId": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "name": {
                 "type": "string"
@@ -50288,7 +50640,8 @@
             },
             "required": [
               "id",
-              "guild_id",
+              "main_guild_id",
+              "ownerUserId",
               "name",
               "shortName",
               "description",
@@ -54090,8 +54443,15 @@
               }
             ]
           },
-          "guild_id": {
-            "type": "string"
+          "main_guild_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "icon": {
             "anyOf": [
@@ -54337,7 +54697,7 @@
           "name",
           "short_name",
           "edition_name",
-          "guild_id",
+          "main_guild_id",
           "icon",
           "cover",
           "banner",
@@ -54405,8 +54765,15 @@
               }
             ]
           },
-          "guild_id": {
-            "type": "string"
+          "main_guild_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "icon": {
             "anyOf": [
@@ -54667,7 +55034,7 @@
           "name",
           "short_name",
           "edition_name",
-          "guild_id",
+          "main_guild_id",
           "icon",
           "cover",
           "banner",
@@ -55195,8 +55562,15 @@
                 "short_name": {
                   "type": "string"
                 },
-                "guild_id": {
-                  "type": "string"
+                "main_guild_id": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "is_verified": {
                   "type": "boolean"
@@ -55206,7 +55580,7 @@
                 "id",
                 "name",
                 "short_name",
-                "guild_id",
+                "main_guild_id",
                 "is_verified"
               ]
             }
@@ -55340,8 +55714,15 @@
           "short_name": {
             "type": "string"
           },
-          "guild_id": {
-            "type": "string"
+          "main_guild_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "is_verified": {
             "type": "boolean"
@@ -55351,7 +55732,7 @@
           "id",
           "name",
           "short_name",
-          "guild_id",
+          "main_guild_id",
           "is_verified"
         ]
       },

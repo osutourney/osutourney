@@ -9,9 +9,9 @@ type DivisionUpdate = Parameters<DivisionRepository['update']>[1];
 
 export class DrizzleTournamentRepository implements TournamentRepository {
   constructor(private readonly dbRead: Database, private readonly dbWrite: Database) {}
-  async create(input: CreateTournamentDto) { return this.one(this.dbWrite.insert(tournaments).values(input).returning()); }
+  async create(input: CreateTournamentDto & { ownerUserId: number | null }) { return this.one(this.dbWrite.insert(tournaments).values(input).returning()); }
   async get(id: number) { return this.one(this.dbRead.select().from(tournaments).where(eq(tournaments.id, id)).limit(1)); }
-  async listByGuild(guildId: string) { return this.dbRead.select().from(tournaments).where(eq(tournaments.guild_id, guildId)); }
+  async listByGuild(guildId: string) { return this.dbRead.select().from(tournaments).where(eq(tournaments.main_guild_id, guildId)); }
   async update(id: number, input: UpdateTournamentDto) { return this.one(this.dbWrite.update(tournaments).set(input).where(eq(tournaments.id, id)).returning()); }
   async delete(id: number) { return this.one(this.dbWrite.delete(tournaments).where(eq(tournaments.id, id)).returning()); }
   private async one<T>(query: Promise<T[]>): Promise<T | undefined> { return (await query)[0]; }

@@ -17,7 +17,7 @@ export function createTournamentDirectoryReader(db: Database, sources: Directory
       const ids = await listPublicTournamentIds();
       if (!ids.length) return [];
       const filters = [eq(tournaments.active, true), inArray(tournaments.id, ids)];
-      if (filter.guild_id) filters.push(eq(tournaments.guild_id, filter.guild_id));
+      if (filter.guild_id) filters.push(eq(tournaments.main_guild_id, filter.guild_id));
       if (filter.name) filters.push(ilike(tournaments.name, `%${filter.name}%`));
       return db.select().from(tournaments).where(and(...filters)).orderBy(asc(tournaments.name));
     },

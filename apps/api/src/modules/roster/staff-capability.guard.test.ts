@@ -43,7 +43,12 @@ describe('StaffCapabilityGuard', () => {
 
   const permissions = { hasCapability } as unknown as StaffPermissionService;
   const editions = { resolveResource, resolveScopeTarget, resolveStaffEdition, resolveTournamentGuild } as unknown as EditionResolverService;
-  const guildAdmin = { isGuildAdmin } as { isGuildAdmin: typeof isGuildAdmin };
+  const guildAdmin = {
+    isGuildAdmin,
+    runsTournament: async (userId: string, host: { hostOwnerId?: number | null; hostGuildId?: string | null }) =>
+      host.hostOwnerId === Number(userId)
+      || (Boolean(host.hostGuildId) && isGuildAdmin(userId, host.hostGuildId)),
+  };
 
   const guardFor = (capability?: StaffCapability, lobbyRole = false) => {
     const reflector = {
@@ -165,6 +170,15 @@ describe('StaffCapabilityGuard', () => {
     await expect(guardFor(StaffCapability.ManageAll).canActivate(contextFor(request, StaffCapability.ManageAll)))
       .resolves.toBe(true);
     expect(isGuildAdmin).toHaveBeenCalledWith('9', 'guild-1');
+  });
+
+  it('lets the owner of the tournament manage it without a server', async () => {
+    hasCapability.mockResolvedValueOnce(false);
+    resolveScopeTarget.mockResolvedValue({ hostGuildId: null, hostOwnerId: 9 });
+    const request: Request = { userId: '9', query: { edition_id: 7 }, route: { path: '/dashboard/screenings' } };
+    await expect(guardFor(StaffCapability.ManageAll).canActivate(contextFor(request, StaffCapability.ManageAll)))
+      .resolves.toBe(true);
+    expect(isGuildAdmin).not.toHaveBeenCalled();
   });
 
   it('never lets the client choose the guild that owns an edition', async () => {

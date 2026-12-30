@@ -4,7 +4,7 @@ import { asc, desc, eq, inArray, and, ne } from 'drizzle-orm';
 
 /** Reads a tournament; the caller passes the tournament module's own reader. */
 type ReadTournament = (db: Database, tournamentId: number) => Promise<
-  { settings: unknown; shortName: string; guild_id: string } | undefined
+  { settings: unknown; shortName: string; main_guild_id: string | null; ownerUserId: number | null } | undefined
 >;
 
 export async function readEditionWithTournament(db: Database, editionId: number, readTournament: ReadTournament) {
@@ -14,7 +14,8 @@ export async function readEditionWithTournament(db: Database, editionId: number,
     edition,
     tournamentSettings: tournament.settings,
     tournamentShortName: tournament.shortName,
-    guildId: tournament.guild_id,
+    guildId: tournament.main_guild_id,
+    ownerUserId: tournament.ownerUserId,
   } : undefined;
 }
 

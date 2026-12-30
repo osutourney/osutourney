@@ -9,7 +9,8 @@ const jsonRecord = z.record(z.unknown());
 const publicIdRef = idSchema;
 
 export const createTournamentSchema = z.object({
-  guild_id: z.string().min(1).max(32),
+  /** Discord server the tournament works in; it can be linked later. */
+  main_guild_id: z.string().min(1).max(32).nullable().optional(),
   name: z.string().min(1).max(128),
   shortName: z.string().min(1).max(32),
   description: z.string().nullable().optional(),

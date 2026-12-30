@@ -34,9 +34,9 @@ async function seed(db: Database) {
     { osuId: '105', username: 'eve', discordId: 'd5', ...age(-6) },
   ]);
   await db.insert(tournaments).values([
-    { guild_id: 'g1', name: 'Alpha Cup', shortName: 'AC', verifiedAt: day(-1), ...age(-5) },
-    { guild_id: 'g2', name: 'Beta Cup', shortName: 'BC', ...age(-4) },
-    { guild_id: 'g3', name: 'Gamma', shortName: 'GM', verifiedAt: day(-1), ...age(-3) },
+    { main_guild_id: 'g1', name: 'Alpha Cup', shortName: 'AC', verifiedAt: day(-1), ...age(-5) },
+    { main_guild_id: 'g2', name: 'Beta Cup', shortName: 'BC', ...age(-4) },
+    { main_guild_id: 'g3', name: 'Gamma', shortName: 'GM', verifiedAt: day(-1), ...age(-3) },
   ]);
   await db.insert(editions).values([
     { tournament_id: 1, index: 1, name: 'Spring', ...age(-5) },

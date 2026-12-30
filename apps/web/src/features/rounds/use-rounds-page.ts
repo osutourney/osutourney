@@ -27,9 +27,8 @@ import { FILTER_KEYS, type Row, divisionIdOf, stageSortKey, statusOf } from "@/f
 
 export function useRoundsPage() {
   const { t } = useSiteI18n()
-  const { lng, guild_id, tournament_id, edition_id } = useParams<{
+  const { lng, tournament_id, edition_id } = useParams<{
     lng: string
-    guild_id: string
     tournament_id: string
     edition_id: string
   }>()
@@ -136,7 +135,7 @@ export function useRoundsPage() {
   }, [all, showDivision, divisionOrder])
 
   const roundHref = (row: Row) =>
-    `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}/rounds/${row.id}`
+    `/${lng}/dashboard/${tournament_id}/${edition_id}/rounds/${row.id}`
 
   async function remove(row: Row) {
     const ok = await feedback.confirm({

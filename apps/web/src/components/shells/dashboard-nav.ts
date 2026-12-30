@@ -4,9 +4,9 @@ import {
   IconCalendar,
   IconChartBar,
   IconClipboardList,
-  IconHeartHandshake,
   IconListCheck,
   IconListNumbers,
+  IconHeartHandshake,
   IconPalette,
   IconSettings,
   IconShieldSearch,
@@ -14,7 +14,6 @@ import {
   IconSwords,
   IconTable,
   IconTicket,
-  IconTournament,
   IconUser,
   IconUserSearch,
   IconUsersGroup,
@@ -81,21 +80,19 @@ export function editionNavSections(
   return sections.filter((section) => section.items.length > 0)
 }
 
-/** Server context: tournaments, donations and support. */
-export function communityNav(guildBase: string): NavItem[] {
-  return [
-    { href: `${guildBase}/tournaments`, labelKey: "nav.tournaments", icon: IconTournament },
-    { href: `${guildBase}/billing`, labelKey: "nav.donations", icon: IconHeartHandshake },
-    { href: `${guildBase}/tickets`, labelKey: "nav.tickets", icon: IconTicket },
-  ]
-}
-
 /** Tournament context: branding, hub portal editor and its editions. */
-export function tournamentNav(tourneyBase: string): NavItem[] {
+export function tournamentNav(tourneyBase: string, hasGuild: boolean): NavItem[] {
   return [
+    { href: tourneyBase, labelKey: "nav.editions", icon: IconCalendarEvent, exact: true },
     { href: `${tourneyBase}/branding`, labelKey: "nav.branding", icon: IconPalette },
     { href: `${tourneyBase}/pages`, labelKey: "nav.pages", icon: IconPalette },
-    { href: `${tourneyBase}/editions`, labelKey: "nav.editions", icon: IconCalendarEvent, exact: true },
+    // Donations and support tickets belong to the Discord server of the tournament.
+    ...(hasGuild
+      ? [
+          { href: `${tourneyBase}/billing`, labelKey: "nav.donations", icon: IconHeartHandshake },
+          { href: `${tourneyBase}/tickets`, labelKey: "nav.tickets", icon: IconTicket },
+        ]
+      : []),
   ]
 }
 

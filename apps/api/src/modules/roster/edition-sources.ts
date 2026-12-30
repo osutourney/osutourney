@@ -39,8 +39,13 @@ export function editionSources(db: Database): EditionSources {
     ),
     hostOfEdition: async (id) => {
       const row = await readEditionWithTournament(db, id, readTournament);
-      return row ? { tournamentId: row.edition.tournament_id, guildId: row.guildId } : null;
+      return row
+        ? { tournamentId: row.edition.tournament_id, guildId: row.guildId, ownerUserId: row.ownerUserId }
+        : null;
     },
-    guildOfTournament: async (id) => (await readTournament(db, id))?.guild_id ?? null,
+    hostOfTournament: async (id) => {
+      const row = await readTournament(db, id);
+      return row ? { guildId: row.main_guild_id, ownerUserId: row.ownerUserId } : null;
+    },
   };
 }

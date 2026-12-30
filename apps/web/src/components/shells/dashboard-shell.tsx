@@ -54,10 +54,9 @@ import {
   EditionSetupWizard,
   useEditionSetupWizard,
 } from "@/features/setup-wizard/edition-setup-wizard"
-import { GuildSwitcher } from "@/components/shells/guild-switcher"
+import { useTournamentGuildId } from "@/hooks/use-tournament-guild"
 import { NavUser } from "@/components/shells/nav-user"
 import {
-  communityNav,
   editionNav,
   editionNavSections,
   tournamentNav,
@@ -140,30 +139,24 @@ function EntityHeader({
 
 export function DashboardShell({
   lng,
-  guild_id: guildIdProp,
   children,
 }: {
   lng: string
-  guild_id?: string
   children: ReactNode
 }) {
   const pathname = usePathname()
   const { t } = useSiteI18n(lng)
   const params = useParams<{
-    guild_id?: string
     tournament_id?: string
     edition_id?: string
   }>()
-  const guild_id = guildIdProp ?? params.guild_id
   const tournament_id = params.tournament_id
   const edition_id = params.edition_id
 
   const root = `/${lng}/dashboard`
-  const guildBase = guild_id ? `${root}/${guild_id}` : root
-  const tourneyBase =
-    guild_id && tournament_id ? `${guildBase}/tournaments/${tournament_id}` : null
-  const editionBase =
-    tourneyBase && edition_id ? `${tourneyBase}/editions/${edition_id}` : null
+  const tourneyBase = tournament_id ? `${root}/${tournament_id}` : null
+  const editionBase = tourneyBase && edition_id ? `${tourneyBase}/${edition_id}` : null
+  const guild_id = useTournamentGuildId(tournament_id)
 
   const { edition, tournament, modules: moduleFlags } = useEditionModules(edition_id, tournament_id)
   const { access } = useEditionAccess(edition_id)
@@ -187,10 +180,9 @@ export function DashboardShell({
 
   const navItems = useMemo(() => {
     if (editionBase) return editionNav(editionBase, visibleEditionSurfaces(access, moduleFlags))
-    if (tourneyBase) return tournamentNav(tourneyBase)
-    if (guild_id) return communityNav(guildBase)
+    if (tourneyBase) return tournamentNav(tourneyBase, Boolean(guild_id))
     return []
-  }, [access, editionBase, guildBase, guild_id, moduleFlags, tourneyBase])
+  }, [access, editionBase, guild_id, moduleFlags, tourneyBase])
 
   const editionSections = useMemo(
     () =>
@@ -222,8 +214,8 @@ export function DashboardShell({
   }, [editionBase, editionSections, navItems, router, t])
 
   const crumbs: Crumb[] = []
-  if (guild_id) crumbs.push({ label: t("dashboard:nav.tournaments"), href: `${guildBase}/tournaments` })
-  if (tourneyBase) crumbs.push({ label: tournamentName ?? "…", href: `${tourneyBase}/editions` })
+  if (tourneyBase) crumbs.push({ label: t("dashboard:nav.tournaments"), href: root })
+  if (tourneyBase) crumbs.push({ label: tournamentName ?? "…", href: tourneyBase })
   if (editionBase) crumbs.push({ label: editionName ?? "…", href: editionBase })
   if (editionBase) {
     const segment = pathname.slice(editionBase.length).split("/").filter(Boolean)[0]
@@ -261,11 +253,9 @@ export function DashboardShell({
                 name={tournamentName ?? "…"}
                 subtitle={editionBase ? editionName : undefined}
                 icon={tournamentIcon}
-                href={`${tourneyBase}/editions`}
+                href={tourneyBase}
               />
-            ) : (
-              <GuildSwitcher />
-            )}
+            ) : null}
           </SidebarHeader>
           <SidebarContent>
             {editionBase ? (
@@ -274,7 +264,7 @@ export function DashboardShell({
                 t={t}
                 items={[
                   {
-                    href: `${tourneyBase}/editions`,
+                    href: tourneyBase!,
                     labelKey: "nav.backToEditions",
                     icon: IconArrowLeft,
                   },
@@ -287,7 +277,7 @@ export function DashboardShell({
                 t={t}
                 items={[
                   {
-                    href: `${guildBase}/tournaments`,
+                    href: root,
                     labelKey: "nav.backToTourneys",
                     icon: IconArrowLeft,
                   },

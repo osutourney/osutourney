@@ -8,16 +8,16 @@ page: the rules in force stay in `docs/ai/`.
 
 | Requirement | State | Notes |
 | --- | --- | --- |
-| Blue and purple accents on local tokens | Partial | `packages/tokens/src/tokens.css`. Fonts, radii and density stay as they were: `miliastry-ui` is not available to copy them from |
-| Mirror architecture of `miliastry-ui` | Pending | Needs the package layout or a description of it |
+| Miliastry style on local tokens | Done | Fonts, neutrals, shapes, motion and rules from `miliastry-ui`, in `packages/tokens` and `packages/ui`. Torus files are not committed (commercial typeface, public repository): a deploy puts them in `public/fonts/torus/` |
+| Move to `miliastry-ui` components | Later | Out of scope for phase 1 |
 | Join a team from the edition site and Discord | Done | `team.requestJoin` button, `/team join`, `POST /user/editions/:id/teams/:teamId/join-requests` |
 | Team sheet open to every member | Done | `my_team.bbx` |
-| Assign and revoke the sheet editor | Blocked | `teams.editorPlayerIds` grants nothing: every member already edits the sheet (`team-access.ts`) |
+| Assign and revoke the sheet editor | Done | The captain grants it from the sheet members; editors generate lineups |
 | Vocabulary: team sheet, referee console, page templates | Done | UI catalogs of web and desktop referee |
-| Discord link asked only when needed | Partial | Exploring is open and the register view guides the link. Creating a tournament still hangs from a guild |
-| Tournament owns the Discord guild (`main_guild_id`), `/dashboard` and `/my-tourneys` | Pending | `tournaments.guild_id` is `NOT NULL`; entitlements, API keys and tickets are keyed by guild |
-| Creation in three blocks, edition cloning, four visible states | Pending | Depends on the ownership change |
-| Desks per staff role, Regional Host hidden | Pending | Depends on the ownership change |
+| Discord link asked only when needed | Done | Exploring is open; it is asked to register or to create a tournament |
+| Tournament owns the Discord guild (`main_guild_id`), `/dashboard` and `/my-tourneys` | Done | Migration `0036` gives each existing tournament to its longest-standing host. Old `/dashboard/:guild_id/...` routes are gone. One server per tournament for now; API keys, tickets and donations stay keyed by server |
+| Quick creation, three-block edition form, four visible stages | Done | An edition can start from an earlier one: mode, format and access rules, not theme, match rules, players or results |
+| Desks per staff role with a role switcher, Regional Host hidden | Pending | The sidebar already filters surfaces by capability |
 | Licenses per tournament | Blocked | See open decisions |
 | Referee with `!panic` and clean takeover | Done | `packages/autoreferee` (`panic.test.ts`) |
 | Referee immutable logs | Not verified | |
@@ -26,10 +26,6 @@ page: the rules in force stay in `docs/ai/`.
 
 ## Open decisions
 
-1. **Sheet editor.** What may an editor do that a member may not? Either members become
-   read-only, or the editor gets the captain-only actions of the sheet (generate lineups).
-2. **Licenses.** Price of Full and of the bundles; whether the free "2 editions per year" counts
+1. **Licenses.** Price of Full and of the bundles; whether the free "2 editions per year" counts
    calendar years or a rolling 12 months, and drafts or only published editions; what happens to
    donor time already paid; which automations the free tier keeps.
-3. **Existing tournaments.** Whether each one keeps its current guild as `main_guild_id`, and
-   whether old `/dashboard/:guild_id/...` links must redirect.

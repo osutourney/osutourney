@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { editionStatusNeedsConfirm, selectableEditionStatuses } from "./edition-status"
+import { editionPhase, editionStatusNeedsConfirm, selectableEditionStatuses } from "./edition-status"
 
 describe("selectableEditionStatuses", () => {
   it("lists the current status first, then its valid next statuses", () => {
@@ -30,5 +30,12 @@ describe("editionStatusNeedsConfirm", () => {
   it("asks when completing or archiving", () => {
     expect(editionStatusNeedsConfirm("active", "completed")).toBe(true)
     expect(editionStatusNeedsConfirm("draft", "archived")).toBe(true)
+  })
+})
+
+describe("visible edition stages", () => {
+  it("groups the internal steps into the stages people see", () => {
+    expect(["draft", "registration", "screening", "assignment", "active", "completed"].map(editionPhase))
+      .toEqual(["preparation", "registration", "closing", "closing", "active", "completed"])
   })
 })

@@ -28,13 +28,12 @@ export function useStaffPage() {
   const { t } = useSiteI18n()
   const { user } = useAuth()
   const meId = user?.id != null ? String(user.id) : ""
-  const { lng, guild_id, tournament_id, edition_id } = useParams<{
+  const { lng, tournament_id, edition_id } = useParams<{
     lng: string
-    guild_id: string
     tournament_id: string
     edition_id: string
   }>()
-  const staffBase = `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}/staff`
+  const staffBase = `/${lng}/dashboard/${tournament_id}/${edition_id}/staff`
   const notify = useNotify()
   const qc = useQueryClient()
   useEditionRealtime(edition_id, ["staff", "staff-page"], ["staff"])

@@ -14,8 +14,8 @@ export type ViewerCapabilityDeps = {
 };
 
 /**
- * Whether an optional viewer holds `capability` on the edition: as staff, or as an admin of
- * the host Discord guild. For public endpoints that show more to staff (private stats,
+ * Whether an optional viewer holds `capability` on the edition: as staff, as the owner of the
+ * tournament, or as an admin of its Discord server. For public endpoints that show more to staff (private stats,
  * draft previews); guarded endpoints use `RequireStaffCapability` instead.
  */
 export async function viewerHasCapability(
@@ -29,8 +29,8 @@ export async function viewerHasCapability(
   if (!parsed) return false;
   const access = await deps.permissions.getAccess(editionId, parsed);
   if (access?.capabilities.includes(capability)) return true;
-  const { hostGuildId } = await deps.editions.resolveScopeTarget('edition', editionId);
-  if (hostGuildId && await deps.guildAdmin.isGuildAdmin(userId, hostGuildId)) {
+  const host = await deps.editions.resolveScopeTarget('edition', editionId);
+  if (await deps.guildAdmin.runsTournament(userId, host)) {
     return guildAdminAccess(access).capabilities.includes(capability);
   }
   return false;

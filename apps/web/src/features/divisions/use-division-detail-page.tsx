@@ -34,9 +34,8 @@ export function useDivisionDetailPage() {
   const notify = useNotify()
   const feedback = useFeedback()
   const qc = useQueryClient()
-  const { lng, guild_id, tournament_id, edition_id, division_id } = useParams<{
+  const { lng, tournament_id, edition_id, division_id } = useParams<{
     lng: string
-    guild_id: string
     tournament_id: string
     edition_id: string
     division_id: string
@@ -150,7 +149,7 @@ export function useDivisionDetailPage() {
   const toggleAll = (checked: boolean) =>
     setSelected(checked ? new Set(tabRows.map((row) => memberKey(row, type))) : new Set())
 
-  const editionBase = `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}`
+  const editionBase = `/${lng}/dashboard/${tournament_id}/${edition_id}`
 
   const memberColumns = [
     {

@@ -250,6 +250,9 @@ export type ResourceParent = {
   phaseId?: number | null;
 };
 
+/** Who runs a tournament: its owner, and the admins of the server it works in. */
+export type TournamentHost = { tournamentId: number; guildId: string | null; ownerUserId: number | null };
+
 /** What the resolver asks the modules that own editions and what hangs from them. */
 export type EditionSources = {
   locate(kind: ForeignResourceKind, id: number): Promise<ResourceParent | undefined>;
@@ -258,9 +261,15 @@ export type EditionSources = {
   editionExists(editionId: number): Promise<boolean>;
   /** The newest edition of a tournament or of a server, optionally only among these ids. */
   latestEdition(scope: { tournamentId: number } | { guildId: string }, among?: number[]): Promise<number | null>;
-  hostOfEdition(editionId: number): Promise<{ tournamentId: number; guildId: string } | null>;
-  guildOfTournament(tournamentId: number): Promise<string | null>;
+  hostOfEdition(editionId: number): Promise<TournamentHost | null>;
+  /** Server and owner of a tournament; `null` when it does not exist. */
+  hostOfTournament(tournamentId: number): Promise<Omit<TournamentHost, 'tournamentId'> | null>;
 };
+
+const hostScope = (host: { guildId: string | null; ownerUserId: number | null } | null) => ({
+  hostGuildId: host?.guildId ?? null,
+  hostOwnerId: host?.ownerUserId ?? null,
+});
 
 /**
  * Maps a resource id to the edition that owns it. Uses the read replica only.
@@ -312,9 +321,7 @@ export class EditionResolverService {
   }
 
   /** Tournament + host guild for an edition (API key scope checks). */
-  async resolveTournamentGuild(
-    editionId: number | string,
-  ): Promise<{ tournamentId: number; guildId: string } | null> {
+  async resolveTournamentGuild(editionId: number | string): Promise<TournamentHost | null> {
     const id = typeof editionId === 'number' ? editionId : parseEntityId(editionId);
     return id ? this.sources.hostOfEdition(id) : null;
   }
@@ -340,14 +347,15 @@ export class EditionResolverService {
     }
     if (kind === 'tournament') {
       const editionId = await this.resolveResource(kind, id);
-      if (editionId) return { hostGuildId: (await this.sources.hostOfEdition(editionId))?.guildId ?? null };
       // Tournament may exist before its first edition (create/list bootstrap).
-      return { hostGuildId: await this.sources.guildOfTournament(id) };
+      return hostScope(editionId
+        ? await this.sources.hostOfEdition(editionId)
+        : await this.sources.hostOfTournament(id));
     }
     if (kind === 'edition' || kind === 'lobby' || kind === 'match') {
       const editionId = await this.resolveResource(kind, id);
       if (!editionId) return {};
-      return { hostGuildId: (await this.sources.hostOfEdition(editionId))?.guildId ?? null };
+      return hostScope(await this.sources.hostOfEdition(editionId));
     }
     return {};
   }

@@ -1,5 +1,6 @@
 "use client"
 
+import { useTournamentGuildId } from "@/hooks/use-tournament-guild"
 import type { MappoolListItemView } from "@osutourney/contracts/entity-views"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -20,13 +21,13 @@ import { FILTER_KEYS } from "@/features/mappool/mappools-model"
 
 export function useMappoolsPage() {
   const { t } = useSiteI18n()
-  const { lng, guild_id, tournament_id, edition_id } = useParams<{
+  const { lng, tournament_id, edition_id } = useParams<{
     lng: string
-    guild_id: string
     tournament_id: string
     edition_id: string
   }>()
-  const mappoolBase = `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}/mappools`
+  const guild_id = useTournamentGuildId(tournament_id)
+  const mappoolBase = `/${lng}/dashboard/${tournament_id}/${edition_id}/mappools`
   const notify = useNotify()
   const qc = useQueryClient()
   useEditionRealtime(edition_id, ["mappools", "mappool"], ["mappool", "beatmap"])

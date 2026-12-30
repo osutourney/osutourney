@@ -19,7 +19,7 @@ describe.skipIf(!url)('public feedback (real Postgres)', () => {
     const db = createDb(`${url!}?client_min_messages=warning`);
     await db.execute(sql`truncate tournaments, users, comments, votes restart identity cascade`);
     await db.insert(users).values(['a', 'b', 'c'].map((name) => ({ discordId: name, username: name })));
-    await db.insert(tournaments).values({ guild_id: '1', name: 'Cup', shortName: 'CUP' });
+    await db.insert(tournaments).values({ main_guild_id: '1', name: 'Cup', shortName: 'CUP' });
     await db.insert(editions).values([
       { tournament_id: 1, index: 1, name: 'One', status: 'completed' },
       { tournament_id: 1, index: 2, name: 'Two', status: 'active' },

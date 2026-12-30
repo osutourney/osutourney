@@ -9,7 +9,8 @@ const stored = { createdAt: z.string(), updatedAt: z.string() };
 
 export const tournamentViewSchema = z.object({
   id: id,
-  guild_id: z.string(),
+  main_guild_id: z.string().nullable(),
+  ownerUserId: z.number().nullable(),
   name: z.string(),
   shortName: z.string(),
   description: z.string().nullable(),

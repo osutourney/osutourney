@@ -53,7 +53,7 @@ async function seed(db: Database) {
     { osuId: '77', username: 'nodiscord' },
     { osuId: '88', username: 'staffed', discordId: 'd8' },
   ]);
-  await db.insert(tournaments).values({ guild_id: '1', name: 'Cup', shortName: 'CUP' });
+  await db.insert(tournaments).values({ main_guild_id: '1', name: 'Cup', shortName: 'CUP' });
   const edition = { tournament_id: 1, gamemode: 'osu', teamSize: 2, teamRoster: 3 };
   await db.insert(editions).values([
     { ...edition, index: 1, name: 'First', status: 'registration', teamFormationMode: 'players' },

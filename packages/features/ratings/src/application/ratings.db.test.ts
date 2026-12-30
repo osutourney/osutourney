@@ -18,7 +18,7 @@ describe.skipIf(!url)('ratings (real Postgres)', () => {
     const db = createDb(`${url!}?client_min_messages=warning`);
     await db.execute(sql`truncate tournaments, users restart identity cascade`);
     await db.insert(users).values(['a', 'b'].map((name) => ({ discordId: name, osuId: name, username: name })));
-    await db.insert(tournaments).values({ guild_id: '1', name: 'Cup', shortName: 'CUP' });
+    await db.insert(tournaments).values({ main_guild_id: '1', name: 'Cup', shortName: 'CUP' });
     await db.insert(editions).values({ tournament_id: 1, index: 1, name: 'One', status: 'completed' });
     await db.insert(teams).values([{ edition_id: 1, name: 'Red' }, { edition_id: 1, name: 'Blue' }]);
     await db.insert(players).values([{ edition_id: 1, user_id: 1, team_id: 1 }, { edition_id: 1, user_id: 2, team_id: 2 }]);

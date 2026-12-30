@@ -14,6 +14,8 @@ export type StaffScopeTarget = {
   regionCode?: string | null;
   divisionId?: string | null;
   hostGuildId?: string | null;
+  /** Owner of the tournament; only ever read from the database. */
+  hostOwnerId?: number | null;
 };
 
 export class StaffScopeError extends DomainError {

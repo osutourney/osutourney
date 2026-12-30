@@ -55,7 +55,7 @@ const directory: MappoolDirectory = {
 async function seed(db: Database) {
   await db.execute(sql`truncate tournaments, users, job_runs, mappack_files restart identity cascade`);
   await db.insert(users).values([1, 2, 3, 4].map((id) => ({ discordId: `d${id}`, username: `user${id}` })));
-  await db.insert(tournaments).values({ guild_id: 'g1', name: 'Cup', shortName: 'CUP' });
+  await db.insert(tournaments).values({ main_guild_id: 'g1', name: 'Cup', shortName: 'CUP' });
   await db.insert(editions).values([
     { tournament_id: 1, index: 1, name: 'Osu' },
     { tournament_id: 1, index: 2, name: 'Taiko', gamemode: 'taiko' },

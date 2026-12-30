@@ -1,5 +1,6 @@
 "use client"
 
+import { useTournamentGuildId } from "@/hooks/use-tournament-guild"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { rowsOf } from "@/lib/paged-list"
 import { getMappool, listMappools } from "@/features/mappool/api"
@@ -15,14 +16,14 @@ import { packOf } from "@/features/mappool/mappool-detail-model"
 
 export function useMappoolDetailPage() {
   const { t } = useSiteI18n()
-  const { lng, guild_id, tournament_id, edition_id, mappool_id } = useParams<{
+  const { lng, tournament_id, edition_id, mappool_id } = useParams<{
     lng: string
-    guild_id: string
     tournament_id: string
     edition_id: string
     mappool_id: string
   }>()
-  const base = `/${lng}/dashboard/${guild_id}/tournaments/${tournament_id}/editions/${edition_id}`
+  const guild_id = useTournamentGuildId(tournament_id)
+  const base = `/${lng}/dashboard/${tournament_id}/${edition_id}`
   const qc = useQueryClient()
   const [editOpen, setEditOpen] = useState(false)
   const [tab, setTab] = useState<"selected" | "suggestions">("selected")

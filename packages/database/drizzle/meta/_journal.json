@@ -253,6 +253,13 @@
       "when": 1798000000000,
       "tag": "0035_lobby_members",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798641103787,
+      "tag": "0036_tournament_owns_guild",
+      "breakpoints": true
     }
   ]
 }

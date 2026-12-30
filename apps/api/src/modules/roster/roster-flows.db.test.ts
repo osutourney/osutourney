@@ -47,7 +47,7 @@ async function seed(db: Database) {
     countryCode: index % 2 ? 'MX' : 'CL',
     profile: { osuIdentity: { username: `osu${index + 1}`, avatarUrl: `a${index + 1}` } },
   })));
-  await db.insert(tournaments).values({ guild_id: 'g1', name: 'Cup', shortName: 'CUP' });
+  await db.insert(tournaments).values({ main_guild_id: 'g1', name: 'Cup', shortName: 'CUP' });
   const base = { tournament_id: 1, name: 'E', gamemode: 'osu', teamSize: 2, teamRoster: 3 };
   await db.insert(editions).values([
     { ...base, index: 1, status: 'registration', teamFormationMode: 'players' },
