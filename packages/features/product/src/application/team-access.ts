@@ -3,8 +3,8 @@ import type { ProductStore } from '../stores.js';
 import { DomainError } from '@osutourney/domain-kit';
 import { asArray, asObject } from '../domain/sheets/team-sheet-fields.js';
 
-/** `captain` ⊂ `member`: a captain can do everything a member can. */
-export type TeamAccessLevel = 'none' | 'member' | 'captain';
+/** `captain` ⊂ `editor` ⊂ `member`: each level can do everything the next one can. */
+export type TeamAccessLevel = 'none' | 'member' | 'editor' | 'captain';
 
 export type TeamAccessTarget =
   | { kind: 'team'; id: number }
@@ -17,10 +17,12 @@ export type TeamAccessContext = {
   captainId: number | null;
   /** Registered player row of the actor on this team, if any. */
   actorIsPlayer: boolean;
+  /** The captain made that player an editor of the team sheet. */
+  actorIsEditor: boolean;
   workspaceSettings: Record<string, unknown>;
 };
 
-const LEVEL_RANK: Record<TeamAccessLevel, number> = { none: 0, member: 1, captain: 2 };
+const LEVEL_RANK: Record<TeamAccessLevel, number> = { none: 0, member: 1, editor: 2, captain: 3 };
 
 export function satisfiesLevel(actual: TeamAccessLevel, required: Exclude<TeamAccessLevel, 'none'>): boolean {
   return LEVEL_RANK[actual] >= LEVEL_RANK[required];
@@ -33,6 +35,7 @@ export function teamAccessLevel(context: TeamAccessContext, userId: number): Tea
     || Number(settings.owner_user_id) === userId
     || Number(settings.captain_user_id) === userId;
   if (isOwner) return 'captain';
+  if (context.actorIsEditor) return 'editor';
   const listed = asArray(settings.members ?? settings.member_user_ids).some((value) => Number(value) === userId);
   return context.actorIsPlayer || listed ? 'member' : 'none';
 }
@@ -47,11 +50,14 @@ export class TeamAccessService {
     if (!team) throw DomainError.notFound('Team not found');
     const workspace = await this.store.workspaces.settingsOfTeam(teamId);
     const roster = await this.sources.teamPlayers(this.store.replica, teamId);
+    const player = roster.find((row) => row.user_id === userId);
+    const editors = asArray(team.editorPlayerIds).map(Number);
     return {
       teamId,
       editionId: team.edition_id ?? null,
       captainId: team.captain_id ?? null,
-      actorIsPlayer: roster.some((player) => player.user_id === userId),
+      actorIsPlayer: Boolean(player),
+      actorIsEditor: player !== undefined && editors.includes(player.id),
       workspaceSettings: asObject(workspace?.settings),
     };
   }

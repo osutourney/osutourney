@@ -219,6 +219,13 @@ export async function removeWorkspaceMember(workspace_id: string, user_id: strin
   return apiSend(`/dashboard/team-workspaces/${workspace_id}/members/remove`, "POST", { user_id: toEntityId(user_id) })
 }
 
+export async function setTeamSheetEditor(team_id: string, user_id: string, editor: boolean) {
+  return apiSend<Record<string, unknown>>(`/dashboard/teams/${encodeURIComponent(team_id)}/editors`, "PATCH", {
+    user_id: toEntityId(user_id),
+    editor,
+  })
+}
+
 export async function transferTeamCaptain(team_id: string, user_id: string) {
   return apiSend(`/dashboard/teams/${team_id}/captain`, "PATCH", { user_id: toEntityId(user_id) })
 }

@@ -139,6 +139,23 @@ export class WorkspaceMembers {
     return updated;
   }
 
+  /** Editors are players of the team who may also generate its lineups. */
+  async setSheetEditor(team_id: number, user_id: number, editor: boolean) {
+    const player = (await this.lookups.sources.teamPlayers(this.store.replica, team_id))
+      .find((row) => row.user_id === user_id);
+    if (!player) throw DomainError.invalid('Only players of the team can be editors');
+    const team = await this.lookups.team(team_id);
+    const others = asArray(team.editorPlayerIds).map(Number).filter((id) => id !== player.id);
+    const updated = await this.lookups.sources.updateTeam(this.store.primary, team_id, {
+      editorPlayerIds: editor ? [...others, player.id] : others,
+    });
+    await this.audit({
+      action: editor ? 'team.add_sheet_editor' : 'team.remove_sheet_editor',
+      entityType: 'team', entityId: String(team_id), after: updated,
+    });
+    return updated;
+  }
+
   async resolveUserId(input: { user_id?: number; discord_id?: string }): Promise<number> {
     if (typeof input.user_id === 'number' && input.user_id > 0) return input.user_id;
     const discordId = typeof input.discord_id === 'string' ? input.discord_id.trim() : '';

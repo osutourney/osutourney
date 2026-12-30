@@ -76,6 +76,9 @@ export function SheetDetailView({ model }: { model: SheetDetailPageModel }) {
     workspace.data?.captain_id, workspaceSettings?.captain_user_id, workspaceSettings?.owner_user_id,
   ].some((id) => id != null && String(id) === userId)
 
+  const isEditor = asRecordArray(workspace.data?.members)
+    .some((member) => String(member.user_id ?? "") === userId && member.is_editor === true)
+
   // Edits answer the bare row: keep the name, members and sheets read with the page.
   const acceptWorkspace = (next: Record<string, unknown>) => {
     qc.setQueryData<Record<string, unknown> | null>(
@@ -142,7 +145,7 @@ export function SheetDetailView({ model }: { model: SheetDetailPageModel }) {
           onImport={(input) => importScores.mutateAsync(input)}
           // Lineups are generated from an edition's mappool and roster.
           onGenerateLineup={
-            editionId
+            editionId && (leadsWorkspace || isEditor)
               ? (beatmapId) => generateLineupMutation.mutate({ beatmap_id: Number(beatmapId) })
               : undefined
           }

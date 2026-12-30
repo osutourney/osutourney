@@ -275,6 +275,8 @@ export const patchTeamWorkspaceSchema = z.object({
 );
 export const teamUserSchema = z.object({ user_id: uuid });
 export const transferCaptainSchema = z.object({ user_id: uuid });
+/** Gives or takes back the editor role of a team sheet (generate lineups). */
+export const setSheetEditorSchema = z.object({ user_id: uuid, editor: z.boolean() });
 export const updateTeamIconSchema = z.object({ iconUrl: imageUrlSchema.nullable() });
 export const updateWorkspaceIconSchema = z.object({ iconUrl: imageUrlSchema.nullable() });
 export const workspaceInviteSchema = z.object({

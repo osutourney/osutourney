@@ -31,6 +31,7 @@ import {
   listWorkspaceInvites,
   removeWorkspaceMember,
   revokeWorkspaceJoinLink,
+  setTeamSheetEditor,
   transferTeamCaptain,
 } from "@/features/sheets/api"
 import { asRecord, asRecordArray } from "@/lib/format-record"
@@ -41,6 +42,8 @@ type Member = {
   avatar: string | null
   /** Plays in the edition team: only the roster of the team can take them out. */
   inTeam: boolean
+  /** May also generate lineups. */
+  isEditor: boolean
 }
 
 function str(row: Record<string, unknown>, ...keys: string[]): string {
@@ -67,6 +70,7 @@ function readMembers(workspace: Record<string, unknown> | undefined): Member[] {
       name: str(row, "osu_name", "osuName", "name", "username") || id.slice(0, 8),
       avatar: str(row, "osu_avatar", "avatar", "avatarUrl") || null,
       inTeam: row.player_id != null && row.user_id != null,
+      isEditor: row.is_editor === true,
     })
   }
   return [...map.values()]
@@ -170,6 +174,11 @@ export function WorkspaceMembersPanel({
       setTransferId("")
       void qc.invalidateQueries({ queryKey: ["user-workspace"] })
     },
+    onError: (error) => notify.error(error),
+  })
+  const editorMutation = useMutation({
+    mutationFn: (member: Member) => setTeamSheetEditor(teamId, member.id, !member.isEditor),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["user-workspace"] }),
     onError: (error) => notify.error(error),
   })
   const removeMutation = useMutation({
@@ -281,7 +290,9 @@ export function WorkspaceMembersPanel({
           ) : (
             <Stack spacing="tight">
               {members.some((member) => member.inTeam) ? (
-                <FieldDescription>{t("dashboard:sheets.teamMembersHint")}</FieldDescription>
+                <FieldDescription>
+                  {t("dashboard:sheets.teamMembersHint")} {t("dashboard:sheets.editorHint")}
+                </FieldDescription>
               ) : null}
               {members.map((member) => (
                 <Toolbar key={member.id}>
@@ -289,6 +300,19 @@ export function WorkspaceMembersPanel({
                   <Text>{member.name}</Text>
                   {captainId === member.id ? (
                     <Badge>{t("dashboard:teams.captain")}</Badge>
+                  ) : null}
+                  {member.isEditor && captainId !== member.id ? (
+                    <Badge variant="outline">{t("dashboard:sheets.editor")}</Badge>
+                  ) : null}
+                  {canManage && member.inTeam && captainId !== member.id ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      loading={editorMutation.isPending && editorMutation.variables?.id === member.id}
+                      onClick={() => editorMutation.mutate(member)}
+                    >
+                      {t(member.isEditor ? "dashboard:sheets.editorRevoke" : "dashboard:sheets.editorGrant")}
+                    </Button>
                   ) : null}
                   {canManage && captainId !== member.id ? (
                     member.inTeam ? (
