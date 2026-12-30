@@ -6197,6 +6197,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
           ],
           "closed": true,
           "final": true,
+          "formulaVersion": 2,
           "seedingMethod": "cumulative_score",
           "standings": [
             {
@@ -6666,6 +6667,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
           ],
           "closed": false,
           "final": true,
+          "formulaVersion": 2,
           "seedingMethod": "cumulative_score",
           "standings": [
             {
@@ -7085,6 +7087,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
           ],
           "closed": false,
           "final": true,
+          "formulaVersion": 2,
           "seedingMethod": "cumulative_score",
           "standings": [
             {

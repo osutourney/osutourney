@@ -86,6 +86,9 @@ Canonical detail: [docs/operations/security.md](../operations/security.md),
 
 ## Audit and concurrency
 
+- `audit_logs` is append-only in the database (migration `0038`): no update or delete, except
+  the actor being cleared when an account is deleted. Correct a mistake with a new row.
+
 General audit/observer/worker/LWW rules: [02 — Development](./02-development.md#mutations-jobs-concurrency).
 Security-specific additions:
 
