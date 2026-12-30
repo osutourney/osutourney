@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.24.1
+
+- Removes the temporary sign-in used to check 1.24.0 in production.
+- Bancho stays on 1.24.0, so live matches are not interrupted.
+
 ## 1.24.0
 
 - Uploaded images are processed outside the API, so a very large or broken one cannot affect the rest of the site.

@@ -9451,16 +9451,6 @@
         }
       }
     },
-    "/auth/temporary-access": {
-      "post": {
-        "parameters": [],
-        "responses": {
-          "201": {
-            "description": "Temporary: sets the session cookies."
-          }
-        }
-      }
-    },
     "/auth/ws-ticket": {
       "post": {
         "parameters": [],
