@@ -6,22 +6,20 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
+  SidebarBack,
   SidebarRail,
+  SidebarSection,
   SidebarSeparator,
   SidebarTrigger,
   Text,
 } from "@osutourney/ui"
 import {
-  IconArrowLeft,
   IconCalendarWeek,
   IconChartBar,
   IconSettings,
@@ -106,47 +104,29 @@ export function WorkspaceAppShell({
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
+          <SidebarBack label={t("nav.myTeams")} render={<PrefetchLink href={listHref} />} />
         </SidebarHeader>
 
         <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    tooltip={t("nav.myTeams")}
-                    render={<PrefetchLink href={listHref} />}
-                  >
-                    <IconArrowLeft />
-                    <span>{t("nav.myTeams")}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-
-          <SidebarGroup>
-            <SidebarGroupLabel>{t("dashboard:sheets.workspace")}</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {NAV.map(({ id, labelKey, icon: Icon }) => {
-                  const label = t(labelKey)
-                  return (
-                    <SidebarMenuItem key={id}>
-                      <SidebarMenuButton
-                        isActive={section === id}
-                        tooltip={label}
-                        onClick={() => onSectionChange(id)}
-                      >
-                        <Icon />
-                        <span>{label}</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  )
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+          <SidebarSection label={t("dashboard:sheets.workspace")} storageKey="workspace.sheets">
+            <SidebarMenu>
+              {NAV.map(({ id, labelKey, icon: Icon }) => {
+                const label = t(labelKey)
+                return (
+                  <SidebarMenuItem key={id}>
+                    <SidebarMenuButton
+                      isActive={section === id}
+                      tooltip={label}
+                      onClick={() => onSectionChange(id)}
+                    >
+                      <Icon />
+                      <span>{label}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
+              })}
+            </SidebarMenu>
+          </SidebarSection>
         </SidebarContent>
 
         <SidebarFooter>

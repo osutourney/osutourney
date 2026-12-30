@@ -18,8 +18,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -31,9 +29,10 @@ import {
   SidebarTrigger,
   useCommandPaletteShortcut,
   type CommandItem,
+  SidebarBack,
+  SidebarSection,
 } from "@osutourney/ui"
 import {
-  IconArrowLeft,
   IconChecklist,
   IconRoute,
   IconSearch,
@@ -77,12 +76,15 @@ function isActive(item: NavItem, pathname: string): boolean {
 }
 
 function NavGroup({
+  id,
   title,
   accent,
   items,
   pathname,
   t,
 }: {
+  /** Remembers whether the section is folded. */
+  id?: string
   title?: string
   accent?: string
   items: NavItem[]
@@ -90,10 +92,7 @@ function NavGroup({
   t: (key: string) => string
 }) {
   if (items.length === 0) return null
-  return (
-    <SidebarGroup data-accent={accent}>
-      {title ? <SidebarGroupLabel>{title}</SidebarGroupLabel> : null}
-      <SidebarGroupContent>
+  const menu = (
         <SidebarMenu>
           {items.map((item) => {
             const Icon = item.icon
@@ -112,8 +111,18 @@ function NavGroup({
             )
           })}
         </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
+  )
+  return title ? (
+    <SidebarSection
+      label={title}
+      storageKey={id ?? "main"}
+      accent={accent}
+      active={items.some((item) => isActive(item, pathname))}
+    >
+      {menu}
+    </SidebarSection>
+  ) : (
+    <SidebarGroup data-accent={accent}>{menu}</SidebarGroup>
   )
 }
 
@@ -281,6 +290,12 @@ export function DashboardShell({
             </SidebarMenu>
             <SidebarSeparator className="app-sidebar__separator" />
             {tourneyBase ? (
+              <SidebarBack
+                label={t(editionBase ? "dashboard:nav.backToEditions" : "dashboard:nav.backToTourneys")}
+                render={<PrefetchLink href={editionBase ? tourneyBase : root} />}
+              />
+            ) : null}
+            {tourneyBase ? (
               <EntityHeader
                 name={tournamentName ?? "…"}
                 subtitle={editionBase ? editionName : undefined}
@@ -294,35 +309,10 @@ export function DashboardShell({
           </SidebarHeader>
           <SidebarContent>
             {editionBase ? (
-              <NavGroup
-                pathname={pathname}
-                t={t}
-                items={[
-                  {
-                    href: tourneyBase!,
-                    labelKey: "nav.backToEditions",
-                    icon: IconArrowLeft,
-                  },
-                ]}
-              />
-            ) : null}
-            {tourneyBase && !editionBase ? (
-              <NavGroup
-                pathname={pathname}
-                t={t}
-                items={[
-                  {
-                    href: root,
-                    labelKey: "nav.backToTourneys",
-                    icon: IconArrowLeft,
-                  },
-                ]}
-              />
-            ) : null}
-            {editionBase ? (
               editionSections.map((section) => (
                 <NavGroup
                   key={section.titleKey}
+                  id={section.titleKey}
                   pathname={pathname}
                   t={t}
                   title={t(`dashboard:${section.titleKey}`)}

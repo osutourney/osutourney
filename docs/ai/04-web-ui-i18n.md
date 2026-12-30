@@ -297,6 +297,12 @@ that reuse their components. Keys public pages use live in `dashboard-shared.jso
 as `t("dashboard:…")`. `messages-coverage.test.ts` walks the imports of every route and fails when
 one uses a key it does not load: move the key to the shared file, or import the module there.
 
+## Sidebars
+
+Every shell uses the kit sidebar: `SidebarBack` above the entity, one `SidebarSection` per titled
+group (folds, remembers it, reopens for the current page). The current page scrolls into view and
+the mobile drawer closes on navigation.
+
 ## UI copy
 
 Written for players and organizers, never in system or developer language (no "payload",

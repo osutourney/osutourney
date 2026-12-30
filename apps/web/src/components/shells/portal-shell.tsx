@@ -4,9 +4,6 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -17,9 +14,10 @@ import {
   SidebarSeparator,
   SidebarTrigger,
   Text,
+  SidebarBack,
+  SidebarSection,
 } from "@osutourney/ui"
 import {
-  IconArrowLeft,
   IconCalendar,
   IconCalendarWeek,
   IconChartBar,
@@ -232,17 +230,8 @@ export function PortalShell({
               </SidebarMenuItem>
             </SidebarMenu>
             <SidebarSeparator className="app-sidebar__separator" />
+            <SidebarBack label={t("tournaments.backToHub")} render={<PrefetchLink href={tourneyHref} />} />
             <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  size="sm"
-                  tooltip={t("tournaments.backToHub")}
-                  render={<PrefetchLink href={tourneyHref} />}
-                >
-                  <IconArrowLeft />
-                  <span>{t("tournaments.backToHub")}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton
                   size="lg"
@@ -268,42 +257,59 @@ export function PortalShell({
           </SidebarHeader>
           <SidebarContent>
             {editions.length > 0 ? (
-              <SidebarGroup>
-                <SidebarGroupLabel>{t("tournaments.editionsTitle")}</SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {editions.map((row) => {
-                      const id = String(row.id)
-                      const href = `/${lng}/tournaments/${tournamentId}/editions/${id}`
-                      return (
-                        <SidebarMenuItem key={id}>
-                          <SidebarMenuButton
-                            isActive={id === editionId}
-                            tooltip={labelOf(row)}
-                            render={<PrefetchLink href={href} />}
-                          >
-                            <IconTrophy />
-                            <span>{labelOf(row)}</span>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      )
-                    })}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
+              <SidebarSection label={t("tournaments.editionsTitle")} storageKey="portal.editionsTitle">
+                <SidebarMenu>
+                  {editions.map((row) => {
+                    const id = String(row.id)
+                    const href = `/${lng}/tournaments/${tournamentId}/editions/${id}`
+                    return (
+                      <SidebarMenuItem key={id}>
+                        <SidebarMenuButton
+                          isActive={id === editionId}
+                          tooltip={labelOf(row)}
+                          render={<PrefetchLink href={href} />}
+                        >
+                          <IconTrophy />
+                          <span>{labelOf(row)}</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    )
+                  })}
+                </SidebarMenu>
+              </SidebarSection>
             ) : null}
 
-            <SidebarGroup>
-              <SidebarGroupLabel>{t("edition.thisEdition")}</SidebarGroupLabel>
-              <SidebarGroupContent>
+            <SidebarSection label={t("edition.thisEdition")} storageKey="portal.thisEdition">
+              <SidebarMenu>
+                {navItems.map((item) => {
+                  const link = withPortalPreview(item.href, preview)
+                  const label = item.kind === "static" ? t(item.labelKey) : item.title
+                  const active = linkActive(item.href, item.key === "home")
+                  const Icon = portalPageIcon(item.kind === "static" ? item.key : null)
+                  return (
+                    <SidebarMenuItem key={item.key}>
+                      <SidebarMenuButton
+                        isActive={active}
+                        tooltip={label}
+                        render={<PrefetchLink href={link} />}
+                      >
+                        <Icon />
+                        <span>{label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )
+                })}
+              </SidebarMenu>
+            </SidebarSection>
+
+            {myTeamItems.length > 0 ? (
+              <SidebarSection label={t("edition.myTeam")} storageKey="portal.myTeam">
                 <SidebarMenu>
-                  {navItems.map((item) => {
-                    const link = withPortalPreview(item.href, preview)
-                    const label = item.kind === "static" ? t(item.labelKey) : item.title
-                    const active = linkActive(item.href, item.key === "home")
-                    const Icon = portalPageIcon(item.kind === "static" ? item.key : null)
+                  {myTeamItems.map(({ href, label, icon: Icon, exact }) => {
+                    const link = withPortalPreview(href, preview)
+                    const active = linkActive(href, exact)
                     return (
-                      <SidebarMenuItem key={item.key}>
+                      <SidebarMenuItem key={href}>
                         <SidebarMenuButton
                           isActive={active}
                           tooltip={label}
@@ -316,33 +322,7 @@ export function PortalShell({
                     )
                   })}
                 </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-
-            {myTeamItems.length > 0 ? (
-              <SidebarGroup>
-                <SidebarGroupLabel>{t("edition.myTeam")}</SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {myTeamItems.map(({ href, label, icon: Icon, exact }) => {
-                      const link = withPortalPreview(href, preview)
-                      const active = linkActive(href, exact)
-                      return (
-                        <SidebarMenuItem key={href}>
-                          <SidebarMenuButton
-                            isActive={active}
-                            tooltip={label}
-                            render={<PrefetchLink href={link} />}
-                          >
-                            <Icon />
-                            <span>{label}</span>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      )
-                    })}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
+              </SidebarSection>
             ) : null}
           </SidebarContent>
           <SidebarFooter>
