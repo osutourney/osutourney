@@ -110,6 +110,10 @@ export const envSchema = z.object({
   /** gateway = single IRC connection; worker = sticky lobby logic */
   BANCHO_ROLE: z.enum(['gateway', 'worker', 'all']).default('all'),
   BANCHO_WORKER_ID: z.string().default(''),
+  /** Set by the host or Swarm; names a Bancho worker when `BANCHO_WORKER_ID` is unset. */
+  HOSTNAME: z.string().optional(),
+  /** The Windows counterpart of `HOSTNAME`. */
+  COMPUTERNAME: z.string().optional(),
   BANCHO_ACCOUNT_ID: z.string().default('default'),
   BANCHO_MAX_CONCURRENT_LOBBIES: z.coerce.number().int().positive().default(4),
   /** HTTP health port for Swarm/compose healthchecks (GET /health). */
@@ -196,7 +200,7 @@ export type WorkerEnv = Pick<AppEnv,
 export const loadWorkerEnv = (source?: NodeJS.ProcessEnv): WorkerEnv => loadEnv(source);
 
 export type BanchoEnv = Pick<AppEnv,
-  'BANCHO_ACCOUNT_ID' | 'BANCHO_FAKE' | 'BANCHO_HEALTH_PORT' | 'BANCHO_MAX_CONCURRENT_LOBBIES' | 'BANCHO_PASSWORD' | 'BANCHO_ROLE' | 'BANCHO_USERNAME' | 'DATABASE_READ_URL' | 'DATABASE_WRITE_URL' | 'LOG_LEVEL' | 'OSU_CLIENT_ID' | 'OSU_CLIENT_SECRET' | 'REDIS_URL' | 'REGION'>;
+  'BANCHO_ACCOUNT_ID' | 'BANCHO_FAKE' | 'BANCHO_HEALTH_PORT' | 'BANCHO_MAX_CONCURRENT_LOBBIES' | 'BANCHO_PASSWORD' | 'BANCHO_ROLE' | 'BANCHO_USERNAME' | 'BANCHO_WORKER_ID' | 'COMPUTERNAME' | 'DATABASE_READ_URL' | 'DATABASE_WRITE_URL' | 'HOSTNAME' | 'LOG_LEVEL' | 'OSU_CLIENT_ID' | 'OSU_CLIENT_SECRET' | 'REDIS_URL' | 'REGION'>;
 export const loadBanchoEnv = (source?: NodeJS.ProcessEnv): BanchoEnv => loadEnv(source);
 
 export const DESKTOP_CORS_ORIGINS = [
