@@ -1,7 +1,7 @@
 /** What every notification operation answers, sends and leaves in the database. Needs a real Postgres. */
 import { createDb, editions, jobRuns, notifications, tournaments, users, type Database } from '@osutourney/database';
 import {
-  NotifyService, deliverDiscord, markNotificationFailed, markNotificationSent,
+  NotifyService, createNotificationStore, deliverDiscord, markNotificationFailed, markNotificationSent,
 } from '@osutourney/notify';
 import { asc, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -42,7 +42,7 @@ describe.skipIf(!url)('notify use cases (real Postgres)', () => {
     ofGuild: async (guildId: string) => (guildId === 'g1' ? { language: 'en' } : undefined),
   };
   const pair = () => ({ dbRead: db, dbWrite: db });
-  const service = () => new NotifyService(pair(), queue, settings);
+  const service = () => new NotifyService(createNotificationStore(pair()), queue, settings);
 
   beforeEach(async () => {
     if (!/_test(\?|$)/.test(url!)) throw new Error('TEST_DATABASE_URL must point to a *_test database');
@@ -105,8 +105,8 @@ describe.skipIf(!url)('notify use cases (real Postgres)', () => {
       ['list', () => notify.listNotifications()],
       ['sent', () => notify.markSent(1, 1)],
       ['failed', () => notify.markFailed(2, 2, new Error('boom'))],
-      ['sent with note', () => markNotificationSent(pair(), 2, 2, 'manual')],
-      ['failed by function', () => markNotificationFailed(pair(), 1, 1, 'why')],
+      ['sent with note', () => markNotificationSent(createNotificationStore(pair()), 2, 2, 'manual')],
+      ['failed by function', () => markNotificationFailed(createNotificationStore(pair()), 1, 1, 'why')],
       ['unknown', () => notify.markSent(99, 99)],
     ])).toMatchSnapshot();
   });
@@ -118,7 +118,7 @@ describe.skipIf(!url)('notify use cases (real Postgres)', () => {
     }
     queued = [];
     const deliver = (id: number, token = 'bot-token') =>
-      deliverDiscord(pair(), { event_id: 'e', notification_id: id, job_run_id: id }, token, request);
+      deliverDiscord(createNotificationStore(pair()), { event_id: 'e', notification_id: id, job_run_id: id }, token, request);
     const limited = () => new Response('', { status: 429, headers: { 'retry-after': '0' } });
     const answer = (value: Response[], run: () => unknown) => () => { replies = value; return run(); };
     expect(await record([
