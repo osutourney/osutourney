@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.23.1
+
+- Old independent sheets show the title of their maps again instead of an internal id.
+- Removes the temporary sign-in used to check 1.23.0 in production.
+- Bancho stays on 1.23.0, so live matches are not interrupted.
+
 ## 1.23.0
 
 - Team sheets and workspaces show who is viewing and update live again: the web signs into the realtime server with a short ticket. Admins of the host server can follow team rooms.
