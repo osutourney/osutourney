@@ -94,11 +94,9 @@ export async function syncLobbyDraftTeamColors(
   const home = typeof match.home_team_id === 'number' ? match.home_team_id : undefined;
   const away = typeof match.away_team_id === 'number' ? match.away_team_id : undefined;
   const prev = readLobbySettings(lobby.settings);
-  const players_per_side = typeof lineup?.playersPerSide === 'number' && lineup.playersPerSide > 0
-    ? Math.floor(lineup.playersPerSide)
-    : (typeof prev.players_per_side === 'number' && prev.players_per_side > 0
-      ? Math.floor(prev.players_per_side)
-      : (home && away ? 1 : 1));
+  const given = [lineup?.playersPerSide, prev.players_per_side]
+    .find((value): value is number => typeof value === 'number' && value > 0);
+  const players_per_side = Math.floor(given ?? (home && away ? await repo.lineupSize(lobbyId) : undefined) ?? 1);
   const lineup_mode = lineup?.lineupMode
     ?? (prev.lineup_mode === 'flexible' ? 'flexible' as const : 'strict' as const);
 

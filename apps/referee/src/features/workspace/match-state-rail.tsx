@@ -92,6 +92,9 @@ export function MatchStateRail({
       bestOf: facts.bestOf,
       pickSeconds: timerSec,
       availableSlots: available,
+      winner: draft?.status === "finished" && score.red !== score.blue
+        ? score.red > score.blue ? redTeamName : blueTeamName
+        : undefined,
     })
   }, [beatmaps, blueTeamName, draft, redTeamName, rules])
 

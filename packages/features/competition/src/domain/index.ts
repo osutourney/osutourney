@@ -82,6 +82,8 @@ export interface CompetitionRepository {
   withLobbyLock?<T>(lobbyId: number, work: (repo: CompetitionRepository) => Promise<T>): Promise<T>;
   createLobby(input: CreateLobbyDto): Promise<Entity | undefined>;
   getLobby(id: number): Promise<Entity | undefined>;
+  /** Players per side set by the round or the edition of the lobby. */
+  lineupSize(lobbyId: number): Promise<number | undefined>;
   listLobbies(editionId: number): Promise<Entity[]>;
   listLobbiesByBracketNode(nodeId: number): Promise<Entity[]>;
   updateLobby(id: number, input: UpdateLobbyDto): Promise<Entity | undefined>;
