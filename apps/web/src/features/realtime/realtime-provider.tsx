@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from "react"
 import type { Socket } from "socket.io-client"
-import { auth } from "@/lib/api"
+import { apiSend, auth } from "@/lib/api"
 import { env } from "@/lib/env"
 
 export type RealtimeHandler = (event: string, data: unknown) => void
@@ -38,6 +38,9 @@ function subscriptionKey(subscription: RoomSubscription) {
   ].join("|")
 }
 
+/** Signed out this fails, and the socket connects as a visitor. */
+const socketTicket = () => apiSend<{ ticket: string }>("/auth/ws-ticket", "POST").then((body) => body.ticket)
+
 type RealtimeModule = typeof import("./realtime-client")
 
 type RoomEntry = {
@@ -50,8 +53,8 @@ type RoomEntry = {
  * One Socket.IO connection for the app. Pages subscribe/unsubscribe rooms
  * via `useRealtimeRoom`; handlers are fan-out filtered client-side.
  *
- * Auth uses cookies (`withCredentials`). Cross-subdomain needs cookie Domain
- * on the API (e.g. `.osutourney.com`) or an explicit JWT later.
+ * The session cookie only reaches the API host, so each connection carries a short ticket
+ * from `POST /auth/ws-ticket`.
  */
 export function RealtimeProvider({ children }: { children: ReactNode }) {
   const socketRef = useRef<Socket | null>(null)
@@ -131,6 +134,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     const socket = moduleRef.current.createRealtimeClient({
       wsUrl: env.NEXT_PUBLIC_WS_URL,
       withCredentials: true,
+      token: socketTicket,
     })
     socketRef.current = socket
     setStatus("connecting")

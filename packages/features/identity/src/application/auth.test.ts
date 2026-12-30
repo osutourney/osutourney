@@ -6,8 +6,10 @@ import {
   encryptSecret,
   signAccessJwt,
   signRefreshJwt,
+  signWsTicket,
   verifyAccessJwt,
   verifyRefreshJwt,
+  verifyWsTicket,
 } from './index.js';
 
 const originalNodeEnv = process.env.NODE_ENV;
@@ -21,6 +23,17 @@ afterEach(() => {
 });
 
 describe('auth JWTs', () => {
+  it('keeps a socket ticket useless to the API, and short', async () => {
+    configureAuth({ jwtSecret: 'test-secret', accessTtl: '15m', refreshTtl: '30d', production: false });
+    const ticket = await signWsTicket(7);
+    await expect(verifyWsTicket(ticket)).resolves.toMatchObject({ userId: '7', type: 'ws' });
+    await expect(verifyAccessJwt(ticket)).rejects.toThrow();
+    await expect(verifyRefreshJwt(ticket)).rejects.toThrow();
+    await expect(verifyWsTicket(await signAccessJwt(7))).rejects.toThrow();
+    vi.useFakeTimers({ now: Date.now() + 61_000 });
+    await expect(verifyWsTicket(ticket)).rejects.toThrow();
+  });
+
   it('keeps access and refresh tokens type-separated', async () => {
     configureAuth({ jwtSecret: 'test-secret', accessTtl: '15m', refreshTtl: '30d', production: false });
     const access = await signAccessJwt('user-1');

@@ -209,6 +209,9 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       JWT_SECRET: ${JWT_SECRET}
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+      # To renew the Discord token that tells whether a user runs the host server.
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
       DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
       DATABASE_READ_URL: ${DATABASE_WRITE_URL}
     networks:

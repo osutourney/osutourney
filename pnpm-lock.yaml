@@ -506,6 +506,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:^
         version: link:../../packages/database
+      '@osutourney/discord-bot':
+        specifier: workspace:*
+        version: link:../../packages/features/discord-bot
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../packages/domain-kit
@@ -1429,6 +1432,9 @@ importers:
       '@osutourney/notify':
         specifier: workspace:*
         version: link:../features/notify
+      '@osutourney/operations':
+        specifier: workspace:*
+        version: link:../features/operations
       '@osutourney/product':
         specifier: workspace:*
         version: link:../features/product
