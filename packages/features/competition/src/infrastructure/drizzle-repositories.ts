@@ -121,7 +121,7 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
   }
   listLobbiesByBracketNode(nodeId: number) {
     return this.dbRead.select().from(lobbies).where(
-      sql`coalesce(${lobbies.settings}->>'bracket_node_id', '') = ${nodeId}`,
+      eq(lobbies.bracket_node_id, nodeId),
     ).orderBy(asc(lobbies.scheduledAt));
   }
   /** The match keeps a copy of the time of its lobby: listings and stats sort by it. */
@@ -143,6 +143,15 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
     return one(this.dbWrite.update(lobbies).set({
       settings: sql`coalesce(${lobbies.settings}, '{}'::jsonb) || ${JSON.stringify(values)}::jsonb`,
     }).where(eq(lobbies.id, id)).returning());
+  }
+  changeLobbySettings(id: number, change: (settings: unknown) => LobbySettingsPatch) {
+    return this.dbWrite.transaction(async (tx) => {
+      const [lobby] = await tx.select({ settings: lobbies.settings }).from(lobbies).where(eq(lobbies.id, id)).for('update');
+      if (!lobby) return undefined;
+      return one(tx.update(lobbies).set({
+        settings: sql`coalesce(${lobbies.settings}, '{}'::jsonb) || ${JSON.stringify(change(lobby.settings))}::jsonb`,
+      }).where(eq(lobbies.id, id)).returning());
+    });
   }
 
   async ensureMatch(lobbyId: number, input: EnsureMatchDto = {}) {

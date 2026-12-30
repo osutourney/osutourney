@@ -63,7 +63,7 @@ export async function buildMappack(
     files.set(setId, file.id);
   }
   await packs.replacePackFiles(mappool_id, [...files.values()]);
-  await packs.patchRules(mappool_id, {
+  await packs.setMappackState(mappool_id, {
     mappackStatus: 'ready', mappackError: null, mappackMaps: mappackSignature(ids),
   });
   return { sets: files.size, downloaded };

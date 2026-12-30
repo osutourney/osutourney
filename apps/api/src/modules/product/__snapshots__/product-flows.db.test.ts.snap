@@ -616,6 +616,7 @@ exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match 
 exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > lobbies 1`] = `
 [
   {
+    "bracket_node_id": null,
     "createdAt": "<now>",
     "division_id": null,
     "edition_id": 1,
@@ -634,6 +635,7 @@ exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match 
     "updatedAt": "<now>",
   },
   {
+    "bracket_node_id": null,
     "createdAt": "<now>",
     "division_id": null,
     "edition_id": 1,
@@ -653,6 +655,7 @@ exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match 
     "updatedAt": "<now>",
   },
   {
+    "bracket_node_id": 1,
     "createdAt": "<now>",
     "division_id": null,
     "edition_id": 1,
@@ -774,6 +777,7 @@ exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match 
 exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > red joins 1`] = `
 {
   "ok": {
+    "bracket_node_id": null,
     "createdAt": "<now>",
     "division_id": null,
     "edition_id": 1,
@@ -828,6 +832,7 @@ exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match 
 exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > switch 1`] = `
 {
   "ok": {
+    "bracket_node_id": null,
     "createdAt": "<now>",
     "division_id": null,
     "edition_id": 1,

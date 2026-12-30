@@ -1,11 +1,11 @@
 import { asRecord } from "@/lib/format-record"
 
 export function packOf(pool: unknown) {
-  const rules = asRecord(asRecord(pool)?.rules) ?? {}
+  const row = asRecord(pool) ?? {}
   return {
-    status: String(rules.mappackStatus ?? ""),
-    error: String(rules.mappackError ?? ""),
-    maps: String(rules.mappackMaps ?? ""),
+    status: String(row.mappackStatus ?? ""),
+    error: String(row.mappackError ?? ""),
+    maps: String(row.mappackMaps ?? ""),
   }
 }
 

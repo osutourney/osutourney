@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { createJobRun } from '@osutourney/jobs';
 import { appendAuditLog } from '@osutourney/audit';
 import { insertTournament, updateTournamentRow } from '@osutourney/tournament';
@@ -10,7 +11,7 @@ import {
   listBracketNodesByIds, listBracketsOfStages, listEditionLobbiesByTime, listEditionMatchesByTime, listMatchesByIds,
   listRoundsOfStages, readLobby, readMatch,
 } from '@osutourney/competition';
-import type { Database } from '@osutourney/database';
+import { lobbies, type Database } from '@osutourney/database';
 import type { DiscordBotData } from '@osutourney/discord-bot';
 import { listEditionPhases, listEditionsOfTournamentIds, readEdition } from '@osutourney/edition';
 import { listUsers, readUserByDiscordId } from '@osutourney/identity';
@@ -89,6 +90,12 @@ export function discordBotSources(db: Database): DiscordBotData {
       await rescheduleMatchOfLobby(db, id, at);
       return lobby;
     },
+    changeLobbySettings: (id, change) => db.transaction(async (tx) => {
+      const [lobby] = await tx.select({ settings: lobbies.settings }).from(lobbies).where(eq(lobbies.id, id)).for('update');
+      if (!lobby) return undefined;
+      const [saved] = await mergeLobbySettingsRow(tx, id, change(lobby.settings)).returning();
+      return saved;
+    }),
     mergeLobbySettings: async (id, values, columns = {}) => (
       await mergeLobbySettingsRow(db, id, values, columns).returning()
     )[0],

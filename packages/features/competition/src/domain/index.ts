@@ -90,6 +90,8 @@ export interface CompetitionRepository {
   deleteLobby(id: number): Promise<Entity | undefined>;
   patchLobby(id: number, values: Record<string, unknown>): Promise<Entity | undefined>;
   patchLobbySettings(id: number, values: LobbySettingsPatch): Promise<Entity | undefined>;
+  /** For lists (staff, teams): `change` sees the settings with the row locked until they are saved. */
+  changeLobbySettings(id: number, change: (settings: unknown) => LobbySettingsPatch): Promise<Entity | undefined>;
   ensureMatch(lobbyId: number, input?: EnsureMatchDto): Promise<Entity>;
   getMatch(id: number): Promise<Entity | undefined>;
   getMatchByLobby(lobbyId: number): Promise<Entity | undefined>;

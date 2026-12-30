@@ -148,6 +148,7 @@ exports[`tournament flows (real Postgres) > auto-schedule: picks slots from avai
   ],
   "lobbies": [
     {
+      "bracket_node_id": 1,
       "edition_id": 1,
       "id": 1,
       "name": "Semifinals · Team 1 vs Team 4",
@@ -168,6 +169,7 @@ exports[`tournament flows (real Postgres) > auto-schedule: picks slots from avai
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 2,
       "edition_id": 1,
       "id": 2,
       "name": "Semifinals · Team 2 vs Team 3",
@@ -184,6 +186,7 @@ exports[`tournament flows (real Postgres) > auto-schedule: picks slots from avai
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 3,
       "edition_id": 1,
       "id": 3,
       "name": "Finals · TBD vs TBD",
@@ -396,6 +399,7 @@ exports[`tournament flows (real Postgres) > auto-schedule: picks slots from avai
   ],
   "lobbies": [
     {
+      "bracket_node_id": 1,
       "edition_id": 1,
       "id": 1,
       "name": "Semifinals · Team 1 vs Team 4",
@@ -419,6 +423,7 @@ exports[`tournament flows (real Postgres) > auto-schedule: picks slots from avai
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 2,
       "edition_id": 1,
       "id": 2,
       "name": "Semifinals · Team 2 vs Team 3",
@@ -435,6 +440,7 @@ exports[`tournament flows (real Postgres) > auto-schedule: picks slots from avai
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 3,
       "edition_id": 1,
       "id": 3,
       "name": "Finals · TBD vs TBD",
@@ -656,6 +662,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
   ],
   "lobbies": [
     {
+      "bracket_node_id": 1,
       "edition_id": 1,
       "id": 1,
       "name": "Quarterfinals · Team 1",
@@ -673,6 +680,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 1,
       "edition_id": 1,
       "id": 2,
       "name": "Quarterfinals · Team 8",
@@ -690,6 +698,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 2,
       "edition_id": 1,
       "id": 3,
       "name": "Quarterfinals · Team 4",
@@ -707,6 +716,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 2,
       "edition_id": 1,
       "id": 4,
       "name": "Quarterfinals · Team 5",
@@ -724,6 +734,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 3,
       "edition_id": 1,
       "id": 5,
       "name": "Quarterfinals · Team 2",
@@ -741,6 +752,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 3,
       "edition_id": 1,
       "id": 6,
       "name": "Quarterfinals · Team 7",
@@ -758,6 +770,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 4,
       "edition_id": 1,
       "id": 7,
       "name": "Quarterfinals · Team 3",
@@ -775,6 +788,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 4,
       "edition_id": 1,
       "id": 8,
       "name": "Quarterfinals · Team 6",
@@ -792,6 +806,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 5,
       "edition_id": 1,
       "id": 9,
       "name": "Semifinals · TBD",
@@ -807,6 +822,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 5,
       "edition_id": 1,
       "id": 10,
       "name": "Semifinals · TBD",
@@ -822,6 +838,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 6,
       "edition_id": 1,
       "id": 11,
       "name": "Semifinals · TBD",
@@ -837,6 +854,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 6,
       "edition_id": 1,
       "id": 12,
       "name": "Semifinals · TBD",
@@ -852,6 +870,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 7,
       "edition_id": 1,
       "id": 13,
       "name": "Finals · TBD",
@@ -867,6 +886,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 7,
       "edition_id": 1,
       "id": 14,
       "name": "Finals · TBD",
@@ -882,6 +902,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 8,
       "edition_id": 1,
       "id": 15,
       "name": "Semifinals · Losers · TBD",
@@ -897,6 +918,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 8,
       "edition_id": 1,
       "id": 16,
       "name": "Semifinals · Losers · TBD",
@@ -912,6 +934,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 9,
       "edition_id": 1,
       "id": 17,
       "name": "Semifinals · Losers · TBD",
@@ -927,6 +950,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 9,
       "edition_id": 1,
       "id": 18,
       "name": "Semifinals · Losers · TBD",
@@ -942,6 +966,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 10,
       "edition_id": 1,
       "id": 19,
       "name": "Finals · Losers 1 · TBD",
@@ -957,6 +982,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 10,
       "edition_id": 1,
       "id": 20,
       "name": "Finals · Losers 1 · TBD",
@@ -972,6 +998,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 11,
       "edition_id": 1,
       "id": 21,
       "name": "Finals · Losers 1 · TBD",
@@ -987,6 +1014,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 11,
       "edition_id": 1,
       "id": 22,
       "name": "Finals · Losers 1 · TBD",
@@ -1002,6 +1030,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 12,
       "edition_id": 1,
       "id": 23,
       "name": "Finals · Losers 2 · TBD",
@@ -1017,6 +1046,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 12,
       "edition_id": 1,
       "id": 24,
       "name": "Finals · Losers 2 · TBD",
@@ -1032,6 +1062,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 13,
       "edition_id": 1,
       "id": 25,
       "name": "Grand finals · Losers · TBD",
@@ -1047,6 +1078,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 13,
       "edition_id": 1,
       "id": 26,
       "name": "Grand finals · Losers · TBD",
@@ -1062,6 +1094,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 14,
       "edition_id": 1,
       "id": 27,
       "name": "Grand finals · TBD",
@@ -1077,6 +1110,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 14,
       "edition_id": 1,
       "id": 28,
       "name": "Grand finals · TBD",
@@ -1788,6 +1822,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
   ],
   "lobbies": [
     {
+      "bracket_node_id": 1,
       "edition_id": 1,
       "id": 1,
       "name": "Quarterfinals · Team 1",
@@ -1805,6 +1840,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 1,
       "edition_id": 1,
       "id": 2,
       "name": "Quarterfinals · Team 8",
@@ -1822,6 +1858,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 2,
       "edition_id": 1,
       "id": 3,
       "name": "Quarterfinals · Team 4",
@@ -1839,6 +1876,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 2,
       "edition_id": 1,
       "id": 4,
       "name": "Quarterfinals · Team 5",
@@ -1856,6 +1894,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 3,
       "edition_id": 1,
       "id": 5,
       "name": "Quarterfinals · Team 2",
@@ -1873,6 +1912,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 3,
       "edition_id": 1,
       "id": 6,
       "name": "Quarterfinals · Team 7",
@@ -1890,6 +1930,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 4,
       "edition_id": 1,
       "id": 7,
       "name": "Quarterfinals · Team 3",
@@ -1907,6 +1948,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 4,
       "edition_id": 1,
       "id": 8,
       "name": "Quarterfinals · Team 6",
@@ -1924,6 +1966,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 5,
       "edition_id": 1,
       "id": 9,
       "name": "Semifinals · TBD",
@@ -1939,6 +1982,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 5,
       "edition_id": 1,
       "id": 10,
       "name": "Semifinals · TBD",
@@ -1954,6 +1998,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 6,
       "edition_id": 1,
       "id": 11,
       "name": "Semifinals · TBD",
@@ -1969,6 +2014,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 6,
       "edition_id": 1,
       "id": 12,
       "name": "Semifinals · TBD",
@@ -1984,6 +2030,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 7,
       "edition_id": 1,
       "id": 13,
       "name": "Finals · TBD",
@@ -1999,6 +2046,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 7,
       "edition_id": 1,
       "id": 14,
       "name": "Finals · TBD",
@@ -2014,6 +2062,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 8,
       "edition_id": 1,
       "id": 15,
       "name": "Semifinals · Losers · TBD",
@@ -2029,6 +2078,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 8,
       "edition_id": 1,
       "id": 16,
       "name": "Semifinals · Losers · TBD",
@@ -2044,6 +2094,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 9,
       "edition_id": 1,
       "id": 17,
       "name": "Semifinals · Losers · TBD",
@@ -2059,6 +2110,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 9,
       "edition_id": 1,
       "id": 18,
       "name": "Semifinals · Losers · TBD",
@@ -2074,6 +2126,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 10,
       "edition_id": 1,
       "id": 19,
       "name": "Finals · Losers 1 · TBD",
@@ -2089,6 +2142,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 10,
       "edition_id": 1,
       "id": 20,
       "name": "Finals · Losers 1 · TBD",
@@ -2104,6 +2158,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 11,
       "edition_id": 1,
       "id": 21,
       "name": "Finals · Losers 1 · TBD",
@@ -2119,6 +2174,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 11,
       "edition_id": 1,
       "id": 22,
       "name": "Finals · Losers 1 · TBD",
@@ -2134,6 +2190,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 12,
       "edition_id": 1,
       "id": 23,
       "name": "Finals · Losers 2 · TBD",
@@ -2149,6 +2206,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 12,
       "edition_id": 1,
       "id": 24,
       "name": "Finals · Losers 2 · TBD",
@@ -2164,6 +2222,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 13,
       "edition_id": 1,
       "id": 25,
       "name": "Grand finals · Losers · TBD",
@@ -2179,6 +2238,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 13,
       "edition_id": 1,
       "id": 26,
       "name": "Grand finals · Losers · TBD",
@@ -2194,6 +2254,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 14,
       "edition_id": 1,
       "id": 27,
       "name": "Grand finals · TBD",
@@ -2209,6 +2270,7 @@ exports[`tournament flows (real Postgres) > double elimination: losers rounds co
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 14,
       "edition_id": 1,
       "id": 28,
       "name": "Grand finals · TBD",
@@ -3007,6 +3069,7 @@ exports[`tournament flows (real Postgres) > format change: untouched rounds of t
     ],
     "lobbies": [
       {
+        "bracket_node_id": 8,
         "edition_id": 1,
         "id": 15,
         "name": "Semifinals · Team 1",
@@ -3024,6 +3087,7 @@ exports[`tournament flows (real Postgres) > format change: untouched rounds of t
         "status": "scheduled",
       },
       {
+        "bracket_node_id": 8,
         "edition_id": 1,
         "id": 16,
         "name": "Semifinals · Team 4",
@@ -3041,6 +3105,7 @@ exports[`tournament flows (real Postgres) > format change: untouched rounds of t
         "status": "scheduled",
       },
       {
+        "bracket_node_id": 9,
         "edition_id": 1,
         "id": 17,
         "name": "Semifinals · Team 2",
@@ -3058,6 +3123,7 @@ exports[`tournament flows (real Postgres) > format change: untouched rounds of t
         "status": "scheduled",
       },
       {
+        "bracket_node_id": 9,
         "edition_id": 1,
         "id": 18,
         "name": "Semifinals · Team 3",
@@ -3075,6 +3141,7 @@ exports[`tournament flows (real Postgres) > format change: untouched rounds of t
         "status": "scheduled",
       },
       {
+        "bracket_node_id": 10,
         "edition_id": 1,
         "id": 19,
         "name": "Finals · TBD",
@@ -3090,6 +3157,7 @@ exports[`tournament flows (real Postgres) > format change: untouched rounds of t
         "status": "scheduled",
       },
       {
+        "bracket_node_id": 10,
         "edition_id": 1,
         "id": 20,
         "name": "Finals · TBD",
@@ -3509,6 +3577,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
   ],
   "lobbies": [
     {
+      "bracket_node_id": 10,
       "edition_id": 1,
       "id": 13,
       "name": "Groups · Team 2",
@@ -3526,6 +3595,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 10,
       "edition_id": 1,
       "id": 14,
       "name": "Groups · Team 3",
@@ -3543,6 +3613,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 11,
       "edition_id": 1,
       "id": 15,
       "name": "Groups · Team 3",
@@ -3560,6 +3631,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 11,
       "edition_id": 1,
       "id": 16,
       "name": "Groups · Team 1",
@@ -3577,6 +3649,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 12,
       "edition_id": 1,
       "id": 17,
       "name": "Groups · Team 1",
@@ -3594,6 +3667,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 12,
       "edition_id": 1,
       "id": 18,
       "name": "Groups · Team 2",
@@ -3611,6 +3685,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 13,
       "edition_id": 1,
       "id": 19,
       "name": "Groups · Team 5",
@@ -3628,6 +3703,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 13,
       "edition_id": 1,
       "id": 20,
       "name": "Groups · Team 6",
@@ -3645,6 +3721,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 14,
       "edition_id": 1,
       "id": 21,
       "name": "Groups · Team 6",
@@ -3662,6 +3739,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 14,
       "edition_id": 1,
       "id": 22,
       "name": "Groups · Team 4",
@@ -3679,6 +3757,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 15,
       "edition_id": 1,
       "id": 23,
       "name": "Groups · Team 4",
@@ -3696,6 +3775,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 15,
       "edition_id": 1,
       "id": 24,
       "name": "Groups · Team 5",
@@ -4287,6 +4367,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
   ],
   "lobbies": [
     {
+      "bracket_node_id": 1,
       "edition_id": 1,
       "id": 1,
       "name": "Groups · Team 4",
@@ -4304,6 +4385,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 1,
       "edition_id": 1,
       "id": 2,
       "name": "Groups · Team 5",
@@ -4321,6 +4403,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 2,
       "edition_id": 1,
       "id": 3,
       "name": "Groups · Team 5",
@@ -4338,6 +4421,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 2,
       "edition_id": 1,
       "id": 4,
       "name": "Groups · Team 1",
@@ -4355,6 +4439,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 3,
       "edition_id": 1,
       "id": 5,
       "name": "Groups · Team 1",
@@ -4372,6 +4457,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 3,
       "edition_id": 1,
       "id": 6,
       "name": "Groups · Team 4",
@@ -4389,6 +4475,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 4,
       "edition_id": 1,
       "id": 7,
       "name": "Groups · Team 3",
@@ -4406,6 +4493,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 4,
       "edition_id": 1,
       "id": 8,
       "name": "Groups · Team 6",
@@ -4423,6 +4511,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 5,
       "edition_id": 1,
       "id": 9,
       "name": "Groups · Team 6",
@@ -4440,6 +4529,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 5,
       "edition_id": 1,
       "id": 10,
       "name": "Groups · Team 2",
@@ -4457,6 +4547,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 6,
       "edition_id": 1,
       "id": 11,
       "name": "Groups · Team 2",
@@ -4474,6 +4565,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 6,
       "edition_id": 1,
       "id": 12,
       "name": "Groups · Team 3",
@@ -5045,6 +5137,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
   ],
   "lobbies": [
     {
+      "bracket_node_id": 10,
       "edition_id": 1,
       "id": 13,
       "name": "Groups · Team 2",
@@ -5062,6 +5155,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 10,
       "edition_id": 1,
       "id": 14,
       "name": "Groups · Team 3",
@@ -5079,6 +5173,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 11,
       "edition_id": 1,
       "id": 15,
       "name": "Groups · Team 3",
@@ -5096,6 +5191,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 11,
       "edition_id": 1,
       "id": 16,
       "name": "Groups · Team 1",
@@ -5113,6 +5209,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 12,
       "edition_id": 1,
       "id": 17,
       "name": "Groups · Team 1",
@@ -5130,6 +5227,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 12,
       "edition_id": 1,
       "id": 18,
       "name": "Groups · Team 2",
@@ -5147,6 +5245,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 13,
       "edition_id": 1,
       "id": 19,
       "name": "Groups · Team 5",
@@ -5164,6 +5263,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 13,
       "edition_id": 1,
       "id": 20,
       "name": "Groups · Team 6",
@@ -5181,6 +5281,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 14,
       "edition_id": 1,
       "id": 21,
       "name": "Groups · Team 6",
@@ -5198,6 +5299,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 14,
       "edition_id": 1,
       "id": 22,
       "name": "Groups · Team 4",
@@ -5215,6 +5317,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 15,
       "edition_id": 1,
       "id": 23,
       "name": "Groups · Team 4",
@@ -5232,6 +5335,7 @@ exports[`tournament flows (real Postgres) > group stage: draw, manual redraw, cl
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 15,
       "edition_id": 1,
       "id": 24,
       "name": "Groups · Team 5",
@@ -5849,6 +5953,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "open",
     },
     {
+      "bracket_node_id": 4,
       "edition_id": 1,
       "id": 10,
       "name": "Semifinals · Team 2",
@@ -5866,6 +5971,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 4,
       "edition_id": 1,
       "id": 11,
       "name": "Semifinals · Team 5",
@@ -5883,6 +5989,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 5,
       "edition_id": 1,
       "id": 12,
       "name": "Semifinals · Team 4",
@@ -5900,6 +6007,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 5,
       "edition_id": 1,
       "id": 13,
       "name": "Semifinals · Team 1",
@@ -5917,6 +6025,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 6,
       "edition_id": 1,
       "id": 14,
       "name": "Finals · TBD",
@@ -5932,6 +6041,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 6,
       "edition_id": 1,
       "id": 15,
       "name": "Finals · TBD",
@@ -6312,6 +6422,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "open",
     },
     {
+      "bracket_node_id": 4,
       "edition_id": 1,
       "id": 10,
       "name": "Semifinals · Team 2",
@@ -6329,6 +6440,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 4,
       "edition_id": 1,
       "id": 11,
       "name": "Semifinals · Team 5",
@@ -6346,6 +6458,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 5,
       "edition_id": 1,
       "id": 12,
       "name": "Semifinals · Team 4",
@@ -6363,6 +6476,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 5,
       "edition_id": 1,
       "id": 13,
       "name": "Semifinals · Team 1",
@@ -6380,6 +6494,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 6,
       "edition_id": 1,
       "id": 14,
       "name": "Finals · TBD",
@@ -6395,6 +6510,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 6,
       "edition_id": 1,
       "id": 15,
       "name": "Finals · TBD",
@@ -6725,6 +6841,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "open",
     },
     {
+      "bracket_node_id": 4,
       "edition_id": 1,
       "id": 10,
       "name": "Semifinals · Team 2",
@@ -6742,6 +6859,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 4,
       "edition_id": 1,
       "id": 11,
       "name": "Semifinals · Team 5",
@@ -6759,6 +6877,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 5,
       "edition_id": 1,
       "id": 12,
       "name": "Semifinals · Team 4",
@@ -6776,6 +6895,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 5,
       "edition_id": 1,
       "id": 13,
       "name": "Semifinals · Team 1",
@@ -6793,6 +6913,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 6,
       "edition_id": 1,
       "id": 14,
       "name": "Finals · TBD",
@@ -6808,6 +6929,7 @@ exports[`tournament flows (real Postgres) > qualifiers: lobby grid, final standi
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 6,
       "edition_id": 1,
       "id": 15,
       "name": "Finals · TBD",
@@ -7160,6 +7282,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
   ],
   "lobbies": [
     {
+      "bracket_node_id": 1,
       "edition_id": 1,
       "id": 1,
       "name": "Quarterfinals · Team 1 vs TBD",
@@ -7175,6 +7298,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 2,
       "edition_id": 1,
       "id": 2,
       "name": "Quarterfinals · Team 4 vs Team 5",
@@ -7191,6 +7315,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 3,
       "edition_id": 1,
       "id": 3,
       "name": "Quarterfinals · Team 2 vs TBD",
@@ -7206,6 +7331,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 4,
       "edition_id": 1,
       "id": 4,
       "name": "Quarterfinals · Team 3 vs TBD",
@@ -7221,6 +7347,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 5,
       "edition_id": 1,
       "id": 5,
       "name": "Semifinals · Team 1 vs TBD",
@@ -7236,6 +7363,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 6,
       "edition_id": 1,
       "id": 6,
       "name": "Semifinals · Team 2 vs Team 3",
@@ -7252,6 +7380,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 7,
       "edition_id": 1,
       "id": 7,
       "name": "Finals · TBD vs TBD",
@@ -7538,6 +7667,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
   ],
   "lobbies": [
     {
+      "bracket_node_id": 1,
       "edition_id": 1,
       "id": 1,
       "name": "Quarterfinals · Team 1 vs TBD",
@@ -7553,6 +7683,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 2,
       "edition_id": 1,
       "id": 2,
       "name": "Quarterfinals · Team 4 vs Team 5",
@@ -7569,6 +7700,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 3,
       "edition_id": 1,
       "id": 3,
       "name": "Quarterfinals · Team 2 vs TBD",
@@ -7584,6 +7716,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 4,
       "edition_id": 1,
       "id": 4,
       "name": "Quarterfinals · Team 3 vs TBD",
@@ -7599,6 +7732,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 5,
       "edition_id": 1,
       "id": 5,
       "name": "Semifinals · Team 1 vs TBD",
@@ -7614,6 +7748,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 6,
       "edition_id": 1,
       "id": 6,
       "name": "Semifinals · Team 2 vs Team 3",
@@ -7630,6 +7765,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 7,
       "edition_id": 1,
       "id": 7,
       "name": "Finals · TBD vs TBD",
@@ -7901,6 +8037,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
   ],
   "lobbies": [
     {
+      "bracket_node_id": 8,
       "edition_id": 1,
       "id": 8,
       "name": "Quarterfinals · Team 1 vs TBD",
@@ -7916,6 +8053,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 9,
       "edition_id": 1,
       "id": 9,
       "name": "Quarterfinals · Team 4 vs Team 5",
@@ -7932,6 +8070,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 10,
       "edition_id": 1,
       "id": 10,
       "name": "Quarterfinals · Team 2 vs TBD",
@@ -7947,6 +8086,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 11,
       "edition_id": 1,
       "id": 11,
       "name": "Quarterfinals · Team 3 vs Team 6",
@@ -7963,6 +8103,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 12,
       "edition_id": 1,
       "id": 12,
       "name": "Semifinals · Team 1 vs TBD",
@@ -7978,6 +8119,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 13,
       "edition_id": 1,
       "id": 13,
       "name": "Semifinals · Team 2 vs TBD",
@@ -7993,6 +8135,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 14,
       "edition_id": 1,
       "id": 14,
       "name": "Finals · TBD vs TBD",
@@ -8265,6 +8408,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
   ],
   "lobbies": [
     {
+      "bracket_node_id": 8,
       "edition_id": 1,
       "id": 8,
       "name": "Quarterfinals · Team 1 vs TBD",
@@ -8280,6 +8424,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 9,
       "edition_id": 1,
       "id": 9,
       "name": "Quarterfinals · Team 4 vs Team 5",
@@ -8296,6 +8441,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 10,
       "edition_id": 1,
       "id": 10,
       "name": "Quarterfinals · Team 2 vs TBD",
@@ -8311,6 +8457,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 11,
       "edition_id": 1,
       "id": 11,
       "name": "Quarterfinals · Team 3 vs Team 6",
@@ -8327,6 +8474,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 12,
       "edition_id": 1,
       "id": 12,
       "name": "Semifinals · Team 1 vs TBD",
@@ -8342,6 +8490,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 13,
       "edition_id": 1,
       "id": 13,
       "name": "Semifinals · Team 2 vs TBD",
@@ -8357,6 +8506,7 @@ exports[`tournament flows (real Postgres) > single elimination: builds, re-seeds
       "status": "scheduled",
     },
     {
+      "bracket_node_id": 14,
       "edition_id": 1,
       "id": 14,
       "name": "Finals · TBD vs TBD",

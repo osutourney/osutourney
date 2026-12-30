@@ -326,6 +326,7 @@ exports[`product operations (real Postgres) > asks for times and lobbies > appro
   "removed": [],
   "written": {
     "lobbies#6": {
+      "bracket_node_id": 1,
       "createdAt": "<now>",
       "division_id": null,
       "edition_id": 1,
@@ -445,6 +446,7 @@ exports[`product operations (real Postgres) > asks for times and lobbies > appro
   "removed": [],
   "written": {
     "lobbies#2": {
+      "bracket_node_id": null,
       "createdAt": "<now>",
       "division_id": null,
       "edition_id": 1,
@@ -558,6 +560,7 @@ exports[`product operations (real Postgres) > asks for times and lobbies > appro
   "removed": [],
   "written": {
     "lobbies#8": {
+      "bracket_node_id": null,
       "createdAt": "<now>",
       "division_id": null,
       "edition_id": 1,
@@ -656,6 +659,7 @@ exports[`product operations (real Postgres) > asks for times and lobbies > appro
   "removed": [],
   "written": {
     "lobbies#1": {
+      "bracket_node_id": null,
       "createdAt": "<now>",
       "division_id": null,
       "edition_id": 1,
@@ -676,6 +680,7 @@ exports[`product operations (real Postgres) > asks for times and lobbies > appro
       "updatedAt": "<now>",
     },
     "lobbies#2": {
+      "bracket_node_id": null,
       "createdAt": "<now>",
       "division_id": null,
       "edition_id": 1,
@@ -23749,6 +23754,7 @@ exports[`product operations (real Postgres) > seats teams in qualifier lobbies >
 {
   "effects": [],
   "ok": {
+    "bracket_node_id": null,
     "createdAt": "<now>",
     "division_id": null,
     "edition_id": 1,
@@ -23786,6 +23792,7 @@ exports[`product operations (real Postgres) > seats teams in qualifier lobbies >
 {
   "effects": [],
   "ok": {
+    "bracket_node_id": null,
     "createdAt": "<now>",
     "division_id": null,
     "edition_id": 1,
@@ -23825,6 +23832,7 @@ exports[`product operations (real Postgres) > seats teams in qualifier lobbies >
 {
   "effects": [],
   "ok": {
+    "bracket_node_id": null,
     "createdAt": "<now>",
     "division_id": null,
     "edition_id": 1,
@@ -23847,6 +23855,7 @@ exports[`product operations (real Postgres) > seats teams in qualifier lobbies >
   "removed": [],
   "written": {
     "lobbies#1": {
+      "bracket_node_id": null,
       "createdAt": "<now>",
       "division_id": null,
       "edition_id": 1,
@@ -23867,6 +23876,7 @@ exports[`product operations (real Postgres) > seats teams in qualifier lobbies >
       "updatedAt": "<now>",
     },
     "lobbies#2": {
+      "bracket_node_id": null,
       "createdAt": "<now>",
       "division_id": null,
       "edition_id": 1,
@@ -23917,6 +23927,7 @@ exports[`product operations (real Postgres) > seats teams in qualifier lobbies >
     },
   ],
   "ok": {
+    "bracket_node_id": null,
     "createdAt": "<now>",
     "division_id": null,
     "edition_id": 1,
@@ -23939,6 +23950,7 @@ exports[`product operations (real Postgres) > seats teams in qualifier lobbies >
   "removed": [],
   "written": {
     "lobbies#1": {
+      "bracket_node_id": null,
       "createdAt": "<now>",
       "division_id": null,
       "edition_id": 1,
@@ -23979,6 +23991,7 @@ exports[`product operations (real Postgres) > seats teams in qualifier lobbies >
     },
   ],
   "ok": {
+    "bracket_node_id": null,
     "createdAt": "<now>",
     "division_id": null,
     "edition_id": 1,
@@ -24031,6 +24044,7 @@ exports[`product operations (real Postgres) > seats teams in qualifier lobbies >
     },
   ],
   "ok": {
+    "bracket_node_id": null,
     "createdAt": "<now>",
     "division_id": null,
     "edition_id": 1,
@@ -24052,6 +24066,7 @@ exports[`product operations (real Postgres) > seats teams in qualifier lobbies >
   "removed": [],
   "written": {
     "lobbies#2": {
+      "bracket_node_id": null,
       "createdAt": "<now>",
       "division_id": null,
       "edition_id": 1,
@@ -24147,6 +24162,7 @@ exports[`product operations (real Postgres) > seats teams in qualifier lobbies >
     },
   ],
   "ok": {
+    "bracket_node_id": null,
     "createdAt": "<now>",
     "division_id": null,
     "edition_id": 1,
@@ -24169,6 +24185,7 @@ exports[`product operations (real Postgres) > seats teams in qualifier lobbies >
   "removed": [],
   "written": {
     "lobbies#1": {
+      "bracket_node_id": null,
       "createdAt": "<now>",
       "division_id": null,
       "edition_id": 1,
@@ -24187,6 +24204,7 @@ exports[`product operations (real Postgres) > seats teams in qualifier lobbies >
       "updatedAt": "<now>",
     },
     "lobbies#2": {
+      "bracket_node_id": null,
       "createdAt": "<now>",
       "division_id": null,
       "edition_id": 1,
@@ -24239,6 +24257,7 @@ exports[`product operations (real Postgres) > seats teams in qualifier lobbies >
     },
   ],
   "ok": {
+    "bracket_node_id": null,
     "createdAt": "<now>",
     "division_id": null,
     "edition_id": 1,

@@ -51,7 +51,7 @@ export const notifications = pgTable('notifications', {
   user_id: fkColumn('user_id').references(() => users.id, { onDelete: 'cascade' }),
   edition_id: fkColumn('edition_id').references(() => editions.id, { onDelete: 'cascade' }),
   type: varchar('type', { length: 64 }).notNull(),
-  channel: varchar('channel', { length: 32 }).notNull(),
+  channel: text('channel').notNull(),
   payload: jsonb('payload').notNull(),
   status: varchar('status', { length: 24 }).notNull().default('pending'),
   scheduledAt: timestamp('scheduled_at', { withTimezone: true }),

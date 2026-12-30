@@ -12,6 +12,11 @@ export const mappools = pgTable('mappools', {
   status: varchar('status', { length: 24 }).notNull().default('draft'),
   rules: jsonb('rules').notNull().default({}),
   published: boolean('published').notNull().default(false),
+  /** State of the zip with the maps; only the mappack build and sweep write it. */
+  mappackStatus: varchar('mappack_status', { length: 16 }),
+  mappackError: text('mappack_error'),
+  /** Which maps the zip was built from. */
+  mappackMaps: text('mappack_maps'),
   ...timestamps(),
 }, (t) => [index('mappools_edition_id_idx').on(t.edition_id)]);
 
