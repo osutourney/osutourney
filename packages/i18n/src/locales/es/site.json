@@ -52,7 +52,7 @@
   },
   "footer": {
     "note": "Las licencias de edición apoyan el proyecto · usamos cookies de sesión seguras mientras tienes la sesión iniciada",
-    "blurb": "Plataforma de torneos de osu! para servidores de Discord — ediciones, Brackets y Portales públicos.",
+    "blurb": "Plataforma de torneos de osu!: ediciones, Brackets y Portales públicos, con tu servidor de Discord.",
     "product": "Producto",
     "social": "Síguenos",
     "legal": "Legal",
@@ -68,152 +68,120 @@
     "link": "Cookies"
   },
   "landing": {
-    "tagline": "Tu torneo de osu!, en un solo lugar.",
-    "title": "Tu torneo de osu!, en un solo lugar.",
+    "title": "De la idea al Bracket en minutos.",
     "subtitle": "Olvídate de gestionar cinco hojas de cálculo distintas. Centraliza inscripciones, screening, Mappools, Referees y Brackets en un solo sitio, con el Portal y los scores al día mientras se juega.",
-    "browse": "Explorar torneos",
-    "openDashboard": "Abrir Dashboard",
-    "pricing": "Precios",
     "ctaStart": "Crear mi torneo",
     "ctaCreate": "Crear torneo en OsuTourney",
-    "ctaTourneys": "Ver torneos",
-    "ctaServers": "Gestionar mis torneos",
-    "ctaDownload": "Descargar Referee",
-    "ctaLearnMore": "Resumen de Referee",
-    "badgeDiscord": "Vinculas Discord para competir u organizar",
-    "badgeOsu": "Entras con tu cuenta de osu!",
-    "cycleEyebrow": "Cómo funciona",
-    "cycleTitle": "De la idea al Bracket en minutos",
-    "cycleSubtitle": "Configura las reglas una sola vez. OsuTourney lleva el flujo para que te concentres en la competencia.",
-    "cycle": {
-      "setup": {
-        "title": "Configuración rápida",
-        "body": "Define el formato (1v1 o equipos), las reglas, los límites de Rank y las fechas clave."
-      },
-      "signups": {
-        "title": "Inscripciones abiertas",
-        "body": "Publica el enlace del torneo y recibe registros de jugadores o equipos en el mismo sitio."
+    "ctaTourneys": "Explorar torneos",
+    "heroNote": "Gratis para empezar: dos ediciones al año por torneo. Entras con tu cuenta de osu!.",
+    "heroAlt": "Portal de una edición en OsuTourney",
+    "problem": {
+      "title": "Las hojas de cálculo fallan en silencio.",
+      "body": "Una celda mal copiada, un seed que no se actualizó, dos versiones del mismo Mappool. Nadie avisa hasta que un equipo pregunta por qué juega contra quien no le toca.",
+      "before": "Con hojas",
+      "after": "En OsuTourney",
+      "seeds": {
+        "before": "Los seeds se calculan a mano y nadie sabe con qué fórmula.",
+        "after": "Salen de Qualifiers con fórmulas públicas y versionadas."
       },
       "screening": {
-        "title": "Screening más ágil",
-        "body": "Filtra inscritos según tus requisitos y aprueba cuentas desde un solo lugar."
-      },
-      "divisions": {
-        "title": "Seeds y grupos",
-        "body": "Coloca a jugadores y equipos por nivel o por resultados de Qualifiers."
+        "before": "Revisas rank y país jugador por jugador.",
+        "after": "Las reglas de acceso se comprueban al inscribirse y tú decides el screening."
       },
       "bracket": {
-        "title": "Bracket que avanza",
-        "body": "Cuando el resultado del Match queda registrado, el Bracket pasa al siguiente cruce. Tú confirmas al ganador."
+        "before": "Alguien mueve al ganador de casilla en casilla.",
+        "after": "Al registrar el resultado, el Bracket avanza al siguiente cruce."
       },
-      "stats": {
-        "title": "Stats en vivo",
-        "body": "Stats de jugadores, equipos y mapas se actualizan en el Portal mientras se juegan los Matches."
+      "pool": {
+        "before": "El Mappool circula en capturas y mensajes fijados.",
+        "after": "Jugadores y Referees ven el mismo pool, cuando tú lo publicas."
       }
     },
-    "audienceEyebrow": "Para quién es",
-    "audienceTitle": "Pensado para todo el ecosistema del torneo",
-    "audienceSubtitle": "Asigna roles con un clic. Cada persona ve y gestiona lo que necesita.",
-    "audience": {
+    "tour": {
+      "teams": {
+        "title": "Inscripciones que se ordenan solas",
+        "body": "Jugadores y capitanes se registran desde el sitio del torneo o desde Discord. Cada equipo tiene su hoja para coordinar horarios.",
+        "a": "Formatos de 1v1 a equipos",
+        "b": "Screening y apelaciones en un solo lugar",
+        "c": "Se unen a un equipo con un botón o un comando",
+        "alt": "Equipos inscritos en una edición"
+      },
+      "pool": {
+        "title": "Mappools que todos leen igual",
+        "body": "Arma el pool por ronda, revísalo con tus mappoolers y playtesters y publícalo cuando toque.",
+        "a": "Slots por mod, con su comando !mp",
+        "b": "Ocultos hasta que los publiques",
+        "c": "Paquete de mapas para descargar",
+        "alt": "Mappool de una ronda"
+      },
+      "bracket": {
+        "title": "Un Bracket que avanza con el torneo",
+        "body": "Genera las llaves desde los seeds y compártelas en un Portal público con tu marca.",
+        "a": "Eliminación sencilla o doble, grupos y Qualifiers",
+        "b": "Scores al día mientras se juega",
+        "c": "Un solo enlace para jugadores y espectadores",
+        "alt": "Bracket público de una edición"
+      },
+      "matches": {
+        "title": "El día del Match, sin perseguir a nadie",
+        "body": "El Staff se asigna a cada Match y cada quien entra a su mesa: Referee, Mappool, Screening, transmisión o diseño.",
+        "a": "Referee, streamer y comentaristas por Match",
+        "b": "Cada rol ve solo lo que usa",
+        "c": "Registro de acciones que no se puede reescribir",
+        "alt": "Matches de una edición con su staff"
+      }
+    },
+    "referee": {
+      "title": "El bot lleva la sala. El Referee manda.",
+      "body": "Autoreferee abre el Lobby y sigue el Draft. Si algo se tuerce, cualquiera escribe !panic, el bot se detiene y una persona toma la sala.",
+      "a": "2 lobbies a la vez gratis, 4 en ediciones licenciadas",
+      "b": "App de escritorio para arbitrar a mano",
+      "chat": "Ejemplo de sala",
+      "l1": "Pick de Boreal: HD1. Mapa puesto, esperando !ready.",
+      "l2": "!panic",
+      "l3": "Me detengo. El Referee toma la sala.",
+      "l4": "Voy yo. Repetimos HD1 en un minuto."
+    },
+    "roles": {
+      "title": "OsuTourney es para",
       "hosts": {
-        "title": "Para Hosts y Admins",
-        "body": "Conecta Discord, define las reglas y lleva a todo el Staff desde un panel. Los Mappools y el sitio quedan bajo tu control.",
-        "link": "Abrir Dashboard"
+        "name": "Hosts",
+        "body": "Crean el torneo, ponen las reglas y reparten el Staff."
       },
       "referees": {
-        "title": "Para Referees",
-        "body": "Elige el Match, registra Bans, Picks y scores, o deja que Autoreferee lleve el Lobby.",
-        "link": "Resumen de Referee"
+        "name": "Referees",
+        "body": "Toman Matches, llevan el Draft y cierran scores."
+      },
+      "poolers": {
+        "name": "Mappoolers",
+        "body": "Proponen, prueban y publican los mapas."
       },
       "players": {
-        "title": "Para jugadores y equipos",
-        "body": "Al inscribirte, tu equipo tiene su hoja de equipo para coordinar horarios, revisar Matches y ver sus stats.",
-        "link": "Ver torneos"
+        "name": "Jugadores",
+        "body": "Se inscriben, coordinan horarios y siguen su Bracket."
+      },
+      "streamers": {
+        "name": "Streamers",
+        "body": "Saben qué Match transmitir y quién lo narra."
       }
     },
-    "portalEyebrow": "Portal público",
-    "portalTitle": "Un Portal público a la altura de tu torneo",
-    "portalBody": "Cada torneo genera su propia página pública. Compártela tal cual o personaliza el estilo. Jugadores y espectadores ven el Bracket, los horarios, los Mappools revelados y la clasificación desde cualquier dispositivo.",
-    "portalPoints": {
-      "share": "Un solo enlace para Brackets, horarios y el Mappool.",
-      "live": "Los scores aparecen mientras se juega el Match.",
-      "brand": "Personaliza colores e imagen para darle identidad propia."
-    },
-    "portalLink": "Ver torneos",
-    "matchdayEyebrow": "Día de Match",
-    "matchdayTitle": "El día del Match, de principio a fin",
-    "matchdaySubtitle": "Arma el Bracket, publica el Mappool, juega el Draft y abre el Lobby cuando el Match está listo.",
-    "matchday": {
-      "brackets": {
-        "title": "Brackets",
-        "body": "Arma el Bracket del torneo. Si hay inscritos de más, pueden jugar un play-in. Qualifiers y grupos ayudan a decidir quién enfrenta a quién."
-      },
-      "mappool": {
-        "title": "Mappools",
-        "body": "Publica los mapas de la ronda para que jugadores y Referees vean el mismo pool."
-      },
-      "draft": {
-        "title": "Protect, Ban, Pick y Rundown",
-        "body": "Capitanes y Referees siguen el mismo Draft. Al terminar, todos ven qué mapas se jugaron y quién ganó cada uno."
-      },
-      "lobbies": {
-        "title": "Horarios y Lobbies",
-        "body": "Los capitanes proponen un horario, el Staff lo confirma y el Lobby se abre cuando el Match está listo."
-      },
-      "autoreferee": {
-        "title": "Autoreferee",
-        "body": "Autoreferee abre la sala de osu! y lleva el Match para que el Referee se concentre en el chat."
-      }
-    },
-    "communityEyebrow": "Staff y comunidad",
-    "communityTitle": "Todo lo que rodea al Match queda en el mismo sitio",
-    "communitySubtitle": "Roles, revisiones, hojas de equipo y estadísticas viven en la Edición.",
-    "community": {
-      "staff": {
-        "title": "Roles de Staff",
-        "body": "Cada persona del Staff ve lo que necesita su rol: organizar, hacer de Referee o revisar inscritos."
-      },
-      "sheets": {
-        "title": "Hojas de equipo",
-        "body": "Los capitanes llevan Roster, disponibilidad y pedidos de horario en Mis equipos."
-      },
-      "screening": {
-        "title": "Screening y apelaciones",
-        "body": "Revisa inscripciones, apruébalas o pide cambios. Los jugadores pueden apelar en el sitio del torneo."
-      },
-      "stats": {
-        "title": "Stats públicas",
-        "body": "Precisión, picks, enfrentamientos y ranking aparecen en el Portal cuando quieras mostrarlos."
-      }
-    },
-    "discordEyebrow": "Discord",
-    "discordTitle": "Empieza en el servidor que ya diriges",
-    "discordBody": "Entra con osu!, vincula Discord, elige tu servidor y abre una Edición. Tu comunidad puede seguir Matches, Lobbies y avisos desde ahí.",
-    "plansEyebrow": "Apoya el proyecto",
-    "plansTitle": "Ayuda a que OsuTourney siga creciendo",
+    "plansTitle": "Gratis para correr tu torneo",
     "plansSubtitle": "Todo lo esencial es gratis. Si tu torneo crece o quieres apoyar, hay créditos de edición de pago único.",
     "plans": {
       "free": {
-        "name": "Empieza a organizar",
-        "body": "Abre tu Dashboard, crea el torneo y arranca la Edición.",
+        "name": "Gratis",
+        "body": "Dos ediciones al año por torneo, con toda la automatización.",
         "cta": "Abrir Dashboard"
       },
       "license": {
         "name": "Edición licenciada",
-        "body": "Más ediciones al año, 4 lobbies a la vez y portadas propias.",
+        "body": "Más ediciones al año, 4 lobbies a la vez y portadas propias. Sin suscripción.",
         "cta": "Ver precios"
       }
     },
-    "plansCompare": "Ver precios",
-    "refereeEyebrow": "OsuTourney Referee",
-    "refereeTitle": "Una app para quien lleva el Match",
-    "refereeBody": "Menos comandos que recordar durante el Match. Preparas el Lobby, sigues el Draft y cierras los scores en un solo flujo.",
-    "ctaTitle": "¿Listo para organizar tu próximo torneo sin el estrés de las hojas?",
-    "ctaSubtitle": "Deja atrás las hojas de cálculo y lleva el torneo en un solo sitio.",
-    "ctaTourneysBody": "Entra a un torneo, revisa Brackets, Mappools y estadísticas, y comparte el Portal.",
-    "ctaServersBody": "Conecta Discord, crea el torneo y abre la Edición.",
-    "imageHero": "Portal de una Edición en OsuTourney",
-    "perEdition": "por edición"
+    "perEdition": "por edición",
+    "closeTitle": "Tu torneo de osu!, en un solo lugar.",
+    "closeSubtitle": "¿Listo para organizar tu próximo torneo sin el estrés de las hojas?"
   },
   "tournaments": {
     "title": "Torneos",

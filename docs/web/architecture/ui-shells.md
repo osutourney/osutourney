@@ -25,7 +25,7 @@ OsuTourney web UI: BEM + `@base-ui/react` + Tabler icons. Shared look lives in p
 | `SectionShell` | `section-shell.tsx` | `sheets/*` | Lightweight bar for the team workspace views (the list lives in My teams) |
 | `WorkspaceAppShell` | `workspace-app-shell.tsx` | `sheets/[sheet_id]` | Sidebar for a team workspace: scores / availability / settings |
 | Shared chrome | `nav-user.tsx`, `shell-powered-by.tsx`, `shell-sidebar-account.tsx` | dashboard / ops / workspace / hub / portal | Account menu, Powered-by line (manager port) |
-| Styles | `shell.css`, `site-marketing-landing.css` | shells + landing | BEM layout rules for shell chrome and full-bleed landing |
+| Styles | `shell.css`, `landing.css`, `site-marketing-landing.css` | shells + landing | BEM layout rules for shell chrome, the home page and the primitives Pricing and Referee share |
 
 ## Public edition home
 
@@ -80,7 +80,7 @@ Both use breadcrumb + `PageHeader` from `@osutourney/ui`. In the dashboard the *
 | Shells / cards / page chrome | Dashboard, ops, public site |
 | Dashboard lists | `dashboard-blocks.css` + `EntityThumb` / `OsuUserChip` on roster/mappool/competition tables |
 | Ops lists + filters | Dedicated pages (no generic list stub); denser `ops-page-dense` |
-| Landing / pricing / referee | Landing BEM (`site-marketing-landing`) speaks to organizers, Referees, and players: hero CTAs to create a tournament or open the public tournaments directory, osu! sign-in and Discord account badges, a six-step Edition flow, roles, Portal, match day, Staff, Discord, and Referee. The landing shows the organize and edition credit prices; unlock details stay on `/pricing`. Marketing frames in `public/marketing/` are illustrated product UI mockups composed for those frames; brand files in `public/brand/` use a ring with a center dot. Pricing and Referee stay on `site-billing-pricing` / `site-marketing-referee`. |
+| Landing / pricing / referee | The home page (`features/site/landing-view.tsx`, `landing.css`) follows the miliastry.com rhythm with our own accents: large left headline, one primary action, a window with a real screen that stands up on scroll, a band of outlined tournament words, the spreadsheet problem, alternating text and screens, the Autoreferee room with `!panic`, roles, prices and a closing call. Motion stops under `prefers-reduced-motion`. Screens live in `public/marketing/shots/{lng}-{theme}-{name}.webp` (1600×1000, fictional data); retake them when those views change. `public/marketing/og.png` is the default share image. Pricing and Referee stay on `site-billing-pricing` / `site-marketing-referee`. |
 | Portal modules | Public teams/players/staff/mappools/schedule/groups/my-team + match detail; bbxlang sheets mapped to `@osutourney/ui`; site APIs under `/site/editions/:id/*` |
 | Sheets | `WorkspaceAppShell` + `WorkspaceRoundsPanel` (round tabs) + `WorkspaceScoresGrid` (comfort/vote/mark; a table, or one card per map below 768 px) |
 | Portal editor | Theme CSS vars + module-aware nav; `?preview=1` drafts; typed-block editor (pages, media picker, division embeds, Look & nav) |

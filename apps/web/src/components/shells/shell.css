@@ -1872,6 +1872,18 @@
   height: 2.25rem;
 }
 
+/* On a phone the icon is enough; the label stays for screen readers. */
+@media (max-width: 30rem) {
+  .site-navbar__login .btn__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 @media (min-width: 640px) {
   .site-navbar__brand-name {
     display: inline;

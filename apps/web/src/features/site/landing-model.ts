@@ -1,48 +1,38 @@
-import {
-  IconCalendarEvent,
-  IconChartBar,
-  IconClipboardCheck,
-  IconLayoutDashboard,
-  IconListDetails,
-  IconMap2,
-  IconShieldCheck,
-  IconTrophy,
-  IconUsers,
-  IconUsersGroup,
-} from "@tabler/icons-react"
 import { LICENSE_PACKS } from "@osutourney/contracts/licensing"
-
-export const CYCLE_STEPS = [
-  "setup",
-  "signups",
-  "screening",
-  "divisions",
-  "bracket",
-  "stats",
-] as const
 
 export const TOURNAMENTS_HREF = "/tournaments"
 
-export const AUDIENCES = [
-  { key: "hosts", Icon: IconLayoutDashboard, href: "/dashboard" },
-  { key: "referees", Icon: IconClipboardCheck, href: "/referee" },
-  { key: "players", Icon: IconUsersGroup, href: TOURNAMENTS_HREF },
-] as const
+/** Screenshots of the app in `public/marketing/shots`, one per language and theme. */
+export type ShotName = "portal" | "teams" | "bracket" | "pool" | "matches"
 
-export const MATCHDAY = [
-  { key: "brackets", image: "/marketing/brackets.png", Icon: IconTrophy },
-  { key: "mappool", image: "/marketing/mappool.png", Icon: IconMap2 },
-  { key: "draft", image: "/marketing/draft.png", Icon: IconListDetails },
-  { key: "lobbies", image: "/marketing/lobbies.png", Icon: IconCalendarEvent },
-  { key: "autoreferee", image: "/marketing/referee-hero.png", Icon: IconClipboardCheck },
-] as const
+export const shotSrc = (lng: string, theme: "dark" | "light", name: ShotName) =>
+  `/marketing/shots/${lng === "en" ? "en" : "es"}-${theme}-${name}.webp`
 
-export const COMMUNITY = [
-  { key: "staff", image: "/marketing/staff.png", Icon: IconUsers },
-  { key: "sheets", image: "/marketing/team-sheet.png", Icon: IconUsersGroup },
-  { key: "screening", image: "/marketing/screening.png", Icon: IconShieldCheck },
-  { key: "stats", image: "/marketing/stats.png", Icon: IconChartBar },
-] as const
+export const TOUR: readonly ShotName[] = ["teams", "pool", "bracket", "matches"]
+
+export const PROBLEMS = ["seeds", "screening", "bracket", "pool"] as const
+
+export const ROLES = ["hosts", "referees", "poolers", "players", "streamers"] as const
+
+/** The moving band: what a tournament is made of. `cool` and `warm` take the two accents. */
+export const MARQUEE: ReadonlyArray<ReadonlyArray<{ text: string; tone: "plain" | "cool" | "warm" }>> = [
+  [
+    { text: "Qualifiers", tone: "plain" },
+    { text: "NM1", tone: "cool" },
+    { text: "Round of 16", tone: "plain" },
+    { text: "HD2", tone: "warm" },
+    { text: "Screening", tone: "plain" },
+    { text: "TB", tone: "cool" },
+  ],
+  [
+    { text: "!mp invite", tone: "warm" },
+    { text: "Protect", tone: "plain" },
+    { text: "Ban", tone: "cool" },
+    { text: "Pick", tone: "plain" },
+    { text: "DT1", tone: "warm" },
+    { text: "Grand Finals", tone: "plain" },
+  ],
+]
 
 export const SUPPORT_TEASERS = [
   { key: "free", price: 0, href: "/dashboard", featured: false },

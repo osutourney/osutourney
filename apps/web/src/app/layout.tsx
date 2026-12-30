@@ -33,13 +33,13 @@ export const metadata: Metadata = {
     siteName: "OsuTourney",
     title: "OsuTourney",
     description: "Tournament platform for osu!",
-    images: [{ url: "/marketing/hero.png" }],
+    images: [{ url: "/marketing/og.png" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "OsuTourney",
     description: "Tournament platform for osu!",
-    images: ["/marketing/hero.png"],
+    images: ["/marketing/og.png"],
   },
   robots: {
     index: true,
