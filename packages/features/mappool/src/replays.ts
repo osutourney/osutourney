@@ -48,7 +48,7 @@ export class MappoolReplays {
     // The name is the only secret of a file: the CDN serves anyone who has it.
     const storageKey = `replays/${mappoolId}/${randomUUID()}.osr`;
     await this.store.put(storageKey, file, 'application/octet-stream');
-    const created = await this.rows.replays.insert({
+    const row = {
       mappool_id: mappoolId,
       osuBeatmapId,
       uploaded_by: userId,
@@ -68,7 +68,14 @@ export class MappoolReplays {
       playedAt: replay.playedAt,
       storageKey,
       fileHash,
-    });
+    };
+    let created: ReplayRow | undefined;
+    try {
+      created = await this.rows.replays.insert(row);
+    } finally {
+      // Without its row nothing would ever delete the file.
+      if (!created) await this.discardFile(storageKey);
+    }
     if (!created) throw DomainError.conflict('That replay is already here', 'REPLAY_DUPLICATE');
     await this.audit({ action: 'mappool.replay_add', entityType: 'mappool', entityId: String(mappoolId), after: created });
     return this.view(created, null);
@@ -81,13 +88,17 @@ export class MappoolReplays {
     if (current.uploaded_by !== userId && !manages) {
       throw DomainError.forbidden('Only its uploader or a host can delete a replay');
     }
-    await this.rows.replays.delete(mappoolId, id);
+    if (!await this.rows.replays.delete(mappoolId, id)) throw DomainError.notFound('Replay not found');
     await this.audit({ action: 'mappool.replay_delete', entityType: 'mappool', entityId: String(mappoolId), before: current });
-    // The row is already gone: a file left behind is only wasted space, never a failed delete.
-    await this.store.delete(current.storageKey).catch((error: unknown) => {
-      console.warn('replay.file_not_deleted', { storageKey: current.storageKey, error: String(error) });
-    });
+    await this.discardFile(current.storageKey);
     return { id };
+  }
+
+  /** A file left behind is only wasted space, never a failed request. */
+  private async discardFile(storageKey: string) {
+    await this.store.delete(storageKey).catch((error: unknown) => {
+      console.warn('replay.file_not_deleted', { storageKey, error: String(error) });
+    });
   }
 
   /** Returns the game mode of the edition. */
