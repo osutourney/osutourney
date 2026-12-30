@@ -7,7 +7,7 @@ import {
   teamDiscordRoleId,
   withTeamDiscordRoleId,
 } from './edition-role-sync.js';
-import type { DiscordGuildService } from './guild-service.js';
+import { DiscordUnavailableError, type DiscordGuildService } from './guild-service.js';
 import type { RoleSyncSources } from './infrastructure/sources.js';
 import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
@@ -19,7 +19,7 @@ function asObject(value: unknown): Record<string, unknown> {
     : {};
 }
 
-/** Keeps the roles of the Discord server in step with the rosters. Failures are logged, not thrown. */
+/** Keeps the roles of the Discord server in step with the rosters. Failures are logged, except the ones worth retrying. */
 export class DiscordRoleSync {
   constructor(
     private readonly sources: RoleSyncSources,
@@ -54,6 +54,7 @@ export class DiscordRoleSync {
         await removeDiscordRoles(this.guild, ctx.guildId, discordId, roleIds);
       }
     } catch (error) {
+      if (error instanceof DiscordUnavailableError) throw error;
       log.warn('staff discord role sync skipped', {
         editionId: input.editionId,
         error: error instanceof Error ? error.message : String(error),
@@ -70,6 +71,7 @@ export class DiscordRoleSync {
       const discordId = await this.discordIdForUser(userId);
       await assignDiscordRoles(this.guild, ctx.guildId, discordId, [roleId]);
     } catch (error) {
+      if (error instanceof DiscordUnavailableError) throw error;
       log.warn('player discord role sync skipped', {
         editionId,
         error: error instanceof Error ? error.message : String(error),
@@ -91,6 +93,7 @@ export class DiscordRoleSync {
       }
       return { guildId: ctx.guildId, roleId, editionId: team.edition_id };
     } catch (error) {
+      if (error instanceof DiscordUnavailableError) throw error;
       log.warn('team discord role ensure skipped', {
         teamId,
         error: error instanceof Error ? error.message : String(error),
@@ -109,6 +112,7 @@ export class DiscordRoleSync {
       if (!ctx) return;
       await this.guild.renameRole(ctx.guildId, roleId, name);
     } catch (error) {
+      if (error instanceof DiscordUnavailableError) throw error;
       log.warn('team discord role rename skipped', {
         teamId,
         error: error instanceof Error ? error.message : String(error),
@@ -125,6 +129,7 @@ export class DiscordRoleSync {
       if (!ctx) return;
       await this.guild.deleteRole(ctx.guildId, roleId);
     } catch (error) {
+      if (error instanceof DiscordUnavailableError) throw error;
       log.warn('team discord role delete skipped', {
         teamId,
         error: error instanceof Error ? error.message : String(error),
@@ -139,6 +144,7 @@ export class DiscordRoleSync {
       const discordId = await this.discordIdForUser(userId);
       await assignDiscordRoles(this.guild, ensured.guildId, discordId, [ensured.roleId]);
     } catch (error) {
+      if (error instanceof DiscordUnavailableError) throw error;
       log.warn('team discord member role skipped', {
         teamId,
         error: error instanceof Error ? error.message : String(error),

@@ -12,7 +12,7 @@ const RELAY_EVERY_MS = 1000;
 /** Moves recorded events to their queue and carries them out. */
 export async function startOutbox(context: WorkerContext) {
   const { env, logger, dbRead, dbWrite, watch } = context;
-  const sync = new DiscordRoleSync(roleSyncSources({ dbRead, dbWrite }), new DiscordGuildService(env.DISCORD_BOT_TOKEN));
+  const sync = new DiscordRoleSync(roleSyncSources({ dbRead, dbWrite }), new DiscordGuildService(env.DISCORD_BOT_TOKEN, { retryable: true }));
   const queue = createQueue(QUEUE_NAMES.outboxEffects, env.REDIS_URL);
   // One at a time, so two events of a team cannot each create its role.
   const worker = createWorker<OutboxJob>(QUEUE_NAMES.outboxEffects, env.REDIS_URL, async (job) => {
@@ -26,7 +26,9 @@ export async function startOutbox(context: WorkerContext) {
     relaying = true;
     try {
       await relayOutbox(dbWrite, ROSTER_EFFECT_TYPES, (event) => queue.add(
-        event.type, { type: event.type, payload: event.payload }, { jobId: `event-${event.id}` },
+        event.type, { type: event.type, payload: event.payload },
+        // About five minutes of attempts: enough for Discord to come back or lift its rate limit.
+        { jobId: `event-${event.id}`, attempts: 7, backoff: { type: 'exponential', delay: 5000 } },
       ));
     } catch (error) {
       logger.warn('outbox relay failed', { error: String(error) });

@@ -30,6 +30,9 @@ const discordStatus = (error: unknown): number | null => {
   return match ? Number(match[1]) : null;
 };
 
+/** A write that did not happen and may work later: the caller should try again. */
+export class DiscordUnavailableError extends Error {}
+
 export class DiscordGuildService {
   /**
    * Guilds of a user, by a digest of their OAuth token. Every guarded dashboard request of a
@@ -44,7 +47,11 @@ export class DiscordGuildService {
   });
   private readonly botGuilds = new StaleCache<boolean>({ freshMs: 60_000, maxAgeMs: 10 * 60_000 });
 
-  constructor(private readonly token: string) {}
+  /**
+   * With `retryable`, a role write that Discord could not serve throws `DiscordUnavailableError`
+   * instead of answering `false`: for queued work, which can run again.
+   */
+  constructor(private readonly token: string, private readonly options: { retryable?: boolean } = {}) {}
 
   async roles(guildId: string, q = '') {
     const rows = await this.get<Array<{ id: string; name: string }>>(`/guilds/${guildId}/roles`);
@@ -114,7 +121,8 @@ export class DiscordGuildService {
     try {
       const created = await this.request<{ id?: string }>('POST', `/guilds/${guildId}/roles`, body);
       return typeof created.id === 'string' ? created.id : null;
-    } catch {
+    } catch (error) {
+      this.rethrowIfRetryable(error, 'POST');
       return null;
     }
   }
@@ -123,7 +131,8 @@ export class DiscordGuildService {
     try {
       await this.request('PATCH', `/guilds/${guildId}/roles/${roleId}`, { name });
       return true;
-    } catch {
+    } catch (error) {
+      this.rethrowIfRetryable(error, 'PATCH');
       return false;
     }
   }
@@ -132,7 +141,8 @@ export class DiscordGuildService {
     try {
       await this.request('DELETE', `/guilds/${guildId}/roles/${roleId}`);
       return true;
-    } catch {
+    } catch (error) {
+      this.rethrowIfRetryable(error, 'DELETE');
       return false;
     }
   }
@@ -141,7 +151,8 @@ export class DiscordGuildService {
     try {
       await this.request('PUT', `/guilds/${guildId}/members/${discordUserId}/roles/${roleId}`);
       return true;
-    } catch {
+    } catch (error) {
+      this.rethrowIfRetryable(error, 'PUT');
       return false;
     }
   }
@@ -150,7 +161,8 @@ export class DiscordGuildService {
     try {
       await this.request('DELETE', `/guilds/${guildId}/members/${discordUserId}/roles/${roleId}`);
       return true;
-    } catch {
+    } catch (error) {
+      this.rethrowIfRetryable(error, 'DELETE');
       return false;
     }
   }
@@ -166,6 +178,14 @@ export class DiscordGuildService {
       if (!response.ok) throw new Error(`discord_api_error:${response.status}`);
       return response.json() as Promise<DiscordUserGuild[]>;
     });
+  }
+
+  private rethrowIfRetryable(error: unknown, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE') {
+    if (!this.options.retryable || !this.token) return;
+    const status = discordStatus(error);
+    // A POST with no answer may have created the role: asking again could create a second one.
+    const retry = status === null ? method !== 'POST' : status === 429 || status >= 500;
+    if (retry) throw new DiscordUnavailableError(error instanceof Error ? error.message : String(error));
   }
 
   private search<T extends { name: string }>(rows: T[], q: string) {
