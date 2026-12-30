@@ -17,7 +17,7 @@ import {
 } from '@osutourney/database';
 import { eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 
-import { catalogResources, toCatalogItem, type CatalogResource } from '../resources.js';
+import { catalogResources, toCatalogItem, type CatalogResource } from '../domain/resources.js';
 
 const tables = {
   tournaments,

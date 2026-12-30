@@ -38,10 +38,12 @@ app records an event (`recordOutboxEvent`, schema in `contracts/src/outbox.ts`) 
 worker relays it to the `outbox.effects` queue (`consumers/outbox.ts`). Only the Discord roles
 of rosters do so today; the rest is in the [decoupling plan](../architecture/decoupling-plan.md) phase 3.
 
-Most features keep their rules at the root of `src/` and state what they need from their own tables in
-`src/stores.ts`; `infrastructure/` answers it and exports a `create<Name>Store(db)` factory that the apps
-call. Change the port and its adapter together, and record behaviour against Postgres (`*-flows.db.test.ts`)
-before moving a query.
+In a feature, rules go in `domain/` (no IO) and `application/` (use cases); what it needs from its own
+tables is stated in `src/stores.ts` (and from other modules in `src/sources.ts`), and `infrastructure/`
+answers it and exports a `create<Name>Store(db)` factory that the apps call. The ports stay at the root
+because they name row types of `database`, which `domain/` and `application/` may not import. Change the
+port and its adapter together, and record behaviour against Postgres (`*-flows.db.test.ts`) before moving
+a query.
 
 ## Enforced boundaries
 

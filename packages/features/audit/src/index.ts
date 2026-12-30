@@ -4,6 +4,6 @@ export {
 } from './infrastructure/audit.js';
 export { latestDomainEventVersion } from './infrastructure/event-versions.js';
 export { relayOutbox } from './infrastructure/outbox.js';
-export { runWithAuditContext, type AuditContext } from './context.js';
-export type { AuditInput, AuditRecorder, AuditWriter, DomainEventInput } from './recording.js';
+export { runWithAuditContext, type AuditContext } from './domain/context.js';
+export type { AuditInput, AuditRecorder, AuditWriter, DomainEventInput } from './application/recording.js';
 export type { AuditDirectory } from './stores.js';

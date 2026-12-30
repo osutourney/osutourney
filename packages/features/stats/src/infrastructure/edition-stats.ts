@@ -15,9 +15,9 @@ import {
   type Database,
 } from '@osutourney/database';
 import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
-import { computeTeamRecords, summarizeStars, type TeamRecord } from '../summaries.js';
-import { summarizeDraftActions, isStatsRow } from '../draft-stats.js';
-import { slotLeaderboards, sortedSlots, summarizePlayers, summarizeTeamSlots } from '../score-stats.js';
+import { computeTeamRecords, summarizeStars, type TeamRecord } from '../domain/summaries.js';
+import { summarizeDraftActions, isStatsRow } from '../domain/draft-stats.js';
+import { slotLeaderboards, sortedSlots, summarizePlayers, summarizeTeamSlots } from '../domain/score-stats.js';
 import {
   timesPlayed,
   roundsForEdition,

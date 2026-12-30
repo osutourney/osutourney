@@ -61,7 +61,7 @@ guild → tournament → edition. Manage commands enforce staff permissions from
 
 ## Adding a command
 
-1. Add its metadata to `packages/features/discord-bot/src/bot-commands.catalog.ts`.
+1. Add its metadata to `packages/features/discord-bot/src/application/bot-commands.catalog.ts`.
 2. Add the route in `DiscordBotService.handleInteraction`; keep database work in the
    feature service, not the controller.
 3. Validate interaction options at the edge and return ephemeral responses for private data.

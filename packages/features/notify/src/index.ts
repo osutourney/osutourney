@@ -7,10 +7,10 @@ import {
 } from '@osutourney/contracts/platform-features';
 import { noticeLanguage, type TournamentLanguage } from '@osutourney/contracts/tournament-language';
 import { DomainError } from '@osutourney/domain-kit';
-import { buildNotificationTemplate } from './templates.js';
+import { buildNotificationTemplate } from './domain/templates.js';
 import type { NotificationStore } from './stores.js';
 
-export { buildNotificationTemplate } from './templates.js';
+export { buildNotificationTemplate } from './domain/templates.js';
 export type { NotificationStore } from './stores.js';
 export { createNotificationStore } from './infrastructure/store.js';
 

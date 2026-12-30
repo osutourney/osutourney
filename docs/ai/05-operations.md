@@ -66,10 +66,10 @@ pnpm --filter @osutourney/referee build  # Vite only; Tauri is the manual workfl
   client-tokens (`otc_` read tokens for partner editors; owner/operations).
   `/ops/servers` is the same surface as `/ops/guilds`. Gate with
   `@PlatformRoles` / `requirePlatformRole`.
-- Discord notices (`packages/features/notify/src/templates.ts`, screening announcement, invite
+- Discord notices (`packages/features/notify/src/domain/templates.ts`, screening announcement, invite
   links) go out in the language of the tournament of the edition (`noticeLanguage`), `es` when it
   has none. Every template needs both languages; dates are Discord timestamps.
-- Slash command answers (`packages/features/discord-bot/src/replies.ts`, both languages) use the language
+- Slash command answers (`packages/features/discord-bot/src/domain/replies.ts`, both languages) use the language
   of the tournament too; without one, the Discord language of who asks. A command returns a `Reply`
   (`say((t) => …)`), never a finished text. The rules of other packages speak English: add the Spanish of a
   new one that a command can hit to `domain-errors.ts`. Command names and descriptions stay in English.

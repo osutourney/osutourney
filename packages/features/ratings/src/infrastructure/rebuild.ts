@@ -4,7 +4,7 @@ import {
   tournaments, type Database, type DbPair,
 } from '@osutourney/database';
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
-import { rateMatches, tournamentWeight, type RatedMatch, type Standing } from '../engine.js';
+import { rateMatches, tournamentWeight, type RatedMatch, type Standing } from '../domain/engine.js';
 
 /** Editions whose results count. */
 export const RATED_EDITIONS = ['active', 'completed', 'archived'];

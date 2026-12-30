@@ -2,7 +2,7 @@ import { DomainError } from '@osutourney/domain-kit';
 import { type RoundStatsVisibility } from '@osutourney/contracts/competition';
 import { divisions, matchScores, phases } from '@osutourney/database';
 import { eq, or, sql } from 'drizzle-orm';
-import { type DraftActionSource } from '../draft-stats.js';
+import { type DraftActionSource } from '../domain/draft-stats.js';
 
 /** A played map has one row per team. */
 export const timesPlayed = sql<number>`count(distinct (${matchScores.match_id}, ${matchScores.index})) filter (where ${matchScores.id} is not null)`;

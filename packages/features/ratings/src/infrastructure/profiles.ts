@@ -6,7 +6,7 @@ import {
 } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
-import { decayedRating } from '../engine.js';
+import { decayedRating } from '../domain/engine.js';
 import { RATED_EDITIONS } from './rebuild.js';
 
 /** Editions the public sees. */

@@ -3,7 +3,7 @@ import { and, desc, eq, lt, lte, or, sql } from 'drizzle-orm';
 import type {
   ActionStore, BillingStore, EntitlementStore, EntitlementWrites, Extensions, ExtensionTx, PaymentTx, WebhookStore,
 } from '../stores.js';
-import { StatusActive, StatusGrace } from '../plans.js';
+import { StatusActive, StatusGrace } from '../domain/plans.js';
 
 /** The primary connection, or a transaction already open on it. */
 type Writer = Pick<Database, 'select' | 'insert' | 'update' | 'execute' | 'transaction'>;

@@ -1,10 +1,10 @@
 export { SiteStatsVisibilityError, countHeadToHeadWins, collectDraftSources } from './infrastructure/stats-shared.js';
 export type { SiteRoundStatsMeta, HeadToHeadMatch, QualifierSeedRow, QualifierSeedsResponse } from './infrastructure/stats-shared.js';
 
-export * from './summaries.js';
-export * from './score-stats.js';
-export * from './draft-stats.js';
-export * from './mvp.js';
+export * from './domain/summaries.js';
+export * from './domain/score-stats.js';
+export * from './domain/draft-stats.js';
+export * from './domain/mvp.js';
 
 export {
   exportEditionPlayers,

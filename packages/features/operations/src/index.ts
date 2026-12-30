@@ -13,9 +13,9 @@ import { DomainError } from '@osutourney/domain-kit';
 import type {
   ActionRow, EditionRow, EntitlementRow, OperationsStore, TournamentRow, UserRow,
 } from './stores.js';
-import type { TicketAuditPort } from './tickets.js';
+import type { TicketAuditPort } from './application/tickets.js';
 
-export * from './tickets.js';
+export * from './application/tickets.js';
 export type { OperationsStore, TicketStore } from './stores.js';
 export { createOperationsStore } from './infrastructure/store.js';
 export { createTicketStore } from './infrastructure/ticket-store.js';

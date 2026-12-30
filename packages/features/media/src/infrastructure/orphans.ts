@@ -7,7 +7,7 @@ import type { Database } from '@osutourney/database';
 import { createLogger } from '@osutourney/observability';
 import { sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
-import type { BlobStore } from '../storage.js';
+import type { BlobStore } from '../application/storage.js';
 
 const log = createLogger('media');
 

@@ -48,7 +48,7 @@ Constants and validation live in `packages/contracts/src/screening-appeal.ts`
 - Domain failures are `RosterError` (`NOT_FOUND`, `INVALID_STATE`, `FILE_INVALID`),
   mapped to HTTP by `withAppealErrors`.
 
-Code: `packages/features/roster/src/screening-appeals.ts`
+Code: `packages/features/roster/src/application/screening-appeals.ts`
 (`ScreeningAppealService`), `apps/api/src/modules/roster/screening-appeals.module.ts`,
 `apps/web/src/features/screening/`.
 

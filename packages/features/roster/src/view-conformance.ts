@@ -9,8 +9,8 @@ import type {
 } from '@osutourney/contracts/entity-views';
 import type { Conforms, Expect } from '@osutourney/contracts/view-conforms';
 import type { teams, players, staffMembers } from '@osutourney/database';
-import type { RosterTeams } from './roster-teams.js';
-import type { StaffRegistry } from './staff-registry.js';
+import type { RosterTeams } from './application/roster-teams.js';
+import type { StaffRegistry } from './application/staff-registry.js';
 
 /** A list row as the query builds it; `team_name` is joined by the controller. */
 type Listed<Query extends (...args: never[]) => unknown> = Awaited<ReturnType<Query>> extends (infer Row)[] ? Row : never;

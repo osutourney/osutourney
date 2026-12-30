@@ -1,6 +1,6 @@
 import { parseUserId } from '@osutourney/contracts/ids';
-import { PaddleBillingClient } from './paddle-client.js';
-import { toDonationHistoryRow, type DonationHistoryRow } from './history.js';
+import { PaddleBillingClient } from './application/paddle-client.js';
+import { toDonationHistoryRow, type DonationHistoryRow } from './domain/history.js';
 import {
   DONATION_CENTS,
   DONATION_MONTHS,
@@ -12,19 +12,19 @@ import {
   normalizePurchaseMonths,
   planFromPriceId,
   priceIdForMonths,
-} from './plans.js';
+} from './domain/plans.js';
 import { DomainError } from '@osutourney/domain-kit';
-import { type BillingDirectory, type BillingEnv, requireUserId, type BillingNotifier, type SubscribeInput } from './billing-types.js';
-import { GuildEntitlements } from './guild-entitlements.js';
-import { PaddleWebhooks } from './paddle-webhooks.js';
+import { type BillingDirectory, type BillingEnv, requireUserId, type BillingNotifier, type SubscribeInput } from './application/billing-types.js';
+import { GuildEntitlements } from './application/guild-entitlements.js';
+import { PaddleWebhooks } from './application/paddle-webhooks.js';
 import type { BillingStore } from './stores.js';
-export { expiredEntitlementIds, expiredActiveIds } from './entitlement-expiry.js';
-export type { ExpirableEntitlement } from './entitlement-expiry.js';
-export type { BillingEnv, BillingNotifier, SubscribeInput } from './billing-types.js';
+export { expiredEntitlementIds, expiredActiveIds } from './domain/entitlement-expiry.js';
+export type { ExpirableEntitlement } from './domain/entitlement-expiry.js';
+export type { BillingEnv, BillingNotifier, SubscribeInput } from './application/billing-types.js';
 
-export * from './plans.js';
-export * from './paddle-client.js';
-export { toDonationHistoryRow, type DonationHistoryRow } from './history.js';
+export * from './domain/plans.js';
+export * from './application/paddle-client.js';
+export { toDonationHistoryRow, type DonationHistoryRow } from './domain/history.js';
 
 export class BillingService {
   private readonly entitlements: GuildEntitlements;
@@ -236,7 +236,7 @@ export class BillingService {
     return this.directory.isGuildStaff(uid, guild_id);
   }
 }
-export type { BillingDirectory } from './billing-types.js';
+export type { BillingDirectory } from './application/billing-types.js';
 export type { BillingStore } from './stores.js';
 export { createBillingStore } from './infrastructure/store.js';
 export { hasBillingActivity } from './infrastructure/user-activity.js';
