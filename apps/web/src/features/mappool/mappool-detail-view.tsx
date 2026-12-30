@@ -12,7 +12,7 @@ import {
 } from "@osutourney/ui"
 import { IconAlertTriangle, IconStar } from "@tabler/icons-react"
 import { Thread } from "@/features/community/thread"
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { labelOf } from "@/components/resource-list"
 import { MappoolFormDialog } from "@/features/mappool/mappool-form-dialog"
 import { isPoolPublished } from "@/features/mappool/beatmap-card"

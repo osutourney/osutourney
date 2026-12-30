@@ -1,4 +1,4 @@
-import { type DivisionPoolType } from "@/features/divisions/api"
+import { type DivisionPoolType } from "@/lib/divisions-api"
 import { UNASSIGNED } from "@/lib/list-filters"
 
 export type Row = Record<string, unknown>

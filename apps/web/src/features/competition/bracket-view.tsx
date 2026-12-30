@@ -11,7 +11,7 @@ import {
 } from "@osutourney/ui"
 import { BracketNodePanel } from "@/features/competition/bracket-node-panel"
 import { BracketTree } from "@/components/bracket-tree"
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { EntitySelect } from "@/components/entity-select"
 import { labelOf } from "@/components/resource-list"
 import type { BracketPageModel } from "@/features/competition/use-bracket-page"

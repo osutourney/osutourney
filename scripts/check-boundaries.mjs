@@ -92,6 +92,33 @@ function moduleOf(file) {
   return parts[1] === 'features' ? parts[2] : parts[1];
 }
 
+/** Groups of web features that reach each other through their imports: none can change alone. */
+function webFeatureCycles() {
+  const base = 'apps/web/src/features/';
+  const imports = new Map();
+  for (const file of sourceFiles().filter((name) => name.startsWith(base))) {
+    const feature = file.slice(base.length).split('/')[0];
+    const seen = imports.get(feature) ?? new Set();
+    imports.set(feature, seen);
+    for (const [, alias, relative] of readFileSync(join(root, file), 'utf8').matchAll(/from ['"](?:@\/features\/([\w-]+)\/|\.\.\/(?:\.\.\/)*([\w-]+)\/)/g)) {
+      const other = alias ?? relative;
+      if (other !== feature && existsSync(join(root, base, other))) seen.add(other);
+    }
+  }
+  const reaches = (from, to, visited = new Set()) => [...imports.get(from) ?? []].some((next) => {
+    if (next === to) return true;
+    if (visited.has(next)) return false;
+    visited.add(next);
+    return reaches(next, to, visited);
+  });
+  const cycles = new Set();
+  for (const feature of imports.keys()) {
+    if (!reaches(feature, feature)) continue;
+    cycles.add([...imports.keys()].filter((other) => other === feature || (reaches(feature, other) && reaches(other, feature))).sort().join(','));
+  }
+  return [...cycles];
+}
+
 function collect() {
   const found = {};
   const add = (key, count = 1) => {
@@ -148,6 +175,7 @@ function collect() {
     if (lines > MAX_LINES) add(`file-size ${file}`, lines);
   }
   for (const dependency of featureDependencies()) add(dependency);
+  for (const cycle of webFeatureCycles()) add(`web-feature-cycle ${cycle}`);
   return found;
 }
 
@@ -164,6 +192,7 @@ function unownedTables() {
 
 const HINTS = {
   layer: 'domain/ and application/ depend on ports; put the adapter in infrastructure/ and inject it',
+  'web-feature-cycle': 'web features must not import each other in a circle: move the shared piece to lib/ or components/',
   'index-logic': 'a feature index only re-exports; put the code in domain/, application/ or infrastructure/',
   env: 'features receive configuration from their caller (@osutourney/config)',
   'app-import': 'apps never import each other; share through a package',

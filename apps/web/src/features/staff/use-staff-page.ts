@@ -19,7 +19,7 @@ import {
   updateStaffMember,
 } from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { humanizeOptionLabel, normalizeOpsRows } from "@/features/ops/ops-rows"
+import { humanizeOptionLabel, normalizeOpsRows } from "@/lib/ops-rows"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
 import { useUrlFilters } from "@/lib/use-url-filters"
 import { FILTER_KEYS, type Row, rolesOf, isHostRoles, isManageAllRoles } from "@/features/staff/staff-model"

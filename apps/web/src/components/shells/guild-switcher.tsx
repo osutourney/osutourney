@@ -17,7 +17,7 @@ import { IconLayoutGrid, IconSelector, IconServer } from "@tabler/icons-react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { searchDiscordGuilds } from "@/features/discord/api"
+import { searchDiscordGuilds } from "@/lib/discord-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 type GuildRow = {

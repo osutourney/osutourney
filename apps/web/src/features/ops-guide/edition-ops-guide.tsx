@@ -24,7 +24,7 @@ import {
   beginCompetition,
   getDivisionPool,
   listEditionDivisions,
-} from "@/features/divisions/api"
+} from "@/lib/divisions-api"
 import { useAfterPage } from "@/hooks/use-after-page"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { toEntityId } from "@/lib/public-id"

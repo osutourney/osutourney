@@ -15,7 +15,7 @@ import {
 } from "@osutourney/ui"
 import Link from "next/link"
 import { DataTable } from "@/components/data-table"
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
 import { ListCount, ListFilters } from "@/components/list-filters"

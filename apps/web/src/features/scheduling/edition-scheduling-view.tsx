@@ -13,12 +13,12 @@ import {
   Text,
   Toolbar,
 } from "@osutourney/ui"
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
 import { ListPagination } from "@/components/list-pagination"
 import { ScheduleRequestCard } from "@/components/schedule-request-card"
 import { DonorFeatureGateProvider } from "@/features/billing/donor-feature-gate"
-import { humanizeOptionLabel } from "@/features/ops/ops-rows"
+import { humanizeOptionLabel } from "@/lib/ops-rows"
 import { formatCell } from "@/lib/format-record"
 import { AutoScheduleAction } from "@/features/scheduling/auto-schedule-action"
 import { teamIdOf } from "@/features/scheduling/edition-scheduling-model"

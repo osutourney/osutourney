@@ -25,7 +25,7 @@ import {
 import { EntityThumb } from "@/components/entity-thumb"
 import { StatusChip } from "@/components/status-chip"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { humanizeOptionLabel } from "@/features/ops/ops-rows"
+import { humanizeOptionLabel } from "@/lib/ops-rows"
 import { type CardStaff } from "@/lib/edition-card"
 
 export type CardCtx = {

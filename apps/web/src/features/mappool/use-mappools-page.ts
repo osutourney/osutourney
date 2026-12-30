@@ -15,7 +15,7 @@ import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
 import { getGuildBilling } from "@/features/billing/api"
 import { getEdition } from "@/lib/dashboard-api"
 import { useEditionCan } from "@/hooks/use-edition-access"
-import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
+import { readEditionSettings, resolveSlotColors } from "@/lib/edition-config"
 import { FILTER_KEYS } from "@/features/mappool/mappools-model"
 
 export function useMappoolsPage() {

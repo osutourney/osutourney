@@ -14,7 +14,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { useParams, usePathname } from "next/navigation"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { surfaceForSegment } from "@/features/dashboard/edition-surfaces"
+import { surfaceForSegment } from "@/lib/dashboard-surfaces"
 import "@/components/shells/dashboard-blocks.css"
 
 /**

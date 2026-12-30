@@ -26,7 +26,7 @@ import {
   grantStagingAccess,
   listStagingAccess,
 } from "@/features/ops/api"
-import { formatOpsDate } from "@/features/ops/ops-rows"
+import { formatOpsDate } from "@/lib/ops-rows"
 import { formatCell } from "@/lib/format-record"
 
 export default function OpsStagingPage() {

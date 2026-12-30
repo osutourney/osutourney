@@ -8,7 +8,7 @@ import {
   Text,
   Toolbar,
 } from "@osutourney/ui"
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { CountryRegionPicker } from "@/components/country-region-picker"
 import { FormField } from "@/components/form-field"
 import { FilterSelect, ListFilters } from "@/components/list-filters"

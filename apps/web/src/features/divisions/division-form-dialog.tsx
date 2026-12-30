@@ -32,7 +32,7 @@ import { DEFAULT_GROUP_STAGE, GroupStageFields } from "@/features/settings/group
 import { useNotify } from "@/components/notify/toast"
 import { roundCodeLabel } from "@/features/competition/round-options"
 import { getEdition } from "@/lib/dashboard-api"
-import { createEditionDivision, patchEditionDivision } from "@/features/divisions/api"
+import { createEditionDivision, patchEditionDivision } from "@/lib/divisions-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { SettingsGrid } from "@/features/settings/settings-card"
 import { asRecord } from "@/lib/format-record"

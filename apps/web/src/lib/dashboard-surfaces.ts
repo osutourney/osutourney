@@ -1,5 +1,5 @@
 import type { StaffAccess, StaffCapabilityName } from '@osutourney/contracts/staff-access';
-import type { EditionModuleKey } from "@/features/settings/config"
+import type { EditionModuleKey } from "@/lib/edition-config"
 import { canAny } from "@/lib/staff-access"
 
 export type EditionSurfaceKey =

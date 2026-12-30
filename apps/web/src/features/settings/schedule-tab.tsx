@@ -9,7 +9,7 @@ import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
 import { patchEdition } from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { readEditionSettings } from "@/features/settings/config"
+import { readEditionSettings } from "@/lib/edition-config"
 import {
   sameDraft,
   SettingsCard,

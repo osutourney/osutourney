@@ -34,9 +34,9 @@ import {
 } from "@/features/sheets/sheet-meta-editor"
 import { WorkspaceIconPicker } from "@/features/sheets/workspace-icon-picker"
 import { beatmapSlotOptions } from "@/features/mappool/beatmap-form-dialog"
-import { ScoreColorStopsEditor } from "@/features/settings/score-color-stops-editor"
-import { SlotColorsEditor } from "@/features/settings/slot-colors-editor"
-import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
+import { ScoreColorStopsEditor } from "@/components/score-color-stops-editor"
+import { SlotColorsEditor } from "@/components/slot-colors-editor"
+import { readEditionSettings, resolveSlotColors } from "@/lib/edition-config"
 import { asRecord } from "@/lib/format-record"
 import {
   normalizeScoreStops,

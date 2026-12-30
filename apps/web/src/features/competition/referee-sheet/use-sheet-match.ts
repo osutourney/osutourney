@@ -16,7 +16,7 @@ import { labelOf } from '@/components/resource-list';
 import { closeLobby, getLobbyDraft, getMatch, listMatchScores, listRounds } from '@/features/competition/api';
 import { activeDraftStep, readNodeDraft } from '@/features/competition/node-utils';
 import { getEdition, getTournament, listPlayers, listStaff, listTeams } from '@/lib/dashboard-api';
-import { readEditionSettings, resolveSlotColors } from '@/features/settings/config';
+import { readEditionSettings, resolveSlotColors } from '@/lib/edition-config';
 import { readLobbySettings } from "@osutourney/contracts/lobby-settings"
 
 /** The match on the sheet: its data, teams, draft state and rules. */
