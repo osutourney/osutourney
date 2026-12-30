@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { asRecord } from './json.js';
+import { patchedEditionSettings, readEditionSettings } from './stored-edition-settings.js';
+import { readTournamentSettings } from './stored-tournament-settings.js';
 
 /**
  * Tournament branding is the single source of truth for card/site brand (assets + palette).
@@ -78,7 +80,7 @@ export function pickThemeColors(value: unknown): ThemeColors {
 export function pickTournamentBrandAssets(
   tournament: { logoUrl?: unknown; settings?: unknown },
 ): BrandAssets {
-  const settings = asRecord(tournament.settings);
+  const settings = readTournamentSettings(tournament.settings);
   return {
     icon: pickUrl(settings.icon) ?? pickUrl(tournament.logoUrl),
     cover: pickUrl(settings.cover),
@@ -99,7 +101,7 @@ export function toHexColor(value: unknown): string | null {
 
 /** Card/site accent of a tournament: `colors.primary`, else `colors.accent` (hex only). */
 export function pickBrandColor(settings: unknown): string | null {
-  const colors = asRecord(asRecord(settings).colors);
+  const colors = asRecord(readTournamentSettings(settings).colors);
   return toHexColor(colors.primary) ?? toHexColor(colors.accent);
 }
 
@@ -123,7 +125,7 @@ export function resolveEditionBrandColor(input: {
  */
 export function isEditionBrandFrozen(status: unknown, editionSettings: unknown): boolean {
   if (status === 'completed') return true;
-  return status === 'archived' && typeof asRecord(editionSettings).brandingSnapshotAt === 'string';
+  return status === 'archived' && typeof readEditionSettings(editionSettings).brandingSnapshotAt === 'string';
 }
 
 /** The background image frozen with the colors when an edition completes. */
@@ -133,14 +135,14 @@ export type BrandingThemeSnapshot = {
 
 /** Reads the tournament's uploaded background (`settings.theme.images.background` / `settings.background`). */
 export function pickBrandingTheme(tournamentSettings: unknown): BrandingThemeSnapshot {
-  const settings = asRecord(tournamentSettings);
+  const settings = readTournamentSettings(tournamentSettings);
   const theme = asRecord(settings.theme);
   return { background: pickUrl(asRecord(theme.images).background) ?? pickUrl(settings.background) };
 }
 
 /** The frozen background of a completed edition, when it was snapshotted. */
 export function readEditionBrandingTheme(editionSettings: unknown): BrandingThemeSnapshot | null {
-  const snapshot = asRecord(asRecord(editionSettings).brandingTheme);
+  const snapshot = asRecord(readEditionSettings(editionSettings).brandingTheme);
   if (Object.keys(snapshot).length === 0) return null;
   return { background: pickUrl(snapshot.background) };
 }
@@ -158,7 +160,7 @@ export function buildEditionBrandingSnapshot(
   now: Date = new Date(),
 ): EditionBrandingSnapshot {
   return {
-    colors: pickThemeColors(asRecord(tournament.settings).colors),
+    colors: pickThemeColors(readTournamentSettings(tournament.settings).colors),
     branding: pickTournamentBrandAssets(tournament),
     theme: pickBrandingTheme(tournament.settings),
     brandingSnapshotAt: now.toISOString(),
@@ -170,13 +172,12 @@ export function withBrandingSnapshot(
   editionSettings: unknown,
   snapshot: EditionBrandingSnapshot,
 ): Record<string, unknown> {
-  return {
-    ...asRecord(editionSettings),
+  return patchedEditionSettings(editionSettings, {
     colors: snapshot.colors,
     branding: snapshot.branding,
     brandingTheme: snapshot.theme,
     brandingSnapshotAt: snapshot.brandingSnapshotAt,
-  };
+  });
 }
 
 /**
@@ -191,7 +192,7 @@ export function resolveEditionBrandMedia(input: {
 }): BrandAssets {
   const live = pickTournamentBrandAssets(input.tournament);
   if (!isEditionBrandFrozen(input.status, input.editionSettings)) return live;
-  const snapshot = asRecord(asRecord(input.editionSettings).branding);
+  const snapshot = asRecord(readEditionSettings(input.editionSettings).branding);
   return {
     icon: pickUrl(snapshot.icon) ?? live.icon,
     cover: pickUrl(snapshot.cover) ?? live.cover,

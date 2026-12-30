@@ -85,6 +85,8 @@ import {
 } from './bbx-map-results.js';
 import { buildStats } from './bbx-build-stats.js';
 import { buildRegistration, mapFormat, rankRange } from './bbx-map-format.js';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
+import { readTournamentSettings } from '@osutourney/contracts/stored-tournament-settings';
 export { type BbxMeDeps, screeningClosedKey, mapScreening, buildBbxMe } from './bbx-build-me.js';
 export { buildRegistration, editionRosterMin, mapRequirements, mapMatchRules, mapFormat } from './bbx-map-format.js';
 export { type BbxStatsQuery, buildStats } from './bbx-build-stats.js';
@@ -192,7 +194,7 @@ export function matchesSearch(q: string | undefined, ...names: Array<string | nu
 export type BbxContextDeps = SiteBundleDeps & { frontendUrl: string; stats: StatsService };
 
 function editionLivePace(edition: Row): boolean {
-  return record(record(edition.settings).structure).pace === 'live';
+  return readEditionSettings(edition.settings).structure?.pace === 'live';
 }
 
 const GAMEMODE_LABELS: Record<string, string> = { osu: 'osu!', taiko: 'taiko', fruits: 'catch', mania: 'mania' };
@@ -509,7 +511,7 @@ export async function buildBbxTournamentContext(
   }) as Row[];
   const tournament = await readTournament(deps.dbRead, tournamentId);
   if (!tournament) throw DomainError.notFound('Tournament not found');
-  const settings = record(tournament.settings);
+  const settings = readTournamentSettings(tournament.settings);
   const lng = readTournamentLanguage(settings) ?? urlLng;
   const media = resolveEditionBrandMedia({ status: 'active', tournament });
   return {

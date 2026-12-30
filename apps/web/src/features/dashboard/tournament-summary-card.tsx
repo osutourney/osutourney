@@ -23,6 +23,7 @@ import {
 import "./tournament-summary-card.css"
 
 export { safeBrandColor } from "./tournament-summary-card-parts"
+import { readTournamentSettings as readStoredTournamentSettings } from "@osutourney/contracts/stored-tournament-settings"
 
 function pickString(card: TournamentCard, keys: string[]) {
   for (const key of keys) {
@@ -92,13 +93,10 @@ function TournamentSummaryCardDefault({
   const regOpens = pickString(card, ["registration_opens_at", "registrationOpensAt"])
   const regCloses = pickString(card, ["registration_closes_at", "registrationClosesAt"])
 
-  const settings =
-    card.settings && typeof card.settings === "object" && !Array.isArray(card.settings)
-      ? (card.settings as Record<string, unknown>)
-      : null
+  const settings = readStoredTournamentSettings(card.settings)
   const cardTimezone =
     pickString(card, ["timezone", "time_zone"]) ||
-    (typeof settings?.timezone === "string" ? settings.timezone : undefined) ||
+    (typeof settings.timezone === "string" ? settings.timezone : undefined) ||
     "UTC"
   const formatDate = (iso?: string) => {
     if (!iso) return null

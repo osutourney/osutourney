@@ -1,5 +1,7 @@
 import { FORMAT_PRESET_IDS, type FormatPresetId } from '@osutourney/contracts/format-presets';
 import { asRecord } from "@/lib/format-record"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
+import { readTournamentSettings as readStoredTournamentSettings } from "@osutourney/contracts/stored-tournament-settings"
 
 type Row = Record<string, unknown>
 
@@ -95,14 +97,13 @@ export function boundPoolIdForRound(
 
 /** ISO timestamp stored on `editions.settings.setupCompletedAt`, or null if unfinished. */
 export function getSetupCompletedAt(edition: Row | null | undefined): string | null {
-  const settings = asRecord(edition?.settings) ?? {}
-  const value = settings.setupCompletedAt
+  const value = readStoredEditionSettings(edition?.settings).setupCompletedAt
   return typeof value === "string" && value.trim() ? value : null
 }
 
 /** Kind of tournament picked in the wizard (`editions.settings.structure.formatPreset`). */
 export function readFormatPreset(edition: Row | null | undefined): { id: FormatPresetId; teams: number | null } | null {
-  const stored = asRecord(asRecord(asRecord(edition?.settings)?.structure)?.formatPreset)
+  const stored = asRecord(readStoredEditionSettings(edition?.settings).structure?.formatPreset)
   const id = FORMAT_PRESET_IDS.find((preset) => preset === stored?.id)
   return id ? { id, teams: positiveNum(stored?.teams) } : null
 }
@@ -123,8 +124,8 @@ export function shouldAutoOpenSetupWizard(input: {
  */
 export function evaluateEditionSetup(input: EvaluateEditionSetupInput): EditionSetupReadiness {
   const edition = input.edition ?? {}
-  const editionSettings = asRecord(edition.settings) ?? {}
-  const tournamentSettings = asRecord(input.tournament?.settings) ?? {}
+  const editionSettings = readStoredEditionSettings(edition.settings)
+  const tournamentSettings = readStoredTournamentSettings(input.tournament?.settings)
   const setupCompletedAt = getSetupCompletedAt(input.edition)
 
   // An edition that already has divisions chose its rounds without a preset.

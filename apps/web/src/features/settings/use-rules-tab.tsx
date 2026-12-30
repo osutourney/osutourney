@@ -36,6 +36,7 @@ import {
   type TimerKey,
   WARMUP_TIMERS,
 } from "./rules-tab-helpers"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 export function useRulesTab({
   edition,
@@ -75,7 +76,8 @@ export function useRulesTab({
       }),
     }]
   })
-  const stored = asRecord(asRecord(editionSettings)?.match_rules ?? asRecord(editionSettings)?.matchRules) ?? {}
+  const { match_rules, matchRules } = readStoredEditionSettings(editionSettings)
+  const stored = asRecord(match_rules ?? matchRules) ?? {}
 
   // `stored` is derived from `editionSettings`.
   // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,5 +1,6 @@
 /** The matches and qualifier lobbies that concern a set of teams or matches, as followers see them. */
 import type { CommunitySources } from '../sources.js';
+import { lobbyList } from '@osutourney/contracts/lobby-settings';
 
 export type FollowItem = {
   /** `match:<id>`, or `lobby:<id>` for a qualifier lobby. */
@@ -70,7 +71,7 @@ export async function itemsFor(sources: CommunitySources, teamIds: number[], mat
       endedAt: lobby.endedAt,
       finished: lobby.endedAt != null,
       cancelled: lobby.status === 'cancelled',
-      teamIds: ((lobby.settings as { team_ids?: unknown[] }).team_ids ?? []).map(Number),
+      teamIds: (lobbyList(lobby.settings, 'team_ids') ?? []).map(Number),
       matchup: lobby.name,
     });
   }

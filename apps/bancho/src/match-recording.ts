@@ -17,6 +17,7 @@ import {
   type OsuMatchFetcher,
 } from '@osutourney/competition';
 import { bestEffort, log, recordOf } from './host-support.js';
+import { lobbyList, readLobbySettings } from '@osutourney/contracts/lobby-settings';
 
 /** osu! may take some seconds to publish a finished game; the engine waits longer than all of these. */
 const SCORE_RETRY_MS = [0, 2_000, 3_000, 5_000, 8_000, 12_000];
@@ -83,7 +84,7 @@ export async function recordMatch(deps: RecordingDeps, context: {
 }): Promise<() => Promise<void>> {
   const { lobbyId, match, options, resume } = context;
   // Saved with the lobby: after a restart, a map already counted must not count again.
-  const saved = recordOf((await deps.repo.getLobby(lobbyId))?.settings).autoref_counted_games;
+  const saved = lobbyList((await deps.repo.getLobby(lobbyId))?.settings, 'autoref_counted_games');
   const countedGameIds = new Set<string>(resume && Array.isArray(saved) ? saved.map(String) : []);
 
   /** Reads the end of a map Bancho announced while nobody was listening. */
@@ -225,7 +226,7 @@ export async function recordMatch(deps: RecordingDeps, context: {
     forfeited = true;
     // In the same queue as the scores: `finished` comes right after and must see the outcome.
     savingScores = savingScores.then(() => bestEffort('forfeit', lobbyId, async () => {
-      const settings = recordOf((await deps.repo.getLobby(lobbyId))?.settings);
+      const settings = readLobbySettings((await deps.repo.getLobby(lobbyId))?.settings);
       const forfeit = (outcome: Parameters<typeof forfeitLobby>[3]) =>
         forfeitLobby(deps.repo, deps.audit, lobbyId, outcome, undefined, deps.brackets);
       // Nobody came: the better seed goes through, as the referee announces in the room.

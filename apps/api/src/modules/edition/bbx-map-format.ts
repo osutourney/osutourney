@@ -24,6 +24,7 @@ import {
 import { STAFF_APPLY_ROLES, humanizeOptionValue } from '@osutourney/contracts/staff-card';
 import { type Row, num, int, record, strings, type BbxMapContext } from './bbx-map-shared.js';
 import { mapRound } from './bbx-map-entities.js';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 /** What the registration page offers, from the edition settings and dates. */
 export function buildRegistration(edition: Row, now: Date) {
@@ -69,7 +70,7 @@ function tierRange({ from, to }: Pick<RosterTier, 'from' | 'to'>, metric: Roster
 
 /** Who can play, from the edition: only what it limits. */
 export function mapRequirements(edition: Row): BbxLine[] {
-  const eligibility = record(record(edition.settings).eligibility);
+  const eligibility = record(readEditionSettings(edition.settings).eligibility);
   const key = 'edition.formatGuide.requirements';
   const size = editionTeamSize(edition) ?? 1;
   const roster = Math.max(size, editionTeamRoster(edition) ?? size);

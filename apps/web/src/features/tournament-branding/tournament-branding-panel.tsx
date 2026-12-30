@@ -37,6 +37,7 @@ import {
 } from "./branding-draft"
 import { BrandingPreview } from "./branding-preview"
 import "./tournament-branding-panel.css"
+import { readTournamentSettings as readStoredTournamentSettings } from "@osutourney/contracts/stored-tournament-settings"
 
 type T = (key: string, vars?: Record<string, string | number>) => string
 
@@ -60,7 +61,7 @@ export function TournamentBrandingPanel({
   const feedback = useFeedback()
   const qc = useQueryClient()
   const assets = pickTournamentBrandAssets(tournament ?? {})
-  const settings = (tournament?.settings ?? {}) as Record<string, unknown>
+  const settings = readStoredTournamentSettings(tournament?.settings)
   const background = typeof settings.background === "string" ? settings.background : null
   const assetUrls: Record<TournamentBrandAsset, string | null> = { ...assets, background }
   const [draft, setDraft] = useState<BrandingDraft>(() => draftFromTournament(tournament))

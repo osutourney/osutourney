@@ -1,3 +1,4 @@
+import { readEditionSettings } from "@osutourney/contracts/stored-edition-settings";
 /** Bancho `!mp addref` / invite need the osu! username — never Discord fallback. */
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -40,7 +41,7 @@ export function broadcastTournamentLabel(tournamentName: string, editionName: st
 }
 
 export function editionAbbreviation(edition: Record<string, unknown>): string {
-  const settings = asRecord(edition.settings) ?? {}
+  const settings = readEditionSettings(edition.settings)
   return String(
     edition.shortName ??
       edition.short_name ??

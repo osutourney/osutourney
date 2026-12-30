@@ -2,6 +2,7 @@ import { withoutEditionSecrets } from '@osutourney/contracts/edition-settings';
 import type { AuditWriter } from '@osutourney/audit';
 import { DomainError } from '@osutourney/domain-kit';
 import type { EditionRepository } from '../domain/index.js';
+import type { EditionSettingsPatch } from '@osutourney/contracts/stored-edition-settings';
 
 export const auditResult = async (
   audit: AuditWriter, action: string, entityType: string, result: unknown, actor_id?: string, metadata?: Record<string, unknown>,
@@ -13,7 +14,7 @@ export const auditResult = async (
 
 /** Saves some keys of the settings without touching the ones another request may be writing. */
 export async function mergeEditionSettings(
-  repo: EditionRepository, audit: AuditWriter, id: number, values: Record<string, unknown>, actor_id?: string,
+  repo: EditionRepository, audit: AuditWriter, id: number, values: EditionSettingsPatch, actor_id?: string,
 ) {
   const updated = withoutEditionSecrets(await repo.mergeSettings(id, values));
   return auditResult(audit, 'edition.update', 'edition', updated, actor_id, { edition_id: id });

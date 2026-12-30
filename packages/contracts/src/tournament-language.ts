@@ -1,4 +1,5 @@
 import { asRecord } from './json.js';
+import { readTournamentSettings } from './stored-tournament-settings.js';
 
 export type TournamentLanguage = 'en' | 'es';
 
@@ -9,7 +10,7 @@ const read = (value: unknown): TournamentLanguage | null => (value === 'en' || v
  * there is one, the public site and the dashboard use it whatever the URL says.
  */
 export function readTournamentLanguage(settings: unknown): TournamentLanguage | null {
-  const source = asRecord(settings);
+  const source = readTournamentSettings(settings);
   return read(source.language) ?? read(asRecord(source.i18n).language);
 }
 

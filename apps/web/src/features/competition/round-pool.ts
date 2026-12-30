@@ -7,10 +7,11 @@ import { useMemo, useState } from "react"
 import { readPoolMaps } from "@/features/competition/pool-maps"
 import { getMappool, listMappools } from "@/features/mappool/api"
 import { asRecord, asRecordArray } from "@/lib/format-record"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 /** Draft rules of a round (`rounds.settings.draft`) as the API expects them. */
 export function roundDraftRules(round: Record<string, unknown> | null, editionSettings?: unknown) {
-  const edition = asRecord(editionSettings) ?? {}
+  const edition = readStoredEditionSettings(editionSettings)
   const defaults = asRecord(asRecord(edition.match_rules ?? edition.matchRules)?.draft) ?? {}
   const draft = { ...defaults, ...(asRecord(asRecord(round?.settings)?.draft) ?? {}) }
   const flag = (value: unknown) => (typeof value === "boolean" ? value : undefined)

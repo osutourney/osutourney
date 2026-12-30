@@ -25,6 +25,7 @@ import {
 import { advanceBracketNode } from './rounds-brackets.js';
 import { DomainError } from '@osutourney/domain-kit';
 import { ruled } from './draft-rules.js';
+import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
 
 const SERIES_KEY = 'series_draft';
 
@@ -191,7 +192,7 @@ export const undoSeriesDraft = (deps: Deps, nodeId: number, actor?: string) =>
 
 /** Which side of the shared draft a lobby plays for (`home` = red, `away` = blue). */
 export function lobbySide(lobby: Entity): DraftSide | undefined {
-  const playing = asObject(lobby.settings).playing_side;
+  const playing = readLobbySettings(lobby.settings).playing_side;
   // Same normalization as the dual-lobby gate: legacy `blue` meant the home lobby.
   if (playing === 'home' || playing === 'blue') return 'red';
   if (playing === 'away' || playing === 'red') return 'blue';

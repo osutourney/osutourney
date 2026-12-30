@@ -3,6 +3,7 @@ import type { Handle, ProductSources } from '../sources.js';
 import type { LobbyTx, ProductStore } from '../stores.js';
 import { asObject, type JsonObject } from '../sheets/team-sheet-fields.js';
 import { DomainError } from '@osutourney/domain-kit';
+import { lobbyList, readLobbySettings, type LobbySettingsPatch } from '@osutourney/contracts/lobby-settings';
 
 type LobbyRow = typeof lobbiesTable.$inferSelect;
 
@@ -14,15 +15,12 @@ export function isQualifierRound(round: { settings?: unknown; name?: string | nu
   return code.includes('qualif');
 }
 
-function lobbyTeamIds(settings: JsonObject): number[] {
-  return Array.isArray(settings.team_ids)
-    ? settings.team_ids.filter((value): value is number => typeof value === 'number')
-    : [];
+function lobbyTeamIds(settings: unknown): number[] {
+  return (lobbyList(settings, 'team_ids') ?? []).filter((value): value is number => typeof value === 'number');
 }
 
 function isMultiTeamQualifierLobby(lobby: LobbyRow, round: { settings?: unknown; name?: string | null } | null): boolean {
-  const settings = asObject(lobby.settings);
-  if (settings.bracket_node_id != null) return false;
+  if (readLobbySettings(lobby.settings).bracket_node_id != null) return false;
   if (!lobby.round_id || !round) return false;
   return isQualifierRound(round);
 }
@@ -73,9 +71,8 @@ export async function findQualifierLobbyContainingTeam(
 ): Promise<LobbyRow | null> {
   const rows = await sources.editionLobbies(dbRead, editionId);
   for (const lobby of rows) {
-    const settings = asObject(lobby.settings);
-    if (settings.bracket_node_id != null) continue;
-    if (!lobbyTeamIds(settings).includes(teamId)) continue;
+    if (readLobbySettings(lobby.settings).bracket_node_id != null) continue;
+    if (!lobbyTeamIds(lobby.settings).includes(teamId)) continue;
     if (!lobby.round_id) continue;
     const round = await sources.round(dbRead, lobby.round_id);
     if (round && isQualifierRound(round)) return lobby;
@@ -94,8 +91,7 @@ async function loadJoinableLobby(
   if (!lobby.round_id) throw DomainError.invalid('Lobby is not tied to a qualifier round');
   const round = await sources.round(tx, lobby.round_id);
   if (!round || !isQualifierRound(round)) throw DomainError.invalid('Only qualifier lobbies accept open joins');
-  const settings = asObject(lobby.settings);
-  if (settings.bracket_node_id != null) throw DomainError.invalid('Bracket match lobbies cannot be joined this way');
+  if (readLobbySettings(lobby.settings).bracket_node_id != null) throw DomainError.invalid('Bracket match lobbies cannot be joined this way');
   const status = String(lobby.status ?? '');
   if (status === 'finished' || status === 'closed' || status === 'forfeit') {
     throw DomainError.invalid('Lobby is no longer open');
@@ -114,18 +110,19 @@ export async function updateLobbyTeams(
   // Locked: two teams joining at once must not overwrite each other or share the last spot.
   const lobby = await sources.lobby(tx, lobbyId, true);
   if (!lobby || lobby.edition_id !== editionId) throw DomainError.notFound('Linked lobby not found');
-  const settings = asObject(lobby.settings);
-  const teamIds = lobbyTeamIds(settings);
+  const teamIds = lobbyTeamIds(lobby.settings);
   const next = operation === 'add'
     ? [...new Set([...teamIds, teamId])]
     : teamIds.filter((id) => id !== teamId);
   if (operation === 'add') {
-    const max = typeof settings.max_teams === 'number' ? settings.max_teams : null;
+    const { max_teams } = readLobbySettings(lobby.settings);
+    const max = typeof max_teams === 'number' ? max_teams : null;
     if (max != null && max > 0 && next.length > max) {
       throw DomainError.conflict('Lobby is full');
     }
   }
-  await sources.updateLobby(tx, lobbyId, { settings: { ...settings, team_ids: next } });
+  const patch: LobbySettingsPatch = { team_ids: next };
+  await sources.updateLobby(tx, lobbyId, { settings: { ...asObject(lobby.settings), ...patch } });
 }
 
 export async function joinQualifierLobbyMembership(
@@ -141,8 +138,7 @@ export async function joinQualifierLobbyMembership(
       throw DomainError.conflict('Team is already in another qualifier lobby; use switch instead');
     }
     const lobby = await sources.lobby(tx, input.lobby_id);
-    const settings = asObject(lobby?.settings);
-    if (lobbyTeamIds(settings).includes(input.team_id)) return lobby!;
+    if (lobbyTeamIds(lobby?.settings).includes(input.team_id)) return lobby!;
     await updateLobbyTeams(tx, sources, input.lobby_id, input.team_id, 'add', input.edition_id);
     const updated = await sources.lobby(tx, input.lobby_id);
     if (!updated) throw DomainError.notFound('Lobby not found');

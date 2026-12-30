@@ -86,6 +86,11 @@ hand to get a change through.
   type in `apiGet<View>`. Only free-form JSON settings stay as records. The views
   in `read-views.ts`, and the edition and pool ones, have no compile-time proof:
   check them against a live response when the endpoint changes.
+- **Settings JSON:** read `editions.settings`, `tournaments.settings` and
+  `lobbies.settings` with `readEditionSettings`, `readTournamentSettings` and
+  `readLobbySettings` (`contracts`), and add a new key to that schema. A wrong-shaped
+  value is ignored on read, so write over the stored object
+  (`patchedEditionSettings`), never over the parsed one.
 - **Requests:** every body is parsed with a `contracts` schema
   (`api-inputs.ts` for the small ones). The generator reads each controller to
   publish that body, so parse `@Body()` with a schema exported by `contracts`

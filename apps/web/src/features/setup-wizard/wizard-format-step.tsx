@@ -18,6 +18,8 @@ import { GamemodeField, TeamFormationField, WinConditionField } from "@/features
 import { asRecord } from "@/lib/format-record"
 import { detectDeviceTimezone, listIanaTimezones } from "@/lib/tournament-timezone"
 import { type FormStepProps, type Row, StepForm } from "./wizard-config-steps"
+import { patchedEditionSettings, readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
+import { patchedTournamentSettings } from "@osutourney/contracts/stored-tournament-settings"
 
 /** Step 2: edition identity, team sizing and time zone. */
 export function FormatStep({
@@ -36,7 +38,7 @@ export function FormatStep({
   const { t } = useSiteI18n()
   const notify = useNotify()
   const qc = useQueryClient()
-  const editionSettings = asRecord(edition.settings) ?? {}
+  const editionSettings = readStoredEditionSettings(edition.settings)
   const tournamentSettings = useMemo(() => readTournamentSettings(tournament.settings), [tournament.settings])
   const parsedEdition = useMemo(() => readEditionSettings(edition.settings), [edition.settings])
   const timezones = useMemo(() => listIanaTimezones(), [])
@@ -77,7 +79,7 @@ export function FormatStep({
               : "Score"
       const matchRules = asRecord(editionSettings.match_rules) ?? {}
       const mp = asRecord(matchRules.mp) ?? {}
-      const editionSettingsWithoutTz = { ...editionSettings }
+      const editionSettingsWithoutTz = patchedEditionSettings(edition.settings, {})
       delete editionSettingsWithoutTz.timezone
       await patchEdition(editionId, {
         name: name.trim() || undefined,
@@ -99,7 +101,7 @@ export function FormatStep({
       })
       if (tournamentId) {
         await patchTournament(tournamentId, {
-          settings: { ...(asRecord(tournament.settings) ?? {}), timezone },
+          settings: patchedTournamentSettings(tournament.settings, { timezone }),
         })
       }
     },

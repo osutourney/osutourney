@@ -13,6 +13,7 @@ import {
   option,
 } from '../bot-support.js';
 import type { BotAccess } from './bot-access.js';
+import { lobbyList, readLobbySettings } from '@osutourney/contracts/lobby-settings';
 
 /** Lobbies and matches on match day. */
 export class LobbyCommands {
@@ -151,14 +152,13 @@ export class LobbyCommands {
   ) {
     const lobby = await this.access.ownLobby(input.guild_id, lobbyId);
     if (!lobby) return say((t) => t.notFound.lobby);
-    const settings = {
-      ...(lobby.settings && typeof lobby.settings === 'object' ? lobby.settings as Record<string, unknown> : {}),
-    };
-    const idsKey = `${role}_ids`;
-    const idKey = `${role}_id`;
-    const current = Array.isArray(settings[idsKey])
-      ? (settings[idsKey] as unknown[]).filter((id): id is number => typeof id === 'number')
-      : typeof settings[idKey] === 'number' ? [settings[idKey] as number] : [];
+    const idsKey = `${role}_ids` as const;
+    const idKey = `${role}_id` as const;
+    const list = lobbyList(lobby.settings, idsKey);
+    const single = readLobbySettings(lobby.settings)[idKey];
+    const current = list
+      ? list.filter((id): id is number => typeof id === 'number')
+      : typeof single === 'number' ? [single] : [];
     let next: number[];
     if (mode === 'assign') next = [userId];
     else if (mode === 'join') next = current.includes(userId) ? current : [...current, userId];

@@ -31,6 +31,7 @@ import { DomainError } from '@osutourney/domain-kit';
 export * from './edition-irc.js';
 export * from './discord-setup.js';
 import { asObject, auditResult, isObject, mergeEditionSettings } from './shared.js';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 export async function createEdition(repo: EditionRepository, audit: AuditWriter, input: CreateEditionDto, actor_id?: string) {
   const siblings = await repo.listByTournament(input.tournament_id) as Array<{ index?: number }>;
@@ -194,7 +195,7 @@ export async function getEditionViewer(
   const portal = normalizePortal(result.edition.portal);
   return {
     ...withoutEditionSecrets(result.edition),
-    colors: resolveViewerColors(result.edition.colors as Record<string, unknown>, result.tournament.settings as Record<string, unknown>, result.edition),
+    colors: resolveViewerColors(result.edition.colors as Record<string, unknown>, result.tournament.settings, result.edition),
     brand: {
       ...resolveEditionBrandMedia({
         status: result.edition.status,
@@ -393,9 +394,8 @@ export async function deleteCompositionTemplate(repo: EditionRepository, audit: 
 export async function getStructure(repo: EditionRepository, id: number) {
   const row = await repo.get(id);
   if (!row) throw DomainError.notFound('Edition not found');
-  return isObject(row.edition.settings) && isObject(row.edition.settings.structure)
-    ? row.edition.settings.structure
-    : recomputeStructureFromRows(await repo.listPhases(id) as Record<string, unknown>[], await repo.listRoundsByEdition(id) as Record<string, unknown>[]);
+  return readEditionSettings(row.edition.settings).structure
+    ?? recomputeStructureFromRows(await repo.listPhases(id) as Record<string, unknown>[], await repo.listRoundsByEdition(id) as Record<string, unknown>[]);
 }
 
 export async function patchStructure(
@@ -403,8 +403,7 @@ export async function patchStructure(
 ) {
   const row = await repo.get(id);
   if (!row) throw DomainError.notFound('Edition not found');
-  const current = asObject(row.edition.settings);
-  const prevStructure = asObject(current.structure);
+  const prevStructure = asObject(readEditionSettings(row.edition.settings).structure);
   const merged = { ...prevStructure, ...structure };
   return mergeEditionSettings(repo, audit, id, { structure: merged }, actor_id);
 }

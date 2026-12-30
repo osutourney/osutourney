@@ -10,6 +10,8 @@ import { isRoundActive } from '@osutourney/contracts/competition';
 import { sanitizeSiteTheme } from '@osutourney/contracts/site-theme';
 import { rankStaffForCard, type StaffCardPerson } from '@osutourney/contracts/staff-card';
 import { DomainError } from '@osutourney/domain-kit';
+import { readEditionSettings, type EditionSettingsPatch } from '@osutourney/contracts/stored-edition-settings';
+import { readTournamentSettings } from '@osutourney/contracts/stored-tournament-settings';
 
 export { canTransitionEditionStatus, type EditionStatus };
 
@@ -45,7 +47,7 @@ export interface EditionRepository {
   /** With `fromStatus`, only if the edition still has it; nothing is returned otherwise. */
   update(id: number, input: UpdateEditionDto, fromStatus?: string): Promise<unknown>;
   /** Writes only these top-level keys of `editions.settings`; the others stay as they are. */
-  mergeSettings(id: number, values: Record<string, unknown>): Promise<unknown>;
+  mergeSettings(id: number, values: EditionSettingsPatch): Promise<unknown>;
   delete(id: number): Promise<unknown>;
   createPhase(input: CreatePhaseDto): Promise<unknown>;
   getPhase(id: number): Promise<unknown>;
@@ -87,17 +89,15 @@ export interface EditionRepository {
 // Live editions keep `colors` empty (follow the tournament); `completed` writes a snapshot
 // into `colors` (see updateEdition), after which tournament changes no longer apply.
 export function resolveViewerColors(
-  editionColors: Record<string, unknown>, tournamentSettings: Record<string, unknown>,
+  editionColors: Record<string, unknown>, tournamentSettings: unknown,
   edition?: { status?: unknown; settings?: unknown },
 ): Record<string, unknown> {
   if (Object.keys(editionColors).length > 0) return editionColors;
-  const settings: JsonObject = isObject(edition?.settings) ? edition.settings as JsonObject : {};
+  const settings = readEditionSettings(edition?.settings);
   if (isEditionBrandFrozen(edition?.status, settings) && typeof settings.brandingSnapshotAt === 'string') {
     return editionColors;
   }
-  const colors = tournamentSettings.colors;
-  if (!colors || typeof colors !== 'object' || Array.isArray(colors)) return {};
-  return colors as Record<string, unknown>;
+  return readTournamentSettings(tournamentSettings).colors ?? {};
 }
 
 type JsonObject = Record<string, unknown>;
@@ -195,7 +195,7 @@ export function isRoundFinished(round: LifecycleRound, now = new Date()): boolea
 }
 
 export function editionPaceOf(edition: LifecycleEdition): 'scheduled' | 'live' {
-  const structure = isObject(edition.settings?.structure) ? edition.settings?.structure as JsonObject : {};
+  const structure = readEditionSettings(edition.settings).structure ?? {};
   return structure.pace === 'live' ? 'live' : 'scheduled';
 }
 

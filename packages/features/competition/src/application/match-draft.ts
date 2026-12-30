@@ -19,6 +19,8 @@ import {
 } from '../domain/match-draft.js';
 import { DomainError } from '@osutourney/domain-kit';
 import { ruled } from './draft-rules.js';
+import { readLobbySettings, type LobbySettingsPatch } from '@osutourney/contracts/lobby-settings';
+import { asRecord } from '@osutourney/contracts/json';
 
 async function loadMatchDraft(repo: CompetitionRepository, lobbyId: number) {
   const lobby = await repo.getLobby(lobbyId);
@@ -91,9 +93,7 @@ export async function syncLobbyDraftTeamColors(
 ) {
   const home = typeof match.home_team_id === 'number' ? match.home_team_id : undefined;
   const away = typeof match.away_team_id === 'number' ? match.away_team_id : undefined;
-  const prev = lobby.settings && typeof lobby.settings === 'object'
-    ? lobby.settings as Record<string, unknown>
-    : {};
+  const prev = readLobbySettings(lobby.settings);
   const players_per_side = typeof lineup?.playersPerSide === 'number' && lineup.playersPerSide > 0
     ? Math.floor(lineup.playersPerSide)
     : (typeof prev.players_per_side === 'number' && prev.players_per_side > 0
@@ -139,21 +139,18 @@ export async function patchLobbyDraftSides(
 ) {
   const lobby = await repo.getLobby(lobbyId);
   if (!lobby) throw DomainError.notFound('Lobby not found');
-  const prev = lobby.settings && typeof lobby.settings === 'object'
-    ? lobby.settings as Record<string, unknown>
-    : {};
   const patch = {
     red_team_id: sides.red_team_id,
     blue_team_id: sides.blue_team_id,
     draft_team_mode: true,
-  };
+  } satisfies LobbySettingsPatch;
   await repo.patchLobbySettings(lobbyId, patch);
   await audit({
     actor_id,
     action: 'match.draft.sides',
     entityType: 'lobby',
     entityId: String(lobbyId),
-    after: { ...prev, ...patch },
+    after: { ...asRecord(lobby.settings), ...patch },
     metadata: { room: `lobby:${lobbyId}`, lobby_id: lobbyId },
   });
   return { lobby_id: lobbyId, ...sides, draft_team_mode: true as const };

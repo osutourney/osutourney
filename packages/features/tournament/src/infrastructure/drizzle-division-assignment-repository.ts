@@ -17,6 +17,7 @@ import type {
   BracketWinnerRecord,
   DivisionRecord,
 } from '../domain/division-assignment.js';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -69,11 +70,11 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
   async getEdition(editionId: number): Promise<DivisionEdition | undefined> {
     const row = await this.sources.edition(editionId);
     if (!row) return undefined;
-    const settings = isObject(row.settings) ? row.settings : {};
+    const { eligibility } = readEditionSettings(row.settings);
     return {
       id: row.id,
       status: row.status,
-      eligibilityDefaults: isObject(settings.eligibility) ? settings.eligibility : {},
+      eligibilityDefaults: eligibility ?? {},
     };
   }
 
@@ -272,7 +273,7 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
     const snapshot = buildEditionBrandingSnapshot(tournament);
     return {
       colors: snapshot.colors,
-      settings: withBrandingSnapshot(isObject(edition.settings) ? edition.settings : {}, snapshot),
+      settings: withBrandingSnapshot(edition.settings, snapshot),
     };
   }
 

@@ -2,6 +2,8 @@ import type { AutoScheduleBody } from '@osutourney/contracts/competition';
 import type { CompetitionStore } from '../domain/competition-store.js';
 import type { LobbyRecord, RoundRecord } from '../domain/competition-records.js';
 import { DomainError } from '@osutourney/domain-kit';
+import { lobbyList, readLobbySettings } from '@osutourney/contracts/lobby-settings';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 const DEFAULT_WINDOW_HOURS = 48;
 const DEFAULT_STEP_MINUTES = 120;
@@ -69,10 +71,10 @@ function asObject(value: unknown): Record<string, unknown> {
 
 function resolveOptions(
   body: AutoScheduleBody | undefined,
-  editionSettings: Record<string, unknown>,
+  editionSettings: unknown,
   freeQualifier = false,
 ): AutoScheduleOptions {
-  const settings = asObject(editionSettings);
+  const settings = readEditionSettings(editionSettings);
   const portalSettings = asObject(settings.portal_theme ?? settings);
   const nested = asObject(portalSettings.settings);
   const daysHours = typeof body?.days === 'number' ? body.days * 24 : undefined;
@@ -371,13 +373,13 @@ async function planMatches(
     if (lobby.status === 'finished' || lobby.status === 'forfeit') continue;
     if (lobby.scheduledAt && !opts.overwrite) continue;
     const match = matchByLobby.get(lobby.id);
-    const settings = asObject(lobby.settings);
+    const settings = readLobbySettings(lobby.settings);
     let teamIds = uniqueIds([
       match?.home_team_id,
       match?.away_team_id,
       typeof settings.home_team_id === 'number' ? settings.home_team_id : undefined,
       typeof settings.away_team_id === 'number' ? settings.away_team_id : undefined,
-      ...(Array.isArray(settings.team_ids) ? settings.team_ids as number[] : []),
+      ...((lobbyList(lobby.settings, 'team_ids') ?? []) as number[]),
     ]);
     if (teamIds.length < 2 && match?.bracket_node_id) {
       const node = nodeById.get(match.bracket_node_id);
@@ -413,14 +415,14 @@ async function planMatches(
   for (const lobby of others) {
     if (planned.has(lobby.id) || !lobby.scheduledAt) continue;
     const match = matchByLobby.get(lobby.id);
-    const settings = asObject(lobby.settings);
+    const settings = readLobbySettings(lobby.settings);
     const ids = uniqueIds([
       match?.home_team_id,
       match?.away_team_id,
       // Bracket lobbies of other rounds keep their teams here.
       typeof settings.home_team_id === 'number' ? settings.home_team_id : undefined,
       typeof settings.away_team_id === 'number' ? settings.away_team_id : undefined,
-      ...(Array.isArray(settings.team_ids) ? settings.team_ids as number[] : []),
+      ...((lobbyList(lobby.settings, 'team_ids') ?? []) as number[]),
     ]);
     for (const id of ids) {
       const list = occupied.get(id) ?? [];
@@ -591,7 +593,7 @@ export async function runAutoSchedule(
     const roundsToRun = await loadRounds(store, editionId, roundId);
     const round = roundsToRun[0]!;
     if (!isQualifiersRound(round)) throw DomainError.invalid('errors.not_qualifiers_round');
-    const options = resolveOptions(body, asObject(edition.settings), true);
+    const options = resolveOptions(body, edition.settings, true);
     const rr = await runRound(store, editionId, round, options, 'qualifiers');
     return {
       edition_id: editionId,
@@ -603,7 +605,7 @@ export async function runAutoSchedule(
     };
   }
 
-  const options = resolveOptions(body, asObject(edition.settings), false);
+  const options = resolveOptions(body, edition.settings, false);
   const roundsToRun = await loadRounds(store, editionId, roundId);
   const result: AutoScheduleResult = {
     edition_id: editionId,

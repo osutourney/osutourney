@@ -1,4 +1,5 @@
 import { normalizeTeamFormationMode } from './dashboard.js'
+import { readEditionSettings } from './stored-edition-settings.js'
 
 type Edition = Record<string, unknown> | null | undefined
 
@@ -44,10 +45,10 @@ export function isRegistrationOpen(edition: Edition, now: number = Date.now()): 
  */
 export function isStaffRegistrationOpen(edition: Edition, now: number = Date.now()): boolean {
   if (edition?.status === "completed" || edition?.status === "archived") return false
-  const settings = (edition?.settings ?? {}) as { scheduleOptions?: Record<string, unknown> | null }
+  const { scheduleOptions } = readEditionSettings(edition?.settings)
   const time = (value: unknown) => (typeof value === "string" ? Date.parse(value) : Number.NaN)
-  const opens = time(settings.scheduleOptions?.staffRegistrationStartsAt)
-  const closes = time(settings.scheduleOptions?.staffRegistrationEndsAt)
+  const opens = time(scheduleOptions?.staffRegistrationStartsAt)
+  const closes = time(scheduleOptions?.staffRegistrationEndsAt)
   return !(now < opens) && !(now > closes)
 }
 

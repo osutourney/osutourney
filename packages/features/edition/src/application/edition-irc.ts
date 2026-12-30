@@ -12,6 +12,7 @@ import {
 import { decryptSecret, encryptSecret } from '@osutourney/domain-kit';
 import type { EditionRepository } from '../domain/index.js';
 import { DomainError } from '@osutourney/domain-kit';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 const SETTINGS_KEY = 'irc';
 
@@ -34,9 +35,9 @@ export function editionIdForAccountKey(accountKey: string): number | null {
 
 export function readStoredIrcConfig(
   editionId: number,
-  settings: Record<string, unknown>,
+  settings: unknown,
 ): StoredEditionIrcConfig | undefined {
-  const raw = asObject(settings[SETTINGS_KEY]);
+  const raw = asObject(readEditionSettings(settings)[SETTINGS_KEY]);
   if (Object.keys(raw).length === 0) return undefined;
   const parsed = storedEditionIrcConfigSchema.safeParse({
     ...raw,
@@ -70,7 +71,7 @@ export async function getEditionIrcConfig(
 ): Promise<EditionIrcConfigView | null> {
   const row = await repo.get(id);
   if (!row) throw DomainError.notFound('Edition not found');
-  const settings = asObject(row.edition.settings);
+  const settings = readEditionSettings(row.edition.settings);
   const config = readStoredIrcConfig(id, settings);
   if (!config) return null;
   return toIrcConfigView(config, settings.playersCanEnableAutoreferee === true);
@@ -86,7 +87,7 @@ export async function patchEditionIrcConfig(
   const parsed = editionIrcConfigInputSchema.parse(input);
   const row = await repo.get(id);
   if (!row) throw DomainError.notFound('Edition not found');
-  const settings = asObject(row.edition.settings);
+  const settings = readEditionSettings(row.edition.settings);
   const current = readStoredIrcConfig(id, settings);
   const encrypted = parsed.password ? encryptSecret(parsed.password) : current?.passwordEncrypted;
   if (!encrypted) throw DomainError.invalid('IRC password is required');
@@ -130,8 +131,7 @@ export async function recordEditionIrcTest(
 ): Promise<void> {
   const row = await repo.get(id);
   if (!row) return;
-  const settings = asObject(row.edition.settings);
-  const current = readStoredIrcConfig(id, settings);
+  const current = readStoredIrcConfig(id, row.edition.settings);
   if (!current) return;
   const status: EditionIrcTestStatus = result.ok ? 'ok' : 'failed';
   const config: StoredEditionIrcConfig = {

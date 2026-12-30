@@ -6,6 +6,7 @@ import Link from "next/link"
 import { AvailabilitySchedulePanel } from "@/features/sheets/availability-schedule-panel"
 import { useAuth } from "@/features/auth/auth-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 export function EditionMyTeamAvailabilityClient({
   lng,
@@ -23,19 +24,7 @@ export function EditionMyTeamAvailabilityClient({
   const myTeamBase = `/${lng}/tournaments/${tournamentId}/editions/${editionId}/my-team`
   const editionName =
     initialEdition && typeof initialEdition.name === "string" ? initialEdition.name : ""
-  const settings =
-    initialEdition?.settings &&
-    typeof initialEdition.settings === "object" &&
-    !Array.isArray(initialEdition.settings)
-      ? (initialEdition.settings as Record<string, unknown>)
-      : {}
-  const structure =
-    settings.structure &&
-    typeof settings.structure === "object" &&
-    !Array.isArray(settings.structure)
-      ? (settings.structure as Record<string, unknown>)
-      : {}
-  const isLivePace = structure.pace === "live"
+  const isLivePace = readStoredEditionSettings(initialEdition?.settings).structure?.pace === "live"
 
   if (loading) return <LoadingState>{t("common.loading")}</LoadingState>
 

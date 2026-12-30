@@ -12,6 +12,8 @@ import { isGroupsRound, isQualifierRound } from './round-helpers.js';
 import { lobbyNeedsTeams, nodeLobbyName } from '../domain/node-lobbies.js';
 import { DomainError } from '@osutourney/domain-kit';
 import { type BracketLobbyMode, asObject, idOf, isBracketRound, isStartedRound, isLoserRound, isGrandFinalRound, resolveBracketCapacity, PLANNER_VERSION, planEditionBracket } from '../domain/bracket-plan.js';
+import { readLobbySettings, type LobbySettingsPatch } from '@osutourney/contracts/lobby-settings';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 export { type BracketLobbyMode, type BracketRoundRef, type BracketNodePlan, type BracketPlan, isBracketRound, isStartedRound, isLoserRound, resolveBracketCapacity, planEditionBracket } from '../domain/bracket-plan.js';
 
 export type GenerateBracketOptions = {
@@ -83,7 +85,7 @@ export async function ensureLobbiesForNode(
   // The second grand final only gets a lobby once it is known that it will be played.
   if (state.side === 'grand_reset' && (state.skipped === true || !home || !away)) return 0;
   const nodeLobbies = ctx.lobbies.filter(
-    (lobby) => idOf(asObject(lobby.settings).bracket_node_id) === node.id,
+    (lobby) => idOf(readLobbySettings(lobby.settings).bracket_node_id) === node.id,
   );
   const sides: Array<'home' | 'away' | null> = mode === 'async' ? ['home', 'away'] : [null];
   const roundName = node.round_id ? ctx.roundMap.get(node.round_id)?.name ?? 'Bracket' : 'Bracket';
@@ -93,9 +95,9 @@ export async function ensureLobbiesForNode(
 
   // Keep the edition match index on existing lobbies (used in Discord results, never the DB id).
   for (const lobby of nodeLobbies) {
-    const settings = asObject(lobby.settings);
-    if (settings.match_index === node.index) continue;
-    const next = { ...settings, match_index: node.index };
+    if (readLobbySettings(lobby.settings).match_index === node.index) continue;
+    const patch: LobbySettingsPatch = { match_index: node.index };
+    const next = { ...asObject(lobby.settings), ...patch };
     await ctx.write.updateLobby(lobby.id, { settings: next });
     lobby.settings = next;
   }
@@ -103,8 +105,8 @@ export async function ensureLobbiesForNode(
   // When a sync lobby is switched to async, reuse it as the home-side lobby
   // instead of leaving a third, side-less lobby behind.
   if (mode === 'async') {
-    const sideLess = nodeLobbies.find((lobby) => !asObject(lobby.settings).playing_side);
-    if (sideLess && !nodeLobbies.some((lobby) => asObject(lobby.settings).playing_side === 'home')) {
+    const sideLess = nodeLobbies.find((lobby) => !readLobbySettings(lobby.settings).playing_side);
+    if (sideLess && !nodeLobbies.some((lobby) => readLobbySettings(lobby.settings).playing_side === 'home')) {
       const settings = { ...asObject(sideLess.settings), mode, playing_side: 'home', match_index: node.index };
       await ctx.write.updateLobby(sideLess.id, { settings });
       sideLess.settings = settings;
@@ -117,7 +119,7 @@ export async function ensureLobbiesForNode(
   }
 
   for (const side of sides) {
-    if (side && nodeLobbies.some((lobby) => asObject(lobby.settings).playing_side === side)) continue;
+    if (side && nodeLobbies.some((lobby) => readLobbySettings(lobby.settings).playing_side === side)) continue;
     if (!side && nodeLobbies.length > 0) continue;
 
     const settings: Record<string, unknown> = {
@@ -248,7 +250,7 @@ async function buildEditionBracket(
   const edition = await read.findEdition(editionId);
   if (!edition) throw DomainError.notFound('Edition not found');
 
-  const structure = asObject(asObject(edition.settings).structure);
+  const structure = asObject(readEditionSettings(edition.settings).structure);
   const mode: BracketLobbyMode = options.mode
     ?? (structure.pace === 'live' ? 'sync' : 'async');
 
@@ -525,7 +527,7 @@ export async function removeBracket(
   const nodeIds = (await store.listNodes([bracketId])).map((node) => node.id);
   const own = new Set(nodeIds);
   const stale = lobbyRows.filter((lobby) => {
-    const nodeId = idOf(asObject(lobby.settings).bracket_node_id);
+    const nodeId = idOf(readLobbySettings(lobby.settings).bracket_node_id);
     return nodeId != null && own.has(nodeId);
   });
   await store.deleteLobbies(stale.map((lobby) => lobby.id));
@@ -553,7 +555,7 @@ export async function bracketHasProgress(
   if (nodes.length === 0) return false;
   const ids = new Set(nodes.map((node) => node.id));
   const touched = lobbyRows.some((lobby) => {
-    const nodeId = idOf(asObject(lobby.settings).bracket_node_id);
+    const nodeId = idOf(readLobbySettings(lobby.settings).bracket_node_id);
     return nodeId != null && ids.has(nodeId) && (lobby.status !== 'scheduled' || lobby.scheduledAt != null);
   });
   if (touched) return true;

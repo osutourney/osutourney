@@ -9,6 +9,8 @@ import { type BbxLng } from '@osutourney/contracts/bbx-context';
 import { formatBestOfForRound } from '@osutourney/contracts/referee-rules-facts';
 import { humanizeOptionValue } from '@osutourney/contracts/staff-card';
 import { statusBadgeType, statusLabelKey } from '@osutourney/contracts/status-tone';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
+import { readTournamentSettings } from '@osutourney/contracts/stored-tournament-settings';
 
 /* ------------------------------------------------------------ pure formatting */
 
@@ -42,7 +44,7 @@ export const strings = (value: unknown): string[] =>
 
 /** The tournament's time zone, else the edition's, else UTC; one the runtime does not know is UTC. */
 export function contextTimeZone(tournamentSettings: unknown, editionSettings?: unknown): string {
-  const zone = str(record(tournamentSettings).timezone) ?? str(record(editionSettings).timezone) ?? 'UTC';
+  const zone = str(readTournamentSettings(tournamentSettings).timezone) ?? str(readEditionSettings(editionSettings).timezone) ?? 'UTC';
   try {
     return new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone;
   } catch (error) {
