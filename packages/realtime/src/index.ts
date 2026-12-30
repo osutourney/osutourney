@@ -75,9 +75,14 @@ async function bumpGenerations(keys: string[]): Promise<void> {
   await send((redis) => Promise.all(keys.map((key) => redis.incr(key))), 'Read cache generation bump failed');
 }
 
-/** A tournament's settings (language, time zone, brand) show on its page and on every edition. */
-export function invalidateTournamentReads(tournamentId: number, editionIds: number[]): Promise<void> {
-  return bumpGenerations([tournamentGenerationKey(tournamentId), ...editionIds.map(editionGenerationKey)]);
+/**
+ * A tournament's settings (language, time zone, brand) show on its page and on every one of its
+ * editions. Edition caches key on this counter too: tournaments change rarely.
+ */
+export const TOURNAMENTS_GENERATION_KEY = 'ot:tournaments-gen';
+
+export function invalidateTournamentReads(tournamentId: number): Promise<void> {
+  return bumpGenerations([tournamentGenerationKey(tournamentId), TOURNAMENTS_GENERATION_KEY]);
 }
 
 export async function publishRealtime(envelope: RealtimeEnvelope): Promise<void> {

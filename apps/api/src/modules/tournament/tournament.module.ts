@@ -10,7 +10,6 @@ import {
 import type { Request } from 'express';
 import type { Database } from '@osutourney/database';
 import { createAuditWriter } from '@osutourney/audit';
-import { invalidateTournamentReads } from '@osutourney/realtime';
 import { StaffCapability } from '@osutourney/roster';
 import { searchTournamentsBodySchema, tournamentCardsBodySchema } from '@osutourney/contracts';
 import {
@@ -30,7 +29,6 @@ import {
   listSitePages,
   reorderSitePages,
   upsertSitePage,
-  listTournamentEditionIds,
   readLatestEditionId,
 } from '@osutourney/edition';
 import {
@@ -194,7 +192,6 @@ class TournamentController {
     const input = updateTournamentSchema.parse(body);
     await this.assertMayMove(resolved, input.guild_id, request.userId);
     const updated = await updateTournament(this.tournaments(), this.audit(), resolved, input);
-    await invalidateTournamentReads(resolved, await listTournamentEditionIds(this.dbRead, resolved));
     return updated;
   }
 

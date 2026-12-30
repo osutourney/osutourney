@@ -15,7 +15,6 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { invalidateTournamentReads } from '@osutourney/realtime';
 import { type AssetKind, MediaService } from '@osutourney/media';
 import { StaffCapability } from '@osutourney/roster';
 import { RequireStaffCapability } from '../roster/require-staff-capability.decorator.js';
@@ -32,13 +31,6 @@ export class MediaController {
     private readonly gates: EditionGates,
     private readonly media: MediaService,
   ) {}
-
-  /** Public pages cache the tournament and its editions: a new image shows right away. */
-  private async refreshing<T>(tournamentId: number, write: Promise<T>): Promise<T> {
-    const result = await write;
-    await invalidateTournamentReads(tournamentId, await this.reads.tournamentEditionIds(tournamentId));
-    return result;
-  }
 
   @RequireStaffCapability(StaffCapability.CustomizePortal)
   @Post('editions/:id/media')
@@ -59,14 +51,14 @@ export class MediaController {
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
   saveTournamentAsset(@Param('id') id: string, @Param('asset') asset: string, @UploadedFile() file?: Upload) {
     const tournamentId = requireEntityId(id);
-    return this.refreshing(tournamentId, this.media.saveTournamentAsset(tournamentId, parseAsset(asset), requiredFile(file)));
+    return this.media.saveTournamentAsset(tournamentId, parseAsset(asset), requiredFile(file));
   }
 
   @RequireStaffCapability(StaffCapability.CustomizePortal)
   @Delete('tournaments/:id/:asset')
   clearTournamentAsset(@Param('id') id: string, @Param('asset') asset: string) {
     const tournamentId = requireEntityId(id);
-    return this.refreshing(tournamentId, this.media.clearTournamentAsset(tournamentId, parseAsset(asset)));
+    return this.media.clearTournamentAsset(tournamentId, parseAsset(asset));
   }
 
   @RequireStaffCapability(StaffCapability.ModifyMappools)
@@ -85,7 +77,7 @@ export class MediaController {
     const input = applyThemeSchema.parse(body ?? {});
     const theme = applyThemeSchema.parse(input.theme ?? input);
     const tournamentId = requireEntityId(id);
-    return this.refreshing(tournamentId, this.media.applyThemeToTournament(tournamentId, theme));
+    return this.media.applyThemeToTournament(tournamentId, theme);
   }
 
   @UseGuards(JwtAuthGuard)

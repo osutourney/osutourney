@@ -1,6 +1,6 @@
 import { BbxData } from './bbx-data.js';
 import { BadRequestException, Controller, Get, Inject, NotFoundException, Param, Query, Req, Res, UseGuards } from '@nestjs/common';
-import { editionGenerationKey, tournamentGenerationKey } from '@osutourney/realtime';
+import { editionGenerationKey, tournamentGenerationKey, TOURNAMENTS_GENERATION_KEY } from '@osutourney/realtime';
 import { BBX_SITE_ACTIONS } from '@osutourney/contracts/bbx-actions';
 import {
   BBX_CONTEXT_VERSION,
@@ -136,7 +136,11 @@ export class BbxController {
   }
 
   private async editionContext(editionId: number, query: BbxEditionContextQuery): Promise<BbxEditionContext> {
-    const gen = await this.generation(editionGenerationKey(editionId));
+    const [edition, tournaments] = await Promise.all([
+      this.generation(editionGenerationKey(editionId)),
+      this.generation(TOURNAMENTS_GENERATION_KEY),
+    ]);
+    const gen = `${edition}.${tournaments}`;
     const params = (BBX_EDITION_VIEWS[query.view].params ?? []).map((name) => query[name] ?? '-').join(':');
     const key = `ot:bbx:${CONTEXT_SHAPE}:ctx:${editionId}:${gen}:${query.view}:${query.lng}:${query.page}:${query.id ?? '-'}:${params}`;
     return this.cached(key, EDITION_TTL_SECONDS, () => buildBbxEditionContext(this.deps(), editionId, query));
