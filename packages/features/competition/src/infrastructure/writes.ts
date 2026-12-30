@@ -25,6 +25,16 @@ export function mergeLobbySettingsRow(db: Pick<Database, 'update'>, id: number, 
   }).where(eq(lobbies.id, id));
 }
 
+/** For lists (staff, teams): `change` sees the settings with the row locked until they are saved. */
+export function changeLobbySettingsRow(db: Pick<Database, 'transaction'>, id: number, change: (settings: unknown) => Record<string, unknown>) {
+  return db.transaction(async (tx) => {
+    const [lobby] = await tx.select({ settings: lobbies.settings }).from(lobbies).where(eq(lobbies.id, id)).for('update');
+    if (!lobby) return undefined;
+    const [saved] = await mergeLobbySettingsRow(tx, id, change(lobby.settings)).returning();
+    return saved;
+  });
+}
+
 export function rescheduleLobbies(db: Pick<Database, 'update'>, ids: number[], scheduledAt: Date, updatedAt = new Date()) {
   return db.update(lobbies).set({ scheduledAt, updatedAt }).where(inArray(lobbies.id, ids));
 }
