@@ -1,6 +1,6 @@
 import { mediaSources } from '../media/media-sources.js';
 import { rosterSources } from './roster-sources.js';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import { Module } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
 import type { Database } from '@osutourney/database';
@@ -14,7 +14,7 @@ import { DB_READ, DB_WRITE } from '../data.module.js';
     inject: [DB_READ, DB_WRITE],
     useFactory: (dbRead: Database, dbWrite: Database) => {
       const db = { dbRead, dbWrite };
-      const media = new MediaService(createMediaStore(db), loadStorageConfig(loadEnv()), mediaSources(db));
+      const media = new MediaService(createMediaStore(db), loadStorageConfig(loadApiEnv()), mediaSources(db));
       return new ScreeningAppealService(
         createRosterStore(db),
         (entry) => recordAudit(dbWrite, entry),

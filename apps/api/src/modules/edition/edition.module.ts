@@ -12,7 +12,7 @@ import { BillingService } from '@osutourney/billing';
 import { RosterService, StaffCapability } from '@osutourney/roster';
 import type { Database } from '@osutourney/database';
 import { createAuditWriter } from '@osutourney/audit';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import { QUEUE_NAMES } from '@osutourney/contracts';
 import { parseEntityId } from '@osutourney/contracts/ids';
 import { createQueue, createRedisConnection } from '@osutourney/queue';
@@ -66,7 +66,7 @@ import { readEditionSettings } from '@osutourney/contracts/stored-edition-settin
 
 type AuthRequest = Request & { userId?: string };
 
-const ircEnv = loadEnv();
+const ircEnv = loadApiEnv();
 const ircAccountQueue = createQueue(QUEUE_NAMES.banchoIrcAccount, ircEnv.REDIS_URL);
 
 @Controller('dashboard')
@@ -305,7 +305,7 @@ class EditionController {
   async applyDiscordSetup(@Param('id') id: string) {
     const editionId = await this.requireEditionId(requireEntityId(id));
     await assertEditionDonorAccess(this.billing, this.dbRead, editionId);
-    const result = await applyDiscordSetup(this.repo(), editionId, loadEnv().DISCORD_BOT_TOKEN);
+    const result = await applyDiscordSetup(this.repo(), editionId, loadApiEnv().DISCORD_BOT_TOKEN);
     const errors = Array.isArray(result.output.errors) ? result.output.errors : [];
     if (errors.length) {
       throw new BadRequestException({
@@ -458,7 +458,7 @@ const bbxCacheLogger = createLogger('api.bbx');
       // Cache only: fail fast so a Redis outage never holds a request.
       provide: BBX_REDIS,
       useFactory: () => {
-        const redis = createRedisConnection(loadEnv().REDIS_URL, {
+        const redis = createRedisConnection(loadApiEnv().REDIS_URL, {
           maxRetriesPerRequest: 1,
           enableOfflineQueue: false,
           commandTimeout: 500,
@@ -467,7 +467,7 @@ const bbxCacheLogger = createLogger('api.bbx');
         return redis;
       },
     },
-    { provide: BBX_FRONTEND_URL, useFactory: () => loadEnv().FRONTEND_URL },
+    { provide: BBX_FRONTEND_URL, useFactory: () => loadApiEnv().FRONTEND_URL },
   ],
 })
 export class EditionModule {}

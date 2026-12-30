@@ -259,8 +259,6 @@ services:
       REDIS_URL: ${REDIS_URL:-redis://osutourney_redis:6379}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       FRONTEND_URL: ${FRONTEND_URL:-https://osutourney.com}
-      JWT_SECRET: ${JWT_SECRET}
-      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
       OSU_CLIENT_ID: ${OSU_CLIENT_ID:-}
       OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET:-}
       STORAGE_DRIVER: blobgate
@@ -294,8 +292,6 @@ services:
       REDIS_URL: ${REDIS_URL:-redis://osutourney_redis:6379}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       FRONTEND_URL: ${FRONTEND_URL:-https://osutourney.com}
-      JWT_SECRET: ${JWT_SECRET}
-      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
     networks:
       - internal
@@ -322,8 +318,6 @@ services:
       REDIS_URL: ${REDIS_URL:-redis://osutourney_redis:6379}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       FRONTEND_URL: ${FRONTEND_URL:-https://osutourney.com}
-      JWT_SECRET: ${JWT_SECRET}
-      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
       OSU_CLIENT_ID: ${OSU_CLIENT_ID:-}
       OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET:-}
       # Mappool packs go to Blobgate like the API uploads.
@@ -357,7 +351,6 @@ services:
       DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
       DATABASE_READ_URL: ${DATABASE_WRITE_URL}
       REDIS_URL: ${REDIS_URL:-redis://osutourney_redis:6379}
-      JWT_SECRET: ${JWT_SECRET}
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
       BANCHO_ROLE: gateway
       BANCHO_USERNAME: ${BANCHO_USERNAME:-}
@@ -405,7 +398,6 @@ services:
       DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
       DATABASE_READ_URL: ${DATABASE_WRITE_URL}
       REDIS_URL: ${REDIS_URL:-redis://osutourney_redis:6379}
-      JWT_SECRET: ${JWT_SECRET}
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
       BANCHO_ROLE: worker
       BANCHO_USERNAME: ${BANCHO_USERNAME:-}

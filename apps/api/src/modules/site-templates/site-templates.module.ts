@@ -4,7 +4,7 @@ import {
   type OnApplicationBootstrap,
 } from '@nestjs/common';
 import { createAuditWriter } from '@osutourney/audit';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import {
   saveSiteTemplateSchema,
   siteTemplateKeySchema,
@@ -27,7 +27,7 @@ import { PlatformModule } from '../platform/platform.module.js';
 
 type AuthRequest = Request & { userId?: string };
 
-const env = loadEnv();
+const env = loadApiEnv();
 const logger = createLogger('api.site-templates', env.LOG_LEVEL);
 
 function templateKey(raw: string): SiteTemplateKey {

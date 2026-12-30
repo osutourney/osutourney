@@ -1,4 +1,4 @@
-import { DESKTOP_CORS_ORIGINS, loadEnv } from '@osutourney/config';
+import { DESKTOP_CORS_ORIGINS, loadApiEnv } from '@osutourney/config';
 
 /** Tauri loopback listener: `http://127.0.0.1:<ephemeral>/auth/callback`. */
 const DESKTOP_LOOPBACK_RE = /^http:\/\/127\.0\.0\.1:\d{2,5}\/auth\/callback$/;
@@ -16,7 +16,7 @@ export function isDesktopAuthRedirect(redirect: string): boolean {
 
 /** Only the frontend origin (or an http loopback for desktop dev) is a valid post-login target. */
 export function resolveFrontendRedirect(value: unknown): string {
-  const frontend = loadEnv().FRONTEND_URL;
+  const frontend = loadApiEnv().FRONTEND_URL;
   if (typeof value !== 'string' || !value) return frontend;
   try {
     const target = new URL(value, frontend);

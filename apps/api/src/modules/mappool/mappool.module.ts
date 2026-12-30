@@ -7,7 +7,7 @@ import { Module } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
 import { CommunityService, createCommunityStore } from '@osutourney/community';
 import { createBlobStore, loadStorageConfig, releaseImages } from '@osutourney/media';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import type { Database } from '@osutourney/database';
 import { createMappoolStore, createOsuBeatmapFetcher, MappoolService } from '@osutourney/mappool';
 import { DB_READ, DB_WRITE } from '../data.module.js';
@@ -31,7 +31,7 @@ import { PackDownloadController } from './pack-download.controller.js';
     provide: MappoolService,
     inject: [DB_READ, DB_WRITE],
     useFactory: (dbRead: Database, dbWrite: Database) => {
-      const env = loadEnv();
+      const env = loadApiEnv();
       const osu = createOsuBeatmapFetcher(env);
       const service = new MappoolService(
         createMappoolStore({ dbRead, dbWrite }, wasMapPlayed),
@@ -40,7 +40,7 @@ import { PackDownloadController } from './pack-download.controller.js';
         mappoolDirectory(dbRead),
         osu,
       );
-      const storage = createBlobStore(loadStorageConfig(loadEnv()));
+      const storage = createBlobStore(loadStorageConfig(loadApiEnv()));
       service.useReplayStore(storage);
       service.useImageRelease((urls) => releaseImages(dbWrite, storage, IMAGE_COLUMNS, urls));
       return service;

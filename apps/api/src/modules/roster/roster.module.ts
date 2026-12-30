@@ -3,7 +3,7 @@ import { editionSources } from './edition-sources.js';
 import { RosterData } from './roster-data.js';
 import { Module, forwardRef } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import type { Database } from '@osutourney/database';
 import { NotifyService } from '@osutourney/notify';
 import {
@@ -48,9 +48,9 @@ import { StaffCapabilityGuard } from './staff-capability.guard.js';
           createRosterStore({ dbRead, dbWrite }),
           (entry) => recordAudit(dbWrite, entry),
           rosterSources({ dbRead, dbWrite }),
-          createOsuUserFetcher(loadEnv()),
+          createOsuUserFetcher(loadApiEnv()),
           async ({ user_id, discord_id, teamName, edition, language }) => {
-            const site = loadEnv().FRONTEND_URL.replace(/\/+$/, '');
+            const site = loadApiEnv().FRONTEND_URL.replace(/\/+$/, '');
             await notify.enqueue({
               channel: `dm:${discord_id}`,
               edition_id: edition.id,
@@ -72,7 +72,7 @@ import { StaffCapabilityGuard } from './staff-capability.guard.js';
       useFactory: (dbRead: Database, dbWrite: Database) => new TeamDraftService(
         createRosterStore({ dbRead, dbWrite }),
         (entry) => recordAudit(dbWrite, entry),
-        createTurnScheduler(createQueue(QUEUE_NAMES.rosterDraftTurn, loadEnv().REDIS_URL)),
+        createTurnScheduler(createQueue(QUEUE_NAMES.rosterDraftTurn, loadApiEnv().REDIS_URL)),
         rosterSources({ dbRead, dbWrite }),
       ),
     },

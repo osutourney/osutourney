@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import { registerDiscordApplicationCommands, toDiscordRegistrationPayloads } from '@osutourney/discord-bot';
 import { createRedisConnection } from '@osutourney/queue';
 
@@ -17,7 +17,7 @@ export class DiscordCommandSyncService implements OnModuleInit {
   private readonly log = new Logger(DiscordCommandSyncService.name);
 
   async onModuleInit(): Promise<void> {
-    const env = loadEnv();
+    const env = loadApiEnv();
     if (!env.DISCORD_SYNC_COMMANDS_ON_START) return;
     const token = env.DISCORD_BOT_TOKEN.trim();
     const applicationId = env.DISCORD_CLIENT_ID.trim();

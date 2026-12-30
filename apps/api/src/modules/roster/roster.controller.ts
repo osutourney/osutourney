@@ -14,7 +14,7 @@ import {
   SetMetadata,
 } from '@nestjs/common';
 import { STAFF_EDITION_WIDE_KEY } from './staff-capability.constants.js';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import {
   assignPlayerTeamSchema,
   balanceFreeAgentsSchema,
@@ -65,8 +65,8 @@ type AuthRequest = { userId?: string };
 
 @Controller('dashboard')
 export class RosterController {
-  private readonly autoScreenQueue = createQueue(QUEUE_NAMES.rosterAutoScreen, loadEnv().REDIS_URL);
-  private readonly refreshStatsQueue = createQueue(QUEUE_NAMES.rosterRefreshStats, loadEnv().REDIS_URL);
+  private readonly autoScreenQueue = createQueue(QUEUE_NAMES.rosterAutoScreen, loadApiEnv().REDIS_URL);
+  private readonly refreshStatsQueue = createQueue(QUEUE_NAMES.rosterRefreshStats, loadApiEnv().REDIS_URL);
 
   constructor(
     private readonly roster: RosterService,
@@ -433,7 +433,7 @@ export class RosterController {
   @Get('editions/:editionId/screenings/announce-template')
   @RequireStaffCapability(StaffCapability.ManageScreenings)
   screeningAnnounceTemplate(@Param('editionId') editionId: string) {
-    const env = loadEnv();
+    const env = loadApiEnv();
     return this.roster.getScreeningAnnounceTemplate(requireEntityId(editionId, 'Edition'), {
       frontendBaseUrl: env.FRONTEND_URL,
     });
@@ -443,7 +443,7 @@ export class RosterController {
   @RequireStaffCapability(StaffCapability.ManageScreenings)
   async announceScreeningResults(@Param('editionId') editionId: string, @Body() body: unknown) {
     const input = screeningAnnounceResultsSchema.parse(body ?? {});
-    const env = loadEnv();
+    const env = loadApiEnv();
     const edition_id = requireEntityId(editionId, 'Edition');
     const { hostGuildId } = await this.editions.resolveScopeTarget('edition', edition_id);
     return this.roster.announceScreeningResults(edition_id, input, {

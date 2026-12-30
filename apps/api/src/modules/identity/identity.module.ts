@@ -23,7 +23,7 @@ import {
 import type { Request, Response } from 'express';
 import type { Database } from '@osutourney/database';
 import { createAuditWriter } from '@osutourney/audit';
-import { loadEnv, trustedOriginList } from '@osutourney/config';
+import { loadApiEnv, trustedOriginList } from '@osutourney/config';
 import { createUserApiKeySchema, updateUserPreferencesSchema } from '@osutourney/contracts';
 import { isDomainError } from '@osutourney/domain-kit';
 import { createRedisConnection } from '@osutourney/queue';
@@ -68,7 +68,7 @@ import { isDesktopAuthRedirect, resolveFrontendRedirect } from './redirects.js';
 export type { AuthRequest } from './auth-request.js';
 export { JwtAuthGuard, OptionalJwtAuthGuard, ProtectedRoutesGuard } from './identity.guards.js';
 
-const env = loadEnv();
+const env = loadApiEnv();
 const redis = createRedisConnection(env.REDIS_URL);
 const refreshDenylist = createRefreshDenylist(redis);
 const desktopCodes = createDesktopCodeStore(redis);
@@ -132,7 +132,7 @@ class IdentityController {
     @Body() body: unknown,
     @Res() response: Response,
   ) {
-    if (loadEnv().NODE_ENV === 'production') throw new UnauthorizedException('Dev login is disabled');
+    if (loadApiEnv().NODE_ENV === 'production') throw new UnauthorizedException('Dev login is disabled');
     const input = devLoginSchema.parse(body);
     const repo = this.users();
     const user = await registerOrUpsertDiscordUser(repo, createAuditWriter(this.dbWrite), {

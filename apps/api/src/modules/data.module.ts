@@ -1,12 +1,12 @@
 import { Global, Module } from '@nestjs/common';
 import { createDbPair } from '@osutourney/database';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 
 export const DB_READ = 'DB_READ';
 export const DB_WRITE = 'DB_WRITE';
 
 const pair = (() => {
-  const env = loadEnv();
+  const env = loadApiEnv();
   return createDbPair(env.DATABASE_WRITE_URL, env.DATABASE_READ_URL);
 })();
 

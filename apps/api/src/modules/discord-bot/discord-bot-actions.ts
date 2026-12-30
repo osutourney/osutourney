@@ -5,7 +5,7 @@ import {
 import { productSources } from '@osutourney/wiring';
 import { competitionSources } from '@osutourney/wiring';
 import { editionRepository } from '../edition/edition-repository.js';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import { createAuditWriter } from '@osutourney/audit';
 import {
   advanceNodeWithResult, createBracketRepository, createCompetitionRepository, forfeitLobby, 
@@ -30,7 +30,7 @@ export function createDiscordBotActions(deps: {
   const { dbRead, dbWrite, roster, permissions, observer } = deps;
   const audit = createAuditWriter(dbWrite);
   const productStore = createProductStore({ dbRead, dbWrite });
-  const product = new ProductService(productStore, audit, undefined, loadEnv().FRONTEND_URL, productSources);
+  const product = new ProductService(productStore, audit, undefined, loadApiEnv().FRONTEND_URL, productSources);
   return {
     async hasCapability(editionId, userId, capability) {
       try {

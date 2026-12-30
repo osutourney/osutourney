@@ -1,5 +1,5 @@
 import { EditionGates } from '../platform/edition-gates.js';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import { signPackLink } from './pack-link.js';
 import {
   BadRequestException,
@@ -193,7 +193,7 @@ export class MappoolController {
   @Post(':id/pack-link')
   packLink(@Param('id') id: string) {
     const mappoolId = requireEntityId(id);
-    const env = loadEnv();
+    const env = loadApiEnv();
     const token = signPackLink(mappoolId, env.JWT_SECRET);
     return { url: `${env.API_PUBLIC_URL.replace(/\/$/, '')}/site/mappools/${mappoolId}/pack?token=${token}` };
   }

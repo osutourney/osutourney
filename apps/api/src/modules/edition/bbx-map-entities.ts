@@ -1,4 +1,4 @@
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import {
   beatmapPreviewUrl,
   formatBeatmapDuration,
@@ -240,7 +240,7 @@ export function mapBeatmap(row: Row, slotColors?: Record<string, string>) {
 }
 
 function mappackDownloadUrl(mappoolId: number) {
-  return `${loadEnv().API_PUBLIC_URL.replace(/\/$/, '')}/site/mappools/${mappoolId}/pack`;
+  return `${loadApiEnv().API_PUBLIC_URL.replace(/\/$/, '')}/site/mappools/${mappoolId}/pack`;
 }
 
 export function mapMappool(row: Row, ctx: BbxMapContext) {

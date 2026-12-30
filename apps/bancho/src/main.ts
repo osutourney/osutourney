@@ -1,3 +1,4 @@
+import { configureSecrets } from '@osutourney/domain-kit';
 import { competitionSources } from '@osutourney/wiring';
 import { editionRepository } from './edition-repository.js';
 import { readTournament } from '@osutourney/tournament';
@@ -42,6 +43,7 @@ const REFEREE_COMMANDS: ReadonlySet<BanchoLobbyCommand['type']> = new Set(['star
 
 async function main() {
   const env = loadBanchoEnv();
+  configureSecrets({ key: env.TOKEN_ENCRYPTION_KEY, production: env.NODE_ENV === 'production' });
   configureRealtime(env.REDIS_URL);
   const role = env.BANCHO_ROLE;
   const resolved = resolveBanchoWorkerId(env);

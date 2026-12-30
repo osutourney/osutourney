@@ -1,16 +1,16 @@
 import type { CompetitionRepository } from '@osutourney/competition';
 import { ForbiddenException } from '@nestjs/common';
 import { createBanchoAffinityStore, enqueueRefereeDispatch } from '@osutourney/bancho-bot';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import { QUEUE_NAMES } from '@osutourney/contracts';
 import { createRedisConnection } from '@osutourney/queue';
 import { createOsuMatchFetcher, getMatchByLobby, readDraftFromResult } from '@osutourney/competition';
 import { createQueuePool } from '@osutourney/queue';
 import { createLogger } from '@osutourney/observability';
 
-export const osuMatchFetcher = createOsuMatchFetcher(loadEnv());
+export const osuMatchFetcher = createOsuMatchFetcher(loadApiEnv());
 
-export const banchoEnv = loadEnv();
+export const banchoEnv = loadApiEnv();
 
 export const banchoQueues = createQueuePool(banchoEnv.REDIS_URL);
 

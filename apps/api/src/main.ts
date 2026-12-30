@@ -1,3 +1,4 @@
+import { configureSecrets } from '@osutourney/domain-kit';
 import 'reflect-metadata';
 import { resolve } from 'node:path';
 import { NestFactory } from '@nestjs/core';
@@ -6,7 +7,7 @@ import helmet from 'helmet';
 import { AppModule } from './app.module.js';
 import { authConfigFrom } from './auth-config.js';
 import { configureAuth } from '@osutourney/identity';
-import { applyCorsHeaders, loadEnv } from '@osutourney/config';
+import { applyCorsHeaders, loadApiEnv } from '@osutourney/config';
 import { createLogger, logUnhandledRejections } from '@osutourney/observability';
 import { createRedisConnection } from '@osutourney/queue';
 import { runWithAuditContext } from '@osutourney/audit';
@@ -14,7 +15,8 @@ import { configureRealtime } from '@osutourney/realtime';
 import { createRateLimitMiddleware } from './rate-limit.js';
 
 async function bootstrap() {
-  const env = loadEnv();
+  const env = loadApiEnv();
+  configureSecrets({ key: env.TOKEN_ENCRYPTION_KEY, production: env.NODE_ENV === 'production' });
   const logger = createLogger('api', env.LOG_LEVEL);
   logUnhandledRejections(logger);
   configureRealtime(env.REDIS_URL);
