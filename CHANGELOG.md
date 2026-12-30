@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.22.1
+
+- Removes the temporary sign-in used to check 1.22.0 in production.
+- Bancho stays on 1.22.0, so live matches are not interrupted.
+
 ## 1.22.0
 
 - Live pages: the public lobby, match, bracket and mappool views update for visitors. Team rooms are only open to the team and the staff of its edition.
