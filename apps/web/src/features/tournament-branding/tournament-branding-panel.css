@@ -97,14 +97,9 @@
   align-items: center;
 }
 
-.tournament-branding__color-row input[type="color"] {
+.tournament-branding__color-row .hex-color__swatch {
   width: 2.25rem;
   height: 2.25rem;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  cursor: pointer;
 }
 
 .tournament-branding__error {

@@ -23,6 +23,9 @@ const DESKS: readonly RoleDesk[] = [
   { key: "design", roles: ["designer"], surfaces: ["portal", "settings"] },
 ]
 
+/** Every desk a host can open, whatever their own roles. */
+export const STAFF_DESKS: readonly RoleDeskKey[] = DESKS.filter((desk) => desk.key !== "host").map((desk) => desk.key)
+
 /** Desks of the user's roles. A server admin has the host's, with or without a staff row. */
 export function roleDesks(access: StaffAccess | null | undefined): RoleDeskKey[] {
   if (!access) return []

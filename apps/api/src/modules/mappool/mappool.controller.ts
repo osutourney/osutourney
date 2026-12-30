@@ -12,7 +12,7 @@ import {
   Query,
   Req,
   UnauthorizedException,
-  UseGuards,
+  UseGuards, Inject
 } from '@nestjs/common';
 import type { Request } from 'express';
 import {
@@ -30,7 +30,9 @@ import {
 import { withFmRules } from '@osutourney/rules/fm-rules-inheritance';
 import { CommunityService } from '@osutourney/community';
 import { MappoolService } from '@osutourney/mappool';
-import { StaffCapability } from '@osutourney/roster';
+import { StaffCapability, StaffPermissionService } from '@osutourney/roster';
+import { PoolReads } from './pool-reads.js';
+import { poolView, visibleMaps } from './pool-visibility.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';
 import { RequireStaffCapability } from '../roster/require-staff-capability.decorator.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
@@ -43,7 +45,23 @@ export class MappoolController {
   constructor(
     private readonly service: MappoolService,
     private readonly community: CommunityService,
+    private readonly permissions: StaffPermissionService,
+    private readonly reads: PoolReads,
   ) {}
+
+  /** The rows of a pool that the caller may see (see `poolView`). */
+  private async seenBy<T extends Record<string, unknown>>(request: AuthRequest, mappoolId: number, rows: T[]) {
+    const userId = request.userId ? requireUserId(request.userId) : null;
+    const editionId = await this.service.editionOfPool(mappoolId);
+    if (userId == null || editionId == null) return rows;
+    const [access, pool] = await Promise.all([
+      this.permissions.getAccess(editionId, userId), this.service.get(mappoolId),
+    ]);
+    const state = asObject(pool);
+    const view = poolView(access, state.published === true || state.visibility === 'published');
+    if (view !== 'own') return visibleMaps(rows, view, null);
+    return visibleMaps(rows, view, await this.reads.osuName(userId));
+  }
 
   @RequireStaffCapability(StaffCapability.ReadDashboard)
   @Get() async list(@Query('edition_id') edition_id: string, @Query() query: Record<string, string>) {
@@ -73,9 +91,10 @@ export class MappoolController {
   }
   @RequireStaffCapability(StaffCapability.ReadDashboard)
   @Get(':id/beatmaps')
-  async listBeatmaps(@Param('id') id: string, @Query() query: Record<string, string>) {
-    const beatmaps = (await this.service.listBeatmaps(requireEntityId(id))).beatmaps;
-    return respondList(beatmaps as Array<Record<string, unknown>>, query, {
+  async listBeatmaps(@Param('id') id: string, @Query() query: Record<string, string>, @Req() request: AuthRequest) {
+    const poolId = requireEntityId(id);
+    const beatmaps = (await this.service.listBeatmaps(poolId)).beatmaps as Array<Record<string, unknown>>;
+    return respondList(await this.seenBy(request, poolId, beatmaps), query, {
       keys: ['title', 'artist', 'mapper', 'version', 'mods', 'slot'],
       filter: (row, record) => {
         if (record.mods && !String(row.slot ?? '').toUpperCase().startsWith(record.mods.toUpperCase())) return false;
@@ -93,12 +112,13 @@ export class MappoolController {
   /** Stars of each map of the pool, proposed or selected, by osu! beatmap id: average and by whom. */
   @RequireStaffCapability(StaffCapability.ViewHiddenMappools)
   @Get(':id/map-ratings')
-  async mapRatings(@Param('id') id: string) {
+  async mapRatings(@Param('id') id: string, @Req() request: AuthRequest) {
     const poolId = requireEntityId(id);
     const [selected, proposed] = await Promise.all([
       this.service.listBeatmaps(poolId), this.service.suggestions.list(poolId),
     ]);
-    const maps = [...new Set([...selected.beatmaps, ...proposed].map((row) => String(row.osuBeatmapId)))];
+    const seen = await this.seenBy(request, poolId, [...selected.beatmaps, ...proposed] as Array<Record<string, unknown>>);
+    const maps = [...new Set(seen.map((row) => String(row.osuBeatmapId)))];
     const keys = maps.map((map) => `${poolId}:${map}`);
     const [ratings, reviewers] = await Promise.all([
       this.community.ratings('pool_map', keys), this.community.reviewers('pool_map', keys),
@@ -112,7 +132,9 @@ export class MappoolController {
   @RequireStaffCapability(StaffCapability.ViewHiddenMappools)
   @Get(':id/suggestions')
   async suggestions(@Param('id') id: string, @Req() request: AuthRequest) {
-    const rows = await this.service.suggestions.list(requireEntityId(id));
+    const poolId = requireEntityId(id);
+    const all = await this.service.suggestions.list(poolId);
+    const rows = await this.seenBy(request, poolId, all as Array<typeof all[number] & Record<string, unknown>>);
     const votes = await this.community.summaries(
       'suggestion', rows.map((row) => String(row.id)), requireUserId(request.userId ?? ''),
     );

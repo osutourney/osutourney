@@ -29,8 +29,8 @@
 .roster-card--clickable:hover,
 .roster-card--clickable:focus-visible {
   box-shadow: 0 12px 28px -14px var(--brand-glow, color-mix(in oklch, var(--primary) 40%, transparent));
-  transform: translateY(-2px);
   outline: none;
+  background-image: linear-gradient(var(--hover), var(--hover));
 }
 
 .roster-card--clickable:focus-visible {
@@ -209,4 +209,8 @@
 .roster-card__toolbar {
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.roster-card--clickable:active {
+  transform: scale(var(--press-depth));
 }

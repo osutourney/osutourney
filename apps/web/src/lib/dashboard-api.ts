@@ -86,7 +86,7 @@ export async function getEdition(edition_id: string, includeDrafts = true) {
 }
 
 export async function createEdition(body: unknown) {
-  return apiSend<Record<string, unknown>>("/dashboard/editions", "POST", body)
+  return apiSend<{ edition: { id: number } }>("/dashboard/editions", "POST", body)
 }
 
 export async function patchEdition(edition_id: string, body: unknown) {

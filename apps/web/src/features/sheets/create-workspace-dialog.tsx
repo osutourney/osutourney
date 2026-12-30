@@ -1,16 +1,6 @@
 "use client"
 
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  Stack,
-  Toolbar,
-} from "@osutourney/ui"
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Input, Stack, Toolbar, NumberStepper } from "@osutourney/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
 import { EntitySelect } from "@/components/entity-select"
@@ -86,24 +76,22 @@ export function CreateWorkspaceDialog({
               label={t("dashboard:sheets.teamSizeField")}
               description={t("dashboard:edition.teamSizeHint")}
             >
-              <Input
-                type="number"
+              <NumberStepper
                 min={1}
                 max={16}
                 value={teamSize}
-                onChange={(e) => setTeamSize(e.target.value)}
+                onChange={(next) => setTeamSize(next)}
               />
             </FormField>
             <FormField
               label={t("dashboard:sheets.teamRosterField")}
               description={t("dashboard:edition.teamRosterHint")}
             >
-              <Input
-                type="number"
+              <NumberStepper
                 min={1}
                 max={32}
                 value={teamRoster}
-                onChange={(e) => setTeamRoster(e.target.value)}
+                onChange={(next) => setTeamRoster(next)}
               />
             </FormField>
           </Toolbar>

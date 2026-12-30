@@ -14,7 +14,8 @@ describe('format presets', () => {
     const summary = summarizeFormat(formatInputFromPreset(preset));
     expect(summary.warnings).toEqual([]);
     expect(summary.bracket).toMatchObject({ byes: 0, capacity: preset.division.capacity });
-    expect(summary.qualifiers ? summary.qualifiers.advance : summary.groups?.teams).toBe(size);
+    // Without qualifiers or groups, every team starts in the bracket.
+    expect(summary.qualifiers?.advance ?? summary.groups?.teams ?? summary.bracket.capacity).toBe(size);
     expect(preset.edition.teamRoster).toBeGreaterThanOrEqual(preset.edition.teamSize);
   });
 

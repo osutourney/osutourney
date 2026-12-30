@@ -2,20 +2,7 @@
 
 import { toEntityId } from "@/lib/public-id"
 import { rowsOf } from "@/lib/paged-list"
-import {
-  Button,
-  Checkbox,
-  Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  SlotChip,
-  Stack,
-  Text,
-  Toolbar,
-} from "@osutourney/ui"
+import { Button, Checkbox, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SlotChip, Stack, Text, Toolbar, NumberStepper } from "@osutourney/ui"
 import { useQueries, useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
 import { FormField } from "@/components/form-field"
@@ -250,29 +237,26 @@ export function LobbyManualScoreForm({
         </FormField>
 
         <FormField label={t("dashboard:competitionFlow.import.manualScorePlayerScore")}>
-          <Input
-            type="number"
+          <NumberStepper arrows={false}
             min={0}
             value={score}
-            onChange={(e) => setScore(e.target.value)}
+            onChange={(next) => setScore(next)}
           />
         </FormField>
         <FormField label={t("dashboard:competitionFlow.import.manualScorePlayerAcc")}>
-          <Input
-            type="number"
+          <NumberStepper arrows={false}
             min={0}
             max={100}
-            step="0.01"
+            step={0.01}
             value={acc}
-            onChange={(e) => setAcc(e.target.value)}
+            onChange={(next) => setAcc(next)}
           />
         </FormField>
         <FormField label={t("dashboard:competitionFlow.import.manualScorePlayerCombo")}>
-          <Input
-            type="number"
+          <NumberStepper arrows={false}
             min={0}
             value={combo}
-            onChange={(e) => setCombo(e.target.value)}
+            onChange={(next) => setCombo(next)}
           />
         </FormField>
       </div>

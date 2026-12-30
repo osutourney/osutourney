@@ -29,7 +29,7 @@ export function LocalFormDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        <form
+        <form noValidate
           className="ref-local-form"
           onSubmit={(event) => {
             event.preventDefault()

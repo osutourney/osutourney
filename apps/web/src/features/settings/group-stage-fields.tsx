@@ -160,16 +160,15 @@ export function GroupStageFields({
           />
         </FormField>
         <FormField label={t("dashboard:groups.forfeitMaps")} description={t("dashboard:groups.forfeitMapsHint")}>
-          <Input
-            type="number"
+          <NumberStepper
             min={0}
             max={20}
             value={value.forfeitMaps ?? ""}
             placeholder={t("dashboard:groups.forfeitMapsAuto")}
-            onChange={(event) =>
+            onChange={(next) =>
               onChange({
                 ...value,
-                forfeitMaps: event.target.value === "" ? null : clamp(event.target.value, 0, 20),
+                forfeitMaps: next === "" ? null : clamp(next, 0, 20),
               })
             }
           />

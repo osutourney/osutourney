@@ -1,4 +1,5 @@
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle, Input, Stack, Text, Toolbar } from '@osutourney/ui';
+import { NumberStepper } from "@osutourney/ui"
 import { FormField } from '@/components/form-field';
 import { normalizeAccuracyInput, type WinCondition } from '@/lib/score-visuals';
 import './workspace-scores-grid.css';
@@ -44,12 +45,11 @@ export function ScoresPasteDialog({
             </Text>
             {winCondition === "score" || winCondition === "score_v2" ? (
               <FormField label={t("dashboard:sheets.score")}>
-                <Input
-                  type="number"
+                <NumberStepper arrows={false}
                   min={0}
                   value={editingScore.score}
-                  onChange={(event) =>
-                    setEditingScore({ ...editingScore, score: event.target.value })
+                  onChange={(next) =>
+                    setEditingScore({ ...editingScore, score: next })
                   }
                 />
               </FormField>
@@ -70,12 +70,11 @@ export function ScoresPasteDialog({
             ) : null}
             {winCondition === "combo" ? (
               <FormField label={t("dashboard:sheets.combo")}>
-                <Input
-                  type="number"
+                <NumberStepper arrows={false}
                   min={0}
                   value={editingScore.combo}
-                  onChange={(event) =>
-                    setEditingScore({ ...editingScore, combo: event.target.value })
+                  onChange={(next) =>
+                    setEditingScore({ ...editingScore, combo: next })
                   }
                 />
               </FormField>

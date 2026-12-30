@@ -1,9 +1,11 @@
 "use client"
 
+import { OPEN_SETUP_EVENT } from "@/features/setup-wizard/open-setup-event"
 import { RoleDeskSwitcher } from "./role-desk-switcher"
 import { useRoleDesk } from "@/hooks/use-role-desk"
 import { deskSurfaces, type RoleDeskKey } from "@/lib/role-desks"
 import {
+  Badge,
   Breadcrumb,
   BreadcrumbItem,
   BreadcrumbLink,
@@ -39,7 +41,7 @@ import {
 } from "@tabler/icons-react"
 import { PrefetchLink } from "@/components/prefetch-link"
 import { useParams, usePathname, useRouter } from "next/navigation"
-import { Fragment, useMemo, useState, type ReactNode } from "react"
+import { Fragment, useMemo, useState, type ReactNode, useEffect } from "react"
 import { EntityThumb } from "@/components/entity-thumb"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useEditionAccess } from "@/hooks/use-edition-access"
@@ -61,7 +63,7 @@ import { useTournamentGuildId } from "@/hooks/use-tournament-guild"
 import { NavUser } from "@/components/shells/nav-user"
 import {
   editionNav,
-  editionNavSections,
+  overviewNav, editionNavSections,
   tournamentNav,
   type NavItem,
 } from "@/components/shells/dashboard-nav"
@@ -194,8 +196,14 @@ export function DashboardShell({
   }, [editionBase, guild_id, surfaces, tourneyBase])
 
   const editionSections = useMemo(
-    () => (editionBase ? editionNavSections(editionBase, surfaces) : []),
-    [editionBase, surfaces],
+    () => {
+      if (!editionBase) return []
+      const sections = editionNavSections(editionBase, surfaces)
+      // Only hosts have an overview, and only while they work at their own desk.
+      if (desk !== "host" || !sections[0]) return sections
+      return [{ ...sections[0], items: [overviewNav(editionBase), ...sections[0].items] }, ...sections.slice(1)]
+    },
+    [desk, editionBase, surfaces],
   )
 
   const router = useRouter()
@@ -209,6 +217,12 @@ export function DashboardShell({
     const first = editionNav(editionBase, open)[0]
     if (first) router.push(first.href)
   }
+  const reopenSetup = setupWizard.reopen
+  useEffect(() => {
+    const open = () => reopenSetup()
+    window.addEventListener(OPEN_SETUP_EVENT, open)
+    return () => window.removeEventListener(OPEN_SETUP_EVENT, open)
+  }, [reopenSetup])
   const [paletteOpen, setPaletteOpen] = useState(false)
   useCommandPaletteShortcut(() => setPaletteOpen((open) => !open))
   const paletteItems = useMemo<CommandItem[]>(() => {
@@ -346,6 +360,9 @@ export function DashboardShell({
                 })}
               </BreadcrumbList>
             </Breadcrumb>
+            {edition_id && desk ? (
+              <Badge variant="secondary" className="dash-shell__role">{t(`dashboard:roleDesk.${desk}`)}</Badge>
+            ) : null}
             <div className="dash-shell__topbar-actions">
               <Button
                 size="sm"
@@ -387,7 +404,7 @@ export function DashboardShell({
               ) : null}
             </div>
           </header>
-          {canManageEdition && opsGuide.visible && edition_id && editionBase ? (
+          {canManageEdition && opsGuide.visible && edition_id && editionBase && pathname !== editionBase ? (
             <EditionOpsStrip
               editionId={edition_id}
               editionBase={editionBase}

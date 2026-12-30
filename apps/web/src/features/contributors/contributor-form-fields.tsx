@@ -1,10 +1,6 @@
 "use client"
 
-import {
-  Checkbox,
-  Input,
-  Stack,
-} from "@osutourney/ui"
+import { Checkbox, Input, Stack, NumberStepper } from "@osutourney/ui"
 import { FormField } from "@/components/form-field"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
@@ -113,10 +109,9 @@ export function ContributorFormFields({
         label={t("dashboard:contributors.sortOrder")}
         description={t("dashboard:contributors.sortOrderHint")}
       >
-        <Input
-          type="number"
+        <NumberStepper arrows={false}
           value={form.sortOrder}
-          onChange={(e) => set({ sortOrder: e.target.value })}
+          onChange={(next) => set({ sortOrder: next })}
         />
       </FormField>
       <label className="field">

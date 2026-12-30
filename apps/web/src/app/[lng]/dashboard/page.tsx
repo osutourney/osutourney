@@ -72,20 +72,22 @@ export default function DashboardPage() {
       })
       const tournamentId = Number(created.id)
       // The first edition is a draft; if it fails the tournament still exists and its console opens.
-      const edition = await createEdition({
+      return createEdition({
         tournament_id: tournamentId,
         name: t("dashboard:tournaments.firstEditionName"),
         gamemode,
-      }).then(() => null, (error: unknown) => error)
-      return { tournamentId, error: edition }
+      }).then(
+        ({ edition }) => ({ path: `${tournamentId}/${edition.id}`, error: null }),
+        (error: unknown) => ({ path: String(tournamentId), error }),
+      )
     },
-    onSuccess: ({ tournamentId, error }) => {
+    onSuccess: ({ path, error }) => {
       if (error) notify.error(error)
       else notify.success(t("dashboard:tournaments.tournamentCreated"))
       setName("")
       setOpen(false)
       void qc.invalidateQueries({ queryKey: ["dash-tournaments"] })
-      router.push(`/${lng}/dashboard/${tournamentId}`)
+      router.push(`/${lng}/dashboard/${path}`)
     },
     onError: (e) => notify.error(e),
   })

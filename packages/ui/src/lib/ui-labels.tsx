@@ -8,9 +8,11 @@ export type UiLabels = {
   calendar: string
   close: string
   loading: string
+  move: string
   noResults: string
   open: string
   reset: string
+  resize: string
   sidebar: string
   toggleSidebar: string
 }
@@ -20,9 +22,11 @@ const DEFAULT_LABELS: UiLabels = {
   calendar: "Calendar",
   close: "Close",
   loading: "Loading…",
+  move: "Move window",
   noResults: "No results",
   open: "Open",
   reset: "Reset",
+  resize: "Resize window",
   sidebar: "Sidebar",
   toggleSidebar: "Toggle sidebar",
 }

@@ -16,7 +16,10 @@ page: the rules in force stay in `docs/ai/`.
 | Vocabulary: team sheet, referee console, page templates | Done | UI catalogs of web and desktop referee |
 | Discord link asked only when needed | Done | Exploring is open; it is asked to register or to create a tournament |
 | Tournament owns the Discord guild (`main_guild_id`), `/dashboard` and `/my-tourneys` | Done | Migration `0036` gives each existing tournament to its longest-standing host. Old `/dashboard/:guild_id/...` routes are gone. One server per tournament for now; API keys, tickets and donations stay keyed by server |
-| Quick creation, three-block edition form, four visible stages | Done | An edition can start from an earlier one: mode, format, access, match rules and theme, not dates, players or results |
+| Quick creation, three-block edition form, four visible stages | Done | Quick creation opens the first edition. The form offers team size and format preset (single elimination, qualifiers, groups, captain draft, Suiji), links the Discord server and can go straight to the pools. An edition can start from an earlier one: mode, access, match rules and theme, not dates, players or results |
+| Host overview, role chip | Done | The edition root shows hosts the stage, the next step and every desk; other roles go to their desk. The header names the desk |
+| Mapper sees only their maps | Done | Enforced by the API (`pool-visibility.ts`), which also keeps unpublished pools from staff with no job on them. A map is theirs when `mapper` holds their osu! name |
+| `miliastry-ui` rules: custom controls, tooltips, motion, feedback, windows | Done | `packages/ui/src/feedback` (ripple, synthesized sounds, styled tooltips, movable dialogs); sounds and reduced motion are set in `/settings`; dark by default |
 | Desks per staff role with a role switcher, Regional Host hidden | Done | `lib/role-desks.ts`: staff with more than one job switch desks in the sidebar. A desk only narrows what capabilities already allow |
 | Licenses per tournament | Done | 2 free editions a year per tournament, one-time edition credits ([billing](billing.md)). Migration `0037` turns donated time into credits. Needs the three Paddle prices |
 | Referee with `!panic` and clean takeover | Done | `packages/autoreferee` (`panic.test.ts`) |
@@ -26,5 +29,5 @@ page: the rules in force stay in `docs/ai/`.
 
 ## Open decisions
 
-1. **Supporter perks.** A supporter badge and discounts for general donations were proposed and
-   are not built; nothing advertises them.
+1. **Supporter perks.** The requirement keeps ecosystem-wide donations for discounts or perks on
+   licenses. Neither is built, and nothing advertises them: the discount and the perk need deciding.

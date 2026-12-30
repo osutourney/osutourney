@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { Button, Input, LoadingState, Stack, Switch, Text } from "@osutourney/ui"
+import { Button, Input, LoadingState, Stack, Switch, Text, NumberStepper } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
@@ -119,13 +119,12 @@ export function EditionIrcEditor({ editionId }: { editionId: string }) {
             <Input value={host} placeholder={DEFAULT_HOST} onChange={(event) => setHost(event.target.value)} />
           </FormField>
           <FormField label={t("dashboard:irc.port")} description={t("dashboard:irc.portHint")}>
-            <Input
-              type="number"
+            <NumberStepper arrows={false}
               min={1}
               max={65535}
               value={port}
               placeholder={DEFAULT_PORT}
-              onChange={(event) => setPort(event.target.value)}
+              onChange={(next) => setPort(next)}
             />
           </FormField>
         </SettingsGrid>

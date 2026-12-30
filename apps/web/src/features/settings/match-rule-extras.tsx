@@ -1,6 +1,6 @@
 "use client"
 
-import { Input, NumberStepper, Stack, Switch, Text } from "@osutourney/ui"
+import { NumberStepper, Stack, Switch, Text } from "@osutourney/ui"
 import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
 import { SettingsGrid, SettingsSwitchRow } from "@/features/settings/settings-card"
@@ -177,11 +177,10 @@ export function MatchRuleExtras({
                   label={t("dashboard:ruleExtras.maxSameModPickStreak")}
                   description={t("dashboard:ruleExtras.maxSameModPickHint")}
                 >
-                  <Input
-                    type="number"
+                  <NumberStepper
                     min={0}
                     value={value.maxSameModPickStreak}
-                    onChange={(e) => patch({ maxSameModPickStreak: e.target.value })}
+                    onChange={(next) => patch({ maxSameModPickStreak: next })}
                     placeholder={t("dashboard:ruleExtras.unlimited")}
                   />
                 </FormField>
@@ -189,11 +188,10 @@ export function MatchRuleExtras({
                   label={t("dashboard:ruleExtras.maxSameModBanStreak")}
                   description={t("dashboard:ruleExtras.maxSameModBanHint")}
                 >
-                  <Input
-                    type="number"
+                  <NumberStepper
                     min={0}
                     value={value.maxSameModBanStreak}
-                    onChange={(e) => patch({ maxSameModBanStreak: e.target.value })}
+                    onChange={(next) => patch({ maxSameModBanStreak: next })}
                     placeholder={t("dashboard:ruleExtras.unlimited")}
                   />
                 </FormField>
@@ -220,19 +218,19 @@ export function MatchRuleExtras({
               label={t("dashboard:ruleExtras.lineupLockMin")}
               description={t("dashboard:ruleExtras.lineupLockHint")}
             >
-              <Input type="number" min={0} value={value.lineupLockMin} onChange={(e) => patch({ lineupLockMin: e.target.value })} />
+              <NumberStepper min={0} value={value.lineupLockMin} onChange={(next) => patch({ lineupLockMin: next })} />
             </FormField>
             <FormField
               label={t("dashboard:ruleExtras.lateBanMin")}
               description={t("dashboard:ruleExtras.lateBanHint")}
             >
-              <Input type="number" min={0} value={value.lateBanMin} onChange={(e) => patch({ lateBanMin: e.target.value })} />
+              <NumberStepper min={0} value={value.lateBanMin} onChange={(next) => patch({ lateBanMin: next })} />
             </FormField>
             <FormField
               label={t("dashboard:ruleExtras.autoForfeitMin")}
               description={t("dashboard:ruleExtras.autoForfeitHint")}
             >
-              <Input type="number" min={0} value={value.autoForfeitMin} onChange={(e) => patch({ autoForfeitMin: e.target.value })} />
+              <NumberStepper min={0} value={value.autoForfeitMin} onChange={(next) => patch({ autoForfeitMin: next })} />
             </FormField>
           </SettingsGrid>
         </>
@@ -276,7 +274,7 @@ export function MatchRuleExtras({
               label={t("dashboard:ruleExtras.extraSlots")}
               description={t("dashboard:ruleExtras.extraSlotsHint")}
             >
-              <Input type="number" min={0} value={value.mpExtraSlots} onChange={(e) => patch({ mpExtraSlots: e.target.value })} />
+              <NumberStepper min={0} value={value.mpExtraSlots} onChange={(next) => patch({ mpExtraSlots: next })} />
             </FormField>
           </SettingsGrid>
         </>

@@ -1,6 +1,6 @@
 "use client"
 
-import { Button, EmptyState, Input, LoadingState, Stack } from "@osutourney/ui"
+import { Button, EmptyState, LoadingState, Stack, NumberStepper } from "@osutourney/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
@@ -157,11 +157,10 @@ export function TournamentsDirectoryClient({
         />
         <div className="list-filters__field">
           <span className="list-filters__label">{t("dashboard:tournament.filters.rank")}</span>
-          <Input
-            type="number"
+          <NumberStepper arrows={false}
             min={1}
             value={filters.values.rank}
-            onChange={(event) => filters.set({ rank: event.target.value })}
+            onChange={(next) => filters.set({ rank: next })}
             placeholder={t("dashboard:tournament.filters.rankPlaceholder")}
           />
         </div>

@@ -6,12 +6,13 @@ import { type RosterRules, type TierBan } from './roster-rules.js';
 import { type FormatInput } from './format-summary.js';
 import { bracketRoundCodes, capacityFromEnabledCodes, normalizeEnabledRoundCodes, type RoundCode } from './round-templates.js';
 
-export const FORMAT_PRESET_IDS = ['traditional', 'groups', 'suiji', 'draft', 'custom'] as const;
+export const FORMAT_PRESET_IDS = ['knockout', 'traditional', 'groups', 'suiji', 'draft', 'custom'] as const;
 
 export type FormatPresetId = (typeof FORMAT_PRESET_IDS)[number];
 
 /** Sizes each preset is offered in; the first is the default. */
 export const FORMAT_PRESET_SIZES: Record<Exclude<FormatPresetId, 'custom'>, readonly number[]> = {
+  knockout: [16, 8, 32, 64],
   traditional: [32, 16, 64],
   groups: [16, 32, 40],
   suiji: [32, 16, 64],
@@ -60,15 +61,21 @@ export function buildFormatPreset(id: FormatPreset['id'], teams = FORMAT_PRESET_
     stages: RoundCode[],
     groupStage: GroupStageConfig | null,
     rest: Pick<FormatPreset, 'edition' | 'rules'> & Partial<Pick<FormatPreset, 'groupBypass' | 'rosterRules'>>,
+    bracketType: FormatPreset['division']['bracketType'] = 'double',
   ): FormatPreset => {
-    const enabledRoundCodes = normalizeEnabledRoundCodes([...stages, ...bracketRoundCodes(bracketTeams), 'gf']);
+    const enabledRoundCodes = normalizeEnabledRoundCodes([
+      ...stages,
+      ...bracketRoundCodes(bracketTeams),
+      // Single elimination ends at the final; there is no second match to win.
+      bracketType === 'double' ? 'gf' : 'f',
+    ]);
     return {
       id,
       teams: size,
       edition: rest.edition,
       division: {
         enabledRoundCodes,
-        bracketType: 'double',
+        bracketType,
         grandFinalReset: false,
         groupStage,
         groupTeams: groupStage ? groupStageTotals(groupStage, true).teams : null,
@@ -87,6 +94,12 @@ export function buildFormatPreset(id: FormatPreset['id'], teams = FORMAT_PRESET_
     bansPerTeam: 2, protectsPerTeam: 1, banOrder: 'abab', bestOf: 9, tierBan: null,
   };
 
+  if (id === 'knockout') {
+    // Straight single elimination: a loss and the team is out. No qualifiers.
+    return build(size, [], null, {
+      edition: { teamSize: 4, teamRoster: 8, teamRosterMin: null, teamFormationMode: 'players' }, rules,
+    }, 'single');
+  }
   if (id === 'traditional') {
     return build(size, ['qualifiers'], null, {
       edition: { teamSize: 4, teamRoster: 8, teamRosterMin: null, teamFormationMode: 'players' }, rules,

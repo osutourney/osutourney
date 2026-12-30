@@ -70,7 +70,7 @@ export function CreateQualifierLobbyDialog({
           <DialogTitle>{t("dashboard:competitionFlow.createLobbyTitle")}</DialogTitle>
           <DialogDescription>{t("dashboard:competitionFlow.createLobbyDescription")}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit}>
+        <form noValidate onSubmit={submit}>
           <Stack spacing="loose">
             {roundLabel ? (
               <Text muted>{t("dashboard:competitionFlow.createLobbyRound", { round: roundLabel })}</Text>

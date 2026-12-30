@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { defaultLocale, isLocale } from "@osutourney/i18n"
+import { InterfaceFeedback } from "@/components/providers/interface-feedback"
 import { ThemeProvider, themeInitScript } from "@/components/theme-provider"
 import { NotifyProvider } from "@/components/notify/toast"
 import { FeedbackDialogProvider } from "@/components/feedback/confirm-dialog"
@@ -62,6 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <QueryProvider>
           <ThemeProvider>
+            <InterfaceFeedback />
             <NotifyProvider>
               <FeedbackDialogProvider>
                 <AuthProvider>

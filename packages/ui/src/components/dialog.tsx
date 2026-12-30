@@ -7,6 +7,8 @@ import { cn, type ClassValue } from "../lib/cn"
 import { useUiLabels } from "../lib/ui-labels"
 import { uiPortalContainer } from "../lib/portal-container"
 import { Button } from "./button"
+import { WindowHandles } from "../feedback/movable"
+import { SurfaceSound } from "../feedback/surface"
 
 export function Dialog({
   disablePointerDismissal,
@@ -62,7 +64,9 @@ export function DialogContent({
         )}
         {...props}
       >
+        <SurfaceSound kind="dialog" />
         {children}
+        <WindowHandles />
         {showCloseButton ? (
           <DialogPrimitive.Close
             data-slot="dialog-close"

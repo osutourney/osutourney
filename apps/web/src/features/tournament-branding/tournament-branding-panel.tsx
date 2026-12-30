@@ -13,8 +13,7 @@ import {
   Panel,
   Stack,
   Text,
-  Toolbar,
-} from "@osutourney/ui"
+  Toolbar, HexColorField } from "@osutourney/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
@@ -239,12 +238,7 @@ export function TournamentBrandingPanel({
                             <Field key={key}>
                               <FieldLabel>{label}</FieldLabel>
                               <div className="tournament-branding__color-row">
-                                <input
-                                  type="color"
-                                  aria-label={label}
-                                  value={swatchValue(value)}
-                                  onChange={(e) => setColor(key, e.target.value)}
-                                />
+                                <HexColorField aria-label={label} value={swatchValue(value)} onChange={(next) => setColor(key, next)} />
                                 <Input
                                   value={value}
                                   placeholder="#3e9ad6"

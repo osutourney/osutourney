@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import { rowsOf } from "@/lib/paged-list"
 import {
   Button,
@@ -429,17 +430,20 @@ export function EditionOpsNextBanner({
   edition,
   editionBase,
   stepIds,
+  fallback = null,
 }: {
   editionId: string
   edition: Row | null | undefined
   editionBase: string
   stepIds: readonly OpsStepId[]
+  /** Shown when none of those steps is pending. */
+  fallback?: ReactNode
 }) {
   const { t } = useSiteI18n()
   const visible = shouldShowOpsGuide({ edition, canManage: true })
   const { readiness } = useEditionOpsReadiness(visible ? editionId : undefined, edition)
   const { runPrimary, ctaLabel, busy, current } = useOpsPrimaryAction(editionId, readiness)
-  if (!current || !stepIds.includes(current.id)) return null
+  if (!current || !stepIds.includes(current.id)) return fallback
 
   const canRun = current.primaryAction === "beginCompetition"
 

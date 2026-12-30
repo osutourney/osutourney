@@ -22,6 +22,8 @@ export type NumberStepperProps = {
   incrementLabel?: string
   decrementLabel?: string
   className?: string
+  /** Off for values nobody steps through: scores, ports, ranks. */
+  arrows?: boolean
 }
 
 function clamp(value: number, min?: number, max?: number) {
@@ -46,6 +48,7 @@ export function NumberStepper({
   incrementLabel = "+",
   decrementLabel = "−",
   className,
+  arrows = true,
 }: NumberStepperProps) {
   const text = String(value ?? "")
   const current = Number(text)
@@ -54,7 +57,8 @@ export function NumberStepper({
 
   const nudge = (direction: 1 | -1) => {
     if (locked) return
-    onChange(String(clamp(base + direction * step, min, max)))
+    // Rounded so that decimal steps do not leave binary noise behind.
+    onChange(String(clamp(Number((base + direction * step).toFixed(6)), min, max)))
   }
 
   return (
@@ -97,7 +101,7 @@ export function NumberStepper({
         }}
       />
       {unit != null ? <span className="number-stepper__unit">{unit}</span> : null}
-      {readOnly ? null : (
+      {readOnly || !arrows ? null : (
         <span className="number-stepper__arrows">
           <button
             type="button"

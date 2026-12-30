@@ -8,7 +8,7 @@ import {
   type RollChoice,
 } from '@osutourney/rules/node-draft';
 import { matchLiveStateText, mpLinkFor, resultsCopypasta } from '@osutourney/rules/referee-helpers';
-import { Badge, Button, Input, Panel, Stack, Text, Toolbar } from "@osutourney/ui"
+import { Badge, Button, Panel, Stack, Text, Toolbar, NumberStepper } from "@osutourney/ui"
 import { IconCheck, IconCopy } from "@tabler/icons-react"
 import { useEffect, useState } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"
@@ -333,20 +333,18 @@ export function RefereeSheetPanel({
           {flowStep === "scores" && onSaveScore ? (
             <Toolbar>
               <Badge variant="destructive">{redTeamName}</Badge>
-              <Input
-                style={{ width: 64 }}
-                type="number"
+              <NumberStepper arrows={false}
+                className="referee-sheet__score"
                 min={0}
                 value={redScore}
-                onChange={(e) => setRedScore(e.target.value)}
+                onChange={(next) => setRedScore(next)}
               />
               <Text muted>—</Text>
-              <Input
-                style={{ width: 64 }}
-                type="number"
+              <NumberStepper arrows={false}
+                className="referee-sheet__score"
                 min={0}
                 value={blueScore}
-                onChange={(e) => setBlueScore(e.target.value)}
+                onChange={(next) => setBlueScore(next)}
               />
               <Badge>{blueTeamName}</Badge>
               <Button size="sm" onClick={() => void onSaveScore(scoreRed, scoreBlue)}>
