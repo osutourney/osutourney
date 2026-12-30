@@ -82,6 +82,7 @@ export interface CompetitionStore {
   /** Lobbies of the round that are not closed, oldest first. */
   listOpenRoundLobbies(roundId: number): Promise<LobbyRecord[]>;
   insertLobby(lobby: NewLobby): Promise<LobbyRecord | null>;
+  /** `settings` keys are added to the stored ones. */
   updateLobby(id: number, patch: Patch<LobbyRecord>): Promise<void>;
   deleteLobbies(ids: number[]): Promise<void>;
 

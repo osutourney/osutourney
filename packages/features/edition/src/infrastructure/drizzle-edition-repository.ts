@@ -35,6 +35,15 @@ export type EditionRepositorySources = {
   clearStarRatings(tx: Writer, editionId: number): Promise<unknown>;
 };
 
+/** Read inside the same UPDATE: the server writes these keys at any moment. */
+function keepingStored(incoming: Record<string, unknown>, keys: readonly string[]) {
+  const sent = Object.fromEntries(Object.entries(incoming).filter(([key]) => !keys.includes(key)));
+  return sql`${JSON.stringify(sent)}::jsonb || coalesce((
+    select jsonb_object_agg(key, value) from jsonb_each(coalesce(${editions.settings}, '{}'::jsonb))
+    where key in ${[...keys]}
+  ), '{}'::jsonb)`;
+}
+
 export class DrizzleEditionRepository implements EditionRepository {
   constructor(
     private readonly dbRead: Database,
@@ -83,9 +92,11 @@ export class DrizzleEditionRepository implements EditionRepository {
       settings: (row.settings ?? {}) as Record<string, unknown>,
     }));
   }
-  async update(id: number, input: UpdateEditionDto, fromStatus?: string) {
+  async update(id: number, input: UpdateEditionDto, fromStatus?: string, keepStored?: readonly string[]) {
+    const settings = input.settings && keepStored ? keepingStored(input.settings, keepStored) : input.settings;
     const save = async (db: Pick<Database, 'update'>) => {
-      const [row] = await db.update(editions).set({ ...input, version: editions.version })
+      const [row] = await db.update(editions)
+        .set({ ...input, ...(settings === undefined ? {} : { settings }), version: editions.version })
         .where(and(eq(editions.id, id), fromStatus === undefined ? undefined : eq(editions.status, fromStatus)))
         .returning();
       return row;

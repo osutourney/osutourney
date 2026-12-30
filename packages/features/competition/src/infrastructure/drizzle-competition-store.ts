@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { CompetitionStore } from '../domain/competition-store.js';
 import { byPhaseThenIndex, editionRoundScope, osuPlayers, type CompetitionSources } from './sources.js';
 import { syncNodeTeams } from './node-teams.js';
+import { mergingSettings } from './writes.js';
 
 export function createCompetitionStore(db: Database, sources: CompetitionSources): CompetitionStore {
   return {
@@ -126,7 +127,7 @@ export function createCompetitionStore(db: Database, sources: CompetitionSources
       return row ?? null;
     },
     async updateLobby(id, patch) {
-      await db.update(lobbies).set(patch).where(eq(lobbies.id, id));
+      await db.update(lobbies).set(mergingSettings(patch)).where(eq(lobbies.id, id));
     },
     async deleteLobbies(ids) {
       if (ids.length > 0) await db.delete(lobbies).where(inArray(lobbies.id, ids));
