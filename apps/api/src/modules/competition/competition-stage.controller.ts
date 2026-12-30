@@ -1,36 +1,23 @@
 import { CompetitionStores } from './competition-stores.js';
 import { Body, Controller, Get, Param, Post, Req } from '@nestjs/common';
-import { loadEnv } from '@osutourney/config';
 import {
   finalizeGroupStage,
   finalizeQualifierRound,
   getGroupStage,
   getRound,
-  refreshEditionCompetition,
   setGroupDraw,
 } from '@osutourney/competition';
 import { finalizeQualifierRoundSchema } from '@osutourney/contracts/competition';
 import { finalizeGroupStageSchema, groupDrawSchema } from '@osutourney/contracts/group-stage';
-import { createLogger } from '@osutourney/observability';
 import { StaffCapability } from '@osutourney/roster';
 import { requireEntityId } from '../../entity-id.js';
 import { RequireStaffCapability } from '../roster/require-staff-capability.decorator.js';
 import type { AuthRequest } from '../identity/identity.module.js';
 
-const competitionLog = createLogger('api:competition', loadEnv().LOG_LEVEL);
-
 /** Staff actions that close or draw a stage of a division: qualifiers and groups. */
 @Controller('dashboard/competition')
 export class CompetitionStageController {
   constructor(private readonly stores: CompetitionStores) {}
-  /** A stage change refreshes statuses and brackets, never failing the request. */
-  private async refreshCompetition(editionId: number) {
-    try {
-      await refreshEditionCompetition(this.stores.read(), this.stores.write(), this.stores.audit(), editionId);
-    } catch (error) {
-      competitionLog.warn('competition.refresh_failed', { editionId, error: String(error) });
-    }
-  }
 
   /** Closes (or reopens) a qualifier round: seeds are final with the teams that played. */
   @Post('rounds/:id/finalize-qualifier')
@@ -39,7 +26,7 @@ export class CompetitionStageController {
     const { closed } = finalizeQualifierRoundSchema.parse(body ?? {});
     const roundId = requireEntityId(id);
     const { edition_id } = await finalizeQualifierRound(this.stores.read(), this.stores.write(), this.stores.audit(), roundId, { closed });
-    await this.refreshCompetition(edition_id);
+    await this.stores.observer().stagesChanged(edition_id);
     return getRound(this.stores.rounds(), roundId);
   }
 
@@ -68,7 +55,7 @@ export class CompetitionStageController {
     const { edition_id } = await finalizeGroupStage(
       this.stores.write(), this.stores.audit(), roundId, finalizeGroupStageSchema.parse(body ?? {}), request.userId,
     );
-    await this.refreshCompetition(edition_id);
+    await this.stores.observer().stagesChanged(edition_id);
     return getGroupStage(this.stores.write(), roundId);
   }
 }
