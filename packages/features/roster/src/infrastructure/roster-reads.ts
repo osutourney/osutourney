@@ -226,7 +226,8 @@ export async function readTeamInvite(db: Database, teamId: number, userId: numbe
 }
 
 export function listTeamInvites(db: Database, teamId: number) {
-  return db.select().from(teamInvites).where(eq(teamInvites.team_id, teamId));
+  return db.select().from(teamInvites).where(eq(teamInvites.team_id, teamId))
+    .orderBy(asc(teamInvites.createdAt), asc(teamInvites.id));
 }
 
 /** Seeded teams first, in seed order. */

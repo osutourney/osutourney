@@ -45,7 +45,9 @@ export function useIrcState() {
 
   async function handleJoinChannel(channel: string) {
     if (isTauriRuntime() && ircState.connected) {
-      await ircBridge.join(channel)
+      await ircBridge.join(channel).catch((error: unknown) => {
+        console.warn("Referee could not join the channel:", error)
+      })
     }
   }
 

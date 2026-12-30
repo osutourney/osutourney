@@ -5,6 +5,7 @@ import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
 import { rosterBlock } from '@osutourney/contracts/roster-rules';
 import { noticeLanguage } from '@osutourney/contracts/tournament-language';
 import type { ProductStore } from '../stores.js';
+import type { Handle } from '../sources.js';
 import { asArray, asObject } from '../sheets/team-sheet-fields.js';
 import type { WorkspaceInviteNotifier } from './workspace-settings.js';
 import type { WorkspaceViews } from './workspace-views.js';
@@ -55,7 +56,8 @@ export class WorkspaceMembers {
     }
 
     const team = await this.lookups.team(workspace.team_id);
-    if (team.edition_id != null) await this.joinEditionTeamAs(user_id, team.edition_id, workspace.team_id);
+    const player = team.edition_id == null ? undefined : await this.playerToSeat(user_id, team.edition_id, workspace.team_id);
+    if (player) await this.store.transaction((tx) => this.joinEditionTeam(tx, player, workspace.team_id));
 
     const ids = (list: unknown) => asArray(list).map(Number).filter((n) => Number.isFinite(n));
     // Built from the settings read under the lock: two people may open the link at once.
@@ -73,10 +75,11 @@ export class WorkspaceMembers {
     return updated;
   }
 
-  private async joinEditionTeamAs(user_id: number, edition_id: number, team_id: number) {
+  /** The registered player this takes into the team; `undefined` when already on it. */
+  private async playerToSeat(user_id: number, edition_id: number, team_id: number) {
     const player = await this.lookups.sources.editionPlayer(this.store.replica, edition_id, user_id);
     if (!player) throw DomainError.notFound('Registered player not found');
-    if (player.team_id !== team_id) await this.joinEditionTeam(player, team_id);
+    return player.team_id === team_id ? undefined : player;
   }
 
   /**
@@ -84,24 +87,22 @@ export class WorkspaceMembers {
    * while they form them, with a free spot, and never leave another team by opening it.
    */
   private async joinEditionTeam(
-    player: { id: number; team_id: number | null; tier: string | null }, team_id: number,
+    tx: Handle, player: { id: number; team_id: number | null; tier: string | null }, team_id: number,
   ) {
     if (player.team_id != null) throw DomainError.conflict('You already belong to a team', 'DUPLICATE');
-    await this.store.transaction(async (tx) => {
-      // The lock keeps two players off the last spot.
-      const team = await this.lookups.sources.lockTeam(tx, team_id);
-      const found = team?.edition_id == null ? undefined : await this.lookups.sources.edition(tx, team.edition_id);
-      const edition = found && { ...found, formation: found.teamFormationMode };
-      if (edition?.status !== 'registration' || normalizeTeamFormationMode(edition.formation) !== 'players') {
-        throw DomainError.invalid('Teams are closed in this edition', 'TEAMS_CLOSED');
-      }
-      const members = await this.lookups.sources.teamPlayers(tx, team_id);
-      const block = rosterBlock(edition, members.map((member) => member.tier), player.tier);
-      if (block) throw DomainError.conflict(block.message, block.code);
-      const current = await this.lookups.sources.lockPlayer(tx, player.id);
-      if (current?.team_id != null) throw DomainError.conflict('You already belong to a team', 'DUPLICATE');
-      await this.lookups.sources.updatePlayer(tx, player.id, { team_id });
-    });
+    // The lock keeps two players off the last spot.
+    const team = await this.lookups.sources.lockTeam(tx, team_id);
+    const found = team?.edition_id == null ? undefined : await this.lookups.sources.edition(tx, team.edition_id);
+    const edition = found && { ...found, formation: found.teamFormationMode };
+    if (edition?.status !== 'registration' || normalizeTeamFormationMode(edition.formation) !== 'players') {
+      throw DomainError.invalid('Teams are closed in this edition', 'TEAMS_CLOSED');
+    }
+    const members = await this.lookups.sources.teamPlayers(tx, team_id);
+    const block = rosterBlock(edition, members.map((member) => member.tier), player.tier);
+    if (block) throw DomainError.conflict(block.message, block.code);
+    const current = await this.lookups.sources.lockPlayer(tx, player.id);
+    if (current?.team_id != null) throw DomainError.conflict('You already belong to a team', 'DUPLICATE');
+    await this.lookups.sources.updatePlayer(tx, player.id, { team_id });
   }
 
   listInvites(workspaceId: number) {
@@ -203,19 +204,24 @@ export class WorkspaceMembers {
     if (invite.invited_by === user_id) throw DomainError.forbidden('The captain has to accept this request');
     if (invite.expiresAt && invite.expiresAt <= new Date()) throw DomainError.invalid('Invite has expired', 'EXPIRED');
     const team = await this.lookups.team(workspace.team_id);
-    if (team.edition_id != null) await this.joinEditionTeamAs(user_id, team.edition_id, workspace.team_id);
-    await this.lookups.sources.answerTeamInvite(this.store.primary, invite.id, 'accepted');
-    await this.views.patchWorkspace(workspaceId, (settings) => ({
-      ...settings,
-      members: [...new Set([
-        ...asArray(settings.members).map(Number).filter((n) => Number.isFinite(n)),
-        user_id,
-      ])],
-      member_user_ids: [...new Set([
-        ...asArray(settings.member_user_ids).map(Number).filter((n) => Number.isFinite(n)),
-        user_id,
-      ])],
-    }), 'team_workspace.accept_invite_members');
+    const player = team.edition_id == null ? undefined : await this.playerToSeat(user_id, team.edition_id, workspace.team_id);
+    // The seat, the answered invite and the membership are saved together or not at all.
+    const saved = await this.store.transaction(async (tx, store) => {
+      if (player) await this.joinEditionTeam(tx, player, workspace.team_id);
+      await this.lookups.sources.answerTeamInvite(tx, invite.id, 'accepted');
+      return this.views.writeWorkspace(store, workspaceId, (settings) => ({
+        ...settings,
+        members: [...new Set([
+          ...asArray(settings.members).map(Number).filter((n) => Number.isFinite(n)),
+          user_id,
+        ])],
+        member_user_ids: [...new Set([
+          ...asArray(settings.member_user_ids).map(Number).filter((n) => Number.isFinite(n)),
+          user_id,
+        ])],
+      }));
+    });
+    await this.views.announceWorkspace(saved, 'team_workspace.accept_invite_members');
     const updated = await this.views.visibleWorkspace(await this.lookups.workspace(workspaceId));
     await this.audit({ action: 'team_workspace.accept_invite', entityType: 'team_workspace', entityId: String(workspaceId), after: { user_id } });
     return updated;

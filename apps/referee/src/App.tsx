@@ -65,7 +65,9 @@ export function App() {
     setOpenTabs((prev) => addMatchTab(prev, { lobby, edition: themedEdition, ircChannel }))
     setActiveTabId(lobbyId)
     if (ircChannel && isTauriRuntime() && ircState.connected) {
-      void ircBridge.join(ircChannel)
+      ircBridge.join(ircChannel).catch((error: unknown) => {
+        console.warn("Referee could not join the channel of a match:", error)
+      })
     }
   }
 
@@ -80,7 +82,9 @@ export function App() {
       setActiveTabId("home")
     }
     if (target?.ircChannel && isTauriRuntime() && ircState.connected) {
-      void ircBridge.part(target.ircChannel)
+      ircBridge.part(target.ircChannel).catch((error: unknown) => {
+        console.warn("Referee could not leave the channel of a match:", error)
+      })
     }
   }
 

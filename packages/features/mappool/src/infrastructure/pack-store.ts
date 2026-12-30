@@ -7,7 +7,7 @@ export function packStore(db: DbPair): PackRows {
   return {
     async poolOsuIds(mappoolId) {
       const rows = await db.dbRead.select({ osuBeatmapId: beatmaps.osuBeatmapId })
-        .from(beatmaps).where(eq(beatmaps.mappool_id, mappoolId));
+        .from(beatmaps).where(eq(beatmaps.mappool_id, mappoolId)).orderBy(beatmaps.id);
       return rows.map((row) => row.osuBeatmapId);
     },
     async claim(beatmapsetId, version) {

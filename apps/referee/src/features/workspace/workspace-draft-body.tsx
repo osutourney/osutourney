@@ -144,9 +144,7 @@ export function WorkspaceDraftBody({
                 const loserSide = winner === "home" ? "away" : "home"
                 await remote.forfeitLobby(lobbyId, { side: loserSide })
                 void qc.invalidateQueries({ queryKey: ["ref-lobby", lobbyId] })
-                if (matchId != null) {
-                  void qc.invalidateQueries({ queryKey: ["ref-match", String(matchId)] })
-                }
+                void qc.invalidateQueries({ queryKey: ["ref-match", lobbyId] })
               }}
             />
           </Panel.Body>

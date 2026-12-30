@@ -88,7 +88,7 @@ export type ProductStore = {
   workspaces: TeamWorkspaceStore;
   availability: AvailabilityStore;
   schedule: ScheduleStore;
-  /** A transaction whose writes all belong to other modules. */
-  transaction<T>(work: (handle: Handle) => Promise<T>): Promise<T>;
+  /** One transaction: `handle` for the writes other modules answer, `store` for product's own. */
+  transaction<T>(work: (handle: Handle, store: ProductStore) => Promise<T>): Promise<T>;
   emit(event: DomainEventInput): Promise<void>;
 };

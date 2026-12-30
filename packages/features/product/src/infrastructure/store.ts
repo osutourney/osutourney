@@ -15,7 +15,10 @@ export function createProductStore(db: DbPair): ProductStore {
     workspaces: teamWorkspaceStore(db),
     availability: availabilityStore(db),
     schedule: scheduleStore(db),
-    transaction: (work) => db.dbWrite.transaction((tx) => work(tx)),
+    transaction: (work) => db.dbWrite.transaction((tx) => {
+      const bound = tx as unknown as DbPair['dbWrite'];
+      return work(tx, createProductStore({ dbRead: bound, dbWrite: bound }));
+    }),
     emit: (event) => emitDomainEvent(db.dbWrite, event),
   };
 }
