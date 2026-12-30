@@ -134,6 +134,7 @@ export const writeResponseViews: Record<string, string> = {
 /** Writes whose answer is deliberately not described. */
 export const undescribedWrites: Record<string, string> = {
   'post /auth/dev-login': 'Sets the session cookies.',
+  'post /auth/temporary-access': 'Temporary: sets the session cookies.',
   'post /auth/discord/refresh': 'Rotates the session cookies.',
   'post /auth/discord/logout': 'Clears the session cookies.',
   'post /dashboard/team-sheets/{id}/rounds': 'Echoes the free-form item of the sheet.',
