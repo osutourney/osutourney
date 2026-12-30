@@ -194,7 +194,14 @@ export class GuildEntitlements {
     for (const id of enterGrace) {
       const row = rows.find((entry) => entry.id === id);
       if (!row) continue;
-      const graceUntil = addDays(now, GRACE_DAYS_AFTER_EXPIRY);
+      // Grace counts from the expiry: one that lapsed long ago neither comes back nor is notified.
+      const graceUntil = addDays(row.expiresAt ?? now, GRACE_DAYS_AFTER_EXPIRY);
+      if (graceUntil <= now) {
+        await this.store.entitlements.enterGrace(
+          id, row.status, now, { status: StatusExpired, plan: PlanFree, updatedAt: now },
+        );
+        continue;
+      }
       // A donation may have arrived since the read: it wins.
       const changed = await this.store.entitlements.enterGrace(
         id, row.status, now, { status: StatusGrace, graceUntil, updatedAt: now },

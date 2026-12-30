@@ -21,6 +21,10 @@ See [Donaciones / Paddle](../operations/paddle.md).
 `packages/features/billing` — subscribe, webhook activation, donor helpers,
 reconcile grace/expiry.
 
+The worker runs the reconcile every hour (`billing.reconcile`). Paid time that ran out enters a
+3-day grace counted from the expiry, with a Discord DM, and then expires, with another one. What
+lapsed more than 3 days before the run is expired without notice.
+
 ## Gates
 
 | Surface | Free | Donor |

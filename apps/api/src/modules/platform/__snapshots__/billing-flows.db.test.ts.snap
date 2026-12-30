@@ -2547,7 +2547,7 @@ exports[`billing use cases (real Postgres) > moves expired donations to grace an
         "deferred": false,
         "enterGrace": 2,
         "graceExpired": 1,
-        "reminders": 3,
+        "reminders": 1,
       },
     ],
     [
@@ -2564,32 +2564,12 @@ exports[`billing use cases (real Postgres) > moves expired donations to grace an
       {
         "deferred": false,
         "enterGrace": 0,
-        "graceExpired": 3,
+        "graceExpired": 1,
         "reminders": 0,
       },
     ],
   ],
   "audits": [
-    {
-      "notice": {
-        "discord_id": "d2",
-        "expiresAt": "2030-03-10T12:00:00.000Z",
-        "graceUntil": "2030-03-18T12:00:00.000Z",
-        "guild_id": "g-lapsed",
-        "template": "billing_grace",
-        "user_id": "2",
-      },
-    },
-    {
-      "notice": {
-        "discord_id": null,
-        "expiresAt": "2030-03-12T12:00:00.000Z",
-        "graceUntil": "2030-03-18T12:00:00.000Z",
-        "guild_id": "g-forever",
-        "template": "billing_grace",
-        "user_id": "4",
-      },
-    },
     {
       "notice": {
         "discord_id": "d3",
@@ -2694,7 +2674,7 @@ exports[`billing use cases (real Postgres) > moves expired donations to grace an
         "createdAt": "2029-12-15T12:00:00.000Z",
         "edition_id": null,
         "expiresAt": "2030-03-10T12:00:00.000Z",
-        "graceUntil": "2030-03-18T12:00:00.000Z",
+        "graceUntil": null,
         "guild_id": "g-lapsed",
         "id": 3,
         "key": "guild:g-lapsed",
@@ -2705,7 +2685,7 @@ exports[`billing use cases (real Postgres) > moves expired donations to grace an
         "startsAt": "2029-12-15T12:00:00.000Z",
         "status": "expired",
         "tournament_id": null,
-        "updatedAt": "2030-03-25T12:00:00.000Z",
+        "updatedAt": "2030-03-15T12:00:00.000Z",
         "user_id": 2,
       },
       {
@@ -2754,7 +2734,7 @@ exports[`billing use cases (real Postgres) > moves expired donations to grace an
         "createdAt": "2029-12-15T12:00:00.000Z",
         "edition_id": null,
         "expiresAt": "2030-03-12T12:00:00.000Z",
-        "graceUntil": "2030-03-18T12:00:00.000Z",
+        "graceUntil": null,
         "guild_id": "g-forever",
         "id": 6,
         "key": "guild:g-forever",
@@ -2765,7 +2745,7 @@ exports[`billing use cases (real Postgres) > moves expired donations to grace an
         "startsAt": "2029-12-15T12:00:00.000Z",
         "status": "expired",
         "tournament_id": null,
-        "updatedAt": "2030-03-25T12:00:00.000Z",
+        "updatedAt": "2030-03-15T12:00:00.000Z",
         "user_id": 4,
       },
       {
