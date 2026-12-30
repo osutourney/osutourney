@@ -100,7 +100,7 @@ export function readLobbySettings(value: unknown): LobbySettings {
  * for readers that pick the good elements themselves.
  */
 export function lobbyList(
-  value: unknown, key: 'team_ids' | 'referee_ids' | 'streamer_ids' | 'caster_ids',
+  value: unknown, key: 'team_ids' | 'referee_ids' | 'streamer_ids' | 'caster_ids' | 'autoref_counted_games',
 ): unknown[] | undefined {
   const list = asRecord(value)[key];
   return Array.isArray(list) ? list : undefined;

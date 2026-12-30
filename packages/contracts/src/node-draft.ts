@@ -1,3 +1,4 @@
+import { lobbyList, readLobbySettings } from './lobby-settings.js';
 /**
  * Pure competition lobby & draft parsers shared across `apps/web` and `apps/referee`.
  */
@@ -104,7 +105,7 @@ function asObjArray(value: unknown): Record<string, unknown>[] {
 }
 
 function lobbySettings(lobby: Record<string, unknown>) {
-  return asObj(lobby.settings) ?? {};
+  return readLobbySettings(lobby.settings);
 }
 
 export function lobbyNodeId(lobby: Record<string, unknown>): string {
@@ -128,7 +129,7 @@ export function lobbyPlayingSide(lobby: Record<string, unknown>): 'home' | 'away
 
 export function lobbyStaffIds(lobby: Record<string, unknown>, role: LobbyStaffRole): string[] {
   const settings = lobbySettings(lobby);
-  const list = settings[`${role}_ids`];
+  const list = lobbyList(lobby.settings, `${role}_ids`);
   const ids = Array.isArray(list) ? list.map((v) => String(v)) : [];
   const single = settings[`${role}_id`];
   if (single != null && !ids.includes(String(single))) ids.push(String(single));

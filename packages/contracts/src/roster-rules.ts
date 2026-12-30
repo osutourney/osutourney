@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { asRecord } from './json.js';
 import { rosterCap } from './roster-draft.js';
+import { readEditionSettings } from './stored-edition-settings.js';
 
 /**
  * Tiers, BWS and roster composition (`editions.settings.rosterRules`). Everything is optional:
@@ -68,7 +69,7 @@ export type RosterRules = z.infer<typeof rosterRulesSchema>;
 
 /** Rules stored in the edition settings, or `null` when it has none (or they are not valid). */
 export function readRosterRules(editionSettings: unknown): RosterRules | null {
-  const raw = asRecord(editionSettings).rosterRules;
+  const raw = readEditionSettings(editionSettings).rosterRules;
   if (raw == null) return null;
   const parsed = rosterRulesSchema.safeParse(raw);
   return parsed.success ? parsed.data : null;

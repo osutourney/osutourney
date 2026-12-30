@@ -1,6 +1,7 @@
 import type { SeedingMethod } from './seeding-methods.js';
 import { computeSeedingScores } from './seeding-methods.js';
 import { rankQualifierStandings, type RankedStanding } from './qualifier-standings.js';
+import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
 
 export type QualifierScoringMode = 'best_game' | 'sum' | 'average';
 
@@ -39,7 +40,7 @@ export function readLobbyRuns(
   playersByOsuId: ReadonlyMap<string, QualifierPlayer>,
   matchScores: readonly QualifierMatchScore[] = [],
 ): QualifierRun[] {
-  const maps = asRecord(settings).qualifier_maps;
+  const maps = readLobbySettings(settings).qualifier_maps;
   const log = Array.isArray(maps) ? maps.map(asRecord) : [];
   const runs = new Map<string, QualifierRun>();
   const add = (index: number, entity: string, map: string, score: number) => {
@@ -78,7 +79,7 @@ export function readLobbyPlayerRuns(
   settings: unknown,
   stored: readonly StoredPlayerScore[] = [],
 ): Array<{ player: string; map: string; score: number }> {
-  const maps = asRecord(settings).qualifier_maps;
+  const maps = readLobbySettings(settings).qualifier_maps;
   const log = Array.isArray(maps) ? maps.map(asRecord) : [];
   const runs = new Map<string, { player: string; map: string; score: number }>();
   for (const row of stored) {

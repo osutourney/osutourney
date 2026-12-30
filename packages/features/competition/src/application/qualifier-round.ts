@@ -12,6 +12,7 @@ import {
   type QualifierStanding,
 } from '../domain/qualifier-round.js';
 import { isQualifierRound, sameJson } from './round-helpers.js';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 /** Result stored on `rounds.settings.qualifier`; the bracket and the dashboard read it. */
 export type QualifierRoundResult = {
@@ -109,7 +110,7 @@ export async function syncQualifierRounds(
     read.listTeams(editionId),
     read.listDivisions(editionId),
   ]);
-  const groupBypass = asObject(asObject(edition?.settings).structure).groupBypass as GroupBypassLike | undefined;
+  const groupBypass = asObject(readEditionSettings(edition?.settings).structure).groupBypass as GroupBypassLike | undefined;
 
   let changed = 0;
   for (const round of roundRows) {

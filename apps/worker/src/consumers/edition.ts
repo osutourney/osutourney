@@ -60,10 +60,7 @@ export async function startEdition(context: WorkerContext) {
         const rows = await listScheduledLobbiesBetween(dbRead, now, windowEnd, competitionSources);
         let warmed = 0;
         for (const row of rows) {
-          const config = readStoredIrcConfig(
-            row.editionId,
-            (row.editionSettings ?? {}) as Record<string, unknown>,
-          );
+          const config = readStoredIrcConfig(row.editionId, row.editionSettings);
           const lobbySettings = readLobbySettings(row.lobbySettings);
           if (!config || !shouldWarmupLobbyIrc({ irc: config, lobbySettings }) || !row.scheduledAt) continue;
           const minutesUntil = (row.scheduledAt.getTime() - now.getTime()) / 60_000;

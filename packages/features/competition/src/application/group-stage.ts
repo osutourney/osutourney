@@ -41,6 +41,7 @@ import { readQualifierResult } from './qualifier-round.js';
 import type { CompetitionStore } from '../domain/competition-store.js';
 import type { BracketRecord } from '../domain/competition-records.js';
 import { isGroupsRound, isQualifierRound, sameJson } from './round-helpers.js';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 type BracketRow = Pick<BracketRecord, 'id' | 'name' | 'type' | 'state' | 'division_id'>;
 
@@ -53,7 +54,7 @@ function asObject(value: unknown): Record<string, unknown> {
 const isEnabled = (round: { settings: unknown }) => asObject(round.settings).enabled !== false;
 const isDouble = (divisionSettings: Record<string, unknown>, editionSettings: unknown) =>
   divisionSettings.bracketType === 'double'
-  || asObject(asObject(editionSettings).structure).bracketType === 'double';
+  || asObject(readEditionSettings(editionSettings).structure).bracketType === 'double';
 
 /** Maps a team needs to win a match of the round; what a forfeit is worth by default. */
 function mapsToWin(roundSettings: unknown, editionSettings: unknown): number {
@@ -137,7 +138,7 @@ async function loadGroupRound(store: CompetitionStore, roundId: number) {
   ]);
 
   const settings = asObject(division.settings);
-  const structure = asObject(asObject(edition.settings).structure);
+  const structure = asObject(readEditionSettings(edition.settings).structure);
   const config = readGroupStageConfig(settings);
   // Before assignment finishes a lone division owns every team that has no division yet.
   const ownTeams = teamRows.filter((team) => team.division_id === division.id

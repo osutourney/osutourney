@@ -6,6 +6,7 @@ import type { AuditRecorder } from '@osutourney/audit';
 import type { CreateStaffMemberDto, UpdateStaffMemberDto } from '@osutourney/contracts';
 import { StaffCapability, StaffRole, staffHasCapability } from './staff-capabilities.js';
 import { asJson, RosterError, type StaffActorOptions } from './roster-support.js';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 /** Staff of an edition and who may change whom. */
 export class StaffRegistry {
@@ -164,7 +165,7 @@ export class StaffRegistry {
   private async assertStaffRegistrationOpen(edition_id: number) {
     const edition = await this.sources.edition(edition_id);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
-    const schedule = asJson(asJson(edition.settings).scheduleOptions);
+    const schedule = asJson(readEditionSettings(edition.settings).scheduleOptions);
     const startsAt = typeof schedule.staffRegistrationStartsAt === 'string'
       ? Date.parse(schedule.staffRegistrationStartsAt)
       : NaN;

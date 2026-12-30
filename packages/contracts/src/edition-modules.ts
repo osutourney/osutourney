@@ -4,6 +4,8 @@
  */
 
 import type { SitePageDto } from './site-pages.js';
+import { readEditionSettings } from './stored-edition-settings.js';
+import { readTournamentSettings } from './stored-tournament-settings.js';
 
 /** Module visibility is configured per tournament and frozen per edition. */
 export const EDITION_MODULE_KEYS = ['stats', 'screenings', 'multiDivision', 'schedule', 'community'] as const;
@@ -30,9 +32,9 @@ function asObject(value: unknown): Record<string, unknown> {
  * a module disabled in Settings cannot be re-enabled by the portal editor.
  */
 export function resolveEditionModules(edition: Record<string, unknown> | null | undefined): EditionModules {
-  const settings = asObject(edition?.settings);
+  const settings = readEditionSettings(edition?.settings);
   const themeSettings = asObject(asObject(asObject(edition?.portal).theme).settings);
-  const tournamentSettings = asObject(asObject(edition?.tournament).settings);
+  const tournamentSettings = readTournamentSettings(asObject(edition?.tournament).settings);
   const merged: EditionModules = { ...DEFAULT_MODULE_VISIBILITY };
   const candidateBags = [
     asObject(settings.modules),

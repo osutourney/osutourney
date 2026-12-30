@@ -9,6 +9,7 @@ import {
 } from './edition-role-sync.js';
 import type { DiscordGuildService } from './guild-service.js';
 import type { RoleSyncSources } from './infrastructure/sources.js';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 const log = createLogger('discord-role-sync');
 
@@ -28,7 +29,7 @@ export class DiscordRoleSync {
   private async editionContext(editionId: number) {
     const row = await this.sources.edition(editionId);
     if (!row?.guildId) return null;
-    const setup = asObject(asObject(row.settings).discordSetup);
+    const setup = asObject(readEditionSettings(row.settings).discordSetup);
     return { guildId: row.guildId, setup };
   }
 

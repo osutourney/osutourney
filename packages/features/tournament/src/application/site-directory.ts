@@ -9,6 +9,8 @@ import { rankStaffForCard } from '@osutourney/contracts/staff-card';
 import { readTournamentLanguage } from '@osutourney/contracts/tournament-language';
 import type { DirectoryEditionRecord, TournamentDirectoryReader } from '../domain/tournament-directory.js';
 import { DomainError } from '@osutourney/domain-kit';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
+import { readTournamentSettings } from '@osutourney/contracts/stored-tournament-settings';
 
 const asObject = asRecord;
 
@@ -39,8 +41,8 @@ type DirectorySearch = {
 };
 
 function directoryTimezone(editionSettings: unknown, tournamentSettings: unknown): string {
-  const own = asObject(editionSettings).timezone;
-  const inherited = asObject(tournamentSettings).timezone;
+  const own = readEditionSettings(editionSettings).timezone;
+  const inherited = readTournamentSettings(tournamentSettings).timezone;
   const value = typeof own === 'string' && own.trim() ? own.trim() : typeof inherited === 'string' ? inherited.trim() : '';
   return value || 'UTC';
 }
@@ -213,7 +215,7 @@ export async function buildTournamentCards(
     if (!edition) {
       if (!allowWithoutEdition) continue;
       const brand = pickTournamentBrandAssets(tournament);
-      const tournamentSettings = asObject(tournament.settings);
+      const tournamentSettings = readTournamentSettings(tournament.settings);
       cards.push({
         id: tournament.id,
         tournament_id: tournament.id,
@@ -265,8 +267,8 @@ export async function buildTournamentCards(
 
     const rankedStaff = rankStaffForCard(details.staff.get(edition.id) ?? []);
 
-    const settings = asObject(tournament.settings);
-    const editionSettings = asObject(edition.settings);
+    const settings = readTournamentSettings(tournament.settings);
+    const editionSettings = readEditionSettings(edition.settings);
     // Brand media comes from the tournament (live editions) or the edition snapshot
     // (`settings.branding`, written on -> completed). Portal edition uploads do not feed cards.
     const portal = asObject(edition.portal);

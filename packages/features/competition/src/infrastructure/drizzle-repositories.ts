@@ -26,6 +26,7 @@ import type {
 } from '../domain/index.js';
 import { syncNodeTeams } from './node-teams.js';
 import { byPhaseThenIndex, editionRoundScope, osuPlayers, type CompetitionSources } from './sources.js';
+import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
 
 async function one<T>(query: Promise<T[]>): Promise<T | undefined> {
   return (await query)[0];
@@ -187,7 +188,7 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
     const [round] = match.round_id
       ? await this.dbRead.select().from(rounds).where(eq(rounds.id, match.round_id)).limit(1) : [];
     const setting = (settings: unknown) => (settings as { mappool_id?: unknown } | null | undefined)?.mappool_id;
-    const boundId = setting(lobby?.settings) ?? setting(round?.settings);
+    const boundId = readLobbySettings(lobby?.settings).mappool_id ?? setting(round?.settings);
     const bound = boundId == null ? null : String(boundId);
 
     const pools = await this.sources.editionPools(this.dbRead, match.edition_id);
