@@ -4,6 +4,7 @@
  * rows written by older versions must keep loading.
  */
 import { z } from 'zod';
+import { asRecord } from './json.js';
 
 /** Ids were written as numbers and, by some older paths, as numeric strings. */
 const id = z.union([z.number(), z.string()]);
@@ -41,12 +42,45 @@ const shape = {
   standings: field(z.unknown()),
   seedingMethod: field(z.string()),
   draft_team_mode: field(z.boolean()),
-  players_per_side: field(z.number()),
+  players_per_side: field(id),
   lineup_mode: field(z.string()),
   mp_url: field(z.string()),
   advancement: field(z.unknown()),
   qualifier_totals: field(z.unknown()),
   qualifier_maps: field(z.unknown()),
+  // Read, mostly in older rows or by their aliases, with more than one accepted shape.
+  playersPerSide: field(z.unknown()),
+  playingSide: field(z.unknown()),
+  mode: field(z.unknown()),
+  lobby_mode: field(z.unknown()),
+  match_index: field(z.unknown()),
+  matchIndex: field(z.unknown()),
+  bracket_id: field(z.unknown()),
+  auto_generated: field(z.unknown()),
+  auto_schedule: field(z.unknown()),
+  source: field(z.unknown()),
+  max_teams: field(z.unknown()),
+  dualLobbyGroup: field(z.unknown()),
+  paired_lobby_id: field(z.unknown()),
+  participants: field(z.unknown()),
+  mp: field(z.unknown()),
+  timers: field(z.unknown()),
+  scoreMode: field(z.unknown()),
+  score_mode: field(z.unknown()),
+  teamMode: field(z.unknown()),
+  team_mode: field(z.unknown()),
+  max_aborts_per_map: field(z.unknown()),
+  maxAbortsPerMap: field(z.unknown()),
+  timeouts_per_team: field(z.unknown()),
+  timeoutsPerTeam: field(z.unknown()),
+  qual_pool_runs: field(z.unknown()),
+  qualPoolRuns: field(z.unknown()),
+  broadcast: field(z.unknown()),
+  tournament_name: field(z.unknown()),
+  shortName: field(z.unknown()),
+  short_name: field(z.unknown()),
+  tournament_short: field(z.unknown()),
+  tournamentShort: field(z.unknown()),
 };
 
 export const lobbySettingsSchema = z.object(shape).passthrough();
@@ -59,4 +93,15 @@ export type LobbySettingsPatch = { [K in keyof typeof shape]?: z.infer<(typeof s
 export function readLobbySettings(value: unknown): LobbySettings {
   const parsed = lobbySettingsSchema.safeParse(value);
   return parsed.success ? parsed.data : {};
+}
+
+/**
+ * A list as stored, bad elements and all (the schema above drops the whole list for one):
+ * for readers that pick the good elements themselves.
+ */
+export function lobbyList(
+  value: unknown, key: 'team_ids' | 'referee_ids' | 'streamer_ids' | 'caster_ids',
+): unknown[] | undefined {
+  const list = asRecord(value)[key];
+  return Array.isArray(list) ? list : undefined;
 }
