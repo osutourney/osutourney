@@ -3,7 +3,9 @@ import { beatmaps, createDb, editions, mappackFiles, mappools, tournaments } fro
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import { sweepMappacks } from './pack-sweep.js';
-import { buildMappack, listPackFiles } from './pack.js';
+import { listPackFiles } from './infrastructure/pack-reads.js';
+import { packStore } from './infrastructure/pack-store.js';
+import { buildMappack } from './pack.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -11,7 +13,7 @@ describe.skipIf(!url)('mappacks (real Postgres)', () => {
   it('stores each set once and deletes it when the last pack drops it', async () => {
     if (!/_test(\?|$)/.test(url!)) throw new Error('TEST_DATABASE_URL must point to a *_test database');
     const client = createDb(`${url!}?client_min_messages=warning`);
-    const db = { dbRead: client, dbWrite: client };
+    const db = { packs: packStore({ dbRead: client, dbWrite: client }) };
     await client.execute(sql`truncate tournaments, mappack_files restart identity cascade`);
     const [tournament] = await client.insert(tournaments).values({ guild_id: '1', name: 'T', shortName: 't' }).returning();
     const [edition] = await client.insert(editions)

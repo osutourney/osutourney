@@ -7,7 +7,7 @@ import {
 import { asc, getTableName, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  buildMappack, clearStarRatingsOfEdition, listBeatmapsByIds, listBeatmapsByOsuIds, listBeatmapsOfPools,
+  buildMappack, clearStarRatingsOfEdition, createMappoolStore, listBeatmapsByIds, listBeatmapsByOsuIds, listBeatmapsOfPools,
   listEditionPools, listPoolBeatmaps, listPoolsByIds, listPoolsOfRounds, listPublishedPools, mappoolImageColumns,
   mappoolResourceParent, MappoolService, patchMappoolRules, readMappool, readPoolPlace, refreshPendingStarRatings,
   sweepMappacks, updateMappool, type MappoolDirectory, type OsuBeatmapClient,
@@ -119,22 +119,22 @@ describe.skipIf(!url)('mappool use cases (real Postgres)', () => {
     delete: async (path: string) => { note('replay.delete', path); },
   };
 
-  const pair = () => ({ dbRead: db, dbWrite: db });
+  const mappoolStore = () => createMappoolStore({ dbRead: db, dbWrite: db }, wasMapPlayed);
   const service = (client: OsuBeatmapClient | undefined = osu) => {
-    const built = new MappoolService(pair(), 'redis://unused', audit, wasMapPlayed, directory, client);
+    const built = new MappoolService(mappoolStore(), 'redis://unused', audit, directory, client);
     built.useReplayStore(replayStore);
     built.useImageRelease(async (urls) => { note('release', urls); });
     return built;
   };
   const bare = (client?: OsuBeatmapClient) =>
-    new MappoolService(pair(), 'redis://unused', audit, wasMapPlayed, directory, client);
+    new MappoolService(mappoolStore(), 'redis://unused', audit, directory, client);
   const ratings = (options: Parameters<typeof refreshPendingStarRatings>[4]) =>
-    refreshPendingStarRatings(pair(), osu, audit, directory, options);
+    refreshPendingStarRatings(mappoolStore(), osu, audit, directory, options);
   const build = (poolId: number, sources: Parameters<typeof buildMappack>[2], store: Parameters<typeof buildMappack>[3]) =>
-    buildMappack(pair(), poolId, sources, store);
+    buildMappack(mappoolStore(), poolId, sources, store);
   const sweep = (
     store: Parameters<typeof sweepMappacks>[1], policy: Parameters<typeof sweepMappacks>[2], now?: Date,
-  ) => sweepMappacks(pair(), store, policy, now);
+  ) => sweepMappacks(mappoolStore(), store, policy, now);
   const reads = () => ({
     readMappool: (id: number) => readMappool(db, id),
     listPoolBeatmaps: (id: number) => listPoolBeatmaps(db, id),

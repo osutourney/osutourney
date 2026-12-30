@@ -2,9 +2,8 @@ import type { MappoolDirectory } from './directory.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import { modsFromSlot } from '@osutourney/contracts';
 import { normalizeModsFromUnknown } from '@osutourney/contracts/mod-score';
-import { beatmaps, mappools, type DbPair } from '@osutourney/database';
-import { and, asc, eq, isNull, lt, sql } from 'drizzle-orm';
 import type { OsuBeatmapClient } from './osu-beatmap-fetcher.js';
+import type { MappoolStore } from './stores.js';
 
 /** Mods the map is rated with: those of its slot, or the ones picked in SP/HP slots. */
 export function ratingMods(slot: string | null | undefined, mods: unknown): string[] {
@@ -19,7 +18,7 @@ const RETRY_AFTER_MS = 60 * 60_000;
 
 /** Fills the ratings still unknown (`star_rating_mods` null), oldest first. */
 export async function refreshPendingStarRatings(
-  db: DbPair,
+  store: Pick<MappoolStore, 'ratings'>,
   osu: Pick<OsuBeatmapClient, 'resolveBeatmap'>,
   audit: AuditRecorder,
   directory: Pick<MappoolDirectory, 'editionGamemodes'>,
@@ -27,20 +26,7 @@ export async function refreshPendingStarRatings(
 ): Promise<{ pending: number; refreshed: number; failed: number }> {
   const pause = options.pause ?? ((ms: number) => new Promise<void>((resolve) => { setTimeout(resolve, ms); }));
   const now = options.now ?? new Date();
-  const rows = await db.dbRead.select({
-    id: beatmaps.id,
-    osuBeatmapId: beatmaps.osuBeatmapId,
-    slot: beatmaps.slot,
-    mods: beatmaps.mods,
-    edition_id: mappools.edition_id,
-  }).from(beatmaps)
-    .innerJoin(mappools, eq(mappools.id, beatmaps.mappool_id))
-    .where(and(
-      isNull(beatmaps.starRatingMods),
-      lt(beatmaps.updatedAt, new Date(now.getTime() - RETRY_AFTER_MS)),
-    ))
-    .orderBy(asc(beatmaps.updatedAt))
-    .limit(BATCH_SIZE);
+  const rows = await store.ratings.unrated(new Date(now.getTime() - RETRY_AFTER_MS), BATCH_SIZE);
 
   const gamemodes = await directory.editionGamemodes([...new Set(rows.map((row) => row.edition_id))]);
 
@@ -64,20 +50,8 @@ export async function refreshPendingStarRatings(
       }));
     }
     // Skips a map edited meanwhile: its own save already asked for the new rating.
-    const [updated] = await db.dbWrite.update(beatmaps)
-      .set({
-        ...stars,
-        ...(mode ? { metadata: sql`${beatmaps.metadata} || ${JSON.stringify({ mode })}::jsonb` } : {}),
-        updatedAt: new Date(),
-      })
-      .where(and(
-        eq(beatmaps.id, row.id),
-        eq(beatmaps.osuBeatmapId, row.osuBeatmapId),
-        eq(beatmaps.slot, row.slot),
-        isNull(beatmaps.starRatingMods),
-      ))
-      .returning({ id: beatmaps.id });
-    if (!updated || stars.starRatingMods == null) continue;
+    const saved = await store.ratings.save(row, stars, mode);
+    if (!saved || stars.starRatingMods == null) continue;
     refreshed += 1;
     await audit({
       action: 'beatmap.star_rating_refresh', entityType: 'beatmap', entityId: String(row.id), after: { ...stars, mods },

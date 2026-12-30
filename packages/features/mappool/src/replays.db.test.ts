@@ -2,6 +2,7 @@
 import { createDb, editions, mappoolSuggestions, tournaments, users } from '@osutourney/database';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
+import { createMappoolStore } from './infrastructure/store.js';
 import { osrFile } from './osr.fixture.js';
 import { MappoolReplays } from './replays.js';
 
@@ -19,7 +20,7 @@ describe.skipIf(!url)('pool replays (real Postgres)', () => {
     await db.insert(mappoolSuggestions).values({ mappool_id: 1, osuBeatmapId: 101, slot: 'NM1' });
     const put = vi.fn(async () => {});
     const replays = new MappoolReplays(
-      { dbRead: db, dbWrite: db }, { put, publicUrl: (path) => `/uploads/${path}`, delete: async () => {} }, async () => {},
+      createMappoolStore({ dbRead: db, dbWrite: db }, async () => false), { put, publicUrl: (path) => `/uploads/${path}`, delete: async () => {} }, async () => {},
       async () => 'a'.repeat(32),
       { profiles: async () => [], editionGamemodes: async () => new Map([[1, 'osu']]), staffMember: async () => undefined },
     );

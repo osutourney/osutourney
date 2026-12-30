@@ -1,4 +1,3 @@
-import type { DbPair } from '@osutourney/database';
 import { describe, expect, it, vi } from 'vitest';
 import { OsuBeatmapClient } from './osu-beatmap-fetcher';
 import { ratingMods, refreshPendingStarRatings } from './star-ratings';
@@ -67,30 +66,28 @@ describe('refreshPendingStarRatings', () => {
       { id: 1, osuBeatmapId: 10, slot: 'HR1', mods: [], edition_id: 1 },
       { id: 2, osuBeatmapId: 20, slot: 'DT1', mods: [], edition_id: 2 },
     ];
-    const saved: Array<Record<string, unknown>> = [];
-    const select = { from: () => select, innerJoin: () => select, where: () => select, orderBy: () => select, limit: async () => rows };
-    const update = {
-      set: (values: Record<string, unknown>) => { saved.push(values); return update; },
-      where: () => update,
-      returning: async () => [{ id: 1 }],
+    const saved: Array<{ stars: object; mode: string | undefined }> = [];
+    const ratings = {
+      unrated: async () => rows,
+      save: async (_map: unknown, stars: object, mode: string | undefined) => {
+        saved.push({ stars, mode });
+        return true;
+      },
     };
-    const db = { dbRead: { select: () => select }, dbWrite: { update: () => update } } as unknown as DbPair;
     const resolveBeatmap = vi.fn()
       .mockRejectedValueOnce(new Error('404'))
       .mockResolvedValueOnce({ mode: 'osu', starRating: 5, starRatingMods: 7 });
     const audit = vi.fn(async () => undefined);
     const pause = vi.fn(async () => undefined);
 
-    const result = await refreshPendingStarRatings(db, { resolveBeatmap }, audit as never, {
+    const result = await refreshPendingStarRatings({ ratings }, { resolveBeatmap }, audit as never, {
       editionGamemodes: async () => new Map([[1, 'osu'], [2, 'mania']]),
     }, { pause });
 
     expect(resolveBeatmap.mock.calls).toEqual([[10, ['HR'], 'osu'], [20, ['DT'], 'mania']]);
     expect(result).toEqual({ pending: 2, refreshed: 1, failed: 1 });
-    expect(saved[0]).not.toHaveProperty('starRatingMods');
-    expect(saved[1]).toMatchObject({ starRating: 5, starRatingMods: 7 });
-    expect(saved[0]).not.toHaveProperty('metadata');
-    expect(saved[1]).toHaveProperty('metadata');
+    expect(saved[0]).toEqual({ stars: {}, mode: undefined });
+    expect(saved[1]).toEqual({ stars: { starRating: 5, starRatingMods: 7 }, mode: 'osu' });
     expect(pause).toHaveBeenCalledOnce();
     expect(audit).toHaveBeenCalledOnce();
     warn.mockRestore();
