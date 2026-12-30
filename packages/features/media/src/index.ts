@@ -98,6 +98,7 @@ export class MediaService {
     const portal = asObject(edition.portal);
     const nextLibrary = nextIconLibrary(portal.mediaLibrary, url);
     const updated = await this.sources.updateEdition(id, { portal: { ...portal, mediaLibrary: nextLibrary } });
+    await this.audit?.({ action: 'edition.upload_media', entityType: 'edition', entityId: String(id), after: { url } });
     await this.release(droppedFrom(portal.mediaLibrary, nextLibrary));
     return { url, portal: updated?.portal ?? { ...portal, mediaLibrary: nextLibrary }, edition: withoutEditionSecrets(updated) };
   }
@@ -113,6 +114,7 @@ export class MediaService {
     const nextLibrary = nextIconLibrary(portal.mediaLibrary, url);
     const nextPortal = { ...portal, mediaLibrary: nextLibrary };
     const updated = await this.sources.updateTournament(id, { settings: { ...settings, portal: nextPortal } });
+    await this.audit?.({ action: 'tournament.upload_media', entityType: 'tournament', entityId: String(id), after: { url } });
     await this.release(droppedFrom(portal.mediaLibrary, nextLibrary));
     return { url, portal: nextPortal, tournament: updated };
   }
@@ -123,6 +125,7 @@ export class MediaService {
     const tournament = await this.sources.tournament(id);
     if (!tournament) throw DomainError.notFound('Tournament not found');
     const updated = await this.sources.patchTournamentSettings(id, { [kind]: url }, undefined, kind === 'icon' ? url : undefined);
+    await this.audit?.({ action: 'tournament.upload_asset', entityType: 'tournament', entityId: String(id), after: { kind, url } });
     await this.release(tournamentAssetUrls(tournament, kind));
     return updated;
   }
@@ -230,6 +233,7 @@ export class MediaService {
     const tournament = await this.sources.tournament(id);
     if (!tournament) throw DomainError.notFound('Tournament not found');
     const updated = await this.sources.patchTournamentSettings(id, {}, kind, kind === 'icon' ? null : undefined);
+    await this.audit?.({ action: 'tournament.clear_asset', entityType: 'tournament', entityId: String(id), after: { kind } });
     await this.release(tournamentAssetUrls(tournament, kind));
     return updated;
   }
@@ -251,6 +255,7 @@ export class MediaService {
         ...(hasColors ? { colors } : {}),
       },
     });
+    await this.audit?.({ action: 'tournament.apply_theme', entityType: 'tournament', entityId: String(id), after: { theme: cleanTheme, ...(hasColors ? { colors } : {}) } });
     return updated;
   }
 

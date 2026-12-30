@@ -4,11 +4,12 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const published = vi.hoisted(() => [] as Array<{ room: string; event: string; data: unknown }>);
+const counters = vi.hoisted(() => [] as string[]);
 const server = vi.hoisted(() => ({ hung: false, listeners: {} as Record<string, () => void> }));
 vi.mock('ioredis', () => ({
   Redis: class {
     on(event: string, listener: () => void) { server.listeners[event] = listener; return this; }
-    async incr() { return 1; }
+    async incr(key: string) { counters.push(key); return 1; }
     publish(_channel: string, message: string) {
       published.push(JSON.parse(message));
       return server.hung ? new Promise<number>(() => undefined) : Promise.resolve(1);
@@ -27,6 +28,12 @@ const rooms = () => published.map((message) => message.room);
 
 describe('realtime fan-out', () => {
   beforeEach(() => { published.length = 0; });
+
+  it('drops the cached pages of a tournament whoever records the change', async () => {
+    counters.length = 0;
+    await recordAudit(db, { action: 'tournament.update', entityType: 'tournament', entityId: '4' });
+    expect(counters).toEqual(['ot:tournament-gen:4', 'ot:tournaments-gen']);
+  });
 
   it('says what changed without the row', async () => {
     await recordAudit(db, {

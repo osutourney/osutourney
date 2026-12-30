@@ -1,5 +1,5 @@
 import { parseUserId } from '@osutourney/contracts/ids';
-import { publishRealtimeFanout, realtimePayload, realtimeRoom } from '@osutourney/realtime';
+import { invalidateTournamentReads, publishRealtimeFanout, realtimePayload, realtimeRoom } from '@osutourney/realtime';
 import { auditActorId, auditEditionId } from '../domain/context.js';
 import type { AuditStore, NewDomainEvent } from '../stores.js';
 
@@ -36,6 +36,9 @@ export async function writeAudit(store: AuditStore, input: AuditInput): Promise<
     after: input.after,
     metadata,
   });
+  // Whoever changes a tournament (API, bot, upload), its cached pages are read again.
+  const tournamentId = input.entityType === 'tournament' ? Number(input.entityId) : NaN;
+  if (Number.isInteger(tournamentId) && tournamentId > 0) await invalidateTournamentReads(tournamentId);
   await publishRealtimeFanout({
     // The entry's own metadata: the edition of the request must not replace the entity's room.
     room: realtimeRoom(input.metadata, input.after ?? input.before ?? {}, input.entityType, input.entityId),

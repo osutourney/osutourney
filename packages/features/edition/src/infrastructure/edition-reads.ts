@@ -22,10 +22,6 @@ export async function readEditionGuildId(db: Database, editionId: number, readTo
   return row?.guildId ? String(row.guildId) : null;
 }
 
-export async function listTournamentEditionIds(db: Database, tournamentId: number): Promise<number[]> {
-  const rows = await db.select({ id: editions.id }).from(editions).where(eq(editions.tournament_id, tournamentId));
-  return rows.map((row) => row.id);
-}
 
 export async function readLatestEditionId(db: Database, tournamentId: number): Promise<number | undefined> {
   const [row] = await db.select({ id: editions.id })
