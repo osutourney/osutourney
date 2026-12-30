@@ -1,3 +1,5 @@
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
+import { readTournamentSettings as readStoredTournamentSettings } from "@osutourney/contracts/stored-tournament-settings"
 /** Fallback / featured zones when `Intl.supportedValuesOf` is unavailable. */
 export const COMMON_TIMEZONES = [
   "UTC",
@@ -156,13 +158,9 @@ export function resolveTournamentTimezone(
   tournamentSettings: unknown,
   editionSettings?: unknown,
 ): string {
-  const edition = editionSettings && typeof editionSettings === "object"
-    ? (editionSettings as Record<string, unknown>)
-    : null
-  const tournament = tournamentSettings && typeof tournamentSettings === "object"
-    ? (tournamentSettings as Record<string, unknown>)
-    : null
-  const fromTournament = typeof tournament?.timezone === "string" ? tournament.timezone.trim() : ""
-  const fromEdition = typeof edition?.timezone === "string" ? edition.timezone.trim() : ""
+  const edition = readStoredEditionSettings(editionSettings)
+  const tournament = readStoredTournamentSettings(tournamentSettings)
+  const fromTournament = typeof tournament.timezone === "string" ? tournament.timezone.trim() : ""
+  const fromEdition = typeof edition.timezone === "string" ? edition.timezone.trim() : ""
   return fromTournament || fromEdition || "UTC"
 }

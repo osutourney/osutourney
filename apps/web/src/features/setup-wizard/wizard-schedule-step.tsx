@@ -19,6 +19,7 @@ import { todayKey } from "@/lib/availability-grid"
 import { asRecord } from "@/lib/format-record"
 import { fromTimezoneInputValue, resolveTournamentTimezone, toTimezoneInputValue } from "@/lib/tournament-timezone"
 import { type FormStepProps, type Row, StepForm } from "./wizard-config-steps"
+import { patchedEditionSettings, readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 /** Step 4: Schedule, dates, pace, and optional seed bypass. */
 export function ScheduleStep({
@@ -55,7 +56,7 @@ export function ScheduleStep({
         clockTz,
       )
     const options = parsed.scheduleOptions
-    const structure = asRecord(asRecord(editionSettings)?.structure) ?? {}
+    const structure = readStoredEditionSettings(editionSettings).structure ?? {}
     const bypass = asRecord(structure.groupBypass) ?? {}
     setRegistration({
       start: toInput(edition.registrationOpensAt ?? edition.registration_opens_at),
@@ -79,9 +80,9 @@ export function ScheduleStep({
         registrationClosesAt: fromTimezoneInputValue(registration.end, clockTz),
         startsAt: fromTimezoneInputValue(startsAt, clockTz),
         settings: {
-          ...(asRecord(editionSettings) ?? {}),
+          ...patchedEditionSettings(editionSettings, {}),
           structure: {
-            ...(asRecord(asRecord(editionSettings)?.structure) ?? {}),
+            ...readStoredEditionSettings(editionSettings).structure,
             pace,
             groupBypass: bypassEnabled
               ? {

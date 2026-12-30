@@ -17,7 +17,7 @@ import { closeLobby, getLobbyDraft, getMatch, listMatchScores, listRounds } from
 import { activeDraftStep, readNodeDraft } from '@/features/competition/node-utils';
 import { getEdition, getTournament, listPlayers, listStaff, listTeams } from '@/lib/dashboard-api';
 import { readEditionSettings, resolveSlotColors } from '@/features/settings/config';
-import { asRecord } from '@/lib/format-record';
+import { readLobbySettings } from "@osutourney/contracts/lobby-settings"
 
 /** The match on the sheet: its data, teams, draft state and rules. */
 export function useSheetMatch({ lobby, lobbyId, matchId, editionId, roundProp, homeIdProp, awayIdProp, teamLabelProp, onChanged, t, notify, qc, editionIdNum }: {
@@ -97,7 +97,7 @@ export function useSheetMatch({ lobby, lobbyId, matchId, editionId, roundProp, h
   const draft = readNodeDraft(draftQuery.data)
   const step = activeDraftStep(draft)
   const meta = readMatchMeta(row.result)
-  const settings = useMemo(() => asRecord(lobby.settings) ?? {}, [lobby.settings])
+  const settings = useMemo(() => readLobbySettings(lobby.settings), [lobby.settings])
   const roundId = String(row.round_id ?? lobby.round_id ?? "")
   const round =
     roundProp ??

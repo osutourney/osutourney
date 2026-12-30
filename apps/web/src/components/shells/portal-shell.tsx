@@ -61,17 +61,11 @@ import { editionNavItems } from "@/lib/site-nav"
 import type { ThemeSources } from "@/lib/site-theme"
 import { withPortalPreview } from "@/lib/portal-preview"
 import "./shell.css"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 function editionPace(edition: Record<string, unknown> | null | undefined): string {
-  const settings =
-    edition?.settings && typeof edition.settings === "object" && !Array.isArray(edition.settings)
-      ? (edition.settings as Record<string, unknown>)
-      : {}
-  const structure =
-    settings.structure && typeof settings.structure === "object" && !Array.isArray(settings.structure)
-      ? (settings.structure as Record<string, unknown>)
-      : {}
-  return structure.pace === "live" ? "live" : "scheduled"
+  const { structure } = readStoredEditionSettings(edition?.settings)
+  return structure?.pace === "live" ? "live" : "scheduled"
 }
 
 function portalPageIcon(systemKey: string | undefined | null) {

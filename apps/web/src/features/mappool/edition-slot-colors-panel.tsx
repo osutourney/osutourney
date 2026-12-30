@@ -3,12 +3,12 @@
 import { Button, Panel, Stack, Text, Toolbar } from "@osutourney/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
-import { asRecord } from "@/lib/format-record"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { patchEdition } from "@/lib/dashboard-api"
 import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
 import { SlotColorsEditor } from "@/features/settings/slot-colors-editor"
+import { patchedEditionSettings, readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 /** Editable slot palette for one edition, usable from mappools list and detail. */
 export function EditionSlotColorsPanel({
@@ -31,13 +31,9 @@ export function EditionSlotColorsPanel({
 
   const save = useMutation({
     mutationFn: () => {
-      const rawSettings = asRecord(settings) ?? {}
-      const appearance = asRecord(rawSettings.appearance) ?? {}
+      const { appearance } = readStoredEditionSettings(settings)
       return patchEdition(editionId, {
-        settings: {
-          ...rawSettings,
-          appearance: { ...appearance, slotColors: colors },
-        },
+        settings: patchedEditionSettings(settings, { appearance: { ...appearance, slotColors: colors } }),
       })
     },
     onSuccess: () => {

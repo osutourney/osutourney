@@ -20,6 +20,7 @@ import {
 import { asRecord } from "@/lib/format-record"
 import { todayKey } from "@/lib/availability-grid"
 import { fromTimezoneInputValue, resolveTournamentTimezone, toTimezoneInputValue } from "@/lib/tournament-timezone"
+import { patchedEditionSettings, readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 type Row = Record<string, unknown>
 type Range = { start: string; end: string }
@@ -64,7 +65,7 @@ export function ScheduleTab({
 
   const baseline = useMemo(() => {
     const options = parsed.scheduleOptions
-    const structure = asRecord(asRecord(editionSettings)?.structure) ?? {}
+    const structure = readStoredEditionSettings(editionSettings).structure ?? {}
     const bypass = asRecord(structure.groupBypass) ?? {}
     return {
       registration: {
@@ -123,10 +124,9 @@ export function ScheduleTab({
         registrationOpensAt: fromTimezoneInputValue(registration.start, clockTz),
         registrationClosesAt: fromTimezoneInputValue(registration.end, clockTz),
         startsAt: fromTimezoneInputValue(startsAt, clockTz),
-        settings: {
-          ...(asRecord(editionSettings) ?? {}),
+        settings: patchedEditionSettings(editionSettings, {
           structure: {
-            ...(asRecord(asRecord(editionSettings)?.structure) ?? {}),
+            ...readStoredEditionSettings(editionSettings).structure,
             pace,
             groupBypass: bypassEnabled
               ? {
@@ -144,7 +144,7 @@ export function ScheduleTab({
             autoScreeningEnabled: autoScreening,
             defaultRoundDurationDays: Number(roundDays) > 0 ? Number(roundDays) : 7,
           },
-        },
+        }),
       }),
     onSuccess: () => {
       notify.success(t("dashboard:edition.scheduleSaved"))

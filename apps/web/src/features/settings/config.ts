@@ -11,6 +11,8 @@ import {
   normalizeScoreStops,
   type ScoreColorStopsByMetric,
 } from "@/lib/score-visuals"
+import { readEditionSettings as readStoredEditionSettings } from '@osutourney/contracts/stored-edition-settings';
+import { readTournamentSettings as readStoredTournamentSettings } from '@osutourney/contracts/stored-tournament-settings';
 
 /** Module visibility is configured per tournament and frozen per edition (model in contracts). */
 export {
@@ -109,7 +111,7 @@ function readDate(value: unknown): string | null {
 }
 
 function readScheduleOptions(raw: unknown): EditionScheduleOptions {
-  const settings = asRecord(raw) ?? {}
+  const settings = readStoredEditionSettings(raw)
   const nested = asRecord(settings.scheduleOptions) ?? {}
   const legacy = asRecord(settings.legacy) ?? {}
   const pick = (...values: unknown[]): unknown =>
@@ -178,7 +180,7 @@ function readScheduleOptions(raw: unknown): EditionScheduleOptions {
 }
 
 export function readTournamentSettings(raw: unknown): TournamentSettings {
-  const settings = asRecord(raw) ?? {}
+  const settings = readStoredTournamentSettings(raw)
   return {
     language: readTournamentLanguage(settings),
     timezone: readTimezone(settings.timezone) ?? "UTC",
@@ -188,7 +190,7 @@ export function readTournamentSettings(raw: unknown): TournamentSettings {
 }
 
 export function readEditionSettings(raw: unknown): EditionSettings {
-  const settings = asRecord(raw) ?? {}
+  const settings = readStoredEditionSettings(raw)
   const appearance = asRecord(settings.appearance) ?? {}
   const defaultMapSlots = readStringList(settings.defaultMapSlots, DEFAULT_MAP_SLOTS)
   return {
