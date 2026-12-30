@@ -29,7 +29,7 @@ import type {
 import { syncNodeTeams } from './node-teams.js';
 import { byPhaseThenIndex, editionRoundScope, osuPlayers, type CompetitionSources } from './sources.js';
 import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
-import { mergingSettings } from './writes.js';
+import { mergingSettings, changeLobbySettingsRow } from './writes.js';
 
 async function one<T>(query: Promise<T[]>): Promise<T | undefined> {
   return (await query)[0];
@@ -145,13 +145,7 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
     }).where(eq(lobbies.id, id)).returning());
   }
   changeLobbySettings(id: number, change: (settings: unknown) => LobbySettingsPatch) {
-    return this.dbWrite.transaction(async (tx) => {
-      const [lobby] = await tx.select({ settings: lobbies.settings }).from(lobbies).where(eq(lobbies.id, id)).for('update');
-      if (!lobby) return undefined;
-      return one(tx.update(lobbies).set({
-        settings: sql`coalesce(${lobbies.settings}, '{}'::jsonb) || ${JSON.stringify(change(lobby.settings))}::jsonb`,
-      }).where(eq(lobbies.id, id)).returning());
-    });
+    return changeLobbySettingsRow(this.dbWrite, id, change);
   }
 
   async ensureMatch(lobbyId: number, input: EnsureMatchDto = {}) {
