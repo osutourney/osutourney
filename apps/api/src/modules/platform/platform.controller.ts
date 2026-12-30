@@ -45,7 +45,9 @@ import {
   updatePlatformMemberSchema,
   type PlatformRole,
 } from '@osutourney/contracts/platform-features';
-import { licenseGrantSchema } from '@osutourney/contracts/licensing';
+import {
+  licenseGrantSchema, perkInputSchema, perkToggleSchema, supporterInputSchema,
+} from '@osutourney/contracts/licensing';
 import { tournamentVerifiedSchema } from '@osutourney/contracts/ratings';
 import {
   createTicketSchema,
@@ -53,7 +55,7 @@ import {
   ticketListQuerySchema,
   updateTicketStatusSchema,
 } from '@osutourney/contracts/tickets';
-import { BillingService } from '@osutourney/billing';
+import { BillingService, PerkService } from '@osutourney/billing';
 import { ContributorService } from '@osutourney/contributor';
 import { NotifyService } from '@osutourney/notify';
 import { OperationsService, requirePlatformRole, TicketService } from '@osutourney/operations';
@@ -163,7 +165,45 @@ export class StagingAccessGuard implements CanActivate {
 @Controller('dashboard/billing')
 @UseGuards(JwtAuthGuard)
 export class BillingOpsController {
-  constructor(private readonly billing: BillingService) {}
+  constructor(private readonly billing: BillingService, private readonly perks: PerkService) {}
+
+  @Get('ops/perks')
+  @UseGuards(PlatformMemberGuard, PlatformRoleGuard)
+  @PlatformRoles('billing', 'owner', 'operations')
+  perkOverview() { return this.perks.overview(); }
+
+  @Post('ops/perks')
+  @UseGuards(PlatformMemberGuard, PlatformRoleGuard)
+  @PlatformRoles('billing', 'owner')
+  createPerk(@Body() body: unknown) { return this.perks.create(perkInputSchema.parse(body)); }
+
+  @Patch('ops/perks/:id')
+  @UseGuards(PlatformMemberGuard, PlatformRoleGuard)
+  @PlatformRoles('billing', 'owner')
+  togglePerk(@Param('id') id: string, @Body() body: unknown) {
+    return this.perks.update(requireEntityId(id), perkToggleSchema.parse(body));
+  }
+
+  @Delete('ops/perks/:id')
+  @UseGuards(PlatformMemberGuard, PlatformRoleGuard)
+  @PlatformRoles('billing', 'owner')
+  deletePerk(@Param('id') id: string) { return this.perks.remove(requireEntityId(id)); }
+
+  @Post('ops/supporters')
+  @UseGuards(PlatformMemberGuard, PlatformRoleGuard)
+  @PlatformRoles('billing', 'owner', 'operations')
+  addSupporter(@Req() request: PlatformRequest, @Body() body: unknown) {
+    return this.perks.addSupporter({
+      ...supporterInputSchema.parse(body), user_id: requireUserId(actingUserId(request)),
+    });
+  }
+
+  @Delete('ops/supporters/:tournamentId')
+  @UseGuards(PlatformMemberGuard, PlatformRoleGuard)
+  @PlatformRoles('billing', 'owner', 'operations')
+  removeSupporter(@Param('tournamentId') tournamentId: string) {
+    return this.perks.removeSupporter(requireEntityId(tournamentId));
+  }
 
   @Post('ops/grant')
   @UseGuards(PlatformMemberGuard, PlatformRoleGuard)

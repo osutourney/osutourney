@@ -2389,7 +2389,66 @@
     },
     "navLicenses": "Licencias",
     "statLicensedEditions": "Ediciones licenciadas",
-    "colGuild": "Servidor"
+    "colGuild": "Servidor",
+    "navPerks": "Ventajas",
+    "perks": {
+      "title": "Ventajas por donación",
+      "description": "Lo que las donaciones a la plataforma desbloquean en las licencias. Define cada ventaja y actívala cuando quieras.",
+      "new": "Nueva ventaja",
+      "newHint": "Se crea apagada; actívala desde la lista.",
+      "empty": "Aún no hay ventajas",
+      "emptyHint": "Crea la primera. No afecta a nadie hasta que la actives.",
+      "toggle": "Activar {name}",
+      "on": "Activa",
+      "off": "Apagada",
+      "remove": "Eliminar {name}",
+      "removeTitle": "¿Eliminar {name}?",
+      "removeBody": "Los torneos dejan de recibirla. Lo ya abierto o comprado no cambia.",
+      "supporters": "Torneos donantes",
+      "supportersHint": "Reciben las ventajas que son solo para donantes.",
+      "pickTournament": "Elige un torneo",
+      "addSupporter": "Marcar como donante",
+      "noSupporters": "Ningún torneo marcado.",
+      "removeSupporter": "Quitar {name}",
+      "kind": "Tipo",
+      "name": "Nombre",
+      "publicText": "Texto para el host",
+      "publicTextHint": "Se muestra en la pestaña Licencia del torneo.",
+      "amount": "Cantidad",
+      "percent": "Porcentaje de descuento",
+      "paddleId": "Descuento de Paddle",
+      "paddleIdHint": "Crea el descuento en Paddle y pega su id; Paddle es quien cobra el precio rebajado.",
+      "for": "Para",
+      "create": "Crear ventaja",
+      "kindName": {
+        "free_editions": "Ediciones gratis extra",
+        "extra_lobbies": "Lobbies simultáneos extra",
+        "pack_discount": "Descuento en paquetes",
+        "bonus_credits": "Créditos de regalo por compra",
+        "premium_features": "Funciones de licencia",
+        "custom": "Ventaja libre (solo texto)"
+      },
+      "kindHelp": {
+        "free_editions": "Suma ediciones gratis por año.",
+        "extra_lobbies": "Suma lobbies de Autoreferee a la vez, hasta el tope de la instalación.",
+        "pack_discount": "Rebaja el precio de los paquetes. Si hay varios, se aplica el mayor.",
+        "bonus_credits": "Cada compra entrega créditos de más.",
+        "premium_features": "Las ediciones gratuitas reciben las funciones de una licenciada.",
+        "custom": "No cambia nada por sí sola: se anuncia al host."
+      },
+      "effect": {
+        "free_editions": "+{amount} ediciones gratis al año",
+        "extra_lobbies": "+{amount} lobbies",
+        "pack_discount": "{amount}% de descuento",
+        "bonus_credits": "+{amount} créditos por compra",
+        "premium_features": "Funciones de licencia",
+        "custom": "Solo texto"
+      },
+      "audience": {
+        "supporters": "Solo donantes",
+        "everyone": "Todos los torneos"
+      }
+    }
   },
   "contributors": {
     "name": "Nombre",

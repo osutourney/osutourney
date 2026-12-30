@@ -7,6 +7,13 @@ export async function readTournament(db: Database, tournamentId: number) {
   return row;
 }
 
+export async function listTournamentNames(db: Database, ids: number[]): Promise<Map<number, string>> {
+  if (!ids.length) return new Map();
+  const rows = await db.select({ id: tournaments.id, name: tournaments.name })
+    .from(tournaments).where(inArray(tournaments.id, ids));
+  return new Map(rows.map((row) => [row.id, row.name]));
+}
+
 /** Those of the ids that exist, within one guild when it is given. */
 export async function findTournamentIds(db: Database, ids: number[], guildId?: string): Promise<number[]> {
   const rows = await db.select({ id: tournaments.id })

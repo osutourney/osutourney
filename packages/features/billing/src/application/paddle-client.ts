@@ -5,6 +5,8 @@ export type PaddleClientConfig = {
 
 export type CreateCheckoutTransactionInput = {
   priceId: string;
+  /** Paddle discount of a donation perk. */
+  discountId?: string;
   tournament_id: number;
   user_id: number;
   actionId: number;
@@ -39,6 +41,7 @@ export class PaddleBillingClient {
     if (!input.priceId) throw new Error('Paddle priceId is required');
     const body: Record<string, unknown> = {
       items: [{ price_id: input.priceId, quantity: 1 }],
+      ...(input.discountId ? { discount_id: input.discountId } : {}),
       checkout: { url: input.checkoutPageUrl },
       custom_data: {
         tournament_id: String(input.tournament_id),

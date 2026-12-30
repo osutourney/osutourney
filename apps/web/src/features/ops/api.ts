@@ -1,3 +1,4 @@
+import type { OpsPerksView, PerkInput, PerkView } from '@osutourney/contracts/licensing'
 import { toEntityId } from "@/lib/public-id"
 import type {
   JobRunView,
@@ -53,6 +54,23 @@ export async function listOpsLicenses(params?: Record<string, string>) {
 export async function grantLicenseCredits(body: { tournament_id: number; editions: number }) {
   return apiSend<{ credits: number }>("/dashboard/billing/ops/grant", "POST", body)
 }
+
+export const getOpsPerks = () => apiGet<OpsPerksView>("/dashboard/billing/ops/perks")
+
+export const createPerk = (body: PerkInput) =>
+  apiSend<PerkView>("/dashboard/billing/ops/perks", "POST", body)
+
+export const setPerkActive = (id: number, active: boolean) =>
+  apiSend<PerkView>(`/dashboard/billing/ops/perks/${id}`, "PATCH", { active })
+
+export const deletePerk = (id: number) =>
+  apiSend<{ ok: true }>(`/dashboard/billing/ops/perks/${id}`, "DELETE")
+
+export const addSupporter = (body: { tournament_id: number; note: string }) =>
+  apiSend<{ ok: true }>("/dashboard/billing/ops/supporters", "POST", body)
+
+export const removeSupporter = (tournamentId: number) =>
+  apiSend<{ ok: true }>(`/dashboard/billing/ops/supporters/${tournamentId}`, "DELETE")
 
 export async function listOpsPayments(params?: Record<string, string>) {
   const qs = params ? `?${new URLSearchParams(params)}` : ""

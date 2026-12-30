@@ -4,14 +4,16 @@ import {
 } from '@osutourney/contracts';
 
 /** What opening an edition takes: a free slot first, then a paid credit, or nothing is left. */
-export function licenseToOpen(freeUsed: number, credits: number): Exclude<EditionLicenseTier, 'legacy'> | null {
-  if (freeUsed < FREE_EDITIONS_PER_YEAR) return 'free';
+export function licenseToOpen(
+  freeUsed: number, credits: number, freeLimit: number = FREE_EDITIONS_PER_YEAR,
+): Exclude<EditionLicenseTier, 'legacy'> | null {
+  if (freeUsed < freeLimit) return 'free';
   return credits > 0 ? 'full' : null;
 }
 
 /** Simultaneous autorefereed lobbies, never above what this installation runs. */
-export function lobbiesFor(tier: EditionLicenseTier | undefined, installationCap: number): number {
-  return Math.min(tier === 'full' ? LICENSED_BANCHO_LOBBIES : FREE_BANCHO_LOBBIES, installationCap);
+export function lobbiesFor(tier: EditionLicenseTier | undefined, installationCap: number, extra = 0): number {
+  return Math.min((tier === 'full' ? LICENSED_BANCHO_LOBBIES : FREE_BANCHO_LOBBIES) + extra, installationCap);
 }
 
 export const licenseYear = (date: Date) => date.getUTCFullYear();

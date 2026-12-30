@@ -1383,7 +1383,7 @@
     "description": "Ediciones gratuitas, créditos y mejoras de este torneo.",
     "freeUsed": "Ediciones gratuitas de {{year}}",
     "credits": "Créditos de edición",
-    "freeNote": "Cada año tienes 2 ediciones gratis con toda la automatización. Los créditos suman más ediciones, 4 lobbies a la vez y portadas propias, y no caducan.",
+    "freeNote": "Cada año tienes {count} ediciones gratis con toda la automatización. Los créditos suman más ediciones, 4 lobbies a la vez y portadas propias, y no caducan.",
     "editions": "Tus ediciones",
     "noEditions": "Todavía no hay ediciones.",
     "tier": {
@@ -1419,6 +1419,8 @@
       "canceled": "Cancelada"
     },
     "required": "con licencia",
-    "coverHint": "La portada propia viene con una edición licenciada. Puedes aplicar un crédito en Licencia del torneo."
+    "coverHint": "La portada propia viene con una edición licenciada. Puedes aplicar un crédito en Licencia del torneo.",
+    "perks": "Ventajas por donaciones",
+    "discount": "{percent}% de descuento en los paquetes."
   }
 }

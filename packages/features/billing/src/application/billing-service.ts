@@ -2,6 +2,7 @@ import { FREE_EDITIONS_PER_YEAR, licensePack, type TournamentLicenseView } from 
 import { parseUserId } from '@osutourney/contracts/ids';
 import { DomainError } from '@osutourney/domain-kit';
 import { toPurchaseRow } from '../domain/history.js';
+import { NO_PERKS, type PerkEffects } from '../domain/perks.js';
 import { licenseToOpen, licenseYear, lobbiesFor, priceIdOfPack } from '../domain/licenses.js';
 import type { BillingDirectory, BillingEnv, CheckoutInput } from './billing-types.js';
 import { PaddleBillingClient } from './paddle-client.js';
@@ -17,6 +18,7 @@ export class BillingService {
     private readonly directory: BillingDirectory,
     private readonly fetchImpl: typeof fetch = fetch,
     private readonly now: () => Date = () => new Date(),
+    private readonly perksOf: (tournamentId: number) => Promise<PerkEffects> = async () => NO_PERKS,
   ) {
     this.webhooks = new PaddleWebhooks(this.store.webhooks, this.env);
   }
@@ -25,17 +27,18 @@ export class BillingService {
    * Takes the license an edition needs to leave draft. Opening it again takes nothing:
    * the first license stays with it.
    */
-  openEdition(input: { tournament_id: number; edition_id: number; user_id?: number }) {
+  async openEdition(input: { tournament_id: number; edition_id: number; user_id?: number }) {
+    const freeLimit = FREE_EDITIONS_PER_YEAR + (await this.perksOf(input.tournament_id)).freeEditions;
     return this.store.licenses.locked(input.tournament_id, async (tx) => {
       const existing = await tx.license(input.edition_id);
       if (existing) return existing;
       const year = licenseYear(this.now());
       const tier = licenseToOpen(
-        await tx.freeUsed(input.tournament_id, year), await tx.balance(input.tournament_id),
+        await tx.freeUsed(input.tournament_id, year), await tx.balance(input.tournament_id), freeLimit,
       );
       if (!tier) {
         throw DomainError.forbidden(
-          `The ${FREE_EDITIONS_PER_YEAR} free editions of this year are open and there are no edition credits`,
+          `The ${freeLimit} free editions of this year are open and there are no edition credits`,
           'LICENSE_REQUIRED',
         );
       }
@@ -70,17 +73,23 @@ export class BillingService {
   }
 
   async isLicensed(editionId: number): Promise<boolean> {
-    return (await this.store.licenses.license(editionId))?.tier === 'full';
+    const license = await this.store.licenses.license(editionId);
+    if (!license) return false;
+    return license.tier === 'full' || (await this.perksOf(license.tournament_id)).premium;
   }
 
   async lobbyLimit(editionId: number): Promise<number> {
     const license = await this.store.licenses.license(editionId);
-    return lobbiesFor(license?.tier as 'free' | 'full' | 'legacy' | undefined, this.env.BANCHO_MAX_CONCURRENT_LOBBIES ?? 4);
+    const extra = license ? (await this.perksOf(license.tournament_id)).lobbies : 0;
+    return lobbiesFor(
+      license?.tier as 'free' | 'full' | 'legacy' | undefined, this.env.BANCHO_MAX_CONCURRENT_LOBBIES ?? 4, extra,
+    );
   }
 
   async summary(tournamentId: number): Promise<TournamentLicenseView> {
     const year = licenseYear(this.now());
-    const [freeUsed, credits, licenses, purchases] = await Promise.all([
+    const [effects, freeUsed, credits, licenses, purchases] = await Promise.all([
+      this.perksOf(tournamentId),
       this.store.licenses.freeUsed(tournamentId, year),
       this.store.licenses.balance(tournamentId),
       this.store.licenses.licensesOf(tournamentId),
@@ -88,9 +97,11 @@ export class BillingService {
     ]);
     return {
       year,
-      freeLimit: FREE_EDITIONS_PER_YEAR,
+      freeLimit: FREE_EDITIONS_PER_YEAR + effects.freeEditions,
       freeUsed,
       credits,
+      perks: effects.shown,
+      discountPercent: effects.discount?.percent ?? 0,
       editions: licenses.flatMap((row) => (row.edition_id == null ? [] : [{
         edition_id: row.edition_id,
         tier: row.tier as TournamentLicenseView['editions'][number]['tier'],
@@ -115,6 +126,7 @@ export class BillingService {
     const priceId = priceIdOfPack(input.pack, this.env);
     if (!this.env.PADDLE_API_KEY?.trim() || !this.env.PADDLE_CLIENT_TOKEN?.trim() || !priceId) throw unavailable();
     const pack = licensePack(input.pack);
+    const effects = await this.perksOf(input.tournament_id);
 
     const action = await this.store.actions.insertAction({
       user_id: input.user_id,
@@ -122,7 +134,12 @@ export class BillingService {
       provider: 'paddle',
       type: 'license_purchase',
       status: 'pending',
-      payload: { pack: pack.id, editions: pack.editions, amountCents: pack.cents },
+      // The bonus is fixed now, so switching a perk off later does not change a started purchase.
+      payload: {
+        pack: pack.id,
+        editions: pack.editions + effects.bonusCredits,
+        amountCents: Math.round(pack.cents * (1 - (effects.discount?.percent ?? 0) / 100)),
+      },
     });
     if (!action) throw new Error('Billing action could not be created');
 
@@ -132,6 +149,7 @@ export class BillingService {
     );
     const checkout = await client.createCheckoutTransaction({
       priceId,
+      discountId: effects.discount?.paddleId,
       tournament_id: input.tournament_id,
       user_id: input.user_id,
       actionId: action.id,

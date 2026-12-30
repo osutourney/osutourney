@@ -1383,7 +1383,7 @@
     "description": "Free editions, credits and upgrades of this tournament.",
     "freeUsed": "Free editions of {{year}}",
     "credits": "Edition credits",
-    "freeNote": "Every year you get 2 free editions with the whole automation. Credits add more editions, 4 lobbies at once and custom covers, and never expire.",
+    "freeNote": "Every year you get {count} free editions with the whole automation. Credits add more editions, 4 lobbies at once and custom covers, and never expire.",
     "editions": "Your editions",
     "noEditions": "No editions yet.",
     "tier": {
@@ -1419,6 +1419,8 @@
       "canceled": "Canceled"
     },
     "required": "licensed",
-    "coverHint": "A custom cover comes with a licensed edition. You can apply a credit in the tournament’s License."
+    "coverHint": "A custom cover comes with a licensed edition. You can apply a credit in the tournament’s License.",
+    "perks": "Donation perks",
+    "discount": "{percent}% off the packs."
   }
 }
