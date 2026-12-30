@@ -15,6 +15,12 @@ export type RosterSources = {
     by: 'osuId' | 'username' | 'osuUsername', value: string,
   ): Promise<{ id: number; discordId: string | null } | undefined>;
   divisions(divisionIds: number[]): Promise<Array<{ id: number; edition_id: number; name: string }>>;
+  /** Keeps what osu! says about a user in their profile. */
+  saveOsuProfile(
+    userId: number,
+    osuIdentity: Record<string, unknown>,
+    columns: { avatarUrl: string | null; countryCode: string | null },
+  ): Promise<unknown>;
   /** Whether matches or scores name the team. */
   teamHasHistory(teamId: number): Promise<boolean>;
 };

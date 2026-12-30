@@ -12,13 +12,13 @@ import { createAuditWriter } from '@osutourney/audit';
 import { type jobRuns } from '@osutourney/database';
 import { updateJobRun } from '@osutourney/jobs';
 import { createQueue, createTurnScheduler, createWorker, withIdempotency } from '@osutourney/queue';
-import { createOsuUserFetcher, RosterService, TeamDraftService } from '@osutourney/roster';
+import { createOsuUserFetcher, RosterService, TeamDraftService, createRosterStore } from '@osutourney/roster';
 import type { WorkerContext } from '../context.js';
 
 /** Player stats, team draft turns and auto-screening. */
 export async function startRoster(context: WorkerContext) {
   const { env, logger, dbRead, dbWrite, ledger, redis, watch } = context;
-  const roster = new RosterService({ dbRead, dbWrite }, createAuditWriter(dbWrite), rosterSources({ dbRead, dbWrite }), createOsuUserFetcher(loadWorkerEnv()));
+  const roster = new RosterService(createRosterStore({ dbRead, dbWrite }), createAuditWriter(dbWrite), rosterSources({ dbRead, dbWrite }), createOsuUserFetcher(loadWorkerEnv()));
   const refreshStatsWorker = createWorker<RosterRefreshStatsJob>(
     QUEUE_NAMES.rosterRefreshStats,
     env.REDIS_URL,
@@ -46,7 +46,7 @@ export async function startRoster(context: WorkerContext) {
 
   // The draft row says whether the turn is over, so running a job twice changes nothing.
   const draftTurnQueue = createQueue(QUEUE_NAMES.rosterDraftTurn, env.REDIS_URL);
-  const drafts = new TeamDraftService({ dbRead, dbWrite }, createAuditWriter(dbWrite), createTurnScheduler(draftTurnQueue), rosterSources({ dbRead, dbWrite }));
+  const drafts = new TeamDraftService(createRosterStore({ dbRead, dbWrite }), createAuditWriter(dbWrite), createTurnScheduler(draftTurnQueue), rosterSources({ dbRead, dbWrite }));
   const draftTurnWorker = createWorker<TeamDraftTurnJob>(
     QUEUE_NAMES.rosterDraftTurn,
     env.REDIS_URL,

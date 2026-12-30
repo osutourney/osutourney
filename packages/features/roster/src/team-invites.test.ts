@@ -1,3 +1,4 @@
+import { createRosterStore } from './infrastructure/store.js';
 import { editions, players, teamInvites, teams, users, type DbPair } from '@osutourney/database';
 import { describe, expect, it, vi } from 'vitest';
 import { RosterService } from './roster-service.js';
@@ -58,7 +59,7 @@ function build(tables: Tables) {
     teamHasHistory: async () => false,
   };
   const notifier = vi.fn(async () => undefined);
-  const service = new RosterService({ dbRead: db, dbWrite: db } as unknown as DbPair, audit, sources, null, notifier);
+  const service = new RosterService(createRosterStore({ dbRead: db, dbWrite: db } as unknown as DbPair), audit, sources, null, notifier);
   return { service, writes, audit, notifier };
 }
 

@@ -1,7 +1,7 @@
+import type { NewPlayer } from './stores.js';
+import type { RosterStore } from './stores.js';
 import { usersById } from './sources.js';
 import type { RosterSources } from './sources.js';
-import { patchUserProfile } from '@osutourney/identity';
-import { createJobRun, updateJobRun } from '@osutourney/jobs';
 import { randomUUID } from 'node:crypto';
 import type { AuditRecorder } from '@osutourney/audit';
 import { QUEUE_NAMES } from '@osutourney/contracts';
@@ -11,8 +11,6 @@ import {
   readRosterRules,
   type RatingRow,
 } from '@osutourney/contracts/roster-rules';
-import { players, type DbPair } from '@osutourney/database';
-import { asc, eq } from 'drizzle-orm';
 import type { OsuUserFetcher, OsuUserSnapshot } from './osu-user-fetcher.js';
 import { asJson, RosterError, statsFrozen } from './roster-support.js';
 import type { RosterTeams } from './roster-teams.js';
@@ -20,7 +18,7 @@ import type { RosterTeams } from './roster-teams.js';
 /** What osu! and staff say about a player: rank, performance and rating. */
 export class PlayerProfiles {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: RosterStore,
     private readonly audit: AuditRecorder,
     private readonly osuUsers: OsuUserFetcher | null = null,
     private readonly teams: RosterTeams,
@@ -29,7 +27,7 @@ export class PlayerProfiles {
 
   /** Staff/manual refresh of live osu! stats (rank, PP, cover, country). */
   async refreshPlayerFromOsu(playerId: number) {
-    const [player] = await this.db.dbRead.select().from(players).where(eq(players.id, playerId)).limit(1);
+    const player = await this.store.teams.player(playerId);
     if (!player) throw new RosterError('Player not found', 'NOT_FOUND');
     const [user] = await this.sources.users([player.user_id]);
     if (!user?.osuId) throw new RosterError('Player has no linked osu! account', 'INVALID');
@@ -50,7 +48,7 @@ export class PlayerProfiles {
       throw new RosterError('The stats of this edition are frozen', 'STATS_FROZEN');
     }
     const event_id = randomUUID();
-    const [run] = await createJobRun(this.db.dbWrite, {
+    const run = await this.store.jobs.create({
       jobName: QUEUE_NAMES.rosterRefreshStats,
       status: 'queued',
       input: { edition_id, event_id },
@@ -70,17 +68,16 @@ export class PlayerProfiles {
     const edition = await this.sources.edition(edition_id);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
     if (!this.osuUsers) throw new RosterError('The osu! API is not configured', 'UPSTREAM');
-    const entries = await this.db.dbRead.select({ id: players.id, user_id: players.user_id })
-      .from(players).where(eq(players.edition_id, edition_id)).orderBy(asc(players.id));
+    const entries = await this.store.teams.playersOfEdition(edition_id);
     const people = await usersById(this.sources, entries.map((entry) => entry.user_id));
-    const rows = entries.map((entry) => ({ ...entry, osuId: people.get(entry.user_id)?.osuId }));
+    const rows = entries.map(({ id, user_id }) => ({ id, user_id, osuId: people.get(user_id)?.osuId }));
     const progress = { total: rows.length, done: 0, failed: 0 };
     for (const row of rows) {
       const updated = await this.enrichPlayerFromOsu(row.id, row.user_id, row.osuId, edition);
       if (!updated) progress.failed += 1;
       progress.done += 1;
       if (progress.done % 25 === 0) {
-        await updateJobRun(this.db.dbWrite, options.job_run_id, { output: progress });
+        await this.store.jobs.update(options.job_run_id, { output: progress });
       }
       if (progress.done < rows.length) await new Promise((resolve) => setTimeout(resolve, options.delayMs ?? 1_000));
     }
@@ -96,16 +93,15 @@ export class PlayerProfiles {
     const edition = await this.sources.edition(edition_id);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
     const rules = readRosterRules(edition.settings);
-    const rows = await this.db.dbRead.select().from(players).where(eq(players.edition_id, edition_id));
-    let changed = 0;
-    await this.db.dbWrite.transaction(async (tx) => {
-      for (const row of rows) {
-        const next = derivePlayerStats(rules, row);
-        if (next.bws === row.bws && next.tier === row.tier) continue;
-        await tx.update(players).set({ ...next, updatedAt: new Date() }).where(eq(players.id, row.id));
-        changed += 1;
-      }
-    });
+    const rows = await this.store.teams.playersOfEdition(edition_id);
+    const changes: Array<{ id: number; patch: Partial<NewPlayer> }> = [];
+    for (const row of rows) {
+      const next = derivePlayerStats(rules, row);
+      if (next.bws === row.bws && next.tier === row.tier) continue;
+      changes.push({ id: row.id, patch: { ...next, updatedAt: new Date() } });
+    }
+    await this.store.teams.updatePlayers(changes);
+    const changed = changes.length;
     if (changed > 0) {
       await this.audit({
         action: 'player.recalculate_stats', entityType: 'edition', entityId: String(edition_id),
@@ -133,13 +129,10 @@ export class PlayerProfiles {
       if (row) ratings.set(row.id, { row, rating });
       else notFound.push(player);
     }
-    await this.db.dbWrite.transaction(async (tx) => {
-      for (const { row, rating } of ratings.values()) {
-        await tx.update(players)
-          .set({ rating, ...derivePlayerStats(rules, { ...row, rating }), updatedAt: new Date() })
-          .where(eq(players.id, row.id));
-      }
-    });
+    await this.store.teams.updatePlayers([...ratings.values()].map(({ row, rating }) => ({
+      id: row.id,
+      patch: { rating, ...derivePlayerStats(rules, { ...row, rating }), updatedAt: new Date() },
+    })));
     await this.audit({
       action: 'player.import_ratings', entityType: 'edition', entityId: String(edition_id),
       after: { updated: ratings.size, notFound: notFound.length }, metadata: { edition_id },
@@ -166,7 +159,7 @@ export class PlayerProfiles {
     }
     if (!snap) return null;
 
-    const [player] = await this.db.dbRead.select().from(players).where(eq(players.id, playerId)).limit(1);
+    const player = await this.store.teams.player(playerId);
     if (!player) return null;
     const rules = readRosterRules(edition?.settings);
     const frozen = statsFrozen(rules) && player.rank != null;
@@ -179,13 +172,13 @@ export class PlayerProfiles {
       coverUrl: snap.coverUrl,
       osuUsername: snap.username,
     };
-    const [updated] = await this.db.dbWrite.update(players).set({
+    const updated = await this.store.teams.updatePlayer(playerId, {
       rank,
       country: snap.countryCode ?? player.country,
       profile,
       ...derivePlayerStats(rules, { rank, rating: player.rating, tier: player.tier, profile }),
       updatedAt: new Date(),
-    }).where(eq(players.id, playerId)).returning();
+    });
 
     const [user] = await this.sources.users([userId], true);
     if (user) {
@@ -196,7 +189,7 @@ export class PlayerProfiles {
         avatarUrl: snap.avatarUrl ?? asJson(userProfile.osuIdentity).avatarUrl ?? null,
         coverUrl: snap.coverUrl,
       };
-      await patchUserProfile(this.db.dbWrite, userId, { osuIdentity }, {
+      await this.sources.saveOsuProfile(userId, osuIdentity, {
         avatarUrl: snap.avatarUrl ?? user.avatarUrl,
         countryCode: snap.countryCode ?? user.countryCode,
       });

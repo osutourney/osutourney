@@ -1,6 +1,5 @@
+import type { RosterStore } from './stores.js';
 import type { StaffAccess } from '@osutourney/contracts/staff-access';
-import { staffMembers, type DbPair } from '@osutourney/database';
-import { and, eq } from 'drizzle-orm';
 import {
   StaffCapability,
   StaffRole,
@@ -20,7 +19,7 @@ function staffRoles(raw: unknown): StaffRole[] {
 }
 
 export class StaffPermissionService {
-  constructor(private readonly db: DbPair) {}
+  constructor(private readonly store: RosterStore) {}
 
   /** Everything the web needs to show or hide edition surfaces for one user. */
   async getAccess(edition_id: number, user_id: number): Promise<StaffAccess | null> {
@@ -40,12 +39,7 @@ export class StaffPermissionService {
   }
 
   async getAcceptedStaff(edition_id: number, user_id: number) {
-    const [staff] = await this.db.dbRead.select().from(staffMembers).where(and(
-      eq(staffMembers.edition_id, edition_id),
-      eq(staffMembers.user_id, user_id),
-      eq(staffMembers.active, true),
-    )).limit(1);
-    return staff ?? null;
+    return await this.store.staff.activeMemberOf(edition_id, user_id) ?? null;
   }
 
   /**

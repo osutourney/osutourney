@@ -1,3 +1,4 @@
+import type { RosterStore } from './stores.js';
 import { usersById } from './sources.js';
 import type { RosterSources } from './sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
@@ -6,8 +7,6 @@ import { type InviteResponse } from '@osutourney/contracts';
 import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
 import { rosterCap } from '@osutourney/contracts/roster-draft';
 import { noticeLanguage } from '@osutourney/contracts/tournament-language';
-import { teamInvites, teams, type DbPair } from '@osutourney/database';
-import { and, asc, eq, gt, isNull, or } from 'drizzle-orm';
 import { RosterError, type TeamInviteNotice, type TeamInvite, isJoinRequest } from './roster-support.js';
 import type { RosterTeams } from './roster-teams.js';
 import type { PlayerRegistrar } from './player-registrar.js';
@@ -15,7 +14,7 @@ import type { PlayerRegistrar } from './player-registrar.js';
 /** Invitations and join requests between teams and players. */
 export class TeamInvites {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: RosterStore,
     private readonly audit: AuditRecorder,
     private readonly inviteNotifier: ((notice: TeamInviteNotice) => Promise<void>) | null = null,
     private readonly teams: RosterTeams,
@@ -24,13 +23,11 @@ export class TeamInvites {
   ) {}
 
   async createInvite(input: CreateInviteDto) {
-    const [existing] = await this.db.dbRead.select().from(teamInvites)
-      .where(and(eq(teamInvites.team_id, input.team_id), eq(teamInvites.user_id, input.user_id))).limit(1);
+    const existing = await this.store.invites.between(input.team_id, input.user_id);
     if (existing?.status === 'pending') return existing;
-    const [invite] = existing
-      ? await this.db.dbWrite.update(teamInvites).set({ ...input, status: 'pending', respondedAt: null, updatedAt: new Date() })
-        .where(eq(teamInvites.id, existing.id)).returning()
-      : await this.db.dbWrite.insert(teamInvites).values(input).returning();
+    const invite = existing
+      ? await this.store.invites.update(existing.id, { ...input, status: 'pending', respondedAt: null, updatedAt: new Date() })
+      : await this.store.invites.insert(input);
     if (!invite) throw new RosterError('Invite could not be created');
     await this.audit({ action: 'invite.create', entityType: 'team_invite', entityId: String(invite.id), after: invite });
     return invite;
@@ -41,8 +38,7 @@ export class TeamInvites {
    * side was already waiting for exactly this, both agree and the player joins at once.
    */
   async openInvite(input: { team_id: number; user_id: number; invited_by: number }) {
-    const [existing] = await this.db.dbRead.select().from(teamInvites)
-      .where(and(eq(teamInvites.team_id, input.team_id), eq(teamInvites.user_id, input.user_id))).limit(1);
+    const existing = await this.store.invites.between(input.team_id, input.user_id);
     if (existing?.status === 'pending' && isJoinRequest(existing) !== isJoinRequest(input)) {
       return this.completeInvite(existing, true);
     }
@@ -53,8 +49,7 @@ export class TeamInvites {
 
   private async notifyInvite(invite: TeamInvite) {
     if (!this.inviteNotifier) return;
-    const [team] = await this.db.dbRead.select({ name: teams.name, edition_id: teams.edition_id })
-      .from(teams).where(eq(teams.id, invite.team_id)).limit(1);
+    const team = await this.store.teams.team(invite.team_id);
     const edition = team?.edition_id == null ? undefined : await this.sources.edition(team.edition_id);
     const tournament = edition && await this.sources.tournament(edition.tournament_id);
     const [user] = await this.sources.users([invite.user_id]);
@@ -135,23 +130,7 @@ export class TeamInvites {
       && normalizeTeamFormationMode(edition.teamFormationMode) === 'players';
     if (!edition || !open) return { canInvite: false, received: [], requests: [], sent: [] };
 
-    const invites = await this.db.dbRead.select({
-      id: teamInvites.id,
-      user_id: teamInvites.user_id,
-      invited_by: teamInvites.invited_by,
-      team_id: teams.id,
-      teamName: teams.name,
-      teamLogoUrl: teams.logoUrl,
-      captain_id: teams.captain_id,
-    }).from(teamInvites)
-      .innerJoin(teams, eq(teamInvites.team_id, teams.id))
-      .where(and(
-        eq(teams.edition_id, edition_id),
-        eq(teamInvites.status, 'pending'),
-        or(isNull(teamInvites.expiresAt), gt(teamInvites.expiresAt, new Date())),
-        or(eq(teamInvites.user_id, user_id), eq(teams.captain_id, user_id)),
-      ))
-      .orderBy(asc(teamInvites.createdAt));
+    const invites = await this.store.invites.pendingFor(edition_id, user_id);
     const people = await usersById(this.sources, invites.map((invite) => invite.user_id));
     const rows = invites.flatMap((invite) => {
       const user = people.get(invite.user_id);
@@ -205,20 +184,18 @@ export class TeamInvites {
   }
 
   listInvites(team_id: number) {
-    return this.db.dbRead.select().from(teamInvites).where(eq(teamInvites.team_id, team_id))
-      .orderBy(asc(teamInvites.createdAt));
+    return this.store.invites.ofTeam(team_id);
   }
 
   private async getPendingInvite(id: number) {
-    const [invite] = await this.db.dbRead.select().from(teamInvites).where(eq(teamInvites.id, id)).limit(1);
+    const invite = await this.store.invites.invite(id);
     if (!invite) throw new RosterError('Invite not found', 'NOT_FOUND');
     if (invite.status !== 'pending') throw new RosterError('Invite is no longer pending', 'INVALID_STATE');
     return invite;
   }
 
-  private async setInviteStatus(invite: typeof teamInvites.$inferSelect, status: string) {
-    const [updated] = await this.db.dbWrite.update(teamInvites)
-      .set({ status, respondedAt: new Date(), updatedAt: new Date() }).where(eq(teamInvites.id, invite.id)).returning();
+  private async setInviteStatus(invite: TeamInvite, status: string) {
+    const updated = await this.store.invites.update(invite.id, { status, respondedAt: new Date(), updatedAt: new Date() });
     await this.audit({ action: `invite.${status}`, entityType: 'team_invite', entityId: String(invite.id), before: invite, after: updated });
     return updated;
   }

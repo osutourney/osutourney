@@ -15,3 +15,5 @@ export * from './infrastructure/roster-reads.js';
 export { hasRosterActivity } from './infrastructure/user-activity.js';
 export type { RosterSources } from './sources.js';
 export type { People } from './infrastructure/people.js';
+export { createRosterStore } from './infrastructure/store.js';
+export type { RosterStore } from './stores.js';

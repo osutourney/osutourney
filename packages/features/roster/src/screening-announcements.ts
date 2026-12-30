@@ -1,8 +1,8 @@
+import type { RosterStore } from './stores.js';
 import type { SourceEdition } from './sources.js';
 import type { RosterSources } from './sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import { noticeLanguage } from '@osutourney/contracts/tournament-language';
-import { type DbPair } from '@osutourney/database';
 import {
   buildDefaultScreeningAnnouncePreview,
   defaultScreeningAnnounceTemplate,
@@ -17,7 +17,7 @@ import type { Screenings } from './screenings-service.js';
 /** The message that publishes the result of the screening. */
 export class ScreeningAnnouncements {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: RosterStore,
     private readonly audit: AuditRecorder,
     private readonly teams: RosterTeams,
     private readonly screenings: Screenings,

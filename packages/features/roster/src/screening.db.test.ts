@@ -1,3 +1,4 @@
+import { createRosterStore } from './infrastructure/store.js';
 /**
  * The automatic approval runs while staff review, so its guards live in the writes. Opt in with
  * TEST_DATABASE_URL (a `_test` database).
@@ -25,7 +26,7 @@ describe.skipIf(!url)('screening (real Postgres)', () => {
       { edition_id: 1, user_id: 3 },
     ]);
     await db.insert(screenings).values({ edition_id: 1, player_id: 3, status: 'rejected' });
-    const service = new Screenings({ dbRead: db, dbWrite: db }, vi.fn(), {
+    const service = new Screenings(createRosterStore({ dbRead: db, dbWrite: db }), vi.fn(), {
       edition: async (id) => (await db.select().from(editions).where(eq(editions.id, id)))[0],
     } as RosterSources);
     const statuses = async () => (await db.select().from(players).orderBy(asc(players.id))).map((row) => row.status);

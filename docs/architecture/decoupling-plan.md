@@ -98,13 +98,12 @@ Esto es lo que no vigilaba, medido entonces:
 | Regla de CI | Al empezar | Ahora | Fase |
 | --- | --- | --- | --- |
 | `table-read` | 272 | 0 | 2 |
-| `db-handle` | 144 | 72 | 4 |
-| `raw-sql` | 106 | 42 | 4 |
-| `drizzle-outside-infrastructure` | 91 | 49 | 4 |
+| `db-handle` | 144 | 57 | 4 |
+| `raw-sql` | 106 | 37 | 4 |
+| `drizzle-outside-infrastructure` | 91 | 34 | 4 |
 | `app-repository` | 55 | 0 | 5 |
 | `controller-database` | 24 | 0 | 5 |
-| `feature-dep` | 24 | 5 | 3 y 4 |
-| `app-env` | 15 | 1 | 1 |
+| `feature-dep` | 24 | 4 | 3 y 4 ; `roster` completo: las reglas dependen del puerto `stores.ts` y las consultas viven en `infrastructure/` | separar reglas y consultas (con pruebas antes) en `product`, `mappool`, `community`, `billing`, `operations`, `audit`, `notify`, `ladder`, `staging-access`; partir `product` y `community` | `app-env` | 15 | 1 | 1 |
 | `web-shared-imports-feature` | 171 | 0 | 7 |
 
 | Fase | Hecho | Falta |

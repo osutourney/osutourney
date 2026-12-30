@@ -2,7 +2,7 @@ import { DomainError, type DomainErrorKind } from '@osutourney/domain-kit';
 import type { CreateTeamDto, UpdatePlayerDto, UpdateTeamDto } from '@osutourney/contracts';
 import { eligibilityRank, readRosterRules, type RosterRules } from '@osutourney/contracts/roster-rules';
 import { type TournamentLanguage } from '@osutourney/contracts/tournament-language';
-import { teamInvites, type DbPair } from '@osutourney/database';
+import type { teamInvites } from '@osutourney/database';
 
 export function asJson(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -166,8 +166,6 @@ export type TeamInviteNotice = {
   /** Language of the tournament, for the link. */
   language: TournamentLanguage;
 };
-
-export type Tx = Parameters<Parameters<DbPair['dbWrite']['transaction']>[0]>[0];
 
 export type TeamInvite = typeof teamInvites.$inferSelect;
 
