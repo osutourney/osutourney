@@ -5,7 +5,7 @@ import { IconArrowRight, IconBrandDiscord, IconWorld } from "@tabler/icons-react
 import Link from "next/link"
 import { LandingImageSlot } from "@/components/landing-image-slot"
 import { SITE_CONTENT_MAX } from "@/components/site-content"
-import { formatUsd } from "@/lib/plan-pricing"
+import { formatUsd } from "@/features/license/format-usd"
 import { CYCLE_STEPS, AUDIENCES, localeHref, MATCHDAY, COMMUNITY, SUPPORT_TEASERS } from "@/features/site/landing-model"
 import type { LandingPageModel } from "@/features/site/use-landing-page"
 
@@ -320,7 +320,7 @@ export function LandingView({ model }: { model: LandingPageModel }) {
                       {formatUsd(teaser.price, lng)}
                       {teaser.price > 0 ? (
                         <span className="site-marketing-landing__price-note">
-                          {t("landing.perMonth")}
+                          {t("landing.perEdition")}
                         </span>
                       ) : null}
                     </p>

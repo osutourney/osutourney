@@ -9,7 +9,6 @@ import {
   TabsList,
   TabsTrigger,
 } from "@osutourney/ui"
-import { DonorFeatureGateProvider } from "@/features/billing/donor-feature-gate"
 import { DataTable } from "@/components/data-table"
 import { DiscordSetupEditor } from "@/components/discord-setup-editor"
 import { DiscordSetupStatus } from "@/components/discord-setup-status"
@@ -20,7 +19,6 @@ import type { DiscordSetupPageModel } from "@/features/discord/use-discord-setup
 export function DiscordSetupView({ model }: { model: DiscordSetupPageModel }) {
   const {
     t,
-    guild_id,
     draft,
     setDraft,
     setup,
@@ -28,7 +26,6 @@ export function DiscordSetupView({ model }: { model: DiscordSetupPageModel }) {
     channels,
     roles,
     staff,
-    donorActive,
     rolesValid,
     save,
     apply,
@@ -37,7 +34,7 @@ export function DiscordSetupView({ model }: { model: DiscordSetupPageModel }) {
   } = model
 
   return (
-    <DonorFeatureGateProvider donorActive={donorActive} guildId={guild_id}>
+    <>
     <DiscordSetupBody
       draftReady={Boolean(draft)}
       rolesValid={rolesValid}
@@ -132,6 +129,6 @@ export function DiscordSetupView({ model }: { model: DiscordSetupPageModel }) {
         </TabsContent>
       </Tabs>
     </DiscordSetupBody>
-    </DonorFeatureGateProvider>
+    </>
   )
 }

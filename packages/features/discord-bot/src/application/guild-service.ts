@@ -10,8 +10,6 @@ export type AccessibleGuildDto = {
   is_staff: boolean;
   staff_pending: boolean;
   bot_in_guild: boolean;
-  pro: boolean;
-  plan_code: string;
 };
 
 export type DiscordUserGuild = {

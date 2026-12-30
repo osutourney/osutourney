@@ -28,7 +28,7 @@ Canonical detail: [docs/operations/security.md](../operations/security.md),
   refresh/logout. Guild integration keys (`ot_…`, SHA-256) authenticate
   read/write content in a Discord guild tournament scope; deny ops/billing/
   auth/Discord admin/Bancho/media. WS accepts JWT, API key (edition rooms in
-  scope only), or anonymous edition guests. `/ops` and donation-record
+  scope only), or anonymous edition guests. `/ops` and purchase-record
   surfaces use `@PlatformRoles`.
 - Client tokens (`otc_…`, table `client_tokens`, SHA-256): read-only access
   to public data for partner editors (Miliastry). Sent as `X-Client-Token` or
@@ -46,7 +46,7 @@ Canonical detail: [docs/operations/security.md](../operations/security.md),
   refresh JWT (`/auth/desktop/*`), not cookies — see
   [auth.md](../architecture/auth.md#desktop--referee-app-sessions).
 - Swarm: Cloudflare proxied DNS with Full (strict) + Origin CA; Postgres/Redis
-  never published; donation checkout requires auth + guild selection;
+  never published; a checkout requires managing the tournament;
   `dev-login` and debug logging disabled in prod.
 - Errors: services throw `DomainError` (`@osutourney/domain-kit`: `not_found`,
   `forbidden`, `invalid`, `conflict`, `unauthorized`, `upstream`) and the global
@@ -97,7 +97,7 @@ Security-specific additions:
 - A staff request is authorized on one id and may name others: every id in path, body and query
   (tournament and guild included) has to belong to that scope (`StaffCapabilityGuard`). Moving a
   tournament to another guild takes administering it.
-- Drafts change under a lock per lobby, donation extensions under a lock per guild, and a Paddle
+- Drafts change under a lock per lobby, license slots and credits under a lock per tournament, and a Paddle
   event is applied in one transaction.
 - On a change that reaches a whole edition, the client cannot name the country or division it is
   checked against (`STAFF_EDITION_WIDE_KEY` marks the ones with no edition in the path).

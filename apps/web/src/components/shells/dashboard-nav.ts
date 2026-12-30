@@ -6,7 +6,7 @@ import {
   IconClipboardList,
   IconListCheck,
   IconListNumbers,
-  IconHeartHandshake,
+  IconLicense,
   IconPalette,
   IconSettings,
   IconShieldSearch,
@@ -86,13 +86,9 @@ export function tournamentNav(tourneyBase: string, hasGuild: boolean): NavItem[]
     { href: tourneyBase, labelKey: "nav.editions", icon: IconCalendarEvent, exact: true },
     { href: `${tourneyBase}/branding`, labelKey: "nav.branding", icon: IconPalette },
     { href: `${tourneyBase}/pages`, labelKey: "nav.pages", icon: IconPalette },
-    // Donations and support tickets belong to the Discord server of the tournament.
-    ...(hasGuild
-      ? [
-          { href: `${tourneyBase}/billing`, labelKey: "nav.donations", icon: IconHeartHandshake },
-          { href: `${tourneyBase}/tickets`, labelKey: "nav.tickets", icon: IconTicket },
-        ]
-      : []),
+    { href: `${tourneyBase}/license`, labelKey: "nav.license", icon: IconLicense },
+    // Support tickets belong to the Discord server of the tournament.
+    ...(hasGuild ? [{ href: `${tourneyBase}/tickets`, labelKey: "nav.tickets", icon: IconTicket }] : []),
   ]
 }
 

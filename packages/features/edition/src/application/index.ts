@@ -104,8 +104,18 @@ async function assertStatusChange(repo: EditionRepository, id: number, input: Up
   return from;
 }
 
-export async function updateEdition(repo: EditionRepository, audit: AuditWriter, id: number, input: UpdateEditionDto, actor_id?: string) {
+/** Takes the license an edition needs to leave draft; throws when there is none to take. */
+export type OpenEdition = (edition: { id: number; tournamentId: number }) => Promise<unknown>;
+
+export async function updateEdition(
+  repo: EditionRepository, audit: AuditWriter, id: number, input: UpdateEditionDto, actor_id?: string, open?: OpenEdition,
+) {
   const fromStatus = await assertStatusChange(repo, id, input);
+  if (open && fromStatus === 'draft' && input.status !== 'archived') {
+    const row = await repo.get(id);
+    if (!row) throw DomainError.notFound('Edition not found');
+    await open({ id, tournamentId: Number(row.edition.tournament_id) });
+  }
   let next = input.portal !== undefined
     ? { ...input, portal: normalizePortal(input.portal) as Record<string, unknown> }
     : input;
@@ -131,8 +141,10 @@ export async function deleteEdition(repo: EditionRepository, audit: AuditWriter,
   const deleted = withoutEditionSecrets(await repo.delete(id));
   return auditResult(audit, 'edition.delete', 'edition', deleted, actor_id, { edition_id: id });
 }
-export async function updateEditionStatus(repo: EditionRepository, audit: AuditWriter, id: number, status: EditionStatus, actor_id?: string) {
-  return updateEdition(repo, audit, id, { status }, actor_id);
+export async function updateEditionStatus(
+  repo: EditionRepository, audit: AuditWriter, id: number, status: EditionStatus, actor_id?: string, open?: OpenEdition,
+) {
+  return updateEdition(repo, audit, id, { status }, actor_id, open);
 }
 /** Legacy portal document of an edition: only the saved theme is left in it. */
 export async function getEditionPortal(repo: EditionRepository, id: number): Promise<EditionPortal> {

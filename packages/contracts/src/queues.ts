@@ -29,7 +29,6 @@ export const QUEUE_NAMES = {
   mappoolSweepPacks: 'mappool.sweep-packs',
   /** Re-encodes an upload; the API waits for the answer */
   mediaOptimize: 'media.optimize',
-  billingReconcile: 'billing.reconcile',
   /** Cron: top_n qualifier standings → bracket when delay elapsed */
   /** Bulk approve players that pass edition eligibility during screening */
   rosterAutoScreen: 'roster.auto-screen',
@@ -57,4 +56,3 @@ export const lifecycleJobSchema = z.object({
   event_id: z.string().min(1),
   job_run_id: idSchema.optional(),
 });
-export const billingReconcileJobSchema = lifecycleJobSchema;

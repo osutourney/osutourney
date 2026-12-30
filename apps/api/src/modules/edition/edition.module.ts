@@ -8,7 +8,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { BillingService } from '@osutourney/billing';
+import { EditionGates } from '../platform/edition-gates.js';
 import { RosterService, StaffCapability } from '@osutourney/roster';
 import type { Database } from '@osutourney/database';
 import { createAuditWriter } from '@osutourney/audit';
@@ -16,7 +16,6 @@ import { loadApiEnv } from '@osutourney/config';
 import { QUEUE_NAMES } from '@osutourney/contracts';
 import { parseEntityId } from '@osutourney/contracts/ids';
 import { createQueue, createRedisConnection } from '@osutourney/queue';
-import { assertEditionDonorAccess } from '../../billing-gates.js';
 import { editionIrcConfigInputSchema } from '@osutourney/contracts/bancho-irc';
 import { editionMatchRulesSchema } from '@osutourney/contracts/competition';
 import {
@@ -74,7 +73,7 @@ class EditionController {
   constructor(
     @Inject(DB_READ) private readonly dbRead: Database,
     @Inject(DB_WRITE) private readonly dbWrite: Database,
-    private readonly billing: BillingService,
+    private readonly gates: EditionGates,
     private readonly roster: RosterService,
   ) {}
   private repo() { return editionRepository(this.dbRead, this.dbWrite); }
@@ -150,10 +149,12 @@ class EditionController {
   }
   @RequireStaffCapability(StaffCapability.ManageAll)
   @Patch('editions/:id')
-  async update(@Param('id') id: string, @Body() body: unknown) {
+  async update(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
     const editionId = await this.requireEditionId(requireEntityId(id));
     const input = updateEditionSchema.parse(body);
-    const updated = await updateEdition(this.repo(), this.audit(), editionId, input);
+    const updated = await updateEdition(
+      this.repo(), this.audit(), editionId, input, undefined, this.gates.opener(request.userId),
+    );
     // Tiers and BWS follow the rules. It only writes the players that change.
     if (input.settings) await this.roster.recalculateStats(editionId);
     return updated;
@@ -165,10 +166,12 @@ class EditionController {
   }
   @RequireStaffCapability(StaffCapability.ManageAll)
   @Patch('editions/:id/status')
-  async status(@Param('id') id: string, @Body() body: unknown) {
+  async status(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthRequest) {
     const editionId = await this.requireEditionId(requireEntityId(id));
     const { status } = updateEditionStatusSchema.parse(body);
-    const updated = await updateEditionStatus(this.repo(), this.audit(), editionId, status);
+    const updated = await updateEditionStatus(
+      this.repo(), this.audit(), editionId, status, undefined, this.gates.opener(request.userId),
+    );
     await this.observer().editionStatusChanged(editionId);
     return updated;
   }
@@ -304,7 +307,6 @@ class EditionController {
   @Post('editions/:id/discord-setup/apply')
   async applyDiscordSetup(@Param('id') id: string) {
     const editionId = await this.requireEditionId(requireEntityId(id));
-    await assertEditionDonorAccess(this.billing, this.dbRead, editionId);
     const result = await applyDiscordSetup(this.repo(), editionId, loadApiEnv().DISCORD_BOT_TOKEN);
     const errors = Array.isArray(result.output.errors) ? result.output.errors : [];
     if (errors.length) {

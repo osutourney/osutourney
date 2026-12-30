@@ -2669,7 +2669,7 @@
         }
       }
     },
-    "/ops/servers": {
+    "/ops/licenses": {
       "get": {
         "parameters": [
           {
@@ -2701,7 +2701,7 @@
                     {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/OpsServer"
+                        "$ref": "#/components/schemas/OpsLicense"
                       }
                     },
                     {
@@ -2710,7 +2710,7 @@
                         "items": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/OpsServer"
+                            "$ref": "#/components/schemas/OpsLicense"
                           }
                         },
                         "meta": {
@@ -10133,7 +10133,7 @@
         }
       }
     },
-    "/dashboard/billing/ops/extend": {
+    "/dashboard/billing/ops/grant": {
       "post": {
         "parameters": [],
         "requestBody": {
@@ -10143,20 +10143,19 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "guild_id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 32
+                  "tournament_id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
                   },
-                  "months": {
+                  "editions": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 120
+                    "maximum": 100
                   }
                 },
                 "required": [
-                  "guild_id",
-                  "months"
+                  "tournament_id",
+                  "editions"
                 ]
               }
             }
@@ -10170,275 +10169,12 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "action": {
-                      "type": "object",
-                      "properties": {
-                        "amount": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
-                        },
-                        "createdAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "currency": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "entitlement_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
-                        },
-                        "error": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "id": {
-                          "type": "number"
-                        },
-                        "payload": {},
-                        "processedAt": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          ]
-                        },
-                        "provider": {
-                          "type": "string"
-                        },
-                        "providerActionId": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "status": {
-                          "type": "string"
-                        },
-                        "type": {
-                          "type": "string"
-                        },
-                        "updatedAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "user_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
-                        }
-                      },
-                      "required": [
-                        "amount",
-                        "createdAt",
-                        "currency",
-                        "entitlement_id",
-                        "error",
-                        "id",
-                        "payload",
-                        "processedAt",
-                        "provider",
-                        "providerActionId",
-                        "status",
-                        "type",
-                        "updatedAt",
-                        "user_id"
-                      ]
-                    },
-                    "entitlement": {
-                      "type": "object",
-                      "properties": {
-                        "billingInterval": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "cancelsOn": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          ]
-                        },
-                        "createdAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "edition_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
-                        },
-                        "expiresAt": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          ]
-                        },
-                        "graceUntil": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          ]
-                        },
-                        "guild_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "id": {
-                          "type": "number"
-                        },
-                        "key": {
-                          "type": "string"
-                        },
-                        "limits": {},
-                        "paymentStatus": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "plan": {
-                          "type": "string"
-                        },
-                        "source": {
-                          "type": "string"
-                        },
-                        "startsAt": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          ]
-                        },
-                        "status": {
-                          "type": "string"
-                        },
-                        "tournament_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
-                        },
-                        "updatedAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "user_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
-                        }
-                      },
-                      "required": [
-                        "billingInterval",
-                        "cancelsOn",
-                        "createdAt",
-                        "edition_id",
-                        "expiresAt",
-                        "graceUntil",
-                        "guild_id",
-                        "id",
-                        "key",
-                        "limits",
-                        "paymentStatus",
-                        "plan",
-                        "source",
-                        "startsAt",
-                        "status",
-                        "tournament_id",
-                        "updatedAt",
-                        "user_id"
-                      ]
+                    "credits": {
+                      "type": "number"
                     }
                   },
                   "required": [
-                    "entitlement"
+                    "credits"
                   ]
                 }
               }
@@ -29738,6 +29474,43 @@
         }
       }
     },
+    "/dashboard/editions/{editionId}/license": {
+      "post": {
+        "parameters": [
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tier": {
+                      "type": "string",
+                      "enum": [
+                        "full"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "tier"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dashboard/editions/{editionId}/players/ratings": {
       "post": {
         "parameters": [
@@ -42001,6 +41774,83 @@
         }
       }
     },
+    "/dashboard/tournaments/{tournamentId}/license/checkout": {
+      "post": {
+        "parameters": [
+          {
+            "name": "tournamentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pack": {
+                    "type": "string",
+                    "enum": [
+                      "one",
+                      "three",
+                      "ten"
+                    ]
+                  },
+                  "successPath": {
+                    "type": "string",
+                    "maxLength": 512
+                  }
+                },
+                "required": [
+                  "pack"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "paddle": {
+                      "type": "object",
+                      "properties": {
+                        "clientToken": {
+                          "type": "string"
+                        },
+                        "successUrl": {
+                          "type": "string"
+                        },
+                        "transactionId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "clientToken",
+                        "successUrl",
+                        "transactionId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "paddle"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/discord/guilds/{guildId}/members/search": {
       "post": {
         "parameters": [
@@ -46098,578 +45948,6 @@
         }
       }
     },
-    "/user/billing/cancel": {
-      "post": {
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "user_id": {
-                    "type": "integer",
-                    "exclusiveMinimum": 0
-                  },
-                  "guild_id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 32
-                  }
-                },
-                "required": [
-                  "guild_id"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Done",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "action": {
-                      "type": "object",
-                      "properties": {
-                        "amount": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
-                        },
-                        "createdAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "currency": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "entitlement_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
-                        },
-                        "error": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "id": {
-                          "type": "number"
-                        },
-                        "payload": {},
-                        "processedAt": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          ]
-                        },
-                        "provider": {
-                          "type": "string"
-                        },
-                        "providerActionId": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "status": {
-                          "type": "string"
-                        },
-                        "type": {
-                          "type": "string"
-                        },
-                        "updatedAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "user_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
-                        }
-                      },
-                      "required": [
-                        "amount",
-                        "createdAt",
-                        "currency",
-                        "entitlement_id",
-                        "error",
-                        "id",
-                        "payload",
-                        "processedAt",
-                        "provider",
-                        "providerActionId",
-                        "status",
-                        "type",
-                        "updatedAt",
-                        "user_id"
-                      ]
-                    },
-                    "entitlement": {
-                      "type": "object",
-                      "properties": {
-                        "billingInterval": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "cancelsOn": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          ]
-                        },
-                        "createdAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "edition_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
-                        },
-                        "expiresAt": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          ]
-                        },
-                        "graceUntil": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          ]
-                        },
-                        "guild_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "id": {
-                          "type": "number"
-                        },
-                        "key": {
-                          "type": "string"
-                        },
-                        "limits": {},
-                        "paymentStatus": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "plan": {
-                          "type": "string"
-                        },
-                        "source": {
-                          "type": "string"
-                        },
-                        "startsAt": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          ]
-                        },
-                        "status": {
-                          "type": "string"
-                        },
-                        "tournament_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
-                        },
-                        "updatedAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "user_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
-                        }
-                      },
-                      "required": [
-                        "billingInterval",
-                        "cancelsOn",
-                        "createdAt",
-                        "edition_id",
-                        "expiresAt",
-                        "graceUntil",
-                        "guild_id",
-                        "id",
-                        "key",
-                        "limits",
-                        "paymentStatus",
-                        "plan",
-                        "source",
-                        "startsAt",
-                        "status",
-                        "tournament_id",
-                        "updatedAt",
-                        "user_id"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "entitlement"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/user/billing/subscribe": {
-      "post": {
-        "parameters": [],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "user_id": {
-                    "type": "integer",
-                    "exclusiveMinimum": 0
-                  },
-                  "guild_id": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 32
-                  },
-                  "guild_ids": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 32
-                    },
-                    "minItems": 1,
-                    "maxItems": 50
-                  },
-                  "months": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 12
-                  },
-                  "planCode": {
-                    "type": "string",
-                    "enum": [
-                      "free",
-                      "pro",
-                      "donor"
-                    ]
-                  },
-                  "billingInterval": {
-                    "type": "string",
-                    "enum": [
-                      "month",
-                      "year"
-                    ]
-                  },
-                  "clientActionKey": {
-                    "type": "string",
-                    "maxLength": 128
-                  },
-                  "successPath": {
-                    "type": "string",
-                    "maxLength": 512
-                  },
-                  "cancelPath": {
-                    "type": "string",
-                    "maxLength": 512
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Done",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "action": {
-                      "type": "object",
-                      "properties": {
-                        "amount": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
-                        },
-                        "createdAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "currency": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "entitlement_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
-                        },
-                        "error": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "id": {
-                          "type": "number"
-                        },
-                        "payload": {},
-                        "processedAt": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          ]
-                        },
-                        "provider": {
-                          "type": "string"
-                        },
-                        "providerActionId": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "string"
-                            }
-                          ]
-                        },
-                        "status": {
-                          "type": "string"
-                        },
-                        "type": {
-                          "type": "string"
-                        },
-                        "updatedAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "user_id": {
-                          "anyOf": [
-                            {
-                              "type": "null"
-                            },
-                            {
-                              "type": "number"
-                            }
-                          ]
-                        }
-                      },
-                      "required": [
-                        "amount",
-                        "createdAt",
-                        "currency",
-                        "entitlement_id",
-                        "error",
-                        "id",
-                        "payload",
-                        "processedAt",
-                        "provider",
-                        "providerActionId",
-                        "status",
-                        "type",
-                        "updatedAt",
-                        "user_id"
-                      ]
-                    },
-                    "amountCents": {
-                      "type": "number"
-                    },
-                    "checkoutUrl": {
-                      "type": "string"
-                    },
-                    "entitlement": {
-                      "type": "null"
-                    },
-                    "entitlements": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "months": {
-                      "type": "number"
-                    },
-                    "paddle": {
-                      "type": "object",
-                      "properties": {
-                        "clientToken": {
-                          "type": "string"
-                        },
-                        "successUrl": {
-                          "type": "string"
-                        },
-                        "transactionId": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "clientToken",
-                        "successUrl",
-                        "transactionId"
-                      ]
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "pending"
-                      ]
-                    },
-                    "stubMode": {
-                      "type": "boolean"
-                    },
-                    "url": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "action",
-                    "amountCents",
-                    "checkoutUrl",
-                    "entitlement",
-                    "entitlements",
-                    "message",
-                    "months",
-                    "paddle",
-                    "status",
-                    "stubMode",
-                    "url"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/user/editions/{editionId}/drafts/{draftId}/pick": {
       "post": {
         "parameters": [
@@ -49896,7 +49174,14 @@
                           ]
                         },
                         "entitlement_id": {
-                          "type": "number"
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
                         },
                         "error": {
                           "anyOf": [
@@ -49932,6 +49217,16 @@
                         "status": {
                           "type": "string"
                         },
+                        "tournament_id": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
                         "type": {
                           "type": "string"
                         },
@@ -49954,6 +49249,7 @@
                         "amount",
                         "createdAt",
                         "currency",
+                        "entitlement_id",
                         "error",
                         "id",
                         "payload",
@@ -49961,6 +49257,7 @@
                         "provider",
                         "providerActionId",
                         "status",
+                        "tournament_id",
                         "type",
                         "updatedAt",
                         "user_id"
@@ -55516,19 +54813,13 @@
           "users": {
             "type": "integer"
           },
-          "entitlements": {
-            "type": "integer"
-          },
-          "activeEntitlements": {
+          "licensedEditions": {
             "type": "integer"
           },
           "billingActions": {
             "type": "integer"
           },
           "pending_requests": {
-            "type": "integer"
-          },
-          "premium_servers": {
             "type": "integer"
           }
         },
@@ -55538,11 +54829,9 @@
           "openRequests",
           "activeMembers",
           "users",
-          "entitlements",
-          "activeEntitlements",
+          "licensedEditions",
           "billingActions",
-          "pending_requests",
-          "premium_servers"
+          "pending_requests"
         ]
       },
       "OpsDirectory": {
@@ -55736,45 +55025,35 @@
           "is_verified"
         ]
       },
-      "OpsServer": {
+      "OpsLicense": {
         "type": "object",
         "properties": {
-          "guild_id": {
+          "tournament_id": {
+            "type": "integer"
+          },
+          "name": {
             "type": "string"
           },
-          "plan": {
+          "short_name": {
             "type": "string"
           },
-          "status": {
-            "type": "string"
+          "credits": {
+            "type": "integer"
           },
-          "payment_status": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "licensedEditions": {
+            "type": "integer"
           },
-          "ends_at": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "freeEditions": {
+            "type": "integer"
           }
         },
         "required": [
-          "guild_id",
-          "plan",
-          "status",
-          "payment_status",
-          "ends_at"
+          "tournament_id",
+          "name",
+          "short_name",
+          "credits",
+          "licensedEditions",
+          "freeEditions"
         ]
       },
       "OpsPayment": {
@@ -55842,7 +55121,7 @@
           "createdAt": {
             "type": "string"
           },
-          "entitlement": {
+          "tournament": {
             "anyOf": [
               {
                 "type": "object",
@@ -55850,61 +55129,13 @@
                   "id": {
                     "type": "integer"
                   },
-                  "guild_id": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "plan": {
+                  "name": {
                     "type": "string"
-                  },
-                  "status": {
-                    "type": "string"
-                  },
-                  "paymentStatus": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "billingInterval": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "expiresAt": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
                   }
                 },
                 "required": [
                   "id",
-                  "guild_id",
-                  "plan",
-                  "status",
-                  "paymentStatus",
-                  "billingInterval",
-                  "expiresAt"
+                  "name"
                 ]
               },
               {
@@ -55923,7 +55154,7 @@
           "providerActionId",
           "processedAt",
           "createdAt",
-          "entitlement"
+          "tournament"
         ]
       },
       "OpsUser": {

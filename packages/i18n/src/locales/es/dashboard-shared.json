@@ -1,5 +1,12 @@
 {
-  "editionPhase": {"preparation": "Preparación", "registration": "Inscripción", "closing": "Cierre y asignación", "active": "En curso", "completed": "Completada", "archived": "Archivada"},
+  "editionPhase": {
+    "preparation": "Preparación",
+    "registration": "Inscripción",
+    "closing": "Cierre y asignación",
+    "active": "En curso",
+    "completed": "Completada",
+    "archived": "Archivada"
+  },
   "common": {
     "save": "Guardar",
     "cancel": "Cancelar",
@@ -179,9 +186,9 @@
     "rounds": "Rondas",
     "divisions": "Divisiones",
     "branding": "Marca",
-    "donations": "Donaciones",
     "settings": "Ajustes",
-    "pages": "Páginas"
+    "pages": "Páginas",
+    "license": "Licencia"
   },
   "editionStatus": {
     "datesPast": "La fecha de cierre o de inicio ya pasó. Cámbiala antes de abrir el registro.",
@@ -193,7 +200,8 @@
     "completed": "Completada",
     "archived": "Archivada",
     "confirmTitle": "¿Cambiar la edición a \"{status}\"?",
-    "confirmBody": "Cambiar el estado modifica lo que jugadores y staff pueden hacer. Puedes volver a un estado anterior solo si el flujo lo permite."
+    "confirmBody": "Cambiar el estado modifica lo que jugadores y staff pueden hacer. Puedes volver a un estado anterior solo si el flujo lo permite.",
+    "licenseRequired": "Ya abriste las 2 ediciones gratuitas de este año. Aplica un crédito de edición desde Licencia."
   },
   "tournament": {
     "filters": {

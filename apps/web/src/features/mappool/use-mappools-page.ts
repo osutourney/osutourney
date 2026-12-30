@@ -13,7 +13,7 @@ import { useUrlFilters } from "@/lib/use-url-filters"
 import { listMappools } from "@/features/mappool/api"
 import { useNotify } from "@/components/notify/toast"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
-import { getGuildBilling } from "@/features/billing/api"
+import { useEditionLicensed } from "@/features/license/use-edition-licensed"
 import { getEdition } from "@/lib/dashboard-api"
 import { useEditionCan } from "@/hooks/use-edition-access"
 import { readEditionSettings, resolveSlotColors } from "@/lib/edition-config"
@@ -53,11 +53,7 @@ export function useMappoolsPage() {
     queryKey: ["dash-edition", edition_id],
     queryFn: () => getEdition(edition_id),
   })
-  const billing = useQuery({
-    queryKey: ["guild-billing", guild_id],
-    queryFn: () => getGuildBilling(guild_id),
-  })
-  const donorActive = Boolean(billing.data?.donorActive ?? billing.data?.pro)
+  const licensed = useEditionLicensed(tournament_id, edition_id)
 
   useEffect(() => {
     if (query.isError) notify.error(query.error)
@@ -96,7 +92,7 @@ export function useMappoolsPage() {
     paging,
     query,
     edition,
-    donorActive,
+    licensed,
     page,
     all,
     summaryByPool,

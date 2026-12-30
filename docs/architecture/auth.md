@@ -60,7 +60,7 @@ Accounts from before osu! sign-in fall in two groups:
   switches the session (`identity.account.claim` in the audit log). It is
   refused with `authError=discord_in_use` when the old account has another osu!
   id or is disabled, or when the new account already has rosters, staff roles,
-  donations or support tickets. While an old session is still open,
+  support tickets. While an old session is still open,
   `GET /auth/osu/link` links osu! directly.
 
 ## Desktop / referee app sessions

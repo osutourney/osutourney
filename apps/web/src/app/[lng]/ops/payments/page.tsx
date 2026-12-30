@@ -133,14 +133,9 @@ export default function OpsPaymentsPage() {
             },
           },
           {
-            key: "guild",
-            header: t("dashboard:ops.colGuild"),
-            cell: (row) => formatCell(pickNested(row, "entitlement.guild_id")),
-          },
-          {
-            key: "plan",
-            header: t("dashboard:ops.colPlan"),
-            cell: (row) => formatCell(pickNested(row, "entitlement.plan")),
+            key: "tournament",
+            header: t("dashboard:ops.licenses.colTournament"),
+            cell: (row) => formatCell(pickNested(row, "tournament.name")),
           },
           {
             key: "when",

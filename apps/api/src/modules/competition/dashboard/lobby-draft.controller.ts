@@ -63,7 +63,7 @@ export class LobbyDraftController {
       const editionId = Number((lobby as Record<string, unknown> | undefined)?.edition_id);
       if (Number.isFinite(editionId) && editionId > 0) {
         accountKey = `edition:${editionId}`;
-        ircLimit = await this.gates.banchoLimit(editionId);
+        ircLimit = await this.gates.lobbyLimit(editionId);
       }
       allowAuto = true;
     }

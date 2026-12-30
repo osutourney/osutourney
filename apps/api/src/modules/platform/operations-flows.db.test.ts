@@ -1,6 +1,6 @@
 /** What every operations use case answers, audits and leaves in the database. Needs a real Postgres. */
 import { createDb, type Database } from '@osutourney/database';
-import { billingActions, entitlements } from '@osutourney/database/billing';
+import { billingActions, editionLicenses, licenseCredits } from '@osutourney/database/billing';
 import { editions } from '@osutourney/database/edition';
 import { users } from '@osutourney/database/identity';
 import {
@@ -25,7 +25,7 @@ const day = (offset: number) => new Date(NOW.getTime() + offset * 86_400_000);
 const age = (offset: number) => ({ createdAt: day(offset), updatedAt: day(offset) });
 
 async function seed(db: Database) {
-  await db.execute(sql`truncate entitlements, billing_actions, tournaments, users restart identity cascade`);
+  await db.execute(sql`truncate entitlements, billing_actions, license_credits, edition_licenses, tournaments, users restart identity cascade`);
   await db.insert(users).values([
     { osuId: '101', username: 'alice', discordId: 'd1', profile: { osuName: 'AliceOsu' }, ...age(-10) },
     { osuId: null, username: 'bob', discordId: 'd2', ...age(-9) },
@@ -53,17 +53,18 @@ async function seed(db: Database) {
     { user_id: 5, type: 'guild', status: 'approved', ...age(-2) },
     { user_id: 4, type: 'guild', ...age(-1) },
   ]);
-  const paid = { source: 'donation', startsAt: day(-30), ...age(-30) };
-  await db.insert(entitlements).values([
-    { ...paid, guild_id: 'g1', key: 'guild:g1', plan: 'donor', expiresAt: day(10), paymentStatus: 'paid', updatedAt: day(-3) },
-    { ...paid, guild_id: 'g2', key: 'guild:g2', plan: 'pro', status: 'grace', graceUntil: day(1), updatedAt: day(-2) },
-    { ...paid, guild_id: 'g3', key: 'guild:g3', plan: 'free', status: 'expired', updatedAt: day(-1) },
-    { ...paid, guild_id: null, key: 'loose', plan: 'donor' },
-  ]);
   await db.insert(billingActions).values([
-    { provider: 'paddle', type: 'subscribe_donation', status: 'completed', entitlement_id: 1, amount: 500, currency: 'USD', providerActionId: 't1', processedAt: day(-2), ...age(-2) },
-    { provider: 'ops', type: 'ops_extend', status: 'completed', ...age(-1) },
-    { provider: 'paddle', type: 'subscribe_donation', status: 'pending', entitlement_id: 2, ...age(-3) },
+    { provider: 'paddle', type: 'license_purchase', status: 'completed', tournament_id: 1, amount: 600, currency: 'USD', providerActionId: 't1', processedAt: day(-2), ...age(-2) },
+    { provider: 'ops', type: 'ops_grant', status: 'completed', ...age(-1) },
+    { provider: 'paddle', type: 'license_purchase', status: 'pending', tournament_id: 2, ...age(-3) },
+  ]);
+  await db.insert(licenseCredits).values([
+    { tournament_id: 1, delta: 3, reason: 'purchase' },
+    { tournament_id: 1, delta: -1, reason: 'edition' },
+  ]);
+  await db.insert(editionLicenses).values([
+    { tournament_id: 1, tier: 'full', year: new Date().getUTCFullYear() },
+    { tournament_id: 2, tier: 'free', year: new Date().getUTCFullYear() },
   ]);
   await db.insert(supportTickets).values([
     { guild_id: 'g1', user_id: 4, subject: 'Bot offline', ...age(-3) },
@@ -163,8 +164,8 @@ describe.skipIf(!url)('operations use cases (real Postgres)', () => {
   it('reports over the platform', async () => {
     const service = operations();
     const directory = (extra: Record<string, unknown>) => service.listDirectory({ q: '', limit: 2, ...extra } as never);
-    const servers = (extra: Record<string, unknown>) =>
-      service.listServers({ q: '', plan: 'any', limit: 20, offset: 0, ...extra } as never);
+    const licenses = (extra: Record<string, unknown>) =>
+      service.listLicenses({ q: '', limit: 20, offset: 0, ...extra } as never);
     const admin = (extra: Record<string, unknown>) =>
       service.listTournamentsAdmin({ q: '', limit: 20, offset: 0, ...extra } as never);
     expect(await record([
@@ -185,11 +186,10 @@ describe.skipIf(!url)('operations use cases (real Postgres)', () => {
       ['directory search', () => directory({ q: ' cup ' })],
       ['directory paged', () => directory({ page: 2 })],
       ['directory per list', () => directory({ tpage: 2, epage: 1, upage: 3, q: 'a' })],
-      ['servers', () => servers({})],
-      ['servers window', () => servers({ limit: 1, offset: 1 })],
-      ['servers premium', () => servers({ plan: 'premium', page: 1 })],
-      ['servers free by status', () => servers({ plan: 'free', status: 'expired', page: 5 })],
-      ['servers by guild', () => servers({ q: '2', status: 'all' })],
+      ['licenses', () => licenses({})],
+      ['licenses window', () => licenses({ limit: 1, offset: 1 })],
+      ['licenses page', () => licenses({ page: 1 })],
+      ['licenses by name', () => licenses({ q: 'zzz' })],
       ['tournaments', () => admin({})],
       ['tournaments window', () => admin({ limit: 1, offset: 1 })],
       ['tournaments page', () => admin({ page: 2, limit: 2 })],

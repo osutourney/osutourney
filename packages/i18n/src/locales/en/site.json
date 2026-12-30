@@ -5,7 +5,7 @@
     "skipToContent": "Skip to content",
     "tournaments": "Tournaments",
     "pricing": "Pricing",
-    "donations": "Donations",
+    "donations": "Pricing",
     "referee": "Referee",
     "commands": "Commands",
     "docs": "Docs",
@@ -13,7 +13,7 @@
     "dashboard": "Dashboard",
     "ops": "Ops",
     "availability": "Availability",
-    "billing": "Billing",
+    "billing": "License",
     "settings": "Settings",
     "myTourneys": "My tourneys",
     "myTeams": "My teams",
@@ -51,7 +51,7 @@
     "system": "System"
   },
   "footer": {
-    "note": "Donations support the project · we use secure session cookies while you are signed in",
+    "note": "Edition licenses support the project · we use secure session cookies while you are signed in",
     "blurb": "osu! tournament platform for Discord servers — editions, brackets, and public portals.",
     "product": "Product",
     "social": "Follow us",
@@ -191,21 +191,20 @@
     "discordBody": "Sign in with osu!, link Discord, pick your server, and open an Edition. Your community can follow Matches, Lobbies, and updates from there.",
     "plansEyebrow": "Support the project",
     "plansTitle": "Help OsuTourney keep growing",
-    "plansSubtitle": "If the project helps your community, you can support the work from the donations page.",
+    "plansSubtitle": "Everything essential is free. If your tournament grows or you want to chip in, there are one-time edition credits.",
     "plans": {
       "free": {
         "name": "Start organizing",
         "body": "Open your Dashboard, create the tournament, and start the Edition.",
         "cta": "Open dashboard"
       },
-      "donation": {
-        "name": "Support",
-        "body": "If you want to help the project, the donations page has the details.",
-        "cta": "See donations"
+      "license": {
+        "name": "Licensed edition",
+        "body": "More editions a year, 4 lobbies at once and your own covers.",
+        "cta": "See pricing"
       }
     },
-    "plansCompare": "See donations",
-    "perMonth": "/ 30 days",
+    "plansCompare": "See pricing",
     "refereeEyebrow": "OsuTourney Referee",
     "refereeTitle": "An app for the person running the Match",
     "refereeBody": "Fewer commands to remember during the Match. Set up the Lobby, follow the Draft, and close the scores in one flow.",
@@ -213,7 +212,8 @@
     "ctaSubtitle": "Leave the endless spreadsheets behind and keep the tournament on one site.",
     "ctaTourneysBody": "Open a tournament, check Brackets, Mappools, and stats, and share the Portal.",
     "ctaServersBody": "Connect Discord, create the tournament, and open the Edition.",
-    "imageHero": "An Edition Portal on OsuTourney"
+    "imageHero": "An Edition Portal on OsuTourney",
+    "perEdition": "per edition"
   },
   "tournaments": {
     "title": "Tournaments",
@@ -975,95 +975,39 @@
         "summary": "Theme your Portal, arrange content blocks, and preview before you publish."
       },
       "billing": {
-        "title": "Donation info",
-        "summary": "Voluntary $5 USD support, status, and the community license."
+        "title": "Licenses and pricing",
+        "summary": "Free editions, one-time credits and the community license."
       }
     }
-  },
-  "checkout": {
-    "title": "Donate",
-    "description": "Choose a Discord server and complete a $5 donation for 30 days of automation unlocks.",
-    "pickGuild": "Select a server",
-    "pickGuildHint": "The donation unlocks Autoreferee capacity, map packs, auto-schedule, and Discord apply on this server for 30 days.",
-    "noGuilds": "No Discord servers available. Open the dashboard after linking Discord.",
-    "donateCta": "Donate with Paddle",
-    "donating": "Starting checkout…",
-    "backToPricing": "Back to Donations",
-    "error": "Could not open the payment form. Check that an ad blocker is not stopping it and try again.",
-    "loginRequired": "Sign in to donate for a server."
   },
   "pricing": {
-    "title": "Donations",
-    "subtitle": "Run complete tournaments for free. Donate $5 USD to unlock automation on a Discord server for 30 days.",
-    "description": "Free forever for core hosting. Donations unlock Autoreferee capacity and heavy automation.",
-    "descriptionMeta": "Donate $5 to unlock more Autoreferee lobbies, map packs, automatic scheduling and Discord setup for 30 days.",
-    "donationTitle": "Support a server",
-    "donationBody": "Your $5 donation activates automation unlocks on the Discord server you choose for 30 days.",
-    "duration": "30 days on the selected server",
-    "donationNoteTitle": "What your donation unlocks",
-    "donationNote": "The essential tournament tools stay free. Donations fund IRC capacity and automation.",
-    "licenseNote": "Source-available under the OsuTourney Community License. Read the",
-    "freeTitle": "Always free",
-    "freeBody": "Registration, screening, assignment, brackets, lobbies, matches, manual scores, mappools and public portal — plus Autoreferee with 1 lobby at a time.",
-    "donorTitle": "With your donation (30 days)",
-    "donorBody": "More Autoreferee lobbies at once, map packs, automatic qualifier scheduling and one-click Discord setup.",
-    "freeBullet1": "Full edition lifecycle & staff tools",
-    "freeBullet2": "Brackets, lobbies, matches, manual draft",
-    "freeBullet3": "Mappools (create & publish)",
-    "freeBullet4": "Public portal & customize",
-    "freeBullet5": "Autoreferee — max 1 lobby at a time",
-    "donorBullet1": "Autoreferee — up to 4 simultaneous lobbies",
-    "donorBullet2": "Generate the map pack (zip)",
-    "donorBullet3": "Automatic scheduling and qualifier grids",
-    "donorBullet4": "Apply the Discord setup (roles and channels)",
-    "openDashboard": "Open dashboard",
-    "donateCta": "Donate $5",
-    "billing": {
-      "perMonth": "for 30 days"
-    }
-  },
-  "billing": {
-    "donationReady": "Thank you! Your donation is active on this server.",
-    "donationPending": "Thank you for donating. We are confirming the payment; it activates on its own in a few seconds.",
-    "title": "Donation status",
-    "description": "See whether this Discord server has an active donation and when it expires.",
-    "pricing": "Donations",
-    "license": "License",
-    "guildId": "Server ID",
-    "guildPlaceholder": "Discord server ID",
-    "guildHint": "Same ID you open in the dashboard.",
-    "enterGuild": "Enter a server ID",
-    "enterGuildHint": "Or open this page from your server dashboard.",
-    "loading": "Loading server status…",
-    "loadError": "Could not load server status",
-    "entitlement": "Donation status",
-    "plan": "Plan",
-    "status": "Status",
-    "expires": "Expires",
-    "provider": "Provider",
-    "banchoCap": "Autoreferee lobbies",
-    "readOnlyNote": "Active donations unlock automation on this server for 30 days.",
-    "donationNote": "$5 USD → 30 days of donor unlocks on this server. Renew anytime with another donation.",
-    "renewCta": "Donate / renew",
-    "donorActive": "Donation active",
-    "donorInactive": "Free tier",
-    "history": {
-      "title": "Donation history",
-      "empty": "No donations yet",
-      "emptyHint": "Donations made for this server will show up here.",
-      "colDate": "Date",
-      "colMonths": "Months",
-      "colAmount": "Amount",
-      "colStatus": "Status",
-      "months": "{months} mo",
-      "status": {
-        "pending": "Pending",
-        "completed": "Completed",
-        "failed": "Failed",
-        "canceled": "Canceled"
-      }
+    "title": "Pricing",
+    "subtitle": "Run whole tournaments for free. If you want more, pay once and support the project.",
+    "description": "Two free editions a year per tournament and optional one-time credits.",
+    "descriptionMeta": "2 free editions a year per tournament, with the whole automation. Edition credits from $6, no subscription and no expiry.",
+    "freeTitle": "Free",
+    "freeBody": "Everything you need to run your tournament, no card.",
+    "freePrice": "$0",
+    "freeBullet1": "2 new editions per tournament every year",
+    "freeBullet2": "Registration, screening, divisions, Brackets and Mappools",
+    "freeBullet3": "Autoreferee with 2 lobbies at once",
+    "freeBullet4": "Automatic schedules, map packs and Discord setup",
+    "freeBullet5": "Customizable public portal",
+    "fullTitle": "Licensed edition",
+    "fullBody": "For when your tournament grows, or you just want to chip in.",
+    "fullBullet1": "More editions in the same year",
+    "fullBullet2": "Autoreferee with 4 lobbies at once",
+    "fullBullet3": "Your own Mappool covers",
+    "fullBullet4": "One payment: credits never expire",
+    "packsTitle": "Edition credits",
+    "pack": {
+      "one": "1 edition",
+      "three": "3 editions",
+      "ten": "10 editions"
     },
-    "loadingPage": "Loading info…"
+    "openDashboard": "Open Dashboard",
+    "buyCta": "Pick a tournament",
+    "licenseNote": "Source available under the OsuTourney Community License. Read the"
   },
   "contributors": {
     "title": "Contributors",
@@ -1352,5 +1296,48 @@
       "INVALID_STATE": "The draft changed and that action is no longer possible."
     },
     "replaceCaptain": "Replace captain"
+  },
+  "license": {
+    "title": "License",
+    "description": "Free editions, credits and upgrades of this tournament.",
+    "freeUsed": "Free editions of {{year}}",
+    "credits": "Edition credits",
+    "freeNote": "Every year you get 2 free editions with the whole automation. Credits add more editions, 4 lobbies at once and custom covers, and never expire.",
+    "editions": "Your editions",
+    "noEditions": "No editions yet.",
+    "tier": {
+      "free": "Free",
+      "full": "Licensed",
+      "legacy": "Earlier",
+      "none": "Not open"
+    },
+    "apply": "Apply 1 credit",
+    "applyTitle": "License this edition?",
+    "applyBody": "1 credit is used on {{name}}. It cannot be undone.",
+    "applied": "Edition licensed",
+    "buyTitle": "Buy credits",
+    "buyBody": "One payment. They stay with this tournament until you use them.",
+    "pack": {
+      "one": "1 edition",
+      "three": "3 editions",
+      "ten": "10 editions"
+    },
+    "buy": "Buy",
+    "compare": "See what each option includes",
+    "payError": "The payment form could not be opened. Check that an ad blocker is not stopping it and try again.",
+    "loadError": "The license could not be loaded",
+    "purchases": "Purchases",
+    "colDate": "Date",
+    "colEditions": "Editions",
+    "colAmount": "Amount",
+    "colStatus": "Status",
+    "status": {
+      "pending": "Pending",
+      "completed": "Completed",
+      "failed": "Failed",
+      "canceled": "Canceled"
+    },
+    "required": "licensed",
+    "coverHint": "A custom cover comes with a licensed edition. You can apply a credit in the tournament’s License."
   }
 }

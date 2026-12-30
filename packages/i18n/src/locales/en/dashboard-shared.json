@@ -1,5 +1,12 @@
 {
-  "editionPhase": {"preparation": "Preparation", "registration": "Registration", "closing": "Closing and assignment", "active": "In progress", "completed": "Completed", "archived": "Archived"},
+  "editionPhase": {
+    "preparation": "Preparation",
+    "registration": "Registration",
+    "closing": "Closing and assignment",
+    "active": "In progress",
+    "completed": "Completed",
+    "archived": "Archived"
+  },
   "common": {
     "save": "Save",
     "cancel": "Cancel",
@@ -179,9 +186,9 @@
     "rounds": "Rounds",
     "divisions": "Divisions",
     "branding": "Branding",
-    "donations": "Donations",
     "settings": "Settings",
-    "pages": "Pages"
+    "pages": "Pages",
+    "license": "License"
   },
   "editionStatus": {
     "datesPast": "The close date or the start date has passed. Change it before opening registration.",
@@ -193,7 +200,8 @@
     "completed": "Completed",
     "archived": "Archived",
     "confirmTitle": "Change the edition to \"{status}\"?",
-    "confirmBody": "Changing the status changes what players and staff can do. You can only go back to an earlier status when the flow allows it."
+    "confirmBody": "Changing the status changes what players and staff can do. You can only go back to an earlier status when the flow allows it.",
+    "licenseRequired": "You already opened this year’s 2 free editions. Apply an edition credit from License."
   },
   "tournament": {
     "filters": {

@@ -21,6 +21,7 @@ export * from './community.js';
 export * from './ratings.js';
 export * from './features.js';
 export * from './platform-features.js';
+export * from './licensing.js';
 export * from './staff-access.js';
 export * from './tickets.js';
 export * from './group-stage.js';

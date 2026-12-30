@@ -5,40 +5,6 @@ import { idSchema } from './ids.js';
 const uuid = idSchema;
 const json = z.record(z.unknown());
 
-/** Guild plan codes: free forever core, donor unlocks automation for 30 days. */
-export const billingPlanSchema = z.enum(['free', 'pro', 'donor']);
-export const billingIntervalSchema = z.enum(['month', 'year']).default('month');
-
-/**
- * Donation checkout request. Creates a Paddle transaction for $5 / 30 days on
- * the selected guild (or guilds).
- */
-export const billingSubscribeSchema = z.object({
-  user_id: uuid.optional(),
-  guild_id: z.string().min(1).max(32).optional(),
-  guild_ids: z.array(z.string().min(1).max(32)).min(1).max(50).optional(),
-  /** Prepaid length 1–12; donations default to 1 month. */
-  months: z.number().int().min(1).max(12).optional(),
-  planCode: billingPlanSchema.optional().default('donor'),
-  /** Shorthand when `months` omitted: `month`→1, `year`→12. */
-  billingInterval: billingIntervalSchema.optional(),
-  clientActionKey: z.string().max(128).optional(),
-  successPath: z.string().max(512).optional(),
-  cancelPath: z.string().max(512).optional(),
-}).refine((value) => Boolean(value.guild_id || (value.guild_ids && value.guild_ids.length)), {
-  message: 'guild_id or guild_ids is required',
-});
-
-export const billingCancelSchema = z.object({
-  user_id: uuid.optional(),
-  guild_id: z.string().min(1).max(32),
-});
-
-export const billingForceExtendSchema = z.object({
-  guild_id: z.string().min(1).max(32),
-  months: z.number().int().min(1).max(120),
-});
-
 export const paddleWebhookSchema = z.object({
   event_id: z.string().min(1).max(128),
   event_type: z.string().min(1).max(64),
@@ -92,11 +58,8 @@ export const opsDirectoryQuerySchema = z.object({
   epage: z.coerce.number().int().min(1).max(10_000).optional(),
   upage: z.coerce.number().int().min(1).max(10_000).optional(),
 });
-export const opsServersQuerySchema = z.object({
+export const opsLicensesQuerySchema = z.object({
   q: z.string().max(64).optional().default(''),
-  /** `premium` is a legacy alias for paid Pro; with donations deferred every server is free. */
-  plan: z.enum(['premium', 'pro', 'free', 'any']).optional().default('any'),
-  status: z.string().max(32).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),
   offset: z.coerce.number().int().min(0).optional().default(0),
   page: z.coerce.number().int().min(1).max(10_000).optional(),
@@ -153,16 +116,11 @@ export const stagingAccessDenySchema = z.object({
   message: 'user_id or discord_id is required',
 });
 
-export type BillingSubscribeDto = z.infer<typeof billingSubscribeSchema>;
-/** Alias for subscribe DTO (billing action rows use the same shape). */
-export type BillingActionDto = BillingSubscribeDto;
-export type BillingCancelDto = z.infer<typeof billingCancelSchema>;
-export type BillingForceExtendDto = z.infer<typeof billingForceExtendSchema>;
 export type EnqueueNotificationDto = z.infer<typeof enqueueNotificationSchema>;
 export type NotificationJob = z.infer<typeof notificationJobSchema>;
 export type NotificationTemplateKind = z.infer<typeof notificationTemplateKindSchema>;
 export type OpsDirectoryQuery = z.infer<typeof opsDirectoryQuerySchema>;
-export type OpsServersQuery = z.infer<typeof opsServersQuerySchema>;
+export type OpsLicensesQuery = z.infer<typeof opsLicensesQuerySchema>;
 export type OpsTournamentsQuery = z.infer<typeof opsTournamentsQuerySchema>;
 export type PlatformRole = z.infer<typeof platformRoleSchema>;
 export type CreatePlatformMemberDto = z.infer<typeof createPlatformMemberSchema>;

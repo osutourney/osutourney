@@ -33,8 +33,8 @@ and `packages/autoreferee/docs/`.
 - Concurrent `!mp make` calls on a shared session are serialized FIFO in
   `LiveBanchoIrcClient`. Failover reattaches the existing MP from snapshot —
   never `!mp make` on reclaim.
-- Capacity is donation-aware: free **1** concurrent lobby, donors
-  `BANCHO_MAX_CONCURRENT_LOBBIES` ([06 — Billing](./06-billing.md)).
+- Capacity follows the edition's license: **2** concurrent lobbies when free, **4** when licensed
+  (`BillingService.lobbyLimit`), never above `BANCHO_MAX_CONCURRENT_LOBBIES`.
 
 ## Referee surfaces (web sheet vs desktop app)
 

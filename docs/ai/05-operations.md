@@ -60,11 +60,11 @@ pnpm --filter @osutourney/referee build  # Vite only; Tauri is the manual workfl
 
 ## Platform operations
 
-- Roles: owner · operations · reviewer · technician · billing (donation records) ·
+- Roles: owner · operations · reviewer · technician · billing (purchases) ·
   support — distinct from edition staff. Surfaces: overview, directory,
-  tournaments, guilds, donations, members, requests, users, staging-access,
+  tournaments, guilds, licenses, members, requests, users, staging-access,
   client-tokens (`otc_` read tokens for partner editors; owner/operations).
-  `/ops/servers` is the same surface as `/ops/guilds`. Gate with
+  `/ops/licenses` lists credits and licenses by tournament. Gate with
   `@PlatformRoles` / `requirePlatformRole`.
 - Discord notices (`packages/features/notify/src/domain/templates.ts`, screening announcement, invite
   links) go out in the language of the tournament of the edition (`noticeLanguage`), `es` when it

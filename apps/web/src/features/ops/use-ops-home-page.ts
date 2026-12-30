@@ -79,9 +79,9 @@ export function useOpsHomePage() {
       href: `/${lng}/ops/users`,
     },
     {
-      label: t("dashboard:ops.statActiveEntitlements"),
-      value: data.activeEntitlements ?? data.premium_servers,
-      href: `/${lng}/ops/servers`,
+      label: t("dashboard:ops.statLicensedEditions"),
+      value: data.licensedEditions,
+      href: `/${lng}/ops/licenses`,
     },
     {
       label: t("dashboard:ops.statBillingActions"),

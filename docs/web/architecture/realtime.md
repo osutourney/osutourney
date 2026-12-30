@@ -35,7 +35,7 @@ Auth: cookies via `withCredentials`. Cross-subdomain needs API cookie `Domain=.o
 | Portal editor | Optional — portal patches are infrequent; poll/save toast is enough |
 | Audit log page | Optional — could listen to edition room for live feed |
 | Availability / schedule-requests | Yes later — when those UIs need multi-user live sync |
-| Ops / donations / settings | No — no edition/lobby rooms |
+| Ops / licenses / settings | No — no edition/lobby rooms |
 | `user:{id}` rooms | No producers on API yet |
 | Identity / tournament / division CRUD | Often no room (no `edition_id`) — audit only |
 

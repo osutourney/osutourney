@@ -18,7 +18,7 @@ Tournament (brand; owned by a user, works in a Discord server)
 - **A tournament owns its Discord server**, not the other way round: `tournaments.main_guild_id`
   is optional, free and can change. `tournaments.owner_user_id` is whoever created it; the owner and
   the admins of the linked server keep full control. `/dashboard` lists the tournaments a user runs,
-  `/my-tourneys` only the ones they play. API keys, support tickets and donations are still keyed by
+  `/my-tourneys` only the ones they play. API keys, support tickets are still keyed by
   server.
 - **Edition is the only periodicity concept.** Its lifecycle is
   `draft → registration → screening → assignment → active → completed`.
@@ -84,14 +84,14 @@ Tournament (brand; owned by a user, works in a Discord server)
   `stageOverride` is set.
   Hosts adjust dates to postpone or advance a round. The server owns this logic
   (`refreshEditionCompetition` on round/division/edition changes plus the
-  worker's per-minute pass), idempotently. Only donation-gated automations
+  worker's per-minute pass), idempotently. Only licensed looks and room
   (auto-schedule, Autoreferee concurrency, map packs, Discord apply) are separate,
   explicit actions. Post-registration host steps are guided by the **What's next**
   checklist (not the draft Setup Wizard). Single-division editions can
   `beginCompetition` in one click (assign leftovers → active → start divisions).
 - **Teams have no short name.** Teams are identified by their name; the
   `teams.short_name` column is legacy, nullable and has no unique index.
-- **Core hosting is free**; donations only unlock automation
+- **Core hosting is free**; edition credits add room, never a basic
   ([06 — Billing](./06-billing.md)).
 - **Joining a team takes both sides.** In `players` formation, a captain invites or a
   player asks to join (`team_invites`; `invited_by = user_id` marks a request) and the

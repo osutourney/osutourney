@@ -67,7 +67,7 @@ export class MediaController {
   async saveMappoolCover(@Param('id') id: string, @UploadedFile() file?: Upload) {
     const mappoolId = requireEntityId(id);
     const pool = await this.reads.pool(mappoolId);
-    if (pool?.edition_id) await this.gates.assertDonor(pool.edition_id);
+    if (pool?.edition_id) await this.gates.assertLicensed(pool.edition_id);
     return this.media.saveMappoolCover(mappoolId, requiredFile(file));
   }
 

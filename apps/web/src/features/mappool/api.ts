@@ -92,7 +92,7 @@ export async function patchMappoolFmRules(mappool_id: string, body: unknown) {
   return apiSend(`/mappools/${mappool_id}/fm-rules`, "PATCH", body)
 }
 
-/** Custom cover upload (donor-gated on the API). */
+/** Custom cover upload (needs a licensed edition). */
 export async function uploadMappoolCover(mappool_id: string, file: File) {
   const form = new FormData()
   form.append("file", file)

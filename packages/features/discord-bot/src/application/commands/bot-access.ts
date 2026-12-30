@@ -28,14 +28,6 @@ export class BotAccess {
     return this.sources.userByDiscordId(discordId);
   }
 
-  async requireDonor(guildId?: string) {
-    if (!guildId) return say((t) => t.serverOnly);
-    if (!await this.sources.hasActiveDonation(guildId)) {
-      return say((t) => t.packNeedsDonation);
-    }
-    return null;
-  }
-
   /** Undefined when the member may run the command in the current edition of the server. */
   async requirePermission(input: DiscordInteraction, capability: BotCapability) {
     const edition = await this.activeEdition(input.guild_id);

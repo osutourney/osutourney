@@ -5,13 +5,9 @@ export type PaddleClientConfig = {
 
 export type CreateCheckoutTransactionInput = {
   priceId: string;
-  guild_id: string;
-  guild_ids?: string[];
-  months?: number;
+  tournament_id: number;
   user_id: number;
   actionId: number;
-  /** How many units of the price are charged. */
-  quantity: number;
   /** Our page that opens the payment form; its domain must be approved in Paddle. */
   checkoutPageUrl: string;
 };
@@ -41,14 +37,11 @@ export class PaddleBillingClient {
     input: CreateCheckoutTransactionInput,
   ): Promise<CreateCheckoutTransactionResult> {
     if (!input.priceId) throw new Error('Paddle priceId is required');
-    const guildIds = input.guild_ids?.length ? input.guild_ids : [input.guild_id];
     const body: Record<string, unknown> = {
-      items: [{ price_id: input.priceId, quantity: input.quantity }],
+      items: [{ price_id: input.priceId, quantity: 1 }],
       checkout: { url: input.checkoutPageUrl },
       custom_data: {
-        guild_id: guildIds[0],
-        guild_ids: guildIds,
-        months: input.months ?? 1,
+        tournament_id: String(input.tournament_id),
         billing_action_id: String(input.actionId),
         user_id: String(input.user_id),
       },

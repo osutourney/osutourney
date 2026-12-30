@@ -36,7 +36,7 @@ Status legend: `Done` (implemented and hardened) | `Partial` (usable slice, thin
 | team-workspace | features/product | Done — join-link CRUD, invite by user_id/discord_id with optional Discord DM notify, open-token accept, round/beatmap/sheet surfaces, realtime events |
 | user-availability | features/product | Done — weekly + overrides + user/team calendar resolve; JwtAuthGuard `/users/me` routes bind user_id from auth |
 | schedule-request | features/product | Done |
-| donations | features/billing | Done — Donaciones ($5 USD / 30d) via Paddle unlock automation on a selected guild; free core + Autoreferee cap 1 |
+| licenses | features/billing | Done — two free editions a year per tournament; one-time edition credit packs via Paddle |
 | notification | features/notify | Done — enqueue → job → mark sent/failed; Nest-aligned channel/DM templates; `dm:` / `channel:` / webhook targets with DM open+send delivery |
 | stats | features/stats | Done — CSV/JSON edition export (players/teams/stats/team seeds) for every guild. The seeds export (`export-seeds.ts`, `loadSeedBreakdown` in competition) has the score and seed of each team per map, and of each player in JSON, for reveal shows made outside |
 | catalogs + search | features/catalogs | Done — by-ids/search + divisions/users/schedule-requests; players search/by-ids join users (username/osuId) |
@@ -46,7 +46,7 @@ Status legend: `Done` (implemented and hardened) | `Partial` (usable slice, thin
 | staging-access | features/staging-access | Done — status/me, allow/deny/list, exempt-path gate; discord_id→user_id resolve on allow/deny |
 | contributor | features/contributor | Done |
 | audit / domain_event / job_run | features/audit + jobs | Done |
-| operations admin | features/operations | Done — overview, directory search, tournaments list, server/guild directory, deferred donation records (no payments API) |
+| operations admin | features/operations | Done — overview, directory search, tournaments list, license directory, purchase records |
 | media assets | features/media | Done — sharp WebP optimize; per-role tournament font upload (woff2/woff/ttf/otf, 2 MB); stack `cdn` nginx + host bind; single-server Cloudflare cache; theme-pack HTTP removed |
 
 Won’t port: Mongo one-shot `migrate-mongo` only.
@@ -65,8 +65,7 @@ Won’t port: Mongo one-shot `migrate-mongo` only.
   [screening appeals](screening-appeals.md).
 - Stats and operations: match-win leaderboards, registration and visibility-aware
   mappool counts, recent H2H match ids, JWT-backed ops membership, and `/ops/me`.
-- Billing: Donaciones ($5 USD / 30d) via Paddle checkout; webhooks activate/stack
-  donor entitlements. Core hosting stays free; automation is donation-gated.
+- Billing: edition licenses per tournament; Paddle one-time checkouts grant credits.
 - Competition: lobby schedule/unlock, staff join-leave with `*_ids` arrays, forfeit by
   side (lobby + bracket node), close-and-advance with dual-lobby + Nest async home/away
   gates, client-mapped `import-scores`, match draft/rundown (manual + auto),
@@ -75,9 +74,9 @@ Won’t port: Mongo one-shot `migrate-mongo` only.
 - Bancho: `BANCHO_ROLE=gateway|worker|all`; `@osutourney/autoreferee` (no BanchoJS); Redis affinity + soft capacity.
 - Discord: catalog slash handlers + `GET /bot-commands/registration` Discord API payloads
   with typed options; lobby mutate parity (schedule/lock/referee/set-osu-lobby/import);
-  notify delivery helpers hardened; ops `/ops/payments` lists donation/billing actions
+  notify delivery helpers hardened; ops `/ops/payments` lists billing actions
   (no separate payments API).
-- Ops/notify/roster R4: `/ops/directory`, `/ops/tournaments`, `/ops/servers`+`/ops/guilds`;
+- Ops/notify/roster R4: `/ops/directory`, `/ops/tournaments`, `/ops/licenses`;
   Nest-aligned notify templates with `dm:`/`channel:`/webhook delivery; player
   country/timezone/isReserve + team source/countries/averageRank/editors + icon→logoUrl.
 - Tournament/division/edition/staging: division normalize + ensure-default;
@@ -106,7 +105,7 @@ Won’t port: Mongo one-shot `migrate-mongo` only.
 | **R4** | ops directory/guilds + notify DM/templates + roster player/team field parity | **done** | — |
 | **R5** | Nest division extras + workspace Discord invite DM + media remote storage | — | **done** |
 
-**Verdict:** R1-R5 cerradas. Nada en `Partial` / `Pending`. osu! fetch-on-import, deferred donations, match draft/rundown, y `apps/bancho` auto-ref van cableados (env-dependent; `BANCHO_FAKE` for local).
+**Verdict:** R1-R5 cerradas. Nada en `Partial` / `Pending`. osu! fetch-on-import, match draft/rundown, y `apps/bancho` auto-ref van cableados (env-dependent; `BANCHO_FAKE` for local).
 
 ## Manager UI parity (post R5)
 

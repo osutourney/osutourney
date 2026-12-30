@@ -5,7 +5,6 @@ import { updateTeam } from '@osutourney/roster';
 import { updateMappool } from '@osutourney/mappool';
 import { updateUser } from '@osutourney/identity';
 import { changeLobbySettingsRow, insertLobby, mergeLobbySettingsRow, rescheduleMatchOfLobby, updateLobbyRow } from '@osutourney/competition';
-import { isEntitlementActive, readGuildEntitlement } from '@osutourney/billing';
 import {
   listBracketNodesByIds, listBracketsOfStages, listEditionLobbiesByTime, listEditionMatchesByTime, listMatchesByIds,
   listRoundsOfStages, readLobby, readMatch,
@@ -46,7 +45,6 @@ export function discordBotSources(db: Database): DiscordBotData {
     edition: (id) => readEdition(db, id),
     userByDiscordId: (discordId) => readUserByDiscordId(db, discordId),
     users: (ids) => listUsers(db, ids),
-    hasActiveDonation: async (guildId) => isEntitlementActive(await readGuildEntitlement(db, guildId)),
     lobby: (id) => readLobby(db, id),
     editionLobbies: (editionId) => listEditionLobbiesByTime(db, editionId),
     match: (id) => readMatch(db, id),

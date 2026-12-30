@@ -1,3 +1,6 @@
+import { PlatformModule } from '../platform/platform.module.js';
+import { IdentityModule } from '../identity/identity.module.js';
+import { LicenseController } from './license.controller.js';
 import { CompetitionObserver } from '../competition/competition-observer.js';
 import { listFreeAgentsPublic } from '@osutourney/roster';
 import { divisionRepository, myTeamsReader, tournamentDirectory } from './tournament-sources.js';
@@ -477,7 +480,7 @@ class SiteTournamentController {
 }
 
 @Module({
-  imports: [RosterModule],
-  controllers: [TournamentController, SiteTournamentController],
+  imports: [RosterModule, IdentityModule, PlatformModule],
+  controllers: [TournamentController, SiteTournamentController, LicenseController],
 })
 export class TournamentModule {}

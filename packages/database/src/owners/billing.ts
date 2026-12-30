@@ -1,2 +1,2 @@
 // The tables `billing` writes.
-export { entitlements, billingActions } from '../schema/billing.js';
+export { entitlements, billingActions, licenseCredits, editionLicenses } from '../schema/billing.js';

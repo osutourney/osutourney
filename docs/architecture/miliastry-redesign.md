@@ -18,7 +18,7 @@ page: the rules in force stay in `docs/ai/`.
 | Tournament owns the Discord guild (`main_guild_id`), `/dashboard` and `/my-tourneys` | Done | Migration `0036` gives each existing tournament to its longest-standing host. Old `/dashboard/:guild_id/...` routes are gone. One server per tournament for now; API keys, tickets and donations stay keyed by server |
 | Quick creation, three-block edition form, four visible stages | Done | An edition can start from an earlier one: mode, format and access rules, not theme, match rules, players or results |
 | Desks per staff role with a role switcher, Regional Host hidden | Pending | The sidebar already filters surfaces by capability |
-| Licenses per tournament | Blocked | See open decisions |
+| Licenses per tournament | Done | 2 free editions a year per tournament, one-time edition credits ([billing](billing.md)). Migration `0037` turns donated time into credits. Needs the three Paddle prices |
 | Referee with `!panic` and clean takeover | Done | `packages/autoreferee` (`panic.test.ts`) |
 | Referee immutable logs | Not verified | |
 | Screening without automatic rejection | Done | Rejecting is a staff action; automatic approval only takes undecided players |
@@ -26,6 +26,5 @@ page: the rules in force stay in `docs/ai/`.
 
 ## Open decisions
 
-1. **Licenses.** Price of Full and of the bundles; whether the free "2 editions per year" counts
-   calendar years or a rolling 12 months, and drafts or only published editions; what happens to
-   donor time already paid; which automations the free tier keeps.
+1. **Supporter perks.** A supporter badge and discounts for general donations were proposed and
+   are not built; nothing advertises them.

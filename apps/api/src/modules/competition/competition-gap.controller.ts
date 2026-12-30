@@ -1,5 +1,4 @@
 import { CompetitionStores } from './competition-stores.js';
-import { EditionGates } from '../platform/edition-gates.js';
 import { Body, Controller, Get, NotFoundException, Param, Post } from '@nestjs/common';
 import {
   getRefereeClientReleasesCatalog,
@@ -18,14 +17,12 @@ import { requireEntityId } from '../../entity-id.js';
 export class CompetitionGapController {
   constructor(
     private readonly stores: CompetitionStores,
-    private readonly gates: EditionGates,
   ) {}
 
   @Post('editions/:editionId/auto-schedule')
   @RequireStaffCapability(StaffCapability.ModifyLobbies)
   async autoScheduleEdition(@Param('editionId') editionId: string, @Body() body: unknown) {
     const resolved = requireEntityId(editionId);
-    await this.gates.assertDonor(resolved);
     return runAutoSchedule(this.stores.write(), resolved, autoScheduleBodySchema.parse(body ?? {}));
   }
 
@@ -35,7 +32,6 @@ export class CompetitionGapController {
     const resolvedRoundId = requireEntityId(roundId);
     const editionId = await this.stores.divisionRoundEditionId(resolvedRoundId);
     if (!editionId) throw new NotFoundException('Round not found');
-    await this.gates.assertDonor(editionId);
     return runAutoSchedule(
       this.stores.write(),
       editionId,

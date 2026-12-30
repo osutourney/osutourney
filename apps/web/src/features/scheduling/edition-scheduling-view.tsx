@@ -17,7 +17,6 @@ import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
 import { ListPagination } from "@/components/list-pagination"
 import { ScheduleRequestCard } from "@/components/schedule-request-card"
-import { DonorFeatureGateProvider } from "@/features/billing/donor-feature-gate"
 import { humanizeOptionLabel } from "@/lib/ops-rows"
 import { formatCell } from "@/lib/format-record"
 import { AutoScheduleAction } from "@/features/scheduling/auto-schedule-action"
@@ -27,7 +26,6 @@ import type { EditionSchedulingPageModel } from "@/features/scheduling/use-editi
 export function EditionSchedulingView({ model }: { model: EditionSchedulingPageModel }) {
   const {
     t,
-    guild_id,
     filters,
     paging,
     rejectId,
@@ -35,7 +33,6 @@ export function EditionSchedulingView({ model }: { model: EditionSchedulingPageM
     rejectReason,
     setRejectReason,
     query,
-    donorActive,
     approve,
     reject,
     autoSchedule,
@@ -48,7 +45,7 @@ export function EditionSchedulingView({ model }: { model: EditionSchedulingPageM
   } = model
 
   return (
-    <DonorFeatureGateProvider donorActive={donorActive} guildId={guild_id}>
+    <>
     <EditionPageChrome
       title={t("dashboard:scheduling.title")}
       description={t("dashboard:scheduling.description")}
@@ -165,6 +162,6 @@ export function EditionSchedulingView({ model }: { model: EditionSchedulingPageM
         </DialogContent>
       </Dialog>
     </EditionPageChrome>
-    </DonorFeatureGateProvider>
+    </>
   )
 }

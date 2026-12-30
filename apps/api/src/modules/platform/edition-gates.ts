@@ -1,23 +1,25 @@
-import { Inject, Injectable } from '@nestjs/common';
-import type { Database } from '@osutourney/database';
-import { assertEditionDonorAccess } from '../../billing-gates.js';
+import { Injectable } from '@nestjs/common';
 import { BillingService } from '@osutourney/billing';
-import { banchoLimitForEdition } from '../../billing-gates.js';
-import { DB_READ } from '../data.module.js';
+import { DomainError } from '@osutourney/domain-kit';
 
-/** Donation rules of an edition, for controllers. */
+/** License rules of an edition, for controllers. */
 @Injectable()
 export class EditionGates {
-  constructor(
-    private readonly billing: BillingService,
-    @Inject(DB_READ) private readonly dbRead: Database,
-  ) {}
+  constructor(private readonly billing: BillingService) {}
 
-  assertDonor(editionId: Parameters<typeof assertEditionDonorAccess>[2]) {
-    return assertEditionDonorAccess(this.billing, this.dbRead, editionId);
+  async assertLicensed(editionId: number) {
+    if (await this.billing.isLicensed(editionId)) return;
+    throw DomainError.forbidden('This needs an edition license', 'LICENSE_REQUIRED');
   }
 
-  banchoLimit(editionId: number) {
-    return banchoLimitForEdition(this.billing, this.dbRead, editionId);
+  /** Passed to the edition's status change: leaving draft takes a free slot or a credit. */
+  opener(userId?: string) {
+    return (edition: { id: number; tournamentId: number }) => this.billing.openEdition({
+      tournament_id: edition.tournamentId, edition_id: edition.id, user_id: userId ? Number(userId) || undefined : undefined,
+    });
+  }
+
+  lobbyLimit(editionId: number) {
+    return this.billing.lobbyLimit(editionId);
   }
 }

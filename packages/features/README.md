@@ -10,7 +10,7 @@ in `apps/*` only compose and expose HTTP / jobs / Bancho host wiring.
 | --- | --- |
 | `audit` | Audit trail writers |
 | `bancho-bot` | Bancho orchestration (affinity, failover, queues) — not the FSM |
-| `billing` | Donations / donor unlocks |
+| `billing` | Edition licenses and credits |
 | `catalogs` | Shared catalogs |
 | `competition` | Matches, lobbies, draft actions, scores |
 | `contributor` | Contributor / CLA surfaces |

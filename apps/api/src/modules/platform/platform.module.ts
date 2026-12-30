@@ -1,7 +1,7 @@
 import { PlatformData } from './platform-data.js';
 import { EditionGates } from './edition-gates.js';
 import { billingDirectory } from './billing-directory.js';
-import { createNotifyService, billingNotifier } from '@osutourney/wiring';
+import { createNotifyService } from '@osutourney/wiring';
 import { findUserIdByDiscordId } from '@osutourney/identity';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
@@ -18,10 +18,10 @@ import { DB_READ, DB_WRITE } from '../data.module.js';
 import { GuildAdminModule } from '../discord-bot/guild-admin.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import {
-  DashboardBillingController, DashboardContributorController, DashboardOpsController, DashboardTicketsController,
+  DashboardContributorController, DashboardOpsController, DashboardTicketsController,
   NotificationController,
-  OperationsController, PaddleWebhookController, PlatformMemberGuard, PlatformRoleGuard,
-  SiteContributorController, StagingAccessController, StagingAccessGuard, UserBillingController,
+  OperationsController, PaddleWebhookController, BillingOpsController, PlatformMemberGuard, PlatformRoleGuard,
+  SiteContributorController, StagingAccessController, StagingAccessGuard,
 } from './platform.controller.js';
 
 const env = loadApiEnv();
@@ -29,7 +29,7 @@ const env = loadApiEnv();
 @Module({
   imports: [IdentityModule, GuildAdminModule],
   controllers: [
-    UserBillingController, DashboardBillingController, PaddleWebhookController, NotificationController,
+    BillingOpsController, PaddleWebhookController, NotificationController,
     OperationsController, DashboardOpsController, StagingAccessController, DashboardContributorController,
     SiteContributorController, DashboardTicketsController,
   ],
@@ -40,8 +40,8 @@ const env = loadApiEnv();
         createNotifyService({ dbRead, dbWrite }, createQueue('notify.deliver', env.REDIS_URL)),
     },
     {
-      provide: BillingService, inject: [DB_READ, DB_WRITE, NotifyService],
-      useFactory: (dbRead: Database, dbWrite: Database, notify: NotifyService) => new BillingService(
+      provide: BillingService, inject: [DB_READ, DB_WRITE],
+      useFactory: (dbRead: Database, dbWrite: Database) => new BillingService(
         createBillingStore({ dbRead, dbWrite }),
         {
           PADDLE_API_KEY: env.PADDLE_API_KEY,
@@ -50,15 +50,12 @@ const env = loadApiEnv();
           PADDLE_CLIENT_TOKEN: env.PADDLE_CLIENT_TOKEN,
           PADDLE_API_URL: env.PADDLE_API_URL,
           FRONTEND_URL: env.FRONTEND_URL,
-          BILLING_PRICE_DONATION: env.BILLING_PRICE_DONATION,
-          BILLING_PRICE_GUILD_PRO: env.BILLING_PRICE_GUILD_PRO,
-          BILLING_PRICE_GUILD_PRO_3M: env.BILLING_PRICE_GUILD_PRO_3M,
-          BILLING_PRICE_GUILD_PRO_6M: env.BILLING_PRICE_GUILD_PRO_6M,
-          BILLING_PRICE_GUILD_PRO_12M: env.BILLING_PRICE_GUILD_PRO_12M,
+          BILLING_PRICE_EDITION_1: env.BILLING_PRICE_EDITION_1,
+          BILLING_PRICE_EDITION_3: env.BILLING_PRICE_EDITION_3,
+          BILLING_PRICE_EDITION_10: env.BILLING_PRICE_EDITION_10,
           BANCHO_MAX_CONCURRENT_LOBBIES: env.BANCHO_MAX_CONCURRENT_LOBBIES,
         },
         billingDirectory(dbRead),
-        billingNotifier(notify),
       ),
     },
     {

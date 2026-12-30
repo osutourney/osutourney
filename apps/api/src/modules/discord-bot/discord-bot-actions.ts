@@ -15,7 +15,7 @@ import type { Database } from '@osutourney/database';
 import type { DiscordBotActions } from '@osutourney/discord-bot';
 import type { RosterObserver } from '../roster/roster-observer.js';
 import { createEditionWithDefaults } from '../edition/create-edition-with-defaults.js';
-import { updateEditionStatus } from '@osutourney/edition';
+import { updateEditionStatus, type OpenEdition } from '@osutourney/edition';
 import { ProductService } from '@osutourney/product';
 import { StaffScopeError, type RosterService, type StaffCapability, type StaffPermissionService } from '@osutourney/roster';
 
@@ -26,8 +26,9 @@ export function createDiscordBotActions(deps: {
   roster: RosterService;
   permissions: StaffPermissionService;
   observer: RosterObserver;
+  openEdition: OpenEdition;
 }): DiscordBotActions {
-  const { dbRead, dbWrite, roster, permissions, observer } = deps;
+  const { dbRead, dbWrite, roster, permissions, observer, openEdition } = deps;
   const audit = createAuditWriter(dbWrite);
   const productStore = createProductStore({ dbRead, dbWrite });
   const product = new ProductService(productStore, audit, undefined, loadApiEnv().FRONTEND_URL, productSources);
@@ -69,7 +70,9 @@ export function createDiscordBotActions(deps: {
     },
     async setEditionStatus(editionId, status) {
       const next = updateEditionStatusSchema.parse({ status }).status;
-      const updated = await updateEditionStatus(editionRepository(dbRead, dbWrite), audit, editionId, next);
+      const updated = await updateEditionStatus(
+        editionRepository(dbRead, dbWrite), audit, editionId, next, undefined, openEdition,
+      );
       await new CompetitionObserver(dbRead, dbWrite).editionStatusChanged(editionId);
       return updated;
     },

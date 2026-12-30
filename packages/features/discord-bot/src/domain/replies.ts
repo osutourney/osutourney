@@ -87,7 +87,6 @@ const en = {
 
   mappoolPublished: (name: string) => `Published **${name}**.`,
   packUnavailable: 'Pack generation queue is unavailable.',
-  packNeedsDonation: 'Generate pack requires an active donation for this server. See Donations on the website.',
   packQueued: (id: number) => `Pack generation queued for mappool \`${id}\`.`,
   jobFailed: 'Could not create job run.',
   nodeAdvanced: (id: number, winner: number) => `Advanced node \`${id}\` with winner \`${winner}\`.`,
@@ -189,7 +188,6 @@ const es: BotTexts = {
 
   mappoolPublished: (name) => `**${name}** publicado.`,
   packUnavailable: 'La generación de packs no está disponible.',
-  packNeedsDonation: 'Generar el pack requiere una donación activa para este servidor. Mira Donaciones en la web.',
   packQueued: (id) => `El pack del mappool \`${id}\` está en cola.`,
   jobFailed: 'No se pudo crear la tarea.',
   nodeAdvanced: (id, winner) => `El equipo \`${winner}\` avanza como ganador del cruce \`${id}\`.`,

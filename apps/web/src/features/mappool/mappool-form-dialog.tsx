@@ -13,13 +13,13 @@ import {
   PropSwitch,
   Segmented,
   Toolbar,
+  Text,
 } from "@osutourney/ui"
 import { IconCrown, IconPhoto, IconWand } from "@tabler/icons-react"
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
-import { useRequireDonor } from "@/features/billing/donor-feature-gate"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import {
   createMappool,
@@ -95,7 +95,7 @@ export function MappoolFormDialog({
   mappool,
   beatmaps = [],
   defaultName,
-  donorActive = false,
+  licensed = false,
   onSaved,
 }: {
   mode: "create" | "edit"
@@ -109,13 +109,12 @@ export function MappoolFormDialog({
   beatmaps?: Record<string, unknown>[]
   /** Suggested name for create. */
   defaultName?: string
-  /** Custom cover upload requires an active guild donation. */
-  donorActive?: boolean
+  /** A custom cover comes with a licensed edition. */
+  licensed?: boolean
   onSaved?: (pool: Record<string, unknown>) => void | Promise<void>
 }) {
   const { t } = useSiteI18n()
   const notify = useNotify()
-  const requireDonor = useRequireDonor()
   const [values, setValues] = useState<MappoolFormValues>(EMPTY)
   const [errors, setErrors] = useState<{ name?: string; mappackUrl?: string; poolSize?: string; targetStarRating?: string }>({})
   const [saving, setSaving] = useState(false)
@@ -310,7 +309,7 @@ export function MappoolFormDialog({
                     description: t("dashboard:mappools.coverModeHelp.beatmap"),
                   },
                   {
-                    label: `${t("dashboard:mappools.coverCustom")} · ${t("dashboard:billing.premiumBadge")}`,
+                    label: `${t("dashboard:mappools.coverCustom")} · ${t("license.required")}`,
                     description: t("dashboard:mappools.coverModeHelp.custom"),
                   },
                 ]}
@@ -319,11 +318,8 @@ export function MappoolFormDialog({
                   aria-label={t("dashboard:mappools.fieldCover")}
                   value={values.coverMode}
                   onValueChange={(next) => {
-                    if (next === "custom" && !donorActive) {
-                      requireDonor(() => patch({ coverMode: "custom" }))
-                      return
-                    }
-                    patch({ coverMode: next })
+                    // The custom cover comes with the edition's license; the hint below says so.
+                    if (next !== "custom" || licensed) patch({ coverMode: next })
                   }}
                   options={[
                     { value: "auto", label: t("dashboard:mappools.coverAuto"), icon: <IconWand size={16} /> },
@@ -339,6 +335,7 @@ export function MappoolFormDialog({
                     },
                   ]}
                 />
+                {licensed ? null : <Text muted>{t("license.coverHint")}</Text>}
                 {values.coverMode === "beatmap" ? (
                   <EntitySelect
                     value={values.coverBeatmapId || null}

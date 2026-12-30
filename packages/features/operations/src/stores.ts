@@ -2,7 +2,7 @@
  * What operations needs from the database: its own tables, and the other modules' rows it
  * reports on (it never writes those). `infrastructure/` answers it.
  */
-import type { billingActions, entitlements } from '@osutourney/database/billing';
+import type { billingActions } from '@osutourney/database/billing';
 import type { editions } from '@osutourney/database/edition';
 import type { users } from '@osutourney/database/identity';
 import type {
@@ -22,7 +22,10 @@ export type NewTicket = typeof supportTickets.$inferInsert;
 export type TicketMessageRow = typeof supportTicketMessages.$inferSelect;
 export type NewTicketMessage = typeof supportTicketMessages.$inferInsert;
 export type ActionRow = typeof billingActions.$inferSelect;
-export type EntitlementRow = typeof entitlements.$inferSelect;
+export type LicenseDirectoryRow = {
+  tournament_id: number; name: string; short_name: string;
+  credits: number; licensedEditions: number; freeEditions: number;
+};
 export type TournamentRow = typeof tournaments.$inferSelect;
 export type EditionRow = typeof editions.$inferSelect;
 export type UserRow = typeof users.$inferSelect;
@@ -60,12 +63,14 @@ export type Window = { limit: number; offset: number };
 export type ReportStore = {
   totals(): Promise<{
     tournaments: number; editions: number; pendingRequests: number; activeMembers: number; users: number;
-    entitlements: number; activeEntitlements: number; billingActions: number;
+    licensedEditions: number; billingActions: number;
   }>;
   users(): Promise<UserRow[]>;
   countUsers(filter: UserFilter): Promise<number>;
   usersPage(filter: UserFilter, window: Window): Promise<UserRow[]>;
-  payments(): Promise<Array<{ action: ActionRow; entitlement: EntitlementRow | null }>>;
+  payments(): Promise<Array<{ action: ActionRow; tournament: { id: number; name: string } | null }>>;
+  /** Tournaments with edition credits or licenses, newest first. */
+  tournamentLicenses(q: string): Promise<LicenseDirectoryRow[]>;
   findTournaments(filter: TournamentFilter, window: Window): Promise<TournamentRow[]>;
   allTournaments(filter: TournamentFilter): Promise<TournamentRow[]>;
   countTournaments(filter: TournamentFilter): Promise<number>;
@@ -74,8 +79,6 @@ export type ReportStore = {
   /** Users whose name, Discord id or osu! id contain `q`. */
   findUsers(q: string, window: Window): Promise<UserRow[]>;
   countFoundUsers(q: string): Promise<number>;
-  /** Entitlements of servers, the last changed first. */
-  serverEntitlements(q: string): Promise<EntitlementRow[]>;
 };
 
 export type OperationsStore = { members: MemberStore; requests: RequestStore; reports: ReportStore };
