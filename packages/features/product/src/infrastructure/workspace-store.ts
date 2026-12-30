@@ -30,7 +30,7 @@ export function teamWorkspaceStore(db: DbPair): TeamWorkspaceStore {
         .limit(1);
       return workspace;
     },
-    all: async () => db.dbRead.select().from(teamWorkspaces).orderBy(asc(teamWorkspaces.updatedAt)),
+    all: async () => db.dbRead.select().from(teamWorkspaces).orderBy(asc(teamWorkspaces.updatedAt), asc(teamWorkspaces.id)),
     async insert(values) {
       const [created] = await db.dbWrite.insert(teamWorkspaces).values(values).returning();
       return created;
