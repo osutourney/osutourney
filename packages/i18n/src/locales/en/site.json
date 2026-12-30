@@ -77,7 +77,7 @@
     "ctaStart": "Create my tournament",
     "ctaCreate": "Create a tournament on OsuTourney",
     "ctaTourneys": "See tournaments",
-    "ctaServers": "Manage servers",
+    "ctaServers": "Manage my tournaments",
     "ctaDownload": "Download Referee",
     "ctaLearnMore": "Referee overview",
     "badgeDiscord": "Link Discord to compete or host",
@@ -821,7 +821,7 @@
     "subtitle": "An osu! chat tool for tournament Referees — less memorizing, more control in the Lobby.",
     "pageDescription": "Download OsuTourney Referee for Windows, macOS, and Linux.",
     "ctaDownload": "Download",
-    "ctaServers": "Manage servers",
+    "ctaServers": "Manage my tournaments",
     "whatTitle": "Built for Referees",
     "whatBody": "Load players, teams, and Mappools, run multiplayer chat with less friction, and stay in sync with OsuTourney when you want.",
     "points": {

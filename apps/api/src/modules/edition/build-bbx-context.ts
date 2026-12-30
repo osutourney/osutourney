@@ -505,6 +505,9 @@ export async function buildBbxTournamentContext(
     includeDrafts: false,
     canViewDrafts: false,
   }) as Row[];
+  // What is running comes first (the hub leads with it), then the newest.
+  list.sort((a, b) => Number(a.status === 'completed' || a.status === 'archived')
+    - Number(b.status === 'completed' || b.status === 'archived') || Number(b.index) - Number(a.index));
   const tournament = await readTournament(deps.dbRead, tournamentId);
   if (!tournament) throw DomainError.notFound('Tournament not found');
   const settings = readTournamentSettings(tournament.settings);
