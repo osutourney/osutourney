@@ -35,7 +35,7 @@ export type BracketTreeNode = {
  * winner/loser routes + lobby footer) plus a small gap — keep in sync with CSS
  * `--bracket-slot` / `min-height: calc(var(--bracket-slot) - 0.75rem)`.
  */
-const SLOT_PX = 224
+const SLOT_PX = 240
 const ROUND_PX = 264
 const ROUND_GAP_PX = 40
 const LABEL_PX = 40

@@ -49,6 +49,8 @@
   --radius-lg: calc(var(--radius) * 0.643);
   --radius-xl: var(--radius);
   --radius-2xl: calc(var(--radius) * 1.286);
+  /* Cards with text up to their edges: softer than a panel, so corners never crowd it. */
+  --radius-card: calc(var(--radius) * 0.643);
   --sidebar: #ffffff;
   --sidebar-foreground: #17171d;
   --sidebar-primary: #0a6c8c;

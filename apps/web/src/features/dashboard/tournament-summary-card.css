@@ -11,7 +11,7 @@
   flex-direction: column;
   overflow: hidden;
   border: 1px solid color-mix(in oklch, var(--foreground) 12%, transparent);
-  border-radius: 1.5rem;
+  border-radius: var(--radius-card);
   background: var(--card-body);
   transition:
     transform var(--duration) ease,

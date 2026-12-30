@@ -13,7 +13,8 @@ The style follows Miliastry UI; its components are not used yet. Values live in
 
 - **Fonts:** Torus, then Nunito, for text; Inter for dense UI; JetBrains Mono for badges and code.
 - **Shapes:** pill controls (`--radius-control`), round cards and dialogs (`--radius-xl`), solid
-  surfaces with a 1px border. Light blue leads; light purple is the second accent.
+  surfaces with a 1px border. Cards of things use `--radius-card` with generous padding; their
+  accent tints the outline and background, never a thick side bar. Light blue leads; light purple is the second accent.
 - **Motion:** short and calm: hover tints, press sinks (`--press-depth`), windows and menus enter
   with `ot-pop`, views with `ot-rise`. Animate `transform`, `translate`, `scale` and `opacity`.
 - **Controls:** prefer one that explains itself (segmented choice, stepper, switch) over a text
@@ -107,7 +108,7 @@ The style follows Miliastry UI; its components are not used yet. Values live in
   same text elsewhere (filter options), never the raw value.
 - Texts inside `packages/ui` components (close, search, no results…) come from
   `UiLabelsProvider`; the web mounts it in `components/providers/kit-labels.tsx`.
-- Cards: `TournamentSummaryCard.Compact` (name + edition count) for tournament lists,
+- Cards: `TournamentSummaryCard.Compact` (featured edition and its pulse) for tournament lists,
   `EditionSummaryCard` (icon, tournament name, edition label, status, facts, dates,
   hosts) for editions. Hosts come from the API (`hosts` on each edition row).
 - Any element that applies a theme (shells, previews) must carry `.theme-scope` or
