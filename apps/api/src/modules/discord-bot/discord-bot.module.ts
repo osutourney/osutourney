@@ -25,7 +25,7 @@ import {
   type RawBodyRequest,
 } from '@nestjs/common';
 import { BillingService } from '@osutourney/billing';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import { QUEUE_NAMES } from '@osutourney/contracts';
 import { parseUserId } from '@osutourney/contracts/ids';
 import type { Database } from '@osutourney/database';
@@ -63,7 +63,7 @@ type AuthRequest = Request & { userId?: string };
 
 @Controller()
 class DiscordBotController {
-  private readonly env = loadEnv();
+  private readonly env = loadApiEnv();
   private readonly token = this.env.DISCORD_BOT_TOKEN;
   private readonly applicationId = this.env.DISCORD_CLIENT_ID;
 
@@ -339,7 +339,7 @@ class DiscordBotController {
         dbRead: Database, dbWrite: Database, roster: RosterService, permissions: StaffPermissionService,
         observer: RosterObserver,
       ) => {
-        const { REDIS_URL: redisUrl, FRONTEND_URL, DISCORD_BOT_TOKEN } = loadEnv();
+        const { REDIS_URL: redisUrl, FRONTEND_URL, DISCORD_BOT_TOKEN } = loadApiEnv();
         return new DiscordBotService(
           createDiscordBotActions({ dbRead, dbWrite, roster, permissions, observer }),
           new FollowService(createCommunityStore({ dbRead: dbWrite, dbWrite }), communitySources(dbWrite)),

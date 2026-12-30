@@ -1,6 +1,6 @@
 import { DomainError } from './domain-error.js';
 export { DomainError, isDomainError, type DomainErrorKind } from './domain-error.js';
-export { decryptSecret, encryptSecret } from './secret-crypto.js';
+export { configureSecrets, decryptSecret, encryptSecret } from './secret-crypto.js';
 
 /** The edition cannot start while screening appeals are still waiting for a decision. */
 export class PendingAppealsError extends DomainError {

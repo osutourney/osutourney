@@ -2,8 +2,21 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 const PREFIX = 'enc:v1:';
 
+let settings: { key: string; production: boolean } | undefined;
+
+/** Each process that stores or reads secrets calls this once at boot. */
+export function configureSecrets(input: { key: string; production: boolean }): void {
+  settings = input;
+}
+
+/** Unconfigured is an error: it must never end in a secret stored as plain text. */
+function configured() {
+  if (!settings) throw new Error('Secrets are not configured: call configureSecrets at boot');
+  return settings;
+}
+
 function encryptionKey(): Buffer | null {
-  const raw = process.env.TOKEN_ENCRYPTION_KEY;
+  const raw = configured().key;
   if (!raw) return null;
   const key = Buffer.from(raw, 'base64');
   if (key.length !== 32) throw new Error('TOKEN_ENCRYPTION_KEY must decode to 32 bytes');
@@ -16,7 +29,7 @@ export function encryptSecret(plain: string | undefined | null): string | undefi
   if (plain.startsWith(PREFIX)) return plain;
   const key = encryptionKey();
   if (!key) {
-    if (process.env.NODE_ENV === 'production') {
+    if (configured().production) {
       throw new Error('TOKEN_ENCRYPTION_KEY is required to store secrets in production');
     }
     return plain;

@@ -70,7 +70,7 @@ packages/
                     media, operations, product, catalogs, audit, jobs, ladder,
                     contributor, staging-access, community, ratings)
   autoreferee/      internal IRC client + MatchReferee FSM (no Nest/Drizzle/Redis)
-  config/           env loading (loadEnv / loadPublicEnv)
+  config/           env loading, one loader per process
   domain-kit/       shared domain primitives (AES-GCM crypto, …)
   queue/            BullMQ producers/helpers (no database; idempotency takes a ledger)
   site-templates/   factory bbxlang sheets (.bbx), copied to the `site_templates` table by the API

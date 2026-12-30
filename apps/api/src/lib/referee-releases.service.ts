@@ -4,7 +4,7 @@ import {
   REFEREE_RELEASE_TAG_PREFIX,
   type RefereeReleasesCatalog,
 } from '@osutourney/contracts/referee-releases';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 
 type CacheEntry = { at: number; catalog: RefereeReleasesCatalog };
 
@@ -14,7 +14,7 @@ const CACHE_TTL_MS = 5 * 60 * 1000;
 let cache: CacheEntry | null = null;
 
 function fromEnvOverride(): RefereeReleasesCatalog | null {
-  const env = loadEnv();
+  const env = loadApiEnv();
   if (env.REFEREE_RELEASES.trim()) {
     const catalog = normalizeRefereeReleasesCatalog(env.REFEREE_RELEASES);
     if (catalog.versions.length > 0) return catalog;
@@ -28,7 +28,7 @@ function fromEnvOverride(): RefereeReleasesCatalog | null {
 }
 
 async function fetchGithubCatalog(): Promise<RefereeReleasesCatalog> {
-  const env = loadEnv();
+  const env = loadApiEnv();
   const repo = env.REFEREE_GITHUB_REPO.trim();
   if (!repo) return EMPTY;
 
@@ -71,7 +71,7 @@ export async function getRefereeDesktopPolicy(): Promise<{
   minSupportedVersion: string | null;
   latestVersion: string | null;
 }> {
-  const env = loadEnv();
+  const env = loadApiEnv();
   const min = env.REFEREE_MIN_SUPPORTED_VERSION.trim();
   const catalog = await getRefereeClientReleasesCatalog();
   return {

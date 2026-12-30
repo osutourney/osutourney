@@ -10,8 +10,8 @@ Central env loading and Zod validation for Bun apps (`api`, `ws`, `worker`,
 ## Use
 
 ```ts
-import { loadEnv } from "@osutourney/config"
-const env = loadEnv(process.env)
+import { loadApiEnv } from "@osutourney/config"
+const env = loadApiEnv(process.env)
 ```
 
 ## Run alone

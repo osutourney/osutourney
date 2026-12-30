@@ -9,7 +9,7 @@ import { readGuildTournamentSettings } from '@osutourney/tournament';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { BillingService, createBillingStore } from '@osutourney/billing';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import { ContributorService } from '@osutourney/contributor';
 import type { Database } from '@osutourney/database';
 import { NotifyService, createNotificationStore } from '@osutourney/notify';
@@ -27,7 +27,7 @@ import {
   SiteContributorController, StagingAccessController, StagingAccessGuard, UserBillingController,
 } from './platform.controller.js';
 
-const env = loadEnv();
+const env = loadApiEnv();
 
 @Module({
   imports: [IdentityModule, GuildAdminModule],

@@ -1,3 +1,4 @@
+import { configureSecrets } from '@osutourney/domain-kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuditWriter } from '@osutourney/audit';
 import type { DiscordUserInput, OsuUserInput, User, UserRepository } from '../domain/index.js';
@@ -61,7 +62,7 @@ beforeEach(() => {
     jwtSecret: 'test-secret', accessTtl: '15m', refreshTtl: '30d', production: false,
     oauth: { discord: client, osu: client },
   });
-  process.env.TOKEN_ENCRYPTION_KEY = Buffer.alloc(32, 1).toString('base64');
+  configureSecrets({ key: Buffer.alloc(32, 1).toString('base64'), production: false });
 });
 
 describe('projectAuthMe', () => {

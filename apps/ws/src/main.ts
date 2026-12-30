@@ -1,3 +1,4 @@
+import { configureSecrets } from '@osutourney/domain-kit';
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { IoAdapter } from '@nestjs/platform-socket.io';
@@ -59,6 +60,7 @@ class RedisIoAdapter extends IoAdapter {
 
 async function bootstrap() {
   const env = loadWsEnv();
+  configureSecrets({ key: env.TOKEN_ENCRYPTION_KEY, production: env.NODE_ENV === 'production' });
   configureAuth(authConfigFrom(env));
   const logger = createLogger('ws', env.LOG_LEVEL);
   logUnhandledRejections(logger);

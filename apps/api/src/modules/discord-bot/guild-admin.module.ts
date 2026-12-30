@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import { DiscordGuildService } from '@osutourney/discord-bot';
 import { GuildAdminAccessService } from './guild-admin-access.service.js';
 
@@ -11,7 +11,7 @@ import { GuildAdminAccessService } from './guild-admin-access.service.js';
   providers: [
     {
       provide: DiscordGuildService,
-      useFactory: () => new DiscordGuildService(loadEnv().DISCORD_BOT_TOKEN),
+      useFactory: () => new DiscordGuildService(loadApiEnv().DISCORD_BOT_TOKEN),
     },
     GuildAdminAccessService,
   ],

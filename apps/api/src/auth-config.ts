@@ -1,7 +1,7 @@
-import type { AppEnv } from '@osutourney/config';
+import type { ApiEnv } from '@osutourney/config';
 import type { AuthConfig } from '@osutourney/identity';
 
-export function authConfigFrom(env: AppEnv): AuthConfig {
+export function authConfigFrom(env: ApiEnv): AuthConfig {
   return {
     jwtSecret: env.JWT_SECRET,
     accessTtl: env.JWT_ACCESS_TTL,

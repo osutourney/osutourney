@@ -1,3 +1,4 @@
+import { configureSecrets } from '@osutourney/domain-kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   configureAuth,
@@ -12,13 +13,7 @@ import {
   verifyWsTicket,
 } from './index.js';
 
-const originalNodeEnv = process.env.NODE_ENV;
-const originalTokenKey = process.env.TOKEN_ENCRYPTION_KEY;
-
 afterEach(() => {
-  process.env.NODE_ENV = originalNodeEnv;
-  if (originalTokenKey === undefined) delete process.env.TOKEN_ENCRYPTION_KEY;
-  else process.env.TOKEN_ENCRYPTION_KEY = originalTokenKey;
   vi.useRealTimers();
 });
 
@@ -48,14 +43,12 @@ describe('auth JWTs', () => {
 
 describe('TOKEN_ENCRYPTION_KEY', () => {
   it('rejects encrypting secrets in production without a key', () => {
-    process.env.NODE_ENV = 'production';
-    delete process.env.TOKEN_ENCRYPTION_KEY;
+    configureSecrets({ key: '', production: true });
     expect(() => encryptSecret('oauth-access-token')).toThrow(/TOKEN_ENCRYPTION_KEY/);
   });
 
   it('encrypts when a 32-byte key is configured', () => {
-    process.env.NODE_ENV = 'production';
-    process.env.TOKEN_ENCRYPTION_KEY = Buffer.alloc(32, 9).toString('base64');
+    configureSecrets({ key: Buffer.alloc(32, 9).toString('base64'), production: true });
     const encrypted = encryptSecret('oauth-access-token');
     expect(encrypted?.startsWith('enc:v1:')).toBe(true);
   });

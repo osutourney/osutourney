@@ -25,7 +25,7 @@ Feature checklist: [add-feature.md](../development/add-feature.md).
 
 - Zod at HTTP, WS, job and form boundaries; DTOs in `packages/contracts`, types
   via `z.infer` (never a hand-written mirror interface).
-- Env is parsed only in `config` (`loadEnv` / `loadPublicEnv`).
+- Env is parsed only in `config` (`load<Process>Env` / `loadPublicEnv`); packages receive what they need at boot (`configureAuth`, `configureSecrets`, `configureRealtime`).
 - Closed enums render as `Select` in the web app, never free text.
 
 ## Mutations, jobs, concurrency

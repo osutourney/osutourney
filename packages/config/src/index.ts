@@ -14,7 +14,7 @@ const envBool = z.preprocess(
   z.boolean(),
 );
 
-export const envSchema = z.object({
+const fields = {
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   REGION: z.string().min(1).default('local'),
   DATABASE_WRITE_URL: z
@@ -121,10 +121,15 @@ export const envSchema = z.object({
   /** HTTP health port for Swarm/compose healthchecks (GET /health). */
   BANCHO_HEALTH_PORT: z.coerce.number().int().positive().default(3010),
   STAGING_ACCESS_ENABLED: envBool.default(false),
-}).superRefine((env, ctx) => {
+};
+
+/**
+ * What production refuses to start with. Each check runs only in a process that reads the setting.
+ */
+function productionChecks(env: Partial<Env>, ctx: z.RefinementCtx): void {
   if (env.NODE_ENV !== 'production') return;
 
-  if (weakJwtSecrets.has(env.JWT_SECRET) || env.JWT_SECRET.length < 32) {
+  if (env.JWT_SECRET !== undefined && (weakJwtSecrets.has(env.JWT_SECRET) || env.JWT_SECRET.length < 32)) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['JWT_SECRET'],
@@ -132,14 +137,14 @@ export const envSchema = z.object({
     });
   }
 
-  // Fail-closed: OAuth tokens at rest require AES key in every production process.
-  if (!env.TOKEN_ENCRYPTION_KEY) {
+  // Fail-closed: a process that reads secrets at rest needs their AES key.
+  if (env.TOKEN_ENCRYPTION_KEY === '') {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path: ['TOKEN_ENCRYPTION_KEY'],
       message: 'production requires TOKEN_ENCRYPTION_KEY (32-byte key as base64)',
     });
-  } else {
+  } else if (env.TOKEN_ENCRYPTION_KEY !== undefined) {
     try {
       const raw = Buffer.from(env.TOKEN_ENCRYPTION_KEY, 'base64');
       if (raw.length !== 32) {
@@ -162,7 +167,8 @@ export const envSchema = z.object({
     ['DATABASE_WRITE_URL', env.DATABASE_WRITE_URL],
     ['DATABASE_READ_URL', env.DATABASE_READ_URL],
   ] as const) {
-    // Skip localhost defaults (WS may not pass DB URLs). Reject weak creds on real hosts.
+    // Skip localhost defaults. Reject weak creds on real hosts.
+    if (url === undefined) continue;
     const isLocal = url.includes('@localhost') || url.includes('@127.0.0.1');
     if (!isLocal && weakDbMarkers.some((marker) => url.includes(marker))) {
       ctx.addIssue({
@@ -180,30 +186,53 @@ export const envSchema = z.object({
       message: 'production must not use LOG_LEVEL=debug',
     });
   }
-});
-
-export type AppEnv = z.infer<typeof envSchema>;
-
-export function loadEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
-  return envSchema.parse(source);
 }
 
+type Env = z.infer<z.ZodObject<typeof fields>>;
 
-/**
- * What each process may read. The whole environment is still parsed (production checks stay
- * fail-closed); the narrow type is what stops a process from depending on another's settings.
- */
-export type WsEnv = Pick<AppEnv,
-  'CORS_ORIGINS' | 'DATABASE_READ_URL' | 'DISCORD_CLIENT_ID' | 'DISCORD_CLIENT_SECRET' | 'FRONTEND_URL' | 'JWT_ACCESS_TTL' | 'JWT_REFRESH_TTL' | 'JWT_SECRET' | 'LOG_LEVEL' | 'NODE_ENV' | 'REDIS_URL' | 'REGION' | 'WS_PORT'>;
-export const loadWsEnv = (source?: NodeJS.ProcessEnv): WsEnv => loadEnv(source);
+/** Validates only what one process reads, with the production checks of those settings. */
+function processEnv<const K extends keyof Env>(keys: readonly K[]) {
+  const picked = Object.fromEntries(['NODE_ENV' as const, ...keys].map((key) => [key, fields[key]]));
+  const schema = z.object(picked).superRefine((env, ctx) => productionChecks(env as Partial<Env>, ctx));
+  return (source: NodeJS.ProcessEnv = process.env) => schema.parse(source) as Pick<Env, K | 'NODE_ENV'>;
+}
 
-export type WorkerEnv = Pick<AppEnv,
-  'BANCHO_MAX_CONCURRENT_LOBBIES' | 'BILLING_PRICE_DONATION' | 'BILLING_PRICE_GUILD_PRO' | 'BILLING_PRICE_GUILD_PRO_12M' | 'BILLING_PRICE_GUILD_PRO_3M' | 'BILLING_PRICE_GUILD_PRO_6M' | 'BLOBGATE_APP' | 'BLOBGATE_TOKEN' | 'BLOBGATE_URL' | 'DATABASE_READ_URL' | 'DATABASE_WRITE_URL' | 'DISCORD_BOT_TOKEN' | 'FRONTEND_URL' | 'LOG_LEVEL' | 'MAPPACK_MIRROR_URL' | 'OSU_CLIENT_ID' | 'OSU_CLIENT_SECRET' | 'PADDLE_API_KEY' | 'PADDLE_API_URL' | 'PADDLE_CLIENT_TOKEN' | 'PADDLE_WEBHOOK_SECRET' | 'REDIS_URL' | 'REGION' | 'STORAGE_DRIVER' | 'STORAGE_PUBLIC_BASE_URL' | 'STORAGE_ROOT' | 'WORKER_ROLE'>;
-export const loadWorkerEnv = (source?: NodeJS.ProcessEnv): WorkerEnv => loadEnv(source);
+export const loadApiEnv = processEnv([
+  'API_PORT', 'API_PUBLIC_URL', 'BANCHO_ACCOUNT_ID', 'BANCHO_MAX_CONCURRENT_LOBBIES', 'BILLING_PRICE_DONATION', 'BILLING_PRICE_GUILD_PRO',
+  'BILLING_PRICE_GUILD_PRO_12M', 'BILLING_PRICE_GUILD_PRO_3M', 'BILLING_PRICE_GUILD_PRO_6M', 'BLOBGATE_APP',
+  'BLOBGATE_TOKEN', 'BLOBGATE_URL', 'CORS_ORIGINS', 'DATABASE_READ_URL', 'DATABASE_WRITE_URL',
+  'DISCORD_BOT_REDIRECT_URL', 'DISCORD_BOT_TOKEN', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET',
+  'DISCORD_COMMANDS_GUILD_IDS', 'DISCORD_PUBLIC_KEY', 'DISCORD_REDIRECT_URI', 'DISCORD_SYNC_COMMANDS_ON_START',
+  'FRONTEND_URL', 'GITHUB_TOKEN', 'JWT_ACCESS_TTL', 'JWT_REFRESH_TTL', 'JWT_SECRET', 'LOG_LEVEL', 'OSU_CLIENT_ID',
+  'OSU_CLIENT_SECRET', 'OSU_REDIRECT_URI', 'PADDLE_API_KEY', 'PADDLE_API_URL', 'PADDLE_CLIENT_TOKEN',
+  'PADDLE_WEBHOOK_SECRET', 'REDIS_URL', 'REFEREE_DOWNLOAD_URL', 'REFEREE_GITHUB_REPO', 'REFEREE_GITHUB_TOKEN',
+  'REFEREE_LATEST_VERSION', 'REFEREE_MIN_SUPPORTED_VERSION', 'REFEREE_RELEASES', 'REFEREE_RELEASE_TAG_PREFIX',
+  'REGION', 'STAGING_ACCESS_ENABLED', 'STORAGE_DRIVER', 'STORAGE_PUBLIC_BASE_URL', 'STORAGE_ROOT',
+  'TOKEN_ENCRYPTION_KEY', 'WEB_API_TOKEN',
+]);
+export type ApiEnv = ReturnType<typeof loadApiEnv>;
 
-export type BanchoEnv = Pick<AppEnv,
-  'BANCHO_ACCOUNT_ID' | 'BANCHO_FAKE' | 'BANCHO_HEALTH_PORT' | 'BANCHO_MAX_CONCURRENT_LOBBIES' | 'BANCHO_PASSWORD' | 'BANCHO_ROLE' | 'BANCHO_USERNAME' | 'BANCHO_WORKER_ID' | 'COMPUTERNAME' | 'DATABASE_READ_URL' | 'DATABASE_WRITE_URL' | 'HOSTNAME' | 'LOG_LEVEL' | 'OSU_CLIENT_ID' | 'OSU_CLIENT_SECRET' | 'REDIS_URL' | 'REGION'>;
-export const loadBanchoEnv = (source?: NodeJS.ProcessEnv): BanchoEnv => loadEnv(source);
+export const loadWsEnv = processEnv([
+  'CORS_ORIGINS', 'DATABASE_READ_URL', 'DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET', 'FRONTEND_URL', 'JWT_ACCESS_TTL',
+  'JWT_REFRESH_TTL', 'JWT_SECRET', 'LOG_LEVEL', 'REDIS_URL', 'REGION', 'TOKEN_ENCRYPTION_KEY', 'WS_PORT',
+]);
+export type WsEnv = ReturnType<typeof loadWsEnv>;
+
+export const loadWorkerEnv = processEnv([
+  'BANCHO_MAX_CONCURRENT_LOBBIES', 'BILLING_PRICE_DONATION', 'BILLING_PRICE_GUILD_PRO', 'BILLING_PRICE_GUILD_PRO_12M',
+  'BILLING_PRICE_GUILD_PRO_3M', 'BILLING_PRICE_GUILD_PRO_6M', 'BLOBGATE_APP', 'BLOBGATE_TOKEN', 'BLOBGATE_URL',
+  'DATABASE_READ_URL', 'DATABASE_WRITE_URL', 'DISCORD_BOT_TOKEN', 'FRONTEND_URL', 'LOG_LEVEL', 'MAPPACK_MIRROR_URL',
+  'OSU_CLIENT_ID', 'OSU_CLIENT_SECRET', 'PADDLE_API_KEY', 'PADDLE_API_URL', 'PADDLE_CLIENT_TOKEN', 'PADDLE_WEBHOOK_SECRET',
+  'REDIS_URL', 'REGION', 'STORAGE_DRIVER', 'STORAGE_PUBLIC_BASE_URL', 'STORAGE_ROOT', 'WORKER_ROLE',
+]);
+export type WorkerEnv = ReturnType<typeof loadWorkerEnv>;
+
+export const loadBanchoEnv = processEnv([
+  'BANCHO_ACCOUNT_ID', 'BANCHO_FAKE', 'BANCHO_HEALTH_PORT', 'BANCHO_MAX_CONCURRENT_LOBBIES', 'BANCHO_PASSWORD',
+  'BANCHO_ROLE', 'BANCHO_USERNAME', 'BANCHO_WORKER_ID', 'COMPUTERNAME', 'DATABASE_READ_URL', 'DATABASE_WRITE_URL',
+  'HOSTNAME', 'LOG_LEVEL', 'OSU_CLIENT_ID', 'OSU_CLIENT_SECRET', 'REDIS_URL', 'REGION', 'TOKEN_ENCRYPTION_KEY',
+]);
+export type BanchoEnv = ReturnType<typeof loadBanchoEnv>;
 
 export const DESKTOP_CORS_ORIGINS = [
   'http://tauri.localhost',
@@ -213,25 +242,25 @@ export const DESKTOP_CORS_ORIGINS = [
   'http://127.0.0.1:1420',
 ] as const;
 
-type CorsEnv = Pick<AppEnv, 'FRONTEND_URL' | 'CORS_ORIGINS'>;
+type CorsEnv = Pick<Env, 'FRONTEND_URL' | 'CORS_ORIGINS'>;
 
 function normalizeOrigin(value: string): string {
   return value.trim().replace(/\/+$/, '');
 }
 
-export function corsOriginList(env: CorsEnv = loadEnv()): string[] {
+export function corsOriginList(env: CorsEnv): string[] {
   const extras = env.CORS_ORIGINS.split(',').map(normalizeOrigin).filter(Boolean);
   return Array.from(new Set([normalizeOrigin(env.FRONTEND_URL), ...extras]));
 }
 
 /** Browser origins (`corsOriginList`) plus desktop Tauri origins. */
-export function trustedOriginList(env: CorsEnv = loadEnv()): string[] {
+export function trustedOriginList(env: CorsEnv): string[] {
   return Array.from(new Set([...corsOriginList(env), ...DESKTOP_CORS_ORIGINS]));
 }
 
 export function isAllowedCorsOrigin(
   origin: string | undefined,
-  env: CorsEnv = loadEnv(),
+  env: CorsEnv,
 ): boolean {
   if (!origin) return true;
   return trustedOriginList(env).includes(normalizeOrigin(origin));
@@ -261,7 +290,7 @@ export type CorsDecision =
 export function decideCors(
   origin: string | undefined,
   cookieHeader: string | undefined | null,
-  env: CorsEnv = loadEnv(),
+  env: CorsEnv,
 ): CorsDecision {
   if (!origin) return { allow: true, origin: null, credentials: false, publicApi: false };
   const normalized = normalizeOrigin(origin);
@@ -311,7 +340,7 @@ export const CORS_METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'O
  * the static Socket.io options path; HTTP uses `applyCorsHeaders` instead.
  */
 export function buildCorsOptions(
-  env: CorsEnv = loadEnv(),
+  env: CorsEnv,
   options: { allowPublicApiOrigin?: (origin: string) => boolean } = {},
 ) {
   const allowed = new Set(trustedOriginList(env));
@@ -354,7 +383,7 @@ export function applyCorsHeaders(
     status?: (code: number) => { end: () => void };
     end?: () => void;
   },
-  env: CorsEnv = loadEnv(),
+  env: CorsEnv,
 ): 'next' | 'preflight' | 'deny' {
   const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
   const cookie = typeof req.headers.cookie === 'string' ? req.headers.cookie : undefined;

@@ -10,7 +10,7 @@ import {
   ServiceUnavailableException,
   StreamableFile,
 } from '@nestjs/common';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import { zipPack } from '@osutourney/mappool';
 import { createBlobStore, loadStorageConfig, type BlobStore } from '@osutourney/media';
 import { requireEntityId } from '../../entity-id.js';
@@ -22,8 +22,8 @@ const MAX_DOWNLOADS = 8;
 @Controller('site/mappools')
 export class PackDownloadController {
   private active = 0;
-  private readonly storage: BlobStore = createBlobStore(loadStorageConfig(loadEnv()));
-  private readonly secret = loadEnv().JWT_SECRET;
+  private readonly storage: BlobStore = createBlobStore(loadStorageConfig(loadApiEnv()));
+  private readonly secret = loadApiEnv().JWT_SECRET;
 
   constructor(
     private readonly reads: PoolReads,

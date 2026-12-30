@@ -1,11 +1,11 @@
 import { createAuditWriter } from '@osutourney/audit';
 import { createCompetitionStore, ensureDivisionRounds, refreshEditionCompetition } from '@osutourney/competition';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import type { Database } from '@osutourney/database';
 import { createLogger } from '@osutourney/observability';
 import { competitionSources } from '@osutourney/wiring';
 
-const log = createLogger('api:competition-observer', loadEnv().LOG_LEVEL);
+const log = createLogger('api:competition-observer', loadApiEnv().LOG_LEVEL);
 
 /**
  * What follows a change that moves round statuses or brackets. Controllers say what happened; this

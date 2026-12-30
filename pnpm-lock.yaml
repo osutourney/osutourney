@@ -193,6 +193,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../packages/domain-kit
       '@osutourney/edition':
         specifier: workspace:*
         version: link:../../packages/features/edition

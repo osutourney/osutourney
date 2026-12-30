@@ -19,6 +19,7 @@
     "@osutourney/config": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:*",
+    "@osutourney/domain-kit": "workspace:*",
     "@osutourney/edition": "workspace:*",
     "@osutourney/identity": "workspace:*",
     "@osutourney/jobs": "workspace:*",

@@ -1,12 +1,12 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
-import { loadEnv } from '@osutourney/config';
+import { loadApiEnv } from '@osutourney/config';
 import { QUEUE_NAMES, type HealthJobPayload } from '@osutourney/contracts';
 import { createCoalescer } from '@osutourney/coalesce';
 import { createQueue } from '@osutourney/queue';
 
 @Injectable()
 export class HealthService implements OnModuleDestroy {
-  private readonly env = loadEnv();
+  private readonly env = loadApiEnv();
   private readonly queue = createQueue(QUEUE_NAMES.health, this.env.REDIS_URL);
   private readonly coalesceStatus = createCoalescer<{
     ok: true;

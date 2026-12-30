@@ -1,3 +1,4 @@
+import { configureSecrets } from '@osutourney/domain-kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   accountKeyForEdition, getEditionIrcConfig, hasIrcCredentials, patchEditionIrcConfig,
@@ -8,8 +9,7 @@ const KEY = Buffer.from('01234567890123456789012345678901', 'utf8').toString('ba
 
 describe('edition IRC config', () => {
   beforeEach(() => {
-    process.env.TOKEN_ENCRYPTION_KEY = KEY;
-    process.env.NODE_ENV = 'test';
+    configureSecrets({ key: KEY, production: false });
   });
 
   it('encrypts the password and never returns it in the view', async () => {
