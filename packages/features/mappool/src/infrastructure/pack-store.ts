@@ -1,4 +1,5 @@
-import { beatmaps, mappackFiles, mappools, mappoolPackFiles, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { beatmaps, mappackFiles, mappools, mappoolPackFiles } from '@osutourney/database/mappool';
 import { and, eq, lt, notExists } from 'drizzle-orm';
 import type { PackRows } from '../stores.js';
 import { setMappackState } from './writes.js';

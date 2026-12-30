@@ -2,7 +2,8 @@ import { latestDomainEventVersion } from '@osutourney/audit';
 import { appendDomainEvent } from '@osutourney/audit';
 import { createJobRun } from '@osutourney/jobs';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
-import { compositionTemplates, editions, eligibilityPolicies, phases, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { compositionTemplates, editions, eligibilityPolicies, phases } from '@osutourney/database/edition';
 import type {
   CreateEditionDto,
   CreatePhaseDto,

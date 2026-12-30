@@ -1,9 +1,12 @@
 /** Public reads: the leaderboard and one player's profile. */
 import type { Leaderboard, LeaderboardQuery, PlayerProfile } from '@osutourney/contracts/ratings';
-import {
-  editions, matches, playerRatings, players, playerScores, ratingChanges, teams, tournaments, users,
-  type Database,
-} from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { matches, playerScores } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { playerRatings, ratingChanges } from '@osutourney/database/ratings';
+import { players, teams } from '@osutourney/database/roster';
+import { tournaments } from '@osutourney/database/tournament';
 import { DomainError } from '@osutourney/domain-kit';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { decayedRating } from '../domain/engine.js';

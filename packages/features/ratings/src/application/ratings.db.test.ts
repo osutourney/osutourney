@@ -1,7 +1,10 @@
 /** The rebuild and the profile rest on real joins and sums. Opt in with TEST_DATABASE_URL. */
-import {
-  createDb, editions, matches, matchScores, players, playerScores, teams, tournaments, users,
-} from '@osutourney/database';
+import { createDb } from '@osutourney/database';
+import { matches, matchScores, playerScores } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { players, teams } from '@osutourney/database/roster';
+import { tournaments } from '@osutourney/database/tournament';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { ProfileReads } from '../infrastructure/profiles.js';

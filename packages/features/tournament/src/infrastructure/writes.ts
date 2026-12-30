@@ -1,4 +1,5 @@
-import { tournaments, type Database, patchJson } from '@osutourney/database';
+import { type Database, patchJson } from '@osutourney/database';
+import { tournaments } from '@osutourney/database/tournament';
 import { eq } from 'drizzle-orm';
 
 /** The only writes to these tables from outside this module. Each takes a database or a transaction;

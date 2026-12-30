@@ -1,5 +1,9 @@
 /** Duplicates are refused by the database. Opt in with TEST_DATABASE_URL. */
-import { createDb, editions, mappoolSuggestions, tournaments, users } from '@osutourney/database';
+import { createDb } from '@osutourney/database';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { mappoolSuggestions } from '@osutourney/database/mappool';
+import { tournaments } from '@osutourney/database/tournament';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import { createMappoolStore } from '../infrastructure/store.js';

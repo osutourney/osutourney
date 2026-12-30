@@ -1,4 +1,5 @@
-import { jobRuns, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { jobRuns } from '@osutourney/database/jobs';
 import { and, desc, eq, or, sql } from 'drizzle-orm';
 
 export function findJobRun(dbRead: Database, id: number) {

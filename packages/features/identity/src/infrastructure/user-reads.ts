@@ -1,4 +1,5 @@
-import { users, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { users } from '@osutourney/database/identity';
 import { eq, ilike, inArray, sql, asc } from 'drizzle-orm';
 
 export async function readUser(db: Database, userId: number) {

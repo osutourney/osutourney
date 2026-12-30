@@ -1,8 +1,15 @@
 /** What every operations use case answers, audits and leaves in the database. Needs a real Postgres. */
+import { createDb, type Database } from '@osutourney/database';
+import { billingActions, entitlements } from '@osutourney/database/billing';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
 import {
-  billingActions, createDb, editions, entitlements, platformMembers, platformRequests, supportTicketMessages,
-  supportTickets, tournaments, users, type Database,
-} from '@osutourney/database';
+  platformMembers,
+  platformRequests,
+  supportTicketMessages,
+  supportTickets,
+} from '@osutourney/database/operations';
+import { tournaments } from '@osutourney/database/tournament';
 import {
   OperationsService, TicketService, createOperationsStore, createTicketStore, hasOperationsActivity,
   isActivePlatformMember,

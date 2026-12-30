@@ -1,4 +1,5 @@
-import { teamInvites, teams, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { teamInvites, teams } from '@osutourney/database/roster';
 import { and, asc, eq, gt, isNull, or } from 'drizzle-orm';
 import type { InviteStore } from '../stores.js';
 

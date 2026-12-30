@@ -1,4 +1,5 @@
-import { billingActions, entitlements, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { billingActions, entitlements } from '@osutourney/database/billing';
 import { eq } from 'drizzle-orm';
 
 export async function hasBillingActivity(db: Database, userId: number): Promise<boolean> {

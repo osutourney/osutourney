@@ -4,7 +4,11 @@ import type { AuditRecorder } from '@osutourney/audit';
 import { pickThemeColors } from '@osutourney/contracts/branding';
 import { asRecord } from '@osutourney/contracts/json';
 import { sanitizeSiteTheme } from '@osutourney/contracts/site-theme';
-import type { editions, mappools, teamWorkspaces, teams, tournaments } from '@osutourney/database';
+import type { editions } from '@osutourney/database/edition';
+import type { mappools } from '@osutourney/database/mappool';
+import type { teamWorkspaces } from '@osutourney/database/product';
+import type { teams } from '@osutourney/database/roster';
+import type { tournaments } from '@osutourney/database/tournament';
 import { withoutEditionSecrets } from '@osutourney/contracts/edition-settings';
 import { optimizeImageAsset, type AssetKind } from './application/optimize.js';
 import {

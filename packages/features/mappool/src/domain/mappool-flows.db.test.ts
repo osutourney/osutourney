@@ -1,9 +1,19 @@
 /** What every mappool use case answers and leaves in the database. Opt in with TEST_DATABASE_URL. */
 import { wasMapPlayed } from '@osutourney/competition';
+import { createDb, type Database } from '@osutourney/database';
+import { matches, rounds } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { jobRuns } from '@osutourney/database/jobs';
 import {
-  beatmapReplays, beatmaps, createDb, editions, jobRuns, mappackFiles, mappoolPackFiles, mappools,
-  mappoolSuggestions, matches, rounds, tournaments, users, type Database,
-} from '@osutourney/database';
+  beatmapReplays,
+  beatmaps,
+  mappackFiles,
+  mappoolPackFiles,
+  mappools,
+  mappoolSuggestions,
+} from '@osutourney/database/mappool';
+import { tournaments } from '@osutourney/database/tournament';
 import { asc, getTableName, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {

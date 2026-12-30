@@ -1,10 +1,16 @@
 /** What every slash command answers, end to end. Needs a real Postgres. */
 import { discordBotSources } from '@osutourney/wiring';
 import { createCommunityStore, FollowService } from '@osutourney/community';
-import {
-  auditLogs, beatmaps, bracketNodes, brackets, createDb, divisions, editions, entitlements, lobbies, mappools, matches,
-  phases, players, rounds, scheduleRequests, staffMembers, teams, tournaments, users, type Database,
-} from '@osutourney/database';
+import { createDb, type Database } from '@osutourney/database';
+import { auditLogs } from '@osutourney/database/audit';
+import { entitlements } from '@osutourney/database/billing';
+import { bracketNodes, brackets, lobbies, matches, rounds } from '@osutourney/database/competition';
+import { editions, phases } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { beatmaps, mappools } from '@osutourney/database/mappool';
+import { scheduleRequests } from '@osutourney/database/product';
+import { players, staffMembers, teams } from '@osutourney/database/roster';
+import { divisions, tournaments } from '@osutourney/database/tournament';
 import { DiscordBotService, implementedBotCommandPaths, type DiscordBotActions } from '@osutourney/discord-bot';
 import { asc, sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it, vi } from 'vitest';

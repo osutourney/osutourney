@@ -2,7 +2,8 @@
  * Payments of one server at the same time: only a real Postgres shows whether one overwrites
  * the other. Opt in with TEST_DATABASE_URL (a `_test` database).
  */
-import { createDb, entitlements } from '@osutourney/database';
+import { createDb } from '@osutourney/database';
+import { entitlements } from '@osutourney/database/billing';
 import { eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { GuildEntitlements } from './guild-entitlements.js';

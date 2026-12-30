@@ -1,4 +1,5 @@
-import { teamWorkspaces, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { teamWorkspaces } from '@osutourney/database/product';
 import { asc, eq, sql } from 'drizzle-orm';
 import type { TeamWorkspaceStore } from '../stores.js';
 

@@ -1,4 +1,5 @@
-import { scheduleRequests, userAvailabilities, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { scheduleRequests, userAvailabilities } from '@osutourney/database/product';
 import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 
 /** Availability for the edition or the general one. */

@@ -1,4 +1,5 @@
-import { teamWorkspaces, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { teamWorkspaces } from '@osutourney/database/product';
 import { eq } from 'drizzle-orm';
 
 /** The only writes to these tables from outside this module. Each takes a database or a transaction;

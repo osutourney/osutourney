@@ -1,4 +1,5 @@
-import { platformMembers, supportTickets, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { platformMembers, supportTickets } from '@osutourney/database/operations';
 import { eq } from 'drizzle-orm';
 
 export async function hasOperationsActivity(db: Database, userId: number): Promise<boolean> {

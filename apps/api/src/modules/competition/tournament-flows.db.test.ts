@@ -3,10 +3,13 @@
  * behind is snapshotted, so a restructuring that changes behaviour shows up as a diff.
  * Opt in with TEST_DATABASE_URL (a migrated database whose name ends in `_test`; it is wiped).
  */
-import {
-  bracketNodes, brackets, createDb, divisions, editions, lobbies, matches, players, rounds, teams,
-  tournaments, userAvailabilities, users, type Database,
-} from '@osutourney/database';
+import { createDb, type Database } from '@osutourney/database';
+import { bracketNodes, brackets, lobbies, matches, rounds } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { userAvailabilities } from '@osutourney/database/product';
+import { players, teams } from '@osutourney/database/roster';
+import { divisions, tournaments } from '@osutourney/database/tournament';
 import { asc, eq, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runAutoSchedule, createCompetitionStore, finalizeGroupStage, getGroupStage, setGroupDraw, getMatchCorrections, finalizeQualifierRound, ensureDivisionRounds, refreshEditionCompetition, runCompetitionAutomation } from '@osutourney/competition';

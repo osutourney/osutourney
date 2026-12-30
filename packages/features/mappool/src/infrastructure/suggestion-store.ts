@@ -1,4 +1,5 @@
-import { mappoolSuggestions, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { mappoolSuggestions } from '@osutourney/database/mappool';
 import { and, desc, eq } from 'drizzle-orm';
 import type { SuggestionStore } from '../stores.js';
 

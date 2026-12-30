@@ -1,7 +1,11 @@
-import {
-  rounds, type beatmaps, type Database, type divisions, type editions, type mappools, type phases, type players,
-  type teams, type userAvailabilities, type users,
-} from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { rounds } from '@osutourney/database/competition';
+import type { editions, phases } from '@osutourney/database/edition';
+import type { users } from '@osutourney/database/identity';
+import type { beatmaps, mappools } from '@osutourney/database/mappool';
+import type { userAvailabilities } from '@osutourney/database/product';
+import type { players, teams } from '@osutourney/database/roster';
+import type { divisions } from '@osutourney/database/tournament';
 import { inArray, or } from 'drizzle-orm';
 
 type Row<T extends { $inferSelect: unknown }> = T['$inferSelect'];

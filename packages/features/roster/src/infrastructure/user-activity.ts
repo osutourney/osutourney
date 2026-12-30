@@ -1,4 +1,5 @@
-import { players, staffMembers, teamInvites, teams, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { players, staffMembers, teamInvites, teams } from '@osutourney/database/roster';
 import { eq } from 'drizzle-orm';
 
 /** True when the user is in a roster: retiring their account would lose it. */

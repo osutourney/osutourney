@@ -2,9 +2,14 @@
  * What mappool needs from its tables. The rules depend on this; `infrastructure/` answers it.
  * A `lock` method runs the callback with the writes of one transaction.
  */
+import type { jobRuns } from '@osutourney/database/jobs';
 import type {
-  beatmapReplays, beatmaps, jobRuns, mappackFiles, mappools, mappoolSuggestions,
-} from '@osutourney/database';
+  beatmapReplays,
+  beatmaps,
+  mappackFiles,
+  mappools,
+  mappoolSuggestions,
+} from '@osutourney/database/mappool';
 import type { MappackStatePatch } from '@osutourney/contracts/mappool-rules';
 
 export type PoolRow = typeof mappools.$inferSelect;

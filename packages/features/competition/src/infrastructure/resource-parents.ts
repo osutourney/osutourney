@@ -1,4 +1,15 @@
-import { bracketNodes, brackets, lobbies, lobbyTeams, matchScores, matches, refereeReleases, rounds, teamScores, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import {
+  bracketNodes,
+  brackets,
+  lobbies,
+  lobbyTeams,
+  matchScores,
+  matches,
+  refereeReleases,
+  rounds,
+  teamScores,
+} from '@osutourney/database/competition';
 import { eq, inArray, or, asc, count } from 'drizzle-orm';
 
 /** What a competition resource hangs from, or undefined when the id is not one. */

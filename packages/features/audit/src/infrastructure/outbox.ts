@@ -1,4 +1,5 @@
-import { domainEvents, isUniqueViolation, type Database } from '@osutourney/database';
+import { isUniqueViolation, type Database } from '@osutourney/database';
+import { domainEvents } from '@osutourney/database/audit';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 const VERSION_ATTEMPTS = 3;

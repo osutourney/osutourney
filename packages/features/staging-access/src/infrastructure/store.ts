@@ -1,4 +1,5 @@
-import { stagingAccess, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { stagingAccess } from '@osutourney/database/staging-access';
 import { and, desc, eq, gt, isNull, or } from 'drizzle-orm';
 import type { StagingAccessStore } from '../stores.js';
 

@@ -1,8 +1,11 @@
 import type { FollowTarget } from '@osutourney/contracts/community';
-import type {
-  bracketNodes, brackets, editions, lobbies, mappools, matches, players, rounds, scheduleRequests, teams,
-  tournaments, users,
-} from '@osutourney/database';
+import type { bracketNodes, brackets, lobbies, matches, rounds } from '@osutourney/database/competition';
+import type { editions } from '@osutourney/database/edition';
+import type { users } from '@osutourney/database/identity';
+import type { mappools } from '@osutourney/database/mappool';
+import type { scheduleRequests } from '@osutourney/database/product';
+import type { players, teams } from '@osutourney/database/roster';
+import type { tournaments } from '@osutourney/database/tournament';
 
 type Row<T extends { $inferSelect: unknown }> = T['$inferSelect'];
 type One<T extends { $inferSelect: unknown }> = Promise<Row<T> | undefined>;

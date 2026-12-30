@@ -1,4 +1,5 @@
-import { lobbies, matches, matchScores, playerScores, rounds, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { lobbies, matches, matchScores, playerScores, rounds } from '@osutourney/database/competition';
 import { asc, eq, inArray } from 'drizzle-orm';
 import type { SeedBreakdownSource } from '../domain/seed-breakdown-source.js';
 import { editionRoundScope, type CompetitionSources } from './sources.js';

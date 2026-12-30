@@ -14,7 +14,17 @@ import type {
   TeamScoreView,
 } from '@osutourney/contracts/competition-views';
 import type { Conforms, Expect } from '@osutourney/contracts/view-conforms';
-import type { bracketNodes, brackets, lobbies, matches, matchScores, playerScores, refereeReleases, rounds, teamScores } from '@osutourney/database';
+import type {
+  bracketNodes,
+  brackets,
+  lobbies,
+  matches,
+  matchScores,
+  playerScores,
+  refereeReleases,
+  rounds,
+  teamScores,
+} from '@osutourney/database/competition';
 
 export type ViewConformance = [
   Expect<Conforms<typeof rounds.$inferSelect, RoundView>>,

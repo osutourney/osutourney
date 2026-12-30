@@ -2,7 +2,7 @@
  * What billing needs from its own tables. The rules depend on this; `infrastructure/` answers it.
  * A `transaction` or `payment` method runs the callback with the writes of one transaction.
  */
-import type { billingActions, entitlements } from '@osutourney/database';
+import type { billingActions, entitlements } from '@osutourney/database/billing';
 
 export type EntitlementRow = typeof entitlements.$inferSelect;
 export type NewEntitlement = typeof entitlements.$inferInsert;

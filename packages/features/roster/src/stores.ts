@@ -2,9 +2,16 @@
  * What roster needs from its own tables. The rules depend on this; `infrastructure/` answers it.
  * A `transaction` or `lock` method runs the callback with the writes of one transaction.
  */
+import type { jobRuns } from '@osutourney/database/jobs';
 import type {
-  jobRuns, players, screenings, staffMembers, teamDraftPicks, teamDrafts, teamInvites, teams,
-} from '@osutourney/database';
+  players,
+  screenings,
+  staffMembers,
+  teamDraftPicks,
+  teamDrafts,
+  teamInvites,
+  teams,
+} from '@osutourney/database/roster';
 import type { ScreeningAppealMessage } from '@osutourney/contracts/screening-appeal';
 
 export type PlayerRow = typeof players.$inferSelect;

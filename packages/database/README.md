@@ -2,6 +2,11 @@
 
 Drizzle schema, migrations, and DB client helpers for Postgres.
 
+## Imports
+
+`@osutourney/database` has the client and helpers. Tables come from the module that
+writes them: `@osutourney/database/<owner>` (see `src/owners/`).
+
 ## Requirements
 
 - Postgres reachable via root `.env` (`DATABASE_URL` / related keys)

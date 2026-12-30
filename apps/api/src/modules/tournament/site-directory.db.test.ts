@@ -2,10 +2,12 @@
  * Characterization of the public directory and the tournament cards against a real Postgres.
  * Opt in with TEST_DATABASE_URL (a migrated database whose name ends in `_test`; it is wiped).
  */
-import {
-  createDb, divisions, editions, matches, phases, players, rounds, staffMembers, teams, tournaments, users,
-  type Database,
-} from '@osutourney/database';
+import { createDb, type Database } from '@osutourney/database';
+import { matches, rounds } from '@osutourney/database/competition';
+import { editions, phases } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { players, staffMembers, teams } from '@osutourney/database/roster';
+import { divisions, tournaments } from '@osutourney/database/tournament';
 import { sql } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {

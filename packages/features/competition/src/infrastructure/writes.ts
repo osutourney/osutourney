@@ -1,4 +1,5 @@
-import { lobbies, matches, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { lobbies, matches } from '@osutourney/database/competition';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 
 /** The only writes to these tables from outside this module. Each takes a database or a transaction;

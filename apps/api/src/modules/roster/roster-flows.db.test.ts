@@ -1,8 +1,18 @@
 /** What every roster use case answers and leaves in the database. Needs a real Postgres. */
+import { createDb, type Database } from '@osutourney/database';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { jobRuns } from '@osutourney/database/jobs';
 import {
-  createDb, editions, jobRuns, players, screenings, staffMembers, teamDraftPicks, teamDrafts, teamInvites, teams,
-  tournaments, users, type Database,
-} from '@osutourney/database';
+  players,
+  screenings,
+  staffMembers,
+  teamDraftPicks,
+  teamDrafts,
+  teamInvites,
+  teams,
+} from '@osutourney/database/roster';
+import { tournaments } from '@osutourney/database/tournament';
 import {
   EditionResolverService, RosterService, ScreeningAppealService, StaffPermissionService, TeamDraftService,
   type OsuUserFetcher, createRosterStore } from '@osutourney/roster';

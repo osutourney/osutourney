@@ -1,4 +1,5 @@
-import { staffMembers, type Database, type DbPair } from '@osutourney/database';
+import type { Database, DbPair } from '@osutourney/database';
+import { staffMembers } from '@osutourney/database/roster';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { StaffStore } from '../stores.js';
 

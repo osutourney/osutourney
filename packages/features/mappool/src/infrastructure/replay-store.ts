@@ -1,4 +1,5 @@
-import { beatmapReplays, beatmaps, mappoolSuggestions, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { beatmapReplays, beatmaps, mappoolSuggestions } from '@osutourney/database/mappool';
 import { and, desc, eq } from 'drizzle-orm';
 import type { ReplayRows } from '../stores.js';
 

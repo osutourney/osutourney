@@ -1,9 +1,12 @@
 /** What the team sheets, workspaces and schedule requests do, end to end. Needs a real Postgres. */
 import { productSources } from '@osutourney/wiring';
-import {
-  beatmaps, bracketNodes, brackets, createDb, divisions, editions, lobbies, mappools, matches, players, rounds,
-  teams, tournaments, users, type Database,
-} from '@osutourney/database';
+import { createDb, type Database } from '@osutourney/database';
+import { bracketNodes, brackets, lobbies, matches, rounds } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { beatmaps, mappools } from '@osutourney/database/mappool';
+import { players, teams } from '@osutourney/database/roster';
+import { divisions, tournaments } from '@osutourney/database/tournament';
 import { createProductStore, ProductService, TeamAccessService } from '@osutourney/product';
 import { asc, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

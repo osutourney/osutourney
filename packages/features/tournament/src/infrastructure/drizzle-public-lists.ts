@@ -1,4 +1,5 @@
-import { divisions, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { divisions } from '@osutourney/database/tournament';
 import { and, asc, eq } from 'drizzle-orm';
 
 /** Public lists with no rules of their own: the stored rows are the response. */

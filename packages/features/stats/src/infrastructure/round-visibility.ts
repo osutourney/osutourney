@@ -3,7 +3,10 @@ import {
   isRoundActive,
   normalizeRoundStatsVisibility,
 } from '@osutourney/contracts/competition';
-import { divisions, phases, rounds, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { rounds } from '@osutourney/database/competition';
+import { phases } from '@osutourney/database/edition';
+import { divisions } from '@osutourney/database/tournament';
 import { eq } from 'drizzle-orm';
 import { roundsForEdition, type SiteRoundStatsMeta, SiteStatsVisibilityError, asRecord } from './stats-shared.js';
 

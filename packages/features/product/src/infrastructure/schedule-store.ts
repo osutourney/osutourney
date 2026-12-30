@@ -1,4 +1,5 @@
-import { scheduleRequests, type Database, type DbPair } from '@osutourney/database';
+import type { Database, DbPair } from '@osutourney/database';
+import { scheduleRequests } from '@osutourney/database/product';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { ScheduleStore, ScheduleTx } from '../stores.js';
 

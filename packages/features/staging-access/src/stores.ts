@@ -1,5 +1,5 @@
 /** What staging access needs from its own table. The rules depend on this; `infrastructure/` answers it. */
-import type { stagingAccess } from '@osutourney/database';
+import type { stagingAccess } from '@osutourney/database/staging-access';
 
 export type GrantRow = typeof stagingAccess.$inferSelect;
 export type NewGrant = typeof stagingAccess.$inferInsert;

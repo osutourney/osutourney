@@ -1,4 +1,4 @@
-import type { auditLogs, domainEvents } from '@osutourney/database';
+import type { auditLogs, domainEvents } from '@osutourney/database/audit';
 
 export type AuditLogRow = typeof auditLogs.$inferSelect;
 export type DomainEventRow = typeof domainEvents.$inferSelect;

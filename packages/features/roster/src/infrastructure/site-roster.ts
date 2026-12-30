@@ -1,5 +1,6 @@
 import { withAccount, type People } from './people.js';
-import { players, staffMembers, teamDrafts, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { players, staffMembers, teamDrafts } from '@osutourney/database/roster';
 import { and, asc, eq, ne } from 'drizzle-orm';
 
 /** Whether the public site has a captain draft to show. */

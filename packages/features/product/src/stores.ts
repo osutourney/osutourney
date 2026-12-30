@@ -3,7 +3,10 @@
  * A `rewrite` or `transaction` method runs the callback with the writes of one transaction.
  */
 import type { emitDomainEvent } from '@osutourney/audit';
-import type { lobbies, mappools, rounds, teams, scheduleRequests, teamSheets, teamWorkspaces, userAvailabilities } from '@osutourney/database';
+import type { lobbies, rounds } from '@osutourney/database/competition';
+import type { mappools } from '@osutourney/database/mappool';
+import type { scheduleRequests, teamSheets, teamWorkspaces, userAvailabilities } from '@osutourney/database/product';
+import type { teams } from '@osutourney/database/roster';
 import type { Handle } from './sources.js';
 
 /** Rows of other modules' tables that the rules of product are handed. */

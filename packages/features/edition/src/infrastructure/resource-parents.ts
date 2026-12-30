@@ -1,4 +1,5 @@
-import { compositionTemplates, editions, eligibilityPolicies, phases, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { compositionTemplates, editions, eligibilityPolicies, phases } from '@osutourney/database/edition';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 
 export async function editionResourceParent(

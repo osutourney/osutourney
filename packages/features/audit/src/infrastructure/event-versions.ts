@@ -1,4 +1,5 @@
-import { domainEvents, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { domainEvents } from '@osutourney/database/audit';
 import { and, desc, eq } from 'drizzle-orm';
 
 /** Version of the last event of an aggregate; 0 when it has none. */

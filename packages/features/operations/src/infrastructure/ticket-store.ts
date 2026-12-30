@@ -1,4 +1,5 @@
-import { supportTicketMessages, supportTickets, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { supportTicketMessages, supportTickets } from '@osutourney/database/operations';
 import { and, asc, desc, eq, ilike, sql } from 'drizzle-orm';
 import type { TicketFilter, TicketStore } from '../stores.js';
 

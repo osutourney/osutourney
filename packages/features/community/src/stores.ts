@@ -2,7 +2,7 @@
  * What community needs from its own tables. The rules depend on this; `infrastructure/` answers it.
  */
 import type { CommunitySubject, FollowTarget } from '@osutourney/contracts/community';
-import type { comments, followStates, follows } from '@osutourney/database';
+import type { comments, followStates, follows } from '@osutourney/database/community';
 
 export type CommentRow = typeof comments.$inferSelect;
 export type NewComment = typeof comments.$inferInsert;

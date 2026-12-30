@@ -1,6 +1,9 @@
 /** What every staging access operation answers and leaves in the database. Needs a real Postgres. */
 import { createAuditWriter } from '@osutourney/audit';
-import { auditLogs, stagingAccess, users, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { auditLogs } from '@osutourney/database/audit';
+import { users } from '@osutourney/database/identity';
+import { stagingAccess } from '@osutourney/database/staging-access';
 import { findUserIdByDiscordId } from '@osutourney/identity';
 import { createStagingAccessStore, isStagingExemptPath, StagingAccessService } from '@osutourney/staging-access';
 import { asc, sql } from 'drizzle-orm';

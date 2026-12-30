@@ -1,6 +1,9 @@
 /** The audit views join nothing: this runs them against a real Postgres. Opt in with TEST_DATABASE_URL. */
 import { getAuditByEdition, listAuditByEdition, listAuditByGuild, recordAudit } from '@osutourney/audit';
-import { createDb, editions, tournaments, users } from '@osutourney/database';
+import { createDb } from '@osutourney/database';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { tournaments } from '@osutourney/database/tournament';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { auditDirectory } from './audit-directory.js';

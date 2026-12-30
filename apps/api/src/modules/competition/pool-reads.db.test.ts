@@ -1,8 +1,11 @@
 /** Which map a score belongs to, and what the pages and seed reveals read. Needs a real Postgres. */
-import {
-  beatmaps, createDb, divisions, editions, lobbies, mappools, matches, players, rounds, teams, tournaments, users,
-  type Database,
-} from '@osutourney/database';
+import { createDb, type Database } from '@osutourney/database';
+import { lobbies, matches, rounds } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { beatmaps, mappools } from '@osutourney/database/mappool';
+import { players, teams } from '@osutourney/database/roster';
+import { divisions, tournaments } from '@osutourney/database/tournament';
 import { eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { listMatchGameScores, listScheduledLobbiesBetween, readRoundEditionId, createSeedBreakdownSource, createCompetitionRepository } from '@osutourney/competition';

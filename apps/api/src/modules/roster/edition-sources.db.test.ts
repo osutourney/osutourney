@@ -2,9 +2,13 @@
  * The guards check staff rights in the edition this resolves, so every lookup has to run against a
  * real Postgres. Opt in with TEST_DATABASE_URL (a `_test` database).
  */
-import {
-  bracketNodes, brackets, createDb, divisions, editions, mappools, rounds, staffMembers, tournaments, users,
-} from '@osutourney/database';
+import { createDb } from '@osutourney/database';
+import { bracketNodes, brackets, rounds } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { mappools } from '@osutourney/database/mappool';
+import { staffMembers } from '@osutourney/database/roster';
+import { divisions, tournaments } from '@osutourney/database/tournament';
 import { EditionResolverService, type EditionResourceKind, createRosterStore } from '@osutourney/roster';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';

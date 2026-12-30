@@ -1,6 +1,6 @@
 # Add a feature
 
-1. Add/extend Drizzle tables in `packages/database/src/schema/`.
+1. Add/extend Drizzle tables in `packages/database/src/schema/` and export new ones from the writing module in `src/owners/`.
 2. Create `packages/features/<name>` with:
 
 ```

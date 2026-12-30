@@ -19,10 +19,18 @@ import type {
   UpsertPlayerScoreDto,
   UpsertTeamScoreDto,
 } from '@osutourney/contracts/competition';
+import type { Database } from '@osutourney/database';
 import {
-  bracketNodes, brackets, lobbies, matches, matchScores, playerScores, refereeReleases, rounds, teamScores,
-  type Database,
-} from '@osutourney/database';
+  bracketNodes,
+  brackets,
+  lobbies,
+  matches,
+  matchScores,
+  playerScores,
+  refereeReleases,
+  rounds,
+  teamScores,
+} from '@osutourney/database/competition';
 import type {
   BracketNode, BracketRepository, CompetitionRepository, Entity, RoundRepository,
 } from '../domain/index.js';

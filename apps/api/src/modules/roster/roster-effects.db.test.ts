@@ -2,9 +2,11 @@
 import { relayOutbox } from '@osutourney/audit';
 import { ROSTER_EFFECT_TYPES, rosterEffectSchema } from '@osutourney/contracts/outbox';
 import { roleSyncSources } from '@osutourney/wiring';
-import {
-  createDb, editions, players, staffMembers, teams, tournaments, users, type Database,
-} from '@osutourney/database';
+import { createDb, type Database } from '@osutourney/database';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { players, staffMembers, teams } from '@osutourney/database/roster';
+import { tournaments } from '@osutourney/database/tournament';
 import { DiscordRoleSync, handleRosterEffect, type DiscordGuildService } from '@osutourney/discord-bot';
 import { asc, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';

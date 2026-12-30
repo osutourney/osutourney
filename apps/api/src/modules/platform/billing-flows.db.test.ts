@@ -3,7 +3,9 @@ import { createHmac } from 'node:crypto';
 import {
   BillingService, createBillingStore, hasBillingActivity, readGuildEntitlement, type BillingEnv,
 } from '@osutourney/billing';
-import { billingActions, createDb, entitlements, users, type Database } from '@osutourney/database';
+import { createDb, type Database } from '@osutourney/database';
+import { billingActions, entitlements } from '@osutourney/database/billing';
+import { users } from '@osutourney/database/identity';
 import { asc, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answersOf, stable, type Step } from './flow-recorder.fixture.js';

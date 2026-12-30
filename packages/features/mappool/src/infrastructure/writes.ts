@@ -1,5 +1,6 @@
 import type { MappackStatePatch } from '@osutourney/contracts/mappool-rules';
-import { beatmaps, mappools, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { beatmaps, mappools } from '@osutourney/database/mappool';
 import { eq, inArray } from 'drizzle-orm';
 
 /** The only writes to these tables from outside this module. Each takes a database or a transaction;

@@ -9,7 +9,7 @@ import {
 } from '@osutourney/contracts';
 import { teamDraftTurnJobSchema, type TeamDraftTurnJob } from '@osutourney/contracts/team-draft';
 import { createAuditWriter } from '@osutourney/audit';
-import { type jobRuns } from '@osutourney/database';
+import type { jobRuns } from '@osutourney/database/jobs';
 import { updateJobRun } from '@osutourney/jobs';
 import { createQueue, createTurnScheduler, createWorker, withIdempotency } from '@osutourney/queue';
 import { createOsuUserFetcher, RosterService, TeamDraftService, createRosterStore } from '@osutourney/roster';

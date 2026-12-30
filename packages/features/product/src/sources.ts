@@ -1,6 +1,9 @@
-import type {
-  beatmaps, editions, lobbies, mappools, players, rounds, teamInvites, teams, tournaments, users,
-} from '@osutourney/database';
+import type { lobbies, rounds } from '@osutourney/database/competition';
+import type { editions } from '@osutourney/database/edition';
+import type { users } from '@osutourney/database/identity';
+import type { beatmaps, mappools } from '@osutourney/database/mappool';
+import type { players, teamInvites, teams } from '@osutourney/database/roster';
+import type { tournaments } from '@osutourney/database/tournament';
 
 /**
  * A connection or a transaction of product's store, handed on as it is to the module that owns a

@@ -1,5 +1,8 @@
 import { createRosterStore } from '../infrastructure/store.js';
-import { editions, players, teamInvites, teams, users, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { players, teamInvites, teams } from '@osutourney/database/roster';
 import { describe, expect, it, vi } from 'vitest';
 import { RosterService } from './roster-service.js';
 import type { RosterSources } from '../sources.js';

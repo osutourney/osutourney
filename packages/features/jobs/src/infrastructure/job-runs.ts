@@ -1,4 +1,5 @@
-import { jobRuns, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { jobRuns } from '@osutourney/database/jobs';
 import { and, eq, inArray, lt } from 'drizzle-orm';
 
 /** The only writer of `job_runs`. Accepts a transaction as well as the database. */

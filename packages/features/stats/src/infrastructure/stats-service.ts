@@ -1,5 +1,6 @@
 import { isRoundActive, isRoundStatsPublic } from '@osutourney/contracts/competition';
-import { matches, rounds, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { matches, rounds } from '@osutourney/database/competition';
 import { and, desc, eq, or, sql } from 'drizzle-orm';
 
 import { countHeadToHeadWins, asRecord } from './stats-shared.js';

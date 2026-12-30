@@ -1,5 +1,6 @@
 import { createJobRun, findJobRun, updateJobRun } from '@osutourney/jobs';
-import { players, screenings, staffMembers, teamInvites, teams, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { players, screenings, staffMembers, teamInvites, teams } from '@osutourney/database/roster';
 import { and, eq } from 'drizzle-orm';
 import type { JobStore, LookupStore, RosterStore } from '../stores.js';
 import { draftStore } from './draft-store.js';

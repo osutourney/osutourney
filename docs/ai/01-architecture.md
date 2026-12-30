@@ -51,9 +51,12 @@ a query.
 
 - `domain/` and `application/` import no Drizzle, database, Nest, Redis or BullMQ,
   and nothing from `infrastructure/`.
-- Each table has one writing module (`TABLE_OWNERS` in
-  [scripts/check-boundaries.mjs](../../scripts/check-boundaries.mjs)); a new table
-  must be given an owner. Everyone else calls a use case or helper of that module.
+- Each table has one writing module: the file of
+  [`packages/database/src/owners/`](../../packages/database/src/owners) that exports
+  it. A new table must be given an owner; everyone else calls a use case or helper of
+  that module. Tables are imported from their owner
+  (`@osutourney/database/<owner>`), so an import says whose data it touches; the
+  package root has only the client and helpers.
 - Features read no `process.env`; apps never import each other; files stay under
   700 lines.
 - Apps import no table or query operator: they call a read or use case of the
