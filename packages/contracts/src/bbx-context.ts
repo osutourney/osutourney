@@ -70,7 +70,7 @@ export const BBX_EDITION_VIEWS: Record<BbxEditionView, BbxViewManifest> = {
   mappools: { sources: ['mappools'], paginated: 'mappools', params: ['q', 'limit'], realtime: ['mappool'] },
   mappool_detail: { sources: ['mappool'], entity: 'mappool', paginated: 'mappool', realtime: ['mappool'] },
   rounds: { sources: ['rounds', 'mappools'], paginated: 'rounds', params: ['status', 'division', 'limit'], realtime: ['round', 'mappool'] },
-  lobbies: { sources: ['lobbies'], paginated: 'lobbies', params: ['q', 'status', 'round', 'division', 'limit'], realtime: ['lobby'] },
+  lobbies: { sources: ['lobbies'], paginated: 'lobbies', params: ['q', 'status', 'round', 'division', 'limit'], realtime: ['lobby', 'match', 'score'] },
   stats: { sources: ['stats'], params: ['round', 'a', 'b'], realtime: ['match', 'round', 'score'] },
   free_agents: { sources: ['players'], paginated: 'players', freeAgentsOnly: true, params: ['q', 'division', 'tier', 'limit'], realtime: ['player'] },
   register: { sources: ['registration'], personal: true, realtime: ['player', 'team'] },

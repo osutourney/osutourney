@@ -8,6 +8,16 @@ Mutations write their audit or domain-event record before publishing a JSON enve
 
 `data` only says which entity changed, never its row: guests can join edition rooms and rows hold staff notes, appeals or unrevealed maps. Clients refetch through the API, which checks access. The one exception is `screening.auto_approve.*`, which also carries the counters of the job.
 
+Who may join (`apps/ws/src/room-access.ts`):
+
+| Room | Who |
+| --- | --- |
+| `edition`, `lobby`, `match`, `bracket-node`, `round`, `mappool` | anyone, guests included: the public site shows them live |
+| `team`, `team-sheet`, `team-workspace` | the team's members and the staff of its edition; only these list who is viewing |
+| `user` | that user |
+
+API keys only follow editions.
+
 `apps/ws` is the only Socket.io process. Each instance subscribes to `ot:realtime`, validates the envelope, and emits the event to the named Socket.io room. The Socket.io Redis adapter continues to fan broadcasts across WS replicas.
 
 Rooms are derived from `metadata.room`, `metadata.edition_id`, payload `edition_id` / `lobby_id`, or supported aggregate IDs. Producers should include `edition_id` metadata whenever the affected entity belongs to an edition.
