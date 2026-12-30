@@ -15,6 +15,9 @@
   "dependencies": {
     "@bbxlang/html": "^0.8.0",
     "@bbxlang/react": "^0.8.0",
+    "@fontsource-variable/inter": "^5",
+    "@fontsource-variable/jetbrains-mono": "^5",
+    "@fontsource-variable/nunito": "^5",
     "@fontsource-variable/nunito-sans": "^5.2.5",
     "@osutourney/api-client": "workspace:*",
     "@osutourney/config": "workspace:*",

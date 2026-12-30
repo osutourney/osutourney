@@ -1,3 +1,6 @@
+import "@fontsource-variable/inter"
+import "@fontsource-variable/jetbrains-mono"
+import "@fontsource-variable/nunito"
 import "@fontsource-variable/nunito-sans"
 import "@osutourney/i18n/dashboard"
 import "@osutourney/ui/styles.css"

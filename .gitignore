@@ -25,3 +25,6 @@ apps/web/.next/
 portal-backup-*.json
 
 *.tsbuildinfo
+
+# Commercial typeface: supplied by whoever deploys, never committed
+**/public/fonts/torus/

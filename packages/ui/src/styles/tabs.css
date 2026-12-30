@@ -11,10 +11,7 @@
   align-self: flex-start;
   width: fit-content;
   max-width: 100%;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border-radius: var(--radius-lg);
-  background: var(--muted);
+  border-bottom: 1px solid var(--border);
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
@@ -31,35 +28,32 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  height: calc(var(--control-h-sm) - 0.25rem);
-  padding-inline: 0.75rem;
+  height: var(--control-h-sm);
+  padding-inline: 1rem;
   border: 0;
-  border-radius: var(--radius-md);
+  border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--muted-foreground);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background var(--duration-fast, 120ms),
-    color var(--duration-fast, 120ms);
+    border-color var(--duration-fast),
+    color var(--duration-fast);
+}
+
+.tabs__trigger:hover {
+  color: var(--foreground);
 }
 
 .tabs__trigger[data-selected],
 .tabs__trigger[data-active] {
-  background: var(--background);
+  border-bottom-color: var(--brand-vivid, var(--primary));
   color: var(--foreground);
-  box-shadow: var(--shadow-sm);
-}
-
-/* Inside kit panels the page `--background` reads as a foreign surface; use card tokens. */
-.kit-panel .tabs__trigger[data-selected],
-.kit-panel .tabs__trigger[data-active] {
-  background: var(--card);
-  color: var(--card-foreground);
 }
 
 .tabs__content {
   outline: none;
+  animation: ot-rise 250ms var(--ease);
 }

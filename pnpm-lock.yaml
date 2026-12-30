@@ -254,6 +254,15 @@ importers:
 
   apps/referee:
     dependencies:
+      '@fontsource-variable/inter':
+        specifier: ^5
+        version: 5.3.2
+      '@fontsource-variable/jetbrains-mono':
+        specifier: ^5
+        version: 5.3.1
+      '@fontsource-variable/nunito':
+        specifier: ^5
+        version: 5.3.1
       '@fontsource-variable/nunito-sans':
         specifier: ^5.2.5
         version: 5.3.0
@@ -345,6 +354,15 @@ importers:
       '@bbxlang/react':
         specifier: ^0.8.0
         version: 0.8.0(@bbxlang/html@0.8.0)(react@19.3.1)
+      '@fontsource-variable/inter':
+        specifier: ^5
+        version: 5.3.2
+      '@fontsource-variable/jetbrains-mono':
+        specifier: ^5
+        version: 5.3.1
+      '@fontsource-variable/nunito':
+        specifier: ^5
+        version: 5.3.1
       '@fontsource-variable/nunito-sans':
         specifier: ^5.2.5
         version: 5.3.0
@@ -2330,8 +2348,17 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
+  '@fontsource-variable/inter@5.3.2':
+    resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
+
+  '@fontsource-variable/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
+
   '@fontsource-variable/nunito-sans@5.3.0':
     resolution: {integrity: sha512-Vk1PSfckNDwgw2yGcsvJP3o/0zEW8Rp6KzbD8Ql/6iRHQshnhhAjt+cSIfAUyp5vQuSlleGHFW2LfYaaex0diw==}
+
+  '@fontsource-variable/nunito@5.3.1':
+    resolution: {integrity: sha512-u19JtI1Qw2Hn0875WF1a3ggiLj+hy5pgS+/JDuYOh/YpzK9cOa4M+DyIWXveA23BMaPKXzacelgz7RSswOXjPQ==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -5792,7 +5819,13 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
+  '@fontsource-variable/inter@5.3.2': {}
+
+  '@fontsource-variable/jetbrains-mono@5.3.1': {}
+
   '@fontsource-variable/nunito-sans@5.3.0': {}
+
+  '@fontsource-variable/nunito@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

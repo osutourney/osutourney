@@ -2,9 +2,9 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-overlay);
-  background: color-mix(in oklch, var(--foreground) 45%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgb(7 7 10 / 0.65);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
 }
 
 .dialog {
@@ -19,11 +19,12 @@
   max-height: min(90dvh, 40rem);
   overflow: auto;
   padding: var(--space-6);
-  border-radius: var(--radius-2xl);
-  /* Tone over outline: the dialog is a lifted surface, not a boxed one. */
-  background: color-mix(in oklch, var(--popover) 94%, var(--brand, var(--primary)));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: var(--shadow-md);
+  animation: ot-pop 250ms var(--ease);
   transform: translate(-50%, -50%);
 }
 
@@ -43,7 +44,7 @@
 .dialog__title {
   margin: 0;
   font-size: var(--text-xl);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.25;
 }
 

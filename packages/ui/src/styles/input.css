@@ -4,20 +4,19 @@
   min-width: 0;
   height: var(--control-h-md);
   padding: 0.25rem 0.75rem;
-  /* Filled field: tone instead of outline. States use inset rings, never layout-shifting borders. */
-  border: 0;
-  border-radius: var(--radius-inputs, var(--radius-md));
-  background: color-mix(in oklch, var(--foreground) 7%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-inputs, var(--radius-sm));
+  background: var(--card);
   color: var(--foreground);
   font-size: var(--text-sm);
   line-height: 1.25;
   transition:
-    box-shadow var(--duration-fast),
-    background var(--duration-fast);
+    border-color var(--duration-fast),
+    box-shadow var(--duration-fast);
 }
 
 .input:hover:not(:disabled):not(:focus-visible) {
-  background: color-mix(in oklch, var(--foreground) 11%, transparent);
+  border-color: var(--muted-foreground);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -32,8 +31,8 @@
 
 .input:focus-visible {
   outline: none;
-  background: color-mix(in oklch, var(--foreground) 4%, transparent);
-  box-shadow: 0 0 0 2px var(--brand-vivid, var(--ring));
+  border-color: var(--brand-vivid, var(--ring));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-vivid, var(--ring)) 22%, transparent);
 }
 
 .input:disabled {
@@ -43,8 +42,7 @@
 }
 
 .input[aria-invalid="true"] {
-  background: color-mix(in oklch, var(--destructive) 10%, transparent);
-  box-shadow: 0 0 0 2px var(--destructive);
+  border-color: var(--destructive);
 }
 
 .input--sm {
@@ -59,6 +57,7 @@
 }
 
 .input--flush {
+  border-color: transparent;
   background: transparent;
   box-shadow: none;
 }

@@ -1,63 +1,62 @@
-/* Design tokens — light / dark. Semantic names only; no Tailwind.
-   Two accents: light blue (hue 218) leads actions and focus, light purple (hue 298) is the
-   secondary one (secondary and accent surfaces, warm glow, second chart series). The light
-   theme uses darker tones of both.
-   Default atmosphere leans denser / glassier (arena-like) without a custom theme. */
-
+/* Design tokens, light / dark. Semantic names only; no Tailwind.
+   The style follows Miliastry UI (fonts, shapes, motion and neutrals) without using its
+   components yet. Two accents: light blue leads actions and focus, light purple is the secondary
+   one (secondary and accent surfaces, second chart series). The light theme uses darker tones
+   of both. */
 :root {
-  --font-sans: "Nunito Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Torus", "Nunito Variable", Nunito, ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
 
   /* Atmosphere: 0 = flat, 1 = soft (default), ~1.55 = vivid (theme knob). */
-  --atmosphere-intensity: 1;
-  --glass-mix: 78%;
-  --glow-cool: oklch(0.7 0.11 218);
-  --glow-warm: oklch(0.78 0.09 298);
+  --atmosphere-intensity: 0;
+  --glass-mix: 100%;
+  --glow-cool: #0a6c8c;
+  --glow-warm: #6a45c4;
   --surface-glass: color-mix(in oklch, var(--card) var(--glass-mix), transparent);
-  --surface-glass-border: color-mix(in oklch, var(--foreground) 10%, transparent);
+  --surface-glass-border: #dcdce5;
 
-  --background: oklch(0.97 0.01 218);
-  --foreground: oklch(0.2 0.025 218);
-  --card: oklch(0.985 0.008 218);
-  --card-foreground: oklch(0.2 0.025 218);
-  --popover: oklch(0.985 0.008 218);
-  --popover-foreground: oklch(0.2 0.025 218);
-  --primary: oklch(0.48 0.13 218);
-  --primary-foreground: oklch(0.98 0.015 218);
-  --secondary: oklch(0.94 0.025 298);
-  --secondary-foreground: oklch(0.3 0.045 298);
-  --muted: oklch(0.945 0.014 218);
-  --muted-foreground: oklch(0.44 0.035 218);
-  --accent: oklch(0.92 0.045 298);
-  --accent-foreground: oklch(0.3 0.07 298);
-  --destructive: oklch(0.577 0.245 27.325);
-  --success: oklch(0.5 0.13 152);
-  --success-foreground: oklch(0.99 0.01 152);
-  --warning: oklch(0.52 0.12 65);
-  --warning-foreground: oklch(0.99 0.01 65);
-  --border: oklch(0.88 0.018 218);
-  --input: oklch(0.88 0.018 218);
-  --ring: oklch(0.56 0.11 218);
-  --chart-1: oklch(0.62 0.12 218);
-  --chart-2: oklch(0.74 0.1 298);
+  --background: #f6f6f9;
+  --foreground: #17171d;
+  --card: #ffffff;
+  --card-foreground: #17171d;
+  --popover: #ffffff;
+  --popover-foreground: #17171d;
+  --primary: #0a6c8c;
+  --primary-foreground: #ffffff;
+  --secondary: color-mix(in srgb, #6a45c4 14%, #ffffff);
+  --secondary-foreground: #17171d;
+  --muted: #ececf2;
+  --muted-foreground: #5b5b67;
+  --accent: color-mix(in srgb, #6a45c4 18%, #ffffff);
+  --accent-foreground: #17171d;
+  --destructive: #b42d3a;
+  --success: #146c37;
+  --success-foreground: #ffffff;
+  --warning: #8a5300;
+  --warning-foreground: #ffffff;
+  --border: #dcdce5;
+  --input: #dcdce5;
+  --ring: #0a6c8c;
+  --chart-1: #0a6c8c;
+  --chart-2: #6a45c4;
   --chart-3: oklch(0.52 0.1 222);
   --chart-4: oklch(0.68 0.08 205);
   --chart-5: oklch(0.45 0.08 218);
-  /* Slightly rounder by default — friendlier to pill chips / dense cards. */
-  --radius: 1rem;
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.35);
-  --radius-2xl: calc(var(--radius) * 1.75);
-  --sidebar: color-mix(in oklch, oklch(0.965 0.014 218) 86%, transparent);
-  --sidebar-foreground: oklch(0.2 0.025 218);
-  --sidebar-primary: oklch(0.48 0.13 218);
-  --sidebar-primary-foreground: oklch(0.98 0.015 218);
-  --sidebar-accent: oklch(0.92 0.045 298);
-  --sidebar-accent-foreground: oklch(0.3 0.07 298);
-  --sidebar-border: oklch(0.88 0.018 218);
-  --sidebar-ring: oklch(0.56 0.11 218);
+  /* Miliastry shapes: round cards, pill controls. */
+  --radius: 1.75rem;
+  --radius-sm: calc(var(--radius) * 0.357);
+  --radius-md: calc(var(--radius) * 0.43);
+  --radius-lg: calc(var(--radius) * 0.643);
+  --radius-xl: var(--radius);
+  --radius-2xl: calc(var(--radius) * 1.286);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #17171d;
+  --sidebar-primary: #0a6c8c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ececf2;
+  --sidebar-accent-foreground: #17171d;
+  --sidebar-border: #dcdce5;
+  --sidebar-ring: #0a6c8c;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -77,78 +76,89 @@
   --text-2xl: 1.5rem;
 
   /* One height scale for buttons, inputs, selects and tabs; chips use --chip-h. */
-  --control-h-xs: 1.25rem;
-  --control-h-sm: 2rem;
-  --control-h-md: 2.25rem;
-  --control-h-lg: 2.5rem;
+  --control-h-xs: 1.5rem;
+  --control-h-sm: 2.25rem;
+  --control-h-md: 2.75rem;
+  --control-h-lg: 3.25rem;
   --chip-h: 1.5rem;
   --chip-radius: 999px;
   --chip-surface: color-mix(in oklch, var(--surface-glass) 88%, var(--accent) 12%);
   --chip-border: color-mix(in oklch, var(--border) 70%, transparent);
 
   --shadow-sm: 0 1px 2px oklch(0.25 0.02 218 / 6%);
-  --shadow-md: 0 12px 34px oklch(0.25 0.02 218 / 9%);
+  --shadow-md: 0 16px 40px -20px rgb(30 30 60 / 0.25);
   --z-overlay: 40;
   --z-modal: 50;
   --z-toast: 60;
-  --duration-fast: 120ms;
-  --duration: 180ms;
+  --duration-fast: 140ms;
+  --duration: 200ms;
 
   /* Platform list / card density defaults (custom themes can override via sizes). */
   --site-density-factor: 0.94;
   --card-surface: var(--surface-glass);
   --card-border-color: var(--surface-glass-border);
-  --card-shadow: none;
+  --card-shadow: var(--shadow-md);
+  --font-ui: "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  --radius-control: 999px;
+  --duration-open: 320ms;
+  --duration-slow: 500ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.38, 1.21, 0.22, 1);
+  --hover: color-mix(in srgb, var(--foreground) 7%, transparent);
+  --press: color-mix(in srgb, var(--foreground) 11%, transparent);
+  --press-depth: 0.985;
 }
 
 .dark {
-  --atmosphere-intensity: 1.12;
-  --glass-mix: 66%;
-  --glow-cool: oklch(0.72 0.14 218);
-  --glow-warm: oklch(0.8 0.1 298);
+  --atmosphere-intensity: 0;
+  --glass-mix: 100%;
+  --glow-cool: #6fd3f5;
+  --glow-warm: #b9a2ff;
   --surface-glass: color-mix(in oklch, var(--card) var(--glass-mix), transparent);
-  --surface-glass-border: color-mix(in oklch, white 12%, transparent);
+  --surface-glass-border: #292932;
 
   /* Deeper arena base — blue, not green. */
-  --background: oklch(0.145 0.022 222);
-  --foreground: oklch(0.97 0.012 218);
-  --card: oklch(0.2 0.028 222);
-  --card-foreground: oklch(0.97 0.012 218);
-  --popover: oklch(0.2 0.028 222);
-  --popover-foreground: oklch(0.97 0.012 218);
-  --primary: oklch(0.8 0.14 218);
-  --primary-foreground: oklch(0.14 0.03 218);
-  --secondary: oklch(0.26 0.032 298);
-  --secondary-foreground: oklch(0.93 0.03 298);
-  --muted: oklch(0.23 0.024 222);
-  --muted-foreground: oklch(0.76 0.032 218);
-  --accent: oklch(0.3 0.055 298);
-  --accent-foreground: oklch(0.94 0.04 298);
-  --destructive: oklch(0.704 0.191 22.216);
-  --success: oklch(0.8 0.15 152);
-  --success-foreground: oklch(0.15 0.03 152);
-  --warning: oklch(0.83 0.14 80);
-  --warning-foreground: oklch(0.15 0.03 80);
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 13%);
-  --ring: oklch(0.74 0.11 218);
-  --chart-1: oklch(0.8 0.14 218);
-  --chart-2: oklch(0.72 0.11 298);
+  --background: #0a0a0f;
+  --foreground: #eeeef2;
+  --card: #14141a;
+  --card-foreground: #eeeef2;
+  --popover: #14141a;
+  --popover-foreground: #eeeef2;
+  --primary: #6fd3f5;
+  --primary-foreground: #0a0f14;
+  --secondary: color-mix(in srgb, #b9a2ff 14%, #14141a);
+  --secondary-foreground: #eeeef2;
+  --muted: #202027;
+  --muted-foreground: #9898a3;
+  --accent: color-mix(in srgb, #b9a2ff 18%, #14141a);
+  --accent-foreground: #eeeef2;
+  --destructive: #db5f69;
+  --success: #4ade80;
+  --success-foreground: #0a0f14;
+  --warning: #ffb454;
+  --warning-foreground: #0a0f14;
+  --border: #292932;
+  --input: #292932;
+  --ring: #6fd3f5;
+  --chart-1: #6fd3f5;
+  --chart-2: #b9a2ff;
   --chart-3: oklch(0.64 0.1 222);
   --chart-4: oklch(0.7 0.09 205);
   --chart-5: oklch(0.56 0.09 218);
-  --sidebar: color-mix(in oklch, oklch(0.17 0.026 222) 78%, transparent);
-  --sidebar-foreground: oklch(0.97 0.012 218);
-  --sidebar-primary: oklch(0.8 0.14 218);
-  --sidebar-primary-foreground: oklch(0.14 0.03 218);
-  --sidebar-accent: oklch(0.3 0.055 298);
-  --sidebar-accent-foreground: oklch(0.94 0.04 298);
-  --sidebar-border: oklch(1 0 0 / 11%);
-  --sidebar-ring: oklch(0.74 0.11 218);
+  --sidebar: #14141a;
+  --sidebar-foreground: #eeeef2;
+  --sidebar-primary: #6fd3f5;
+  --sidebar-primary-foreground: #0a0f14;
+  --sidebar-accent: #202027;
+  --sidebar-accent-foreground: #eeeef2;
+  --sidebar-border: #292932;
+  --sidebar-ring: #6fd3f5;
 
   --chip-surface: color-mix(in oklch, var(--surface-glass) 75%, var(--accent) 25%);
   --chip-border: color-mix(in oklch, white 14%, transparent);
 
   --shadow-sm: 0 1px 2px oklch(0 0 0 / 30%);
-  --shadow-md: 0 14px 40px oklch(0 0 0 / 36%);
+  --shadow-md: 0 16px 40px -20px rgb(0 0 0 / 0.7);
 }

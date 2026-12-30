@@ -6,6 +6,19 @@ Canonical detail lives under [docs/web/](../web/) — start with
 [ux-ssr-feedback.md](../web/architecture/ux-ssr-feedback.md), and
 [i18n.md](../web/architecture/i18n.md).
 
+## Visual style
+
+The style follows Miliastry UI; its components are not used yet. Values live in
+`packages/tokens/src/tokens.css`; never hard-code a color, radius or duration.
+
+- **Fonts:** Torus, then Nunito, for text; Inter for dense UI; JetBrains Mono for badges and code.
+- **Shapes:** pill controls (`--radius-control`), round cards and dialogs (`--radius-xl`), solid
+  surfaces with a 1px border. Light blue leads; light purple is the second accent.
+- **Motion:** short and calm: hover tints, press sinks (`--press-depth`), windows and menus enter
+  with `ot-pop`, views with `ot-rise`. Animate `transform`, `translate`, `scale` and `opacity`.
+- **Controls:** prefer one that explains itself (segmented choice, stepper, switch) over a text
+  field or select; show dependent fields only when they apply.
+
 ## Design system
 
 - **No Tailwind** (`pnpm grep:no-tailwind`). Use tokens from `@osutourney/tokens`
