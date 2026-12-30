@@ -14,7 +14,7 @@ import { parseUserId } from '@osutourney/contracts/ids';
 import type { Database } from '@osutourney/database';
 import { NotifyService, createNotificationStore } from '@osutourney/notify';
 import { createAuditWriter } from '@osutourney/audit';
-import { OperationsService, TicketService } from '@osutourney/operations';
+import { OperationsService, TicketService, createOperationsStore, createTicketStore } from '@osutourney/operations';
 import { createQueue } from '@osutourney/queue';
 import { StagingAccessService } from '@osutourney/staging-access';
 import { DB_READ, DB_WRITE } from '../data.module.js';
@@ -81,12 +81,12 @@ const env = loadEnv();
     {
       provide: OperationsService, inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
-        new OperationsService({ dbRead, dbWrite }, createAuditWriter(dbWrite)),
+        new OperationsService(createOperationsStore({ dbRead, dbWrite }), createAuditWriter(dbWrite)),
     },
     {
       provide: TicketService, inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
-        new TicketService({ dbRead, dbWrite }, createAuditWriter(dbWrite)),
+        new TicketService(createTicketStore({ dbRead, dbWrite }), createAuditWriter(dbWrite)),
     },
     {
       provide: StagingAccessService, inject: [DB_READ, DB_WRITE],
