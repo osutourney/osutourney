@@ -7,6 +7,7 @@ import {
 import type { CompetitionRepository } from '../domain/index.js';
 import { rankQualifierRound, readLobbyRuns, type QualifierStanding } from '../domain/qualifier-round.js';
 import { seedingMethodSchema } from '@osutourney/contracts/competition';
+import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? value as Record<string, unknown> : {};
@@ -17,7 +18,7 @@ export function resolveModMultipliers(
   source: Record<string, unknown> | undefined,
   beatmapId?: number | string | null,
 ): ModMultipliers {
-  const settings = asRecord(source);
+  const settings = readLobbySettings(source);
   const matchRules = asRecord(settings.match_rules);
   const map = beatmapId != null ? asRecord(matchRules.mapMultipliers)[String(beatmapId)] : undefined;
   const out: ModMultipliers = { ...DEFAULT_MOD_MULTIPLIERS };
@@ -59,7 +60,7 @@ export async function persistAutorefMapScores(
 ) {
   const lobby = await repo.getLobby(lobbyId);
   if (!lobby) return;
-  const settings = asRecord(lobby.settings);
+  const settings = readLobbySettings(lobby.settings);
   const totals = asRecord(settings.qualifier_totals) as Record<string, number>;
   const maps = Array.isArray(settings.qualifier_maps) ? [...settings.qualifier_maps as unknown[]] : [];
   const mapIndex = maps.length;
@@ -182,7 +183,7 @@ export async function finalizeQualifierStandings(
 ): Promise<QualifierStanding[] | undefined> {
   const lobby = await repo.getLobby(lobbyId);
   if (!lobby) return undefined;
-  const settings = asRecord(lobby.settings);
+  const settings = readLobbySettings(lobby.settings);
   const matchRules = asRecord(settings.match_rules);
   const players = typeof lobby.edition_id === 'number' ? await repo.importPlayers(lobby.edition_id) : [];
   const method = seedingMethodSchema.safeParse(settings.seedingMethod ?? matchRules.seedingMethod);

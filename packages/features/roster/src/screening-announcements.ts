@@ -13,6 +13,7 @@ import {
 import { asJson, RosterError } from './roster-support.js';
 import type { RosterTeams } from './roster-teams.js';
 import type { Screenings } from './screenings-service.js';
+import { readEditionSettings, type EditionSettingsPatch, type StoredEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 /** The message that publishes the result of the screening. */
 export class ScreeningAnnouncements {
@@ -30,7 +31,7 @@ export class ScreeningAnnouncements {
   ): Promise<{
     edition: SourceEdition
     tournament_short: string
-    settings: Record<string, unknown>
+    settings: StoredEditionSettings
     template: string
     buildInput: ScreeningAnnounceBuildInput
     defaultChannelId: string
@@ -41,7 +42,7 @@ export class ScreeningAnnouncements {
     const row = { edition, tournament_short: tournament.shortName, tournamentSettings: tournament.settings };
 
     const language = noticeLanguage(row.tournamentSettings);
-    const settings = asJson(row.edition.settings);
+    const settings = readEditionSettings(row.edition.settings);
     const notifyMessages = asJson(settings.notify_messages);
     const template = typeof notifyMessages.screening_results === 'string'
       ? notifyMessages.screening_results
@@ -124,7 +125,7 @@ export class ScreeningAnnouncements {
     },
     opts: {
       frontendBaseUrl: string;
-      saveAnnouncement: (editionId: number, settings: Record<string, unknown>) => PromiseLike<unknown>;
+      saveAnnouncement: (editionId: number, settings: EditionSettingsPatch) => PromiseLike<unknown>;
       postMessage?: (channelId: string, content: string) => Promise<string | undefined>;
     },
   ) {
@@ -173,7 +174,7 @@ export class ScreeningAnnouncements {
       };
     }
 
-    const notifyMessages = asJson(settings.notify_messages);
+    const notifyMessages = { ...settings.notify_messages };
     if (input.message?.trim()) {
       // Persist the editable body the host confirmed (expanded Discord text).
       notifyMessages.screening_results = input.message;
@@ -194,7 +195,7 @@ export class ScreeningAnnouncements {
     }
 
     const nowIso = new Date().toISOString();
-    const announced = {
+    const announced: EditionSettingsPatch = {
       notify_messages: notifyMessages,
       appeals_open: true,
       screening_results_sent_at: nowIso,

@@ -27,6 +27,8 @@ import { useLobbyRealtime } from "./use-lobby-realtime"
 import { useMatchData } from "./use-match-data"
 import { useMatchTeams } from "./use-match-teams"
 import { WorkspaceBroadcast } from './workspace-broadcast';
+import { readLobbySettings } from "@osutourney/contracts/lobby-settings";
+import { readEditionSettings } from "@osutourney/contracts/stored-edition-settings";
 
 export type { OpenMatchTab }
 
@@ -78,8 +80,8 @@ export function MatchWorkspace({
   const channelState = ircChannel ? irc.channels[ircChannel.toLowerCase()] : undefined
 
   const beatmaps: RemoteBeatmap[] = poolBeatmaps ?? []
-  const editionSettings = (edition.settings ?? {}) as Record<string, unknown>
-  const lobbySettings = (lobby.settings ?? {}) as Record<string, unknown>
+  const editionSettings = useMemo(() => readEditionSettings(edition.settings), [edition.settings])
+  const lobbySettings = useMemo(() => readLobbySettings(lobby.settings), [lobby.settings])
   const roundSettings = (round?.settings ?? {}) as Record<string, unknown>
   const facts = useMemo(
     () =>
@@ -110,7 +112,7 @@ export function MatchWorkspace({
     players,
     homeTeamId,
     awayTeamId,
-    lobbySettings,
+    storedSettings: lobby.settings,
     isQualifier,
   })
   const lobbyFinished = isLobbyFinished(lobby.status)

@@ -19,6 +19,7 @@ import {
   roundCodeLabel,
   type RoundCode,
 } from './round-templates.js';
+import { readEditionSettings } from './stored-edition-settings.js';
 
 /** A sentence of the site catalog and the values of its `{placeholders}`. */
 export type FormatLine = { key: string; vars?: Record<string, string | number> };
@@ -67,7 +68,7 @@ export function formatInputFromDivision(divisionSettings: unknown, editionSettin
   const object = (value: unknown) =>
     value !== null && typeof value === 'object' ? value as Record<string, unknown> : {};
   const settings = object(divisionSettings);
-  const structure = object(object(editionSettings).structure);
+  const structure = object(readEditionSettings(editionSettings).structure);
   const enabledCodes = normalizeEnabledRoundCodes(settings.enabledRoundCodes);
   return {
     enabledCodes: enabledCodes.length > 0 ? enabledCodes : DEFAULT_ENABLED_ROUND_CODES,

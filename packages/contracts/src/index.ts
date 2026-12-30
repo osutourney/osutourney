@@ -61,4 +61,6 @@ export * from './tournament-search.js';
 export * from './edition-settings.js';
 export * from './read-views.js';
 export * from './lobby-settings.js';
+export * from './stored-edition-settings.js';
+export * from './stored-tournament-settings.js';
 export * from './mappool-rules.js';

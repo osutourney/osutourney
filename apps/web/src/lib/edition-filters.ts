@@ -1,3 +1,5 @@
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
+import { readTournamentSettings as readStoredTournamentSettings } from "@osutourney/contracts/stored-tournament-settings"
 export type EditionRow = Record<string, unknown>
 
 export type EditionFilterValues = {
@@ -24,8 +26,8 @@ function editionCountries(row: EditionRow): string[] {
 
 /** Edition time zone override, else the tournament one, else UTC. */
 export function editionTimezone(row: EditionRow, tournamentSettings: unknown): string {
-  const own = (row.settings as { timezone?: unknown } | null | undefined)?.timezone
-  const inherited = (tournamentSettings as { timezone?: unknown } | null | undefined)?.timezone
+  const own = readStoredEditionSettings(row.settings).timezone
+  const inherited = readStoredTournamentSettings(tournamentSettings).timezone
   return text(own) || text(inherited) || "UTC"
 }
 

@@ -1,4 +1,5 @@
 import { asRecord } from '@/lib/format-record';
+import { readLobbySettings } from "@osutourney/contracts/lobby-settings"
 
 /**
  * Bancho `!mp addref` / `!mp invite` need the osu! username — never Discord /
@@ -46,7 +47,7 @@ export function editionMatchIndex(
   matchRow: Record<string, unknown>,
   lobbyRow: Record<string, unknown>,
 ): number | undefined {
-  const settings = asRecord(lobbyRow.settings) ?? {}
+  const settings = readLobbySettings(lobbyRow.settings)
   const result = asRecord(matchRow.result) ?? {}
   const candidates = [
     preferred,

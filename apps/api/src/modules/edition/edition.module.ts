@@ -62,6 +62,7 @@ import { buildSiteBundle } from './build-site-bundle.js';
 import { ScreeningAppealsModule } from '../roster/screening-appeals.module.js';
 import { StatsModule } from '../stats/stats.module.js';
 import { BBX_FRONTEND_URL, BBX_REDIS, BbxController } from './bbx.controller.js';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 type AuthRequest = Request & { userId?: string };
 
@@ -116,7 +117,7 @@ class EditionController {
           if (!countries.includes(record.country.toUpperCase())) return false;
         }
         if (record.timezone) {
-          const settings = row.settings && typeof row.settings === 'object' ? row.settings as { timezone?: unknown } : {};
+          const settings = readEditionSettings(row.settings);
           const zone = typeof settings.timezone === 'string' && settings.timezone.trim() ? settings.timezone.trim() : 'UTC';
           if (zone !== record.timezone) return false;
         }

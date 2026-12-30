@@ -1,4 +1,6 @@
 import { asRecord } from "@/lib/format-record"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
+import { readLobbySettings } from "@osutourney/contracts/lobby-settings"
 
 type Row = Record<string, unknown>
 
@@ -87,8 +89,8 @@ function statusOf(edition: Row | null | undefined): string {
   return String(edition?.status ?? "").toLowerCase()
 }
 
-function settingsOf(edition: Row | null | undefined): Record<string, unknown> {
-  return asRecord(edition?.settings) ?? {}
+function settingsOf(edition: Row | null | undefined) {
+  return readStoredEditionSettings(edition?.settings)
 }
 
 function screeningsModuleOn(edition: Row | null | undefined): boolean {
@@ -110,7 +112,7 @@ function isQualifierRound(round: Row): boolean {
 }
 
 function isQualifierLobby(lobby: Row, qualRoundIds: ReadonlySet<string>): boolean {
-  const settings = asRecord(lobby.settings) ?? {}
+  const settings = readLobbySettings(lobby.settings)
   if (settings.kind === "qualifier" || settings.type === "qualifier") return true
   const roundId = lobby.round_id ?? lobby.roundId
   return roundId != null && qualRoundIds.has(String(roundId))

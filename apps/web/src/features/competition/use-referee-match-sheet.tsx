@@ -44,6 +44,7 @@ import {
 } from "@/features/competition/referee-sheet/sheet-model"
 import { useLobbyPeople } from "@/features/competition/referee-sheet/use-lobby-people"
 import { useSheetMatch } from "@/features/competition/referee-sheet/use-sheet-match"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 export function useRefereeMatchSheet({
   lobby,
@@ -149,7 +150,6 @@ export function useRefereeMatchSheet({
     players,
     teams,
     facts,
-    settings,
     homeId,
     awayId,
     teamLabel,
@@ -179,7 +179,7 @@ export function useRefereeMatchSheet({
   const stageLabel = String(round?.name ?? meta.eventLabel ?? "")
   const matchRow = asRecord(match.data) ?? {}
   const matchNumber = editionMatchIndex(matchIndexProp, matchRow, lobby)
-  const editionSettingsRec = asRecord(edition.data?.settings) ?? {}
+  const editionSettingsRec = readStoredEditionSettings(edition.data?.settings)
   const editionMatchRules =
     asRecord(editionSettingsRec.match_rules ?? editionSettingsRec.matchRules) ?? {}
   const broadcastTemplates = resolveBroadcastTemplates(

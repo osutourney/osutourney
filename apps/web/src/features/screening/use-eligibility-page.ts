@@ -13,6 +13,7 @@ import { asRecord } from "@/lib/format-record"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
 import { useUrlFilters } from "@/lib/use-url-filters"
 import { countriesFromStored, numberOrNull } from "@/features/screening/eligibility-model"
+import { patchedEditionSettings, readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 export function useEligibilityPage() {
   const { t } = useSiteI18n()
@@ -63,8 +64,7 @@ export function useEligibilityPage() {
   const activeDivision = divisionRows.find((row) => String(row.id) === effectiveDivisionFilter) ?? null
 
   const storedEligibility = useMemo(
-    () => asRecord(asRecord(edition.data?.settings)?.eligibility)
-      ?? {},
+    () => readStoredEditionSettings(edition.data?.settings).eligibility ?? {},
     [edition.data],
   )
 
@@ -127,10 +127,7 @@ export function useEligibilityPage() {
         minRank: payload.minRank,
         maxRank: payload.maxRank,
         countries: payload.countries,
-        settings: {
-          ...asRecord(edition.data?.settings),
-          eligibility: payload,
-        },
+        settings: patchedEditionSettings(edition.data?.settings, { eligibility: payload }),
       })
     },
     onSuccess: () => {

@@ -1,3 +1,4 @@
+import { readEditionSettings } from "@osutourney/contracts/stored-edition-settings";
 /** Draft rules of a round (`rounds.settings.draft`) as the API expects them. */
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -10,7 +11,7 @@ export function roundDraftRules(
   round: Record<string, unknown> | null,
   editionSettings?: unknown,
 ) {
-  const edition = asRecord(editionSettings) ?? {}
+  const edition = readEditionSettings(editionSettings)
   const defaults =
     asRecord(asRecord(edition.match_rules ?? edition.matchRules)?.draft) ?? {}
   const draft = { ...defaults, ...(asRecord(asRecord(round?.settings)?.draft) ?? {}) }

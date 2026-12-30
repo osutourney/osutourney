@@ -30,12 +30,12 @@ import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
 import { useRealtimeRoom } from "@/features/realtime/use-realtime-room"
 import { checkPlayerAgainstEdition } from "@/features/screening/eligibility-check"
 import { type ScreeningJobProgressValue } from "@/features/screening/screening-job-progress"
-import { asRecord } from "@/lib/format-record"
 import { asPagedList, withPageParams } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { useUrlFilters } from "@/lib/use-url-filters"
 import { type Row } from "@/features/screening/screening-rows"
 import { FILTER_KEYS, type QueueTab } from "@/features/screening/screenings-model"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 export function useScreeningsPage() {
   const { t, lng } = useSiteI18n()
@@ -139,8 +139,7 @@ export function useScreeningsPage() {
   }, [bulkRunStatus, bulkRunApproved, notify, t, qc, edition_id])
 
   const editionRules = useMemo(() => {
-    const settings = asRecord(edition.data?.settings)
-    const eligibility = asRecord(settings?.eligibility) ?? {}
+    const eligibility = readStoredEditionSettings(edition.data?.settings).eligibility ?? {}
     const maxPpRaw = eligibility.maxPerformance ?? eligibility.maxPp
     const maxPp = typeof maxPpRaw === "number" ? maxPpRaw : Number(maxPpRaw)
     return {

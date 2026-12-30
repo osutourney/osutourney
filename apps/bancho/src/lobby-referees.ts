@@ -1,6 +1,7 @@
 import { listUsers } from '@osutourney/identity';
 import type { Database } from '@osutourney/database';
 import { listLobbyRefereeContacts, StaffCapability, staffHasCapability, type StaffRole } from '@osutourney/roster';
+import { lobbyList, readLobbySettings } from '@osutourney/contracts/lobby-settings';
 
 export type LobbyReferee = {
   userId: number;
@@ -11,14 +12,14 @@ export type LobbyReferee = {
   assigned: boolean;
 };
 
-export function assignedRefereeIds(settings: Record<string, unknown>): number[] {
-  const list = Array.isArray(settings.referee_ids) ? settings.referee_ids : [settings.referee_id];
+export function assignedRefereeIds(settings: unknown): number[] {
+  const list = lobbyList(settings, 'referee_ids') ?? [readLobbySettings(settings).referee_id];
   return list.filter((id): id is number => typeof id === 'number');
 }
 
 /** Who may run the room of a lobby: its referees first, then staff who can change scores. */
 export async function listLobbyReferees(
-  db: Database, editionId: number, settings: Record<string, unknown>,
+  db: Database, editionId: number, settings: unknown,
 ): Promise<LobbyReferee[]> {
   const ids = assignedRefereeIds(settings);
   const { assigned, staff } = await listLobbyRefereeContacts(db, editionId, ids, listUsers);

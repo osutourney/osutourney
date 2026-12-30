@@ -10,6 +10,7 @@ import type {
   UpdatePhaseDto,
 } from '@osutourney/contracts/dashboard';
 import type { EditionRepository } from '../domain/index.js';
+import type { EditionSettingsPatch } from '@osutourney/contracts/stored-edition-settings';
 
 type Writer = Pick<Database, 'update'>;
 
@@ -101,7 +102,7 @@ export class DrizzleEditionRepository implements EditionRepository {
       return row;
     });
   }
-  async mergeSettings(id: number, values: Record<string, unknown>) {
+  async mergeSettings(id: number, values: EditionSettingsPatch) {
     const [row] = await this.dbWrite.update(editions).set({
       settings: sql`coalesce(${editions.settings}, '{}'::jsonb) || ${JSON.stringify(values)}::jsonb`,
     }).where(eq(editions.id, id)).returning();

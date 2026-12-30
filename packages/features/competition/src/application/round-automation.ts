@@ -17,6 +17,7 @@ import { syncGroupStages } from './group-stage.js';
 import { syncQualifierRounds } from './qualifier-round.js';
 import { sameJson } from './round-helpers.js';
 import { DomainError } from '@osutourney/domain-kit';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 function asObject(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -41,7 +42,7 @@ function planForDivision(division: {
     });
   }
 
-  const structure = asObject(asObject(editionSettings).structure);
+  const structure = asObject(readEditionSettings(editionSettings).structure);
   const legacy: RoundCode[] = [];
   if (structure.hasQualifiers === true) legacy.push('qualifiers');
   if (structure.hasGroups === true) legacy.push('groups');

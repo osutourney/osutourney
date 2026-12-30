@@ -5,6 +5,7 @@ import type { DiscordBotActions } from '../actions.js';
 import { assignDiscordRoles, discordRoleIdForKey, withTeamDiscordRoleId } from '../edition-role-sync.js';
 import { type InteractionOption, type DiscordInteraction, say, required, option } from '../bot-support.js';
 import type { BotAccess } from './bot-access.js';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 /** Registration, teams and their Discord roles. */
 export class RosterCommands {
@@ -113,9 +114,7 @@ export class RosterCommands {
     if (!guildId || !user.discordId) return;
     const guild = this.guildApi();
     if (!guild) return;
-    const settings = edition.settings && typeof edition.settings === 'object' && !Array.isArray(edition.settings)
-      ? edition.settings as Record<string, unknown>
-      : {};
+    const settings = readEditionSettings(edition.settings);
     const setup = settings.discordSetup && typeof settings.discordSetup === 'object'
       ? settings.discordSetup as Record<string, unknown>
       : {};

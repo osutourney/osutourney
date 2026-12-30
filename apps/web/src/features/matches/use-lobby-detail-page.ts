@@ -27,6 +27,7 @@ import { useLobbyRoleAccess } from "@/features/competition/lobby-roles"
 import { useAuth } from "@/features/auth/auth-provider"
 import { lobbyNodeId, type LobbyStaffRole } from "@/features/competition/node-utils"
 import { toEntityId } from "@/lib/public-id"
+import { lobbyList, readLobbySettings } from "@osutourney/contracts/lobby-settings"
 
 export function useLobbyDetailPage() {
   const { t } = useSiteI18n()
@@ -72,19 +73,17 @@ export function useLobbyDetailPage() {
   })
 
   const lobbyRow = (lobby.data ?? {}) as Record<string, unknown>
-  const lobbySettings =
-    lobby.data?.settings && typeof lobby.data.settings === "object"
-      ? (lobby.data.settings as Record<string, unknown>)
-      : {}
+  const lobbySettings = readLobbySettings(lobby.data?.settings)
+  const storedTeamIds = lobbyList(lobby.data?.settings, "team_ids")
   const roundId = String(lobby.data?.round_id ?? "")
   const round =
     rowsOf(rounds.data).find((row) => String(row.id) === roundId) ?? null
   const roundSettings = asRecord(round?.settings) ?? {}
   const assignedTeamIds = useMemo(() => {
-    const raw = lobbySettings.team_ids
-    if (!Array.isArray(raw)) return new Set<string>()
+    const raw = lobbyList(lobby.data?.settings, "team_ids")
+    if (!raw) return new Set<string>()
     return new Set(raw.map((id) => String(id)).filter(Boolean))
-  }, [lobbySettings.team_ids])
+  }, [lobby.data?.settings])
   const teamOptions = useMemo(
     () =>
       rowsOf(teams.data)
@@ -100,7 +99,7 @@ export function useLobbyDetailPage() {
     String(roundSettings.format ?? "") === "qualifier" ||
     String(roundSettings.type ?? "").toLowerCase() === "qualifiers" ||
     String(lobbySettings.source ?? "") === "qualifiers_manual" ||
-    Array.isArray(lobbySettings.team_ids)
+    storedTeamIds != null
   const autorefEnabled =
     autoref.data?.enabled === true || lobbySettings.autorefereeEnabled === true
 

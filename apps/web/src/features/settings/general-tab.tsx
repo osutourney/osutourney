@@ -33,6 +33,8 @@ import { GamemodeField, TeamFormationField, WinConditionField } from "@/features
 import { sameDraft, SettingsCard, SettingsGrid, SettingsSaveBar } from "@/features/settings/settings-card"
 import { asRecord } from "@/lib/format-record"
 import { detectDeviceTimezone, listIanaTimezones } from "@/lib/tournament-timezone"
+import { patchedEditionSettings, readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
+import { patchedTournamentSettings } from "@osutourney/contracts/stored-tournament-settings"
 
 type Row = Record<string, unknown>
 
@@ -69,7 +71,7 @@ function identityFrom(edition: Row): IdentityDraft {
     teamRoster: String(edition.teamRoster ?? edition.team_roster ?? "8"),
     teamRosterMin: String(edition.teamRosterMin ?? edition.team_roster_min ?? "0"),
     teamFormationMode: normalizeTeamFormationMode(edition.teamFormationMode ?? edition.team_formation_mode),
-    teamIconPolicy: String(asRecord(edition.settings)?.teamIconPolicy ?? "either"),
+    teamIconPolicy: String(readStoredEditionSettings(edition.settings).teamIconPolicy ?? "either"),
   }
 }
 
@@ -95,7 +97,7 @@ export function GeneralTab({
   const qc = useQueryClient()
 
   const tournamentSettings = useMemo(() => readTournamentSettings(tournament.settings), [tournament.settings])
-  const editionSettings = asRecord(edition.settings) ?? {}
+  const editionSettings = readStoredEditionSettings(edition.settings)
 
   const identityBase = useMemo(() => identityFrom(edition), [edition])
   const localeBase = useMemo<LocaleDraft>(
@@ -138,11 +140,7 @@ export function GeneralTab({
         teamRoster: Number(teamRoster) || 1,
         teamRosterMin: Number(teamRosterMin) || null,
         teamFormationMode,
-        settings: {
-          ...editionSettings,
-          teamIconPolicy,
-          match_rules: nextMatchRules,
-        },
+        settings: patchedEditionSettings(edition.settings, { teamIconPolicy, match_rules: nextMatchRules }),
       })
     },
     onSuccess: () => {
@@ -156,7 +154,7 @@ export function GeneralTab({
   const saveLocale = useMutation({
     mutationFn: () =>
       patchTournament(tournamentId, {
-        settings: { ...(asRecord(tournament.settings) ?? {}), language: chosenLanguage, timezone: locale.timezone },
+        settings: patchedTournamentSettings(tournament.settings, { language: chosenLanguage, timezone: locale.timezone }),
       }),
     onSuccess: () => {
       setLocale(chosenLanguage)

@@ -24,6 +24,7 @@ import {
 } from '../domain/index.js';
 import { forfeitLobbyNode, settleLobbyResult } from './match-result.js';
 import { DomainError } from '@osutourney/domain-kit';
+import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
 
 async function mutate(
   audit: AuditWriter, action: string, entityType: string, operation: () => Promise<unknown>, actor_id?: string,
@@ -480,9 +481,7 @@ export async function patchPlayerScoreOverride(
 }
 
 export function getLobbyStandings(lobby: Record<string, unknown> | { settings?: unknown }) {
-  const settings = lobby.settings && typeof lobby.settings === 'object'
-    ? lobby.settings as Record<string, unknown>
-    : {};
+  const settings = readLobbySettings(lobby.settings);
   return {
     standings: settings.standings ?? [],
   };
@@ -492,9 +491,7 @@ export function getLobbyAutorefSnapshot(
   lobby: Record<string, unknown> | { settings?: unknown },
   match?: Record<string, unknown> | { result?: unknown } | null,
 ) {
-  const settings = lobby.settings && typeof lobby.settings === 'object'
-    ? lobby.settings as Record<string, unknown>
-    : {};
+  const settings = readLobbySettings(lobby.settings);
   const result = match?.result && typeof match.result === 'object'
     ? match.result as Record<string, unknown>
     : {};

@@ -20,8 +20,8 @@ import {
   SettingsSaveBar,
   SettingsSwitchRow,
 } from "@/features/settings/settings-card"
-import { asRecord } from "@/lib/format-record"
 import { apiSend } from "@/lib/api"
+import { patchedTournamentSettings } from "@osutourney/contracts/stored-tournament-settings"
 
 type Row = Record<string, unknown>
 
@@ -57,7 +57,7 @@ export function AdvancedTab({
   const saveModules = useMutation({
     mutationFn: () =>
       patchTournament(tournamentId, {
-        settings: { ...(asRecord(tournament.settings) ?? {}), modules },
+        settings: patchedTournamentSettings(tournament.settings, { modules }),
       }),
     onSuccess: () => {
       notify.success(t("dashboard:common.saved"))

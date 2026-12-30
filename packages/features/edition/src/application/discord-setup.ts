@@ -2,11 +2,12 @@ import type { AuditWriter } from '@osutourney/audit';
 import { DomainError } from '@osutourney/domain-kit';
 import type { EditionRepository } from '../domain/index.js';
 import { asObject, mergeEditionSettings } from './shared.js';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 export async function getDiscordSetup(repo: EditionRepository, id: number) {
   const row = await repo.get(id);
   if (!row) throw DomainError.notFound('Edition not found');
-  return asObject(asObject(row.edition.settings).discordSetup);
+  return asObject(readEditionSettings(row.edition.settings).discordSetup);
 }
 
 export async function patchDiscordSetup(
