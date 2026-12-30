@@ -1,4 +1,3 @@
-import { updateJobRun, createJobRun } from '@osutourney/jobs';
 import { randomUUID } from 'node:crypto';
 import { QUEUE_NAMES } from '@osutourney/contracts';
 import {
@@ -7,12 +6,13 @@ import {
   type NotificationTemplateKind,
 } from '@osutourney/contracts/platform-features';
 import { noticeLanguage, type TournamentLanguage } from '@osutourney/contracts/tournament-language';
-import { notifications, type DbPair } from '@osutourney/database';
-import { desc, eq } from 'drizzle-orm';
 import { DomainError } from '@osutourney/domain-kit';
 import { buildNotificationTemplate } from './templates.js';
+import type { NotificationStore } from './stores.js';
 
 export { buildNotificationTemplate } from './templates.js';
+export type { NotificationStore } from './stores.js';
+export { createNotificationStore } from './infrastructure/store.js';
 
 type JobQueue = { add(name: string, data: NotificationJob, options?: { jobId?: string }): Promise<unknown> };
 
@@ -93,29 +93,25 @@ export function jobRunPatch(status: 'completed' | 'failed', note: string, at = n
 }
 
 export async function markNotificationSent(
-  db: DbPair, notification_id: number, job_run_id: number, deliveryNote = 'discord',
+  store: NotificationStore, notification_id: number, job_run_id: number, deliveryNote = 'discord',
 ) {
   const now = new Date();
-  await db.dbWrite.update(notifications)
-    .set(deliveryPatch('sent', deliveryNote, now))
-    .where(eq(notifications.id, notification_id));
-  await updateJobRun(db.dbWrite, job_run_id, jobRunPatch('completed', deliveryNote, now));
+  await store.update(notification_id, deliveryPatch('sent', deliveryNote, now));
+  await store.updateRun(job_run_id, jobRunPatch('completed', deliveryNote, now));
 }
 
 export async function markNotificationFailed(
-  db: DbPair, notification_id: number, job_run_id: number, error: unknown,
+  store: NotificationStore, notification_id: number, job_run_id: number, error: unknown,
 ) {
   const note = String(error);
   const now = new Date();
-  await db.dbWrite.update(notifications)
-    .set(deliveryPatch('failed', note, now))
-    .where(eq(notifications.id, notification_id));
-  await updateJobRun(db.dbWrite, job_run_id, jobRunPatch('failed', note, now));
+  await store.update(notification_id, deliveryPatch('failed', note, now));
+  await store.updateRun(job_run_id, jobRunPatch('failed', note, now));
 }
 
 export class NotifyService {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: NotificationStore,
     private readonly queue: JobQueue,
     /** Tournament settings, which carry the language of a notice. */
     private readonly settings: {
@@ -125,20 +121,18 @@ export class NotifyService {
   ) {}
 
   async enqueueNotification(channel: string, payload: Record<string, unknown>, edition_id?: number, user_id?: number) {
-    const [notification] = await this.db.dbWrite.insert(notifications).values({
+    const notification = await this.store.insert({
       channel, payload, edition_id, user_id, type: String(payload.type ?? 'generic'), status: 'pending',
-    }).returning();
+    });
     if (!notification) throw new Error('Notification could not be created');
     const event_id = randomUUID();
-    const [run] = await createJobRun(this.db.dbWrite, {
+    const run = await this.store.createRun({
       jobName: QUEUE_NAMES.notifyDeliver, jobId: event_id, status: 'queued',
       input: { notification_id: notification.id, channel, type: notification.type },
     });
     if (!run) throw new Error('Notification job run could not be created');
     const job = buildNotifyJobPayload(notification.id, run.id, event_id);
-    await this.db.dbWrite.update(notifications).set({
-      status: 'queued', updatedAt: new Date(),
-    }).where(eq(notifications.id, notification.id));
+    await this.store.update(notification.id, { status: 'queued', updatedAt: new Date() });
     await this.queue.add(QUEUE_NAMES.notifyDeliver, job, { jobId: event_id });
     return { ...notification, status: 'queued', job };
   }
@@ -160,15 +154,15 @@ export class NotifyService {
   }
 
   listNotifications() {
-    return this.db.dbRead.select().from(notifications).orderBy(desc(notifications.createdAt));
+    return this.store.notifications();
   }
 
   markSent(notification_id: number, job_run_id: number, deliveryNote = 'discord') {
-    return markNotificationSent(this.db, notification_id, job_run_id, deliveryNote);
+    return markNotificationSent(this.store, notification_id, job_run_id, deliveryNote);
   }
 
   markFailed(notification_id: number, job_run_id: number, error: unknown) {
-    return markNotificationFailed(this.db, notification_id, job_run_id, error);
+    return markNotificationFailed(this.store, notification_id, job_run_id, error);
   }
 }
 
@@ -214,19 +208,18 @@ export function honoringRateLimit(
 }
 
 export async function deliverDiscord(
-  db: DbPair,
+  store: NotificationStore,
   input: NotificationJob,
   token: string,
   request: typeof fetch = fetch,
 ) {
   const call = honoringRateLimit(request);
-  await updateJobRun(db.dbWrite, input.job_run_id, { status: 'running', attempts: 1 });
-  const [notification] = await db.dbRead.select().from(notifications)
-    .where(eq(notifications.id, input.notification_id)).limit(1);
+  await store.updateRun(input.job_run_id, { status: 'running', attempts: 1 });
+  const notification = await store.notification(input.notification_id);
   if (!notification) throw DomainError.notFound('Notification not found');
   // A retry after Discord accepted the message must not post it again.
   if (notification.status === 'sent') {
-    await updateJobRun(db.dbWrite, input.job_run_id, { status: 'completed' });
+    await store.updateRun(input.job_run_id, { status: 'completed' });
     return { deliveryNote: 'already-sent' };
   }
   try {
@@ -249,10 +242,10 @@ export async function deliverDiscord(
       if (!response.ok) throw new Error(`Discord delivery failed (${response.status})`);
       deliveryNote = note;
     }
-    await markNotificationSent(db, notification.id, input.job_run_id, deliveryNote);
+    await markNotificationSent(store, notification.id, input.job_run_id, deliveryNote);
     return { deliveryNote };
   } catch (error) {
-    await markNotificationFailed(db, notification.id, input.job_run_id, error);
+    await markNotificationFailed(store, notification.id, input.job_run_id, error);
     throw error;
   }
 }

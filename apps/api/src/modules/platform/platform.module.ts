@@ -7,14 +7,14 @@ import { readEditionWithTournament } from '@osutourney/edition';
 import { readGuildTournamentSettings } from '@osutourney/tournament';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { BillingService } from '@osutourney/billing';
+import { BillingService, createBillingStore } from '@osutourney/billing';
 import { loadEnv } from '@osutourney/config';
 import { ContributorService } from '@osutourney/contributor';
 import { parseUserId } from '@osutourney/contracts/ids';
 import type { Database } from '@osutourney/database';
-import { NotifyService } from '@osutourney/notify';
+import { NotifyService, createNotificationStore } from '@osutourney/notify';
 import { createAuditWriter } from '@osutourney/audit';
-import { OperationsService, TicketService } from '@osutourney/operations';
+import { OperationsService, TicketService, createOperationsStore, createTicketStore } from '@osutourney/operations';
 import { createQueue } from '@osutourney/queue';
 import { StagingAccessService } from '@osutourney/staging-access';
 import { DB_READ, DB_WRITE } from '../data.module.js';
@@ -41,7 +41,7 @@ const env = loadEnv();
       provide: NotifyService, inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
         new NotifyService(
-          { dbRead, dbWrite }, createQueue('notify.deliver', env.REDIS_URL), {
+          createNotificationStore({ dbRead, dbWrite }), createQueue('notify.deliver', env.REDIS_URL), {
             ofEdition: async (id) => (await readEditionWithTournament(dbRead, id, readTournament))?.tournamentSettings,
             ofGuild: (guildId) => readGuildTournamentSettings(dbRead, guildId),
           },
@@ -50,7 +50,7 @@ const env = loadEnv();
     {
       provide: BillingService, inject: [DB_READ, DB_WRITE, NotifyService],
       useFactory: (dbRead: Database, dbWrite: Database, notify: NotifyService) => new BillingService(
-        { dbRead, dbWrite },
+        createBillingStore({ dbRead, dbWrite }),
         {
           PADDLE_API_KEY: env.PADDLE_API_KEY,
           PADDLE_WEBHOOK_SECRET: env.PADDLE_WEBHOOK_SECRET,
@@ -81,12 +81,12 @@ const env = loadEnv();
     {
       provide: OperationsService, inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
-        new OperationsService({ dbRead, dbWrite }, createAuditWriter(dbWrite)),
+        new OperationsService(createOperationsStore({ dbRead, dbWrite }), createAuditWriter(dbWrite)),
     },
     {
       provide: TicketService, inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
-        new TicketService({ dbRead, dbWrite }, createAuditWriter(dbWrite)),
+        new TicketService(createTicketStore({ dbRead, dbWrite }), createAuditWriter(dbWrite)),
     },
     {
       provide: StagingAccessService, inject: [DB_READ, DB_WRITE],

@@ -31,7 +31,7 @@ import { createLogger, logUnhandledRejections } from '@osutourney/observability'
 import { createQueuePool, createQueue, createRedisConnection, createWorker, withIdempotency } from '@osutourney/queue';
 import { createProcessedLedger, createJobRun, updateJobRun } from '@osutourney/jobs';
 
-import { NotifyService } from '@osutourney/notify';
+import { NotifyService, createNotificationStore } from '@osutourney/notify';
 import { createAutorefereeHost } from './autoreferee-host.js';
 import { createStaffAlert } from './staff-alert.js';
 import { createIrcSessionBroker } from './irc-session-broker.js';
@@ -105,7 +105,7 @@ async function main() {
       alertStaff: createStaffAlert({
         db: dbRead,
         repo,
-        notify: new NotifyService({ dbRead, dbWrite }, createQueue(QUEUE_NAMES.notifyDeliver, env.REDIS_URL), {
+        notify: new NotifyService(createNotificationStore({ dbRead, dbWrite }), createQueue(QUEUE_NAMES.notifyDeliver, env.REDIS_URL), {
             ofEdition: async (id) => (await readEditionWithTournament(dbRead, id, readTournament))?.tournamentSettings,
             ofGuild: (guildId) => readGuildTournamentSettings(dbRead, guildId),
           }),
