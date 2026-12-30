@@ -2,6 +2,7 @@ import { readTournament } from '@osutourney/tournament';
 import { PlatformData } from './platform-data.js';
 import { EditionGates } from './edition-gates.js';
 import { billingDirectory } from './billing-directory.js';
+import { billingNotifier } from '@osutourney/wiring';
 import { findUserIdByDiscordId } from '@osutourney/identity';
 import { readEditionWithTournament } from '@osutourney/edition';
 import { readGuildTournamentSettings } from '@osutourney/tournament';
@@ -10,7 +11,6 @@ import { APP_GUARD } from '@nestjs/core';
 import { BillingService, createBillingStore } from '@osutourney/billing';
 import { loadEnv } from '@osutourney/config';
 import { ContributorService } from '@osutourney/contributor';
-import { parseUserId } from '@osutourney/contracts/ids';
 import type { Database } from '@osutourney/database';
 import { NotifyService, createNotificationStore } from '@osutourney/notify';
 import { createAuditWriter } from '@osutourney/audit';
@@ -66,16 +66,7 @@ const env = loadEnv();
           BANCHO_MAX_CONCURRENT_LOBBIES: env.BANCHO_MAX_CONCURRENT_LOBBIES,
         },
         billingDirectory(dbRead),
-        async ({ user_id, discord_id, template, guild_id, expiresAt, graceUntil }) => {
-          if (!discord_id) return;
-          await notify.enqueue({
-            channel: `dm:${discord_id}`,
-            user_id: parseUserId(user_id) ?? undefined,
-            template,
-            payload: {},
-            vars: { guild_id, expiresAt, graceUntil },
-          });
-        },
+        billingNotifier(notify),
       ),
     },
     {

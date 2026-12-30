@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   IntervalMonth,
   IntervalYear,
@@ -11,6 +11,7 @@ import {
   proPriceUSD,
   needsCustomCheckoutAmount,
 } from './index.js';
+import { GuildEntitlements } from './guild-entitlements.js';
 
 describe('entitlement reconciliation', () => {
   it('selects active rows entering grace and grace rows that expired', () => {
@@ -26,6 +27,34 @@ describe('entitlement reconciliation', () => {
       enterGrace: [1],
       graceExpired: [5],
     });
+  });
+});
+
+describe('reconcile', () => {
+  const run = async (expiresAt: string) => {
+    const enterGrace = vi.fn(async () => true);
+    const notifier = vi.fn(async () => undefined);
+    const rows = [{ id: 1, status: 'active', user_id: 2, guild_id: 'g', expiresAt: new Date(expiresAt) }];
+    const service = new GuildEntitlements(
+      { entitlements: { entitlements: async () => rows, enterGrace } } as never,
+      {} as never, { discordIdOf: async () => 'd' }, notifier,
+    );
+    await service.reconcileEntitlements(new Date('2026-01-10T00:00:00Z'));
+    return { enterGrace, notifier };
+  };
+
+  it('gives 3 days of grace from the expiry and tells the donor', async () => {
+    const { enterGrace, notifier } = await run('2026-01-09T00:00:00Z');
+    expect(enterGrace).toHaveBeenCalledWith(1, 'active', expect.any(Date),
+      expect.objectContaining({ status: 'grace', graceUntil: new Date('2026-01-12T00:00:00Z') }));
+    expect(notifier).toHaveBeenCalledWith(expect.objectContaining({ template: 'billing_grace' }));
+  });
+
+  it('expires without notice what lapsed longer ago than the grace', async () => {
+    const { enterGrace, notifier } = await run('2025-06-01T00:00:00Z');
+    expect(enterGrace).toHaveBeenCalledWith(1, 'active', expect.any(Date),
+      expect.objectContaining({ status: 'expired', plan: 'free' }));
+    expect(notifier).not.toHaveBeenCalled();
   });
 });
 

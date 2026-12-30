@@ -1,4 +1,5 @@
 import { QUEUE_NAMES } from '@osutourney/contracts';
+import { startBilling } from './consumers/billing.js';
 import { startCommunity } from './consumers/community.js';
 import { startCompetition } from './consumers/competition.js';
 import { startEdition } from './consumers/edition.js';
@@ -14,7 +15,7 @@ async function main() {
   const context = await createWorkerContext();
   for (const start of [
     startHealth, startCompetition, startMappool, startCommunity, startRatings, startRoster,
-    startNotifications, startEdition,
+    startNotifications, startEdition, startBilling,
     startOutbox,
   ]) await start(context);
 
@@ -28,6 +29,7 @@ async function main() {
       QUEUE_NAMES.rosterRefreshStats,
       QUEUE_NAMES.rosterDraftTurn,
       QUEUE_NAMES.notifyDeliver,
+      QUEUE_NAMES.billingReconcile,
       QUEUE_NAMES.outboxEffects,
       QUEUE_NAMES.communitySurveys,
       QUEUE_NAMES.communityFollows,
