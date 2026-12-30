@@ -1,6 +1,6 @@
 {
   "name": "@osutourney/referee",
-  "version": "1.22.1",
+  "version": "1.23.0",
   "license": "LicenseRef-Osutourney-Community-1.0",
   "private": true,
   "type": "module",
