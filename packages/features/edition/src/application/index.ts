@@ -17,7 +17,9 @@ import {
   withBrandingSnapshot,
 } from '@osutourney/contracts/branding';
 import { editionMatchRulesSchema } from '@osutourney/contracts/competition';
-import { keepServerOwnedSettings, withoutEditionSecrets } from '@osutourney/contracts/edition-settings';
+import {
+  keepServerOwnedSettings, SERVER_OWNED_EDITION_SETTINGS, withoutEditionSecrets,
+} from '@osutourney/contracts/edition-settings';
 import {
   compositionGalleryVisible, compositionTemplateVisible, divisionLevelOf,
   evaluateEligibilityRules, filterEditionsByVisibility, staffByEdition, isEditionVisibleToViewer, normalizePortal,
@@ -112,7 +114,10 @@ export async function updateEdition(repo: EditionRepository, audit: AuditWriter,
     next = { ...next, settings: keepServerOwnedSettings(asObject(input.settings), row.edition.settings) };
   }
   const payload = await withCompletedBrandingSnapshot(repo, id, next);
-  const saved = await repo.update(id, payload, fromStatus);
+  // Completing takes the brand snapshot, so then the branding keys are the ones being written.
+  const keepStored = payload.settings === undefined ? undefined : SERVER_OWNED_EDITION_SETTINGS
+    .filter((key) => payload.status !== 'completed' || !key.startsWith('branding'));
+  const saved = await repo.update(id, payload, fromStatus, keepStored);
   if (fromStatus !== undefined && !saved) {
     throw DomainError.conflict('The edition changed meanwhile: reload and try again');
   }

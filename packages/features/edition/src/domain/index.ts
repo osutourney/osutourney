@@ -44,8 +44,11 @@ export interface EditionRepository {
   /** Tournament row used for brand resolution (logoUrl + settings). */
   getTournamentBrandSource(tournamentId: number): Promise<{ logoUrl?: unknown; settings?: unknown } | undefined>;
   listLifecycleCandidates(editionId?: number): Promise<Array<{ id: number; status: string; registrationClosesAt: Date | null; startsAt: Date | null; settings: Record<string, unknown> }>>;
-  /** With `fromStatus`, only if the edition still has it; nothing is returned otherwise. */
-  update(id: number, input: UpdateEditionDto, fromStatus?: string): Promise<unknown>;
+  /**
+   * With `fromStatus`, only if the edition still has it; nothing is returned otherwise. The keys of
+   * `keepStored` stay as they are stored when the write happens, whatever `input.settings` says.
+   */
+  update(id: number, input: UpdateEditionDto, fromStatus?: string, keepStored?: readonly string[]): Promise<unknown>;
   /** Writes only these top-level keys of `editions.settings`; the others stay as they are. */
   mergeSettings(id: number, values: EditionSettingsPatch): Promise<unknown>;
   delete(id: number): Promise<unknown>;

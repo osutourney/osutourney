@@ -7,6 +7,12 @@ export function insertLobby(db: Pick<Database, 'insert'>, lobby: typeof lobbies.
   return db.insert(lobbies).values(lobby);
 }
 
+/** A patch whose `settings` adds its keys to the stored ones: Bancho and the bot write them too. */
+export function mergingSettings<Patch extends { settings?: unknown }>({ settings, ...columns }: Patch) {
+  if (settings === undefined) return columns;
+  return { ...columns, settings: sql`coalesce(${lobbies.settings}, '{}'::jsonb) || ${JSON.stringify(settings)}::jsonb` };
+}
+
 export function updateLobbyRow(db: Pick<Database, 'update'>, id: number, values: Partial<typeof lobbies.$inferInsert>) {
   return db.update(lobbies).set({ updatedAt: new Date(), ...values }).where(eq(lobbies.id, id));
 }

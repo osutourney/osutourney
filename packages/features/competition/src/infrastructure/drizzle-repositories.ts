@@ -27,6 +27,7 @@ import type {
 import { syncNodeTeams } from './node-teams.js';
 import { byPhaseThenIndex, editionRoundScope, osuPlayers, type CompetitionSources } from './sources.js';
 import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
+import { mergingSettings } from './writes.js';
 
 async function one<T>(query: Promise<T[]>): Promise<T | undefined> {
   return (await query)[0];
@@ -118,7 +119,7 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
     return saved;
   }
   updateLobby(id: number, input: UpdateLobbyDto) {
-    return this.saveLobby(id, input);
+    return this.saveLobby(id, mergingSettings(input));
   }
   deleteLobby(id: number) { return one(this.dbWrite.delete(lobbies).where(eq(lobbies.id, id)).returning()); }
   patchLobby(id: number, values: Record<string, unknown>) {
