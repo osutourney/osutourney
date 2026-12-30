@@ -1,0 +1,51 @@
+import type { RemoteLobby, StaffEdition } from "./remote-api"
+
+export type OpenMatchTab = {
+  lobby: RemoteLobby
+  edition: StaffEdition
+  ircChannel: string | null
+}
+
+/** Opening a match that already has a tab keeps the existing one. */
+export function addMatchTab(tabs: OpenMatchTab[], tab: OpenMatchTab): OpenMatchTab[] {
+  if (tabs.some((item) => String(item.lobby.id) === String(tab.lobby.id))) return tabs
+  return [...tabs, tab]
+}
+
+export function removeMatchTab(tabs: OpenMatchTab[], lobbyId: string): OpenMatchTab[] {
+  return tabs.filter((item) => String(item.lobby.id) !== lobbyId)
+}
+
+export function bindMpChannel(tabs: OpenMatchTab[], lobbyId: string, mpId: string): OpenMatchTab[] {
+  const ircChannel = `#mp_${mpId}`
+  return tabs.map((item) =>
+    String(item.lobby.id) === lobbyId
+      ? {
+          ...item,
+          ircChannel,
+          lobby: { ...item.lobby, externalId: mpId },
+        }
+      : item,
+  )
+}
+
+/** The already loaded edition carries the theme; the card payload is the fallback. */
+export function pickThemedEdition(
+  loaded: StaffEdition | undefined,
+  edition: StaffEdition,
+): StaffEdition {
+  return loaded && String(loaded.id) === String(edition.id) ? loaded : edition
+}
+
+/** Match number stored in the lobby settings, when there is one. */
+export function tabMatchIndex(settings: unknown): number | null {
+  const bag = (settings ?? {}) as Record<string, unknown>
+  const raw = bag.match_index ?? bag.matchIndex
+  const index =
+    typeof raw === "number"
+      ? raw
+      : typeof raw === "string" && raw.trim()
+        ? Number(raw)
+        : NaN
+  return Number.isFinite(index) ? index : null
+}
