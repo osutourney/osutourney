@@ -18,8 +18,10 @@ import {
 } from '@osutourney/contracts/branding';
 import { editionMatchRulesSchema } from '@osutourney/contracts/competition';
 import {
-  keepServerOwnedSettings, SERVER_OWNED_EDITION_SETTINGS, withoutEditionSecrets,
-} from '@osutourney/contracts/edition-settings';
+  keepServerOwnedSettings,
+  SERVER_OWNED_EDITION_SETTINGS,
+  withoutEditionSecrets,
+} from '@osutourney/rules/edition-settings';
 import {
   compositionGalleryVisible, compositionTemplateVisible, divisionLevelOf,
   evaluateEligibilityRules, filterEditionsByVisibility, staffByEdition, isEditionVisibleToViewer, normalizePortal,

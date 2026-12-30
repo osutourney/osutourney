@@ -1,7 +1,7 @@
 "use client"
 
 import type { PlayerListItemView, TeamListItemView } from "@osutourney/contracts/entity-views"
-import { readRosterRules } from "@osutourney/contracts/roster-rules"
+import { readRosterRules } from "@osutourney/rules/roster-rules"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"

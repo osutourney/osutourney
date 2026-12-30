@@ -3,7 +3,7 @@
  * editions. Reads only; who may write is decided by the caller.
  */
 import { type CommunityOverview, type Rating } from '@osutourney/contracts/community';
-import { resolveEditionModules } from '@osutourney/contracts/edition-modules';
+import { resolveEditionModules } from '@osutourney/rules/edition-modules';
 import type { CommunitySources } from '../../domain/sources.js';
 import type { CommunityService } from '../threads/community-service.js';
 

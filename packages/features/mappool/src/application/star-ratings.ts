@@ -1,7 +1,7 @@
 import type { MappoolDirectory } from './directory.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import { modsFromSlot } from '@osutourney/contracts';
-import { normalizeModsFromUnknown } from '@osutourney/contracts/mod-score';
+import { normalizeModsFromUnknown } from '@osutourney/rules/mod-score';
 import type { OsuBeatmapClient } from './osu-beatmap-fetcher.js';
 import type { MappoolStore } from '../stores.js';
 

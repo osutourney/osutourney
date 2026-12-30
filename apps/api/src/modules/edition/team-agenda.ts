@@ -1,13 +1,8 @@
 /** "My team": the next match, what is at stake in it and what the visitor still has to do. */
 import { readTournament } from '@osutourney/tournament';
 import { type BbxEditionContext, type BbxLine, type BbxMe } from '@osutourney/contracts/bbx-context';
-import { type FormatLine } from '@osutourney/contracts/format-summary';
-import {
-  missingTiersLabel,
-  readRosterRules,
-  teamComposition,
-  type TierCount,
-} from '@osutourney/contracts/roster-rules';
+import { type FormatLine } from '@osutourney/rules/format-summary';
+import { missingTiersLabel, readRosterRules, teamComposition, type TierCount } from '@osutourney/rules/roster-rules';
 import type { Database } from '@osutourney/database';
 import { listBracketNodesByIds, listRoundsByIds, listTeamMatches } from '@osutourney/competition';
 import { readEditionWithTournament } from '@osutourney/edition';

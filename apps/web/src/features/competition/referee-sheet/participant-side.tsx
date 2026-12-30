@@ -1,4 +1,4 @@
-import { mpCommands } from '@osutourney/contracts/referee-helpers';
+import { mpCommands } from '@osutourney/rules/referee-helpers';
 import { Avatar, AvatarFallback, AvatarImage, Badge, Button, CountryFlag, Text, Toolbar } from '@osutourney/ui';
 import { CopyActionButton } from '@/components/copy-action-button';
 import { rowUserAvatar, rowUserCountry, rowUserDisplayName, rowUserRank } from '@/components/entity-row-fields';

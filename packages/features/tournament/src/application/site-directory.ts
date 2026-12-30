@@ -5,8 +5,8 @@ import {
 } from '@osutourney/contracts/branding';
 import { parseUserId } from '@osutourney/contracts/ids';
 import { asRecord } from '@osutourney/contracts/json';
-import { rankStaffForCard } from '@osutourney/contracts/staff-card';
-import { readTournamentLanguage } from '@osutourney/contracts/tournament-language';
+import { rankStaffForCard } from '@osutourney/rules/staff-card';
+import { readTournamentLanguage } from '@osutourney/rules/tournament-language';
 import type { DirectoryEditionRecord, TournamentDirectoryReader } from '../domain/tournament-directory.js';
 import { DomainError } from '@osutourney/domain-kit';
 import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';

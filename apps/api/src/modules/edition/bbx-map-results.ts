@@ -4,9 +4,9 @@ import {
   layoutMatchdays,
   resolveSlotSources,
   type BracketLayoutNode,
-} from '@osutourney/contracts/bracket-layout';
-import { isGroupBracket, type GroupTable } from '@osutourney/contracts/group-stage';
-import { readNodeDraft } from '@osutourney/contracts/node-draft';
+} from '@osutourney/rules/bracket-layout';
+import { isGroupBracket, type GroupTable } from '@osutourney/rules/group-stage';
+import { readNodeDraft } from '@osutourney/rules/node-draft';
 import {
   type Row,
   LIVE_STATUSES,

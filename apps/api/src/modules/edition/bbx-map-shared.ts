@@ -6,9 +6,9 @@ import {
   slotPrefixOf,
 } from '@osutourney/contracts';
 import { type BbxLng } from '@osutourney/contracts/bbx-context';
-import { formatBestOfForRound } from '@osutourney/contracts/referee-rules-facts';
-import { humanizeOptionValue } from '@osutourney/contracts/staff-card';
-import { statusBadgeType, statusLabelKey } from '@osutourney/contracts/status-tone';
+import { formatBestOfForRound } from '@osutourney/rules/referee-rules-facts';
+import { humanizeOptionValue } from '@osutourney/rules/staff-card';
+import { statusBadgeType, statusLabelKey } from '@osutourney/rules/status-tone';
 import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 import { readTournamentSettings } from '@osutourney/contracts/stored-tournament-settings';
 

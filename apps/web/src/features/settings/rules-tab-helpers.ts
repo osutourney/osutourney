@@ -1,4 +1,4 @@
-import { type GroupBypassLike } from "@osutourney/contracts/qualifier-advancement"
+import { type GroupBypassLike } from "@osutourney/rules/qualifier-advancement"
 import { broadcastDraftFrom, EMPTY_BROADCAST_TEMPLATES, type BroadcastTemplatesDraft } from "@/components/broadcast-templates-fields"
 import { asRecord } from "@/lib/format-record"
 import {

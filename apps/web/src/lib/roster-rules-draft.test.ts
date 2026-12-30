@@ -1,4 +1,4 @@
-import { buildFormatPreset } from '@osutourney/contracts/format-presets';
+import { buildFormatPreset } from '@osutourney/rules/format-presets';
 import { describe, expect, it } from "vitest"
 import { rosterRulesDraftFrom, rosterRulesFromDraft } from "./roster-rules-draft"
 

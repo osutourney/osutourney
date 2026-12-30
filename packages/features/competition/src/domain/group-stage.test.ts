@@ -1,5 +1,5 @@
 import { groupStageConfigSchema } from '@osutourney/contracts/group-stage';
-import { planDivisionRounds } from '@osutourney/contracts/round-templates';
+import { planDivisionRounds } from '@osutourney/rules/round-templates';
 import { describe, expect, it } from 'vitest';
 import { planEditionBracket, trimBracketRounds } from '../application/bracket-generator.js';
 import {

@@ -1,4 +1,4 @@
-import { playedBeatmapStats } from '@osutourney/contracts/beatmap-stats';
+import { playedBeatmapStats } from '@osutourney/rules/beatmap-stats';
 import { asRecord } from '@/lib/format-record';
 import { formatBeatmapDuration } from '@/lib/osu-beatmap';
 import { comparePlaysByWinCondition, scoreMetricValue, type WinCondition } from '@/lib/score-visuals';

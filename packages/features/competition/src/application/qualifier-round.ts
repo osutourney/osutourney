@@ -1,6 +1,6 @@
 import type { AuditWriter } from '@osutourney/audit';
 import { roundScoringModeSchema, seedingMethodSchema } from '@osutourney/contracts/competition';
-import { computeQualifierTopN, type GroupBypassLike } from '@osutourney/contracts/qualifier-advancement';
+import { computeQualifierTopN, type GroupBypassLike } from '@osutourney/rules/qualifier-advancement';
 import { DomainError } from '@osutourney/domain-kit';
 import type { CompetitionStore } from '../domain/competition-store.js';
 import {

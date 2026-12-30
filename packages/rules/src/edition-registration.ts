@@ -1,5 +1,5 @@
-import { normalizeTeamFormationMode } from './dashboard.js'
-import { readEditionSettings } from './stored-edition-settings.js'
+import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 type Edition = Record<string, unknown> | null | undefined
 

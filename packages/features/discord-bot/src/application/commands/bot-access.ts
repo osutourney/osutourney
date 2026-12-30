@@ -1,6 +1,6 @@
 import type { DiscordBotData } from '../../sources.js';
 import { isDiscordAdminPermissions } from '../guild-service.js';
-import { type TournamentLanguage } from '@osutourney/contracts/tournament-language';
+import { type TournamentLanguage } from '@osutourney/rules/tournament-language';
 
 import type { BotCapability, DiscordBotActions } from '../actions.js';
 import { type DiscordInteraction, say } from '../bot-support.js';

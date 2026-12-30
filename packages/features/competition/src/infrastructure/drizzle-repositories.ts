@@ -1,6 +1,6 @@
 import type { LobbySettingsPatch } from '@osutourney/contracts/lobby-settings';
 import { asRecord } from '@osutourney/contracts/json';
-import { refereeRulesFacts } from '@osutourney/contracts/referee-rules-facts';
+import { refereeRulesFacts } from '@osutourney/rules/referee-rules-facts';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { emitDomainEvent } from '@osutourney/audit';
 import type {

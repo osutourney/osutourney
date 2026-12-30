@@ -1,4 +1,4 @@
-import { humanizeOptionValue } from '@osutourney/contracts/staff-card';
+import { humanizeOptionValue } from '@osutourney/rules/staff-card';
 import { formatDateTime } from "@/lib/format-date"
 import { asRecordArray } from "@/lib/format-record"
 

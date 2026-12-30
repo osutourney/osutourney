@@ -1,6 +1,6 @@
 "use client"
 
-import { difficultyStatsOf, gamemodeIndex, playedBeatmapStats } from '@osutourney/contracts/beatmap-stats';
+import { difficultyStatsOf, gamemodeIndex, playedBeatmapStats } from '@osutourney/rules/beatmap-stats';
 import { SlotChip, sortBySlot } from "@osutourney/ui"
 import { IconCheck, IconExternalLink, IconHash, IconTerminal2 } from "@tabler/icons-react"
 import { useEffect, useState, type ReactNode } from "react"

@@ -1,4 +1,4 @@
-import { formatBanchoLobbyName } from "@osutourney/contracts/referee-helpers"
+import { formatBanchoLobbyName } from "@osutourney/rules/referee-helpers"
 import type { RemotePlayer, RemoteTeam } from "../../lib/remote-api"
 
 const FINISHED_STATUSES = ["finished", "completed", "closed", "forfeit"]

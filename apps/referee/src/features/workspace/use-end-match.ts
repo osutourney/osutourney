@@ -1,4 +1,4 @@
-import { mpCommands } from "@osutourney/contracts/referee-helpers"
+import { mpCommands } from "@osutourney/rules/referee-helpers"
 import { useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import type { RefereeRemoteClient } from "../../lib/remote-api"

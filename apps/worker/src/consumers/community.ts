@@ -5,7 +5,7 @@ import { NotifyService, createNotificationStore } from '@osutourney/notify';
 import { createCommunityStore, sendEditionSurveys, sweepFollows } from '@osutourney/community';
 import { QUEUE_NAMES } from '@osutourney/contracts';
 import { surveysJobSchema, followsJobSchema } from '@osutourney/contracts/features';
-import { noticeLanguage } from '@osutourney/contracts/tournament-language';
+import { noticeLanguage } from '@osutourney/rules/tournament-language';
 import { readEditionWithTournament } from '@osutourney/edition';
 import { createQueue, createWorker } from '@osutourney/queue';
 import type { WorkerContext } from '../context.js';

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { messageVersionSchema } from './messaging.js';
 import { editionWinConditionSchema } from './dashboard.js';
 import { idSchema } from './ids.js';
-import { fmRulesSchema } from './mod-score.js';
+import { fmRulesSchema } from './fm-rules.js';
 
 const uuid = idSchema;
 const json = z.record(z.unknown());

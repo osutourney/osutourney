@@ -27,6 +27,7 @@
     "@osutourney/api-client": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/i18n": "workspace:*",
+    "@osutourney/rules": "workspace:*",
     "@osutourney/tokens": "workspace:*",
     "@osutourney/ui": "workspace:*",
     "@tabler/icons-react": "^3.45.0",

@@ -2,7 +2,7 @@
 import type { MappoolDirectory } from './directory.js';
 import { createHash, randomUUID } from 'node:crypto';
 import type { AuditRecorder } from '@osutourney/audit';
-import { gamemodeIndex } from '@osutourney/contracts/beatmap-stats';
+import { gamemodeIndex } from '@osutourney/rules/beatmap-stats';
 import { type ReplayView } from '@osutourney/contracts/features';
 import { DomainError } from '@osutourney/domain-kit';
 import type { MappoolStore, ReplayRow } from '../stores.js';

@@ -1,8 +1,8 @@
 "use client"
 
 import type { BeatmapListItemView } from '@osutourney/contracts/entity-views';
-import type { FmRulesSource } from '@osutourney/contracts/fm-rules-inheritance';
-import type { FmRules } from '@osutourney/contracts/mod-score';
+import type { FmRulesSource } from '@osutourney/rules/fm-rules-inheritance';
+import type { FmRules } from '@osutourney/contracts/fm-rules';
 import {
   Button,
   EmptyState,

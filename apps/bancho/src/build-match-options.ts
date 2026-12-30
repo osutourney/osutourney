@@ -8,7 +8,7 @@ import {
   type PlayerRef,
   type TeamRef,
 } from '@osutourney/autoreferee';
-import { gamemodeIndex } from '@osutourney/contracts/beatmap-stats';
+import { gamemodeIndex } from '@osutourney/rules/beatmap-stats';
 import {
   draftOrderSchema,
   editionMatchRulesSchema,
@@ -20,11 +20,11 @@ import {
   type RoundDraftSettings,
   type RoundMatchSettings,
 } from '@osutourney/contracts/competition';
-import { resolveFmRules } from '@osutourney/contracts/fm-rules-inheritance';
-import { banchoMpWinCondition, modMultipliersSchema } from '@osutourney/contracts/mod-score';
-import { computeQualifierTopN, type GroupBypassLike } from '@osutourney/contracts/qualifier-advancement';
-import { formatBanchoLobbyName } from '@osutourney/contracts/referee-helpers';
-import { readRosterRules, type RosterRules } from '@osutourney/contracts/roster-rules';
+import { resolveFmRules } from '@osutourney/rules/fm-rules-inheritance';
+import { banchoMpWinCondition, modMultipliersSchema } from '@osutourney/rules/mod-score';
+import { computeQualifierTopN, type GroupBypassLike } from '@osutourney/rules/qualifier-advancement';
+import { formatBanchoLobbyName } from '@osutourney/rules/referee-helpers';
+import { readRosterRules, type RosterRules } from '@osutourney/rules/roster-rules';
 import type { Database } from '@osutourney/database';
 import {
   listBracketNodesByIds,

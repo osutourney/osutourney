@@ -2,7 +2,7 @@ import type { RosterStore } from '../stores.js';
 import type { SourceEdition } from '../sources.js';
 import type { RosterSources } from '../sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
-import { noticeLanguage } from '@osutourney/contracts/tournament-language';
+import { noticeLanguage } from '@osutourney/rules/tournament-language';
 import {
   buildDefaultScreeningAnnouncePreview,
   defaultScreeningAnnounceTemplate,

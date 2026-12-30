@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
-  bwsRank, countBadges, derivePlayerStats, missingTiersLabel, parseRatingsCsv, readRosterRules, rosterBlock, rosterMin,
-  rosterRulesProblems, rosterRulesSchema, teamComposition, tierLimitsLabel,
+  bwsRank,
+  countBadges,
+  derivePlayerStats,
+  missingTiersLabel,
+  parseRatingsCsv,
+  readRosterRules,
+  rosterBlock,
+  rosterMin,
+  rosterRulesProblems,
+  teamComposition,
+  tierLimitsLabel,
 } from './roster-rules.js';
+import { rosterRulesSchema } from '@osutourney/contracts/roster-rules';
 import { buildFormatPreset, FORMAT_PRESET_SIZES } from './format-presets.js';
 
 const limits = (min: number, max: number | null = min) => ({ min, max });

@@ -24,7 +24,7 @@ needs prior written authorization ([`NOTICE`](./NOTICE), [`LICENSE`](./LICENSE),
 pnpm --filter @osutourney/autoreferee build
 pnpm --filter @osutourney/autoreferee test
 pnpm --filter @osutourney/autoreferee example:smoke
-pnpm autoreferee:codegen-helpers   # regenerate score helpers from contracts
+pnpm autoreferee:codegen-helpers   # regenerate score helpers from rules
 pnpm autoreferee:check-helpers
 ```
 
@@ -67,5 +67,5 @@ pnpm start
 - Package: `packages/autoreferee/docs/`
 - Host: `docs/operations/bancho.md`
 - Versioning & smoke gate: `docs/operations/autoreferee-release.md`
-- Mod helpers: `pnpm autoreferee:codegen-helpers` generates an internal copy from the sibling `@osutourney/contracts` package; CI verifies it with `pnpm autoreferee:check-helpers`.
+- Mod helpers: `pnpm autoreferee:codegen-helpers` generates an internal copy from the sibling `@osutourney/rules` and `@osutourney/contracts` packages; CI verifies it with `pnpm autoreferee:check-helpers`.
 - AI conventions: [AGENTS.md](../../AGENTS.md) and [docs/ai/](../../docs/ai/README.md)

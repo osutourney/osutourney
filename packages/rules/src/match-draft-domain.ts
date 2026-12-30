@@ -1,16 +1,16 @@
-/**
- * Pure match-draft FSM shared by `@osutourney/competition` (API) and local referee mode.
- * No DB / Nest / infra deps.
- */
-import type { DraftSide, RollChoice } from "./node-draft.js"
-import { expandSideOrder, otherSide, type DraftPhaseOrder } from "./draft-phase-order.js"
+import { type DraftSide, type RollChoice } from './node-draft.js';
+import { expandSideOrder, otherSide, type DraftPhaseOrder } from './draft-phase-order.js';
 
-export type { DraftPhaseOrder }
+export type { DraftPhaseOrder };
 
 export type DraftMode = "manual" | "auto"
+
 export type DraftStepType = "ban" | "protect" | "pick" | "play" | "tiebreaker"
+
 export type DraftStepStatus = "pending" | "active" | "done" | "skipped"
+
 export type FirstPickPolicy = "roll" | "red" | "blue"
+
 export type LineupMode = "strict" | "flexible"
 
 export type DraftRules = {

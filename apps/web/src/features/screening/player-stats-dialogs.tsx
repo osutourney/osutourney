@@ -1,6 +1,6 @@
 "use client"
 
-import { parseRatingsCsv, type RosterRules } from '@osutourney/contracts/roster-rules';
+import { parseRatingsCsv, type RosterRules } from '@osutourney/rules/roster-rules';
 import {
   Button,
   Dialog,

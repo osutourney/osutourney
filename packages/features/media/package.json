@@ -18,11 +18,12 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@osutourney/observability": "workspace:*",
     "@osutourney/audit": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:*",
     "@osutourney/domain-kit": "workspace:*",
+    "@osutourney/observability": "workspace:*",
+    "@osutourney/rules": "workspace:*",
     "drizzle-orm": "^0.45.2",
     "sharp": "^0.35.5"
   },

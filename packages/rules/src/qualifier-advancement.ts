@@ -1,15 +1,3 @@
-/**
- * How many teams a qualifier advances, derived from the division structure
- * instead of a manual "Top N" input.
- *
- * - Groups enabled: `groupTeams` teams enter groups.
- * - Otherwise: the first bracket round capacity (Round of 32 → 32) enters the bracket.
- * - Seed bypass: the seeds in `groupBypass` skip the next stage and go straight
- *   to the bracket, so they are added on top.
- *
- * Examples: Quals + Round of 32 + bypass top 8 → 32 + 8 = 40.
- *           Groups of 80 + bypass top 8 → 80 + 8 = 88.
- */
 import { capacityFromEnabledCodes, DEFAULT_ENABLED_ROUND_CODES, normalizeEnabledRoundCodes } from './round-templates.js';
 
 export type GroupBypassLike = {

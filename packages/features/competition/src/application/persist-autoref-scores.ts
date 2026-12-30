@@ -1,9 +1,5 @@
 import type { AuditWriter } from '@osutourney/audit';
-import {
-  applyModMultipliers,
-  DEFAULT_MOD_MULTIPLIERS,
-  type ModMultipliers,
-} from '@osutourney/contracts/mod-score';
+import { applyModMultipliers, DEFAULT_MOD_MULTIPLIERS, type ModMultipliers } from '@osutourney/rules/mod-score';
 import type { CompetitionRepository } from '../domain/index.js';
 import { rankQualifierRound, readLobbyRuns, type QualifierStanding } from '../domain/qualifier-round.js';
 import { seedingMethodSchema } from '@osutourney/contracts/competition';

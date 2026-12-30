@@ -1,4 +1,4 @@
-import { enabledEditionSections, type EditionModules } from '@osutourney/contracts/edition-modules';
+import { enabledEditionSections, type EditionModules } from '@osutourney/rules/edition-modules';
 import { type SitePageDto } from '@osutourney/contracts/site-pages';
 
 export type SiteNavItem =

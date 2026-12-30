@@ -1,9 +1,9 @@
 "use client"
 
 import { FieldError, Input, slotPrefixOf } from "@osutourney/ui"
-import { canPlayBeatmap } from "@osutourney/contracts/beatmap-stats"
-import { withFmRules, type FmRulesSource } from "@osutourney/contracts/fm-rules-inheritance"
-import { type FmRules } from "@osutourney/contracts/mod-score"
+import { canPlayBeatmap } from "@osutourney/rules/beatmap-stats"
+import { withFmRules, type FmRulesSource } from "@osutourney/rules/fm-rules-inheritance"
+import { type FmRules } from "@osutourney/contracts/fm-rules"
 import {
   useEffect,
   useMemo,

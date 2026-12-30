@@ -25,7 +25,7 @@ import {
   bbxStaffSchema,
   bbxTeamSchema,
 } from '@osutourney/contracts/bbx-context-entities';
-import { buildFormatPreset } from '@osutourney/contracts/format-presets';
+import { buildFormatPreset } from '@osutourney/rules/format-presets';
 import { editionViewKeySchema } from '@osutourney/contracts/site-pages';
 import { sheetMessages } from '@osutourney/i18n';
 import { buildGroupTable } from '@osutourney/competition';

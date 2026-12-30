@@ -4,7 +4,7 @@
  */
 import type { CommunitySources } from '../../domain/sources.js';
 import type { CommunityStore } from '../../stores.js';
-import { resolveEditionModules } from '@osutourney/contracts/edition-modules';
+import { resolveEditionModules } from '@osutourney/rules/edition-modules';
 
 export type SurveyEdition = {
   id: number;

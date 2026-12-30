@@ -1,4 +1,4 @@
-import { lobbyStaffIds } from '@osutourney/contracts/node-draft';
+import { lobbyStaffIds } from '@osutourney/rules/node-draft';
 
 type Row = Record<string, unknown>;
 const ROLES = ['referee', 'streamer', 'caster'] as const;

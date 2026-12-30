@@ -7,8 +7,8 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { toEntityId } from "@/lib/public-id"
 import type { QueryClient } from '@tanstack/react-query';
 import { readMatchMeta } from '@osutourney/contracts/match-meta';
-import { mapWinnersFromScores } from '@osutourney/contracts/referee-helpers';
-import { refereeRulesFacts } from '@osutourney/contracts/referee-rules-facts';
+import { mapWinnersFromScores } from '@osutourney/rules/referee-helpers';
+import { refereeRulesFacts } from '@osutourney/rules/referee-rules-facts';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { skipDraftForFormat } from '@/features/competition/draft-ui-helpers';

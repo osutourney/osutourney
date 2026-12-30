@@ -1,15 +1,11 @@
-/**
- * Pure facts for the referee rules strip (web copy-first + app IRC).
- * Cascade: lobby settings → round settings → edition match_rules / settings.
- */
-
-import { asRecord } from './json.js';
+import { asRecord } from '@osutourney/contracts/json';
 import { resolveFmRules } from './fm-rules-inheritance.js';
-import type { FmRules } from './mod-score.js';
-import type { DraftStep, NodeDraft } from './node-draft.js';
-import { readRosterRules, tierBanSchema, tierLimitsLabel, type TierBan } from './roster-rules.js';
-import { readEditionSettings } from './stored-edition-settings.js';
-import { readLobbySettings } from './lobby-settings.js';
+import { type FmRules } from '@osutourney/contracts/fm-rules';
+import { type DraftStep, type NodeDraft } from './node-draft.js';
+import { readRosterRules, tierLimitsLabel, type TierBan } from './roster-rules.js';
+import { tierBanSchema } from '@osutourney/contracts/roster-rules';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
+import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
 
 export type DraftActionTimers = {
   /** Seconds for a protect step (`!mp timer`). */
@@ -142,6 +138,7 @@ function mergeTimers(...sources: unknown[]): DraftActionTimers {
 }
 
 const SCORE_MODES = ['Score', 'Accuracy', 'Combo', 'ScoreV2'];
+
 const TEAM_MODES = ['HeadToHead', 'TagCoop', 'TeamVS', 'TagTeamVS'];
 
 function modeCode(modes: string[], label: string, fallback: number): number {

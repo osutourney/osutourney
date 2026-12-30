@@ -144,7 +144,7 @@ bracket by itself ([03 — Domain](./03-domain.md#match-results)).
 
 - Score SoT is host `map_finished` → osu! API → `score.apply`; IRC alone is not
   SoT. Missing/DC = 0. Staff overrides are never re-multiplied.
-- `@osutourney/contracts` owns mod/FM/ranking helpers. The autoreferee package
+- `@osutourney/rules` owns mod/FM/ranking helpers (FM schemas in `@osutourney/contracts`). The autoreferee package
   keeps a **generated internal copy** at
   `src/score/from-contracts.ts` so it has no contracts dependency:
   `pnpm autoreferee:codegen-helpers` regenerates, `pnpm autoreferee:check-helpers`

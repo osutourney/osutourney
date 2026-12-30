@@ -1,4 +1,4 @@
-import { mpCommands, mpLinkFor, mpSetupBlock } from '@osutourney/contracts/referee-helpers';
+import { mpCommands, mpLinkFor, mpSetupBlock } from '@osutourney/rules/referee-helpers';
 import { Button, Input, Panel, Stack, Text, Toolbar } from '@osutourney/ui';
 import { CopyActionButton } from '@/components/copy-action-button';
 import { CopyBlock } from '@/components/copy-block';
@@ -8,7 +8,7 @@ import { RefereeCollapse } from '@/components/referee-collapse';
 import { ParticipantSide } from './participant-side';
 import { osuNameOf } from './sheet-model';
 import type { UseMutationResult } from '@tanstack/react-query';
-import type { RefereeRulesFacts } from '@osutourney/contracts/referee-rules-facts';
+import type { RefereeRulesFacts } from '@osutourney/rules/referee-rules-facts';
 
 export function SheetSetupColumn({
   t,

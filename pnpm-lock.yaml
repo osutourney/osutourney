@@ -126,6 +126,9 @@ importers:
       '@osutourney/roster':
         specifier: workspace:*
         version: link:../../packages/features/roster
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
       '@osutourney/site-templates':
         specifier: workspace:*
         version: link:../../packages/site-templates
@@ -226,6 +229,9 @@ importers:
       '@osutourney/roster':
         specifier: workspace:*
         version: link:../../packages/features/roster
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
       '@osutourney/tournament':
         specifier: workspace:*
         version: link:../../packages/features/tournament
@@ -260,6 +266,9 @@ importers:
       '@osutourney/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
       '@osutourney/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
@@ -351,6 +360,9 @@ importers:
       '@osutourney/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
       '@osutourney/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
@@ -466,6 +478,9 @@ importers:
       '@osutourney/roster':
         specifier: workspace:*
         version: link:../../packages/features/roster
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
       '@osutourney/tournament':
         specifier: workspace:*
         version: link:../../packages/features/tournament
@@ -811,6 +826,9 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../rules
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -839,6 +857,9 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../rules
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -886,6 +907,9 @@ importers:
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../queue
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../rules
     devDependencies:
       typescript:
         specifier: ^5.8.3
@@ -911,6 +935,9 @@ importers:
       '@osutourney/jobs':
         specifier: workspace:*
         version: link:../jobs
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../rules
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -1014,6 +1041,9 @@ importers:
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../queue
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../rules
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -1048,6 +1078,9 @@ importers:
       '@osutourney/observability':
         specifier: workspace:*
         version: link:../../observability
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../rules
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -1082,6 +1115,9 @@ importers:
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../queue
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../rules
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -1129,6 +1165,9 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../rules
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -1188,6 +1227,9 @@ importers:
       '@osutourney/realtime':
         specifier: workspace:*
         version: link:../../realtime
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../rules
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -1232,6 +1274,9 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../rules
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -1257,6 +1302,9 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../../rules
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
@@ -1318,11 +1366,33 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
+  packages/rules:
+    dependencies:
+      '@osutourney/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@osutourney/slots':
+        specifier: workspace:*
+        version: link:../slots
+      zod:
+        specifier: ^3.25.28
+        version: 3.25.76
+    devDependencies:
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/node@22.20.5)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+
   packages/site-templates:
     dependencies:
       '@osutourney/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../rules
     devDependencies:
       '@osutourney/i18n':
         specifier: workspace:*

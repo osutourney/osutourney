@@ -1,5 +1,5 @@
 import { Button, Input, Tabs, TabsContent, TabsList, TabsTrigger, Text } from '@osutourney/ui';
-import { gamemodeIndex } from '@osutourney/contracts/beatmap-stats';
+import { gamemodeIndex } from '@osutourney/rules/beatmap-stats';
 import { IconCopy, IconDownload } from '@tabler/icons-react';
 import { ListCount } from '@/components/list-filters';
 import { SlotFilter } from '@/components/slot-filter';

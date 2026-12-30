@@ -1,11 +1,11 @@
-import { activeDraftStep, type DraftSide } from '@osutourney/contracts/node-draft';
-import { mpLinkFor, type ResultsLabels } from '@osutourney/contracts/referee-helpers';
-import { timerSecondsForDraftStep } from '@osutourney/contracts/referee-rules-facts';
+import { activeDraftStep, type DraftSide } from '@osutourney/rules/node-draft';
+import { mpLinkFor, type ResultsLabels } from '@osutourney/rules/referee-helpers';
+import { timerSecondsForDraftStep } from '@osutourney/rules/referee-rules-facts';
 import { BroadcastStrip } from './broadcast-strip';
 import { LobbyControlsBar } from './lobby-controls-bar';
 import { RefereeRulesPanel } from './referee-rules-panel';
-import type { NodeDraft } from '@osutourney/contracts/node-draft';
-import type { RefereeRulesFacts } from '@osutourney/contracts/referee-rules-facts';
+import type { NodeDraft } from '@osutourney/rules/node-draft';
+import type { RefereeRulesFacts } from '@osutourney/rules/referee-rules-facts';
 import type { ChannelIrcState } from '../../lib/irc-bridge';
 
 export function WorkspaceBroadcast({

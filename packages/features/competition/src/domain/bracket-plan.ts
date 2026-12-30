@@ -1,4 +1,4 @@
-import { capacityFromEnabledCodes, losersBracketLayout } from '@osutourney/contracts/round-templates';
+import { capacityFromEnabledCodes, losersBracketLayout } from '@osutourney/rules/round-templates';
 import { DomainError } from '@osutourney/domain-kit';
 
 export type BracketLobbyMode = 'sync' | 'async';

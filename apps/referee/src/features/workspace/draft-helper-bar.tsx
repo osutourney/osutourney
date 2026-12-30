@@ -1,7 +1,7 @@
-import { gamemodeIndex } from '@osutourney/contracts/beatmap-stats';
-import { activeDraftStep, type NodeDraft } from '@osutourney/contracts/node-draft';
-import { mpCommands, mpMapBlock } from '@osutourney/contracts/referee-helpers';
-import { refereeRulesFacts, timerSecondsForDraftStep } from '@osutourney/contracts/referee-rules-facts';
+import { gamemodeIndex } from '@osutourney/rules/beatmap-stats';
+import { activeDraftStep, type NodeDraft } from '@osutourney/rules/node-draft';
+import { mpCommands, mpMapBlock } from '@osutourney/rules/referee-helpers';
+import { refereeRulesFacts, timerSecondsForDraftStep } from '@osutourney/rules/referee-rules-facts';
 import { Button, Panel, Stack, Text, Toolbar } from "@osutourney/ui"
 import {
   IconHourglass,

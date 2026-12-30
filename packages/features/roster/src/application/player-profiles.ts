@@ -5,12 +5,7 @@ import type { RosterSources } from '../sources.js';
 import { randomUUID } from 'node:crypto';
 import type { AuditRecorder } from '@osutourney/audit';
 import { QUEUE_NAMES } from '@osutourney/contracts';
-import {
-  derivePlayerStats,
-  readBadgeDates,
-  readRosterRules,
-  type RatingRow,
-} from '@osutourney/contracts/roster-rules';
+import { derivePlayerStats, readBadgeDates, readRosterRules, type RatingRow } from '@osutourney/rules/roster-rules';
 import type { OsuUserFetcher, OsuUserSnapshot } from './osu-user-fetcher.js';
 import { asJson, RosterError, statsFrozen } from '../roster-support.js';
 import type { RosterTeams } from './roster-teams.js';

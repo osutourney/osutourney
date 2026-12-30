@@ -42,16 +42,17 @@
     "@osutourney/ratings": "workspace:*",
     "@osutourney/realtime": "workspace:*",
     "@osutourney/roster": "workspace:*",
+    "@osutourney/rules": "workspace:*",
     "@osutourney/site-templates": "workspace:*",
     "@osutourney/staging-access": "workspace:*",
     "@osutourney/stats": "workspace:*",
     "@osutourney/tournament": "workspace:*",
+    "@osutourney/wiring": "workspace:*",
     "drizzle-orm": "^0.45.2",
     "helmet": "^8.3.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "zod": "^3.25.28",
-    "@osutourney/wiring": "workspace:*"
+    "zod": "^3.25.28"
   },
   "devDependencies": {
     "@types/express": "^5.0.2",

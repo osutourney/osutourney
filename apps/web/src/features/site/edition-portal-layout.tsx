@@ -1,7 +1,7 @@
 "use client"
 
 import { type SitePageDto } from '@osutourney/contracts/site-pages';
-import { readTournamentLanguage } from '@osutourney/contracts/tournament-language';
+import { readTournamentLanguage } from '@osutourney/rules/tournament-language';
 import { EmptyState } from "@osutourney/ui"
 import { useQuery } from "@tanstack/react-query"
 import { Suspense, useMemo, type ReactNode } from "react"

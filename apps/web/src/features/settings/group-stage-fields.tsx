@@ -1,13 +1,12 @@
 "use client"
 
+import { groupStageConfigSchema, type GroupTiebreaker } from '@osutourney/contracts/group-stage';
 import {
-  groupStageConfigSchema,
   groupStageTotals,
   type GroupDestination,
   type GroupPool,
   type GroupStageConfig,
-  type GroupTiebreaker,
-} from '@osutourney/contracts/group-stage';
+} from '@osutourney/rules/group-stage';
 import { Button, Input, NumberStepper, Text } from "@osutourney/ui"
 import { IconPlus, IconTrash } from "@tabler/icons-react"
 import { EntitySelect } from "@/components/entity-select"

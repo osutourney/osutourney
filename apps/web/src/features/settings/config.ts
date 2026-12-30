@@ -1,9 +1,5 @@
-import {
-  DEFAULT_MODULE_VISIBILITY,
-  EDITION_MODULE_KEYS,
-  type EditionModules,
-} from '@osutourney/contracts/edition-modules';
-import { readTournamentLanguage } from '@osutourney/contracts/tournament-language';
+import { DEFAULT_MODULE_VISIBILITY, EDITION_MODULE_KEYS, type EditionModules } from '@osutourney/rules/edition-modules';
+import { readTournamentLanguage } from '@osutourney/rules/tournament-language';
 import { locales, type Locale } from "@osutourney/i18n"
 import { withDefaultSlotColors } from "@osutourney/ui"
 import { asRecord } from "@/lib/format-record"
@@ -19,8 +15,8 @@ export {
   DEFAULT_MODULE_VISIBILITY,
   EDITION_MODULE_KEYS,
   type EditionModuleKey,
-} from '@osutourney/contracts/edition-modules';
-export { readTournamentLanguage } from '@osutourney/contracts/tournament-language';
+} from '@osutourney/rules/edition-modules';
+export { readTournamentLanguage } from '@osutourney/rules/tournament-language';
 export type ModuleVisibility = EditionModules
 
 export const DEFAULT_MAP_SLOTS = [

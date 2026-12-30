@@ -1,13 +1,17 @@
-import { lobbyList, readLobbySettings } from './lobby-settings.js';
+import { lobbyList, readLobbySettings } from '@osutourney/contracts/lobby-settings';
+
 /**
  * Pure competition lobby & draft parsers shared across `apps/web` and `apps/referee`.
  */
 
 export type NodeMode = 'sync' | 'async';
+
 export type LobbyStaffRole = 'referee' | 'streamer' | 'caster';
+
 export const LOBBY_STAFF_ROLES: LobbyStaffRole[] = ['referee', 'streamer', 'caster'];
 
 export type DraftSide = 'red' | 'blue';
+
 export type RollChoice =
   | 'first_pick'
   | 'second_pick'

@@ -9,7 +9,7 @@ import {
   type DivisionRecommendation,
   type DivisionStatus,
 } from '@osutourney/contracts/divisions';
-import { isGroupBracket } from '@osutourney/contracts/group-stage';
+import { isGroupBracket } from '@osutourney/rules/group-stage';
 import { DomainError } from '@osutourney/domain-kit';
 
 export type DivisionRecord = {

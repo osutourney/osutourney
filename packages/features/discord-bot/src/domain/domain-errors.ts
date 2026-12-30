@@ -1,4 +1,4 @@
-import type { TournamentLanguage } from '@osutourney/contracts/tournament-language';
+import type { TournamentLanguage } from '@osutourney/rules/tournament-language';
 
 /**
  * Spanish for the broken rules a command can run into. The rules live in other packages and

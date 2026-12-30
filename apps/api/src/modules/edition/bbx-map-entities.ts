@@ -7,9 +7,9 @@ import {
   sortBySlot,
 } from '@osutourney/contracts';
 import { type BbxLng } from '@osutourney/contracts/bbx-context';
-import { gamemodeIndex, playedBeatmapStats } from '@osutourney/contracts/beatmap-stats';
+import { gamemodeIndex, playedBeatmapStats } from '@osutourney/rules/beatmap-stats';
 import { readMatchMeta } from '@osutourney/contracts/match-meta';
-import { humanizeOptionValue } from '@osutourney/contracts/staff-card';
+import { humanizeOptionValue } from '@osutourney/rules/staff-card';
 import { deriveRoundStatus } from '@osutourney/competition';
 import {
   type Row,

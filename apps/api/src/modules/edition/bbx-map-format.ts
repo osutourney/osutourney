@@ -6,22 +6,22 @@ import {
   isIndividualEdition,
   isRegistrationOpen,
   isStaffRegistrationOpen,
-} from '@osutourney/contracts/edition-registration';
+} from '@osutourney/rules/edition-registration';
 import {
   describeFormat,
   formatInputFromDivision,
   summarizeFormat,
   type FormatLine,
-} from '@osutourney/contracts/format-summary';
-import { refereeRulesFacts } from '@osutourney/contracts/referee-rules-facts';
+} from '@osutourney/rules/format-summary';
+import { refereeRulesFacts } from '@osutourney/rules/referee-rules-facts';
 import {
   readRosterRules,
   rosterMin,
   tierLimitsLabel,
   type RosterMetric,
   type RosterTier,
-} from '@osutourney/contracts/roster-rules';
-import { STAFF_APPLY_ROLES, humanizeOptionValue } from '@osutourney/contracts/staff-card';
+} from '@osutourney/rules/roster-rules';
+import { STAFF_APPLY_ROLES, humanizeOptionValue } from '@osutourney/rules/staff-card';
 import { type Row, num, int, record, strings, type BbxMapContext } from './bbx-map-shared.js';
 import { mapRound } from './bbx-map-entities.js';
 import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';

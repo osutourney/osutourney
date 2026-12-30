@@ -14,7 +14,7 @@ pool configured for the node being played (`apps/bancho/src/build-match-options.
 
 **Dashboard UI:** Edition **Structure** (`…/editions/[edition_id]/structure`) — edition-level match rules template, per-round match/draft overrides (incl. mappool bind, schedule, stats visibility), and edition lifecycle status. Summary hub is analytics-only.
 
-**Qualifier / FM:** lib runs lobby + validates freemod + emits adjusted scores; host saves them and writes the standings of the lobby. Who advances is decided by the whole round (see [bancho.md](../operations/bancho.md#qualifier--bracket)). Shared helpers: `@osutourney/contracts` `applyModMultipliers` / `fmRules` (generated as an internal copy in `packages/autoreferee/src/score/from-contracts.ts` via `pnpm autoreferee:codegen-helpers`).
+**Qualifier / FM:** lib runs lobby + validates freemod + emits adjusted scores; host saves them and writes the standings of the lobby. Who advances is decided by the whole round (see [bancho.md](../operations/bancho.md#qualifier--bracket)). Shared helpers: `@osutourney/rules` `applyModMultipliers` / `validateFmRules` (generated as an internal copy in `packages/autoreferee/src/score/from-contracts.ts` via `pnpm autoreferee:codegen-helpers`).
 
 Persisted snapshot: `matches.result.draft` + `matches.result.autoref` (FSM snapshot) for dashboard / failover; live FSM is `@osutourney/autoreferee`.
 
@@ -129,7 +129,7 @@ Group matches are ordinary bracket nodes (`state.side = 'group'`, `state.matchda
 
 ## Referee helpers and exports
 
-- `@osutourney/contracts` `referee-helpers`: `!mp` command blocks (`mpSetupBlock`, `mpMapBlock`, `mpForfeitBlock`), `streamTitle`, `announcementText`, `resultsCopypasta`, `scheduleText` (Discord-ready schedule). Stream / Discord titles include team `#seed` when set; Bancho lobby names stay unseeded. Paste templates (`broadcast.streamTitle` / `announcement` / `startingSoon`) resolve edition `match_rules` → round `settings` → lobby `settings` → match `result.broadcast` (later wins per field); edit under Settings → Rules, round custom rules, or match meta.
+- `@osutourney/rules` `referee-helpers`: `!mp` command blocks (`mpSetupBlock`, `mpMapBlock`, `mpForfeitBlock`), `streamTitle`, `announcementText`, `resultsCopypasta`, `scheduleText` (Discord-ready schedule). Stream / Discord titles include team `#seed` when set; Bancho lobby names stay unseeded. Paste templates (`broadcast.streamTitle` / `announcement` / `startingSoon`) resolve edition `match_rules` → round `settings` → lobby `settings` → match `result.broadcast` (later wins per field); edit under Settings → Rules, round custom rules, or match meta.
 - Round keys include `broadcast` in `ROUND_RULE_KEYS` (inherit = key absent).
 - **Dashboard referee sheet:** lobby **Sheet** and bracket **Rundown** both mount `RefereeMatchSheet` (Next Action + collapsible setup + colored mappool + draft API actions + WBD via `POST lobbies/:id/forfeit`). Async series still uses `NodeRefereeKit` for one-clicks. Setup-tab WBD uses `POST bracket-nodes/:id/forfeit` (advances the bracket). Matches overview uses `MatchStaffCard` (Referee sheet CTA + inline staff); Discord schedule export stays on the list.
 - Edition **Settings → Rules** is a single Spodai-ordered Match rules card (Series → Draft → Soft notices → Lobby), with “More options”, Free Mod and Autoreferee timers below.

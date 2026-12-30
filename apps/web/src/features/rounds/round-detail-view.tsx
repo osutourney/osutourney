@@ -1,6 +1,6 @@
 "use client"
 
-import { formatBestOfForRound } from "@osutourney/contracts/referee-rules-facts"
+import { formatBestOfForRound } from "@osutourney/rules/referee-rules-facts"
 import {
   EmptyState,
   LoadingState,

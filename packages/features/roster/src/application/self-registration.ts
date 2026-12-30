@@ -1,7 +1,7 @@
 import type { RosterStore } from '../stores.js';
 import type { RosterSources } from '../sources.js';
-import { rosterCap } from '@osutourney/contracts/roster-draft';
-import { rosterMin } from '@osutourney/contracts/roster-rules';
+import { rosterCap } from '@osutourney/rules/roster-draft';
+import { rosterMin } from '@osutourney/rules/roster-rules';
 import { asJson, RosterError } from '../roster-support.js';
 import type { RosterTeams } from './roster-teams.js';
 import type { PlayerRegistrar } from './player-registrar.js';

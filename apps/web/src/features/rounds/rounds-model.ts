@@ -1,4 +1,4 @@
-import { DIVISION_ROUND_CODE_OPTIONS } from "@osutourney/contracts/round-templates"
+import { DIVISION_ROUND_CODE_OPTIONS } from "@osutourney/rules/round-templates"
 import { isLosersRoundCode, roundCodeLabel, type RoundCode } from "@/features/competition/round-options"
 
 export type Row = Record<string, unknown>

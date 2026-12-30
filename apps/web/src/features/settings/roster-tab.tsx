@@ -1,7 +1,8 @@
 "use client"
 
-import { buildFormatPreset } from '@osutourney/contracts/format-presets';
-import { ROSTER_METRICS, rosterRulesProblems } from '@osutourney/contracts/roster-rules';
+import { buildFormatPreset } from '@osutourney/rules/format-presets';
+import { ROSTER_METRICS } from '@osutourney/contracts/roster-rules';
+import { rosterRulesProblems } from '@osutourney/rules/roster-rules';
 import { Button, Input, Panel, Segmented, Stack, Text, Toolbar } from "@osutourney/ui"
 import { IconPlus, IconStairs, IconTrash } from "@tabler/icons-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"

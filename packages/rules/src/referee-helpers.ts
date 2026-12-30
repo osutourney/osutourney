@@ -1,15 +1,4 @@
-/**
- * Pure generators for the referee-sheet helpers: `!mp` command blocks, stream title / announcement
- * text and the Discord results copypasta. No I/O, so web and workers can share them.
- */
-
-import {
-  DEFAULT_BROADCAST_TEMPLATES,
-  broadcastTemplateVars,
-  formatBroadcastSide,
-  renderBroadcastTemplate,
-  type BroadcastTemplates,
-} from './broadcast-templates.js';
+import { DEFAULT_BROADCAST_TEMPLATES, broadcastTemplateVars, formatBroadcastSide, renderBroadcastTemplate, type BroadcastTemplates } from '@osutourney/contracts/broadcast-templates';
 
 export type MpSettings = {
   /** 0 head-to-head, 1 tag coop, 2 team vs, 3 tag team vs. */
@@ -22,6 +11,7 @@ export type MpSettings = {
 };
 
 const clean = (value: string) => value.replace(/\s+/g, ' ').trim();
+
 const username = (value: string) => clean(value).replace(/\s+/g, '_');
 
 /**

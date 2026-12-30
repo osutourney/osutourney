@@ -1,4 +1,4 @@
-import { storedAccuracyPercent } from '@osutourney/contracts/mod-score';
+import { storedAccuracyPercent } from '@osutourney/rules/mod-score';
 import type { Database } from '@osutourney/database';
 import { bracketNodes, matchScores, matches, playerScores, rounds } from '@osutourney/database/competition';
 import { phases } from '@osutourney/database/edition';

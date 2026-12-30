@@ -1,5 +1,5 @@
-import { readNodeDraft } from "@osutourney/contracts/node-draft"
-import { mapWinnersFromScores } from "@osutourney/contracts/referee-helpers"
+import { readNodeDraft } from "@osutourney/rules/node-draft"
+import { mapWinnersFromScores } from "@osutourney/rules/referee-helpers"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import type { OpenMatchTab } from "../../lib/match-tabs"

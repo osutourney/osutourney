@@ -1,8 +1,8 @@
 import { resolveBroadcastTemplates } from '@osutourney/contracts/broadcast-templates';
 import { editionMatchIndex, readMatchMeta } from '@osutourney/contracts/match-meta';
-import type { DraftSide } from '@osutourney/contracts/node-draft';
-import { mpCommands, type ResultsLabels } from '@osutourney/contracts/referee-helpers';
-import { refereeRulesFacts } from '@osutourney/contracts/referee-rules-facts';
+import type { DraftSide } from '@osutourney/rules/node-draft';
+import { mpCommands, type ResultsLabels } from '@osutourney/rules/referee-helpers';
+import { refereeRulesFacts } from '@osutourney/rules/referee-rules-facts';
 import { useQueryClient } from "@tanstack/react-query"
 import { useMemo } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"

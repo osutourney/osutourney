@@ -1,4 +1,4 @@
-import type { TournamentLanguage } from '@osutourney/contracts/tournament-language';
+import type { TournamentLanguage } from '@osutourney/rules/tournament-language';
 
 /** One rejected screening row ready for Discord announce copy. */
 export type ScreeningAnnounceRow = {

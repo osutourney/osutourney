@@ -3,7 +3,7 @@ import {
   applyRoll,
   createMatchDraft,
   undoLastDraftAction,
-} from '@osutourney/contracts/match-draft-domain';
+} from '@osutourney/rules/match-draft-domain';
 import { beforeEach, describe, expect, it } from "vitest"
 import { createLocalMatch, createLocalRefereeClient } from "./client"
 import { upsertLocalMappool, upsertLocalTeam } from "./crud"

@@ -32,6 +32,7 @@
     "@osutourney/ratings": "workspace:*",
     "@osutourney/realtime": "workspace:*",
     "@osutourney/roster": "workspace:*",
+    "@osutourney/rules": "workspace:*",
     "@osutourney/tournament": "workspace:*",
     "@osutourney/wiring": "workspace:*",
     "drizzle-orm": "^0.45.2"

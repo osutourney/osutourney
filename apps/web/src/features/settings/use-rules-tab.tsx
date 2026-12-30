@@ -1,9 +1,9 @@
 "use client"
 
-import { withFmRules } from "@osutourney/contracts/fm-rules-inheritance"
-import { computeQualifierTopN } from "@osutourney/contracts/qualifier-advancement"
-import { readRosterRules } from "@osutourney/contracts/roster-rules"
-import { normalizeEnabledRoundCodes } from "@osutourney/contracts/round-templates"
+import { withFmRules } from "@osutourney/rules/fm-rules-inheritance"
+import { computeQualifierTopN } from "@osutourney/rules/qualifier-advancement"
+import { readRosterRules } from "@osutourney/rules/roster-rules"
+import { normalizeEnabledRoundCodes } from "@osutourney/rules/round-templates"
 import { NumberStepper } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"

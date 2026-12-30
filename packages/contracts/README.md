@@ -1,8 +1,8 @@
 # `@osutourney/contracts`
 
-Shared Zod schemas and pure helpers (Bancho copy templates, draft/rules facts,
-branding color pickers, mod score helpers, etc.). Types are `z.infer` — do not
-hand-duplicate DTOs in apps.
+What crosses processes: Zod schemas, the shapes stored in JSON columns and their
+readers, branding and paste templates. Types are `z.infer` — do not hand-duplicate
+DTOs in apps. Domain logic over these shapes is in [`rules`](../rules).
 
 ## Run alone
 
@@ -23,7 +23,7 @@ the handlers (so the command builds what the API depends on). Then run `pnpm con
 
 ## Notes
 
-- Autoreferee keeps a **generated** copy of score helpers —
+- Autoreferee keeps a **generated** copy of the score helpers of `rules` —
   `pnpm autoreferee:codegen-helpers` / `pnpm autoreferee:check-helpers`.
 - Consumed by API, web, referee, bancho, and feature packages.
 

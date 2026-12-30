@@ -23,6 +23,7 @@
     "@osutourney/database": "workspace:*",
     "@osutourney/domain-kit": "workspace:*",
     "@osutourney/jobs": "workspace:*",
+    "@osutourney/rules": "workspace:*",
     "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {

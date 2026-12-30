@@ -1,5 +1,5 @@
 import type { AuditWriter } from '@osutourney/audit';
-import { groupStageTotals, readGroupStageConfig } from '@osutourney/contracts/group-stage';
+import { groupStageTotals, readGroupStageConfig } from '@osutourney/rules/group-stage';
 import {
   bracketRoundCodes,
   inheritStageSettings,
@@ -8,7 +8,7 @@ import {
   planDivisionRounds,
   type PlannedRound,
   type RoundCode,
-} from '@osutourney/contracts/round-templates';
+} from '@osutourney/rules/round-templates';
 import { deriveRoundStatus } from '../domain/round-status.js';
 import { bracketHasProgress, removeBracket, syncEditionBrackets } from './bracket-generator.js';
 import type { CompetitionStore } from '../domain/competition-store.js';

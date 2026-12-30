@@ -6,7 +6,6 @@ import {
   groupPairings,
   groupsFromMatches,
   groupSlots,
-  groupStageConfigSchema,
   groupStageTotals,
   qualifyFromGroups,
   rankGroup,
@@ -14,6 +13,7 @@ import {
   splitGroupBypass,
   type GroupMatchResult,
 } from './group-stage.js';
+import { groupStageConfigSchema } from '@osutourney/contracts/group-stage';
 import { planDivisionRounds } from './round-templates.js';
 
 const ids = (count: number, from = 1) => Array.from({ length: count }, (_, i) => from + i);

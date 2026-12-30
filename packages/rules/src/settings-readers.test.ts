@@ -5,13 +5,17 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  buildEditionBrandingSnapshot, pickBrandColor, pickTournamentBrandAssets, readEditionBrandingTheme,
-  resolveEditionBrandColor, resolveEditionBrandMedia,
-} from './branding.js';
+  buildEditionBrandingSnapshot,
+  pickBrandColor,
+  pickTournamentBrandAssets,
+  readEditionBrandingTheme,
+  resolveEditionBrandColor,
+  resolveEditionBrandMedia,
+} from '@osutourney/contracts/branding';
 import { resolveEditionModules } from './edition-modules.js';
 import { isStaffRegistrationOpen } from './edition-registration.js';
 import { formatInputFromDivision } from './format-summary.js';
-import { editionMatchIndex } from './match-meta.js';
+import { editionMatchIndex } from '@osutourney/contracts/match-meta';
 import { lobbyMode, lobbyNodeId, lobbyPlayingSide, lobbyStaffIds } from './node-draft.js';
 import { refereeRulesFacts } from './referee-rules-facts.js';
 import { readRosterRules } from './roster-rules.js';

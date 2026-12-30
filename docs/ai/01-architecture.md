@@ -7,7 +7,8 @@ Canonical detail: [docs/architecture/overview.md](../architecture/overview.md).
 
 | Package | Owns | Must not contain |
 | --- | --- | --- |
-| `contracts` | Zod DTOs / WS payloads / pure helpers | React, Nest |
+| `contracts` | Zod DTOs / WS payloads / stored shapes and their readers | React, Nest, `rules` |
+| `rules` | pure domain logic over contract shapes (draft, mod score, formats, roster rules, referee helpers) | IO, React, Nest |
 | `config` | one env loader per process (`loadApiEnv`, `loadWsEnv`, `loadWorkerEnv`, `loadBanchoEnv`) and `loadPublicEnv`; each validates only what its process reads | UI |
 | `database` | Drizzle schema + migrations | Next routes, domain logic |
 | `features/*` | domain + use cases + adapters | Next routes, Nest controllers |

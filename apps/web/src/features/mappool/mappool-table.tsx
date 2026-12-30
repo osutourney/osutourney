@@ -1,7 +1,7 @@
 "use client"
 
 import type { MapRating } from '@osutourney/contracts/community';
-import { playedBeatmapStats } from '@osutourney/contracts/beatmap-stats';
+import { playedBeatmapStats } from '@osutourney/rules/beatmap-stats';
 import { SlotChip, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@osutourney/ui"
 import { IconHash, IconTerminal2 } from "@tabler/icons-react"
 import Link from "next/link"

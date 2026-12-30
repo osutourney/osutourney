@@ -1,5 +1,5 @@
-import { normalizeModList } from '@osutourney/contracts/mod-score';
-import { mpCommands } from '@osutourney/contracts/referee-helpers';
+import { normalizeModList } from '@osutourney/rules/mod-score';
+import { mpCommands } from '@osutourney/rules/referee-helpers';
 import {
   Avatar,
   AvatarFallback,

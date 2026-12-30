@@ -1,4 +1,4 @@
-import { isConvertedBeatmap, readGamemode, type Gamemode } from '@osutourney/contracts/beatmap-stats';
+import { isConvertedBeatmap, readGamemode, type Gamemode } from '@osutourney/rules/beatmap-stats';
 import { DomainError } from '@osutourney/domain-kit';
 
 export type OsuApiEnv = {
