@@ -1,18 +1,15 @@
-import { readTournament } from '@osutourney/tournament';
 import { PlatformData } from './platform-data.js';
 import { EditionGates } from './edition-gates.js';
 import { billingDirectory } from './billing-directory.js';
-import { billingNotifier } from '@osutourney/wiring';
+import { createNotifyService, billingNotifier } from '@osutourney/wiring';
 import { findUserIdByDiscordId } from '@osutourney/identity';
-import { readEditionWithTournament } from '@osutourney/edition';
-import { readGuildTournamentSettings } from '@osutourney/tournament';
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { BillingService, createBillingStore } from '@osutourney/billing';
 import { loadApiEnv } from '@osutourney/config';
 import { ContributorService } from '@osutourney/contributor';
 import type { Database } from '@osutourney/database';
-import { NotifyService, createNotificationStore } from '@osutourney/notify';
+import { NotifyService } from '@osutourney/notify';
 import { createAuditWriter } from '@osutourney/audit';
 import { OperationsService, TicketService, createOperationsStore, createTicketStore } from '@osutourney/operations';
 import { createQueue } from '@osutourney/queue';
@@ -40,12 +37,7 @@ const env = loadApiEnv();
     {
       provide: NotifyService, inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
-        new NotifyService(
-          createNotificationStore({ dbRead, dbWrite }), createQueue('notify.deliver', env.REDIS_URL), {
-            ofEdition: async (id) => (await readEditionWithTournament(dbRead, id, readTournament))?.tournamentSettings,
-            ofGuild: (guildId) => readGuildTournamentSettings(dbRead, guildId),
-          },
-        ),
+        createNotifyService({ dbRead, dbWrite }, createQueue('notify.deliver', env.REDIS_URL)),
     },
     {
       provide: BillingService, inject: [DB_READ, DB_WRITE, NotifyService],

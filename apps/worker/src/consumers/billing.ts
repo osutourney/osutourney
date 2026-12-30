@@ -1,10 +1,7 @@
 import { BillingService, createBillingStore } from '@osutourney/billing';
 import { billingReconcileJobSchema, QUEUE_NAMES } from '@osutourney/contracts';
-import { createNotificationStore, NotifyService } from '@osutourney/notify';
 import { createQueue, createWorker } from '@osutourney/queue';
-import { readEditionWithTournament } from '@osutourney/edition';
-import { readGuildTournamentSettings, readTournament } from '@osutourney/tournament';
-import { billingNotifier } from '@osutourney/wiring';
+import { createNotifyService, billingNotifier } from '@osutourney/wiring';
 import { billingDirectory } from '../billing-directory.js';
 import type { WorkerContext } from '../context.js';
 
@@ -12,10 +9,7 @@ import type { WorkerContext } from '../context.js';
 export async function startBilling(context: WorkerContext) {
   const { env, dbRead, dbWrite, tracked, watch, closeLast } = context;
   const notifyQueue = createQueue(QUEUE_NAMES.notifyDeliver, env.REDIS_URL);
-  const notify = new NotifyService(createNotificationStore({ dbRead, dbWrite }), notifyQueue, {
-    ofEdition: async (id) => (await readEditionWithTournament(dbRead, id, readTournament))?.tournamentSettings,
-    ofGuild: (guildId) => readGuildTournamentSettings(dbRead, guildId),
-  });
+  const notify = createNotifyService({ dbRead, dbWrite }, notifyQueue);
   const billing = new BillingService(
     createBillingStore({ dbRead, dbWrite }), env, billingDirectory(dbRead), billingNotifier(notify),
   );
