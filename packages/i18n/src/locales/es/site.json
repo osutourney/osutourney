@@ -127,7 +127,7 @@
       },
       "players": {
         "title": "Para jugadores y equipos",
-        "body": "Al inscribirte, tu equipo tiene su Team sheet para coordinar horarios, revisar Matches y ver sus stats.",
+        "body": "Al inscribirte, tu equipo tiene su hoja de equipo para coordinar horarios, revisar Matches y ver sus stats.",
         "link": "Ver torneos"
       }
     },
@@ -167,14 +167,14 @@
     },
     "communityEyebrow": "Staff y comunidad",
     "communityTitle": "Todo lo que rodea al Match queda en el mismo sitio",
-    "communitySubtitle": "Roles, revisiones, Team sheets y estadísticas viven en la Edición.",
+    "communitySubtitle": "Roles, revisiones, hojas de equipo y estadísticas viven en la Edición.",
     "community": {
       "staff": {
         "title": "Roles de Staff",
         "body": "Cada persona del Staff ve lo que necesita su rol: organizar, hacer de Referee o revisar inscritos."
       },
       "sheets": {
-        "title": "Team sheets",
+        "title": "Hojas de equipo",
         "body": "Los capitanes llevan Roster, disponibilidad y pedidos de horario en Mis equipos."
       },
       "screening": {
@@ -751,8 +751,8 @@
   },
   "myTeams": {
     "title": "Mis equipos",
-    "description": "Tus equipos de torneo y Team sheets independientes",
-    "searchPlaceholder": "Buscar equipo, Team sheet, torneo o edición…",
+    "description": "Tus equipos de torneo y hojas de equipo independientes",
+    "searchPlaceholder": "Buscar equipo, hoja de equipo, torneo o edición…",
     "filterTournament": "Torneo",
     "filterEdition": "Edición",
     "empty": "Aún no estás en ningún equipo",
