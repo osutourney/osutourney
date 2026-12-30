@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import { keptAsUploaded, originalAsset } from '../domain/original.js';
 import type { AssetKind, OptimizedAsset } from '../stores.js';
 
 /** Max edge length after resize (saves storage + CDN bandwidth). */
@@ -22,13 +23,7 @@ export async function optimizeImageAsset(
   extension: string,
 ): Promise<OptimizedAsset> {
   const normalizedExt = extension === '.jpeg' ? '.jpg' : extension;
-  if (normalizedExt === '.ico') {
-    return { buffer: input, extension: '.ico', contentType: 'image/x-icon' };
-  }
-  if (normalizedExt === '.gif') {
-    // Keep GIF as-is (may be animated); sharp would flatten frames.
-    return { buffer: input, extension: '.gif', contentType: 'image/gif' };
-  }
+  if (keptAsUploaded(normalizedExt)) return originalAsset(kind, input, normalizedExt);
 
   try {
     const maxEdge = MAX_EDGE[kind];
@@ -52,21 +47,6 @@ export async function optimizeImageAsset(
       kind,
       error: error instanceof Error ? error.message : String(error),
     }));
-    return {
-      buffer: input,
-      extension: normalizedExt === '.png' || normalizedExt === '.jpg' || normalizedExt === '.webp'
-        ? (normalizedExt as '.webp')
-        : '.webp',
-      contentType: contentTypeForExt(normalizedExt),
-    };
+    return originalAsset(kind, input, normalizedExt);
   }
-}
-
-function contentTypeForExt(ext: string): string {
-  if (ext === '.png') return 'image/png';
-  if (ext === '.jpg' || ext === '.jpeg') return 'image/jpeg';
-  if (ext === '.webp') return 'image/webp';
-  if (ext === '.gif') return 'image/gif';
-  if (ext === '.ico') return 'image/x-icon';
-  return 'application/octet-stream';
 }

@@ -59,6 +59,7 @@ import {
   lifecycleJobSchema, realtimeEnvelopeSchema, rosterAutoScreenJobSchema,
   rosterRefreshStatsJobSchema,
 } from './index.js';
+import { imageOptimizeJobSchema } from './media.js';
 import { notificationJobSchema } from './platform-features.js';
 import { teamDraftTurnJobSchema } from './team-draft.js';
 
@@ -218,6 +219,7 @@ export function publishedContracts(): {
       RealtimeEnvelope: realtimeEnvelopeSchema,
       LifecycleJob: lifecycleJobSchema,
       NotificationJob: notificationJobSchema,
+      ImageOptimizeJob: imageOptimizeJobSchema,
       RosterAutoScreenJob: rosterAutoScreenJobSchema,
       RosterRefreshStatsJob: rosterRefreshStatsJobSchema,
       TeamDraftTurnJob: teamDraftTurnJobSchema,

@@ -6,6 +6,9 @@ de JSON se muestrearon, no se enumeraron todas.
 
 ## Dónde estamos
 
+El estado actual está en [Avance](#avance). Lo que sigue hasta allí es la medición del
+principio, antes de las fases.
+
 Lo que ya está bien: no hay ciclos entre paquetes, las apps no se importan entre sí, `domain/` y
 `application/` no importan infraestructura y cada tabla tiene un solo módulo que la escribe.
 Antes de la fase 0, `pnpm boundaries:check` solo vigilaba eso y su deuda registrada era cero.
@@ -109,14 +112,14 @@ Esto es lo que no vigilaba, medido entonces:
 
 | Fase | Hecho | Falta |
 | --- | --- | --- |
-| 1 | `jobs`, `realtime` y `slots` aparte; tipos de entorno por proceso; `contracts` con una entrada por archivo y un `index.ts` que solo reexporta; `audit` con puerto y sin tablas ajenas | decidido no hacer por ahora: que cada proceso lea solo su configuración (punto 4), llevar la lógica pura de `contracts` a los paquetes de dominio (punto 5) y entradas de `database` por módulo (punto 6, lo cubre `table-read`) |
+| 1 | `jobs`, `realtime`, `slots` y `rules` aparte; cada proceso valida solo su configuración; `contracts` queda con lo que cruza procesos y la lógica pura está en `rules`; las tablas se importan desde su dueño (`@osutourney/database/<módulo>`) | nada |
 | 2 | hecha: cada dueño contesta por un puerto y `@osutourney/wiring` o las apps los conectan; ningún módulo lee tablas ajenas, salvo los de lectura declarados (`catalogs`, `stats`, `ratings`, `operations`) | nada |
-| 3 | hecha: outbox sobre `domain_events` para los roles de Discord del roster; recálculos de competición en `CompetitionObserver` (síncronos, para que la respuesta ya muestre el resultado); el bot lee y escribe por puertos | decidido dejar en la petición las invalidaciones de caché |
-| 4 | hecha en lo que mide CI: las reglas dependen de un puerto (`stores.ts`) y las consultas viven en `infrastructure/`, con lo que hacía cada módulo grabado antes contra Postgres; `product` y `community` partidos por responsabilidad | los paquetes tienen `domain/` y `application/`; los puertos (`stores.ts`, `sources.ts`) y las comprobaciones de tipos de fila se quedan en la raíz |
-| 5 | hecha: las apps piden los repositorios a su feature; ningún controlador recibe la base de datos; el `worker` tiene un archivo por grupo de consumidores; `autoreferee-host` separado de la persistencia (`match-recording.ts`) y las órdenes de sala (`room-commands.ts`); `ws` decide las salas en `room-access.ts` | nada |
+| 3 | hecha: outbox sobre `domain_events` para los roles de Discord y las invitaciones por DM; la caché de un torneo se invalida al registrar su cambio, venga de la API o del bot | los recálculos de competición siguen siendo síncronos a propósito: la respuesta ya muestra el resultado |
+| 4 | hecha: las reglas dependen de puertos, las consultas viven en `infrastructure/` y el `index.ts` de cada feature solo reexporta | los puertos (`stores.ts`, `sources.ts`) y las comprobaciones de tipos de fila se quedan en la raíz |
+| 5 | hecha: las apps piden los repositorios a su feature; ningún controlador recibe la base de datos; el `worker` tiene un archivo por grupo de consumidores | nada |
 | 6 | esquemas de `lobby.settings`, ajustes de edición y torneo y estado del ZIP; los lectores usan `read*Settings`; columnas migradas (abajo) | quedan copias crudas a propósito donde se reescribe el JSON completo |
-| 7 | hecha: las páginas son composición, los componentes largos y `referee` partidos por responsabilidad | probada en navegador (la app de escritorio, sin su parte nativa); `referee.css` partido por zonas |
-| 8 | hecha: una imagen por proceso (`scripts/build-image.sh`), el deploy solo mueve las que cambian, y `discord` (Discord y notificaciones) y `ratings` (ratings y mappacks) son servicios aparte con la imagen del `worker` (`WORKER_ROLE`) | `media` y `bancho` siguen como estaban |
+| 7 | hecha: las páginas son composición, los componentes largos y `referee` partidos por responsabilidad, y sin ciclos entre features | la app de escritorio se probó sin su parte nativa |
+| 8 | hecha: una imagen por proceso (`scripts/build-image.sh`), el deploy solo mueve las que cambian; `discord` y `ratings` son servicios aparte; las imágenes se recodifican en el `worker` | `bancho` sigue como estaba |
 
 ### Columnas (migración `0034_columns`)
 
@@ -135,23 +138,13 @@ Cada fase deja todo compilando y desplegable, y baja un número que CI ya no dej
 
 La deuda está en `scripts/boundaries-baseline.json` y solo puede bajar.
 
-### Fase 1 — Plataforma (hecha, salvo lo que la tabla de avance deja fuera)
-
-Hechos:
-
-- Punto 1, en parte: publicar en tiempo real y los contadores de caché salieron de `audit` a
-  `@osutourney/realtime`; el historial de jobs pasó a `@osutourney/jobs`. Falta que `audit` deje
-  de leer `editions`, `tournaments` y `users` (fase 2).
-- Punto 2: `queue` solo depende de BullMQ y Redis; `jobs` implementa su `ProcessedLedger`.
-- Punto 3: `ui` usa `@osutourney/slots` en vez de `contracts`.
-
-Quedan fuera por decisión los puntos 4 a 6, como explica la tabla de avance.
+### Fase 1 — Plataforma (hecha)
 
 1. Partir `audit` en auditoría, eventos, publicador en tiempo real y contador de caché; quien llama entrega la edición, sin consultarla.
 2. `queue` sin `database`: la idempotencia recibe un puerto.
 3. Colores de slot fuera de `ui` → `contracts` (entran como prop o tema).
 4. `config` por proceso: base común más lo de cada app.
-5. `contracts` con entradas por dominio (`@osutourney/contracts/competition`) y la lógica pura en los paquetes de dominio.
+5. `contracts` con lo que cruza procesos; la lógica pura en `rules`.
 6. `database` con entradas por módulo, para que importar una tabla ajena se note.
 
 **Lista cuando:** `audit`, `queue` y `ui` no dependen de nada que no usen.

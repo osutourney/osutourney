@@ -27,6 +27,8 @@ export const QUEUE_NAMES = {
   outboxEffects: 'outbox.effects',
   ratingsRebuild: 'ratings.rebuild',
   mappoolSweepPacks: 'mappool.sweep-packs',
+  /** Re-encodes an upload; the API waits for the answer */
+  mediaOptimize: 'media.optimize',
   billingReconcile: 'billing.reconcile',
   /** Cron: top_n qualifier standings → bracket when delay elapsed */
   /** Bulk approve players that pass edition eligibility during screening */

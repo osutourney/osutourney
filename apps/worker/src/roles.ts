@@ -5,6 +5,7 @@ import { startCommunity } from './consumers/community.js';
 import { startCompetition } from './consumers/competition.js';
 import { startEdition } from './consumers/edition.js';
 import { startHealth } from './consumers/health.js';
+import { startMedia } from './consumers/media.js';
 import { startMappool } from './consumers/mappool.js';
 import { startNotifications } from './consumers/notifications.js';
 import { startOutbox } from './consumers/outbox.js';
@@ -19,6 +20,7 @@ type Role = Exclude<WorkerEnv['WORKER_ROLE'], 'all'>;
 export const ROLES: Record<Role, Consumers[]> = {
   jobs: [
     { start: startHealth, queues: [QUEUE_NAMES.health] },
+    { start: startMedia, queues: [QUEUE_NAMES.mediaOptimize] },
     { start: startCompetition, queues: [QUEUE_NAMES.competitionImportOsuScores] },
     { start: startCommunity, queues: [QUEUE_NAMES.communitySurveys, QUEUE_NAMES.communityFollows] },
     { start: startRoster, queues: [QUEUE_NAMES.rosterAutoScreen, QUEUE_NAMES.rosterRefreshStats, QUEUE_NAMES.rosterDraftTurn] },
