@@ -1,0 +1,287 @@
+/* Native-style titlebar (undecorated Tauri window) */
+.ref-titlebar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: stretch;
+  height: 2rem;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklch, var(--card) 92%, var(--background));
+  color: var(--foreground);
+  user-select: none;
+}
+
+.ref-titlebar__drag {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 var(--space-3);
+  /* Tauri + Chromium drag region */
+  -webkit-app-region: drag;
+  app-region: drag;
+  cursor: default;
+}
+
+.ref-titlebar__mark {
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+
+.ref-titlebar__title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.ref-window-controls {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  flex: 0 0 auto;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+
+.ref-window-controls__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.85rem;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.ref-window-controls__btn:hover {
+  background: color-mix(in oklch, var(--muted) 60%, transparent);
+  color: var(--foreground);
+}
+
+.ref-window-controls__btn--close:hover {
+  background: #e81123;
+  color: #fff;
+}
+
+.ref-shell__topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: 3.75rem;
+  box-sizing: border-box;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-glass);
+  /* Sticky + blur often causes scroll stutter on Windows webviews. */
+  backdrop-filter: none;
+  overflow-anchor: none;
+  color: var(--foreground);
+}
+
+.ref-shell__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.ref-shell__brand-mark {
+  display: block;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: 0 0 auto;
+}
+
+.ref-shell__tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0 var(--space-2);
+}
+
+.ref-shell__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-h-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--duration-fast), color var(--duration-fast), border-color var(--duration-fast);
+}
+
+.ref-shell__tab:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.ref-shell__tab--active {
+  background: color-mix(in oklch, var(--primary) 18%, transparent);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.ref-shell__tab-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-sm);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.ref-shell__tab-close:hover {
+  opacity: 1;
+  background: var(--muted);
+}
+
+.ref-shell__status-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ref-shell__main {
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
+  width: 100%;
+  background: var(--background);
+}
+
+.ref-shell__content {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  padding: var(--space-4);
+}
+
+.ref-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  max-width: 30rem;
+  margin: var(--space-12) auto;
+  padding: var(--space-10) var(--space-8);
+  border-radius: var(--radius-2xl);
+  background: color-mix(in oklch, var(--card) 85%, var(--primary));
+  text-align: center;
+}
+
+.ref-gate__path {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.ref-gate__node {
+  display: inline-grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--foreground) 8%, transparent);
+  color: var(--muted-foreground);
+}
+
+.ref-gate__node--on {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 0 0 6px color-mix(in oklch, var(--primary) 22%, transparent);
+}
+
+.ref-gate__link {
+  width: 2rem;
+  height: 3px;
+  border-radius: 3px;
+  background: color-mix(in oklch, var(--foreground) 14%, transparent);
+}
+
+/* Connection state: a coloured dot says it before the words do. */
+.ref-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.2rem var(--space-3);
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--foreground) 8%, transparent);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.ref-status-pill__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--muted-foreground);
+}
+
+.ref-status-pill[data-state="on"] {
+  background: color-mix(in oklch, var(--success, var(--primary)) 16%, transparent);
+}
+
+.ref-status-pill[data-state="on"] .ref-status-pill__dot {
+  background: var(--success, var(--primary));
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--success, var(--primary)) 28%, transparent);
+}
+
+.ref-gate__title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+}
+
+.ref-gate__body {
+  margin: 0 0 var(--space-2);
+  color: var(--muted-foreground);
+}
+
+.ref-checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.ref-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: var(--space-4);
+}
