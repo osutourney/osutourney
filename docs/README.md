@@ -15,6 +15,7 @@ App / package how-to-run: each folder’s `README.md` (index under
 - [Authentication](architecture/auth.md) — JWT cookies and OAuth flows
 - [Inventory](architecture/inventory.md) — feature surface checklist
 - [Decoupling plan](architecture/decoupling-plan.md) — what is still coupled and the phases to undo it
+- [Miliastry redesign](architecture/miliastry-redesign.md) — phase 1 status and open decisions
 - [Match draft](architecture/match-draft.md) · [Site pages (bbxlang)](architecture/site-pages-bbcode.md) · [bbx context](architecture/bbx-context.md) · [IRC session pool](architecture/irc-session-pool.md)
 - [Audit & events](architecture/audit-events.md)
 - [Operations admin](architecture/operations-admin.md)
