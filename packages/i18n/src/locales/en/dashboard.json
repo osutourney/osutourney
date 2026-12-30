@@ -2607,7 +2607,7 @@
     "daysUnit": "days",
     "modulesFrozenBadge": "Locked",
     "languageAuto": "Each visitor's",
-    "roster": "Tiers and BWS",
+    "roster": "Team balance",
     "feedback": {
       "title": "Sound and motion",
       "sound": "Sounds",
@@ -3308,7 +3308,7 @@
       "knockout": "No Qualifiers: a loss and the team is out."
     },
     "manual": {
-      "suiji": "Tiers T1, T2 and T3 are filled with example rank ranges. Change them to the ones of your tournament in Settings → Tiers and BWS.",
+      "suiji": "Tiers T1, T2 and T3 are filled with example rank ranges. Change them to the ones of your tournament in Settings → Team balance.",
       "draft": "Players register on their own. Once you accept them, hold the draft in Teams → Captain draft."
     }
   },
@@ -3338,9 +3338,7 @@
     "ratingsSaved": "Ratings updated: {count}"
   },
   "rosterRules": {
-    "metricTitle": "Player level",
-    "metricHint": "What decides the tier of each player.",
-    "metric": "Value for tiers",
+    "metric": "Sort players into tiers by",
     "metrics": {
       "rank": "Rank",
       "bws": "BWS",
@@ -3353,8 +3351,8 @@
     },
     "frozenAt": "Freeze data from",
     "frozenAtHint": "From that date rank and badges are not read from osu! again. Whoever registers later gets their data only once.",
-    "useBws": "Use BWS",
-    "useBwsHint": "Adjusts the rank by badges. The rank limits in Eligibility look at BWS instead.",
+    "useBws": "Adjust rank by badges",
+    "useBwsHint": "Rank limits and tiers then use the adjusted number.",
     "bwsFormula": "BWS = rank ^ (base ^ (badges ^ exponent)).",
     "bwsBase": "Base",
     "bwsExponent": "Exponent",
@@ -3363,24 +3361,23 @@
     "allBadges": "All badges",
     "bwsMaxRank": "Maximum rank for BWS",
     "bwsMaxRankHint": "BWS is not applied to players with a worse rank.",
-    "tiersTitle": "Tiers",
-    "tiersHint": "Skill groups and how many players of each a team has.",
-    "noTiers": "The edition does not use tiers.",
+    "tiersTitle": "Tiers: balance the teams",
+    "tiersHint": "Split players by level and say how many of each a team can have. Example: only one top player per team.",
+    "noTiers": "No tiers: teams can have players of any level.",
     "tierName": "Name",
     "from": "From",
     "to": "To",
     "rangeHint": "Both ends are included. In rank and BWS, the lower number is the better player.",
     "teamMin": "Min per team",
     "teamMax": "Max per team",
-    "perTeamHint": "Players of this tier in the roster. The maximum keeps more from joining.",
     "mapMin": "Min per map",
     "mapMax": "Max per map",
-    "perMapHint": "Players of this tier in every map. The Autoreferee does not start the map if the lineup breaks it.",
+    "perMapHint": "How many players of this tier play each map. The Autoreferee does not start a map with a lineup that breaks it.",
     "noLimit": "No limit",
     "addTier": "Add tier",
     "removeTier": "Remove",
     "useSuiji": "Use example T1, T2 and T3",
-    "saved": "Tiers and BWS saved",
+    "saved": "Team balance saved",
     "error": {
       "number": "{tier}: check that the fields hold valid numbers.",
       "name": "{tier}: every tier needs its own name of up to 12 characters.",
@@ -3394,7 +3391,19 @@
       "perTeamTooFew": "The maximums per team are not enough to play a map.",
       "perMapTooMany": "The minimums per map add up to more players than each map has.",
       "perMapTooFew": "The maximums per map are not enough to fill the lineup."
-    }
+    },
+    "optional": "Optional. If your tournament is open to any team, leave all of this off.",
+    "bwsTitle": "BWS: count tournament badges",
+    "bwsHelp": "A player with badges is usually stronger than their rank says. BWS gives them a better (lower) number to compensate.",
+    "exampleTitle": "A player ranked #{rank} would count as:",
+    "exampleBadges": "With {badges} badge(s)",
+    "advanced": "Advanced options",
+    "perMapTitle": "Limits on each map",
+    "freezeTitle": "Freeze player data",
+    "summaryMin": "at least {count}",
+    "summaryMax": "at most {count}",
+    "summaryTeam": "per team: {limits}",
+    "summaryMap": "per map: {limits}"
   },
   "teamDraft": {
     "title": "Captain draft",

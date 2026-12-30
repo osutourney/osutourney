@@ -58,7 +58,7 @@ Tournament (brand, guild, settings)
    age / countries) recommend a Division fit; they do not gate on screening
    status (`requireNotScreened` removed). Recommendations never assign by
    themselves. Lobby Bancho still uses `assertNotScreened` separately.
-   **Tiers and BWS** (`settings.rosterRules`, Settings → Tiers and BWS): each tier is a
+   **Tiers and BWS** (`settings.rosterRules`, Settings → Team balance): each tier is a
    range of rank, BWS or rating, with a minimum and maximum of players per team and per map.
    BWS is `rank ^ (base ^ (badges ^ exponent))`; with it, the rank limits look at BWS.
    Ratings (o!TR or other) are typed or imported as CSV. The tier and BWS of every player

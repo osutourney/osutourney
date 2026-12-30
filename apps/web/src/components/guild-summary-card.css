@@ -5,7 +5,7 @@
   flex-direction: column;
   --guild-surface: var(--brand-surface, color-mix(in oklch, var(--card) 90%, var(--primary)));
   overflow: hidden;
-  border-radius: calc(var(--radius) * 1.8);
+  border-radius: var(--radius-2xl);
   background: var(--guild-surface);
 }
 
