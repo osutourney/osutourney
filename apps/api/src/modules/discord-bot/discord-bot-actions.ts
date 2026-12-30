@@ -1,3 +1,4 @@
+import { editionRepository } from '../edition/edition-repository.js';
 import { loadEnv } from '@osutourney/config';
 import { createAuditWriter } from '@osutourney/audit';
 import {
@@ -9,7 +10,7 @@ import type { Database } from '@osutourney/database';
 import type { DiscordBotActions } from '@osutourney/discord-bot';
 import type { DiscordRoleSyncService } from '../roster/discord-role-sync.service.js';
 import { createEditionWithDefaults } from '../edition/create-edition-with-defaults.js';
-import { createEditionRepository, updateEditionStatus } from '@osutourney/edition';
+import { updateEditionStatus } from '@osutourney/edition';
 import { createLogger } from '@osutourney/observability';
 import { ProductService } from '@osutourney/product';
 import { StaffScopeError, type RosterService, type StaffCapability, type StaffPermissionService } from '@osutourney/roster';
@@ -60,7 +61,7 @@ export function createDiscordBotActions(deps: {
     },
     async setEditionStatus(editionId, status) {
       const next = updateEditionStatusSchema.parse({ status }).status;
-      const updated = await updateEditionStatus(createEditionRepository(dbRead, dbWrite), audit, editionId, next);
+      const updated = await updateEditionStatus(editionRepository(dbRead, dbWrite), audit, editionId, next);
       try {
         await refreshEditionCompetition(createCompetitionStore(dbRead), createCompetitionStore(dbWrite), audit, editionId);
       } catch (error) {

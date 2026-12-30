@@ -1,3 +1,4 @@
+import { readTournament } from '@osutourney/tournament';
 import { Module } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
 import type { Database } from '@osutourney/database';
@@ -20,7 +21,7 @@ import { LadderController, SiteLadderController } from './ladder.controller.js';
       new LadderService({ dbRead, dbWrite }, (entry) => recordAudit(dbWrite, entry), {
         readTeam: (teamId) => readTeam(dbRead, teamId),
         listTeams: (ids) => listTeamsByIds(dbRead, ids),
-        readEdition: async (editionId) => (await readEditionWithTournament(dbRead, editionId))?.edition,
+        readEdition: async (editionId) => (await readEditionWithTournament(dbRead, editionId, readTournament))?.edition,
         listActiveDivisions: (editionId) => listActiveDivisions(dbRead, editionId),
       }),
   }],

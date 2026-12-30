@@ -1,3 +1,4 @@
+import { editionRepository } from './edition-repository.js';
 import { BbxData } from './bbx-data.js';
 import { evaluateEligibilitySchema } from '@osutourney/contracts/api-inputs';
 import { createEditionWithDefaults } from './create-edition-with-defaults.js';
@@ -32,7 +33,7 @@ import { reorderSitePagesSchema, upsertSitePageSchema } from '@osutourney/contra
 import {
   accountKeyForEdition, applyDiscordSetup, applyEligibilityToPlayer, createEdition,
   createEligibilityPolicy, deleteEdition, deleteEligibilityPolicy,
-  deleteSitePage, createEditionRepository, createSitePageRepository, evaluateEligibilityForPlayer, evaluateEligibilityPolicy,
+  deleteSitePage, createSitePageRepository, evaluateEligibilityForPlayer, evaluateEligibilityPolicy,
   getDiscordSetup, getEditionIrcConfig, getEditionPortal, getEditionViewer, getEligibilityPolicy,
   getSitePageBySlug, getStructure, listEditionsByTournament, listSitePages, reorderSitePages, upsertSitePage, listEligibilityPolicies,
   listVisibleEditionsByTournament, patchDiscordSetup,
@@ -76,7 +77,7 @@ class EditionController {
     private readonly billing: BillingService,
     private readonly roster: RosterService,
   ) {}
-  private repo() { return createEditionRepository(this.dbRead, this.dbWrite); }
+  private repo() { return editionRepository(this.dbRead, this.dbWrite); }
   private audit() { return createAuditWriter(this.dbWrite); }
   private async requireEditionId(ref: string | number) {
     const id = await resolveEditionId(this.dbRead, ref);
@@ -377,7 +378,7 @@ class SiteEditionController {
     private readonly mappools: MappoolService,
     private readonly ladder: LadderService,
   ) {}
-  private repo() { return createEditionRepository(this.dbRead, this.dbWrite); }
+  private repo() { return editionRepository(this.dbRead, this.dbWrite); }
 
   @Get('editions')
   async list(

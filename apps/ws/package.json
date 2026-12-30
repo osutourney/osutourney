@@ -21,6 +21,7 @@
     "@osutourney/edition": "workspace:*",
     "@osutourney/identity": "workspace:^",
     "@osutourney/observability": "workspace:*",
+    "@osutourney/tournament": "workspace:*",
     "@socket.io/redis-adapter": "^8.3.0",
     "drizzle-orm": "^0.45.2",
     "ioredis": "^5.6.1",

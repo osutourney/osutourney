@@ -1,12 +1,8 @@
-import { updatePlayer } from '@osutourney/roster';
-import { clearStarRatingsOfEdition } from '@osutourney/mappool';
-import { updatePlacement } from '@osutourney/ladder';
 import { appendDomainEvent } from '@osutourney/audit';
 import { createJobRun } from '@osutourney/jobs';
-import { and, asc, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import {
-  beatmaps, compositionTemplates, divisions, domainEvents, editionPlacements, editions, eligibilityPolicies,
-  mappools, phases, players, rounds, screenings, staffMembers, tournaments, users, type Database,
+  compositionTemplates, domainEvents, editions, eligibilityPolicies, phases, type Database,
 } from '@osutourney/database';
 import type {
   CreateEditionDto,
@@ -16,8 +12,35 @@ import type {
 } from '@osutourney/contracts/dashboard';
 import type { EditionRepository } from '../domain/index.js';
 
+type Writer = Pick<Database, 'update'>;
+
+/** What editions ask the modules that own tournaments, rosters, divisions, rounds and placements. */
+export type EditionRepositorySources = {
+  tournament(tournamentId: number): Promise<{ logoUrl: string | null; settings: unknown } | undefined>;
+  activeStaff(editionIds: number[]): Promise<Array<{
+    edition_id: number; roles: unknown; username: string; avatarUrl: string | null;
+  }>>;
+  player(playerId: number): Promise<{
+    id: number; edition_id: number; team_id: number | null; status: string; rank: number | null; profile: unknown;
+  } | undefined>;
+  updatePlayer(playerId: number, values: { status: string; team_id?: number | null }): Promise<unknown>;
+  teamPlacement(editionId: number, teamId: number): Promise<{ id: number; division_id: number } | undefined>;
+  movePlacement(placementId: number, divisionId: number, metadata?: Record<string, unknown>): Promise<unknown>;
+  divisions(editionId: number): Promise<Array<{ id: number; settings: unknown }>>;
+  roundsUnder(divisionIds: number[], phaseIds: number[]): Promise<Array<{
+    id: number; phase_id: number | null; division_id: number | null; index: number; name: string;
+    startsAt: Date | null; endsAt: Date | null;
+  }>>;
+  countPendingAppeals(editionId: number): Promise<number>;
+  clearStarRatings(tx: Writer, editionId: number): Promise<unknown>;
+};
+
 export class DrizzleEditionRepository implements EditionRepository {
-  constructor(private readonly dbRead: Database, private readonly dbWrite: Database) {}
+  constructor(
+    private readonly dbRead: Database,
+    private readonly dbWrite: Database,
+    private readonly sources: EditionRepositorySources,
+  ) {}
 
   async createWithDefaultPhase(input: CreateEditionDto & { index: number }) {
     return this.dbWrite.transaction(async (tx) => {
@@ -30,29 +53,20 @@ export class DrizzleEditionRepository implements EditionRepository {
     });
   }
   async get(id: number) {
-    const [row] = await this.dbRead.select({ edition: editions, tournament: tournaments })
-      .from(editions).innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
-      .where(eq(editions.id, id)).limit(1);
-    return row;
+    const [edition] = await this.dbRead.select().from(editions).where(eq(editions.id, id)).limit(1);
+    const tournament = edition && await this.sources.tournament(edition.tournament_id);
+    return edition && tournament ? { edition, tournament } : undefined;
   }
   async listByTournament(tournamentId: number) {
     return this.dbRead.select().from(editions).where(eq(editions.tournament_id, tournamentId)).orderBy(asc(editions.index));
   }
   async listStaffByTournament(tournamentId: number) {
-    return this.dbRead.select({
-      edition_id: staffMembers.edition_id,
-      roles: staffMembers.roles,
-      username: users.username,
-      avatarUrl: users.avatarUrl,
-    }).from(staffMembers)
-      .innerJoin(editions, eq(editions.id, staffMembers.edition_id))
-      .innerJoin(users, eq(users.id, staffMembers.user_id))
-      .where(and(eq(editions.tournament_id, tournamentId), eq(staffMembers.active, true)));
+    const rows = await this.dbRead.select({ id: editions.id }).from(editions)
+      .where(eq(editions.tournament_id, tournamentId));
+    return this.sources.activeStaff(rows.map((row) => row.id));
   }
   async getTournamentBrandSource(tournamentId: number) {
-    const [row] = await this.dbRead.select({ logoUrl: tournaments.logoUrl, settings: tournaments.settings })
-      .from(tournaments).where(eq(tournaments.id, tournamentId)).limit(1);
-    return row;
+    return this.sources.tournament(tournamentId);
   }
   async listLifecycleCandidates(editionId?: number) {
     const rows = editionId
@@ -83,7 +97,7 @@ export class DrizzleEditionRepository implements EditionRepository {
       const row = await save(tx);
       if (before && before.gamemode !== input.gamemode) {
         // The ratings are of the old mode: the worker (`mappool.refresh-star-ratings`) asks for the new ones.
-        await clearStarRatingsOfEdition(tx, id);
+        await this.sources.clearStarRatings(tx, id);
       }
       return row;
     });
@@ -114,63 +128,34 @@ export class DrizzleEditionRepository implements EditionRepository {
   async updateCompositionTemplate(id: number, input: Partial<typeof compositionTemplates.$inferInsert>) { const [row] = await this.dbWrite.update(compositionTemplates).set(input).where(eq(compositionTemplates.id, id)).returning(); return row; }
   async deleteCompositionTemplate(id: number) { const [row] = await this.dbWrite.delete(compositionTemplates).where(eq(compositionTemplates.id, id)).returning(); return row; }
   async getPlayerForEligibility(playerId: number) {
-    const [row] = await this.dbRead.select({
-      id: players.id,
-      edition_id: players.edition_id,
-      team_id: players.team_id,
-      status: players.status,
-      rank: players.rank,
-      profile: players.profile,
-    }).from(players).where(eq(players.id, playerId)).limit(1);
+    const row = await this.sources.player(playerId);
     if (!row) return undefined;
     return { ...row, profile: (row.profile ?? {}) as Record<string, unknown> };
   }
   async updatePlayerEligibilityStatus(playerId: number, status: string, team_id?: number | null) {
-    const [row] = await updatePlayer(this.dbWrite, playerId, {
-      status,
-      ...(team_id === undefined ? {} : { team_id }),
-    }).returning();
-    return row;
+    return this.sources.updatePlayer(playerId, { status, ...(team_id === undefined ? {} : { team_id }) });
   }
   async getTeamPlacement(editionId: number, teamId: number) {
-    const [row] = await this.dbRead.select({
-      id: editionPlacements.id,
-      division_id: editionPlacements.division_id,
-    }).from(editionPlacements).where(and(
-      eq(editionPlacements.edition_id, editionId),
-      eq(editionPlacements.team_id, teamId),
-    )).limit(1);
-    return row;
+    return this.sources.teamPlacement(editionId, teamId);
   }
   async listTournamentDivisionsForEdition(editionId: number) {
-    const rows = await this.dbRead.select({
-      id: divisions.id,
-      settings: divisions.settings,
-    }).from(divisions).where(eq(divisions.edition_id, editionId));
-    return rows.map((row) => ({
+    return (await this.sources.divisions(editionId)).map((row) => ({
       id: row.id,
       settings: (row.settings ?? {}) as Record<string, unknown>,
     }));
   }
   async updateTeamPlacementDivision(placementId: number, division_id: number, metadata?: Record<string, unknown>) {
-    const [current] = await this.dbRead.select().from(editionPlacements)
-      .where(eq(editionPlacements.id, placementId)).limit(1);
-    if (!current) throw new Error('Placement not found');
-    const [row] = await updatePlacement(this.dbWrite, placementId, {
-      division_id,
-      metadata: { ...(current.metadata as Record<string, unknown> ?? {}), ...metadata },
-    }).returning();
-    return row;
+    return this.sources.movePlacement(placementId, division_id, metadata);
   }
   async listRoundsByEdition(editionId: number) {
-    return this.dbRead.select({
-      id: rounds.id, phase_id: rounds.phase_id, division_id: rounds.division_id,
-      index: rounds.index, name: rounds.name, startsAt: rounds.startsAt, endsAt: rounds.endsAt,
-    }).from(rounds)
-      .leftJoin(phases, eq(rounds.phase_id, phases.id))
-      .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-      .where(or(eq(divisions.edition_id, editionId), eq(phases.edition_id, editionId)))
-      .orderBy(asc(rounds.index));
+    const [phaseRows, divisionRows] = await Promise.all([
+      this.listPhases(editionId), this.sources.divisions(editionId),
+    ]);
+    const rows = await this.sources.roundsUnder(
+      divisionRows.map((row) => row.id), phaseRows.map((row) => row.id),
+    );
+    return rows.map(({ id, phase_id, division_id, index, name, startsAt, endsAt }) => (
+      { id, phase_id, division_id, index, name, startsAt, endsAt }));
   }
   async recordDiscordSetupApply(editionId: number, input: Record<string, unknown>, output: Record<string, unknown>) {
     return this.dbWrite.transaction(async (tx) => {
@@ -191,9 +176,7 @@ export class DrizzleEditionRepository implements EditionRepository {
     });
   }
   async countPendingScreeningAppeals(editionId: number) {
-    const [row] = await this.dbWrite.select({ total: count() }).from(screenings)
-      .where(and(eq(screenings.edition_id, editionId), eq(screenings.appealStatus, 'pending')));
-    return row?.total ?? 0;
+    return this.sources.countPendingAppeals(editionId);
   }
   async recordLifecycleRefresh(editionId: number | undefined, output: Record<string, unknown>) {
     return this.dbWrite.transaction(async (tx) => {

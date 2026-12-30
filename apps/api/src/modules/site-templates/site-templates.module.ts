@@ -1,3 +1,4 @@
+import { editionRepository } from '../edition/edition-repository.js';
 import {
   Body, Controller, Delete, Get, Inject, Injectable, Module, NotFoundException, Param, Put, Req,
   type OnApplicationBootstrap,
@@ -11,7 +12,7 @@ import {
 } from '@osutourney/contracts/site-templates';
 import type { Database } from '@osutourney/database';
 import {
-  createEditionRepository, createSitePageRepository, createSiteTemplateRepository, getSiteSheet, getSiteTemplate,
+  createSitePageRepository, createSiteTemplateRepository, getSiteSheet, getSiteTemplate,
   listSiteTemplates, restoreSiteTemplate, saveSiteTemplate, type FactoryTemplates,
 } from '@osutourney/edition';
 import { createLogger } from '@osutourney/observability';
@@ -76,7 +77,7 @@ export class SiteTemplatesService implements OnApplicationBootstrap {
 
   async editionSheet(id: string, view: string) {
     const editionId = await resolveEditionId(this.dbRead, requireEntityId(id, 'Edition'));
-    const row = editionId ? await createEditionRepository(this.dbRead, this.dbWrite).get(editionId) : undefined;
+    const row = editionId ? await editionRepository(this.dbRead, this.dbWrite).get(editionId) : undefined;
     if (!editionId || !row) throw new NotFoundException('Edition not found');
     return this.sheet({ tournamentId: Number(row.edition.tournament_id), editionId }, templateKey(`edition:${view}`));
   }

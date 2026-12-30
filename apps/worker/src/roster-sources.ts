@@ -9,7 +9,7 @@ import { listDivisionsById, readTournament } from '@osutourney/tournament';
 export function rosterSources({ dbRead, dbWrite }: DbPair): RosterSources {
   const on = (fresh?: boolean) => (fresh ? dbWrite : dbRead);
   return {
-    edition: async (id, fresh) => (await readEditionWithTournament(on(fresh), id))?.edition,
+    edition: async (id, fresh) => (await readEditionWithTournament(on(fresh), id, readTournament))?.edition,
     tournament: (id) => readTournament(dbRead, id),
     users: (ids, fresh) => listUsers(on(fresh), ids),
     findUser: (by, value) => findUser(dbRead, by, value),

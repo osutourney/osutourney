@@ -1,3 +1,4 @@
+import { editionRepository } from '../edition-repository.js';
 import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
 import { QUEUE_NAMES, lifecycleJobSchema } from '@osutourney/contracts';
 import { ircWarmupJobSchema } from '@osutourney/contracts/bancho-irc';
@@ -9,7 +10,6 @@ import {
 } from '@osutourney/competition';
 import {
   accountKeyForEdition,
-  createEditionRepository,
   readStoredIrcConfig,
   refreshEditionLifecycle,
   shouldWarmupLobbyIrc,
@@ -28,7 +28,7 @@ export async function startEdition(context: WorkerContext) {
       if (!parsed.success) throw new Error('Invalid edition lifecycle job payload');
       return tracked(QUEUE_NAMES.editionLifecycle, job.id, parsed.data, async () => {
         const result = await refreshEditionLifecycle(
-          createEditionRepository(dbRead, dbWrite),
+          editionRepository(dbRead, dbWrite),
           createAuditWriter(dbWrite),
           undefined,
           new Date(),

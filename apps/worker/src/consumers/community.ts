@@ -1,3 +1,4 @@
+import { readTournament } from '@osutourney/tournament';
 import { communitySources } from '../community-sources.js';
 import { readGuildTournamentSettings } from '@osutourney/tournament';
 import { NotifyService } from '@osutourney/notify';
@@ -13,7 +14,7 @@ import type { WorkerContext } from '../context.js';
 export async function startCommunity(context: WorkerContext) {
   const { env, dbRead, dbWrite, tracked, watch } = context;
   const surveyNotify = new NotifyService({ dbRead, dbWrite }, createQueue(QUEUE_NAMES.notifyDeliver, env.REDIS_URL), {
-            ofEdition: async (id) => (await readEditionWithTournament(dbRead, id))?.tournamentSettings,
+            ofEdition: async (id) => (await readEditionWithTournament(dbRead, id, readTournament))?.tournamentSettings,
             ofGuild: (guildId) => readGuildTournamentSettings(dbRead, guildId),
           });
   const surveysWorker = createWorker(

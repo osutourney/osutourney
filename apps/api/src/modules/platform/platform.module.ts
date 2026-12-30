@@ -1,3 +1,4 @@
+import { readTournament } from '@osutourney/tournament';
 import { PlatformData } from './platform-data.js';
 import { EditionGates } from './edition-gates.js';
 import { billingDirectory } from './billing-directory.js';
@@ -41,7 +42,7 @@ const env = loadEnv();
       useFactory: (dbRead: Database, dbWrite: Database) =>
         new NotifyService(
           { dbRead, dbWrite }, createQueue('notify.deliver', env.REDIS_URL), {
-            ofEdition: async (id) => (await readEditionWithTournament(dbRead, id))?.tournamentSettings,
+            ofEdition: async (id) => (await readEditionWithTournament(dbRead, id, readTournament))?.tournamentSettings,
             ofGuild: (guildId) => readGuildTournamentSettings(dbRead, guildId),
           },
         ),

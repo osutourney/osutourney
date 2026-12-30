@@ -1,3 +1,4 @@
+import { readTournament } from '@osutourney/tournament';
 import {
   classicDraftPreset,
   matchRulesSchema,
@@ -252,7 +253,7 @@ export async function buildMatchRefereeOptions(input: {
   if (!lobby?.id) throw new Error('Lobby not found');
 
   const editionId = typeof lobby.edition_id === 'number' ? lobby.edition_id : undefined;
-  const editionRow = editionId ? await readEditionWithTournament(input.db, editionId) : undefined;
+  const editionRow = editionId ? await readEditionWithTournament(input.db, editionId, readTournament) : undefined;
 
   const editionShort = editionRow
     ? String((editionRow.edition as { shortName?: string | null }).shortName ?? '').trim()

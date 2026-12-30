@@ -1,30 +1,25 @@
-import { editions, tournaments, type Database, phases } from '@osutourney/database';
+import { editions, type Database, phases } from '@osutourney/database';
 import { asc, desc, eq, inArray, and, ne } from 'drizzle-orm';
 
-export async function readEditionGuildId(db: Database, editionId: number): Promise<string | null> {
-  const [row] = await db
-    .select({ guild_id: tournaments.guild_id })
-    .from(editions)
-    .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
-    .where(eq(editions.id, editionId))
-    .limit(1);
-  return row?.guild_id ? String(row.guild_id) : null;
+/** Reads a tournament; the caller passes the tournament module's own reader. */
+type ReadTournament = (db: Database, tournamentId: number) => Promise<
+  { settings: unknown; shortName: string; guild_id: string } | undefined
+>;
+
+export async function readEditionWithTournament(db: Database, editionId: number, readTournament: ReadTournament) {
+  const [edition] = await db.select().from(editions).where(eq(editions.id, editionId)).limit(1);
+  const tournament = edition && await readTournament(db, edition.tournament_id);
+  return edition && tournament ? {
+    edition,
+    tournamentSettings: tournament.settings,
+    tournamentShortName: tournament.shortName,
+    guildId: tournament.guild_id,
+  } : undefined;
 }
 
-/** The edition with what it inherits from its tournament: settings and Discord guild. */
-export async function readEditionWithTournament(db: Database, editionId: number) {
-  const [row] = await db
-    .select({
-      edition: editions,
-      tournamentSettings: tournaments.settings,
-      tournamentShortName: tournaments.shortName,
-      guildId: tournaments.guild_id,
-    })
-    .from(editions)
-    .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
-    .where(eq(editions.id, editionId))
-    .limit(1);
-  return row;
+export async function readEditionGuildId(db: Database, editionId: number, readTournament: ReadTournament): Promise<string | null> {
+  const row = await readEditionWithTournament(db, editionId, readTournament);
+  return row?.guildId ? String(row.guildId) : null;
 }
 
 export async function listTournamentEditionIds(db: Database, tournamentId: number): Promise<number[]> {

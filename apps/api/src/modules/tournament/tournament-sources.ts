@@ -1,3 +1,4 @@
+import { readTournament } from '@osutourney/tournament';
 import { countMatchesByEdition, listDivisionBracketData, listRoundsUnder } from '@osutourney/competition';
 import type { Database } from '@osutourney/database';
 import {
@@ -75,12 +76,12 @@ export function myTeamsReader(db: Database): MyTeamsReader {
 
 export function divisionRepository(dbRead: Database, dbWrite: Database) {
   return createDivisionRepository(dbRead, dbWrite, async (editionId) =>
-    (await readEditionWithTournament(dbWrite, editionId))?.edition.status);
+    (await readEditionWithTournament(dbWrite, editionId, readTournament))?.edition.status);
 }
 
 export function assignmentRepository(dbRead: Database, dbWrite: Database) {
   const sources: AssignmentSources = {
-    edition: async (editionId) => (await readEditionWithTournament(dbRead, editionId))?.edition,
+    edition: async (editionId) => (await readEditionWithTournament(dbRead, editionId, readTournament))?.edition,
     players: (editionId, unassignedOnly) => listEditionPlayerRows(dbRead, editionId, unassignedOnly),
     playersOfTeams: (editionId, teamIds) => listPlayersOfTeams(dbRead, editionId, teamIds),
     teams: (editionId, unassignedOnly) => listEditionTeamRows(dbRead, editionId, unassignedOnly),

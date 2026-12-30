@@ -62,10 +62,8 @@ function stubRepo(options: {
   };
 }
 
-const editionRow = [{
-  edition: { shortName: 'ED', settings: { match_rules: {} } },
-  tournamentShortName: 'OT',
-}];
+const editionRow = [{ shortName: 'ED', settings: { match_rules: {} }, tournament_id: 1 }];
+const tournamentRow = [{ shortName: 'OT' }];
 
 async function resolvedMappool(options: {
   results: unknown[][];
@@ -93,6 +91,7 @@ describe('buildMatchRefereeOptions mappool precedence', () => {
     const value = await resolvedMappool({
       results: [
         editionRow,
+        tournamentRow,
         [{ id: 10, settings: { mappool_id: 103 } }],
         [{ id: 99, round_id: 20 }],
         [{ id: 20, settings: { mappool_id: 102 } }],
@@ -109,6 +108,7 @@ describe('buildMatchRefereeOptions mappool precedence', () => {
     const value = await resolvedMappool({
       results: [
         editionRow,
+        tournamentRow,
         [{ id: 10, settings: { mappool_id: 103 } }],
         [{ id: 99, round_id: 20 }],
         [{ id: 20, settings: { mappool_id: 102 } }],
@@ -124,6 +124,7 @@ describe('buildMatchRefereeOptions mappool precedence', () => {
     const value = await resolvedMappool({
       results: [
         editionRow,
+        tournamentRow,
         [{ id: 10, settings: { mappool_id: 103 } }],
         [{ id: 99, round_id: 20 }],
         [{ id: 20, settings: { mappool_id: 102 } }],
@@ -138,6 +139,7 @@ describe('buildMatchRefereeOptions mappool precedence', () => {
     const value = await resolvedMappool({
       results: [
         editionRow,
+        tournamentRow,
         [{ id: 10, settings: { mappool_id: 103 } }],
         [],
       ],
@@ -149,6 +151,7 @@ describe('buildMatchRefereeOptions mappool precedence', () => {
     const value = await resolvedMappool({
       results: [
         editionRow,
+        tournamentRow,
         [{ id: 10, settings: {} }],
         [{ id: 99, round_id: 20 }],
         [{ id: 20, settings: {} }],
@@ -170,10 +173,8 @@ describe('buildMatchRefereeOptions rules', () => {
     const { repo, lobby } = stubRepo();
     const { rules } = await buildMatchRefereeOptions({
       db: stubDb([
-        [{
-          edition: { shortName: 'ED', settings: { ...editionSettings, match_rules: matchRules } },
-          tournamentShortName: 'OT',
-        }],
+        [{ shortName: 'ED', settings: { ...editionSettings, match_rules: matchRules }, tournament_id: 1 }],
+          tournamentRow,
         [{ id: 10, settings: roundSettings }],
       ]),
       repo,

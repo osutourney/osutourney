@@ -2,11 +2,11 @@
  * One IRC connection per `edition:<id>` account, owned by exactly one Bancho worker.
  * Workers keep match FSMs; this broker only owns sockets, leases and idle lifetime.
  */
+import { editionRepository } from './edition-repository.js';
 import { createBanchoIrcClient, type BanchoIrcClient } from '@osutourney/autoreferee';
 import type { BanchoAffinityStore } from '@osutourney/bancho-bot';
 import {
   accountKeyForEdition,
-  createEditionRepository,
   editionIdForAccountKey,
   readStoredIrcConfig,
   resolveIrcCredentials,
@@ -60,7 +60,7 @@ export function createIrcSessionBroker(input: {
   const sessions = new Map<string, Session>();
   /** Two lobbies of the same account asking at once share the connection being opened. */
   const opening = new Map<string, Promise<Session>>();
-  const editionRepo = createEditionRepository(input.dbRead, input.dbRead);
+  const editionRepo = editionRepository(input.dbRead, input.dbRead);
   let closed = false;
 
   async function credentialsFor(accountKey: string) {

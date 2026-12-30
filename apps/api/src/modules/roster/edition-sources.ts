@@ -31,14 +31,14 @@ export function editionSources(db: Database): EditionSources {
     },
     editionOfDivision: async (id) => (await readDivision(db, id))?.edition_id ?? null,
     editionOfPhase: async (id) => (await editionResourceParent(db, 'phase', id))?.editionId ?? null,
-    editionExists: async (id) => (await readEditionWithTournament(db, id)) !== undefined,
+    editionExists: async (id) => (await readEditionWithTournament(db, id, readTournament)) !== undefined,
     latestEdition: async (scope, among) => findLatestEditionId(
       db,
       'tournamentId' in scope ? [scope.tournamentId] : await listGuildTournamentIds(db, scope.guildId),
       among,
     ),
     hostOfEdition: async (id) => {
-      const row = await readEditionWithTournament(db, id);
+      const row = await readEditionWithTournament(db, id, readTournament);
       return row ? { tournamentId: row.edition.tournament_id, guildId: row.guildId } : null;
     },
     guildOfTournament: async (id) => (await readTournament(db, id))?.guild_id ?? null,

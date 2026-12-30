@@ -1,8 +1,9 @@
+import { editionRepository } from './edition-repository.js';
 import { divisionRepository } from '../tournament/tournament-sources.js';
 import type { AuditWriter } from '@osutourney/audit';
 import type { CreateEditionDto } from '@osutourney/contracts/dashboard';
 import type { Database } from '@osutourney/database';
-import { createEdition, createEditionRepository } from '@osutourney/edition';
+import { createEdition } from '@osutourney/edition';
 import { RosterError, StaffRole, type RosterService } from '@osutourney/roster';
 import { ensureDefaultDivision } from '@osutourney/tournament';
 
@@ -13,7 +14,7 @@ export async function createEditionWithDefaults(
   actor?: { id: number; auditId: string },
 ) {
   const result = await createEdition(
-    createEditionRepository(deps.dbRead, deps.dbWrite), deps.audit, input, actor?.auditId,
+    editionRepository(deps.dbRead, deps.dbWrite), deps.audit, input, actor?.auditId,
   ) as { edition?: { id?: number; name?: string }; phase?: unknown };
   const editionId = result?.edition?.id;
   if (editionId == null) return result;
