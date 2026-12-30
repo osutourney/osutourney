@@ -42,7 +42,8 @@
     "linkDiscord": "Link Discord",
     "linkDiscordTitle": "Link your Discord",
     "linkDiscordRegisterHint": "You need a linked Discord to register as a player, team, or Staff.",
-    "linkDiscordOrganizeHint": "You need a linked Discord to create tournaments."
+    "linkDiscordOrganizeHint": "You need a linked Discord to create tournaments.",
+    "linkDiscordActionHint": "Finishing this needs your Discord account: your tournament roles and notices go there. Link it and try again."
   },
   "theme": {
     "label": "Theme",
@@ -1142,7 +1143,9 @@
     "calendar": "Calendar",
     "noResults": "No results",
     "sidebar": "Sidebar",
-    "toggleSidebar": "Toggle sidebar"
+    "toggleSidebar": "Toggle sidebar",
+    "moveWindow": "Move window",
+    "resizeWindow": "Resize window"
   },
   "settings": {
     "title": "Settings",
@@ -1258,7 +1261,20 @@
     "appearance": "Appearance",
     "localeSection": "Language & time zone",
     "timezoneDetect": "Use this device's time zone",
-    "openProfile": "View public profile"
+    "openProfile": "View public profile",
+    "feedback": {
+      "title": "Sound and motion",
+      "sound": "Sounds",
+      "soundHint": "On presses, windows and notices. Kept in this browser.",
+      "volume": "Volume",
+      "volumes": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "reduceMotion": "Reduce animations",
+      "reduceMotionHint": "Keeps only the essential movement. Your system setting is honored too."
+    }
   },
   "screening": {
     "signIn": "Sign in to see your screening",

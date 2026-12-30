@@ -108,7 +108,7 @@ export function IrcConfigDialog({
               {t("ircDisconnect")}
             </Button>
           ) : (
-            <form
+            <form noValidate
               className="ref-irc-form"
               onSubmit={(event) => {
                 event.preventDefault()

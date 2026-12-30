@@ -1,7 +1,7 @@
 "use client"
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react"
-import { cn, ThemedPortal } from "@osutourney/ui"
+import { cn, ThemedPortal, playSound } from "@osutourney/ui"
 
 type ToastTone = "success" | "error" | "info" | "pending"
 
@@ -39,6 +39,7 @@ export function NotifyProvider({ children }: { children: ReactNode }) {
   const push = useCallback(
     (message: string, tone: ToastTone, ttlMs = 4200) => {
       const id = crypto.randomUUID()
+      if (tone !== "pending") playSound(tone === "info" ? "notify" : tone)
       setItems((prev) => [...prev, { id, message, tone }])
       if (ttlMs > 0) {
         window.setTimeout(() => dismiss(id), ttlMs)

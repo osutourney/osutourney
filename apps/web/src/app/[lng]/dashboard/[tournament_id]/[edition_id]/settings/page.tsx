@@ -8,7 +8,7 @@ import {
   TabsTrigger,
 } from "@osutourney/ui"
 import { useQuery } from "@tanstack/react-query"
-import { useParams } from "next/navigation"
+import { useParams, useSearchParams } from "next/navigation"
 import { useState } from "react"
 import { EditionIrcEditor } from "@/features/settings/edition-irc-editor"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
@@ -36,7 +36,7 @@ export default function EditionSettingsPage() {
   const { access } = useEditionAccess(edition_id)
   // Designers only reach the Colors tab; every other tab needs full management.
   const canManage = canAny(access, ["manageAll"])
-  const [tab, setTab] = useState("general")
+  const [tab, setTab] = useState(useSearchParams().get("tab") ?? "general")
 
   const edition = useQuery({ queryKey: ["dash-edition", edition_id], queryFn: () => getEdition(edition_id) })
   const tournament = useQuery({

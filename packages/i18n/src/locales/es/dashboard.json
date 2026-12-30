@@ -5,7 +5,7 @@
     "copyFromHint": "Copia modo, formato, acceso, reglas de partida y tema. No copia fechas, jugadores ni resultados.",
     "copyNone": "Empezar desde cero",
     "what": "Qué torneo",
-    "format": "Formato",
+    "format": "Tamaño de equipo",
     "custom": "Otro",
     "whenWho": "Cuándo y quién",
     "registration": "Inscripción",
@@ -20,7 +20,14 @@
     "bestRank": "Mejor rank permitido",
     "worstRank": "Peor rank permitido",
     "mapsDiscord": "Mapas y Discord",
-    "discordHint": "El servidor de Discord se vincula en la consola del torneo, cuando quieras."
+    "type": "Formato",
+    "teams": "Equipos",
+    "pools": "Mappools",
+    "poolsNow": "Cargar ahora",
+    "poolsLater": "Configurar después",
+    "poolsHint": "Al crear la edición te llevamos a sus Mappools, o lo haces cuando quieras.",
+    "teamSize": "Tamaño de equipo",
+    "applyFailed": "La edición se creó, pero no se pudo aplicar el formato. Aplícalo desde Configurar."
   },
   "tournamentDiscord": {
     "title": "Servidor de Discord",
@@ -2518,7 +2525,20 @@
     "daysUnit": "días",
     "modulesFrozenBadge": "Bloqueado",
     "languageAuto": "El de cada visitante",
-    "roster": "Tiers y BWS"
+    "roster": "Tiers y BWS",
+    "feedback": {
+      "title": "Sonido y movimiento",
+      "sound": "Sonidos",
+      "soundHint": "Al pulsar, al abrir ventanas y en los avisos. Se guardan en este navegador.",
+      "volume": "Volumen",
+      "volumes": {
+        "low": "Bajo",
+        "medium": "Medio",
+        "high": "Alto"
+      },
+      "reduceMotion": "Reducir animaciones",
+      "reduceMotionHint": "Deja solo el movimiento imprescindible. También se respeta el ajuste de tu sistema."
+    }
   },
   "availability": {
     "pageTitle": "Disponibilidad y horarios",
@@ -3188,8 +3208,9 @@
     "replaces": "Al guardar se reemplazan las rondas, los grupos, las reglas del match y el tamaño de equipo actuales.",
     "severalDivisions": "Hay varias divisiones: solo se aplican las reglas y el tamaño de equipo. Ajusta las rondas de cada una en Divisiones y rondas.",
     "options": {
-      "traditional": "Tradicional",
-      "groups": "Grupos + eliminación",
+      "knockout": "Eliminación directa",
+      "traditional": "Qualifiers + Bracket",
+      "groups": "Grupos + Bracket",
       "suiji": "Suiji (tiers)",
       "draft": "Draft de capitanes",
       "custom": "Personalizado"
@@ -3199,7 +3220,8 @@
       "groups": "Todos juegan varios partidos antes de la eliminación.",
       "suiji": "Equipos de 3 que mezclan niveles. Qualifiers y doble eliminación.",
       "draft": "Los jugadores se registran solos y los capitanes eligen equipo.",
-      "custom": "Tú eliges rondas y reglas en los pasos siguientes."
+      "custom": "Tú eliges rondas y reglas en los pasos siguientes.",
+      "knockout": "Sin Qualifiers: quien pierde queda fuera."
     },
     "manual": {
       "suiji": "Los tiers T1, T2 y T3 se llenan con rangos de rank de ejemplo. Cámbialos por los de tu torneo en Ajustes → Tiers y BWS.",
@@ -3354,5 +3376,20 @@
     "deleteTitle": "¿Borrar el draft?",
     "deleteBody": "Se pierden todas las elecciones. Los jugadores no cambian.",
     "newDraft": "Nuevo draft"
+  },
+  "overview": {
+    "description": "Dónde va la edición y qué sigue.",
+    "next": "Siguiente paso",
+    "finishSetup": "Termina la configuración para abrir inscripciones.",
+    "upToDate": "No hay nada pendiente.",
+    "advanced": "Ajustes avanzados",
+    "desk": {
+      "referee": "Lobbies, consola del Match y Autoreferee.",
+      "mappool": "Slots, sugerencias, votos y publicación.",
+      "playtest": "Mapas ocultos, replays y notas.",
+      "screening": "Pendientes, alertas y apelaciones.",
+      "broadcast": "Agenda, enlaces y textos para transmitir.",
+      "design": "Marca y páginas de la edición."
+    }
   }
 }

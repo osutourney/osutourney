@@ -184,8 +184,10 @@ export function SheetField({ html, ...field }: SheetFieldProps) {
       </label>
     )
   }
-  if (type === "radio" || type === "checkboxes") {
-    const many = type === "checkboxes"
+  // A native multiple list cannot be styled: several of a list are chips, as checkboxes are.
+  const several = type === "select" && Boolean(field.multiple)
+  if (type === "radio" || type === "checkboxes" || several) {
+    const many = type === "checkboxes" || several
     const chosen = Array.isArray(value) ? value.map(String) : many ? text(value).split(",").map((item) => item.trim()) : [text(value)]
     const choices = options.map((option) => (
       <label key={option.value} className={many ? "bbx-field__chip" : "bbx-field__option"}>
@@ -211,11 +213,7 @@ export function SheetField({ html, ...field }: SheetFieldProps) {
   return (
     <label {...html}>
       {label === undefined ? null : <span className="bbx-field__label">{label}</span>}
-      {type === "select" && field.multiple ? (
-        <select {...shared} multiple defaultValue={Array.isArray(value) ? value.map(String) : [text(value)]}>
-          {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>
-      ) : isPicker(field) ? (
+      {isPicker(field) ? (
         <PickerField field={field} />
       ) : type === "textarea" ? (
         <textarea {...shared} rows={rows} placeholder={placeholder} defaultValue={text(value)} />

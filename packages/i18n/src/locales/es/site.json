@@ -42,7 +42,8 @@
     "linkDiscord": "Vincular Discord",
     "linkDiscordTitle": "Vincula tu Discord",
     "linkDiscordRegisterHint": "Necesitas un Discord vinculado para inscribirte como jugador, equipo o Staff.",
-    "linkDiscordOrganizeHint": "Necesitas un Discord vinculado para crear torneos."
+    "linkDiscordOrganizeHint": "Necesitas un Discord vinculado para crear torneos.",
+    "linkDiscordActionHint": "Para terminar esto necesitamos tu cuenta de Discord: ahí van tus roles y avisos del torneo. Vincúlala y vuelve a intentarlo."
   },
   "theme": {
     "label": "Tema",
@@ -1142,7 +1143,9 @@
     "calendar": "Calendario",
     "noResults": "Sin resultados",
     "sidebar": "Barra lateral",
-    "toggleSidebar": "Mostrar u ocultar la barra lateral"
+    "toggleSidebar": "Mostrar u ocultar la barra lateral",
+    "moveWindow": "Mover ventana",
+    "resizeWindow": "Cambiar tamaño de la ventana"
   },
   "settings": {
     "title": "Ajustes",
@@ -1258,7 +1261,20 @@
     "appearance": "Apariencia",
     "localeSection": "Idioma y zona",
     "timezoneDetect": "Usar la zona de este dispositivo",
-    "openProfile": "Ver perfil público"
+    "openProfile": "Ver perfil público",
+    "feedback": {
+      "title": "Sonido y movimiento",
+      "sound": "Sonidos",
+      "soundHint": "Al pulsar, al abrir ventanas y en los avisos. Se guardan en este navegador.",
+      "volume": "Volumen",
+      "volumes": {
+        "low": "Bajo",
+        "medium": "Medio",
+        "high": "Alto"
+      },
+      "reduceMotion": "Reducir animaciones",
+      "reduceMotionHint": "Deja solo el movimiento imprescindible. También se respeta el ajuste de tu sistema."
+    }
   },
   "screening": {
     "signIn": "Inicia sesión para ver tu screening",

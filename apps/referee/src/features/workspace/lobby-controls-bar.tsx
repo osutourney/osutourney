@@ -1,5 +1,5 @@
 import { mpCommands } from '@osutourney/rules/referee-helpers';
-import { Button, Field, FieldLabel, Input, Panel, Text } from "@osutourney/ui"
+import { Button, Field, FieldLabel, Panel, Text, NumberStepper } from "@osutourney/ui"
 import {
   IconHourglass,
   IconHourglassOff,
@@ -123,12 +123,11 @@ export function LobbyControlsBar({
               <Field>
                 <FieldLabel htmlFor="ref-timer-sec">{t("timerSecondsLabel")}</FieldLabel>
                 <div className="ref-timer-card__row">
-                  <Input
+                  <NumberStepper
                     id="ref-timer-sec"
-                    type="number"
                     min={5}
                     value={timerSec}
-                    onChange={(e) => setTimerSec(e.target.value)}
+                    onChange={(next) => setTimerSec(next)}
                   />
                   <Button
                     size="sm"
@@ -164,12 +163,11 @@ export function LobbyControlsBar({
               <Field>
                 <FieldLabel htmlFor="ref-start-sec">{t("startSecondsLabel")}</FieldLabel>
                 <div className="ref-timer-card__row">
-                  <Input
+                  <NumberStepper
                     id="ref-start-sec"
-                    type="number"
                     min={1}
                     value={startSec}
-                    onChange={(e) => setStartSec(e.target.value)}
+                    onChange={(next) => setStartSec(next)}
                   />
                   <Button
                     size="sm"

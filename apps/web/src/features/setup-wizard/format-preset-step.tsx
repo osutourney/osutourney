@@ -1,36 +1,30 @@
 "use client"
 
-import { rowsOf } from "@/lib/paged-list"
 import {
   buildFormatPreset,
   FORMAT_PRESET_IDS,
   FORMAT_PRESET_SIZES,
   formatInputFromPreset,
-  type FormatPreset,
   type FormatPresetId,
 } from '@osutourney/rules/format-presets';
-import { normalizeEnabledRoundCodes } from '@osutourney/rules/round-templates';
 import { OptionCards, PropGrid, Segmented, Text } from "@osutourney/ui"
-import { IconAdjustments, IconLayoutGrid, IconStairs, IconTournament, IconUsersPlus } from "@tabler/icons-react"
+import { IconAdjustments, IconLayoutGrid, IconStairs, IconSwords, IconTournament, IconUsersPlus } from "@tabler/icons-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
 import { FormField } from "@/components/form-field"
 import { FormatPreview } from "@/components/format-preview"
 import { useNotify } from "@/components/notify/toast"
-import { listRounds, patchRound } from "@/features/competition/api"
 import { patchEdition } from "@/lib/dashboard-api"
-import { createEditionDivision, patchEditionDivision } from "@/lib/divisions-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { asRecord } from "@/lib/format-record"
-import { toEntityId } from "@/lib/public-id"
-import { firstToFromSeries } from "@/lib/rule-extras"
+import { applyFormatPreset } from "./apply-format-preset"
 import { readFormatPreset } from "./setup-readiness"
-import { DEFAULT_TIMERS, StepForm, type FormStepProps } from "./wizard-config-steps"
+import { StepForm, type FormStepProps } from "./wizard-config-steps"
 import { patchedEditionSettings, readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 type Row = Record<string, unknown>
 
 const ICONS = {
+  knockout: <IconSwords size={24} />,
   traditional: <IconTournament size={24} />,
   groups: <IconLayoutGrid size={24} />,
   suiji: <IconStairs size={24} />,
@@ -40,47 +34,6 @@ const ICONS = {
 
 /** Presets with something that staff still have to check or run by hand. */
 const MANUAL_NOTES: ReadonlySet<FormatPresetId> = new Set(["suiji", "draft"])
-
-/** Edition settings with the rounds, rules and team size of the preset; the rest stays. */
-function editionPatch(edition: Row, preset: FormatPreset) {
-  const settings = readStoredEditionSettings(edition.settings)
-  const structure = settings.structure ?? {}
-  const rules = asRecord(settings.match_rules ?? settings.matchRules) ?? {}
-  const { bestOf, ...draft } = preset.rules
-  // Leaving Suiji takes its tiers away; BWS and tiers set by hand in another format stay.
-  const rosterRules = preset.rosterRules
-    ?? (readFormatPreset(edition)?.id === "suiji" ? null : settings.rosterRules)
-  return {
-    ...preset.edition,
-    settings: {
-      ...patchedEditionSettings(edition.settings, {}),
-      structure: {
-        ...structure,
-        groupBypass: preset.groupBypass,
-        formatPreset: { id: preset.id, teams: preset.teams },
-      },
-      ...(rosterRules !== undefined ? { rosterRules } : {}),
-      match_rules: {
-        maxAbortsPerMap: 2,
-        timeoutsPerTeam: 1,
-        optionalTb: true,
-        warmups: true,
-        lineupMode: "strict",
-        ...rules,
-        format: "team_match",
-        playersPerSide: preset.edition.teamSize,
-        draft: {
-          ...(asRecord(rules.draft) ?? {}),
-          ...draft,
-          preset: "classic",
-          bestOf,
-          firstTo: firstToFromSeries(undefined, bestOf),
-        },
-        timers: { ...DEFAULT_TIMERS, ...(asRecord(rules.timers) ?? {}) },
-      },
-    },
-  }
-}
 
 /** Step 1: pick the kind of tournament. It fills rounds, rules and team size; all stays editable. */
 export function FormatPresetStep({
@@ -115,35 +68,7 @@ export function FormatPresetStep({
         })
         return { kept: 0 }
       }
-      await patchEdition(editionId, editionPatch(edition, preset))
-      // With several divisions each one has its own format: staff edit them one by one.
-      if (divisions.length > 1) return { kept: 0 }
-
-      const { capacity, ...settings } = preset.division
-      const current = divisions[0]
-      const saved = current
-        ? await patchEditionDivision(String(current.id), { capacity, settings })
-        : await createEditionDivision(editionId, { name: "Main", slug: "main", isDefault: true, capacity, settings })
-      const divisionId = String(saved.id ?? current?.id)
-      const rounds = rowsOf(await listRounds(toEntityId(editionId)))
-        .filter((round) => String(round.division_id) === divisionId)
-      const codeOf = (round: Row) => normalizeEnabledRoundCodes([asRecord(round.settings)?.code])[0]
-      for (const round of rounds) {
-        const code = codeOf(round)
-        const bestOf = code && preset.roundBestOf[code]
-        const roundSettings = asRecord(round.settings) ?? {}
-        const draft = asRecord(roundSettings.draft) ?? {}
-        if (!code || (!bestOf && draft.bestOf == null)) continue
-        const series = bestOf ?? preset.rules.bestOf
-        await patchRound(String(round.id), {
-          settings: { ...roundSettings, draft: { ...draft, bestOf: series, firstTo: firstToFromSeries(undefined, series) } },
-        })
-      }
-      // The server keeps rounds that already have a mappool or dates.
-      return { kept: rounds.filter((round) => {
-        const code = codeOf(round)
-        return code != null && !preset.division.enabledRoundCodes.includes(code)
-      }).length }
+      return applyFormatPreset({ editionId, edition, divisions, preset })
     },
     onSuccess: async ({ kept }) => {
       // The next step saves the whole settings: it must start from the ones just written.

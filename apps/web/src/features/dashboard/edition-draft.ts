@@ -42,7 +42,7 @@ export const EMPTY_DRAFT: EditionDraft = {
   registration: { start: "", end: "" },
 }
 
-const positive = (value: string) => {
+export const positive = (value: string) => {
   const number = Number(value)
   return Number.isInteger(number) && number > 0 ? number : null
 }

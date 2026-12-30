@@ -33,6 +33,7 @@ import { detectDeviceTimezone } from "@/lib/tournament-timezone"
 import { AccountRow } from "@/features/settings/account-row"
 import { THEME_OPTIONS, SEASON_OPTIONS } from "@/features/settings/settings-options"
 import { ApiKeysSection } from "@/features/settings/api-keys-section"
+import { FeedbackSettings } from "@/features/settings/feedback-settings"
 import { ApiKeyDialog } from "@/features/settings/api-key-dialog"
 import type { AccountSettingsPageModel } from "@/features/settings/use-account-settings-page"
 
@@ -354,6 +355,8 @@ export function AccountSettingsView({ model }: { model: AccountSettingsPageModel
           </FormField>
         </PropGrid>
       </Section>
+
+      <FeedbackSettings />
 
       <ApiKeysSection
         t={t}

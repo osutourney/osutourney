@@ -296,3 +296,12 @@ export {
   type SegmentedOption,
 } from "./components/segmented"
 export { ImagePicker, type ImagePickerProps } from "./components/image-picker"
+export { enableFeedback } from "./feedback/enable"
+export {
+  FEEDBACK_STORAGE_KEY,
+  DEFAULT_FEEDBACK,
+  readFeedbackPreferences,
+  saveFeedbackPreferences,
+  type FeedbackPreferences,
+} from "./feedback/preferences"
+export { playSound, type Sound } from "./feedback/sound"

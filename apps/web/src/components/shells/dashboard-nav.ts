@@ -19,6 +19,7 @@ import {
   IconUsersGroup,
   IconMap2,
   IconCalendarEvent,
+ IconLayoutDashboard,
 } from "@tabler/icons-react"
 import type { ComponentType } from "react"
 import type { EditionSurface, EditionSurfaceKey } from "@/lib/dashboard-surfaces"
@@ -90,6 +91,11 @@ export function tournamentNav(tourneyBase: string, hasGuild: boolean): NavItem[]
     // Support tickets belong to the Discord server of the tournament.
     ...(hasGuild ? [{ href: `${tourneyBase}/tickets`, labelKey: "nav.tickets", icon: IconTicket }] : []),
   ]
+}
+
+/** The host's overview, above the surfaces. */
+export function overviewNav(editionBase: string): NavItem {
+  return { href: editionBase, labelKey: "nav.overview", icon: IconLayoutDashboard, exact: true }
 }
 
 /** Edition context, from the surfaces the user may see. */

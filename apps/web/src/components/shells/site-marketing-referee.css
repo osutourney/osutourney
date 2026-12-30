@@ -267,8 +267,8 @@
 
 .site-marketing-referee__button-3:hover {
   border-color: color-mix(in oklab, var(--landing-accent, var(--primary)) 45%, transparent);
-  transform: translateY(-1px);
   box-shadow: var(--shadow-md, 0 4px 12px rgb(0 0 0 / 0.18));
+  background-image: linear-gradient(var(--hover), var(--hover));
 }
 
 .site-marketing-referee__button-box:disabled,

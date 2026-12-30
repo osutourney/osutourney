@@ -3,14 +3,7 @@
 import { editionPhase } from "@/lib/edition-status"
 import { TournamentDiscordCard } from "@/features/tournament-discord/tournament-discord-card"
 import type { EditionListItemView } from '@osutourney/contracts/entity-views';
-import {
-  Button,
-  EmptyState,
-  Input,
-  LoadingState,
-  PageHeader,
-  Stack,
-} from "@osutourney/ui"
+import { Button, EmptyState, LoadingState, PageHeader, Stack, NumberStepper } from "@osutourney/ui"
 import { pickTournamentBrandAssets } from '@osutourney/contracts/branding';
 import { useQuery } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
@@ -149,11 +142,10 @@ export default function DashboardEditionsPage() {
         />
         <div className="list-filters__field">
           <span className="list-filters__label">{t("dashboard:tournament.filters.rank")}</span>
-          <Input
-            type="number"
+          <NumberStepper arrows={false}
             min={1}
             value={filters.values.rank}
-            onChange={(event) => filters.set({ rank: event.target.value })}
+            onChange={(next) => filters.set({ rank: next })}
             placeholder={t("dashboard:tournament.filters.rankPlaceholder")}
           />
         </div>

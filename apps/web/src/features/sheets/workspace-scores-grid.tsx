@@ -197,9 +197,7 @@ export function WorkspaceScoresGrid({
               placeholder="–"
               aria-label={t("dashboard:sheets.comfort")}
               title={t("dashboard:sheets.comfort")}
-              type="number"
-              min={1}
-              max={10}
+                            inputMode="numeric"
               disabled={disabled}
               onCommit={(next) => {
                 const n = Number(next)

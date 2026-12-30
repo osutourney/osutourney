@@ -19,6 +19,16 @@ The style follows Miliastry UI; its components are not used yet. Values live in
 - **Controls:** prefer one that explains itself (segmented choice, stepper, switch) over a text
   field or select; show dependent fields only when they apply.
 
+## Interface rules (from miliastry-ui)
+
+- Never a native `<select>`, date, time, color or number control: `Select`, `Segmented`,
+  `DateTimeField`, `HexColorField`, `NumberStepper` (`arrows={false}` for scores, ports and ranks).
+  Forms use `noValidate`.
+- A plain `title` is enough for a tooltip: `enableFeedback()` shows it styled.
+- Hover tints (`--hover`), press sinks (`--press-depth`); nothing lifts.
+- Ripple, sounds and movable dialogs come with `Button` and `DialogContent`; people turn sounds and
+  motion off in `/settings`. Dark is the default theme.
+
 ## Design system
 
 - **No Tailwind** (`pnpm grep:no-tailwind`). Use tokens from `@osutourney/tokens`

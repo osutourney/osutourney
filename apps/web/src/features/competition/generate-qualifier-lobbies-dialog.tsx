@@ -1,19 +1,9 @@
 "use client"
 
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  Input,
-  Stack,
-  Text,
-  Toolbar,
-} from "@osutourney/ui"
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Stack, Text, Toolbar, NumberStepper } from "@osutourney/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { DateTimeField } from "@/components/datetime-range-field"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
@@ -117,7 +107,7 @@ export function GenerateQualifierLobbiesDialog({
           <DialogTitle>{t("dashboard:competitionFlow.generateQualTitle")}</DialogTitle>
           <DialogDescription>{t("dashboard:competitionFlow.generateQualDescription")}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit}>
+        <form noValidate onSubmit={submit}>
           <Stack spacing="loose">
             {roundLabel ? (
               <Text muted>{t("dashboard:competitionFlow.createLobbyRound", { round: roundLabel })}</Text>
@@ -126,39 +116,34 @@ export function GenerateQualifierLobbiesDialog({
               label={t("dashboard:competitionFlow.generateQualStart")}
               description={t("dashboard:competitionFlow.generateQualStartHint")}
             >
-              <Input
-                type="datetime-local"
+              <DateTimeField
+                aria-label={t("dashboard:competitionFlow.generateQualStart")}
                 value={startsAt}
-                onChange={(e) => setStartsAt(e.target.value)}
-                required
+                onChange={setStartsAt}
               />
             </FormField>
             <FormField
               label={t("dashboard:competitionFlow.generateQualDays")}
               description={t("dashboard:competitionFlow.generateQualDaysHint")}
             >
-              <Input
-                type="number"
+              <NumberStepper
                 min={1}
                 max={30}
                 step={1}
                 value={days}
-                onChange={(e) => setDays(e.target.value)}
-                required
+                onChange={(next) => setDays(next)}
               />
             </FormField>
             <FormField
               label={t("dashboard:competitionFlow.generateQualStep")}
               description={t("dashboard:competitionFlow.generateQualStepHint")}
             >
-              <Input
-                type="number"
+              <NumberStepper
                 min={0.5}
                 max={24}
                 step={0.5}
                 value={stepHours}
-                onChange={(e) => setStepHours(e.target.value)}
-                required
+                onChange={(next) => setStepHours(next)}
               />
             </FormField>
             <Text muted>

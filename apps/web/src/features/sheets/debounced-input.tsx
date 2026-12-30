@@ -17,6 +17,7 @@ export function DebouncedInput({
   placeholder?: string
   disabled?: boolean
   type?: string
+  inputMode?: "numeric" | "text"
   min?: number | string
   max?: number | string
   title?: string

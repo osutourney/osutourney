@@ -1,18 +1,6 @@
 "use client"
 
-import {
-  Button,
-  HexColorField,
-  Input,
-  Panel,
-  Stack,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-  Text,
-  Toolbar,
-} from "@osutourney/ui"
+import { Button, HexColorField, Input, Panel, Stack, Tabs, TabsContent, TabsList, TabsTrigger, Text, Toolbar, NumberStepper } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { EntitySelect } from "@/components/entity-select"
@@ -312,24 +300,22 @@ export function SheetSettingsPanel({
                 label={t("dashboard:sheets.settingsTeamSize")}
                 description={t("dashboard:edition.teamSizeHint")}
               >
-                <Input
-                  type="number"
+                <NumberStepper
                   min={1}
                   max={16}
                   value={draft.teamSize}
-                  onChange={(event) => setDraft((d) => ({ ...d, teamSize: event.target.value }))}
+                  onChange={(next) => setDraft((d) => ({ ...d, teamSize: next }))}
                 />
               </FormField>
               <FormField
                 label={t("dashboard:sheets.settingsRosterSize")}
                 description={t("dashboard:edition.teamRosterHint")}
               >
-                <Input
-                  type="number"
+                <NumberStepper
                   min={1}
                   max={32}
                   value={draft.teamRoster}
-                  onChange={(event) => setDraft((d) => ({ ...d, teamRoster: event.target.value }))}
+                  onChange={(next) => setDraft((d) => ({ ...d, teamRoster: next }))}
                 />
               </FormField>
             </Toolbar>

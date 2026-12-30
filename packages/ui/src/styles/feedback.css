@@ -1,0 +1,89 @@
+/* Ripple, tooltips, window handles and the person's motion setting. */
+
+.btn[data-rippling],
+[data-ripple][data-rippling] {
+  background-image: radial-gradient(circle at var(--ripple-x) var(--ripple-y), color-mix(in srgb, currentColor 30%, transparent) 0 18%, transparent 19%);
+  background-repeat: no-repeat;
+  animation: ot-ripple 0.5s var(--ease-out) both;
+}
+
+@keyframes ot-ripple {
+  from {
+    background-size: 0% 0%;
+    background-position: var(--ripple-x) var(--ripple-y);
+  }
+  to {
+    background-size: 100% 100%;
+    background-position: center;
+    background-image: radial-gradient(circle at var(--ripple-x) var(--ripple-y), transparent 0 100%, transparent 100%);
+  }
+}
+
+.hint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-tooltip, 100);
+  max-width: min(18rem, calc(100vw - 1rem));
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.dialog__move {
+  position: absolute;
+  top: var(--space-3);
+  right: calc(var(--space-3) + 2.25rem);
+  display: flex;
+  padding: 0.35rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: grab;
+  touch-action: none;
+}
+
+.dialog__move:active {
+  cursor: grabbing;
+}
+
+.dialog__move svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.dialog__resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(135deg, transparent 55%, var(--border) 55% 62%, transparent 62% 75%, var(--border) 75% 82%, transparent 82%);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+@media (max-width: 40rem) {
+  .dialog__move,
+  .dialog__resize {
+    display: none;
+  }
+}
+
+html[data-motion="minimal"] *,
+html[data-motion="minimal"] *::before,
+html[data-motion="minimal"] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
+}

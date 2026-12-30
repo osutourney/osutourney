@@ -1,7 +1,7 @@
 "use client"
 
 import { mpCommands } from '@osutourney/rules/referee-helpers';
-import { Field, FieldLabel, Input, Panel, Text, Toolbar } from "@osutourney/ui"
+import { Field, FieldLabel, Panel, Text, Toolbar, NumberStepper } from "@osutourney/ui"
 import {
   IconHourglass,
   IconHourglassOff,
@@ -62,12 +62,11 @@ export function RefereeLobbyControlsCopy({
                   {t("dashboard:referee.lobbyControls.timerSec")}
                 </FieldLabel>
                 <div className="referee-lobby-controls__row">
-                  <Input
+                  <NumberStepper
                     id="web-ref-timer-sec"
-                    type="number"
                     min={5}
                     value={timerSec}
-                    onChange={(e) => setTimerSec(e.target.value)}
+                    onChange={(next) => setTimerSec(next)}
                   />
                   <CopyActionButton
                     text={mpCommands.timer(timerValue)}
@@ -92,12 +91,11 @@ export function RefereeLobbyControlsCopy({
                   {t("dashboard:referee.lobbyControls.startSec")}
                 </FieldLabel>
                 <div className="referee-lobby-controls__row">
-                  <Input
+                  <NumberStepper
                     id="web-ref-start-sec"
-                    type="number"
                     min={1}
                     value={startSec}
-                    onChange={(e) => setStartSec(e.target.value)}
+                    onChange={(next) => setStartSec(next)}
                   />
                   <CopyActionButton
                     text={mpCommands.start(startValue)}

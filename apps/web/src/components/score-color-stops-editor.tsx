@@ -1,6 +1,6 @@
 "use client"
 
-import { Button, HexColorField, Input, Stack, Text, Toolbar } from "@osutourney/ui"
+import { Button, HexColorField, Stack, Text, Toolbar, NumberStepper } from "@osutourney/ui"
 import { useMemo } from "react"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import {
@@ -73,18 +73,17 @@ export function ScoreColorStopsEditor({
                       patch(key, stops.map((row, i) => (i === index ? { ...row, color } : row)))
                     }
                   />
-                  <Input
-                    type="number"
-                    step="any"
+                  <NumberStepper arrows={false}
+                    
                     className="settings-gradient__value"
                     value={displayValue(key, stop.value)}
                     disabled={disabled}
                     aria-label={t("dashboard:settings.stopValue", { metric: METRIC_LABEL[key], n: index + 1 })}
-                    onChange={(event) =>
+                    onChange={(next) =>
                       patch(
                         key,
                         stops.map((row, i) =>
-                          i === index ? { ...row, value: storedValue(key, Number(event.target.value) || 0) } : row,
+                          i === index ? { ...row, value: storedValue(key, Number(next) || 0) } : row,
                         ),
                       )
                     }

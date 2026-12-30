@@ -1,5 +1,6 @@
 ﻿"use client"
 
+import { SurfaceSound } from "../feedback/surface"
 import * as React from "react"
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { IconX } from "@tabler/icons-react"
@@ -50,6 +51,7 @@ function SheetContent({
         className={cn("sheet", `sheet--${side}`, className as ClassValue)}
         {...props}
       >
+        <SurfaceSound kind="drawer" />
         {children}
         {showCloseButton ? (
           <SheetPrimitive.Close

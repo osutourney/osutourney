@@ -1,18 +1,6 @@
 "use client"
 
-import {
-  Button,
-  Checkbox,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  HexColorField,
-  Input,
-  PropSwitch,
-  Stack,
-  Toolbar,
-} from "@osutourney/ui"
+import { Button, Checkbox, Dialog, DialogContent, DialogHeader, DialogTitle, HexColorField, Input, PropSwitch, Stack, Toolbar, NumberStepper } from "@osutourney/ui"
 import { groupStageConfigSchema } from '@osutourney/contracts/group-stage';
 import { groupStageTotals, readGroupStageConfig, type GroupStageConfig } from '@osutourney/rules/group-stage';
 import { type GroupBypassLike } from '@osutourney/rules/qualifier-advancement';
@@ -281,11 +269,10 @@ export function DivisionFormDialog({
               label={t("dashboard:divisions.groupTeams")}
               description={t("dashboard:divisions.groupTeamsHint")}
             >
-              <Input
-                type="number"
+              <NumberStepper
                 min={1}
                 value={form.groupTeams}
-                onChange={(event) => setForm((current) => ({ ...current, groupTeams: event.target.value }))}
+                onChange={(next) => setForm((current) => ({ ...current, groupTeams: next }))}
               />
             </FormField>
           ) : null}
