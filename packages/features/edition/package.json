@@ -23,10 +23,6 @@
     "@osutourney/database": "workspace:*",
     "@osutourney/domain-kit": "workspace:*",
     "@osutourney/jobs": "workspace:*",
-    "@osutourney/ladder": "workspace:*",
-    "@osutourney/mappool": "workspace:*",
-    "@osutourney/queue": "workspace:*",
-    "@osutourney/roster": "workspace:*",
     "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {

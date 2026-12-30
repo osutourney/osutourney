@@ -932,18 +932,6 @@ importers:
       '@osutourney/jobs':
         specifier: workspace:*
         version: link:../jobs
-      '@osutourney/ladder':
-        specifier: workspace:*
-        version: link:../ladder
-      '@osutourney/mappool':
-        specifier: workspace:*
-        version: link:../mappool
-      '@osutourney/queue':
-        specifier: workspace:*
-        version: link:../../queue
-      '@osutourney/roster':
-        specifier: workspace:*
-        version: link:../roster
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.4(postgres@3.4.9)
