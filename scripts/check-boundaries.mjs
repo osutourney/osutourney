@@ -34,6 +34,7 @@ const SHARED_FEATURES = new Set(['audit', 'jobs']);
 
 const DATABASE_HANDLE = /\b(?:db|dbRead|dbWrite)\??:\s*(?:Pick<)?Database\b|:\s*DbPair\b/g;
 // Type-only imports (view conformance checks) query nothing.
+const ROOT_LOGIC = /^(?:export\s+)?(?:default\s+)?(?:(?:async\s+)?function|class|const|let)\s/gm;
 const DRIZZLE_IMPORT = /^(?:import|export)\s+(?!type\b)[^;]*?from ['"](?:drizzle-orm|@osutourney\/database(?:\/[\w-]+)?)['"]/gm;
 const RAW_SQL = /\bsql(?:<[^>]*>)?`/g;
 const INFRA_IMPORT = /from ['"](?:(?:drizzle-orm|@osutourney\/database|@nestjs\/|ioredis|bullmq)[^'"]*|(?:\.\.\/)+infrastructure\/[^'"]*)['"]/g;
@@ -104,6 +105,10 @@ function collect() {
     if (/^packages\/features\/[^/]+\/src\/(domain|application)\//.test(file)) {
       add(`layer ${file}`, source.match(INFRA_IMPORT)?.length ?? 0);
     }
+    // Logic at the package root would escape the layer rule.
+    if (/^packages\/features\/[^/]+\/src\/index\.ts$/.test(file)) {
+      add(`index-logic ${file}`, source.match(ROOT_LOGIC)?.length ?? 0);
+    }
     if (file.startsWith('packages/features/')) {
       add(`env ${file}`, source.match(/process\.env\b/g)?.length ?? 0);
     }
@@ -159,6 +164,7 @@ function unownedTables() {
 
 const HINTS = {
   layer: 'domain/ and application/ depend on ports; put the adapter in infrastructure/ and inject it',
+  'index-logic': 'a feature index only re-exports; put the code in domain/, application/ or infrastructure/',
   env: 'features receive configuration from their caller (@osutourney/config)',
   'app-import': 'apps never import each other; share through a package',
   'app-query': 'put the query in the feature that reads it and call that',

@@ -1,6 +1,5 @@
 import sharp from 'sharp';
-
-export type AssetKind = 'icon' | 'cover' | 'banner' | 'favicon' | 'background';
+import type { AssetKind, OptimizedAsset } from '../stores.js';
 
 /** Max edge length after resize (saves storage + CDN bandwidth). */
 const MAX_EDGE: Record<AssetKind, number> = {
@@ -12,12 +11,6 @@ const MAX_EDGE: Record<AssetKind, number> = {
 };
 
 const WEBP_QUALITY = 80;
-
-export type OptimizedAsset = {
-  buffer: Buffer;
-  extension: '.webp' | '.ico' | '.gif';
-  contentType: string;
-};
 
 /**
  * Re-encode uploads to WebP (except animated gif / ico) and downscale by kind.

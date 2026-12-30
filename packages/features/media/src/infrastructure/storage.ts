@@ -1,15 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { access, mkdir, writeFile, rm } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
-
-export type BlobStore = {
-  put(relativePath: string, body: Buffer, contentType?: string): Promise<void>;
-  publicUrl(relativePath: string): string;
-  /** A file that is already gone is not an error. */
-  delete(relativePath: string): Promise<void>;
-  /** The bytes of a stored file, as they arrive. */
-  read(relativePath: string): Promise<AsyncIterable<Uint8Array>>;
-};
+import type { BlobStore } from '../stores.js';
 
 export type BlobgateConfig = {
   /** REST API origin, e.g. `http://blobgate:2563`. */
