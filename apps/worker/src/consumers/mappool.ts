@@ -21,7 +21,7 @@ import {
   mirrorDownload,
   packPolicy,
   sweepMappacks,
-  patchMappoolRules,
+  setMappackState,
 } from '@osutourney/mappool';
 import { readEditionWithTournament } from '@osutourney/edition';
 import { BillingService, createBillingStore } from '@osutourney/billing';
@@ -75,7 +75,7 @@ export async function startMappool(context: WorkerContext) {
             if (await packPolicyOf(mappool.edition_id) !== 'keep') {
               throw new Error('Mappacks need an active donation and an edition that is not over');
             }
-            await patchMappoolRules(dbWrite, data.mappool_id, { mappackStatus: 'building', mappackError: null });
+            await setMappackState(dbWrite, data.mappool_id, { mappackStatus: 'building', mappackError: null });
             const pack = await buildMappack(mappools, data.mappool_id, {
               describe: (id) => {
                 if (!osuBeatmaps) throw new Error('osu! credentials are not configured');
@@ -100,7 +100,7 @@ export async function startMappool(context: WorkerContext) {
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        await patchMappoolRules(dbWrite, data.mappool_id, { mappackStatus: 'failed', mappackError: message.slice(0, 200) });
+        await setMappackState(dbWrite, data.mappool_id, { mappackStatus: 'failed', mappackError: message.slice(0, 200) });
         await updateJobRun(dbWrite, data.job_run_id, {
           status: 'failed',
           error: String(error),

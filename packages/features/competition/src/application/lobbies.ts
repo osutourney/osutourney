@@ -67,13 +67,9 @@ async function patchStaff(
 ) {
   const lobby = await repo.getLobby(id);
   if (!lobby) throw DomainError.notFound('Lobby not found');
-  const patch = lobbyStaffPatch(
-    asLobbySettings(lobby.settings),
-    role,
-    userId ?? 0,
-    mode,
-  );
-  return mutate(audit, `lobby.${mode}-${role}`, 'lobby', () => repo.patchLobbySettings(id, patch), actor);
+  return mutate(audit, `lobby.${mode}-${role}`, 'lobby', () => repo.changeLobbySettings(
+    id, (settings) => lobbyStaffPatch(asLobbySettings(settings), role, userId ?? 0, mode),
+  ), actor);
 }
 
 export function assignLobbyRole(
@@ -135,9 +131,10 @@ export async function addLobbyTeam(
   if (current.includes(teamId)) return lobby;
 
   const max = typeof settings.max_teams === 'number' ? settings.max_teams : null;
-  if (max != null && max > 0 && current.length >= max) {
-    throw DomainError.conflict('Lobby is full');
-  }
+  const assertSpot = (ids: number[]) => {
+    if (max != null && max > 0 && ids.length >= max) throw DomainError.conflict('Lobby is full');
+  };
+  assertSpot(current);
 
   const editionId = typeof lobby.edition_id === 'number' ? lobby.edition_id : null;
   if (editionId != null) {
@@ -148,9 +145,9 @@ export async function addLobbyTeam(
       const siblingSettings = asLobbySettings(sibling.settings);
       const ids = lobbyTeamIds(siblingSettings);
       if (!ids.includes(teamId)) continue;
-      await repo.patchLobbySettings(siblingId, {
-        team_ids: ids.filter((id) => id !== teamId),
-      });
+      await repo.changeLobbySettings(siblingId, (stored) => ({
+        team_ids: lobbyTeamIds(asLobbySettings(stored)).filter((id) => id !== teamId),
+      }));
     }
   }
 
@@ -158,7 +155,13 @@ export async function addLobbyTeam(
     audit,
     'lobby.add-team',
     'lobby',
-    () => repo.patchLobbySettings(lobbyId, { team_ids: [...current, teamId] }),
+    () => repo.changeLobbySettings(lobbyId, (stored) => {
+      const ids = lobbyTeamIds(asLobbySettings(stored));
+      if (ids.includes(teamId)) return {};
+      // Again, locked: two teams added at once must not share the last spot.
+      assertSpot(ids);
+      return { team_ids: [...ids, teamId] };
+    }),
     actor,
   );
 }
@@ -180,7 +183,9 @@ export async function removeLobbyTeam(
     audit,
     'lobby.remove-team',
     'lobby',
-    () => repo.patchLobbySettings(lobbyId, { team_ids: current.filter((id) => id !== teamId) }),
+    () => repo.changeLobbySettings(lobbyId, (stored) => ({
+      team_ids: lobbyTeamIds(asLobbySettings(stored)).filter((id) => id !== teamId),
+    })),
     actor,
   );
 }

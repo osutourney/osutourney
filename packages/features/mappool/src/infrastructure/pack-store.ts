@@ -1,7 +1,7 @@
 import { beatmaps, mappackFiles, mappools, mappoolPackFiles, type DbPair } from '@osutourney/database';
 import { and, eq, lt, notExists } from 'drizzle-orm';
 import type { PackRows } from '../stores.js';
-import { patchMappoolRules } from './writes.js';
+import { setMappackState } from './writes.js';
 
 export function packStore(db: DbPair): PackRows {
   return {
@@ -31,13 +31,13 @@ export function packStore(db: DbPair): PackRows {
       });
     },
     packedPools: () => db.dbRead.selectDistinct({
-      id: mappools.id, edition_id: mappools.edition_id, rules: mappools.rules,
+      id: mappools.id, edition_id: mappools.edition_id, mappackStatus: mappools.mappackStatus,
     }).from(mappoolPackFiles).innerJoin(mappools, eq(mappools.id, mappoolPackFiles.mappool_id)),
     async dropPackFiles(mappoolId) {
       await db.dbWrite.delete(mappoolPackFiles).where(eq(mappoolPackFiles.mappool_id, mappoolId));
     },
-    async patchRules(mappoolId, patch) {
-      await patchMappoolRules(db.dbWrite, mappoolId, patch);
+    async setMappackState(mappoolId, patch) {
+      await setMappackState(db.dbWrite, mappoolId, patch);
     },
     // One statement: a build that claims a file at the same time either keeps it or downloads anew.
     deleteUnused: (before) => db.dbWrite.delete(mappackFiles).where(and(

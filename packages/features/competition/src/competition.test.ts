@@ -172,6 +172,8 @@ describe('lobby staff join/leave', () => {
         id: 10, settings: { referee_id: 1, referee_ids: [1] },
       }),
       patchLobbySettings: vi.fn().mockImplementation(async (id, values) => ({ id, settings: values })),
+      changeLobbySettings: vi.fn(async (id: number, change: (stored: unknown) => unknown): Promise<unknown> =>
+        repo.patchLobbySettings(id, change((await repo.getLobby(id)).settings))),
     };
     const audit = vi.fn();
 

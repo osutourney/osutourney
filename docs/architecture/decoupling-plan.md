@@ -114,18 +114,16 @@ Esto es lo que no vigilaba, medido entonces:
 | 3 | hecha: outbox sobre `domain_events` para los roles de Discord del roster; recálculos de competición en `CompetitionObserver` (síncronos, para que la respuesta ya muestre el resultado); el bot lee y escribe por puertos | decidido dejar en la petición las invalidaciones de caché |
 | 4 | hecha en lo que mide CI: las reglas dependen de un puerto (`stores.ts`) y las consultas viven en `infrastructure/`, con lo que hacía cada módulo grabado antes contra Postgres; `product` y `community` partidos por responsabilidad | la mayoría de paquetes no tiene carpetas `domain/` y `application/`: las reglas están en la raíz de `src/` |
 | 5 | hecha: las apps piden los repositorios a su feature; ningún controlador recibe la base de datos; el `worker` tiene un archivo por grupo de consumidores; `autoreferee-host` separado de la persistencia (`match-recording.ts`) y las órdenes de sala (`room-commands.ts`); `ws` decide las salas en `room-access.ts` | nada |
-| 6 | esquemas de `lobby.settings`, ajustes de edición y torneo y estado del ZIP; los lectores usan `read*Settings` | decidir y migrar lo que pasa a columnas (abajo); quedan copias crudas a propósito donde se reescribe el JSON completo |
+| 6 | esquemas de `lobby.settings`, ajustes de edición y torneo y estado del ZIP; los lectores usan `read*Settings`; columnas migradas (abajo) | quedan copias crudas a propósito donde se reescribe el JSON completo |
 | 7 | hecha: las páginas son composición, los componentes largos y `referee` partidos por responsabilidad | probar a mano en navegador y en la app de escritorio; `referee.css` sigue entero |
 | 8 | punto 1 hecho: una imagen por proceso (`scripts/build-image.sh`) y el deploy solo mueve las que cambian; probado en un Swarm local, sin GHCR ni el servidor | punto 2 (qué se vuelve servicio aparte): sin decidir |
 
-### Columnas propuestas (pendiente de decisión)
+### Columnas (migración `0034_columns`)
 
-Cada una toca datos de producción: migración hacia adelante y respaldo antes.
-
-1. `lobbies.bracket_node_id` como columna con índice: se filtra por SQL en tres lugares.
-2. `team_ids` del lobby a una tabla `lobby_teams`: lo consulta SQL y lo escriben dos módulos sin coordinarse.
-3. Staff del lobby a `lobby_staff(lobby_id, user_id, role)`: competición y el bot leen, cambian y reescriben la lista.
-4. Estado del mappack (`mappools.rules`) a columnas: tres procesos lo escriben y guardar la portada o las reglas puede pisarlo.
+- `lobbies.bracket_node_id`: columna generada desde `settings` con índice; se sigue escribiendo en `settings`.
+- Estado del mappack: `mappools.mappack_status`, `mappack_error` y `mappack_maps`, con las claves viejas copiadas. Guardar las reglas o la portada ya no lo pisa.
+- `notifications.channel` pasa a `text`.
+- `team_ids` y el staff del lobby siguen en `settings`: lo que fallaba era que dos escrituras a la vez se pisaban, y ahora se cambian con la fila bloqueada (`changeLobbySettings`). Unas tablas nuevas repetirían el dato, porque la API y la app de escritorio instalada lo leen de `settings`.
 
 Los ajustes de edición y torneo no necesitan columnas: ningún SQL consulta sus claves.
 

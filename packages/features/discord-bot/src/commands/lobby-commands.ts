@@ -154,18 +154,22 @@ export class LobbyCommands {
     if (!lobby) return say((t) => t.notFound.lobby);
     const idsKey = `${role}_ids` as const;
     const idKey = `${role}_id` as const;
-    const list = lobbyList(lobby.settings, idsKey);
-    const single = readLobbySettings(lobby.settings)[idKey];
-    const current = list
-      ? list.filter((id): id is number => typeof id === 'number')
-      : typeof single === 'number' ? [single] : [];
-    let next: number[];
-    if (mode === 'assign') next = [userId];
-    else if (mode === 'join') next = current.includes(userId) ? current : [...current, userId];
-    else next = current.filter((id) => id !== userId);
-    await this.sources.mergeLobbySettings(lobbyId, { [idKey]: next[0] ?? null, [idsKey]: next });
+    let patch: Record<string, unknown> = {};
+    await this.sources.changeLobbySettings(lobbyId, (settings) => {
+      const list = lobbyList(settings, idsKey);
+      const single = readLobbySettings(settings)[idKey];
+      const current = list
+        ? list.filter((id): id is number => typeof id === 'number')
+        : typeof single === 'number' ? [single] : [];
+      let next: number[];
+      if (mode === 'assign') next = [userId];
+      else if (mode === 'join') next = current.includes(userId) ? current : [...current, userId];
+      else next = current.filter((id) => id !== userId);
+      patch = { [idKey]: next[0] ?? null, [idsKey]: next };
+      return patch;
+    });
     const actor = await this.access.linkedUser(input);
-    await this.access.audit(`lobby.${mode}-${role}`, 'lobby', lobbyId, actor?.id, { [idKey]: next[0] ?? null, [idsKey]: next });
+    await this.access.audit(`lobby.${mode}-${role}`, 'lobby', lobbyId, actor?.id, patch);
     return say((t) => t.lobbyRefereeUpdated(lobbyId));
   }
 

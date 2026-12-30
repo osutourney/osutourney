@@ -73,6 +73,8 @@ export type DiscordBotWrites = {
   scheduleLobby(id: number, at: Date, reopen: boolean): One<typeof lobbies>;
   /** Writes only these keys: the autoreferee and the dashboard save theirs in the same settings. */
   mergeLobbySettings(id: number, values: Record<string, unknown>, columns?: { externalId?: string }): One<typeof lobbies>;
+  /** For lists: `change` sees the settings with the row locked until they are saved. */
+  changeLobbySettings(id: number, change: (settings: unknown) => Record<string, unknown>): One<typeof lobbies>;
 };
 
 export type DiscordBotData = DiscordBotSources & DiscordBotWrites;

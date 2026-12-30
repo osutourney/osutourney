@@ -251,7 +251,7 @@ export function mapMappool(row: Row, ctx: BbxMapContext) {
   const stars = beatmaps.map((map) => map.starRating).filter((value): value is number => value != null);
   const rules = record(row.rules);
   const meta = record(row.metadata);
-  const mappackUrl = rules.mappackStatus === 'ready' ? mappackDownloadUrl(id) : null;
+  const mappackUrl = row.mappackStatus === 'ready' ? mappackDownloadUrl(id) : null;
   const rating = ctx.poolRatings?.get(String(id));
   return {
     id,

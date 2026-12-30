@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { fkColumn, idColumn, timestamps } from './common.js';
 import { divisions, editions, phases } from './edition.js';
@@ -55,9 +56,14 @@ export const lobbies = pgTable('lobbies', {
   startedAt: timestamp('started_at', { withTimezone: true }),
   endedAt: timestamp('ended_at', { withTimezone: true }),
   settings: jsonb('settings').notNull().default({}),
+  /** Read from `settings` by the database, to filter by it. */
+  bracket_node_id: fkColumn('bracket_node_id').generatedAlwaysAs(
+    sql`case when settings->>'bracket_node_id' ~ '^[0-9]{1,18}$' then (settings->>'bracket_node_id')::bigint end`,
+  ),
   ...timestamps(),
 }, (t) => [
   index('lobbies_edition_id_idx').on(t.edition_id),
+  index('lobbies_bracket_node_id_idx').on(t.bracket_node_id),
   index('lobbies_division_id_idx').on(t.division_id),
   index('lobbies_status_scheduled_at_idx').on(t.status, t.scheduledAt),
 ]);

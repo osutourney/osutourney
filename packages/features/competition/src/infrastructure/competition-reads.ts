@@ -102,7 +102,7 @@ export function listEditionLobbies(db: Database, editionId: number) {
 
 export function listNodeLobbies(db: Database, editionId: number, nodeId: number) {
   return db.select().from(lobbies).where(and(
-    eq(lobbies.edition_id, editionId), sql`${lobbies.settings}->>'bracket_node_id' = ${String(nodeId)}`,
+    eq(lobbies.edition_id, editionId), eq(lobbies.bracket_node_id, Number(nodeId)),
   ));
 }
 

@@ -35,15 +35,15 @@ export async function sweepMappacks(
   for (const pool of pools) {
     const policy = policies.get(pool.edition_id) ?? await policyOf(pool.edition_id);
     policies.set(pool.edition_id, policy);
-    const status = readMappackState(pool.rules).mappackStatus;
+    const status = readMappackState(pool).mappackStatus;
     if (policy === 'drop') {
       await packs.dropPackFiles(pool.id);
-      await packs.patchRules(pool.id, { mappackStatus: null, mappackError: null, mappackMaps: null });
+      await packs.setMappackState(pool.id, { mappackStatus: null, mappackError: null, mappackMaps: null });
       dropped += 1;
     } else if (policy === 'pause' && status !== 'paused') {
-      await packs.patchRules(pool.id, { mappackStatus: 'paused' });
+      await packs.setMappackState(pool.id, { mappackStatus: 'paused' });
     } else if (policy === 'keep' && status === 'paused') {
-      await packs.patchRules(pool.id, { mappackStatus: 'ready' });
+      await packs.setMappackState(pool.id, { mappackStatus: 'ready' });
     }
   }
   return { dropped, deleted: await deleteUnused(packs, store, new Date(now.getTime() - UNREFERENCED_FOR_MS)) };

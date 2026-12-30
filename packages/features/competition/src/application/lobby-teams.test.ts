@@ -10,6 +10,11 @@ function lobby(overrides: Record<string, unknown> = {}) {
   };
 }
 
+/** The repository under a row lock: the change sees the stored settings and is patched in. */
+function locking(repo: { patchLobbySettings: (id: number, values: Record<string, unknown>) => unknown }, settings: (id: number) => unknown) {
+  return { ...repo, changeLobbySettings: async (id: number, change: (stored: unknown) => Record<string, unknown>) => repo.patchLobbySettings(id, change(settings(id))) };
+}
+
 describe('lobby team membership (staff)', () => {
   it('adds a team and patches settings.team_ids', async () => {
     const row = lobby();
@@ -23,7 +28,7 @@ describe('lobby team membership (staff)', () => {
     };
     const audit = vi.fn(async () => undefined);
 
-    const updated = await addLobbyTeam(repo as never, audit, 10, 3);
+    const updated = await addLobbyTeam(locking(repo, () => row.settings) as never, audit, 10, 3);
 
     expect(repo.patchLobbySettings).toHaveBeenCalledWith(10, { team_ids: [3] });
     expect(updated).toMatchObject({ settings: { team_ids: [3] } });
@@ -42,7 +47,9 @@ describe('lobby team membership (staff)', () => {
       })),
     };
 
-    await addLobbyTeam(repo as never, vi.fn(async () => undefined), 10, 3);
+    await addLobbyTeam(
+      locking(repo, (id) => (id === 11 ? sibling : target).settings) as never, vi.fn(async () => undefined), 10, 3,
+    );
 
     expect(repo.patchLobbySettings).toHaveBeenCalledWith(11, { team_ids: [4] });
     expect(repo.patchLobbySettings).toHaveBeenCalledWith(10, { team_ids: [3] });
@@ -58,7 +65,7 @@ describe('lobby team membership (staff)', () => {
       })),
     };
 
-    await removeLobbyTeam(repo as never, vi.fn(async () => undefined), 10, 3);
+    await removeLobbyTeam(locking(repo, () => row.settings) as never, vi.fn(async () => undefined), 10, 3);
 
     expect(repo.patchLobbySettings).toHaveBeenCalledWith(10, { team_ids: [4] });
   });

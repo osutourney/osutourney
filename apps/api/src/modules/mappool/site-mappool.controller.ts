@@ -5,8 +5,9 @@ import { requireEntityId } from '../../entity-id.js';
 import { respondList } from '../../list-page.js';
 
 /** Why a pack failed is for the organizers, not for the public page. */
-function publicPool<T extends { rules?: unknown }>(pool: T): T {
-  const { mappackError: _staffOnly, ...rules } = (pool.rules ?? {}) as Record<string, unknown>;
+function publicPool<T extends { rules?: unknown; mappackError?: unknown }>({ mappackError: _staffOnly, ...pool }: T) {
+  // Rows saved before the column still carry the reason among their rules.
+  const { mappackError: _old, ...rules } = (pool.rules ?? {}) as Record<string, unknown>;
   return { ...pool, rules };
 }
 

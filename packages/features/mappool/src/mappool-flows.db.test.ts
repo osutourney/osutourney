@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildMappack, clearStarRatingsOfEdition, createMappoolStore, listBeatmapsByIds, listBeatmapsByOsuIds, listBeatmapsOfPools,
   listEditionPools, listPoolBeatmaps, listPoolsByIds, listPoolsOfRounds, listPublishedPools, mappoolImageColumns,
-  mappoolResourceParent, MappoolService, patchMappoolRules, readMappool, readPoolPlace, refreshPendingStarRatings,
+  mappoolResourceParent, MappoolService, setMappackState, readMappool, readPoolPlace, refreshPendingStarRatings,
   sweepMappacks, updateMappool, type MappoolDirectory, type OsuBeatmapClient,
   listPackFiles, readPackPool,
 } from './index.js';
@@ -243,8 +243,8 @@ describe.skipIf(!url)('mappool use cases (real Postgres)', () => {
     expect(await record([
       ['update', () => updateMappool(db, 1, { name: 'Renamed' }).returning()],
       ['update keeping the clock', () => updateMappool(db, 2, { status: 'ready', updatedAt: then(30) })],
-      ['patch', () => patchMappoolRules(db, 1, { mappackStatus: 'ready', mappackMaps: '1' }).returning()],
-      ['patch missing', () => patchMappoolRules(db, 99, { mappackStatus: 'ready' }).returning()],
+      ['patch', () => setMappackState(db, 1, { mappackStatus: 'ready', mappackMaps: '1' }).returning()],
+      ['patch missing', () => setMappackState(db, 99, { mappackStatus: 'ready' }).returning()],
       ['clear ratings', () => clearStarRatingsOfEdition(db, 1)],
     ])).toMatchSnapshot();
   });

@@ -19,7 +19,7 @@ export async function syncNodeTeams(db: Database, nodeId: number, sources: Compe
   const home = idOf(state.home_team_id);
   const away = idOf(state.away_team_id);
   const rows = await db.select().from(lobbies)
-    .where(sql`${lobbies.settings}->>'bracket_node_id' = ${String(nodeId)}`);
+    .where(eq(lobbies.bracket_node_id, Number(nodeId)));
   const stale = rows.filter((lobby) => lobbyNeedsTeams(lobby.status, lobby.settings, state));
   if (stale.length === 0) return;
 

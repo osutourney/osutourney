@@ -3,7 +3,7 @@ import { beatmaps, mappools, type Database, type DbPair } from '@osutourney/data
 import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { JobStore, PoolStore, PoolTx } from '../stores.js';
 import { listPoolBeatmaps, readMappool } from './mappool-reads.js';
-import { patchMappoolRules } from './writes.js';
+import { setMappackState } from './writes.js';
 
 /** Whether a map is part of the history of a match. Competition knows; the app connects it. */
 export type PlayHistory = (db: Pick<Database, 'select'>, beatmapId: number) => Promise<boolean>;
@@ -66,8 +66,8 @@ export function poolStore(db: DbPair, wasPlayed: PlayHistory): PoolStore {
       const [row] = await db.dbWrite.delete(mappools).where(eq(mappools.id, id)).returning();
       return row;
     },
-    async patchRules(id, patch) {
-      await patchMappoolRules(db.dbWrite, id, patch);
+    async setMappackState(id, patch) {
+      await setMappackState(db.dbWrite, id, patch);
     },
     async beatmap(id) {
       const [row] = await db.dbRead.select().from(beatmaps).where(eq(beatmaps.id, id)).limit(1);

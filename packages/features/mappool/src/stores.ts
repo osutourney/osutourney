@@ -42,7 +42,7 @@ export type PoolStore = {
   updatePool(id: number, values: Partial<NewPool>): Promise<PoolRow | undefined>;
   deletePool(id: number): Promise<PoolRow | undefined>;
   /** Writes only the named keys of `rules`. */
-  patchRules(id: number, patch: MappackStatePatch): Promise<void>;
+  setMappackState(id: number, patch: MappackStatePatch): Promise<void>;
   beatmap(id: number): Promise<BeatmapRow | undefined>;
   /** In pool order. */
   beatmapsOfPool(mappoolId: number): Promise<BeatmapRow[]>;
@@ -100,9 +100,9 @@ export type PackRows = {
   /** All or none. */
   replacePackFiles(mappoolId: number, fileIds: number[]): Promise<void>;
   /** Pools that hold a pack. */
-  packedPools(): Promise<Array<{ id: number; edition_id: number; rules: unknown }>>;
+  packedPools(): Promise<Array<{ id: number; edition_id: number; mappackStatus: string | null }>>;
   dropPackFiles(mappoolId: number): Promise<void>;
-  patchRules(mappoolId: number, patch: MappackStatePatch): Promise<void>;
+  setMappackState(mappoolId: number, patch: MappackStatePatch): Promise<void>;
   /** Forgets, in one statement, the files no pack holds and unused since `before`. */
   deleteUnused(before: Date): Promise<PackFileRow[]>;
   /** Puts a forgotten file back, unless its set was stored again. */
