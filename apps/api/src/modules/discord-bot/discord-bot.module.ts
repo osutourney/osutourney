@@ -341,7 +341,6 @@ class DiscordBotController {
       ) => {
         const { REDIS_URL: redisUrl, FRONTEND_URL, DISCORD_BOT_TOKEN } = loadEnv();
         return new DiscordBotService(
-          dbWrite,
           createDiscordBotActions({ dbRead, dbWrite, roster, permissions, observer }),
           new FollowService({ dbRead: dbWrite, dbWrite }, communitySources(dbWrite)),
           discordBotSources(dbWrite),

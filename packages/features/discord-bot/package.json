@@ -18,11 +18,9 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@osutourney/audit": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:*",
     "@osutourney/domain-kit": "workspace:*",
-    "@osutourney/jobs": "workspace:*",
     "@osutourney/observability": "workspace:*",
     "@osutourney/queue": "workspace:*"
   },

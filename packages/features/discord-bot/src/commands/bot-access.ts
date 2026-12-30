@@ -1,8 +1,6 @@
 import type { DiscordBotData } from '../infrastructure/sources.js';
 import { isDiscordAdminPermissions } from '../guild-service.js';
-import { appendAuditLog } from '@osutourney/audit';
 import { type TournamentLanguage } from '@osutourney/contracts/tournament-language';
-import { type Database } from '@osutourney/database';
 
 import type { BotCapability, DiscordBotActions } from '../actions.js';
 import { type DiscordInteraction, say } from '../bot-support.js';
@@ -10,7 +8,6 @@ import { type DiscordInteraction, say } from '../bot-support.js';
 /** Who is asking, on which edition, and whether they may. */
 export class BotAccess {
   constructor(
-    private readonly db: Database,
     private readonly actions: DiscordBotActions,
     private readonly sources: DiscordBotData,
     private readonly verifyUrl: (language: TournamentLanguage) => string = () => '/settings',
@@ -87,7 +84,7 @@ export class BotAccess {
     after: unknown,
     metadata: Record<string, unknown> = {},
   ) {
-    return appendAuditLog(this.db, {
+    return this.sources.appendAuditLog({
       action,
       entityType,
       entityId: entityId == null ? null : String(entityId),

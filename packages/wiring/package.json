@@ -18,12 +18,14 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@osutourney/audit": "workspace:*",
     "@osutourney/billing": "workspace:*",
     "@osutourney/competition": "workspace:*",
     "@osutourney/database": "workspace:*",
     "@osutourney/discord-bot": "workspace:*",
     "@osutourney/edition": "workspace:*",
     "@osutourney/identity": "workspace:*",
+    "@osutourney/jobs": "workspace:*",
     "@osutourney/mappool": "workspace:*",
     "@osutourney/product": "workspace:*",
     "@osutourney/roster": "workspace:*",

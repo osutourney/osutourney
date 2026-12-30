@@ -55,6 +55,11 @@ export type RoleSyncSources = {
 /** What the slash commands change in other modules, through their owners. */
 export type DiscordBotWrites = {
   unlinkDiscord(userId: number): Promise<unknown>;
+  appendAuditLog(entry: {
+    action: string; entityType: string; entityId: string | null; actor_id: number | null; after: unknown;
+    metadata: Record<string, unknown>;
+  }): Promise<unknown>;
+  createJobRun(values: { jobName: string; status: string; input: Record<string, unknown> }): Promise<{ id: number } | undefined>;
   createTournament(values: {
     guild_id: string; name: string; shortName: string; active: boolean;
   }): One<typeof tournaments>;

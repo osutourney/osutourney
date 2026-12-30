@@ -1,3 +1,5 @@
+import { createJobRun } from '@osutourney/jobs';
+import { appendAuditLog } from '@osutourney/audit';
 import { insertTournament, updateTournamentRow } from '@osutourney/tournament';
 import { updateTeam } from '@osutourney/roster';
 import { updateMappool } from '@osutourney/mappool';
@@ -71,6 +73,8 @@ export function discordBotSources(db: Database): DiscordBotData {
     editionPlayers: (editionId) => listEditionPlayersById(db, editionId),
     activeStaff: (editionId) => listActiveStaffOfEditions(db, [editionId]),
     scheduleRequest: (id) => readScheduleRequest(db, id),
+    appendAuditLog: async (entry) => { await appendAuditLog(db, entry); },
+    createJobRun: async (values) => (await createJobRun(db, values))[0],
     unlinkDiscord: async (userId) => { await updateUser(db, userId, { discordId: null }); },
     createTournament: async (values) => (await insertTournament(db, values).returning())[0],
     updateTournament: async (id, values) => (await updateTournamentRow(db, id, values).returning())[0],

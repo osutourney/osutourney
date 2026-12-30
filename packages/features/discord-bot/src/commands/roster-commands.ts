@@ -1,6 +1,5 @@
 import type { DiscordBotData } from '../infrastructure/sources.js';
 import { DiscordGuildService } from '../guild-service.js';
-import { type Database } from '@osutourney/database';
 
 import type { DiscordBotActions } from '../actions.js';
 import { assignDiscordRoles, discordRoleIdForKey, withTeamDiscordRoleId } from '../edition-role-sync.js';
@@ -10,7 +9,6 @@ import type { BotAccess } from './bot-access.js';
 /** Registration, teams and their Discord roles. */
 export class RosterCommands {
   constructor(
-    private readonly db: Database,
     private readonly actions: DiscordBotActions,
     private readonly sources: DiscordBotData,
     private readonly botToken = '',
