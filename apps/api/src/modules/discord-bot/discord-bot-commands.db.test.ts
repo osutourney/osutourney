@@ -150,7 +150,7 @@ describe.skipIf(!url)('Discord slash commands (real Postgres)', () => {
 
   it('answer each command and leave the same rows behind', async () => {
     const bot = new DiscordBotService(
-      db, actions, new FollowService({ dbRead: db, dbWrite: db }, communitySources(db)), discordBotSources(db),
+      actions, new FollowService({ dbRead: db, dbWrite: db }, communitySources(db)), discordBotSources(db),
       undefined, queue, queue,
     );
     for (const [path, options = {}, discordId = 'd1', permissions = '0'] of cases) {

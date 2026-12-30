@@ -1,5 +1,4 @@
 import type { DiscordBotData } from '../infrastructure/sources.js';
-import { type Database } from '@osutourney/database';
 
 import type { DiscordBotActions } from '../actions.js';
 import {
@@ -16,7 +15,6 @@ import type { BotAccess } from './bot-access.js';
 /** /tournament, /edition and /staff. */
 export class TournamentCommands {
   constructor(
-    private readonly db: Database,
     private readonly actions: DiscordBotActions,
     private readonly sources: DiscordBotData,
     private readonly access: BotAccess,

@@ -14,7 +14,6 @@ import { FollowCommands } from './commands/follow-commands.js';
 import { createLogger } from '@osutourney/observability';
 import { respondInTime } from './respond-in-time.js';
 import { readTournamentLanguage, type TournamentLanguage } from '@osutourney/contracts/tournament-language';
-import { type Database } from '@osutourney/database';
 import { isDomainError } from '@osutourney/domain-kit';
 
 import type { DiscordBotActions } from './actions.js';
@@ -56,7 +55,6 @@ export class DiscordBotService {
   private readonly follow: FollowCommands;
 
   constructor(
-    private readonly db: Database,
     private readonly actions: DiscordBotActions,
     follows: BotFollows,
     private readonly sources: DiscordBotData,
@@ -65,11 +63,11 @@ export class DiscordBotService {
     private readonly packQueue?: QueueLike,
     private readonly botToken = '',
   ) {
-    this.access = new BotAccess(this.db, this.actions, this.sources, this.verifyUrl);
-    this.tournaments = new TournamentCommands(this.db, this.actions, this.sources, this.access);
-    this.roster = new RosterCommands(this.db, this.actions, this.sources, this.botToken, this.access);
-    this.competition = new CompetitionCommands(this.db, this.actions, this.sources, this.packQueue, this.access);
-    this.lobbies = new LobbyCommands(this.db, this.actions, this.sources, this.importQueue, this.access);
+    this.access = new BotAccess(this.actions, this.sources, this.verifyUrl);
+    this.tournaments = new TournamentCommands(this.actions, this.sources, this.access);
+    this.roster = new RosterCommands(this.actions, this.sources, this.botToken, this.access);
+    this.competition = new CompetitionCommands(this.actions, this.sources, this.packQueue, this.access);
+    this.lobbies = new LobbyCommands(this.actions, this.sources, this.importQueue, this.access);
     this.schedule = new ScheduleCommands(this.sources, this.actions, this.access);
     this.follow = new FollowCommands(this.sources, this.access, follows);
   }

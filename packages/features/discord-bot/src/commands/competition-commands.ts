@@ -1,6 +1,4 @@
 import type { DiscordBotData } from '../infrastructure/sources.js';
-import { createJobRun } from '@osutourney/jobs';
-import { type Database } from '@osutourney/database';
 
 import type { DiscordBotActions } from '../actions.js';
 import {
@@ -17,7 +15,6 @@ import type { BotAccess } from './bot-access.js';
 /** Mappools, rounds and brackets. */
 export class CompetitionCommands {
   constructor(
-    private readonly db: Database,
     private readonly actions: DiscordBotActions,
     private readonly sources: DiscordBotData,
     private readonly packQueue: QueueLike | undefined,
@@ -63,7 +60,7 @@ export class CompetitionCommands {
     if (!mappoolId) return required('id');
     if (!await this.access.ownMappool(input.guild_id, mappoolId)) return say((t) => t.notFound.mappool);
     const event_id = crypto.randomUUID();
-    const [run] = await createJobRun(this.db, {
+    const run = await this.sources.createJobRun({
       jobName: 'mappool.generate-pack', status: 'queued', input: { event_id, mappool_id: mappoolId },
     });
     if (!run) return say((t) => t.jobFailed);

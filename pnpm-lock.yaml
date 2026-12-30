@@ -856,9 +856,6 @@ importers:
 
   packages/features/discord-bot:
     dependencies:
-      '@osutourney/audit':
-        specifier: workspace:*
-        version: link:../audit
       '@osutourney/contracts':
         specifier: workspace:*
         version: link:../../contracts
@@ -868,9 +865,6 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
-      '@osutourney/jobs':
-        specifier: workspace:*
-        version: link:../jobs
       '@osutourney/observability':
         specifier: workspace:*
         version: link:../../observability
@@ -1405,6 +1399,9 @@ importers:
 
   packages/wiring:
     dependencies:
+      '@osutourney/audit':
+        specifier: workspace:*
+        version: link:../features/audit
       '@osutourney/billing':
         specifier: workspace:*
         version: link:../features/billing
@@ -1423,6 +1420,9 @@ importers:
       '@osutourney/identity':
         specifier: workspace:*
         version: link:../features/identity
+      '@osutourney/jobs':
+        specifier: workspace:*
+        version: link:../features/jobs
       '@osutourney/mappool':
         specifier: workspace:*
         version: link:../features/mappool

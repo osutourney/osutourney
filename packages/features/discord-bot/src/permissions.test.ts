@@ -1,4 +1,3 @@
-import type { Database } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { describe, expect, it, vi } from 'vitest';
 import { DiscordBotService, type DiscordBotActions, type DiscordBotData, type DiscordInteraction } from './index.js';
@@ -15,10 +14,8 @@ function botWith(rows: Partial<Record<keyof DiscordBotData, unknown>> = {}, acti
   const update = vi.fn(async () => undefined);
   const insert = vi.fn(async () => undefined);
   const writes = { scheduleLobby: update, createTournament: insert };
-  // Audit entries go to the database handle: swallow them.
-  const db = { insert: () => ({ values: async () => undefined }) } as unknown as Database;
   const port = { hasCapability: vi.fn(async () => true), ...actions } as unknown as DiscordBotActions;
-  return { bot: new DiscordBotService(db, port, {} as never, sources), update, insert, port };
+  return { bot: new DiscordBotService(port, {} as never, sources), update, insert, port };
 }
 
 const command = (name: string, sub: string, options: Record<string, string | number> = {}, permissions = '0', locale = 'en-US'): DiscordInteraction => ({
