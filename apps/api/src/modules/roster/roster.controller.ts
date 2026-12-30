@@ -84,7 +84,7 @@ export class RosterController {
     const editionId = requireEntityId(edition_id);
     const userId = requireUserId(user_id);
     const created = await this.roster.registerPlayer(editionId, userId, extras);
-    this.observer.playerRegistered(editionId, userId);
+    await this.observer.playerRegistered(editionId, userId);
     return created;
   }
 
@@ -136,7 +136,7 @@ export class RosterController {
     const teamId = requireEntityId(input.team_id, 'Team');
     const updated = await this.roster.assignToTeam(playerId, teamId, input.isReserve ?? false, input);
     if (updated?.user_id != null) {
-      this.observer.teamJoined(teamId, Number(updated.user_id));
+      await this.observer.teamJoined(teamId, Number(updated.user_id));
     }
     return updated;
   }
@@ -174,7 +174,7 @@ export class RosterController {
       id?: number; captain_id?: number | null
     };
     if (created?.id != null) {
-      this.observer.teamCreated(created.id, created.captain_id);
+      await this.observer.teamCreated(created.id, created.captain_id);
     }
     return created;
   }
@@ -186,7 +186,7 @@ export class RosterController {
     const input = updateTeamSchema.parse(body);
     const updated = await this.roster.updateTeam(teamId, input) as { name?: string };
     if (typeof input.name === 'string' && input.name) {
-      this.observer.teamRenamed(teamId, input.name);
+      await this.observer.teamRenamed(teamId, input.name);
     }
     return updated;
   }
@@ -200,7 +200,7 @@ export class RosterController {
     } | null;
     const deleted = await this.roster.deleteTeam(teamId);
     if (deleted && before) {
-      this.observer.teamDeleted(teamId, before);
+      await this.observer.teamDeleted(teamId, before);
     }
     return deleted;
   }
@@ -237,7 +237,7 @@ export class RosterController {
       ...input,
       active: input.active ?? true,
     }, actorId, { guarded: true }) as { id?: number; edition_id?: number; user_id?: number; roles?: string[]; active?: boolean };
-    if (created?.active !== false) this.observer.staffChanged(created, true);
+    if (created?.active !== false) await this.observer.staffChanged(created, true);
     return created;
   }
 
@@ -250,7 +250,7 @@ export class RosterController {
     const updated = await this.roster.setStaffStatus(staffId, active, actorId, { guarded: true }) as {
       edition_id?: number; user_id?: number; roles?: string[]; active?: boolean
     };
-    this.observer.staffChanged(updated);
+    await this.observer.staffChanged(updated);
     return updated;
   }
 
@@ -263,7 +263,7 @@ export class RosterController {
     const updated = await this.roster.updateStaffMember(staffId, input, actorId, { guarded: true }) as {
       edition_id?: number; user_id?: number; roles?: string[]; active?: boolean
     };
-    this.observer.staffChanged(updated);
+    await this.observer.staffChanged(updated);
     return updated;
   }
 
@@ -275,7 +275,7 @@ export class RosterController {
     const updated = await this.roster.setStaffStatus(staffId, true, actorId, { guarded: true }) as {
       edition_id?: number; user_id?: number; roles?: string[]
     };
-    this.observer.staffChanged(updated, true);
+    await this.observer.staffChanged(updated, true);
     return updated;
   }
 
@@ -288,7 +288,7 @@ export class RosterController {
     const row = await this.roster.setStaffStatus(staffId, false, actorId, { guarded: true }) as {
       edition_id?: number; user_id?: number; roles?: string[]
     };
-    this.observer.staffChanged(row, false);
+    await this.observer.staffChanged(row, false);
     await this.roster.deleteStaffMember(staffId);
     return { ok: true };
   }
@@ -329,7 +329,7 @@ export class RosterController {
     const userId = inviteActionSchema.parse(body).user_id;
     const invite = await this.roster.acceptInvite(inviteId, userId);
     if (invite?.team_id != null && invite.user_id != null) {
-      this.observer.teamJoined(Number(invite.team_id), Number(invite.user_id));
+      await this.observer.teamJoined(Number(invite.team_id), Number(invite.user_id));
     }
     return invite;
   }

@@ -33,8 +33,10 @@ presentation/    controllers (apps only)
 ```
 
 Lives in `packages/features/<name>` or `apps/*/src/modules/<name>`. Domain code
-must not import Nest/Drizzle/Redis. Side effects belong in observers; none exists yet (they are
-chained in controllers), see [decoupling plan](../architecture/decoupling-plan.md) phase 3.
+must not import Nest/Drizzle/Redis. Side effects do not belong in controllers. Slow or external ones go through the outbox: the
+app records an event (`recordOutboxEvent`, schema in `contracts/src/outbox.ts`) and the
+worker relays it to the `outbox.effects` queue (`consumers/outbox.ts`). Only the Discord roles
+of rosters do so today; the rest is in the [decoupling plan](../architecture/decoupling-plan.md) phase 3.
 
 ## Enforced boundaries
 

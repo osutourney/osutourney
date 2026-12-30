@@ -40,3 +40,13 @@ export type DiscordBotSources = {
   activeStaff(editionId: number): Promise<Array<{ user_id: number; roles: unknown }>>;
   scheduleRequest(id: number): One<typeof scheduleRequests>;
 };
+
+/** What the roles of a server follow. */
+export type RoleSyncSources = {
+  /** With the server of its tournament. */
+  edition(editionId: number): Promise<{ guildId: string | null; settings: unknown } | undefined>;
+  discordId(userId: number): Promise<string | null>;
+  team(teamId: number): Promise<{ edition_id: number | null; name: string; settings: unknown } | undefined>;
+  teamMemberUserIds(teamId: number): Promise<number[]>;
+  saveTeamSettings(teamId: number, settings: Record<string, unknown>): Promise<unknown>;
+};

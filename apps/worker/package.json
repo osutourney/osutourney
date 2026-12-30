@@ -33,8 +33,8 @@
     "@osutourney/realtime": "workspace:*",
     "@osutourney/roster": "workspace:*",
     "@osutourney/tournament": "workspace:*",
-    "drizzle-orm": "^0.45.2",
-    "@osutourney/wiring": "workspace:*"
+    "@osutourney/wiring": "workspace:*",
+    "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {
     "@types/node": "^22.15.21",

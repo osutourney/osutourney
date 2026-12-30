@@ -11,7 +11,7 @@ import {
 import { createEditionSchema, updateEditionStatusSchema } from '@osutourney/contracts/dashboard';
 import type { Database } from '@osutourney/database';
 import type { DiscordBotActions } from '@osutourney/discord-bot';
-import type { DiscordRoleSyncService } from '../roster/discord-role-sync.service.js';
+import type { RosterObserver } from '../roster/roster-observer.js';
 import { createEditionWithDefaults } from '../edition/create-edition-with-defaults.js';
 import { updateEditionStatus } from '@osutourney/edition';
 import { createLogger } from '@osutourney/observability';
@@ -26,9 +26,9 @@ export function createDiscordBotActions(deps: {
   dbWrite: Database;
   roster: RosterService;
   permissions: StaffPermissionService;
-  discordRoles: DiscordRoleSyncService;
+  observer: RosterObserver;
 }): DiscordBotActions {
-  const { dbRead, dbWrite, roster, permissions, discordRoles } = deps;
+  const { dbRead, dbWrite, roster, permissions, observer } = deps;
   const audit = createAuditWriter(dbWrite);
   const product = new ProductService({ dbRead, dbWrite }, audit, undefined, loadEnv().FRONTEND_URL, productSources);
   return {
@@ -48,9 +48,8 @@ export function createDiscordBotActions(deps: {
       // The command already checked who asks: a server admin may not be staff of the edition.
       const row = await roster.setStaffByUser(editionId, userId, input, actorId, { guarded: true }) as
         { roles?: unknown; active?: boolean } | undefined;
-      const roles = Array.isArray(row?.roles) ? row.roles.map(String) : [];
       // As on the website: the Discord roles follow the staff row.
-      void discordRoles.syncStaffRoles({ editionId, userId, roles, assign: row?.active !== false });
+      await observer.staffChanged({ edition_id: editionId, user_id: userId, roles: row?.roles as string[], active: row?.active });
       return row;
     },
     async createEdition(tournamentId, name, actorId) {

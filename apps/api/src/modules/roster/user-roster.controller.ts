@@ -36,7 +36,7 @@ import { GuildAdminAccessService } from '../discord-bot/guild-admin-access.servi
 import { DiscordLinkedGuard } from '../identity/discord-linked.guard.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
-import { DiscordRoleSyncService } from './discord-role-sync.service.js';
+import { RosterObserver } from './roster-observer.js';
 
 type AuthRequest = Request & { userId?: string };
 type Upload = { buffer: Buffer; originalname: string };
@@ -54,7 +54,7 @@ export class UserRosterController {
     private readonly editions: EditionResolverService,
     private readonly guildAdmin: GuildAdminAccessService,
     private readonly appeals: ScreeningAppealService,
-    private readonly discordRoles: DiscordRoleSyncService,
+    private readonly observer: RosterObserver,
   ) {}
 
   @Get('editions/:editionId/me')
@@ -181,7 +181,7 @@ export class UserRosterController {
       inviteResponseSchema.parse(response),
     );
     if (invite?.status === 'accepted') {
-      void this.discordRoles.assignTeamRoleToUser(invite.team_id, invite.user_id);
+      await this.observer.teamJoined(Number(invite.team_id), Number(invite.user_id));
     }
     return invite;
   }

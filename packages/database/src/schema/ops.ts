@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { fkColumn, idColumn, timestamps } from './common.js';
 import { editions } from './edition.js';
@@ -26,7 +27,10 @@ export const domainEvents = pgTable('domain_events', {
   metadata: jsonb('metadata').notNull().default({}),
   occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
   publishedAt: timestamp('published_at', { withTimezone: true }),
-}, (t) => [uniqueIndex('domain_events_aggregate_version_idx').on(t.aggregateType, t.aggregateId, t.version)]);
+}, (t) => [
+  uniqueIndex('domain_events_aggregate_version_idx').on(t.aggregateType, t.aggregateId, t.version),
+  index('domain_events_unpublished_idx').on(t.type, t.id).where(sql`${t.publishedAt} is null`),
+]);
 
 export const jobRuns = pgTable('job_runs', {
   id: idColumn(),

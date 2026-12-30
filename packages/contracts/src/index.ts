@@ -80,6 +80,7 @@ export const QUEUE_NAMES = {
   editionLifecycle: 'edition.lifecycle',
   communitySurveys: 'community.surveys',
   communityFollows: 'community.follows',
+  outboxEffects: 'outbox.effects',
   ratingsRebuild: 'ratings.rebuild',
   mappoolSweepPacks: 'mappool.sweep-packs',
   billingReconcile: 'billing.reconcile',

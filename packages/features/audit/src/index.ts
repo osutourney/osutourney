@@ -2,8 +2,10 @@ import { parseUserId } from '@osutourney/contracts/ids';
 import { publishRealtimeFanout, realtimePayload, realtimeRoom } from '@osutourney/realtime';
 import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { auditLogs, domainEvents, isUniqueViolation, type Database } from '@osutourney/database';
+import { insertDomainEvent } from './infrastructure/outbox.js';
 import { auditActorId, auditEditionId } from './context.js';
 
+export { relayOutbox } from './infrastructure/outbox.js';
 export { runWithAuditContext, type AuditContext } from './context.js';
 
 export type AuditInput = {
@@ -68,25 +70,6 @@ export type DomainEventInput = {
   metadata?: Record<string, unknown>;
 };
 
-const VERSION_ATTEMPTS = 3;
-
-/** Two writers can pick the same next version: the one that loses asks again. */
-async function insertDomainEvent(
-  dbWrite: Database,
-  input: DomainEventInput,
-  metadata: Record<string, unknown>,
-): Promise<void> {
-  const nextVersion = sql<number>`(select coalesce(max(${domainEvents.version}), 0) + 1 from ${domainEvents} where ${domainEvents.aggregateType} = ${input.aggregateType} and ${domainEvents.aggregateId} = ${input.aggregateId})`;
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      await dbWrite.insert(domainEvents).values({ ...input, version: input.version ?? nextVersion, metadata });
-      return;
-    } catch (error) {
-      if (input.version !== undefined || attempt >= VERSION_ATTEMPTS || !isUniqueViolation(error)) throw error;
-    }
-  }
-}
-
 export async function emitDomainEvent(dbWrite: Database, input: DomainEventInput): Promise<void> {
   const metadata = withEdition(input.metadata, auditEditionId({
     metadata: input.metadata,
@@ -101,6 +84,13 @@ export async function emitDomainEvent(dbWrite: Database, input: DomainEventInput
     data: realtimePayload(input.type, input.aggregateType, input.aggregateId, input.payload),
     editionId: metadata.edition_id,
   });
+}
+
+/** Records an event for the worker to act on: see `relayOutbox`. No realtime fan-out. */
+export function recordOutboxEvent(
+  dbWrite: Database, input: { aggregateType: string; aggregateId: string; type: string; payload: unknown },
+) {
+  return insertDomainEvent(dbWrite, input, {});
 }
 
 export function createAuditWriter(dbWrite: Database): AuditWriter {

@@ -20,7 +20,6 @@ import { DiscordBotModule } from '../discord-bot/discord-bot.module.js';
 import { GuildAdminModule } from '../discord-bot/guild-admin.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { PlatformModule } from '../platform/platform.module.js';
-import { DiscordRoleSyncService } from './discord-role-sync.service.js';
 import { RosterObserver } from './roster-observer.js';
 import { RosterController } from './roster.controller.js';
 import { SiteRosterController } from './site-roster.controller.js';
@@ -90,7 +89,6 @@ import { StaffCapabilityGuard } from './staff-capability.guard.js';
       useFactory: (dbRead: Database, dbWrite: Database) =>
         new EditionResolverService({ dbRead, dbWrite }, editionSources(dbRead)),
     },
-    DiscordRoleSyncService,
     RosterObserver,
     StaffCapabilityGuard,
   ],
@@ -98,7 +96,7 @@ import { StaffCapabilityGuard } from './staff-capability.guard.js';
     RosterService,
     StaffPermissionService,
     EditionResolverService,
-    DiscordRoleSyncService,
+    RosterObserver,
     StaffCapabilityGuard,
     GuildAdminModule,
     // Re-export so StaffCapabilityGuard deps resolve in modules that only import RosterModule.

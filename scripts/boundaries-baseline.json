@@ -44,7 +44,7 @@
   "feature-dep product>roster": 1,
   "feature-dep roster>identity": 1,
   "feature-dep stats>competition": 1,
-  "raw-sql audit": 9,
+  "raw-sql audit": 8,
   "raw-sql billing": 7,
   "raw-sql catalogs": 10,
   "raw-sql community": 9,

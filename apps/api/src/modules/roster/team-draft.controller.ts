@@ -8,7 +8,7 @@ import {
 import { StaffCapability, TeamDraftService } from '@osutourney/roster';
 import { requireEntityId, requireUserId } from '../../entity-id.js';
 import { JwtAuthGuard } from '../identity/identity.module.js';
-import { DiscordRoleSyncService } from './discord-role-sync.service.js';
+import { RosterObserver } from './roster-observer.js';
 import { RequireStaffCapability } from './require-staff-capability.decorator.js';
 
 type AuthRequest = { userId?: string };
@@ -23,7 +23,7 @@ function actorId(request: AuthRequest): number {
 export class TeamDraftController {
   constructor(
     private readonly drafts: TeamDraftService,
-    private readonly discordRoles: DiscordRoleSyncService,
+    private readonly observer: RosterObserver,
   ) {}
 
   @Get()
@@ -99,19 +99,8 @@ export class TeamDraftController {
     const name = teamDraftActionSchema.parse(action);
     if (name !== 'finish') return { draft: await this.drafts[name](edition_id, id), leftOut: [] };
     const { draft, team_ids, leftOut } = await this.drafts.finish(edition_id, id);
-    void this.syncTeamRoles(team_ids);
+    await this.observer.teamsDrafted(edition_id, team_ids);
     return { draft, leftOut };
-  }
-
-  /** One team at a time: Discord limits how fast roles are created. */
-  private async syncTeamRoles(team_ids: number[]) {
-    for (const team_id of team_ids) {
-      try {
-        await this.discordRoles.assignTeamRoleToMembers(team_id);
-      } catch (error) {
-        console.warn('Discord role of a drafted team failed', team_id, error);
-      }
-    }
   }
 }
 
