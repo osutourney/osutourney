@@ -31,6 +31,18 @@ describe('match draft', () => {
     expect(draft.score).toEqual({ red: 1, blue: 0 });
   });
 
+  it('asks nothing more once the series is decided, and can still be undone', () => {
+    let draft = createMatchDraft({ mode: 'manual', rules: { bansPerTeam: 0, protectsPerTeam: 0, bestOf: 3, firstTo: 2, firstPick: 'red' } });
+    for (const id of [1, 2]) {
+      const side = id === 1 ? 'red' as const : 'blue' as const;
+      draft = applyDraftAction(draft, { type: 'pick', side, beatmap_id: id, slot: `NM${id}` });
+      draft = applyPlayResult(draft, 'red');
+    }
+    expect(draft.status).toBe('finished');
+    expect(draft.phases.some((step) => step.status === 'active')).toBe(false);
+    expect(undoLastDraftAction(draft).phases.filter((step) => step.status === 'active')).toHaveLength(1);
+  });
+
   it('undoes the last action', () => {
     let draft = createMatchDraft({
       mode: 'manual',

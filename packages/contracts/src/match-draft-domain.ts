@@ -245,6 +245,7 @@ export function setTiebreakerBeatmap(draft: MatchDraft, beatmap_id: number): Mat
 }
 
 function activeStep(draft: MatchDraft): DomainDraftStep | undefined {
+  if (draft.status === "finished") return undefined
   return draft.phases.find((step) => step.status === "active") ?? draft.phases[draft.currentStep]
 }
 
@@ -346,8 +347,11 @@ export function applyPlayResult(draft: MatchDraft, winner: DraftSide): MatchDraf
     red: draft.score.red + (winner === "red" ? 1 : 0),
     blue: draft.score.blue + (winner === "blue" ? 1 : 0),
   }
-  const phases = advancePhases(draft.phases, step.index)
   const finished = score.red >= draft.rules.firstTo || score.blue >= draft.rules.firstTo
+  // A decided series leaves no step waiting: nothing else is asked of either side.
+  const phases = finished
+    ? draft.phases.map((phase, i) => (i === step.index ? { ...phase, status: "done" as const } : phase))
+    : advancePhases(draft.phases, step.index)
   return {
     ...draft,
     score,

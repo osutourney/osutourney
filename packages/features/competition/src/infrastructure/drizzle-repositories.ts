@@ -1,4 +1,6 @@
 import type { LobbySettingsPatch } from '@osutourney/contracts/lobby-settings';
+import { asRecord } from '@osutourney/contracts/json';
+import { refereeRulesFacts } from '@osutourney/contracts/referee-rules-facts';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { emitDomainEvent } from '@osutourney/audit';
 import type {
@@ -102,6 +104,18 @@ export class DrizzleCompetitionRepository implements CompetitionRepository {
 
   createLobby(input: CreateLobbyDto) { return one(this.dbWrite.insert(lobbies).values(input).returning()); }
   getLobby(id: number) { return one(this.dbRead.select().from(lobbies).where(eq(lobbies.id, id)).limit(1)); }
+  async lineupSize(lobbyId: number) {
+    const lobby = await this.getLobby(lobbyId);
+    if (!lobby || typeof lobby.edition_id !== 'number') return undefined;
+    const round = typeof lobby.round_id === 'number'
+      ? await one(this.dbRead.select().from(rounds).where(eq(rounds.id, lobby.round_id)).limit(1))
+      : undefined;
+    const edition = await this.sources.edition(this.dbRead, lobby.edition_id);
+    return refereeRulesFacts({
+      roundSettings: round?.settings,
+      editionSettings: { ...asRecord(edition?.settings), teamSize: edition?.teamSize },
+    }).playersPerSide;
+  }
   listLobbies(editionId: number) {
     return this.dbRead.select().from(lobbies).where(eq(lobbies.edition_id, editionId)).orderBy(asc(lobbies.scheduledAt));
   }

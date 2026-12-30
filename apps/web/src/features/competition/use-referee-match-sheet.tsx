@@ -222,7 +222,7 @@ export function useRefereeMatchSheet({
   const formatLabel = formatBestOfLabel(facts)
   const bestOfNum = facts.bestOf ?? undefined
   const winnerName =
-    lobbyFinished && score.red !== score.blue
+    (lobbyFinished || draft?.status === "finished") && score.red !== score.blue
       ? score.red > score.blue
         ? home
         : away
