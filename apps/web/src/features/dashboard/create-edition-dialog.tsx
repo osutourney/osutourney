@@ -85,6 +85,7 @@ export function CreateEditionDialog({
     mutationFn: () =>
       createEdition({
         tournament_id: toEntityId(tournamentRef),
+        ...(copiedFrom ? { copy_from_edition_id: toEntityId(copiedFrom) } : {}),
         ...editionPayload(draft, (wallClock) => fromTimezoneInputValue(wallClock, timezone)),
       }),
     onSuccess: () => {

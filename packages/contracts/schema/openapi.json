@@ -5948,6 +5948,10 @@
                     "type": "integer",
                     "exclusiveMinimum": 0
                   },
+                  "copy_from_edition_id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
                   "index": {
                     "type": "integer",
                     "minimum": 0

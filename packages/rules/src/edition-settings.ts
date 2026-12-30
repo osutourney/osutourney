@@ -26,3 +26,18 @@ export function keepServerOwnedSettings(incoming: JsonObject, stored: unknown): 
   }
   return next;
 }
+
+/** What belongs to one run of an edition: progress and dates, not rules. */
+const RUN_EDITION_SETTINGS = [
+  'setupCompletedAt', 'modulesSnapshot', 'appeals_open',
+  'screening_results_sent_at', 'screeningResultsSentAt', 'screening_results_message_id',
+  'staffRegistrationStartsAt', 'staff_registration_start', 'staffRegistrationEndsAt', 'staff_registration_end',
+  'screeningStartsAt', 'screening_start', 'screeningEndsAt', 'screening_end',
+] as const;
+
+/** The settings a new edition takes from an earlier one: its rules, none of its run. */
+export function copiedEditionSettings(source: unknown): JsonObject {
+  const next = keepServerOwnedSettings(asRecord(source), undefined);
+  for (const key of RUN_EDITION_SETTINGS) delete next[key];
+  return next;
+}
