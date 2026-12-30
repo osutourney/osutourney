@@ -48,7 +48,7 @@ export function MatchesListTab({
   showDivision: boolean;
   filterOptions: { division: { value: string; label: string; }[]; round: { value: string; label: string; }[]; status: { value: string; label: string; }[]; };
   assignedToMe: boolean;
-  setAssignedToMe: React.Dispatch<React.SetStateAction<boolean>>;
+  setAssignedToMe: (next: boolean) => void;
   paging: { page: number; limit: number; setPage: (nextPage: number) => void; setLimit: (nextLimit: number) => void; };
   myUserId: string;
   matches: UseQueryResult<unknown, Error>;

@@ -1,5 +1,7 @@
 "use client"
 
+import { useEditionAccess } from "@/hooks/use-edition-access"
+import { useRoleDesk } from "@/hooks/use-role-desk"
 import type { PlayerListItemView, TeamListItemView } from "@osutourney/contracts/entity-views"
 import type { RoundView, LobbyView, MatchListItemView } from "@osutourney/contracts/competition-views"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -76,7 +78,11 @@ export function useMatchesPage() {
   const [generateOpen, setGenerateOpen] = useState(false)
   const [qualifierRoundId, setQualifierRoundId] = useState("")
   const [metaMatch, setMetaMatch] = useState<Row | null>(null)
-  const [assignedToMe, setAssignedToMe] = useState(false)
+  // A referee's desk opens on their own queue; the switch still shows everything.
+  const { access } = useEditionAccess(edition_id)
+  const { desk } = useRoleDesk(access)
+  const [mineOnly, setAssignedToMe] = useState<boolean | null>(null)
+  const assignedToMe = mineOnly ?? desk === "referee"
 
   useEffect(() => {
     if (searchParams.get("generateQuals") === "1") setGenerateOpen(true)
