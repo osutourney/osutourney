@@ -1,21 +1,22 @@
 import type { Database } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
 import { describe, expect, it, vi } from 'vitest';
-import { DiscordBotService, type DiscordBotActions, type DiscordBotSources, type DiscordInteraction } from './index.js';
+import { DiscordBotService, type DiscordBotActions, type DiscordBotData, type DiscordInteraction } from './index.js';
 
 const edition = { id: 7, name: 'Cup', status: 'registration' };
 const user = { id: 9, username: 'player' };
 
 /** The rows each case needs; any read left out finds nothing. */
-function botWith(rows: Partial<Record<keyof DiscordBotSources, unknown>> = {}, actions: Partial<DiscordBotActions> = {}) {
+function botWith(rows: Partial<Record<keyof DiscordBotData, unknown>> = {}, actions: Partial<DiscordBotActions> = {}) {
   const lists = ['guildTournaments', 'guildEditions', 'users', 'teams', 'editionTeams', 'editionMatches'];
   const sources = new Proxy({}, {
-    get: (_target, key: keyof DiscordBotSources) => async () => rows[key] ?? (lists.includes(key) ? [] : undefined),
-  }) as DiscordBotSources;
-  const write = () => ({ values: () => ({ returning: async () => [] }) });
-  const update = vi.fn(write);
-  const insert = vi.fn(write);
-  const db = { update, insert } as unknown as Database;
+    get: (_target, key: keyof DiscordBotData) => writes[key as keyof typeof writes] ?? (async () => rows[key] ?? (lists.includes(key) ? [] : undefined)),
+  }) as DiscordBotData;
+  const update = vi.fn(async () => undefined);
+  const insert = vi.fn(async () => undefined);
+  const writes = { scheduleLobby: update, createTournament: insert };
+  // Audit entries go to the database handle: swallow them.
+  const db = { insert: () => ({ values: async () => undefined }) } as unknown as Database;
   const port = { hasCapability: vi.fn(async () => true), ...actions } as unknown as DiscordBotActions;
   return { bot: new DiscordBotService(db, port, {} as never, sources), update, insert, port };
 }

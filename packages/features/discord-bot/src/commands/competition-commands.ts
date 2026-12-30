@@ -1,5 +1,4 @@
-import type { DiscordBotSources } from '../infrastructure/sources.js';
-import { updateMappool } from '@osutourney/mappool';
+import type { DiscordBotData } from '../infrastructure/sources.js';
 import { createJobRun } from '@osutourney/jobs';
 import { type Database } from '@osutourney/database';
 
@@ -20,7 +19,7 @@ export class CompetitionCommands {
   constructor(
     private readonly db: Database,
     private readonly actions: DiscordBotActions,
-    private readonly sources: DiscordBotSources,
+    private readonly sources: DiscordBotData,
     private readonly packQueue: QueueLike | undefined,
     private readonly access: BotAccess,
   ) {}
@@ -48,7 +47,7 @@ export class CompetitionCommands {
     const id = slashEntityId(option(options, 'id'));
     if (id == null) return required('id');
     if (!await this.access.ownMappool(input.guild_id, id)) return say((t) => t.notFound.mappool);
-    const [pool] = await updateMappool(this.db, id, { status: 'published', published: true }).returning();
+    const pool = await this.sources.publishMappool(id);
     const user = await this.access.linkedUser(input);
     await this.access.audit('mappool.publish', 'mappool', pool?.id, user?.id, pool);
     return say((t) => (pool ? t.mappoolPublished(pool.name) : t.notFound.mappool));

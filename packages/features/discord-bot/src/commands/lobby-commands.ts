@@ -1,5 +1,4 @@
-import type { DiscordBotSources } from '../infrastructure/sources.js';
-import { insertLobby, rescheduleMatchOfLobby, updateLobbyRow } from '@osutourney/competition';
+import type { DiscordBotData } from '../infrastructure/sources.js';
 import { discordTimestamp } from '@osutourney/contracts/tournament-language';
 import { type Database } from '@osutourney/database';
 
@@ -21,7 +20,7 @@ export class LobbyCommands {
   constructor(
     private readonly db: Database,
     private readonly actions: DiscordBotActions,
-    private readonly sources: DiscordBotSources,
+    private readonly sources: DiscordBotData,
     private readonly importQueue: QueueLike | undefined,
     private readonly access: BotAccess,
   ) {}
@@ -56,12 +55,12 @@ export class LobbyCommands {
       const round = rounds.find((row) => row.round.id === roundId);
       if (!round) return say((t) => t.notFound.round);
     }
-    const [lobby] = await insertLobby(this.db, {
+    const lobby = await this.sources.createLobby({
       edition_id: edition.id,
       name,
       round_id: roundId,
       status: 'scheduled',
-    }).returning();
+    });
     const user = await this.access.linkedUser(input);
     await this.access.audit('lobby.create', 'lobby', lobby?.id, user?.id, lobby, { edition_id: edition.id });
     return say((t) => (lobby ? t.lobbyCreated(lobby.name, lobby.id) : t.notFound.lobby));
@@ -79,8 +78,7 @@ export class LobbyCommands {
     const at = new Date(scheduleAt);
     // Correcting the time of a played lobby must not open it again.
     const played = ['closed', 'completed', 'forfeit'].includes(before.status);
-    const [lobby] = await updateLobbyRow(this.db, id, { scheduledAt: at, ...(played ? {} : { status: 'scheduled' }) }).returning();
-    await rescheduleMatchOfLobby(this.db, id, at);
+    const lobby = await this.sources.scheduleLobby(id, at, !played);
     const user = await this.access.linkedUser(input);
     await this.access.audit('lobby.schedule', 'lobby', lobby?.id, user?.id, lobby);
     return say((t) => (lobby ? t.lobbyScheduled(lobby.name, discordTimestamp(new Date(scheduleAt))) : t.notFound.lobby));
@@ -94,7 +92,7 @@ export class LobbyCommands {
     if (id == null || typeof lockedRaw !== 'boolean') return required('id', 'locked');
     const lobby = await this.access.ownLobby(input.guild_id, id);
     if (!lobby) return say((t) => t.notFound.lobby);
-    await this.access.mergeLobbySettings(id, { scoresLocked: lockedRaw });
+    await this.sources.mergeLobbySettings(id, { scoresLocked: lockedRaw });
     const user = await this.access.linkedUser(input);
     await this.access.audit('lobby.lock-scores', 'lobby', id, user?.id, { scoresLocked: lockedRaw });
     return say((t) => t.scoresLocked(id, lockedRaw));
@@ -137,7 +135,7 @@ export class LobbyCommands {
     if (id == null || !osuLobbyId) return required('id', 'osu_lobby_id');
     const lobby = await this.access.ownLobby(input.guild_id, id);
     if (!lobby) return say((t) => t.notFound.lobby);
-    const updated = await this.access.mergeLobbySettings(id, {
+    const updated = await this.sources.mergeLobbySettings(id, {
       osuLobbyId,
       osuLobbyUrl: `https://osu.ppy.sh/matches/${osuLobbyId}`,
     }, { externalId: osuLobbyId });
@@ -167,7 +165,7 @@ export class LobbyCommands {
     if (mode === 'assign') next = [userId];
     else if (mode === 'join') next = current.includes(userId) ? current : [...current, userId];
     else next = current.filter((id) => id !== userId);
-    await this.access.mergeLobbySettings(lobbyId, { [idKey]: next[0] ?? null, [idsKey]: next });
+    await this.sources.mergeLobbySettings(lobbyId, { [idKey]: next[0] ?? null, [idsKey]: next });
     const actor = await this.access.linkedUser(input);
     await this.access.audit(`lobby.${mode}-${role}`, 'lobby', lobbyId, actor?.id, { [idKey]: next[0] ?? null, [idsKey]: next });
     return say((t) => t.lobbyRefereeUpdated(lobbyId));

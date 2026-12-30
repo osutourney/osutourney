@@ -1,5 +1,6 @@
+import type { FollowTarget } from '@osutourney/contracts/community';
 import type {
-  bracketNodes, brackets, editions, entitlements, lobbies, mappools, matches, players, rounds, scheduleRequests, teams,
+  bracketNodes, brackets, editions, lobbies, mappools, matches, players, rounds, scheduleRequests, teams,
   tournaments, users,
 } from '@osutourney/database';
 
@@ -16,7 +17,7 @@ export type DiscordBotSources = {
   edition(id: number): One<typeof editions>;
   userByDiscordId(discordId: string): One<typeof users>;
   users(ids: number[]): Many<typeof users>;
-  entitlement(guildId: string): One<typeof entitlements>;
+  hasActiveDonation(guildId: string): Promise<boolean>;
   lobby(id: number): One<typeof lobbies>;
   /** Latest first. */
   editionLobbies(editionId: number): Many<typeof lobbies>;
@@ -49,4 +50,31 @@ export type RoleSyncSources = {
   team(teamId: number): Promise<{ edition_id: number | null; name: string; settings: unknown } | undefined>;
   teamMemberUserIds(teamId: number): Promise<number[]>;
   saveTeamSettings(teamId: number, settings: Record<string, unknown>): Promise<unknown>;
+};
+
+/** What the slash commands change in other modules, through their owners. */
+export type DiscordBotWrites = {
+  unlinkDiscord(userId: number): Promise<unknown>;
+  createTournament(values: {
+    guild_id: string; name: string; shortName: string; active: boolean;
+  }): One<typeof tournaments>;
+  updateTournament(id: number, values: { name?: string; shortName?: string }): One<typeof tournaments>;
+  saveTeamSettings(teamId: number, settings: Record<string, unknown>): Promise<unknown>;
+  publishMappool(id: number): One<typeof mappools>;
+  createLobby(values: {
+    edition_id: number; name: string; round_id: number | null; status: string;
+  }): One<typeof lobbies>;
+  /** Moves the lobby and its match; `reopen` puts it back as scheduled. */
+  scheduleLobby(id: number, at: Date, reopen: boolean): One<typeof lobbies>;
+  /** Writes only these keys: the autoreferee and the dashboard save theirs in the same settings. */
+  mergeLobbySettings(id: number, values: Record<string, unknown>, columns?: { externalId?: string }): One<typeof lobbies>;
+};
+
+export type DiscordBotData = DiscordBotSources & DiscordBotWrites;
+
+/** What a member follows; the community module keeps the list. */
+export type BotFollows = {
+  list(userId: number): Promise<FollowTarget[]>;
+  follow(userId: number, target: FollowTarget): Promise<unknown>;
+  unfollow(userId: number, target: FollowTarget): Promise<unknown>;
 };

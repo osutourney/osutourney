@@ -1,5 +1,4 @@
-import type { DiscordBotSources } from '../infrastructure/sources.js';
-import { insertTournament, updateTournamentRow } from '@osutourney/tournament';
+import type { DiscordBotData } from '../infrastructure/sources.js';
 import { type Database } from '@osutourney/database';
 
 import type { DiscordBotActions } from '../actions.js';
@@ -19,7 +18,7 @@ export class TournamentCommands {
   constructor(
     private readonly db: Database,
     private readonly actions: DiscordBotActions,
-    private readonly sources: DiscordBotSources,
+    private readonly sources: DiscordBotData,
     private readonly access: BotAccess,
   ) {}
 
@@ -49,9 +48,9 @@ export class TournamentCommands {
     if (!name) return required('name');
     const [existing] = await this.sources.guildTournaments(input.guild_id);
     if (existing) return say((t) => t.tournamentExists(existing.name));
-    const [row] = await insertTournament(this.db, {
+    const row = await this.sources.createTournament({
       guild_id: input.guild_id, name, shortName, active: true,
-    }).returning();
+    });
     await this.access.audit('tournament.create', 'tournament', row?.id, user.id, row);
     return row ? say((t) => t.tournamentCreated(row.name, row.id)) : say((t) => t.notFound.tournament);
   }
@@ -66,10 +65,10 @@ export class TournamentCommands {
     if (!row) return say((t) => t.notFound.tournament);
     const name = option(options, 'name');
     const shortName = option(options, 'short_name') ?? option(options, 'shortName');
-    const [updated] = await updateTournamentRow(this.db, row.id, {
+    const updated = await this.sources.updateTournament(row.id, {
       ...(typeof name === 'string' ? { name } : {}),
       ...(typeof shortName === 'string' ? { shortName } : {}),
-    }).returning();
+    });
     const user = await this.access.linkedUser(input);
     await this.access.audit('tournament.update', 'tournament', row.id, user?.id, updated);
     return say((t) => t.updated(updated?.name ?? row.name));

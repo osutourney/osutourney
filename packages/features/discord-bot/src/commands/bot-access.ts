@@ -1,19 +1,18 @@
-import type { DiscordBotSources } from '../infrastructure/sources.js';
-import { mergeLobbySettingsRow } from '@osutourney/competition';
+import type { DiscordBotData } from '../infrastructure/sources.js';
 import { isDiscordAdminPermissions } from '../guild-service.js';
 import { appendAuditLog } from '@osutourney/audit';
 import { type TournamentLanguage } from '@osutourney/contracts/tournament-language';
 import { type Database } from '@osutourney/database';
 
 import type { BotCapability, DiscordBotActions } from '../actions.js';
-import { guildHasActiveDonation, type DiscordInteraction, say } from '../bot-support.js';
+import { type DiscordInteraction, say } from '../bot-support.js';
 
 /** Who is asking, on which edition, and whether they may. */
 export class BotAccess {
   constructor(
     private readonly db: Database,
     private readonly actions: DiscordBotActions,
-    private readonly sources: DiscordBotSources,
+    private readonly sources: DiscordBotData,
     private readonly verifyUrl: (language: TournamentLanguage) => string = () => '/settings',
   ) {}
 
@@ -34,7 +33,7 @@ export class BotAccess {
 
   async requireDonor(guildId?: string) {
     if (!guildId) return say((t) => t.serverOnly);
-    if (!guildHasActiveDonation(await this.sources.entitlement(guildId))) {
+    if (!await this.sources.hasActiveDonation(guildId)) {
       return say((t) => t.packNeedsDonation);
     }
     return null;
@@ -54,11 +53,6 @@ export class BotAccess {
   }
 
   /** The lobby, only when it belongs to the current edition of the server. */
-  /** Writes only these keys: the autoreferee and the dashboard save theirs in the same settings. */
-  async mergeLobbySettings(id: number, values: Record<string, unknown>, columns: { externalId?: string } = {}) {
-    const [row] = await mergeLobbySettingsRow(this.db, id, values, columns).returning();
-    return row;
-  }
 
   async ownLobby(guildId: string | undefined, id: number) {
     return this.ofEdition(guildId, await this.sources.lobby(id));

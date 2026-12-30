@@ -103,7 +103,7 @@ Esto es lo que no vigilaba, medido entonces:
 | `drizzle-outside-infrastructure` | 91 | 64 | 4 |
 | `app-repository` | 55 | 0 | 5 |
 | `controller-database` | 24 | 0 | 5 |
-| `feature-dep` | 24 | 13 | 3 y 4 |
+| `feature-dep` | 24 | 5 | 3 y 4 |
 | `app-env` | 15 | 1 | 1 |
 | `web-shared-imports-feature` | 171 | 0 | 7 |
 
@@ -111,7 +111,7 @@ Esto es lo que no vigilaba, medido entonces:
 | --- | --- | --- |
 | 1 | `jobs`, `realtime` y `slots` aparte; tipos de entorno por proceso; `contracts` con una entrada por archivo | que `audit` deje de leer tablas ajenas; mover a su dominio lo que aún declara `contracts/src/index.ts`. El punto 6 (`database` por módulo) lo cubre la regla `table-read` |
 | 2 | hecha: cada dueño contesta por un puerto y `@osutourney/wiring` o las apps los conectan; ningún módulo lee tablas ajenas, salvo los de lectura declarados (`catalogs`, `stats`, `ratings`, `operations`) | nada |
-| 3 | outbox sobre `domain_events` con relevo y consumidor en `worker`; todos los efectos de Discord del roster (incluidos draft, invitaciones y bot) pasan por él | los recálculos de competición encadenados en controladores; decidir las invalidaciones de caché (deben seguir en la petición); `media` |
+| 3 | hecha: outbox sobre `domain_events` para los roles de Discord del roster; recálculos de competición en `CompetitionObserver` (síncronos, para que la respuesta ya muestre el resultado); el bot lee y escribe por puertos | decidido dejar en la petición las invalidaciones de caché |
 | 4 | los archivos que solo consultaban pasaron a `infrastructure/` | separar reglas y consultas en el resto; partir `product` y `community` |
 | 5 | las apps piden los repositorios a su feature; ningún controlador recibe la base de datos; el `worker` tiene un archivo por grupo de consumidores | partir `autoreferee-host` y la autorización de `ws` |
 | 6 | esquema de `lobby.settings` (escritura tipada) y del estado del ZIP en `mappool.rules` | ajustes de edición y torneo; usar `readLobbySettings` en los lectores que aún convierten a mano; decidir qué pasa a columnas |
