@@ -17,7 +17,7 @@ Single-node Swarm, stack **`osutourney`**, behind Cloudflare (Proxied) and Nginx
 
 Cache: bypass `api` / `ws` / HTML app hosts; cache `cdn.osutourney.com`.
 
-PostgreSQL, Redis, worker and bancho are only in `osutourney_internal`. Nothing publishes ports.
+PostgreSQL, Redis, discord and bancho are only in `osutourney_internal`. Nothing publishes ports.
 
 ## Secrets / deploy
 

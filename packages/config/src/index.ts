@@ -109,6 +109,8 @@ export const envSchema = z.object({
   BANCHO_FAKE: envBool.default(false),
   /** gateway = single IRC connection; worker = sticky lobby logic */
   BANCHO_ROLE: z.enum(['gateway', 'worker', 'all']).default('all'),
+  /** Which queues a worker process consumes; production runs one service per role. */
+  WORKER_ROLE: z.enum(['jobs', 'discord', 'ratings', 'all']).default('all'),
   BANCHO_WORKER_ID: z.string().default(''),
   /** Set by the host or Swarm; names a Bancho worker when `BANCHO_WORKER_ID` is unset. */
   HOSTNAME: z.string().optional(),
@@ -196,7 +198,7 @@ export type WsEnv = Pick<AppEnv,
 export const loadWsEnv = (source?: NodeJS.ProcessEnv): WsEnv => loadEnv(source);
 
 export type WorkerEnv = Pick<AppEnv,
-  'BANCHO_MAX_CONCURRENT_LOBBIES' | 'BILLING_PRICE_DONATION' | 'BILLING_PRICE_GUILD_PRO' | 'BILLING_PRICE_GUILD_PRO_12M' | 'BILLING_PRICE_GUILD_PRO_3M' | 'BILLING_PRICE_GUILD_PRO_6M' | 'BLOBGATE_APP' | 'BLOBGATE_TOKEN' | 'BLOBGATE_URL' | 'DATABASE_READ_URL' | 'DATABASE_WRITE_URL' | 'DISCORD_BOT_TOKEN' | 'FRONTEND_URL' | 'LOG_LEVEL' | 'MAPPACK_MIRROR_URL' | 'OSU_CLIENT_ID' | 'OSU_CLIENT_SECRET' | 'PADDLE_API_KEY' | 'PADDLE_API_URL' | 'PADDLE_CLIENT_TOKEN' | 'PADDLE_WEBHOOK_SECRET' | 'REDIS_URL' | 'REGION' | 'STORAGE_DRIVER' | 'STORAGE_PUBLIC_BASE_URL' | 'STORAGE_ROOT'>;
+  'BANCHO_MAX_CONCURRENT_LOBBIES' | 'BILLING_PRICE_DONATION' | 'BILLING_PRICE_GUILD_PRO' | 'BILLING_PRICE_GUILD_PRO_12M' | 'BILLING_PRICE_GUILD_PRO_3M' | 'BILLING_PRICE_GUILD_PRO_6M' | 'BLOBGATE_APP' | 'BLOBGATE_TOKEN' | 'BLOBGATE_URL' | 'DATABASE_READ_URL' | 'DATABASE_WRITE_URL' | 'DISCORD_BOT_TOKEN' | 'FRONTEND_URL' | 'LOG_LEVEL' | 'MAPPACK_MIRROR_URL' | 'OSU_CLIENT_ID' | 'OSU_CLIENT_SECRET' | 'PADDLE_API_KEY' | 'PADDLE_API_URL' | 'PADDLE_CLIENT_TOKEN' | 'PADDLE_WEBHOOK_SECRET' | 'REDIS_URL' | 'REGION' | 'STORAGE_DRIVER' | 'STORAGE_PUBLIC_BASE_URL' | 'STORAGE_ROOT' | 'WORKER_ROLE'>;
 export const loadWorkerEnv = (source?: NodeJS.ProcessEnv): WorkerEnv => loadEnv(source);
 
 export type BanchoEnv = Pick<AppEnv,

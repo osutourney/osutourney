@@ -6,6 +6,7 @@ import { createJobRun, createProcessedLedger, pruneScheduledRuns, updateJobRun }
 import { createLogger, logUnhandledRejections } from '@osutourney/observability';
 import { createRedisConnection } from '@osutourney/queue';
 import { startDiscordPresence } from '@osutourney/discord-bot';
+import { runsRole } from './roles.js';
 /** Jobs on a timer: their successful runs are only worth keeping for a while. */
 const SCHEDULED_JOBS = [
   QUEUE_NAMES.editionLifecycle,
@@ -22,16 +23,14 @@ const SCHEDULED_JOBS = [
 export async function createWorkerContext() {
   const env = loadWorkerEnv();
   configureRealtime(env.REDIS_URL);
-  const logger = createLogger('worker', env.LOG_LEVEL);
+  const logger = createLogger(env.WORKER_ROLE === 'all' ? 'worker' : `worker:${env.WORKER_ROLE}`, env.LOG_LEVEL);
   logUnhandledRejections(logger);
   const { dbRead, dbWrite } = createDbPair(env.DATABASE_WRITE_URL, env.DATABASE_READ_URL);
   const ledger = createProcessedLedger(dbWrite);
   const redis = createRedisConnection(env.REDIS_URL);
-  const stopDiscordPresence = await startDiscordPresence({
-    token: env.DISCORD_BOT_TOKEN,
-    redis,
-    logger,
-  });
+  const stopDiscordPresence = runsRole(env.WORKER_ROLE, 'discord')
+    ? await startDiscordPresence({ token: env.DISCORD_BOT_TOKEN, redis, logger })
+    : () => undefined;
   async function tracked<T>(
     jobName: string,
     jobId: string | undefined,

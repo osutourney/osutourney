@@ -33,7 +33,7 @@ the Blobgate user `osutourney-backup`, which can only write in that app.
 2. **It replaces the current data.** Make a copy first and move it out of `daily/`. Then stop what writes and load the file:
 
 ```bash
-docker service scale osutourney_api=0 osutourney_ws=0 osutourney_worker=0 osutourney_bancho-gateway=0 osutourney_bancho-worker=0
+docker service scale osutourney_api=0 osutourney_ws=0 osutourney_worker=0 osutourney_discord=0 osutourney_ratings=0 osutourney_bancho-gateway=0 osutourney_bancho-worker=0
 docker exec -i $(docker ps -qf name=osutourney_postgres) \
   pg_restore -U osutourney -d osutourney --clean --if-exists --no-owner --single-transaction --exit-on-error < db.dump
 ```

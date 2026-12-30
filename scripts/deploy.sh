@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 
 STACK=osutourney
 KEEP_IMAGES=5
-SERVICES=(cdn web api ws worker bancho-gateway bancho-worker)
+SERVICES=(cdn web api ws worker discord ratings bancho-gateway bancho-worker)
 APPS=(web api ws worker bancho)
 
 fail() { echo "✗ $*" >&2; exit 1; }
@@ -147,7 +147,7 @@ for service in "${SERVICES[@]}"; do
     web) expected="${WEB_IMAGE}" ;;
     api) expected="${API_IMAGE}" ;;
     ws) expected="${WS_IMAGE}" ;;
-    worker) expected="${WORKER_IMAGE}" ;;
+    worker | discord | ratings) expected="${WORKER_IMAGE}" ;;
     bancho-*) expected="${BANCHO_IMAGE}" ;;
   esac
   state="$(inspect "${service}" '{{if .UpdateStatus}}{{.UpdateStatus.State}}{{end}}')"

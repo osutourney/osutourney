@@ -1,7 +1,7 @@
 # Scale
 
 Replica counts are fixed on purpose in [`docker-stack.yml`](../../docker-stack.yml)
-(web/api/worker/bancho-worker: 2, ws/bancho-gateway/cdn: 1). To change one, edit `deploy.replicas` and push.
+(web/api/worker/bancho-worker: 2, discord/ratings/ws/bancho-gateway/cdn: 1). To change one, edit `deploy.replicas` and push.
 
 Quick temporary change without editing the file (the next deploy resets it):
 
