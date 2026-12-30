@@ -3,7 +3,7 @@ import type { DbPair } from '@osutourney/database';
 import { describe, expect, it } from 'vitest';
 import {
   buildDiscordMessageBody, buildNotificationTemplate, buildNotifyJobPayload,
-  deliveryPatch, jobRunPatch, mergeTemplatePayload, parseDeliveryTarget, NotifyService,
+  createNotificationStore, deliveryPatch, jobRunPatch, mergeTemplatePayload, parseDeliveryTarget, NotifyService,
 } from './index.js';
 
 describe('notify delivery helpers', () => {
@@ -118,7 +118,7 @@ describe('language of the notices', () => {
     };
     const read = async () => rows[0]?.settings;
     const service = new NotifyService(
-      { dbRead: db, dbWrite: db } as unknown as DbPair, { add: async () => undefined },
+      createNotificationStore({ dbRead: db, dbWrite: db } as unknown as DbPair), { add: async () => undefined },
       { ofEdition: read, ofGuild: read },
     );
     await service.enqueue({ channel: 'dm:1', payload: {}, template: 'team_invite', ...input });

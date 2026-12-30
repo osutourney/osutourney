@@ -12,7 +12,7 @@ import { loadEnv } from '@osutourney/config';
 import { ContributorService } from '@osutourney/contributor';
 import { parseUserId } from '@osutourney/contracts/ids';
 import type { Database } from '@osutourney/database';
-import { NotifyService } from '@osutourney/notify';
+import { NotifyService, createNotificationStore } from '@osutourney/notify';
 import { createAuditWriter } from '@osutourney/audit';
 import { OperationsService, TicketService } from '@osutourney/operations';
 import { createQueue } from '@osutourney/queue';
@@ -41,7 +41,7 @@ const env = loadEnv();
       provide: NotifyService, inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
         new NotifyService(
-          { dbRead, dbWrite }, createQueue('notify.deliver', env.REDIS_URL), {
+          createNotificationStore({ dbRead, dbWrite }), createQueue('notify.deliver', env.REDIS_URL), {
             ofEdition: async (id) => (await readEditionWithTournament(dbRead, id, readTournament))?.tournamentSettings,
             ofGuild: (guildId) => readGuildTournamentSettings(dbRead, guildId),
           },
