@@ -1,4 +1,5 @@
 import { readTournament } from '@osutourney/tournament';
+import { wasMapPlayed } from '@osutourney/competition';
 import { mappoolDirectory } from '../mappool-directory.js';
 import { billingDirectory } from '../billing-directory.js';
 import { createBlobStore, loadStorageConfig } from '@osutourney/media';
@@ -12,6 +13,7 @@ import {
 import { createAuditWriter } from '@osutourney/audit';
 import { updateJobRun } from '@osutourney/jobs';
 import {
+  createMappoolStore,
   createOsuBeatmapFetcher,
   refreshPendingStarRatings,
   readMappool,
@@ -31,6 +33,7 @@ export async function startMappool(context: WorkerContext) {
   const { env, logger, dbRead, dbWrite, ledger, redis, tracked, watch } = context;
   const osuBeatmaps = createOsuBeatmapFetcher(env);
   const storage = createBlobStore(loadStorageConfig(loadWorkerEnv()));
+  const mappools = createMappoolStore({ dbRead, dbWrite }, wasMapPlayed);
   const packBilling = new BillingService({ dbRead, dbWrite }, env, billingDirectory(dbRead));
   async function packPolicyOf(editionId: number) {
     const row = await readEditionWithTournament(dbRead, editionId, readTournament);
@@ -41,7 +44,7 @@ export async function startMappool(context: WorkerContext) {
     QUEUE_NAMES.mappoolSweepPacks,
     env.REDIS_URL,
     async (job) => tracked(QUEUE_NAMES.mappoolSweepPacks, job.id, job.data, () => (
-      sweepMappacks({ dbRead, dbWrite }, storage, packPolicyOf)
+      sweepMappacks(mappools, storage, packPolicyOf)
     )),
   );
   watch(packSweepWorker, 'mappack sweep failed');
@@ -73,7 +76,7 @@ export async function startMappool(context: WorkerContext) {
               throw new Error('Mappacks need an active donation and an edition that is not over');
             }
             await patchMappoolRules(dbWrite, data.mappool_id, { mappackStatus: 'building', mappackError: null });
-            const pack = await buildMappack({ dbRead, dbWrite }, data.mappool_id, {
+            const pack = await buildMappack(mappools, data.mappool_id, {
               describe: (id) => {
                 if (!osuBeatmaps) throw new Error('osu! credentials are not configured');
                 return osuBeatmaps.lookupBeatmap(id);
@@ -117,7 +120,7 @@ export async function startMappool(context: WorkerContext) {
       if (!parsed.success) throw new Error('Invalid star ratings job payload');
       if (!osuBeatmaps) return;
       return tracked(QUEUE_NAMES.mappoolRefreshStarRatings, job.id, parsed.data, () => (
-        refreshPendingStarRatings({ dbRead, dbWrite }, osuBeatmaps, createAuditWriter(dbWrite), mappoolDirectory(dbRead))
+        refreshPendingStarRatings(mappools, osuBeatmaps, createAuditWriter(dbWrite), mappoolDirectory(dbRead))
       ));
     },
   );

@@ -3,7 +3,8 @@ import { wasMapPlayed } from '@osutourney/competition';
 import { beatmaps, createDb, editions, matches, tournaments, users } from '@osutourney/database';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { removeFromPool, takeSlot, withPoolLock } from './curation.js';
+import { removeFromPool, takeSlot } from './curation.js';
+import { createMappoolStore } from './infrastructure/store.js';
 import { MappoolSuggestions } from './suggestions.js';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -18,7 +19,8 @@ describe.skipIf(!url)('pool curation (real Postgres)', () => {
     await db.insert(editions).values({ tournament_id: 1, index: 1, name: 'First' });
     await db.execute(sql`insert into mappools (edition_id, name) values (1, 'QF')`);
     const pool = 1;
-    const suggestions = new MappoolSuggestions({ dbRead: db, dbWrite: db }, async () => {}, wasMapPlayed, async () => ({}), { profiles: async () => [] });
+    const store = createMappoolStore({ dbRead: db, dbWrite: db }, wasMapPlayed);
+    const suggestions = new MappoolSuggestions(store, async () => {}, async () => ({}), { profiles: async () => [] });
     const [first, second] = await Promise.all([101, 102].map((osuBeatmapId) =>
       suggestions.add(pool, { osuBeatmapId, slot: 'NM1', mods: [] }, 1)));
     const inPool = () => db.select().from(beatmaps).where(sql`${beatmaps.mappool_id} = ${pool}`);
@@ -31,7 +33,7 @@ describe.skipIf(!url)('pool curation (real Postgres)', () => {
     // Banned in a draft: from now on it takes a reason to leave.
     await db.insert(matches).values({ edition_id: 1, result: { bans: [{ beatmap_id: String(original!.id) }] } });
     expect(await wasMapPlayed(db, original!.id)).toBe(true);
-    await expect(withPoolLock(db, pool, (tx) => takeSlot(tx, wasMapPlayed, pool, 'nm1', { replace: true })))
+    await expect(store.pools.lock(pool, (tx) => takeSlot(tx, pool, 'nm1', { replace: true })))
       .rejects.toMatchObject({ code: 'BEATMAP_PLAYED' });
 
     const replaced = await suggestions.select(pool, second!.id, { replace: true, reason: 'broken map' });
@@ -40,7 +42,7 @@ describe.skipIf(!url)('pool curation (real Postgres)', () => {
     expect(retired).toMatchObject({ mappool_id: null, retired_from_mappool_id: pool, retiredReason: 'broken map' });
 
     // One nobody played is simply deleted.
-    expect(await withPoolLock(db, pool, (tx) => removeFromPool(tx, wasMapPlayed, replaced, undefined))).toBe('deleted');
+    expect(await store.pools.lock(pool, (tx) => removeFromPool(tx, replaced, undefined))).toBe('deleted');
     expect(await suggestions.list(pool)).toHaveLength(2);
   });
 });

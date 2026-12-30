@@ -2,32 +2,26 @@
 import type { MappoolDirectory } from './directory.js';
 import type { SelectSuggestionDto, SuggestBeatmapDto } from '@osutourney/contracts/features';
 import type { AuditRecorder } from '@osutourney/audit';
-import { beatmaps, mappoolSuggestions, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
-import { and, desc, eq } from 'drizzle-orm';
-import { nextIndex, takeSlot, withPoolLock, type PlayHistory } from './curation.js';
-
-export type SuggestionRow = typeof mappoolSuggestions.$inferSelect;
+import { nextIndex, takeSlot } from './curation.js';
+import type { MappoolStore, NewSuggestion } from './stores.js';
 
 /** What osu! knows about a map, looked up by the mappool service. */
 export type Describe = (poolId: number, input: {
   osuBeatmapId: number; slot: string; mods: string[];
-}) => Promise<Partial<typeof mappoolSuggestions.$inferInsert>>;
+}) => Promise<Partial<NewSuggestion>>;
 
 export class MappoolSuggestions {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: Pick<MappoolStore, 'pools' | 'suggestions'>,
     private readonly audit: AuditRecorder,
-    private readonly wasPlayed: PlayHistory,
     private readonly describe: Describe,
     private readonly directory: Pick<MappoolDirectory, 'profiles'>,
   ) {}
 
   /** Newest first, each with who proposed it. */
   async list(mappoolId: number) {
-    const rows = await this.db.dbRead.select().from(mappoolSuggestions)
-      .where(eq(mappoolSuggestions.mappool_id, mappoolId))
-      .orderBy(desc(mappoolSuggestions.createdAt), desc(mappoolSuggestions.id));
+    const rows = await this.store.suggestions.ofPool(mappoolId);
     const ids = [...new Set(rows.flatMap((row) => (row.suggested_by == null ? [] : [row.suggested_by])))];
     const profiles = new Map((ids.length ? await this.directory.profiles(ids) : []).map((profile) => [profile.id, profile]));
     return rows.map((suggestion) => {
@@ -41,14 +35,12 @@ export class MappoolSuggestions {
   }
 
   async poolOf(id: number): Promise<number | null> {
-    const [row] = await this.db.dbRead.select({ mappool_id: mappoolSuggestions.mappool_id })
-      .from(mappoolSuggestions).where(eq(mappoolSuggestions.id, id)).limit(1);
-    return row?.mappool_id ?? null;
+    return this.store.suggestions.poolOf(id);
   }
 
   async add(mappoolId: number, input: SuggestBeatmapDto, userId: number) {
     const described = await this.describe(mappoolId, input);
-    const [created] = await this.db.dbWrite.insert(mappoolSuggestions).values({
+    const created = await this.store.suggestions.insert({
       ...described,
       metadata: {
         ...(described.metadata as Record<string, unknown> | undefined),
@@ -60,14 +52,13 @@ export class MappoolSuggestions {
       mods: input.mods,
       note: input.note ?? null,
       suggested_by: userId,
-    }).returning();
+    });
     await this.audit({ action: 'mappool.suggest', entityType: 'mappool', entityId: String(mappoolId), after: created });
     return created!;
   }
 
   async remove(mappoolId: number, id: number) {
-    const [removed] = await this.db.dbWrite.delete(mappoolSuggestions)
-      .where(and(eq(mappoolSuggestions.id, id), eq(mappoolSuggestions.mappool_id, mappoolId))).returning();
+    const removed = await this.store.suggestions.delete(mappoolId, id);
     if (!removed) throw DomainError.notFound('Suggestion not found');
     await this.audit({ action: 'mappool.suggestion_delete', entityType: 'mappool', entityId: String(mappoolId), before: removed });
     return removed;
@@ -75,12 +66,11 @@ export class MappoolSuggestions {
 
   /** Puts a suggestion in the pool; it stays in the list of suggestions, with its votes. */
   async select(mappoolId: number, id: number, input: SelectSuggestionDto) {
-    const [suggestion] = await this.db.dbWrite.select().from(mappoolSuggestions)
-      .where(and(eq(mappoolSuggestions.id, id), eq(mappoolSuggestions.mappool_id, mappoolId))).limit(1);
+    const suggestion = await this.store.suggestions.find(mappoolId, id);
     if (!suggestion) throw DomainError.notFound('Suggestion not found');
-    const selected = await withPoolLock(this.db.dbWrite, mappoolId, async (tx) => {
-      const freed = await takeSlot(tx, this.wasPlayed, mappoolId, suggestion.slot, input);
-      const [created] = await tx.insert(beatmaps).values({
+    const selected = await this.store.pools.lock(mappoolId, async (tx) => {
+      const freed = await takeSlot(tx, mappoolId, suggestion.slot, input);
+      const created = await tx.insertBeatmap({
         mappool_id: mappoolId,
         osuBeatmapId: suggestion.osuBeatmapId,
         slot: suggestion.slot,
@@ -94,7 +84,7 @@ export class MappoolSuggestions {
         starRatingMods: suggestion.starRatingMods,
         metadata: suggestion.metadata,
         pooler_id: suggestion.suggested_by,
-      }).returning();
+      });
       return created!;
     });
     await this.audit({ action: 'mappool.select', entityType: 'beatmap', entityId: String(selected.id), after: selected });

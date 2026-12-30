@@ -9,7 +9,7 @@ import { CommunityService } from '@osutourney/community';
 import { createBlobStore, loadStorageConfig, releaseImages } from '@osutourney/media';
 import { loadEnv } from '@osutourney/config';
 import type { Database } from '@osutourney/database';
-import { createOsuBeatmapFetcher, MappoolService } from '@osutourney/mappool';
+import { createMappoolStore, createOsuBeatmapFetcher, MappoolService } from '@osutourney/mappool';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { IdentityModule } from '../identity/identity.module.js';
 import { PlatformModule } from '../platform/platform.module.js';
@@ -34,10 +34,9 @@ import { PackDownloadController } from './pack-download.controller.js';
       const env = loadEnv();
       const osu = createOsuBeatmapFetcher(env);
       const service = new MappoolService(
-        { dbRead, dbWrite },
+        createMappoolStore({ dbRead, dbWrite }, wasMapPlayed),
         env.REDIS_URL,
         (entry) => recordAudit(dbWrite, entry),
-        wasMapPlayed,
         mappoolDirectory(dbRead),
         osu,
       );
