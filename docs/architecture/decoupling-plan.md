@@ -103,7 +103,7 @@ Esto es lo que no vigilaba, medido entonces:
 | `drizzle-outside-infrastructure` | 91 | 67 | 4 |
 | `app-repository` | 55 | 0 | 5 |
 | `controller-database` | 24 | 0 | 5 |
-| `feature-dep` | 24 | 17 | 3 y 4 |
+| `feature-dep` | 24 | 14 | 3 y 4 |
 | `app-env` | 15 | 1 | 1 |
 | `web-shared-imports-feature` | 171 | 0 | 7 |
 
