@@ -2,10 +2,9 @@ import { rosterSources } from './roster-sources.js';
 import { editionSources } from './edition-sources.js';
 import { RosterData } from './roster-data.js';
 import { Module, forwardRef } from '@nestjs/common';
-import { recordAudit } from '@osutourney/audit';
+import { recordAudit, recordOutboxEvent } from '@osutourney/audit';
 import { loadApiEnv } from '@osutourney/config';
 import type { Database } from '@osutourney/database';
-import { NotifyService } from '@osutourney/notify';
 import {
   createOsuUserFetcher,
   EditionResolverService,
@@ -42,28 +41,16 @@ import { StaffCapabilityGuard } from './staff-capability.guard.js';
   providers: [RosterData, 
     {
       provide: RosterService,
-      inject: [DB_READ, DB_WRITE, NotifyService],
-      useFactory: (dbRead: Database, dbWrite: Database, notify: NotifyService) =>
+      inject: [DB_READ, DB_WRITE],
+      useFactory: (dbRead: Database, dbWrite: Database) =>
         new RosterService(
           createRosterStore({ dbRead, dbWrite }),
           (entry) => recordAudit(dbWrite, entry),
           rosterSources({ dbRead, dbWrite }),
           createOsuUserFetcher(loadApiEnv()),
-          async ({ user_id, discord_id, teamName, edition, language }) => {
-            const site = loadApiEnv().FRONTEND_URL.replace(/\/+$/, '');
-            await notify.enqueue({
-              channel: `dm:${discord_id}`,
-              edition_id: edition.id,
-              user_id,
-              template: 'team_invite',
-              payload: {},
-              vars: {
-                teamName,
-                editionName: edition.name,
-                inviteUrl: `${site}/${language}/tournaments/${edition.tournament_id}/editions/${edition.id}/my-team`,
-              },
-            });
-          },
+          (invite) => recordOutboxEvent(dbWrite, {
+            aggregateType: 'user', aggregateId: String(invite.user_id), type: 'roster.team_invited', payload: invite,
+          }),
         ),
     },
     {

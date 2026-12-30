@@ -23,5 +23,36 @@ export type RosterEffect = z.infer<typeof rosterEffectSchema>;
 
 export const ROSTER_EFFECT_TYPES = rosterEffectSchema.options.map((option) => option.shape.type.value);
 
+/** A DM inviting someone, recorded by the API and written by the worker. */
+export const inviteEffectSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('roster.team_invited'),
+    payload: z.object({
+      user_id: id,
+      discord_id: z.string(),
+      teamName: z.string(),
+      edition: z.object({ id, name: z.string(), tournament_id: id }),
+      language: z.enum(['es', 'en']),
+    }),
+  }),
+  z.object({
+    type: z.literal('product.workspace_invited'),
+    payload: z.object({
+      user_id: id,
+      discord_id: z.string().nullable(),
+      edition_id: id.nullable(),
+      editionName: z.string().nullable(),
+      teamName: z.string(),
+      inviteUrl: z.string().optional(),
+    }),
+  }),
+]);
+
+export type InviteEffect = z.infer<typeof inviteEffectSchema>;
+
+export const INVITE_EFFECT_TYPES = inviteEffectSchema.options.map((option) => option.shape.type.value);
+
+export const outboxEffectSchema = z.union([rosterEffectSchema, inviteEffectSchema]);
+
 export const outboxJobSchema = z.object({ type: z.string(), payload: z.unknown() });
 export type OutboxJob = z.infer<typeof outboxJobSchema>;
