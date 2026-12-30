@@ -66,18 +66,28 @@ export function readRankingMetric(raw: unknown): WinCondition | undefined {
   return undefined
 }
 
+/**
+ * The id that votes, comfort and scores name a map by. Sheets saved before numeric ids keep it in
+ * `id` and put the osu! number in `beatmap_id`.
+ */
+function mapKey(row: Record<string, unknown>) {
+  const osuId = str(row, "osuBeatmapId", "osu_beatmap_id")
+  const legacy = osuId !== "" && str(row, "beatmap_id", "beatmapId") === osuId && str(row, "id") !== ""
+  return legacy ? str(row, "id") : str(row, "beatmap_id", "beatmapId", "id")
+}
+
 export function readBeatmap(row: Record<string, unknown>): RichBeatmap {
   const meta = asRecord(row.metadata) ?? {}
   const slot = str(row, "beatmapSlot", "slot", "index")
   const played = playedBeatmapStats(meta, slot, row.mods ?? meta.mods)
   return {
-    id: str(row, "beatmap_id", "beatmapId", "id"),
+    id: mapKey(row),
     title: str(row, "title", "beatmapTitle") || str(meta, "title"),
     artist: str(row, "artist", "beatmapArtistName") || str(meta, "artist"),
     difficulty: str(row, "difficulty", "version") || str(meta, "difficulty", "version"),
     slot,
     cover: str(row, "coverUrl", "cover_url") || str(meta, "coverUrl", "cover_url"),
-    setId: str(row, "beatmapSetId", "beatmap_set_id") || str(meta, "beatmapSetId"),
+    setId: str(row, "beatmapSetId", "beatmap_set_id", "osu_beatmapset_id") || str(meta, "beatmapSetId"),
     osuId: str(row, "osuBeatmapId", "osu_beatmap_id"),
     bpm: str(row, "bpm") || String(played.bpm ?? ""),
     duration:
