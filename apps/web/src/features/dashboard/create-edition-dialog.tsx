@@ -9,30 +9,44 @@ import {
   DialogHeader,
   DialogTitle,
   Input,
+  NumberStepper,
+  Segmented,
   Stack,
+  Text,
   Toolbar,
 } from "@osutourney/ui"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { CountryRegionPicker } from "@/components/country-region-picker"
+import { DateTimeRangeField } from "@/components/datetime-range-field"
 import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { createEdition } from "@/lib/dashboard-api"
+import { createEdition, getEdition, getTournament } from "@/lib/dashboard-api"
+import { fromTimezoneInputValue, resolveTournamentTimezone } from "@/lib/tournament-timezone"
+import {
+  draftFromEdition,
+  editionPayload,
+  EMPTY_DRAFT,
+  withPreset,
+  type AccessRule,
+  type EditionDraft,
+  type FormatPreset,
+} from "./edition-draft"
+import "./create-edition-dialog.css"
 
-const INITIAL = {
-  name: "",
-  shortName: "",
-  gamemode: "osu",
-  winCondition: "score",
-  teamSize: "4",
-  teamRoster: "8",
-  teamFormation: "players",
-}
+export const GAMEMODE_OPTIONS = [
+  { value: "osu", label: "osu!" },
+  { value: "taiko", label: "taiko" },
+  { value: "fruits", label: "catch" },
+  { value: "mania", label: "mania" },
+]
 
 export function CreateEditionDialog({
   tournamentRef,
   tournamentId,
+  previousEditions = [],
   open,
   onOpenChange,
 }: {
@@ -40,34 +54,43 @@ export function CreateEditionDialog({
   tournamentRef: string
   /** Route id, used for the list query key. */
   tournamentId: string
+  /** Editions the new one may copy its setup from. */
+  previousEditions?: { id: string; name: string }[]
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
   const { t } = useSiteI18n()
   const notify = useNotify()
   const qc = useQueryClient()
-  const [form, setForm] = useState(INITIAL)
+  const [draft, setDraft] = useState<EditionDraft>(EMPTY_DRAFT)
+  const [copiedFrom, setCopiedFrom] = useState<string | null>(null)
+  const tournament = useQuery({
+    queryKey: ["dash-tournament", tournamentId],
+    queryFn: () => getTournament(tournamentId),
+    enabled: open,
+  })
+  const timezone = resolveTournamentTimezone(tournament.data?.settings, undefined)
 
-  function patch(next: Partial<typeof INITIAL>) {
-    setForm((current) => ({ ...current, ...next }))
+  function patch(next: Partial<EditionDraft>) {
+    setDraft((current) => ({ ...current, ...next }))
   }
+
+  const copy = useMutation({
+    mutationFn: (editionId: string) => getEdition(editionId),
+    onSuccess: (edition) => patch(draftFromEdition(edition as unknown as Record<string, unknown>)),
+    onError: (error) => notify.error(error),
+  })
 
   const create = useMutation({
     mutationFn: () =>
       createEdition({
         tournament_id: toEntityId(tournamentRef),
-        name: form.name.trim(),
-        status: "draft",
-        ...(form.shortName.trim() ? { shortName: form.shortName.trim() } : {}),
-        gamemode: form.gamemode,
-        winCondition: form.winCondition,
-        teamSize: Number(form.teamSize) || 4,
-        teamRoster: Number(form.teamRoster) || 8,
-        teamFormationMode: form.teamFormation,
+        ...editionPayload(draft, (wallClock) => fromTimezoneInputValue(wallClock, timezone)),
       }),
     onSuccess: () => {
       notify.success(t("dashboard:tournament.editionCreated"))
-      setForm(INITIAL)
+      setDraft(EMPTY_DRAFT)
+      setCopiedFrom(null)
       onOpenChange(false)
       void qc.invalidateQueries({ queryKey: ["dash-editions", tournamentId] })
     },
@@ -76,126 +99,150 @@ export function CreateEditionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="edition-create">
         <DialogHeader>
           <DialogTitle>{t("dashboard:tournament.createEdition")}</DialogTitle>
-          <DialogDescription>{t("dashboard:tournament.emptyEditionsHint")}</DialogDescription>
+          <DialogDescription>{t("dashboard:editionCreate.hint")}</DialogDescription>
         </DialogHeader>
-        <Stack spacing="tight">
-          <FormField
-            label={t("dashboard:tournament.editionNamePlaceholder")}
-            description={t("dashboard:edition.nameHint")}
-          >
-            <Input
-              value={form.name}
-              onChange={(e) => patch({ name: e.target.value })}
-              placeholder={t("dashboard:tournament.editionNamePlaceholder")}
-              autoFocus
+        <Stack spacing="loose">
+          {previousEditions.length ? (
+            <FormField
+              label={t("dashboard:editionCreate.copyFrom")}
+              description={t("dashboard:editionCreate.copyFromHint")}
+            >
+              <EntitySelect
+                value={copiedFrom}
+                placeholder={t("dashboard:editionCreate.copyNone")}
+                options={previousEditions.map((edition) => ({ value: edition.id, label: edition.name }))}
+                onValueChange={(next) => {
+                  setCopiedFrom(next)
+                  if (next) copy.mutate(next)
+                }}
+              />
+            </FormField>
+          ) : null}
+
+          <section className="edition-create__block">
+            <Text className="edition-create__kicker">{t("dashboard:editionCreate.what")}</Text>
+            <FormField label={t("dashboard:tournament.editionNamePlaceholder")}>
+              <Input value={draft.name} onChange={(e) => patch({ name: e.target.value })} autoFocus />
+            </FormField>
+            <FormField
+              label={t("dashboard:tournament.editionShortName")}
+              description={t("dashboard:edition.shortNameHint")}
+            >
+              <Input value={draft.shortName} maxLength={32} onChange={(e) => patch({ shortName: e.target.value })} />
+            </FormField>
+            <FormField label={t("dashboard:tournament.editionGamemode")}>
+              <Segmented
+                aria-label={t("dashboard:tournament.editionGamemode")}
+                value={draft.gamemode}
+                onValueChange={(gamemode) => patch({ gamemode })}
+                options={GAMEMODE_OPTIONS}
+              />
+            </FormField>
+            <FormField label={t("dashboard:editionCreate.format")}>
+              <Segmented<FormatPreset>
+                aria-label={t("dashboard:editionCreate.format")}
+                value={draft.preset}
+                onValueChange={(preset) => patch(withPreset(preset))}
+                options={[
+                  { value: "1v1", label: "1v1" },
+                  { value: "2v2", label: "2v2" },
+                  { value: "3v3", label: "3v3" },
+                  { value: "4v4", label: "4v4" },
+                  { value: "custom", label: t("dashboard:editionCreate.custom") },
+                ]}
+              />
+            </FormField>
+            {draft.preset === "custom" ? (
+              <div className="edition-create__pair">
+                <FormField label={t("dashboard:tournament.editionTeamSize")}>
+                  <NumberStepper min={1} value={draft.teamSize} onChange={(teamSize) => patch({ teamSize })} />
+                </FormField>
+                <FormField label={t("dashboard:tournament.editionTeamRoster")}>
+                  <NumberStepper min={1} value={draft.teamRoster} onChange={(teamRoster) => patch({ teamRoster })} />
+                </FormField>
+              </div>
+            ) : null}
+          </section>
+
+          <section className="edition-create__block">
+            <Text className="edition-create__kicker">{t("dashboard:editionCreate.whenWho")}</Text>
+            <DateTimeRangeField
+              label={t("dashboard:editionCreate.registration")}
+              start={draft.registration.start}
+              end={draft.registration.end}
+              onChange={(registration) => patch({ registration })}
+              labels={{
+                start: t("dashboard:editionCreate.opens"),
+                end: t("dashboard:editionCreate.closes"),
+                empty: t("dashboard:editionCreate.later"),
+              }}
             />
-          </FormField>
-          <FormField
-            label={t("dashboard:tournament.editionShortName")}
-            description={t("dashboard:edition.shortNameHint")}
-          >
-            <Input
-              value={form.shortName}
-              maxLength={32}
-              onChange={(e) => patch({ shortName: e.target.value })}
-            />
-          </FormField>
-          <FormField
-            label={t("dashboard:tournament.editionGamemode")}
-            description={t("dashboard:edition.gamemodeHint")}
-            optionsHelp={[
-              { label: "osu!", description: t("dashboard:edition.gamemodeHelp.osu") },
-              { label: "osu!taiko", description: t("dashboard:edition.gamemodeHelp.taiko") },
-              { label: "osu!catch", description: t("dashboard:edition.gamemodeHelp.fruits") },
-              { label: "osu!mania", description: t("dashboard:edition.gamemodeHelp.mania") },
-            ]}
-          >
-            <EntitySelect
-              value={form.gamemode}
-              onValueChange={(next) => patch({ gamemode: next ?? "osu" })}
-              options={[
-                { value: "osu", label: "osu!" },
-                { value: "taiko", label: "osu!taiko" },
-                { value: "fruits", label: "osu!catch" },
-                { value: "mania", label: "osu!mania" },
-              ]}
-            />
-          </FormField>
-          <FormField
-            label={t("dashboard:tournament.editionWinCondition")}
-            description={t("dashboard:edition.winConditionHint")}
-            optionsHelp={[
-              { label: "Score", description: t("dashboard:edition.winConditionHelp.score") },
-              { label: "Accuracy", description: t("dashboard:edition.winConditionHelp.accuracy") },
-              { label: "Combo", description: t("dashboard:edition.winConditionHelp.combo") },
-              { label: "ScoreV2", description: t("dashboard:edition.winConditionHelp.score_v2") },
-            ]}
-          >
-            <EntitySelect
-              value={form.winCondition}
-              onValueChange={(next) => patch({ winCondition: next ?? "score" })}
-              options={[
-                { value: "score", label: "Score" },
-                { value: "accuracy", label: "Accuracy" },
-                { value: "combo", label: "Combo" },
-                { value: "score_v2", label: "ScoreV2" },
-              ]}
-            />
-          </FormField>
-          <FormField
-            label={t("dashboard:tournament.editionTeamSize")}
-            description={t("dashboard:edition.teamSizeHint")}
-          >
-            <Input
-              type="number"
-              min={1}
-              value={form.teamSize}
-              onChange={(e) => patch({ teamSize: e.target.value })}
-            />
-          </FormField>
-          <FormField
-            label={t("dashboard:tournament.editionTeamRoster")}
-            description={t("dashboard:edition.teamRosterHint")}
-          >
-            <Input
-              type="number"
-              min={1}
-              value={form.teamRoster}
-              onChange={(e) => patch({ teamRoster: e.target.value })}
-            />
-          </FormField>
-          <FormField
-            label={t("dashboard:tournament.editionTeamFormation")}
-            description={t("dashboard:edition.teamFormationHint")}
-            optionsHelp={[
-              {
-                label: t("dashboard:edition.teamFormationPlayers"),
-                description: t("dashboard:edition.teamFormationHelp.players"),
-              },
-              {
-                label: t("dashboard:edition.teamFormationStaff"),
-                description: t("dashboard:edition.teamFormationHelp.staff"),
-              },
-            ]}
-          >
-            <EntitySelect
-              value={form.teamFormation}
-              onValueChange={(next) => patch({ teamFormation: next === "staff" ? "staff" : "players" })}
-              options={[
-                { value: "players", label: t("dashboard:edition.teamFormationPlayers") },
-                { value: "staff", label: t("dashboard:edition.teamFormationStaff") },
-              ]}
-            />
-          </FormField>
+            <Text muted>{t("dashboard:editionCreate.timezone", { timezone })}</Text>
+            <FormField label={t("dashboard:editionCreate.access")}>
+              <Segmented<AccessRule>
+                aria-label={t("dashboard:editionCreate.access")}
+                value={draft.access}
+                onValueChange={(access) => patch({ access })}
+                options={[
+                  { value: "open", label: t("dashboard:editionCreate.accessOpen") },
+                  { value: "rank", label: t("dashboard:editionCreate.accessRank") },
+                  { value: "country", label: t("dashboard:editionCreate.accessCountry") },
+                ]}
+              />
+            </FormField>
+            {draft.access === "rank" ? (
+              <div className="edition-create__pair">
+                <FormField label={t("dashboard:editionCreate.bestRank")}>
+                  <Input inputMode="numeric" value={draft.minRank} onChange={(e) => patch({ minRank: e.target.value })} />
+                </FormField>
+                <FormField label={t("dashboard:editionCreate.worstRank")}>
+                  <Input inputMode="numeric" value={draft.maxRank} onChange={(e) => patch({ maxRank: e.target.value })} />
+                </FormField>
+              </div>
+            ) : null}
+            {draft.access === "country" ? (
+              <CountryRegionPicker value={draft.countries} onChange={(countries) => patch({ countries })} />
+            ) : null}
+          </section>
+
+          <section className="edition-create__block">
+            <Text className="edition-create__kicker">{t("dashboard:editionCreate.mapsDiscord")}</Text>
+            <FormField label={t("dashboard:tournament.editionWinCondition")}>
+              <Segmented
+                aria-label={t("dashboard:tournament.editionWinCondition")}
+                value={draft.winCondition}
+                onValueChange={(winCondition) => patch({ winCondition })}
+                options={[
+                  { value: "score", label: "Score" },
+                  { value: "accuracy", label: "Accuracy" },
+                  { value: "combo", label: "Combo" },
+                  { value: "score_v2", label: "ScoreV2" },
+                ]}
+              />
+            </FormField>
+            <FormField label={t("dashboard:tournament.editionTeamFormation")}>
+              <Segmented<EditionDraft["teamFormation"]>
+                aria-label={t("dashboard:tournament.editionTeamFormation")}
+                value={draft.teamFormation}
+                onValueChange={(teamFormation) => patch({ teamFormation })}
+                options={[
+                  { value: "players", label: t("dashboard:edition.teamFormationPlayers") },
+                  { value: "staff", label: t("dashboard:edition.teamFormationStaff") },
+                ]}
+              />
+            </FormField>
+            <Text muted>{t("dashboard:editionCreate.discordHint")}</Text>
+          </section>
+
           <Toolbar>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               {t("common.cancel")}
             </Button>
             <Button
-              disabled={!form.name.trim()}
+              disabled={!draft.name.trim() || copy.isPending}
               loading={create.isPending}
               onClick={() => create.mutate()}
             >
