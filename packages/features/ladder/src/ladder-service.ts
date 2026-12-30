@@ -62,6 +62,7 @@ export type LadderSources = {
   listTeams(ids: number[]): Promise<TeamRow[]>;
   readEdition(editionId: number): Promise<{ id: number; tournament_id: number } | undefined>;
   listActiveDivisions(editionId: number): Promise<DivisionRow[]>;
+  readDivision(divisionId: number): Promise<{ edition_id: number } | undefined>;
 };
 
 export class LadderService {
@@ -75,6 +76,9 @@ export class LadderService {
     const team = await this.sources.readTeam(input.team_id);
     if (!team) throw new LadderError('Team not found', 'NOT_FOUND');
     if (team.edition_id !== input.edition_id) throw new LadderError('Team belongs to another edition', 'EDITION_MISMATCH');
+    const division = await this.sources.readDivision(input.division_id);
+    if (!division) throw new LadderError('Division not found', 'NOT_FOUND');
+    if (division.edition_id !== input.edition_id) throw new LadderError('Division belongs to another edition', 'EDITION_MISMATCH');
     const placement = await this.store.savePlacement(input);
     if (!placement) throw new LadderError('Placement could not be saved');
     await this.audit({

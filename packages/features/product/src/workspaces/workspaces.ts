@@ -50,29 +50,31 @@ export class Workspaces {
       roundBeatmaps: {},
       prep: {},
     };
-    const team = await this.lookups.sources.insertTeam(this.store.primary, {
-      edition_id: null,
-      captain_id: ownerUserId,
-      name,
-      shortName: shortNameFromWorkspace(name),
-      status: 'forming',
-      source: 'workspace',
-      editorPlayerIds: [],
-      countries: [],
-      settings: {
-        team_size: input.team_size,
-        team_roster: input.team_roster,
-        win_condition: input.win_condition,
-      },
+    // All or nothing: a team left without its workspace could not be seen or removed.
+    const { team, workspace, sheet } = await this.store.transaction(async (tx, store) => {
+      const team = await this.lookups.sources.insertTeam(tx, {
+        edition_id: null,
+        captain_id: ownerUserId,
+        name,
+        shortName: shortNameFromWorkspace(name),
+        status: 'forming',
+        source: 'workspace',
+        editorPlayerIds: [],
+        countries: [],
+        settings: {
+          team_size: input.team_size,
+          team_roster: input.team_roster,
+          win_condition: input.win_condition,
+        },
+      });
+      if (!team) throw new Error('Standalone team could not be created');
+      const workspace = await store.workspaces.insert({ team_id: team.id, slug: slug.slice(0, 64), settings });
+      if (!workspace) throw new Error('Standalone workspace could not be created');
+      const sheet = await store.sheets.insert({ team_id: team.id, name: 'default' });
+      if (!sheet) throw new Error('Team sheet could not be created');
+      return { team, workspace, sheet };
     });
-    if (!team) throw new Error('Standalone team could not be created');
-    const workspace = await this.store.workspaces.insert({
-      team_id: team.id,
-      slug: slug.slice(0, 64),
-      settings,
-    });
-    if (!workspace) throw new Error('Standalone workspace could not be created');
-    const sheet = await this.sheets.ensureTeamSheet(team.id, 'default');
+    await this.audit({ action: 'team_sheet.ensure', entityType: 'team_sheet', entityId: String(sheet.id), after: sheet });
     await this.audit({
       action: 'team_workspace.create_standalone',
       entityType: 'team_workspace',

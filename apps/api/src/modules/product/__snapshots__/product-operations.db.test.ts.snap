@@ -1902,6 +1902,26 @@ exports[`product operations (real Postgres) > creates, links and lists team shee
   "effects": [],
   "ok": [
     {
+      "content": {},
+      "createdAt": "<now>",
+      "id": 1,
+      "name": "default",
+      "published": false,
+      "team_id": 1,
+      "updatedAt": "<now>",
+      "version": 1,
+    },
+    {
+      "content": {},
+      "createdAt": "<now>",
+      "id": 2,
+      "name": "practice",
+      "published": false,
+      "team_id": 1,
+      "updatedAt": "<now>",
+      "version": 1,
+    },
+    {
       "content": {
         "meta": {
           "linkedRoundIds": [
@@ -1921,26 +1941,6 @@ exports[`product operations (real Postgres) > creates, links and lists team shee
       "team_id": 1,
       "updatedAt": "<now>",
       "version": 3,
-    },
-    {
-      "content": {},
-      "createdAt": "<now>",
-      "id": 1,
-      "name": "default",
-      "published": false,
-      "team_id": 1,
-      "updatedAt": "<now>",
-      "version": 1,
-    },
-    {
-      "content": {},
-      "createdAt": "<now>",
-      "id": 2,
-      "name": "practice",
-      "published": false,
-      "team_id": 1,
-      "updatedAt": "<now>",
-      "version": 1,
     },
   ],
   "removed": [],
@@ -7592,6 +7592,18 @@ exports[`product operations (real Postgres) > handles invites, links and captain
     },
     {
       "createdAt": "<now>",
+      "expiresAt": null,
+      "id": 3,
+      "invited_by": 1,
+      "respondedAt": null,
+      "status": "pending",
+      "team_id": 1,
+      "updatedAt": "<now>",
+      "user_id": 7,
+      "username": "nodiscord",
+    },
+    {
+      "createdAt": "<now>",
       "expiresAt": "2000-01-01T00:00:00.000Z",
       "id": 4,
       "invited_by": 1,
@@ -7601,18 +7613,6 @@ exports[`product operations (real Postgres) > handles invites, links and captain
       "updatedAt": "<now>",
       "user_id": 4,
       "username": "outsider",
-    },
-    {
-      "createdAt": "<now>",
-      "expiresAt": null,
-      "id": 6,
-      "invited_by": 1,
-      "respondedAt": null,
-      "status": "pending",
-      "team_id": 1,
-      "updatedAt": "<now>",
-      "user_id": 5,
-      "username": "rival",
     },
     {
       "createdAt": "<now>",
@@ -7629,14 +7629,14 @@ exports[`product operations (real Postgres) > handles invites, links and captain
     {
       "createdAt": "<now>",
       "expiresAt": null,
-      "id": 3,
+      "id": 6,
       "invited_by": 1,
       "respondedAt": null,
       "status": "pending",
       "team_id": 1,
       "updatedAt": "<now>",
-      "user_id": 7,
-      "username": "nodiscord",
+      "user_id": 5,
+      "username": "rival",
     },
   ],
   "removed": [],
@@ -18122,6 +18122,16 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
     },
     "sheets": [
       {
+        "content": {},
+        "createdAt": "<now>",
+        "id": 2,
+        "name": "default",
+        "published": false,
+        "team_id": 1,
+        "updatedAt": "<now>",
+        "version": 1,
+      },
+      {
         "content": {
           "meta": {
             "linkedRoundIds": [
@@ -18141,16 +18151,6 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
         "team_id": 1,
         "updatedAt": "<now>",
         "version": 3,
-      },
-      {
-        "content": {},
-        "createdAt": "<now>",
-        "id": 2,
-        "name": "default",
-        "published": false,
-        "team_id": 1,
-        "updatedAt": "<now>",
-        "version": 1,
       },
     ],
     "slug": "edition-1-team-1",
@@ -18744,6 +18744,16 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
       },
       "sheets": [
         {
+          "content": {},
+          "createdAt": "<now>",
+          "id": 2,
+          "name": "default",
+          "published": false,
+          "team_id": 1,
+          "updatedAt": "<now>",
+          "version": 1,
+        },
+        {
           "content": {
             "meta": {
               "linkedRoundIds": [
@@ -18763,16 +18773,6 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
           "team_id": 1,
           "updatedAt": "<now>",
           "version": 3,
-        },
-        {
-          "content": {},
-          "createdAt": "<now>",
-          "id": 2,
-          "name": "default",
-          "published": false,
-          "team_id": 1,
-          "updatedAt": "<now>",
-          "version": 1,
         },
       ],
       "slug": "edition-1-team-1",
@@ -19323,6 +19323,16 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
     },
     "sheets": [
       {
+        "content": {},
+        "createdAt": "<now>",
+        "id": 2,
+        "name": "default",
+        "published": false,
+        "team_id": 1,
+        "updatedAt": "<now>",
+        "version": 1,
+      },
+      {
         "content": {
           "meta": {
             "linkedRoundIds": [
@@ -19342,16 +19352,6 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
         "team_id": 1,
         "updatedAt": "<now>",
         "version": 3,
-      },
-      {
-        "content": {},
-        "createdAt": "<now>",
-        "id": 2,
-        "name": "default",
-        "published": false,
-        "team_id": 1,
-        "updatedAt": "<now>",
-        "version": 1,
       },
     ],
     "slug": "edition-1-team-1",
@@ -19572,6 +19572,16 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
       },
       "sheets": [
         {
+          "content": {},
+          "createdAt": "<now>",
+          "id": 2,
+          "name": "default",
+          "published": false,
+          "team_id": 1,
+          "updatedAt": "<now>",
+          "version": 1,
+        },
+        {
           "content": {
             "meta": {
               "linkedRoundIds": [
@@ -19591,16 +19601,6 @@ exports[`product operations (real Postgres) > opens and configures workspaces > 
           "team_id": 1,
           "updatedAt": "<now>",
           "version": 3,
-        },
-        {
-          "content": {},
-          "createdAt": "<now>",
-          "id": 2,
-          "name": "default",
-          "published": false,
-          "team_id": 1,
-          "updatedAt": "<now>",
-          "version": 1,
         },
       ],
       "slug": "edition-1-team-1",

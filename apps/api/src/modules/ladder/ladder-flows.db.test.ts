@@ -7,7 +7,7 @@ import { readEditionWithTournament } from '@osutourney/edition';
 import { computeStandingsFromScores, createLadderStore, LadderService, movePlacement, readTeamPlacement, updatePlacement, type LadderSources,
 } from '@osutourney/ladder';
 import { listTeamsByIds, readTeam } from '@osutourney/roster';
-import { listActiveDivisions, readTournament } from '@osutourney/tournament';
+import { listActiveDivisions, readDivision, readTournament } from '@osutourney/tournament';
 import { asc, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { openTestDb, runSteps, stable, testDatabaseUrl, watchedPair } from '../../testing/flows.fixture.js';
@@ -41,6 +41,7 @@ describe.skipIf(!testDatabaseUrl)('ladder operations (real Postgres)', () => {
     listTeams: (ids) => listTeamsByIds(db, ids),
     readEdition: async (editionId) => (await readEditionWithTournament(db, editionId, readTournament))?.edition,
     listActiveDivisions: (editionId) => listActiveDivisions(db, editionId),
+    readDivision: (divisionId) => readDivision(db, divisionId),
   });
   const ladder = () => new LadderService(createLadderStore(watchedPair(db, statements)), async (entry) => {
     audits.push(stable(entry));

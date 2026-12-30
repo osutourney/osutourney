@@ -38,6 +38,8 @@ if [[ "${app}" != web ]]; then
   # A copy of the workspace with only this app: with node-linker=hoisted, pnpm installs the
   # dependencies of every app even when it is given filters.
   rm -rf ".image/${app}"
+  # The copy has test files: left behind, the api tests would run them too.
+  trap 'rm -rf ".image/${app}"' EXIT
   pnpm exec turbo prune "@osutourney/${app}" --docker --out-dir=".image/${app}"
   context=".image/${app}/json"
   cp .npmrc "${context}/"

@@ -172,8 +172,6 @@ export function SheetSettingsPanel({
     setMeta(metaDraft)
   }, [metaDraft, parsed.draft])
 
-  const editionSettings = readEditionSettings(edition.data ?? sheet?.settings)
-  const slotColors = resolveSlotColors(editionSettings)
   const workspaceId = String(workspace?.id ?? "")
   const workspaceSettings = asRecord(workspace?.settings) ?? {}
   const iconUrl = typeof workspaceSettings.iconUrl === "string" ? workspaceSettings.iconUrl : null
@@ -381,7 +379,7 @@ export function SheetSettingsPanel({
             </FormField>
             <Text muted>{t("dashboard:settings.slotColors")}</Text>
             <SlotColorsEditor
-              value={slotColors}
+              value={draft.slotColors}
               onChange={(slotColors) => setDraft((d) => ({ ...d, slotColors }))}
             />
             <ScoreColorStopsEditor

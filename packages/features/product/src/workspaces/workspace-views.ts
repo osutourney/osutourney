@@ -1,7 +1,7 @@
 import { DomainError } from '@osutourney/domain-kit';
 import { type AuditRecorder } from '@osutourney/audit';
 import type { teams } from '@osutourney/database';
-import type { ProductStore, WorkspaceRow } from '../stores.js';
+import type { ProductStore, WorkspaceRow, Rewrite } from '../stores.js';
 import { asObject, type JsonObject } from '../sheets/team-sheet-fields.js';
 import { needsWorkspaceRoundsNormalization, normalizeWorkspaceRounds } from './workspace-rounds-normalize.js';
 import { visibleWorkspaceSettings } from '../sheets/sheet-visibility.js';
@@ -119,13 +119,29 @@ export class WorkspaceViews {
     extra?: { slug?: string },
   ) {
     // One writer at a time: each save rewrites the settings and the whole team edits them.
-    const saved = await this.store.workspaces.rewrite(id, (current) => ({
+    const saved = await this.writeWorkspace(this.store, id, patch, extra);
+    return this.announceWorkspace(saved, action);
+  }
+
+  /** The write of `patchWorkspace` alone, for a caller that has its own transaction. */
+  async writeWorkspace(
+    store: ProductStore,
+    id: number,
+    patch: (settings: JsonObject) => JsonObject,
+    extra?: { slug?: string },
+  ) {
+    const saved = await store.workspaces.rewrite(id, (current) => ({
       ...(extra?.slug !== undefined ? { slug: extra.slug } : {}),
       settings: patch(asObject(current.settings)),
       updatedAt: new Date(),
     }));
     if (!saved) throw DomainError.notFound('Workspace not found');
-    const { before, updated } = saved;
+    return saved;
+  }
+
+  /** Audits and publishes a change once it is committed. */
+  async announceWorkspace({ before, updated }: Rewrite<WorkspaceRow>, action: string) {
+    const id = before.id;
     await this.audit({ action, entityType: 'team_workspace', entityId: String(id), before, after: updated });
     const visible = updated && await this.visibleWorkspace(updated);
     await this.store.emit({
