@@ -14,4 +14,4 @@ export * from './screening-queue.js';
 export * from './infrastructure/roster-reads.js';
 export { hasRosterActivity } from './infrastructure/user-activity.js';
 export type { RosterSources } from './sources.js';
-export type { People } from './people.js';
+export type { People } from './infrastructure/people.js';

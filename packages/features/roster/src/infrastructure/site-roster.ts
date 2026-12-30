@@ -1,4 +1,4 @@
-import { withAccount, type People } from '../people.js';
+import { withAccount, type People } from './people.js';
 import { players, staffMembers, teamDrafts, users, type Database } from '@osutourney/database';
 import { and, asc, eq, ne } from 'drizzle-orm';
 
