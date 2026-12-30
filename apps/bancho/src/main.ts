@@ -44,7 +44,7 @@ async function main() {
   const env = loadBanchoEnv();
   configureRealtime(env.REDIS_URL);
   const role = env.BANCHO_ROLE;
-  const resolved = resolveBanchoWorkerId(process.env);
+  const resolved = resolveBanchoWorkerId(env);
   // Each run has its own id: a restart (or the overlap of a deploy) is another worker, so the
   // matches of the previous one are seen as orphans and taken over.
   const workerId = `${resolved.workerId}-${randomUUID().slice(0, 8)}`;
