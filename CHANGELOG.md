@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.24.0
+
+- Uploaded images are processed outside the API, so a very large or broken one cannot affect the rest of the site.
+- Invitation messages to a team or team sheet no longer delay the invitation itself.
+- A change to a tournament made with the Discord bot now shows on its pages right away.
+- Internal: each process reads only its own settings; domain logic, database tables and web features no longer depend on each other in circles.
+- Bancho restarts to take this version.
+- All server apps and the desktop referee share version 1.24.0.
+
 ## 1.23.1
 
 - Old independent sheets show the title of their maps again instead of an internal id.
