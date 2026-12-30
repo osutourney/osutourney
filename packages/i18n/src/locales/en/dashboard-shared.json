@@ -91,10 +91,7 @@
     "title": "Staging gate",
     "description": "Whether your account can access staging environments.",
     "gatePageDescription": "Staging access for your current session.",
-    "status": "Status",
-    "me": "Me",
-    "noStatus": "No status details",
-    "noMe": "No session details",
+    "noStatus": "Your access could not be checked.",
     "checkingAccess": "Checking access…",
     "accessRequired": "Staging access required.",
     "logIn": "Log in",
@@ -104,7 +101,11 @@
     "checkStatus": "Check status",
     "accessBlocked": "Access blocked",
     "blockedTitle": "Staging gate",
-    "blockedBody": "Your account is not allowlisted for this environment."
+    "blockedBody": "Your account is not allowlisted for this environment.",
+    "openTitle": "Staging is off",
+    "openBody": "Anyone can use this environment.",
+    "allowedTitle": "You have access",
+    "allowedBody": "Your account is on the list for this environment."
   },
   "record": {
     "empty": "No data",

@@ -1,49 +1,42 @@
 "use client"
 
 import "@osutourney/i18n/dashboard"
-import { LoadingState, PageHeader, Stack } from "@osutourney/ui"
+import { Button, EmptyState, LoadingState, PageHeader, Stack } from "@osutourney/ui"
+import { IconDoorEnter, IconLock, IconLockCheck, IconLogin } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
-import { RecordDetail } from "@/components/record-detail"
+import { useAuth } from "@/features/auth/auth-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { getStagingMe, getStagingStatus } from "@/features/site/api"
+import { getStagingMe } from "@/features/site/api"
 
 export default function StagingGatePage() {
   const { t } = useSiteI18n()
-  const status = useQuery({ queryKey: ["staging-status"], queryFn: getStagingStatus })
-  const me = useQuery({ queryKey: ["staging-me"], queryFn: getStagingMe })
+  const { user, login, loading } = useAuth()
+  const me = useQuery({ queryKey: ["staging-me", user?.id ?? null], queryFn: getStagingMe, enabled: !loading })
+
+  const state = !me.data ? null : !me.data.gateEnabled ? "open" : me.data.allowed ? "allowed" : "blocked"
+  const Icon = state === "open" ? IconDoorEnter : state === "allowed" ? IconLockCheck : IconLock
 
   return (
     <Stack spacing="loose">
-      <PageHeader
-        title={t("dashboard:staging.title")}
-        description={t("dashboard:staging.gatePageDescription")}
-      />
-      {status.isLoading || me.isLoading ? <LoadingState /> : null}
-      {!status.isLoading ? (
-        <RecordDetail
-          title={t("dashboard:staging.status")}
-          data={status.data}
-          empty={t("dashboard:staging.noStatus")}
-        />
-      ) : null}
-      {!me.isLoading ? (
-        <RecordDetail
-          title={t("dashboard:staging.me")}
-          data={me.data}
-          empty={t("dashboard:staging.noMe")}
-          fields={[
-            "id",
-            "user_id",
-            "userId",
-            "displayName",
-            "display_name",
-            "username",
-            "allowed",
-            "granted",
-            "reason",
-          ]}
-        />
-      ) : null}
+      <PageHeader title={t("dashboard:staging.title")} description={t("dashboard:staging.gatePageDescription")} />
+      {me.isError ? (
+        <EmptyState icon={<IconLock />} title={t("dashboard:staging.noStatus")} />
+      ) : !state ? (
+        <LoadingState />
+      ) : (
+        <EmptyState
+          icon={<Icon />}
+          title={t(`dashboard:staging.${state}Title`)}
+          description={t(`dashboard:staging.${state}Body`)}
+        >
+          {state === "blocked" && !user ? (
+            <Button onClick={() => login()}>
+              <IconLogin size={16} aria-hidden />
+              <span>{t("dashboard:staging.logInOsu")}</span>
+            </Button>
+          ) : null}
+        </EmptyState>
+      )}
     </Stack>
   )
 }

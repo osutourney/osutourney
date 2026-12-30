@@ -91,10 +91,7 @@
     "title": "Acceso a staging",
     "description": "Si tu cuenta puede acceder a entornos de staging.",
     "gatePageDescription": "Acceso a staging para tu sesión actual.",
-    "status": "Estado",
-    "me": "Tu sesión",
-    "noStatus": "Sin detalles de estado",
-    "noMe": "Sin detalles de sesión",
+    "noStatus": "No se pudo comprobar tu acceso.",
     "checkingAccess": "Comprobando acceso…",
     "accessRequired": "Necesitas acceso a staging.",
     "logIn": "Iniciar sesión",
@@ -104,7 +101,11 @@
     "checkStatus": "Comprobar estado",
     "accessBlocked": "Acceso bloqueado",
     "blockedTitle": "Acceso a staging",
-    "blockedBody": "Tu cuenta no está en la lista de este entorno."
+    "blockedBody": "Tu cuenta no está en la lista de este entorno.",
+    "openTitle": "Staging está apagado",
+    "openBody": "Cualquiera puede entrar a este entorno.",
+    "allowedTitle": "Tienes acceso",
+    "allowedBody": "Tu cuenta está en la lista de este entorno."
   },
   "record": {
     "empty": "Sin datos",
