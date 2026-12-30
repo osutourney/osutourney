@@ -23,7 +23,7 @@ NestJS (api/ws), BullMQ + Redis, Postgres + Drizzle, Next.js App Router
 | --- | --- | --- |
 | `apps/api` | Nest on Bun · :3000 | REST only. Enqueues jobs; **no Socket.io, no heavy work** |
 | `apps/ws` | Nest + Socket.io · :3001 | Realtime (Redis adapter, `ot:realtime` channel) |
-| `apps/worker` | Bun · BullMQ | Consumers; idempotent jobs (`JobRun`, `processed_events`) |
+| `apps/worker` | Bun · BullMQ · `WORKER_ROLE=jobs\|discord\|ratings\|all` | Consumers; idempotent jobs (`JobRun`, `processed_events`). Prod runs one service per role (`worker`, `discord`, `ratings`) |
 | `apps/bancho` | Bun · `BANCHO_ROLE=gateway\|worker\|all` | Bancho IRC host; runs the autoreferee FSM |
 | `apps/web` | Next.js · :5173 | Public site, tournament portals, dashboard, `/ops` |
 | `apps/referee` | Tauri v2 + Vite · :1420 | Desktop referee: local IRC + remote API/WS |

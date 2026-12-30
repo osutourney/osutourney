@@ -4,7 +4,7 @@ version: "3.8"
 # .github/workflows/deploy.yml through scripts/deploy.sh.
 #
 # - Nothing publishes ports. Nginx Proxy Manager reaches cdn, web, api and ws through
-#   proxy_net; PostgreSQL, Redis, worker and bancho are only in `internal`.
+#   proxy_net; PostgreSQL, Redis, discord and bancho are only in `internal`.
 # - proxy_net is shared with other stacks: use full service names (osutourney_api, …).
 # - Each process has its own image, tagged sha-<commit>. scripts/deploy.sh sets *_IMAGE: a service
 #   stays on its running image while the content of the new one is the same (label
@@ -242,10 +242,48 @@ services:
         order: stop-first
         parallelism: 1
 
+  # One image, three services (WORKER_ROLE, apps/worker/src/roles.ts): what talks to Discord and the
+  # heavy work cannot hold up the rest of the jobs.
   worker:
     image: ${WORKER_IMAGE:?set by the deploy}
     command: ["bun", "run", "/app/apps/worker/dist/main.js"]
     environment:
+      WORKER_ROLE: jobs
+      REGION: ${REGION:-usa}
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
+      DATABASE_READ_URL: ${DATABASE_WRITE_URL}
+      REDIS_URL: ${REDIS_URL:-redis://osutourney_redis:6379}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      FRONTEND_URL: ${FRONTEND_URL:-https://osutourney.com}
+      JWT_SECRET: ${JWT_SECRET}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+      OSU_CLIENT_ID: ${OSU_CLIENT_ID:-}
+      OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET:-}
+      STORAGE_DRIVER: blobgate
+      STORAGE_PUBLIC_BASE_URL: ${STORAGE_PUBLIC_BASE_URL:-https://cdn.osutourney.com}
+      BLOBGATE_URL: ${BLOBGATE_URL:-http://blobgate:2563}
+      BLOBGATE_APP: ${BLOBGATE_APP:-osutourney}
+      BLOBGATE_TOKEN: ${BLOBGATE_WRITE_TOKEN:?BLOBGATE_WRITE_TOKEN required}
+    networks:
+      - internal
+      - proxy_net
+    stop_grace_period: 120s
+    deploy:
+      labels:
+        com.osutourney.content: ${WORKER_CONTENT:-}
+      replicas: 2
+      update_config:
+        order: start-first
+        parallelism: 2
+        failure_action: rollback
+        monitor: 15s
+
+  discord:
+    image: ${WORKER_IMAGE:?set by the deploy}
+    command: ["bun", "run", "/app/apps/worker/dist/main.js"]
+    environment:
+      WORKER_ROLE: discord
       REGION: ${REGION:-usa}
       NODE_ENV: ${NODE_ENV:-production}
       DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
@@ -256,6 +294,33 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+    networks:
+      - internal
+    stop_grace_period: 120s
+    deploy:
+      labels:
+        com.osutourney.content: ${WORKER_CONTENT:-}
+      replicas: 1
+      update_config:
+        order: start-first
+        parallelism: 1
+        failure_action: rollback
+        monitor: 15s
+
+  ratings:
+    image: ${WORKER_IMAGE:?set by the deploy}
+    command: ["bun", "run", "/app/apps/worker/dist/main.js"]
+    environment:
+      WORKER_ROLE: ratings
+      REGION: ${REGION:-usa}
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_WRITE_URL: ${DATABASE_WRITE_URL}
+      DATABASE_READ_URL: ${DATABASE_WRITE_URL}
+      REDIS_URL: ${REDIS_URL:-redis://osutourney_redis:6379}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      FRONTEND_URL: ${FRONTEND_URL:-https://osutourney.com}
+      JWT_SECRET: ${JWT_SECRET}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
       OSU_CLIENT_ID: ${OSU_CLIENT_ID:-}
       OSU_CLIENT_SECRET: ${OSU_CLIENT_SECRET:-}
       # Mappool packs go to Blobgate like the API uploads.
@@ -273,10 +338,10 @@ services:
     deploy:
       labels:
         com.osutourney.content: ${WORKER_CONTENT:-}
-      replicas: 2
+      replicas: 1
       update_config:
         order: start-first
-        parallelism: 2
+        parallelism: 1
         failure_action: rollback
         monitor: 15s
 

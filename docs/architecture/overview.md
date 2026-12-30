@@ -6,7 +6,7 @@
 |---------|-----|------|
 | REST API | `apps/api` | HTTP NestJS, enqueue jobs, read/write DB |
 | WebSocket | `apps/ws` | Socket.io + Redis adapter |
-| Worker | `apps/worker` | BullMQ consumers, idempotent jobs |
+| Worker | `apps/worker` | BullMQ consumers, idempotent jobs; services `worker`, `discord` and `ratings` (`WORKER_ROLE`) |
 | Bancho | `apps/bancho` | Gateway routes IRC commands; sticky lobby workers own one broker session per `edition:<id>` (`BANCHO_ROLE`) |
 | Web | `apps/web` | Next.js App Router (React 19), public UI |
 
