@@ -1,4 +1,5 @@
 import type { RosterEffect } from '@osutourney/contracts/outbox';
+import { DiscordUnavailableError } from './guild-service.js';
 import type { DiscordRoleSync } from './role-sync.js';
 
 /** Carries out on Discord what a change in a roster calls for. */
@@ -20,13 +21,17 @@ export async function handleRosterEffect(sync: DiscordRoleSync, event: RosterEff
       return sync.deleteTeamRole(event.payload.teamId, event.payload.settings, event.payload.editionId);
     case 'roster.teams_drafted':
       // One team at a time: Discord limits how fast roles are created.
+      let retry: DiscordUnavailableError | undefined;
       for (const teamId of event.payload.teamIds) {
         try {
           await sync.assignTeamRoleToMembers(teamId);
         } catch (error) {
+          // The other teams still get theirs; the job runs again for the ones missing.
+          if (error instanceof DiscordUnavailableError) retry = error;
           console.warn('Discord role of a drafted team failed', teamId, error);
         }
       }
+      if (retry) throw retry;
       return;
     case 'roster.staff_changed':
       return sync.syncStaffRoles(event.payload);
