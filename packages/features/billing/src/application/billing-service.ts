@@ -1,0 +1,231 @@
+import { parseUserId } from '@osutourney/contracts/ids';
+import { PaddleBillingClient } from './paddle-client.js';
+import { toDonationHistoryRow, type DonationHistoryRow } from '../domain/history.js';
+import {
+  DONATION_CENTS,
+  DONATION_MONTHS,
+  IntervalYear,
+  PlanDonor,
+  StatusActive,
+  StatusGrace,
+  donationPriceId,
+  normalizePurchaseMonths,
+  planFromPriceId,
+  priceIdForMonths,
+} from '../domain/plans.js';
+import { DomainError } from '@osutourney/domain-kit';
+import { type BillingDirectory, type BillingEnv, requireUserId, type BillingNotifier, type SubscribeInput } from './billing-types.js';
+import { GuildEntitlements } from './guild-entitlements.js';
+import { PaddleWebhooks } from './paddle-webhooks.js';
+import type { BillingStore } from '../stores.js';
+
+export class BillingService {
+  private readonly entitlements: GuildEntitlements;
+  private readonly webhooks: PaddleWebhooks;
+
+  constructor(
+    private readonly store: BillingStore,
+    private readonly env: BillingEnv,
+    private readonly directory: BillingDirectory,
+    private readonly notifier?: BillingNotifier,
+    private readonly fetchImpl: typeof fetch = fetch,
+  ) {
+    this.entitlements = new GuildEntitlements(this.store, this.env, directory, this.notifier);
+    this.webhooks = new PaddleWebhooks(this.store.webhooks, this.env, this.entitlements);
+  }
+  /** No separate payments API — guild entitlement is the paid access unit. */
+  getGuildEntitlement: GuildEntitlements['getGuildEntitlement'] = (...args) => this.entitlements.getGuildEntitlement(...args);
+  /** True when the guild has an active (or grace) donation entitlement. */
+  guildHasDonorAccess: GuildEntitlements['guildHasDonorAccess'] = (...args) => this.entitlements.guildHasDonorAccess(...args);
+  /** Alias kept for older callers — means donor access, not a separate Pro SKU. */
+  guildHasPro: GuildEntitlements['guildHasPro'] = (...args) => this.entitlements.guildHasPro(...args);
+  assertGuildDonor: GuildEntitlements['assertGuildDonor'] = (...args) => this.entitlements.assertGuildDonor(...args);
+  donorLapsedAt: GuildEntitlements['donorLapsedAt'] = (...args) => this.entitlements.donorLapsedAt(...args);
+  /** Alias for assertGuildDonor. */
+  assertGuildPro: GuildEntitlements['assertGuildPro'] = (...args) => this.entitlements.assertGuildPro(...args);
+  getGuildPlanCode: GuildEntitlements['getGuildPlanCode'] = (...args) => this.entitlements.getGuildPlanCode(...args);
+  /**
+   * Bancho concurrent lobby limit for a guild: free = 1, donor = env cap.
+   */
+  banchoConcurrentLimit: GuildEntitlements['banchoConcurrentLimit'] = (...args) => this.entitlements.banchoConcurrentLimit(...args);
+  upsertEntitlement: GuildEntitlements['upsertEntitlement'] = (...args) => this.entitlements.upsertEntitlement(...args);
+
+  private resolveGuildIds(input: SubscribeInput): string[] {
+    const fromList = (input.guild_ids ?? []).map((id) => id.trim()).filter(Boolean);
+    if (fromList.length) return [...new Set(fromList)];
+    if (input.guild_id?.trim()) return [input.guild_id.trim()];
+    throw DomainError.invalid('guild_id or guild_ids is required');
+  }
+
+  private resolveMonths(input: SubscribeInput): number {
+    if (typeof input.months === 'number') return normalizePurchaseMonths(input.months);
+    if (input.billingInterval === IntervalYear) return 12;
+    return DONATION_MONTHS;
+  }
+
+  private frontendBase(): string {
+    return (this.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '');
+  }
+
+  /**
+   * Start a Paddle checkout for a $5 / 30-day donation on the selected guild(s).
+   */
+  async startSubscribe(input: SubscribeInput) {
+    if (!this.env.PADDLE_API_KEY?.trim() || !this.env.PADDLE_CLIENT_TOKEN?.trim()) {
+      throw DomainError.upstream('Donations are not available right now', 'BILLING_NOT_CONFIGURED');
+    }
+    const guildIds = this.resolveGuildIds(input);
+    const months = this.resolveMonths(input);
+    const priceId = priceIdForMonths(months, this.env) || donationPriceId(this.env);
+    if (!priceId) {
+      throw DomainError.upstream('Donations are not available right now', 'BILLING_NOT_CONFIGURED');
+    }
+
+    const actorId = requireUserId(input.user_id);
+    // A 1-month price is charged once per month and server; a 12-month one, once per server.
+    const monthsPerUnit = planFromPriceId(priceId, this.env)?.months ?? DONATION_MONTHS;
+    const quantity = Math.ceil(months / monthsPerUnit) * guildIds.length;
+    const amountCents = DONATION_CENTS * months * guildIds.length;
+
+    const action = await this.store.actions.insertAction({
+      user_id: actorId,
+      provider: 'paddle',
+      type: 'subscribe_donation',
+      status: 'pending',
+      payload: {
+        guild_id: guildIds[0],
+        guild_ids: guildIds,
+        months,
+        amountCents,
+        planCode: PlanDonor,
+        clientActionKey: input.clientActionKey ?? null,
+      },
+    });
+    if (!action) throw new Error('Billing action could not be created');
+
+    const successPath = input.successPath ?? '/es/billing?donated=1';
+    const client = new PaddleBillingClient(
+      {
+        apiKey: this.env.PADDLE_API_KEY,
+        apiUrl: this.env.PADDLE_API_URL,
+      },
+      this.fetchImpl,
+    );
+    const checkout = await client.createCheckoutTransaction({
+      priceId,
+      guild_id: guildIds[0]!,
+      guild_ids: guildIds,
+      months,
+      user_id: actorId,
+      actionId: action.id,
+      quantity,
+      checkoutPageUrl: `${this.frontendBase()}/checkout`,
+    });
+
+    const updated = await this.store.actions.updateAction(action.id, {
+      providerActionId: checkout.transactionId,
+      payload: {
+        ...(action.payload as Record<string, unknown>),
+        checkoutUrl: checkout.checkoutUrl,
+        transactionId: checkout.transactionId,
+      },
+      updatedAt: new Date(),
+    });
+
+    return {
+      status: 'pending' as const,
+      message: 'Checkout created',
+      action: updated ?? action,
+      entitlement: null,
+      entitlements: [],
+      stubMode: false as const,
+      checkoutUrl: checkout.checkoutUrl,
+      url: checkout.checkoutUrl,
+      /** What the web needs to open Paddle's payment form over the page. */
+      paddle: {
+        clientToken: this.env.PADDLE_CLIENT_TOKEN,
+        transactionId: checkout.transactionId,
+        successUrl: `${this.frontendBase()}${successPath.startsWith('/') ? successPath : `/${successPath}`}`,
+      },
+      months,
+      amountCents,
+    };
+  }
+
+  /** Mark cancel intent; donor access continues until expiresAt then short grace. */
+  async startCancel(user_id: string | number, guild_id: string) {
+    if (!guild_id) throw DomainError.invalid('guild_id is required');
+    const actorId = requireUserId(user_id);
+    const entitlement = await this.entitlements.markCanceled(guild_id, actorId);
+    if (!entitlement) throw DomainError.notFound('Guild entitlement not found');
+    const endsAt = entitlement.expiresAt ?? new Date();
+    const action = await this.store.actions.insertAction({
+      user_id: actorId,
+      entitlement_id: entitlement.id,
+      provider: 'paddle',
+      type: 'cancel_guild',
+      status: 'completed',
+      payload: { guild_id, endsAt: endsAt.toISOString() },
+      processedAt: new Date(),
+    });
+    return { action, entitlement };
+  }
+
+  cancel(input: { user_id?: number; guild_id: string }) {
+    return this.startCancel(input.user_id ?? '', input.guild_id);
+  }
+
+  async me(user_id: string | number) {
+    const uid = requireUserId(user_id);
+    const actions = await this.listForUser(uid);
+    return {
+      user: null as null,
+      recentActions: actions.map((act) => {
+        const payload = (act.payload ?? {}) as Record<string, unknown>;
+        return {
+          actionId: act.id,
+          kind: act.type,
+          status: act.status,
+          paymentStatus: payload.paymentStatus ?? null,
+          guildId: payload.guild_id ?? null,
+          guildIds: payload.guild_ids ?? null,
+          months: payload.months ?? null,
+          cancelsOn: payload.cancelsOn ?? null,
+          checkoutUrl: payload.checkoutUrl ?? null,
+        };
+      }),
+    };
+  }
+  /** Extend prepaid months (platform operators only). */
+  forceExtend: GuildEntitlements['forceExtend'] = (...args) => this.entitlements.forceExtend(...args);
+  getByActionId: GuildEntitlements['getByActionId'] = (...args) => this.entitlements.getByActionId(...args);
+
+  async listForUser(user_id: string | number) {
+    const id = requireUserId(user_id);
+    return this.store.actions.actionsOf(id);
+  }
+
+  async listActions() {
+    return this.store.actions.actions();
+  }
+
+  /** Donation attempts and payments that targeted this guild, newest first. */
+  async listGuildHistory(guild_id: string): Promise<DonationHistoryRow[]> {
+    if (!guild_id) return [];
+    const rows = await this.store.actions.actionsForGuild(guild_id);
+    return rows.map(toDonationHistoryRow);
+  }
+  /**
+   * Activate / extend donor entitlements on completed Paddle transactions.
+   */
+  handlePaddleWebhook: PaddleWebhooks['handlePaddleWebhook'] = (...args) => this.webhooks.handlePaddleWebhook(...args);
+  /** Move expired actives into grace, then expire; optional DMs. */
+  reconcileEntitlements: GuildEntitlements['reconcileEntitlements'] = (...args) => this.entitlements.reconcileEntitlements(...args);
+
+  async assertGuildAccess(user_id: string | number, guild_id: string): Promise<boolean> {
+    const uid = parseUserId(user_id);
+    if (uid == null) return false;
+    if (await this.directory.isPlatformMember(uid)) return true;
+    return this.directory.isGuildStaff(uid, guild_id);
+  }
+}

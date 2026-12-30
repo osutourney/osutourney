@@ -7,12 +7,9 @@ import type { Database } from '@osutourney/database';
 import { createLogger } from '@osutourney/observability';
 import { sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
-import type { BlobStore } from '../application/storage.js';
+import type { BlobStore, ImageColumns } from '../stores.js';
 
 const log = createLogger('media');
-
-/** The columns a person or the app can write an image URL into; each owner lists its own. */
-export type ImageColumns = Array<[PgTable, PgColumn[]]>;
 
 /** Only images this app stored; replays and appeal evidence have their own rules. */
 const IMAGE_KEY = /(?:edition|tournament|mappool|team|team-workspace)\/(?:icon|cover|banner|background|favicon)\/[0-9a-f-]{36}\.[a-z0-9]+$/;
