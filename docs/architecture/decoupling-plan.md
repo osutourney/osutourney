@@ -123,7 +123,7 @@ Esto es lo que no vigilaba, medido entonces:
 - `lobbies.bracket_node_id`: columna generada desde `settings` con índice; se sigue escribiendo en `settings`.
 - Estado del mappack: `mappools.mappack_status`, `mappack_error` y `mappack_maps`, con las claves viejas copiadas. Guardar las reglas o la portada ya no lo pisa.
 - `notifications.channel` pasa a `text`.
-- `team_ids` y el staff del lobby siguen en `settings`: lo que fallaba era que dos escrituras a la vez se pisaban, y ahora se cambian con la fila bloqueada (`changeLobbySettings`). Unas tablas nuevas repetirían el dato, porque la API y la app de escritorio instalada lo leen de `settings`.
+- `lobby_teams` y `lobby_staff` (migración `0035_lobby_members`): las mantiene un trigger desde `lobbies.settings`, que sigue siendo donde se escriben porque la API y la app de escritorio instalada lo leen ahí. Las listas se cambian con la fila bloqueada (`changeLobbySettings`), para que dos escrituras a la vez no se pisen.
 
 Los ajustes de edición y torneo no necesitan columnas: ningún SQL consulta sus claves.
 
