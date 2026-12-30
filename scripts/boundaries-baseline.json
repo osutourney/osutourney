@@ -57,7 +57,7 @@
   "raw-sql operations": 6,
   "raw-sql product": 3,
   "raw-sql ratings": 11,
-  "raw-sql roster": 6,
+  "raw-sql roster": 5,
   "raw-sql stats": 7,
   "table-read discord-bot>billing.entitlements": 1,
   "table-read discord-bot>competition.bracketNodes": 1,
@@ -75,7 +75,6 @@
   "table-read discord-bot>roster.teams": 2,
   "table-read discord-bot>tournament.divisions": 3,
   "table-read discord-bot>tournament.tournaments": 3,
-  "table-read edition>audit.domainEvents": 1,
   "table-read operations>billing.billingActions": 1,
   "table-read operations>billing.entitlements": 1,
   "table-read operations>edition.editions": 1,
@@ -98,6 +97,6 @@
   "table-read product>tournament.tournaments": 2,
   "table-read roster>competition.matches": 1,
   "table-read roster>edition.editions": 6,
-  "table-read roster>identity.users": 4,
-  "table-read roster>tournament.tournaments": 2
+  "table-read roster>identity.users": 2,
+  "table-read roster>tournament.tournaments": 1
 }

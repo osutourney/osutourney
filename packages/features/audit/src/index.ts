@@ -1,12 +1,7 @@
 import { parseUserId } from '@osutourney/contracts/ids';
 import { publishRealtimeFanout, realtimePayload, realtimeRoom } from '@osutourney/realtime';
 import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
-import {
-  auditLogs,
-  domainEvents,
-  isUniqueViolation,
-  type Database,
-} from '@osutourney/database';
+import { auditLogs, domainEvents, isUniqueViolation, type Database } from '@osutourney/database';
 import { auditActorId, auditEditionId } from './context.js';
 
 export { runWithAuditContext, type AuditContext } from './context.js';
@@ -37,19 +32,6 @@ export function appendAuditLog(db: Database, entry: typeof auditLogs.$inferInser
 }
 
 /** Stores an event inside the caller's transaction: no edition context or realtime fan-out. */
-/** Version of the last event of an aggregate; 0 when it has none. */
-export async function latestDomainEventVersion(
-  db: Pick<Database, 'select'>, aggregateId: string, aggregateType?: string,
-): Promise<number> {
-  const [last] = await db.select({ version: domainEvents.version }).from(domainEvents)
-    .where(and(
-      eq(domainEvents.aggregateId, aggregateId),
-      aggregateType ? eq(domainEvents.aggregateType, aggregateType) : undefined,
-    ))
-    .orderBy(desc(domainEvents.version)).limit(1);
-  return last?.version ?? 0;
-}
-
 export function appendDomainEvent(db: Pick<Database, 'insert'>, event: typeof domainEvents.$inferInsert) {
   return db.insert(domainEvents).values(event);
 }
@@ -286,3 +268,4 @@ export async function listEventsByEdition(dbRead: Database, editionId: number) {
     .where(sql`${domainEvents.metadata}->>'edition_id' = ${String(editionId)}`)
     .orderBy(desc(domainEvents.occurredAt));
 }
+export { latestDomainEventVersion } from './infrastructure/event-versions.js';
