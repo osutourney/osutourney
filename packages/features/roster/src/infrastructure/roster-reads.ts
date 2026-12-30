@@ -1,32 +1,31 @@
-import { editions, players, staffMembers, teams, tournaments, users, type Database, screenings } from '@osutourney/database';
+import { byUserId, withAccount, type People } from '../people.js';
+import { editions, players, staffMembers, teams, type Database, screenings } from '@osutourney/database';
 import { and, eq, inArray, isNotNull, asc, count, isNull } from 'drizzle-orm';
 
-export async function readScreeningPlayer(db: Database, playerId: number) {
+export async function readScreeningPlayer(db: Database, playerId: number, people: People) {
   const [row] = await db.select({
-    id: players.id,
-    status: players.status,
-    edition_id: players.edition_id,
-    osuId: users.osuId,
-  }).from(players)
-    .innerJoin(users, eq(players.user_id, users.id))
-    .where(eq(players.id, playerId))
-    .limit(1);
-  return row
-    ? { id: row.id, status: row.status, edition_id: row.edition_id, osu_id: row.osuId }
-    : undefined;
+    id: players.id, status: players.status, edition_id: players.edition_id, user_id: players.user_id,
+  }).from(players).where(eq(players.id, playerId)).limit(1);
+  if (!row) return undefined;
+  const user = (await byUserId(db, people, [row.user_id])).get(row.user_id);
+  return user ? { id: row.id, status: row.status, edition_id: row.edition_id, osu_id: user.osuId } : undefined;
 }
 
 /** Where a user is staff, with the guild each edition is run from. */
-export function listStaffGuildRows(db: Database, userId: number) {
-  return db.select({
-    hostGuildId: staffMembers.hostGuildId,
-    active: staffMembers.active,
-    edition_id: staffMembers.edition_id,
-    guild_id: tournaments.guild_id,
-  }).from(staffMembers)
-    .innerJoin(editions, eq(editions.id, staffMembers.edition_id))
-    .innerJoin(tournaments, eq(tournaments.id, editions.tournament_id))
-    .where(eq(staffMembers.user_id, userId));
+export async function listStaffGuildRows(
+  db: Database, userId: number, guildOfEdition: (db: Database, editionId: number) => Promise<string | null>,
+) {
+  const rows = await db.select({
+    hostGuildId: staffMembers.hostGuildId, active: staffMembers.active, edition_id: staffMembers.edition_id,
+  }).from(staffMembers).where(eq(staffMembers.user_id, userId));
+  const guilds = new Map<number, string | null>();
+  for (const editionId of new Set(rows.map((row) => row.edition_id))) {
+    guilds.set(editionId, await guildOfEdition(db, editionId));
+  }
+  return rows.flatMap((row) => {
+    const guild_id = guilds.get(row.edition_id);
+    return guild_id == null ? [] : [{ ...row, guild_id }];
+  });
 }
 
 export async function readTeam(db: Database, teamId: number) {
@@ -49,16 +48,11 @@ export async function listTeamMemberUserIds(db: Database, teamId: number): Promi
 }
 
 /** The players of a team in its edition, with the osu! account each one plays with. */
-export function listTeamPlayers(db: Database, teamId: number, editionId: number) {
-  return db.select({
-    osuId: users.osuId,
-    username: users.username,
-    userId: users.id,
-    playerId: players.id,
-    tier: players.tier,
-  }).from(players)
-    .innerJoin(users, eq(players.user_id, users.id))
+export async function listTeamPlayers(db: Database, teamId: number, editionId: number, people: People) {
+  const rows = await db.select({ playerId: players.id, user_id: players.user_id, tier: players.tier }).from(players)
     .where(and(eq(players.team_id, teamId), eq(players.edition_id, editionId)));
+  const listed = await withAccount(db, people, rows, (user) => ({ osuId: user.osuId, username: user.username }));
+  return listed.map(({ user_id, ...row }) => ({ ...row, userId: user_id }));
 }
 
 export async function readStaffMember(db: Database, editionId: number, userId: number) {

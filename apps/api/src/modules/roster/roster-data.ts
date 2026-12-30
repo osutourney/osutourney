@@ -1,3 +1,4 @@
+import { listUsers } from '@osutourney/identity';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Database } from '@osutourney/database';
 import { listSitePlayers, listEditionTeamNames, listSiteStaff } from '@osutourney/roster';
@@ -12,9 +13,9 @@ export class RosterData {
     @Inject(DB_WRITE) private readonly dbWrite: Database,
   ) {}
 
-  sitePlayers(editionId: Parameters<typeof listSitePlayers>[1]) { return listSitePlayers(this.dbRead, editionId); }
+  sitePlayers(editionId: Parameters<typeof listSitePlayers>[1]) { return listSitePlayers(this.dbRead, editionId, listUsers); }
   teamNames(editionId: Parameters<typeof listEditionTeamNames>[1]) { return listEditionTeamNames(this.dbRead, editionId); }
-  siteStaff(editionId: number) { return listSiteStaff(this.dbRead, editionId); }
+  siteStaff(editionId: number) { return listSiteStaff(this.dbRead, editionId, listUsers); }
   saveEditionSettings(editionId: number, settings: Parameters<typeof mergeEditionSettings>[2]) {
     return mergeEditionSettings(this.dbWrite, editionId, settings);
   }

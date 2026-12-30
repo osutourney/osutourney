@@ -1,3 +1,4 @@
+import { listUsers } from '@osutourney/identity';
 import { readTournament } from '@osutourney/tournament';
 import {
   classicDraftPreset,
@@ -49,7 +50,7 @@ async function loadTeamRef(
   const team = await readTeam(db, teamId);
   if (!team) return undefined;
 
-  const rows = team.edition_id == null ? [] : await listTeamPlayers(db, teamId, team.edition_id);
+  const rows = team.edition_id == null ? [] : await listTeamPlayers(db, teamId, team.edition_id, listUsers);
 
   const captainUserId = team.captain_id;
   const roster: PlayerRef[] = rows

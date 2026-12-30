@@ -1,5 +1,6 @@
+import { withAccount, type People } from '../people.js';
 import { players, staffMembers, teamDrafts, users, type Database } from '@osutourney/database';
-import { and, asc, eq, ne, inArray } from 'drizzle-orm';
+import { and, asc, eq, ne } from 'drizzle-orm';
 
 /** Whether the public site has a captain draft to show. */
 export async function hasPublicDraft(db: Database, editionId: number): Promise<boolean> {
@@ -8,8 +9,8 @@ export async function hasPublicDraft(db: Database, editionId: number): Promise<b
   return rows.length > 0;
 }
 
-export function listSitePlayers(db: Database, editionId: number) {
-  return db
+export async function listSitePlayers(db: Database, editionId: number, people: People) {
+  const rows = await db
     .select({
       id: players.id,
       edition_id: players.edition_id,
@@ -24,44 +25,42 @@ export function listSitePlayers(db: Database, editionId: number) {
       badge: players.badge,
       isReserve: players.isReserve,
       country: players.country,
-      username: users.username,
-      osuId: users.osuId,
-      avatarUrl: users.avatarUrl,
-      countryCode: users.countryCode,
     })
     .from(players)
-    .innerJoin(users, eq(players.user_id, users.id))
     .where(eq(players.edition_id, editionId))
     .orderBy(asc(players.createdAt));
+  return withAccount(db, people, rows, (user) => ({
+    username: user.username, osuId: user.osuId, avatarUrl: user.avatarUrl, countryCode: user.countryCode,
+  }));
 }
 
 /** Staff of an edition plus the given users, with what Bancho and Discord call them. */
-export async function listLobbyRefereeContacts(db: Database, editionId: number, userIds: number[]) {
-  const columns = { userId: users.id, osuId: users.osuId, username: users.username, discordId: users.discordId };
-  const [assigned, staff] = await Promise.all([
-    userIds.length ? db.select(columns).from(users).where(inArray(users.id, userIds)) : [],
-    db.select({ ...columns, roles: staffMembers.roles })
-      .from(staffMembers)
-      .innerJoin(users, eq(staffMembers.user_id, users.id))
+export async function listLobbyRefereeContacts(db: Database, editionId: number, userIds: number[], people: People) {
+  const contact = (user: Awaited<ReturnType<People>>[number]) => ({
+    userId: user.id, osuId: user.osuId, username: user.username, discordId: user.discordId,
+  });
+  const [assigned, staffRows] = await Promise.all([
+    userIds.length ? people(db, userIds) : [],
+    db.select({ user_id: staffMembers.user_id, roles: staffMembers.roles }).from(staffMembers)
       .where(and(eq(staffMembers.edition_id, editionId), eq(staffMembers.active, true))),
   ]);
-  return { assigned, staff };
+  const staff = await withAccount(db, people, staffRows, contact);
+  return { assigned: assigned.map(contact), staff: staff.map(({ user_id: _userId, ...row }) => row) };
 }
 
-export function listSiteStaff(db: Database, editionId: number) {
-  return db
+export async function listSiteStaff(db: Database, editionId: number, people: People) {
+  const rows = await db
     .select({
       id: staffMembers.id,
       edition_id: staffMembers.edition_id,
       user_id: staffMembers.user_id,
       roles: staffMembers.roles,
       active: staffMembers.active,
-      username: users.username,
-      avatarUrl: users.avatarUrl,
-      countryCode: users.countryCode,
     })
     .from(staffMembers)
-    .innerJoin(users, eq(staffMembers.user_id, users.id))
     .where(and(eq(staffMembers.edition_id, editionId), eq(staffMembers.active, true)))
     .orderBy(asc(staffMembers.createdAt));
+  return withAccount(db, people, rows, (user) => ({
+    username: user.username, avatarUrl: user.avatarUrl, countryCode: user.countryCode,
+  }));
 }

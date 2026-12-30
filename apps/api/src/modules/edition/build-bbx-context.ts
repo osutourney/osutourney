@@ -1,3 +1,4 @@
+import { listUsers } from '@osutourney/identity';
 import { competitionSources } from '@osutourney/wiring';
 import { editionRepository } from './edition-repository.js';
 import { communitySources } from '../community/community-sources.js';
@@ -292,7 +293,7 @@ export async function buildBbxEditionContext(
     bundleSources.length
       ? buildSiteBundle(deps, editionId, { sourcesRaw: bundleSources.join(',') })
       : Promise.resolve(null),
-    wantsPlayers ? listSitePlayers(deps.dbRead, editionId) : Promise.resolve([]),
+    wantsPlayers ? listSitePlayers(deps.dbRead, editionId, listUsers) : Promise.resolve([]),
     listEditionDivisions(deps.dbRead, editionId),
     listSitePages(createSitePageRepository(deps.dbRead, deps.dbWrite), { tournamentId, editionId }, { publishedOnly: true }),
     sources.has('brackets') ? buildSiteBracketsBundle(deps, editionId) : Promise.resolve(null),
