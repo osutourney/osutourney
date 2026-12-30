@@ -6,7 +6,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useMemo, useState } from "react"
 import {
-  closeLobby,
   getLobby,
   getLobbyAutoref,
   getMatchCorrections,
@@ -145,18 +144,6 @@ export function useLobbyDetailPage() {
     void qc.invalidateQueries({ queryKey: ["lobby-match", lobby_id] })
   })
 
-  const finishMatch = useMutation({
-    mutationFn: () => closeLobby(lobby_id, true),
-    onSuccess: (outcome) => {
-      if (outcome.waitingForWinner) notify.error(t("dashboard:lobby.closedWithoutWinner"))
-      else notify.success(t("dashboard:lobby.closedAndAdvanced"))
-      void qc.invalidateQueries({ queryKey: ["lobby", lobby_id] })
-      void qc.invalidateQueries({ queryKey: ["matches", edition_id] })
-      if (matchId) void corrections.refetch()
-    },
-    onError: (e) => notify.error(e),
-  })
-
   function lobbyRoleLabel(role: LobbyStaffRole) {
     return t(`dashboard:lobby.roleName.${role}`)
   }
@@ -181,13 +168,6 @@ export function useLobbyDetailPage() {
   })
 
   const nodeId = lobbyNodeId(lobbyRow)
-  const lobbyStatus = String(lobby.data?.status ?? "").toLowerCase()
-  const finished =
-    lobbyStatus === "closed" ||
-    lobbyStatus === "forfeit" ||
-    lobbyStatus === "completed" ||
-    lobbyStatus === "finished"
-
   const editionBase = `/${lng}/dashboard/${tournament_id}/${edition_id}`
   const bracketHref = `${editionBase}/bracket`
   const matchesHref = `${editionBase}/matches`
@@ -220,12 +200,9 @@ export function useLobbyDetailPage() {
     held,
     takeRoom,
     matchId,
-    finishMatch,
     lobbyRoleLabel,
     joinAsMe,
     nodeId,
-    lobbyStatus,
-    finished,
     bracketHref,
     matchesHref,
   }

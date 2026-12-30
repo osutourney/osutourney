@@ -1,10 +1,14 @@
+'use client';
+
 import { Button, Panel, Stack, Text, Toolbar } from '@osutourney/ui';
+import { useFeedback } from '@/components/feedback/confirm-dialog';
 import type { UseMutationResult } from '@tanstack/react-query';
 
 export function SheetResultPanel({
   t,
   closeAdvance,
   lobbyFinished,
+  lobbyClosed,
   showWbd,
   homeId,
   awayId,
@@ -15,6 +19,7 @@ export function SheetResultPanel({
   t: (key: string, vars?: Record<string, string | number> | undefined) => string;
   closeAdvance: UseMutationResult<{ waitingForWinner?: boolean | undefined; }, Error, void, unknown>;
   lobbyFinished: boolean;
+  lobbyClosed: boolean;
   showWbd: boolean;
   homeId: string;
   awayId: string;
@@ -22,6 +27,8 @@ export function SheetResultPanel({
   home: string;
   away: string;
 }) {
+  const feedback = useFeedback();
+
   return (
     <div className="referee-sheet">
       <Panel>
@@ -35,8 +42,17 @@ export function SheetResultPanel({
                 size="sm"
                 variant="default"
                 loading={closeAdvance.isPending}
-                disabled={lobbyFinished}
-                onClick={() => closeAdvance.mutate()}
+                disabled={lobbyClosed}
+                onClick={() => {
+                  void (async () => {
+                    const ok = await feedback.confirm({
+                      title: t("dashboard:lobby.closeAndAdvanceConfirmTitle"),
+                      description: t("dashboard:lobby.closeAndAdvanceConfirm"),
+                      confirmLabel: t("dashboard:lobby.closeAndAdvance"),
+                    });
+                    if (ok) closeAdvance.mutate();
+                  })();
+                }}
               >
                 {t("dashboard:lobby.closeAndAdvance")}
               </Button>

@@ -2,6 +2,7 @@
 
 import {
   Button,
+  IconButton,
   LoadingState,
   Stack,
   Switch,
@@ -11,6 +12,7 @@ import {
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { EntitySelect } from "@/components/entity-select"
 import Link from "next/link"
+import { IconPencil, IconTrash } from "@tabler/icons-react"
 import {
   addLobbyTeam,
   assignLobbyRole,
@@ -55,12 +57,9 @@ export function LobbyDetailView({ model }: { model: LobbyDetailPageModel }) {
     held,
     takeRoom,
     matchId,
-    finishMatch,
     lobbyRoleLabel,
     joinAsMe,
     nodeId,
-    lobbyStatus,
-    finished,
     bracketHref,
     matchesHref,
   } = model
@@ -91,27 +90,9 @@ export function LobbyDetailView({ model }: { model: LobbyDetailPageModel }) {
               ? t("dashboard:competitionFlow.backToNode")
               : t("dashboard:matches.title")}
           </Button>
-          <Button
-            variant="secondary"
-            loading={finishMatch.isPending}
-            disabled={finished && lobbyStatus !== "finished"}
-            onClick={() => {
-              void (async () => {
-                const ok = await feedback.confirm({
-                  title: t("dashboard:lobby.closeAndAdvanceConfirmTitle"),
-                  description: t("dashboard:lobby.closeAndAdvanceConfirm"),
-                  confirmLabel: t("dashboard:lobby.closeAndAdvance"),
-                })
-                if (!ok) return
-                finishMatch.mutate()
-              })()
-            }}
-          >
-            {t("dashboard:lobby.closeAndAdvance")}
-          </Button>
-          <Button
-            size="sm"
+          <IconButton
             variant="ghost"
+            aria-label={t("dashboard:common.rename")}
             onClick={() => {
               void (async () => {
                 const next = await feedback.prompt({
@@ -132,11 +113,11 @@ export function LobbyDetailView({ model }: { model: LobbyDetailPageModel }) {
               })()
             }}
           >
-            {t("dashboard:common.rename")}
-          </Button>
-          <Button
-            size="sm"
+            <IconPencil aria-hidden />
+          </IconButton>
+          <IconButton
             variant="destructive"
+            aria-label={t("dashboard:common.delete")}
             onClick={() => {
               void (async () => {
                 const ok = await feedback.confirm({
@@ -158,73 +139,79 @@ export function LobbyDetailView({ model }: { model: LobbyDetailPageModel }) {
               })()
             }}
           >
-            {t("dashboard:common.delete")}
-          </Button>
+            <IconTrash aria-hidden />
+          </IconButton>
         </Toolbar>
       }
     >
       <Stack spacing="tight" className="lobby-workspace">
-        <section className="lobby-ops" aria-label={t("dashboard:lobby.opsTitle")}>
-          <div className="lobby-ops__block">
-            <Text muted className="lobby-ops__label">
-              {t("dashboard:lobby.tabStaff")}
-            </Text>
-            <Toolbar>
-              {LOBBY_STAFF_ROLES.map((role) => {
-                const ids = lobbyStaffIds(lobbyRow, role)
-                const joined = Boolean(user?.id && ids.includes(String(user.id)))
-                if (!joined && !access.claim[role]) return null
-                return (
-                  <Button
-                    key={`me-${role}`}
-                    size="sm"
-                    variant={joined ? "secondary" : "outline"}
-                    disabled={!user?.id}
-                    loading={joinAsMe.isPending}
-                    onClick={() => joinAsMe.mutate({ role, joined })}
-                  >
-                    {joined
-                      ? t(`dashboard:competitionFlow.leave.${role}`)
-                      : t(`dashboard:competitionFlow.join.${role}`)}
-                    {ids.length ? ` · ${ids.length}` : ""}
-                  </Button>
-                )
-              })}
-            </Toolbar>
-            {access.assign ? (
-            <Toolbar>
-              {LOBBY_STAFF_ROLES.map((role) => (
-                <LobbyRoleAssign
-                  key={`assign-${role}`}
-                  label={lobbyRoleLabel(role)}
-                  staff={staffRows}
-                  role={role}
-                  taken={lobbyStaffIds(lobbyRow, role)}
-                  onAssign={(userId) =>
-                    void assignLobbyRole(lobby_id, role, userId)
-                      .then(() => {
-                        notify.success(
-                          t("dashboard:lobby.roleAssigned", {
-                            role: lobbyRoleLabel(role),
-                          }),
-                        )
-                        void qc.invalidateQueries({ queryKey: ["lobby", lobby_id] })
-                      })
-                      .catch((e) => notify.error(e))
-                  }
-                />
-              ))}
-              {LOBBY_STAFF_ROLES.map((role) =>
-                lobbyStaffIds(lobbyRow, role).length > 0 ? (
-                  <Button
-                    key={`clear-${role}`}
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
-                      void clearLobbyRole(lobby_id, role)
+
+        <RefereeMatchSheet
+          lobby={lobbyRow}
+          lobbyId={lobby_id}
+          matchId={matchId}
+          editionId={edition_id}
+          alert={
+            autorefEnabled ? (
+              <div className="lobby-takeover" data-held={held || undefined}>
+                <Text>
+                  {held
+                    ? t("dashboard:lobby.autorefHeld", { by: String(autoref.data?.heldBy ?? "staff") })
+                    : t("dashboard:lobby.autorefRunning")}
+                </Text>
+                <Button
+                  size="sm"
+                  variant={held ? "secondary" : "destructive"}
+                  disabled={takeRoom.isPending}
+                  onClick={() => takeRoom.mutate(held ? "resume" : "panic")}
+                >
+                  {t(held ? "dashboard:lobby.autorefResume" : "dashboard:lobby.autorefPanic")}
+                </Button>
+              </div>
+            ) : null
+          }
+          setupExtra={
+          <section className="lobby-ops" aria-label={t("dashboard:lobby.opsTitle")}>
+            <div className="lobby-ops__block">
+              <Text muted className="lobby-ops__label">
+                {t("dashboard:lobby.tabStaff")}
+              </Text>
+              <Toolbar>
+                {LOBBY_STAFF_ROLES.map((role) => {
+                  const ids = lobbyStaffIds(lobbyRow, role)
+                  const joined = Boolean(user?.id && ids.includes(String(user.id)))
+                  if (!joined && !access.claim[role]) return null
+                  return (
+                    <Button
+                      key={`me-${role}`}
+                      size="sm"
+                      variant={joined ? "secondary" : "outline"}
+                      disabled={!user?.id}
+                      loading={joinAsMe.isPending}
+                      onClick={() => joinAsMe.mutate({ role, joined })}
+                    >
+                      {joined
+                        ? t(`dashboard:competitionFlow.leave.${role}`)
+                        : t(`dashboard:competitionFlow.join.${role}`)}
+                      {ids.length ? ` · ${ids.length}` : ""}
+                    </Button>
+                  )
+                })}
+              </Toolbar>
+              {access.assign ? (
+              <Toolbar>
+                {LOBBY_STAFF_ROLES.map((role) => (
+                  <LobbyRoleAssign
+                    key={`assign-${role}`}
+                    label={lobbyRoleLabel(role)}
+                    staff={staffRows}
+                    role={role}
+                    taken={lobbyStaffIds(lobbyRow, role)}
+                    onAssign={(userId) =>
+                      void assignLobbyRole(lobby_id, role, userId)
                         .then(() => {
                           notify.success(
-                            t("dashboard:lobby.roleCleared", {
+                            t("dashboard:lobby.roleAssigned", {
                               role: lobbyRoleLabel(role),
                             }),
                           )
@@ -232,104 +219,104 @@ export function LobbyDetailView({ model }: { model: LobbyDetailPageModel }) {
                         })
                         .catch((e) => notify.error(e))
                     }
-                  >
-                    {t("dashboard:lobby.clearRole", { role: lobbyRoleLabel(role) })}
-                  </Button>
-                ) : null,
-              )}
-            </Toolbar>
-            ) : null}
-          </div>
-
-          <div className="lobby-ops__block">
-            <Text muted className="lobby-ops__label">
-              {t("dashboard:lobby.banchoTitle")}
-            </Text>
-            <label className="lobby-ops__autoref">
-              <Switch
-                checked={autorefEnabled}
-                disabled={setAutoref.isPending || autoref.isLoading}
-                onCheckedChange={(checked) => setAutoref.mutate(checked)}
-              />
-              <span>{t("dashboard:lobby.useAutoreferee")}</span>
-            </label>
-            {autorefEnabled ? (
-              <Toolbar>
-                {held ? <Text>{t("dashboard:lobby.autorefHeld", { by: String(autoref.data?.heldBy ?? "staff") })}</Text> : null}
-                <Button
-                  size="sm"
-                  variant={held ? "secondary" : "ghost"}
-                  disabled={takeRoom.isPending}
-                  onClick={() => takeRoom.mutate(held ? "resume" : "panic")}
-                >
-                  {t(held ? "dashboard:lobby.autorefResume" : "dashboard:lobby.autorefPanic")}
-                </Button>
+                  />
+                ))}
+                {LOBBY_STAFF_ROLES.map((role) =>
+                  lobbyStaffIds(lobbyRow, role).length > 0 ? (
+                    <Button
+                      key={`clear-${role}`}
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        void clearLobbyRole(lobby_id, role)
+                          .then(() => {
+                            notify.success(
+                              t("dashboard:lobby.roleCleared", {
+                                role: lobbyRoleLabel(role),
+                              }),
+                            )
+                            void qc.invalidateQueries({ queryKey: ["lobby", lobby_id] })
+                          })
+                          .catch((e) => notify.error(e))
+                      }
+                    >
+                      {t("dashboard:lobby.clearRole", { role: lobbyRoleLabel(role) })}
+                    </Button>
+                  ) : null,
+                )}
               </Toolbar>
-            ) : null}
-            <Toolbar>
-              <CatalogSearch
-                resource="players"
-                placeholder={t("dashboard:lobby.invitePlaceholder")}
-                valueLabel={playerLabel}
-                onSelect={(item) => {
-                  setPlayerId(item.id)
-                  setPlayerLabel(String(item.label ?? item.name ?? item.id))
-                }}
-              />
-              <Button
-                size="sm"
-                disabled={!playerId}
-                onClick={() =>
-                  void banchoInvite(lobby_id, { player_id: playerId })
-                    .then(() => notify.success(t("dashboard:lobby.banchoInviteSent")))
-                    .catch((e) => notify.error(e))
-                }
-              >
-                {t("dashboard:lobby.invite")}
-              </Button>
-            </Toolbar>
-            {isQualifierLobby ? (
-              <Toolbar className="lobby-ops__teams">
-                <EntitySelect
-                  size="sm"
-                  value={teamId || null}
-                  onValueChange={(next) => setTeamId(next ?? "")}
-                  options={teamOptions}
-                  placeholder={t("dashboard:lobby.addTeamPlaceholder")}
+              ) : null}
+            </div>
+
+            <div className="lobby-ops__block">
+              <Text muted className="lobby-ops__label">
+                {t("dashboard:lobby.banchoTitle")}
+              </Text>
+              <label className="lobby-ops__autoref">
+                <Switch
+                  checked={autorefEnabled}
+                  disabled={setAutoref.isPending || autoref.isLoading}
+                  onCheckedChange={(checked) => setAutoref.mutate(checked)}
+                />
+                <span>{t("dashboard:lobby.useAutoreferee")}</span>
+              </label>
+              <Toolbar>
+                <CatalogSearch
+                  resource="players"
+                  placeholder={t("dashboard:lobby.invitePlaceholder")}
+                  valueLabel={playerLabel}
+                  onSelect={(item) => {
+                    setPlayerId(item.id)
+                    setPlayerLabel(String(item.label ?? item.name ?? item.id))
+                  }}
                 />
                 <Button
                   size="sm"
-                  variant="secondary"
-                  disabled={!teamId}
+                  disabled={!playerId}
                   onClick={() =>
-                    void addLobbyTeam(lobby_id, teamId)
-                      .then(() => {
-                        notify.success(t("dashboard:lobby.teamAdded"))
-                        setTeamId("")
-                        void qc.invalidateQueries({ queryKey: ["lobby", lobby_id] })
-                      })
+                    void banchoInvite(lobby_id, { player_id: playerId })
+                      .then(() => notify.success(t("dashboard:lobby.banchoInviteSent")))
                       .catch((e) => notify.error(e))
                   }
                 >
-                  {t("dashboard:lobby.addTeam")}
+                  {t("dashboard:lobby.invite")}
                 </Button>
               </Toolbar>
-            ) : null}
-          </div>
-        </section>
-
-        <RefereeMatchSheet
-          lobby={lobbyRow}
-          lobbyId={lobby_id}
-          matchId={matchId}
-          editionId={edition_id}
+              {isQualifierLobby ? (
+                <Toolbar className="lobby-ops__teams">
+                  <EntitySelect
+                    size="sm"
+                    value={teamId || null}
+                    onValueChange={(next) => setTeamId(next ?? "")}
+                    options={teamOptions}
+                    placeholder={t("dashboard:lobby.addTeamPlaceholder")}
+                  />
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={!teamId}
+                    onClick={() =>
+                      void addLobbyTeam(lobby_id, teamId)
+                        .then(() => {
+                          notify.success(t("dashboard:lobby.teamAdded"))
+                          setTeamId("")
+                          void qc.invalidateQueries({ queryKey: ["lobby", lobby_id] })
+                        })
+                        .catch((e) => notify.error(e))
+                    }
+                  >
+                    {t("dashboard:lobby.addTeam")}
+                  </Button>
+                </Toolbar>
+              ) : null}
+            </div>
+          </section>
+          }
           onChanged={() => {
             void qc.invalidateQueries({ queryKey: ["lobby", lobby_id] })
             void qc.invalidateQueries({ queryKey: ["lobby-draft", lobby_id] })
           }}
         />
-
-        <Text muted>{t("dashboard:referee.flow.scoresHint")}</Text>
       </Stack>
     </EditionPageChrome>
   )
