@@ -162,3 +162,15 @@
   --shadow-sm: 0 1px 2px oklch(0 0 0 / 30%);
   --shadow-md: 0 16px 40px -20px rgb(0 0 0 / 0.7);
 }
+
+/*
+ * Accent hues, as in Miliastry: `data-accent` on any container colours its kickers, markers,
+ * icons and hovers so a view never looks flat. Actions keep `--primary`.
+ */
+[data-accent] { --hue: var(--hue-light); }
+.dark [data-accent] { --hue: var(--hue-dark); }
+[data-accent="sky"] { --hue-light: #0a6c8c; --hue-dark: #6fd3f5; }
+[data-accent="violet"] { --hue-light: #6a45c4; --hue-dark: #b9a2ff; }
+[data-accent="rose"] { --hue-light: #b52a54; --hue-dark: #ff8fae; }
+[data-accent="amber"] { --hue-light: #8a5300; --hue-dark: #f6b73c; }
+[data-accent="teal"] { --hue-light: #0b6f5f; --hue-dark: #62d5bd; }

@@ -1,5 +1,6 @@
 "use client"
 
+import { IconPencil } from "@tabler/icons-react"
 import {
   Avatar,
   AvatarFallback,
@@ -15,6 +16,7 @@ import {
   Stat,
   Text,
   Toolbar,
+  IconButton,
 } from "@osutourney/ui"
 import { DataTable } from "@/components/data-table"
 import { FormField } from "@/components/form-field"
@@ -90,9 +92,8 @@ export function TeamDetailView({ model }: { model: TeamDetailPageModel }) {
       actions={
         <Toolbar className="dash-page__toolbar">
           <StatusChip kind="team" status={String(row.status ?? "active")} />
-          <Button
-            size="sm"
-            variant="outline"
+          <IconButton
+            variant="ghost"
             onClick={() => {
               void (async () => {
                 const next = await feedback.prompt({
@@ -113,9 +114,7 @@ export function TeamDetailView({ model }: { model: TeamDetailPageModel }) {
                 }
               })()
             }}
-          >
-            {t("dashboard:common.rename")}
-          </Button>
+           aria-label={t("dashboard:common.rename")}><IconPencil aria-hidden /></IconButton>
           <Button size="sm" variant="ghost" render={<Link href={`${base}/teams`} />}>
             {t("dashboard:teams.backToList")}
           </Button>

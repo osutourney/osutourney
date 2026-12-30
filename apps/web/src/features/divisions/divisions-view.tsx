@@ -1,5 +1,6 @@
 "use client"
 
+import { IconPencil, IconTrash } from "@tabler/icons-react"
 import {
   Button,
   EmptyState,
@@ -7,6 +8,7 @@ import {
   Stack,
   Text,
   Toolbar,
+  IconButton,
 } from "@osutourney/ui"
 import Link from "next/link"
 import { DataTable } from "@/components/data-table"
@@ -150,19 +152,15 @@ export function DivisionsView({ model }: { model: DivisionsPageModel }) {
                 </Link>
                 {canManage ? (
                   <>
-                    <Button
-                      size="sm"
-                      variant="outline"
+                    <IconButton
+                      variant="ghost"
                       onClick={() => {
                         setEditing(row)
                         setFormOpen(true)
                       }}
-                    >
-                      {t("dashboard:common.edit")}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
+                     aria-label={t("dashboard:common.edit")}><IconPencil aria-hidden /></IconButton>
+                    <IconButton
+                      variant="ghost"
                       onClick={() => {
                         void (async () => {
                           const ok = await feedback.confirm({
@@ -173,9 +171,7 @@ export function DivisionsView({ model }: { model: DivisionsPageModel }) {
                           if (ok) remove.mutate(row)
                         })()
                       }}
-                    >
-                      {t("dashboard:common.delete")}
-                    </Button>
+                     aria-label={t("dashboard:common.delete")}><IconTrash aria-hidden /></IconButton>
                   </>
                 ) : null}
               </Toolbar>

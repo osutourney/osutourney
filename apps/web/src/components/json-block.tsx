@@ -1,6 +1,7 @@
 "use client"
 
-import { Button, cn } from "@osutourney/ui"
+import { IconCheck, IconCopy } from "@tabler/icons-react"
+import { cn, IconButton } from "@osutourney/ui"
 import { useEffect, useState } from "react"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import "./json-block.css"
@@ -35,16 +36,16 @@ export function JsonBlock({
   return (
     <div className={cn("json-block", className)}>
       <div className="json-block__toolbar">
-        <Button
+        <IconButton
           type="button"
-          size="xs"
           variant="ghost"
+          aria-label={copied ? t("dashboard:common.copied") : t("dashboard:common.copy")}
           onClick={() => {
             void navigator.clipboard?.writeText(text).then(() => setCopied(true))
           }}
         >
-          {copied ? t("dashboard:common.copied") : t("dashboard:common.copy")}
-        </Button>
+          {copied ? <IconCheck aria-hidden /> : <IconCopy aria-hidden />}
+        </IconButton>
       </div>
       <pre className="json-block__pre">{text}</pre>
     </div>

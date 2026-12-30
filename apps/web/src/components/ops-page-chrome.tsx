@@ -35,7 +35,7 @@ export function OpsPageChrome({
   const base = `/${locale}/ops`
 
   return (
-    <Stack spacing="loose">
+    <Stack spacing="loose" data-accent="teal">
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
@@ -57,7 +57,12 @@ export function OpsPageChrome({
           ) : null}
         </BreadcrumbList>
       </Breadcrumb>
-      <PageHeader title={title} description={description} actions={actions} />
+      <PageHeader
+        title={title}
+        kicker={t("dashboard:ops.title")}
+        description={description}
+        actions={actions}
+      />
       {children}
     </Stack>
   )

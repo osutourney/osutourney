@@ -17,6 +17,7 @@ import {
   Text,
   Textarea,
   Toolbar,
+  IconButton,
 } from "@osutourney/ui"
 import { IconCopy } from "@tabler/icons-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -128,10 +129,7 @@ export function ClientTokensClient() {
             <Text muted>{t("dashboard:ops.clientTokens.secretBody")}</Text>
             <Toolbar>
               <Input readOnly value={secret} onFocus={(e) => e.currentTarget.select()} />
-              <Button size="sm" variant="outline" onClick={() => void copySecret()}>
-                <IconCopy size={16} />
-                {t("dashboard:common.copy")}
-              </Button>
+              <IconButton variant="ghost" onClick={() => void copySecret()} aria-label={t("dashboard:common.copy")}><IconCopy aria-hidden /></IconButton>
               <Button size="sm" onClick={() => setSecret(null)}>
                 {t("dashboard:ops.clientTokens.dismiss")}
               </Button>

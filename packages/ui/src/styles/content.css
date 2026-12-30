@@ -172,13 +172,13 @@
 }
 
 .kit-stat-card--link:hover {
-  border-color: color-mix(in oklch, var(--brand-vivid, var(--primary)) 45%, transparent);
+  border-color: color-mix(in oklch, var(--hue, var(--brand-vivid, var(--primary))) 45%, transparent);
 }
 
 .kit-stat-card__icon {
   grid-area: 1 / 2 / span 2 / 3;
   align-self: center;
-  color: var(--brand-vivid, var(--primary));
+  color: var(--hue, var(--brand-vivid, var(--primary)));
   font-size: 1.5rem;
   line-height: 1;
 }

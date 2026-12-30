@@ -35,7 +35,7 @@
 }
 
 .table tbody tr:hover {
-  background: color-mix(in oklch, var(--muted) 55%, transparent);
+  background: color-mix(in oklch, var(--hue, var(--primary)) 7%, transparent);
 }
 
 .table__caption {

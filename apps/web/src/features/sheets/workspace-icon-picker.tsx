@@ -1,5 +1,6 @@
 "use client"
 
+import { IconTrash } from "@tabler/icons-react"
 import {
   Button,
   Dialog,
@@ -10,6 +11,7 @@ import {
   Stack,
   Text,
   Toolbar,
+  IconButton,
 } from "@osutourney/ui"
 import { useMemo, useRef, useState } from "react"
 import { EntityThumb } from "@/components/entity-thumb"
@@ -62,9 +64,7 @@ export function WorkspaceIconPicker({
               <EntityThumb kind="icon" name={t("dashboard:sheets.currentIcon")} src={currentUrl} />
               <Text muted>{t("dashboard:sheets.currentIcon")}</Text>
               {onClear ? (
-                <Button size="sm" variant="ghost" disabled={uploading} onClick={onClear}>
-                  {t("dashboard:common.remove")}
-                </Button>
+                <IconButton variant="ghost" disabled={uploading} onClick={onClear} aria-label={t("dashboard:common.remove")}><IconTrash aria-hidden /></IconButton>
               ) : null}
             </div>
           ) : null}

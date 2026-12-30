@@ -1,5 +1,6 @@
 "use client"
 
+import { IconTrash } from "@tabler/icons-react"
 import { isApiError } from "@osutourney/api-client"
 import { editionViewKeySchema, type SitePageDto, type SiteViewKey } from '@osutourney/contracts/site-pages';
 import { type SiteTemplateKey } from '@osutourney/contracts/site-templates';
@@ -14,6 +15,7 @@ import {
   Switch,
   Text,
   Toolbar,
+  IconButton,
 } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
@@ -331,9 +333,7 @@ export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
                 {t("dashboard:common.save")}
               </Button>
               {selectedPage ? (
-                <Button variant="destructive" loading={remove.isPending} onClick={() => void confirmRemove()}>
-                  {t("dashboard:common.delete")}
-                </Button>
+                <IconButton variant="ghost" loading={remove.isPending} onClick={() => void confirmRemove()} aria-label={t("dashboard:common.delete")}><IconTrash aria-hidden /></IconButton>
               ) : null}
             </>
           )}

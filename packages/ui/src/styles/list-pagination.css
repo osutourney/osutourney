@@ -89,7 +89,6 @@
 
 @media (max-width: 40rem) {
   .list-pagination__pages,
-  .list-pagination__label,
   .list-pagination__range {
     display: none;
   }

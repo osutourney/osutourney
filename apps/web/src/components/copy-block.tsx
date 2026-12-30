@@ -1,6 +1,7 @@
 "use client"
 
-import { Button, Stack, Text, Textarea, Toolbar } from "@osutourney/ui"
+import { IconCopy } from "@tabler/icons-react"
+import { IconButton, Stack, Text, Textarea, Toolbar } from "@osutourney/ui"
 import { useEffect, useState } from "react"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
@@ -43,9 +44,14 @@ export function CopyBlock({
     <Stack spacing="tight" className="copy-block">
       <Toolbar between className="copy-block__head">
         <Text style={{ fontWeight: 600 }}>{title}</Text>
-        <Button size="sm" variant="outline" disabled={!value} onClick={() => void copy()}>
-          {t("dashboard:referee.copy")}
-        </Button>
+        <IconButton
+          variant="ghost"
+          disabled={!value}
+          aria-label={t("dashboard:referee.copy")}
+          onClick={() => void copy()}
+        >
+          <IconCopy aria-hidden />
+        </IconButton>
       </Toolbar>
       {hint ? <Text muted>{hint}</Text> : null}
       <Textarea

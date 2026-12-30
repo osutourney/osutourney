@@ -78,18 +78,20 @@ function isActive(item: NavItem, pathname: string): boolean {
 
 function NavGroup({
   title,
+  accent,
   items,
   pathname,
   t,
 }: {
   title?: string
+  accent?: string
   items: NavItem[]
   pathname: string
   t: (key: string) => string
 }) {
   if (items.length === 0) return null
   return (
-    <SidebarGroup>
+    <SidebarGroup data-accent={accent}>
       {title ? <SidebarGroupLabel>{title}</SidebarGroupLabel> : null}
       <SidebarGroupContent>
         <SidebarMenu>
@@ -324,6 +326,7 @@ export function DashboardShell({
                   pathname={pathname}
                   t={t}
                   title={t(`dashboard:${section.titleKey}`)}
+                  accent={section.accent}
                   items={section.items}
                 />
               ))

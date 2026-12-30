@@ -1,10 +1,12 @@
 "use client"
 
+import { IconUserPlus } from "@tabler/icons-react"
 import {
   Button,
   EmptyState,
   LoadingState,
   Stack,
+  IconButton,
 } from "@osutourney/ui"
 import { editionTeamFormation } from "@osutourney/rules/edition-registration"
 import Link from "next/link"
@@ -175,9 +177,16 @@ export function TeamsView({ model }: { model: TeamsPageModel }) {
                     >
                       {t("dashboard:common.open")}
                     </RosterCardActionButton>
-                    <RosterCardActionButton onClick={() => setAssignFor(row)}>
-                      {t("dashboard:rowMenu.addPlayers")}
-                    </RosterCardActionButton>
+                    <IconButton
+                      variant="ghost"
+                      aria-label={t("dashboard:rowMenu.addPlayers")}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        setAssignFor(row)
+                      }}
+                    >
+                      <IconUserPlus aria-hidden />
+                    </IconButton>
                   </RosterCardActions>
                 }
               />
