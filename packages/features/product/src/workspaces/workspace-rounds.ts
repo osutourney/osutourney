@@ -4,8 +4,8 @@ import type {
   UpsertWorkspaceRoundDto,
   UpdateWorkspaceRoundBeatmapDto,
 } from '@osutourney/contracts/features';
-import { beatmaps, type DbPair } from '@osutourney/database';
-import { and, inArray } from 'drizzle-orm';
+import { type DbPair } from '@osutourney/database';
+
 import { asArray, asObject } from '../team-sheet-fields.js';
 import { nextRoundId } from '../product-support.js';
 import type { WorkspaceStore } from './workspace-store.js';
@@ -34,11 +34,7 @@ export class WorkspaceRounds {
   /** A linked team can only add maps its edition already published. */
   private async assertPublishedBeatmaps(workspace_id: number, beatmap_ids: number[]) {
     const team = await this.lookups.team((await this.lookups.workspace(workspace_id)).team_id);
-    const valid = team.edition_id == null ? [] : await this.db.dbRead.select({ id: beatmaps.id }).from(beatmaps)
-      .where(and(
-        inArray(beatmaps.id, beatmap_ids),
-        inArray(beatmaps.mappool_id, this.lookups.publishedMappools(team.edition_id)),
-      ));
+    const valid = team.edition_id == null ? [] : await this.lookups.publishedBeatmaps(team.edition_id, beatmap_ids);
     const validIds = new Set(valid.map((map) => map.id));
     if (beatmap_ids.some((beatmapId) => !validIds.has(beatmapId))) throw DomainError.notFound('Beatmap not found');
   }

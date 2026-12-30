@@ -1,18 +1,8 @@
+import type { ProductSources } from './infrastructure/sources.js';
 import { DomainError } from '@osutourney/domain-kit';
-import {
-  beatmaps,
-  divisions,
-  mappools,
-  phases,
-  teams,
-  teamWorkspaces,
-  players,
-  rounds,
-  users,
-  type DbPair,
-} from '@osutourney/database';
+import { teamWorkspaces, type DbPair } from '@osutourney/database';
 import { isRoundActive } from '@osutourney/contracts/competition';
-import { and, asc, eq, inArray, or } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { asArray, asObject } from './team-sheet-fields.js';
 import { NOTHING_HIDDEN, type HiddenFromTeams } from './sheet-visibility.js';
 
@@ -20,20 +10,22 @@ import { NOTHING_HIDDEN, type HiddenFromTeams } from './sheet-visibility.js';
 export class ProductLookups {
   constructor(
     private readonly db: DbPair,
+    readonly sources: ProductSources,
   ) {}
 
   /** What the team's edition keeps right now; nothing for an independent team. */
   async hiddenFrom(edition_id: number | null): Promise<HiddenFromTeams> {
     if (edition_id == null) return NOTHING_HIDDEN;
-    const [roundRows, poolRows] = await Promise.all([
-      this.db.dbRead.select({ id: rounds.id, settings: rounds.settings }).from(rounds)
-        .leftJoin(divisions, eq(rounds.division_id, divisions.id))
-        .leftJoin(phases, eq(rounds.phase_id, phases.id))
-        .where(or(eq(divisions.edition_id, edition_id), eq(phases.edition_id, edition_id))),
-      this.db.dbRead.select({ mappool_id: mappools.id, beatmap_id: beatmaps.id }).from(mappools)
-        .leftJoin(beatmaps, eq(beatmaps.mappool_id, mappools.id))
-        .where(and(eq(mappools.edition_id, edition_id), eq(mappools.published, false))),
+    const db = this.db.dbRead;
+    const [roundRows, pools] = await Promise.all([
+      this.sources.editionRounds(db, edition_id), this.sources.editionPools(db, edition_id),
     ]);
+    const hidden = pools.filter((pool) => !pool.published);
+    const poolRows = (await Promise.all(hidden.map(async (pool) => {
+      const maps = await this.sources.poolBeatmaps(db, pool.id);
+      return maps.length ? maps.map((map) => ({ mappool_id: pool.id, beatmap_id: map.id as number | null }))
+        : [{ mappool_id: pool.id, beatmap_id: null as number | null }];
+    }))).flat();
     return {
       rounds: new Set(roundRows.filter((row) => !isRoundActive(row.settings)).map((row) => row.id)),
       mappools: new Set(poolRows.map((row) => row.mappool_id)),
@@ -46,9 +38,18 @@ export class ProductLookups {
   }
 
   /** Published mappools of an edition, to pick or match maps from. */
-  publishedMappools(edition_id: number) {
-    return this.db.dbRead.select({ id: mappools.id }).from(mappools)
-      .where(and(eq(mappools.edition_id, edition_id), eq(mappools.published, true)));
+  async publishedMappools(edition_id: number) {
+    const pools = await this.sources.editionPools(this.db.dbRead, edition_id);
+    return pools.filter((pool) => pool.published);
+  }
+
+  /** The maps with these ids that sit in a published pool of the edition, in pool order. */
+  async publishedBeatmaps(edition_id: number, ids: number[]) {
+    const [pools, maps] = await Promise.all([
+      this.publishedMappools(edition_id), this.sources.beatmaps(this.db.dbRead, ids),
+    ]);
+    return maps.filter((map) => pools.some((pool) => pool.id === map.mappool_id))
+      .sort((a, b) => a.index - b.index);
   }
 
   /** Maps added to the team's rounds from published mappools of its edition; none for an independent team. */
@@ -58,26 +59,20 @@ export class ProductLookups {
     if (!ids.length) return [];
     const team = await this.team(team_id);
     if (team.edition_id == null) return [];
-    return this.db.dbRead.select().from(beatmaps)
-      .where(and(
-        inArray(beatmaps.id, [...new Set(ids)]),
-        inArray(beatmaps.mappool_id, this.publishedMappools(team.edition_id)),
-      ))
-      .orderBy(asc(beatmaps.index));
+    return this.publishedBeatmaps(team.edition_id, [...new Set(ids)]);
   }
 
   async resolveRoundMappool(round_id: number) {
-    const [round] = await this.db.dbRead.select().from(rounds).where(eq(rounds.id, round_id)).limit(1);
+    const round = await this.sources.round(this.db.dbRead, round_id);
     if (!round) throw DomainError.notFound('Round not found');
     const settings = asObject(round.settings);
     const rawPoolId = settings.mappool_id ?? settings.mappoolId;
     const mappoolId = typeof rawPoolId === 'number' ? rawPoolId : Number(rawPoolId);
     if (Number.isFinite(mappoolId) && mappoolId > 0) {
-      const [byId] = await this.db.dbRead.select().from(mappools).where(eq(mappools.id, mappoolId)).limit(1);
+      const byId = await this.sources.mappool(this.db.dbRead, mappoolId);
       if (byId) return byId;
     }
-    const [byRound] = await this.db.dbRead.select().from(mappools)
-      .where(eq(mappools.round_id, round_id)).limit(1);
+    const [byRound] = await this.sources.roundPools(this.db.dbRead, [round_id]);
     return byRound;
   }
 
@@ -86,21 +81,19 @@ export class ProductLookups {
     const [workspace] = await this.db.dbRead.select({ settings: teamWorkspaces.settings }).from(teamWorkspaces)
       .where(eq(teamWorkspaces.team_id, team_id)).limit(1);
     const settings = asObject(workspace?.settings);
-    const roster = await this.db.dbRead.select({ player_id: players.id, user_id: players.user_id })
-      .from(players).where(eq(players.team_id, team_id));
-    const playerByUser = new Map(roster.map((row) => [row.user_id, row.player_id]));
+    const roster = await this.sources.teamPlayers(this.db.dbRead, team_id);
+    const playerByUser = new Map(roster.map((row) => [row.user_id, row.id]));
     const ids = [...new Set([
       ...asArray(settings.members ?? settings.member_user_ids).map(Number),
       ...playerByUser.keys(),
     ])].filter((value): value is number => Number.isInteger(value) && Number(value) > 0);
     if (!ids.length) return [];
-    const rows = await this.db.dbRead.select({ id: users.id, name: users.username, avatar: users.avatarUrl })
-      .from(users).where(inArray(users.id, ids)).orderBy(asc(users.username));
+    const rows = await this.sources.users(this.db.dbRead, ids);
     return rows.map((row) => ({
       user_id: row.id,
       player_id: playerByUser.get(row.id) ?? null,
-      name: row.name,
-      avatar: row.avatar,
+      name: row.username,
+      avatar: row.avatarUrl,
     }));
   }
 
@@ -111,7 +104,7 @@ export class ProductLookups {
   }
 
   async team(id: number) {
-    const [team] = await this.db.dbRead.select().from(teams).where(eq(teams.id, id)).limit(1);
+    const team = await this.sources.team(this.db.dbRead, id);
     if (!team) throw DomainError.notFound('Team not found');
     return team;
   }

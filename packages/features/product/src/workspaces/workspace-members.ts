@@ -2,11 +2,11 @@ import { answerTeamInvite, updatePlayer, updateTeam, upsertTeamInvite } from '@o
 import { randomBytes } from 'node:crypto';
 import { DomainError } from '@osutourney/domain-kit';
 import { type AuditRecorder } from '@osutourney/audit';
-import { editions, teams, teamInvites, teamWorkspaces, players, tournaments, users, type DbPair } from '@osutourney/database';
+import { teamWorkspaces, type DbPair } from '@osutourney/database';
 import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
 import { rosterBlock } from '@osutourney/contracts/roster-rules';
 import { noticeLanguage } from '@osutourney/contracts/tournament-language';
-import { getTableColumns, and, eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { asArray, asObject } from '../team-sheet-fields.js';
 import { type WorkspaceInviteNotifier } from '../product-support.js';
 import type { WorkspaceStore } from './workspace-store.js';
@@ -78,8 +78,7 @@ export class WorkspaceMembers {
   }
 
   private async joinEditionTeamAs(user_id: number, edition_id: number, team_id: number) {
-    const [player] = await this.db.dbRead.select().from(players)
-      .where(and(eq(players.edition_id, edition_id), eq(players.user_id, user_id))).limit(1);
+    const player = await this.lookups.sources.editionPlayer(this.db.dbRead, edition_id, user_id);
     if (!player) throw DomainError.notFound('Registered player not found');
     if (player.team_id !== team_id) await this.joinEditionTeam(player, team_id);
   }
@@ -88,39 +87,41 @@ export class WorkspaceMembers {
    * A link or an invite is not a way around the roster rules: players only join teams on their own
    * while they form them, with a free spot, and never leave another team by opening it.
    */
-  private async joinEditionTeam(player: typeof players.$inferSelect, team_id: number) {
+  private async joinEditionTeam(
+    player: { id: number; team_id: number | null; tier: string | null }, team_id: number,
+  ) {
     if (player.team_id != null) throw DomainError.conflict('You already belong to a team', 'DUPLICATE');
     await this.db.dbWrite.transaction(async (tx) => {
       // The lock keeps two players off the last spot.
-      const [edition] = await tx.select({
-        status: editions.status, formation: editions.teamFormationMode,
-        teamSize: editions.teamSize, teamRoster: editions.teamRoster, settings: editions.settings,
-      }).from(teams).innerJoin(editions, eq(teams.edition_id, editions.id))
-        .where(eq(teams.id, team_id)).limit(1).for('update', { of: teams });
+      const team = await this.lookups.sources.lockTeam(tx, team_id);
+      const found = team?.edition_id == null ? undefined : await this.lookups.sources.edition(tx, team.edition_id);
+      const edition = found && { ...found, formation: found.teamFormationMode };
       if (edition?.status !== 'registration' || normalizeTeamFormationMode(edition.formation) !== 'players') {
         throw DomainError.invalid('Teams are closed in this edition', 'TEAMS_CLOSED');
       }
-      const members = await tx.select({ tier: players.tier }).from(players).where(eq(players.team_id, team_id));
+      const members = await this.lookups.sources.teamPlayers(tx, team_id);
       const block = rosterBlock(edition, members.map((member) => member.tier), player.tier);
       if (block) throw DomainError.conflict(block.message, block.code);
-      const [current] = await tx.select({ team_id: players.team_id }).from(players)
-        .where(eq(players.id, player.id)).limit(1).for('update');
+      const current = await this.lookups.sources.lockPlayer(tx, player.id);
       if (current?.team_id != null) throw DomainError.conflict('You already belong to a team', 'DUPLICATE');
       await updatePlayer(tx, player.id, { team_id });
     });
   }
 
   listInvites(workspaceId: number) {
-    return this.lookups.workspace(workspaceId).then((workspace) =>
-      this.db.dbRead.select({ ...getTableColumns(teamInvites), username: users.username }).from(teamInvites)
-        .innerJoin(users, eq(users.id, teamInvites.user_id))
-        .where(eq(teamInvites.team_id, workspace.team_id)));
+    return this.lookups.workspace(workspaceId).then(async (workspace) => {
+      const invites = await this.lookups.sources.invites(this.db.dbRead, workspace.team_id);
+      const people = await this.lookups.sources.users(this.db.dbRead, invites.map((invite) => invite.user_id));
+      return invites.flatMap((invite) => {
+        const user = people.find((candidate) => candidate.id === invite.user_id);
+        return user ? [{ ...invite, username: user.username }] : [];
+      });
+    });
   }
 
   async declineInvite(workspaceId: number, user_id: number) {
     const workspace = await this.lookups.workspace(workspaceId);
-    const [invite] = await this.db.dbRead.select().from(teamInvites)
-      .where(and(eq(teamInvites.team_id, workspace.team_id), eq(teamInvites.user_id, user_id))).limit(1);
+    const invite = await this.lookups.sources.invite(this.db.dbRead, workspace.team_id, user_id);
     if (!invite || invite.status !== 'pending') throw DomainError.notFound('Pending invite not found');
     const [updated] = await answerTeamInvite(this.db.dbWrite, invite.id, 'declined').returning();
     await this.audit({
@@ -134,8 +135,7 @@ export class WorkspaceMembers {
   }
 
   async transferCaptain(team_id: number, user_id: number) {
-    const [member] = await this.db.dbRead.select().from(players)
-      .where(and(eq(players.team_id, team_id), eq(players.user_id, user_id))).limit(1);
+    const member = (await this.lookups.sources.teamPlayers(this.db.dbRead, team_id)).find((player) => player.user_id === user_id);
     if (!member) throw DomainError.invalid('New captain must be a team member');
     const [updated] = await updateTeam(this.db.dbWrite, team_id, { captain_id: user_id }).returning();
     await this.audit({ action: 'team.transfer_captain', entityType: 'team', entityId: String(team_id), after: updated });
@@ -146,10 +146,9 @@ export class WorkspaceMembers {
     if (typeof input.user_id === 'number' && input.user_id > 0) return input.user_id;
     const discordId = typeof input.discord_id === 'string' ? input.discord_id.trim() : '';
     if (!discordId) throw DomainError.invalid('user_id or discord_id is required');
-    const [user] = await this.db.dbRead.select({ id: users.id }).from(users)
-      .where(eq(users.discordId, discordId)).limit(1);
-    if (!user) throw DomainError.invalid('User not found for discord_id');
-    return user.id;
+    const userId = await this.lookups.sources.userIdByDiscordId(this.db.dbRead, discordId);
+    if (userId == null) throw DomainError.invalid('User not found for discord_id');
+    return userId;
   }
 
   async createInvite(
@@ -168,15 +167,10 @@ export class WorkspaceMembers {
     const [invite] = await upsertTeamInvite(this.db.dbWrite, workspace.team_id, user_id, values).returning();
     if (!invite) throw new Error('Invite could not be created');
 
-    const [edition] = team.edition_id == null ? [] : await this.db.dbRead
-      .select({ name: editions.name, settings: tournaments.settings })
-      .from(editions).innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
-      .where(eq(editions.id, team.edition_id)).limit(1);
-    const [user] = await this.db.dbRead.select({
-      id: users.id,
-      discordId: users.discordId,
-      username: users.username,
-    }).from(users).where(eq(users.id, user_id)).limit(1);
+    const found = team.edition_id == null ? undefined : await this.lookups.sources.edition(this.db.dbRead, team.edition_id);
+    const tournament = found ? await this.lookups.sources.tournament(this.db.dbRead, found.tournament_id) : undefined;
+    const edition = found && tournament ? { name: found.name, settings: tournament.settings } : undefined;
+    const [user] = await this.lookups.sources.users(this.db.dbRead, [user_id]);
     const discord_id = (typeof input.discord_id === 'string' ? input.discord_id.trim() : '') || user?.discordId || null;
     // Without an edition the site picks the language of whoever opens the link.
     const prefix = edition ? `/${noticeLanguage(edition.settings)}` : '';
@@ -205,8 +199,7 @@ export class WorkspaceMembers {
 
   async acceptInvite(workspaceId: number, user_id: number) {
     const workspace = await this.lookups.workspace(workspaceId);
-    const [invite] = await this.db.dbRead.select().from(teamInvites)
-      .where(and(eq(teamInvites.team_id, workspace.team_id), eq(teamInvites.user_id, user_id))).limit(1);
+    const invite = await this.lookups.sources.invite(this.db.dbRead, workspace.team_id, user_id);
     if (!invite || invite.status !== 'pending') throw DomainError.notFound('Pending invite not found');
     // A request to join is the player's own: only the captain can accept it.
     if (invite.invited_by === user_id) throw DomainError.forbidden('The captain has to accept this request');
@@ -233,8 +226,7 @@ export class WorkspaceMembers {
   /** Guests can be taken off; the players of the edition team come and go with the roster. */
   async removeMember(id: number, user_id: number) {
     const { team_id } = await this.lookups.workspace(id);
-    const [player] = await this.db.dbRead.select({ id: players.id }).from(players)
-      .where(and(eq(players.team_id, team_id), eq(players.user_id, user_id))).limit(1);
+    const player = (await this.lookups.sources.teamPlayers(this.db.dbRead, team_id)).find((seat) => seat.user_id === user_id);
     if (player) {
       throw DomainError.conflict('This person plays in the edition team: change the team roster instead', 'TEAM_MEMBER');
     }

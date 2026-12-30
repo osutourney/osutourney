@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@osutourney/audit', () => ({ emitDomainEvent: vi.fn(async () => undefined) }));
 import { ProductService } from './index.js';
+import { stubSources } from './sources.fixture.js';
 
 /** Tables as lists; `where` is not evaluated, so each holds just the rows the case needs. */
 function setup(input: { edition_id: number | null; settings: Record<string, unknown>; users?: unknown[]; players?: unknown[] }) {
@@ -28,7 +29,7 @@ function setup(input: { edition_id: number | null; settings: Record<string, unkn
       return { where: () => ({ returning: async () => [workspace] }) };
     } }),
   };
-  const service = new ProductService({ dbRead, dbWrite } as unknown as DbPair, vi.fn(async () => undefined), undefined, 'https://app.test');
+  const service = new ProductService({ dbRead, dbWrite } as unknown as DbPair, vi.fn(async () => undefined), undefined, 'https://app.test', stubSources());
   return { service, workspace };
 }
 
@@ -95,7 +96,7 @@ describe('people of a sheet', () => {
   });
 
   it('never removes a player of the edition team', async () => {
-    const { service, workspace } = setup({ edition_id: 3, settings: { members: [7, 8] }, players: [{ id: 50 }] });
+    const { service, workspace } = setup({ edition_id: 3, settings: { members: [7, 8] }, players: [{ id: 50, user_id: 8 }] });
     await expect(service.removeMember(1, 8)).rejects.toMatchObject({ code: 'TEAM_MEMBER' });
     expect(workspace.settings).toEqual({ members: [7, 8] });
   });

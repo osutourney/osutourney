@@ -1,3 +1,5 @@
+import { joinQualifierLobbyMembership, resolveEditionTeamForUser, switchQualifierLobbyMembership } from '@osutourney/product';
+import { productSources } from '@osutourney/wiring';
 import { competitionSources } from '@osutourney/wiring';
 import { editionRepository } from '../edition/edition-repository.js';
 import { loadEnv } from '@osutourney/config';
@@ -28,7 +30,7 @@ export function createDiscordBotActions(deps: {
 }): DiscordBotActions {
   const { dbRead, dbWrite, roster, permissions, discordRoles } = deps;
   const audit = createAuditWriter(dbWrite);
-  const product = new ProductService({ dbRead, dbWrite }, audit, undefined, loadEnv().FRONTEND_URL);
+  const product = new ProductService({ dbRead, dbWrite }, audit, undefined, loadEnv().FRONTEND_URL, productSources);
   return {
     async hasCapability(editionId, userId, capability) {
       try {
@@ -80,6 +82,9 @@ export function createDiscordBotActions(deps: {
         createCompetitionRepository(dbRead, dbWrite, competitionSources), audit, lobbyId, { winner_team_id: winnerTeamId },
         String(actorId), createBracketRepository(dbRead, dbWrite, competitionSources),
       ),
+    editionTeamId: (editionId, userId, teamId) => resolveEditionTeamForUser(dbRead, productSources, editionId, userId, teamId),
+    joinQualifierLobby: (input) => joinQualifierLobbyMembership({ dbRead, dbWrite }, productSources, input),
+    switchQualifierLobby: (input) => switchQualifierLobbyMembership({ dbRead, dbWrite }, productSources, input),
     requestSchedule: (input) => product.createScheduleRequest(input),
     approveSchedule: (requestId) => product.approveScheduleRequest(requestId, {}),
   };

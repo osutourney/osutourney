@@ -1,7 +1,7 @@
 import { DomainError } from '@osutourney/domain-kit';
 import { type AuditRecorder } from '@osutourney/audit';
 import type { UpsertDayOverrideDto, UpsertWeeklyAvailabilityDto } from '@osutourney/contracts/features';
-import { teamWorkspaces, players, userAvailabilities, type DbPair } from '@osutourney/database';
+import { teamWorkspaces, userAvailabilities, type DbPair } from '@osutourney/database';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import {
   aggregateTeamCalendarCells,
@@ -179,8 +179,7 @@ export class Availability {
     teamSize?: number;
   }) {
     const team = await this.lookups.team(input.team_id);
-    const playersOnTeam = await this.db.dbRead.select().from(players)
-      .where(eq(players.team_id, input.team_id));
+    const playersOnTeam = await this.lookups.sources.teamPlayers(this.db.dbRead, input.team_id);
     const workspace = await this.db.dbRead.select().from(teamWorkspaces)
       .where(eq(teamWorkspaces.team_id, input.team_id)).limit(1).then((rows) => rows[0] ?? null);
     const settings = asObject(workspace?.settings);

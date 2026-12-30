@@ -1,5 +1,5 @@
 import { users, type Database } from '@osutourney/database';
-import { eq, ilike, inArray, sql } from 'drizzle-orm';
+import { eq, ilike, inArray, sql, asc } from 'drizzle-orm';
 
 export async function readUser(db: Database, userId: number) {
   const [row] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
@@ -36,4 +36,10 @@ export async function findUser(db: Database, by: 'osuId' | 'username' | 'osuUser
 export async function findUserIdsByName(db: Database, needle: string): Promise<number[]> {
   const rows = await db.select({ id: users.id }).from(users).where(ilike(users.username, `%${needle}%`));
   return rows.map((row) => row.id);
+}
+
+/** In the order people are listed by. */
+export function listUsersByName(db: Database, ids: number[]) {
+  if (!ids.length) return Promise.resolve([]);
+  return db.select().from(users).where(inArray(users.id, ids)).orderBy(asc(users.username));
 }

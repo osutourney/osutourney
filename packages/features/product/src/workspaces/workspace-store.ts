@@ -1,6 +1,6 @@
 import { DomainError } from '@osutourney/domain-kit';
 import { emitDomainEvent, type AuditRecorder } from '@osutourney/audit';
-import { editions, teams, teamWorkspaces, tournaments, type DbPair } from '@osutourney/database';
+import { type teams, teamWorkspaces, type DbPair } from '@osutourney/database';
 import { eq } from 'drizzle-orm';
 import { asObject, type JsonObject } from '../team-sheet-fields.js';
 import { needsWorkspaceRoundsNormalization, normalizeWorkspaceRounds } from '../workspace-rounds-normalize.js';
@@ -83,16 +83,10 @@ export class WorkspaceStore {
     const editionId = team.edition_id
       ?? (typeof settings.edition_id === 'number' ? settings.edition_id : null);
     if (editionId != null) {
-      const [edition] = await this.db.dbRead.select({
-        id: editions.id,
-        name: editions.name,
-        gamemode: editions.gamemode,
-        tournamentName: tournaments.name,
-      })
-        .from(editions)
-        .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
-        .where(eq(editions.id, editionId))
-        .limit(1);
+      const found = await this.lookups.sources.edition(this.db.dbRead, editionId);
+      const tournament = found ? await this.lookups.sources.tournament(this.db.dbRead, found.tournament_id) : undefined;
+      const edition = found && tournament
+        ? { name: found.name, gamemode: found.gamemode, tournamentName: tournament.name } : undefined;
       gamemode = edition?.gamemode ?? null;
       editionName = edition?.name ?? null;
       tournament_name = edition?.tournamentName ?? null;

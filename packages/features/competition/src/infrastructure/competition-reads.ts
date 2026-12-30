@@ -1,7 +1,5 @@
-import {
-  bracketNodes, brackets, lobbies, matches, matchScores, rounds, type Database,
-} from '@osutourney/database';
-import { and, asc, eq, gte, inArray, lte, or } from 'drizzle-orm';
+import { bracketNodes, brackets, lobbies, matches, matchScores, rounds, type Database } from '@osutourney/database';
+import { and, asc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
 import type { CompetitionSources } from './sources.js';
 
 export async function listBracketsByDivisions(db: Database, divisionIds: number[]) {
@@ -84,4 +82,47 @@ export async function listScheduledLobbiesBetween(db: Database, from: Date, to: 
       editionSettings: edition.settings, lobbySettings: lobby.settings,
     }] : [];
   });
+}
+
+export async function readRound(db: Database, roundId: number) {
+  const [row] = await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1);
+  return row;
+}
+
+/** With `lock`, the lobby is held until the transaction ends. */
+export async function readLobby(db: Database, lobbyId: number, lock = false) {
+  const query = db.select().from(lobbies).where(eq(lobbies.id, lobbyId)).limit(1);
+  const [row] = await (lock ? query.for('update') : query);
+  return row;
+}
+
+export function listEditionLobbies(db: Database, editionId: number) {
+  return db.select().from(lobbies).where(eq(lobbies.edition_id, editionId));
+}
+
+export function listNodeLobbies(db: Database, editionId: number, nodeId: number) {
+  return db.select().from(lobbies).where(and(
+    eq(lobbies.edition_id, editionId), sql`${lobbies.settings}->>'bracket_node_id' = ${String(nodeId)}`,
+  ));
+}
+
+/** Bracket matches of an edition, in the order they are played. */
+export async function listEditionNodes(db: Database, editionId: number, sources: CompetitionSources, nodeId?: number) {
+  const [divisionRows, phaseRows] = await Promise.all([
+    sources.divisions(db, editionId), sources.phases(db, editionId),
+  ]);
+  const bracketRows = await db.select({ id: brackets.id }).from(brackets).where(or(
+    inArray(brackets.division_id, divisionRows.map((row) => row.id)),
+    inArray(brackets.phase_id, phaseRows.map((row) => row.id)),
+  ));
+  if (!bracketRows.length) return [];
+  const nodes = await db.select().from(bracketNodes).where(and(
+    inArray(bracketNodes.bracket_id, bracketRows.map((row) => row.id)),
+    nodeId == null ? undefined : eq(bracketNodes.id, nodeId),
+  ));
+  const roundIds = [...new Set(nodes.flatMap((node) => node.round_id ?? []))];
+  const roundRows = await listRoundsByIds(db, roundIds);
+  const order = new Map(roundRows.map((row) => [row.id, row.index]));
+  const rank = (node: { round_id: number | null }) => order.get(node.round_id ?? 0) ?? Number.MAX_SAFE_INTEGER;
+  return nodes.sort((a, b) => rank(a) - rank(b) || a.index - b.index);
 }

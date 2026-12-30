@@ -3,6 +3,7 @@ import {
   joinQualifierLobbyMembership,
   switchQualifierLobbyMembership,
 } from './qualifier-lobby-membership.js';
+import { stubSources } from './sources.fixture.js';
 import { selectQueue } from './select-queue.fixture.js';
 
 const round = { id: 4, name: 'Qualifiers', settings: { type: 'qualifiers' } };
@@ -31,14 +32,14 @@ describe('qualifier lobby membership', () => {
   it('join adds team to an open qualifier lobby', async () => {
     const lobby = lobbyRow({ id: 20 });
     const { db, updates } = dbWith([[lobby], [round], [], [lobby], [lobby], [lobby]]);
-    await joinQualifierLobbyMembership(db, { edition_id: 2, lobby_id: 20, team_id: 3 });
+    await joinQualifierLobbyMembership(db, stubSources(), { edition_id: 2, lobby_id: 20, team_id: 3 });
     expect(updates).toEqual([{ team_ids: [3] }]);
   });
 
   it('does not seat a team in a full lobby', async () => {
     const lobby = lobbyRow({ id: 20, settings: { team_ids: [4], max_teams: 1 } });
     const { db, updates } = dbWith([[lobby], [round], [], [lobby], [lobby]]);
-    await expect(joinQualifierLobbyMembership(db, { edition_id: 2, lobby_id: 20, team_id: 3 }))
+    await expect(joinQualifierLobbyMembership(db, stubSources(), { edition_id: 2, lobby_id: 20, team_id: 3 }))
       .rejects.toMatchObject({ domainKind: 'conflict' });
     expect(updates).toEqual([]);
   });
@@ -47,14 +48,14 @@ describe('qualifier lobby membership', () => {
     const from = lobbyRow({ settings: { team_ids: [3, 4] } });
     const target = lobbyRow({ id: 20 });
     const { db, updates } = dbWith([[target], [round], [from], [round], [from], [round], [from], [target], [target]]);
-    await switchQualifierLobbyMembership(db, { edition_id: 2, lobby_id: 20, team_id: 3, from_lobby_id: 10 });
+    await switchQualifierLobbyMembership(db, stubSources(), { edition_id: 2, lobby_id: 20, team_id: 3, from_lobby_id: 10 });
     expect(updates).toEqual([{ team_ids: [4] }, { team_ids: [3] }]);
   });
 
   it('does not let a team leave a lobby already played, whatever the client says', async () => {
     const played = lobbyRow({ status: 'closed', settings: { team_ids: [3] } });
     const { db, updates } = dbWith([[lobbyRow({ id: 20 })], [round], [played], [round], [played], [round]]);
-    await expect(switchQualifierLobbyMembership(db, { edition_id: 2, lobby_id: 20, team_id: 3, from_lobby_id: 99 }))
+    await expect(switchQualifierLobbyMembership(db, stubSources(), { edition_id: 2, lobby_id: 20, team_id: 3, from_lobby_id: 99 }))
       .rejects.toMatchObject({ domainKind: 'invalid' });
     expect(updates).toEqual([]);
   });

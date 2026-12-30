@@ -97,7 +97,7 @@ function sourceFiles() {
     maxBuffer: 32 * 1024 * 1024,
   })
     .split('\n')
-    .filter((file) => /\.tsx?$/.test(file) && !/\.(test|spec)\.tsx?$/.test(file) && !file.endsWith('.d.ts'))
+    .filter((file) => /\.tsx?$/.test(file) && !/\.(test|spec|fixture)\.tsx?$/.test(file) && !file.endsWith('.d.ts'))
     .filter((file) => existsSync(join(root, file)));
 }
 

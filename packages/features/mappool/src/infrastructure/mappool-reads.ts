@@ -37,3 +37,8 @@ export function listBeatmapsOfPools(db: Database, poolIds: number[]) {
     .where(or(inArray(beatmaps.mappool_id, poolIds), inArray(beatmaps.retired_from_mappool_id, poolIds)))
     .orderBy(asc(beatmaps.index), asc(beatmaps.id));
 }
+
+export function listBeatmapsByOsuIds(db: Database, osuIds: number[]) {
+  if (!osuIds.length) return Promise.resolve([]);
+  return db.select().from(beatmaps).where(inArray(beatmaps.osuBeatmapId, osuIds));
+}

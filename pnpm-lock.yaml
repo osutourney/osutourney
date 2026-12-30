@@ -892,9 +892,6 @@ importers:
       '@osutourney/observability':
         specifier: workspace:*
         version: link:../../observability
-      '@osutourney/product':
-        specifier: workspace:*
-        version: link:../product
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../queue
