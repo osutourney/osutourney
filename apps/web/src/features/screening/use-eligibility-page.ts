@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react"
 import { getEdition, getTournament, patchEdition } from "@/lib/dashboard-api"
 import { listEditionDivisions, patchEditionDivision } from "@/lib/divisions-api"
 import { effectiveModules, readEditionSettings, readTournamentSettings } from "@/lib/edition-config"
+import { useRuleImpact } from "@/components/use-rule-impact"
 import { useNotify } from "@/components/notify/toast"
 import { labelOf } from "@/components/resource-list"
 import { asRecord } from "@/lib/format-record"
@@ -116,21 +117,27 @@ export function useEligibilityPage() {
     countries,
   })
 
+  const { confirmRuleChange } = useRuleImpact(edition_id)
   const saveDefaults = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const payload = rulesPayload()
       if (activeDivision) {
-        return patchEditionDivision(String(activeDivision.id), { rules: { ...scopeRules, ...payload } })
+        await patchEditionDivision(String(activeDivision.id), { rules: { ...scopeRules, ...payload } })
+        return true
       }
       // Persist columns used by screening + settings.eligibility for extras (PP, etc.).
-      return patchEdition(edition_id, {
+      const change = { minRank: payload.minRank, maxRank: payload.maxRank, countries: payload.countries }
+      if (!(await confirmRuleChange(change))) return false
+      await patchEdition(edition_id, {
         minRank: payload.minRank,
         maxRank: payload.maxRank,
         countries: payload.countries,
         settings: patchedEditionSettings(edition.data?.settings, { eligibility: payload }),
       })
+      return true
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      if (!saved) return
       notify.success(t("dashboard:common.saved"))
       void qc.invalidateQueries({ queryKey: ["dash-edition", edition_id] })
       void qc.invalidateQueries({ queryKey: ["division-assignment"] })

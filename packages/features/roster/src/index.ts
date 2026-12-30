@@ -12,6 +12,7 @@ export * from './application/screening-appeals.js';
 export * from './domain/screening-announce.js';
 export * from './domain/screening-queue.js';
 export * from './infrastructure/roster-reads.js';
+export * from './application/rule-impact.js';
 export { hasRosterActivity } from './infrastructure/user-activity.js';
 export type { RosterSources } from './sources.js';
 export type { People } from './infrastructure/people.js';

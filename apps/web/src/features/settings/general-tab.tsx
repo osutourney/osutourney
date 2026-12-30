@@ -1,5 +1,6 @@
 "use client"
 
+import { useRuleImpact } from "@/components/use-rule-impact"
 import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
 import { locales, localeNativeNames, type Locale } from "@osutourney/i18n"
 import {
@@ -10,8 +11,7 @@ import {
   NumberStepper,
   Segmented,
   Stack,
-  Toolbar,
-} from "@osutourney/ui"
+  Toolbar, Text } from "@osutourney/ui"
 import {
   IconArrowsShuffle,
   IconCurrentLocation,
@@ -95,6 +95,7 @@ export function GeneralTab({
   const feedback = useFeedback()
   const router = useRouter()
   const qc = useQueryClient()
+  const rules = useRuleImpact(editionId)
 
   const tournamentSettings = useMemo(() => readTournamentSettings(tournament.settings), [tournament.settings])
   const editionSettings = readStoredEditionSettings(edition.settings)
@@ -114,7 +115,7 @@ export function GeneralTab({
   const localeDirty = !sameDraft(locale, localeBase)
 
   const saveIdentity = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const {
         name, shortName, gamemode, winCondition, teamSize, teamRoster, teamRosterMin, teamFormationMode, teamIconPolicy,
       } = identity
@@ -131,19 +132,22 @@ export function GeneralTab({
         playersPerSide: nextTeamSize,
         ...(shouldSyncMp ? { mp: { ...mp, winCondition: banchoLabel } } : {}),
       }
-      return patchEdition(editionId, {
+      const roster = { teamRoster: Number(teamRoster) || 1, teamRosterMin: Number(teamRosterMin) || null }
+      if (!(await rules.confirmRuleChange(roster))) return false
+      await patchEdition(editionId, {
         name: name.trim() || undefined,
         shortName: shortName.trim() || undefined,
         gamemode,
         winCondition,
         teamSize: nextTeamSize,
-        teamRoster: Number(teamRoster) || 1,
-        teamRosterMin: Number(teamRosterMin) || null,
+        ...roster,
         teamFormationMode,
         settings: patchedEditionSettings(edition.settings, { teamIconPolicy, match_rules: nextMatchRules }),
       })
+      return true
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      if (!saved) return
       notify.success(t("dashboard:edition.identitySaved"))
       void qc.invalidateQueries({ queryKey: ["dash-edition", editionId] })
     },
@@ -207,7 +211,7 @@ export function GeneralTab({
           <FormField label={t("dashboard:edition.shortName")} description={t("dashboard:edition.shortNameHint")}>
             <Input value={identity.shortName} onChange={(e) => patchIdentity({ shortName: e.target.value })} />
           </FormField>
-          <GamemodeField value={identity.gamemode} onChange={(gamemode) => patchIdentity({ gamemode })} />
+          <GamemodeField disabled={rules.locked} value={identity.gamemode} onChange={(gamemode) => patchIdentity({ gamemode })} />
           <WinConditionField
             value={identity.winCondition}
             onChange={(winCondition) => patchIdentity({ winCondition })}
@@ -216,12 +220,14 @@ export function GeneralTab({
       </SettingsCard>
 
       <SettingsCard title={t("dashboard:settings.sectionTeams")}>
+        {rules.locked ? <Text muted>{t("dashboard:edition.rulesLocked")}</Text> : null}
         <SettingsGrid columns={4}>
           <FormField label={t("dashboard:edition.teamSize")} description={t("dashboard:edition.teamSizeHint")}>
             <NumberStepper
               min={1}
               max={16}
               aria-label={t("dashboard:edition.teamSize")}
+              disabled={rules.locked}
               value={identity.teamSize}
               onChange={(teamSize) => patchIdentity({ teamSize })}
             />
@@ -245,6 +251,7 @@ export function GeneralTab({
             />
           </FormField>
           <TeamFormationField
+            disabled={rules.locked}
             className="prop-field--span-2"
             value={identity.teamFormationMode}
             onChange={(teamFormationMode) => patchIdentity({ teamFormationMode })}

@@ -218,6 +218,10 @@ export const stagingGrantViewSchema = z.object({
 });
 export type StagingGrantView = z.infer<typeof stagingGrantViewSchema>;
 
+/** Registered players, and those (and teams) a rule change would leave out. */
+export const editionRuleImpactViewSchema = z.object({ entrants: int, players: int, teams: int });
+export type EditionRuleImpactView = z.infer<typeof editionRuleImpactViewSchema>;
+
 export const stagingSelfViewSchema = z.object({ allowed: bool, reason: text, gateEnabled: bool });
 export type StagingSelfView = z.infer<typeof stagingSelfViewSchema>;
 

@@ -182,3 +182,11 @@ when porting behavior from older projects.
   teams, and there is room under the roster size and tier rules. A personal workspace invite follows the
   same rules and is answered at `/sheets/workspace-invites/<workspaceId>`; the sender is always the
   signed-in user.
+
+## Rule changes mid-edition
+
+Each edition holds its own rules. Once a player is registered (not rejected or withdrawn),
+game mode, team size and team formation are locked (`RULES_LOCKED`). Roster limits, rank
+limits and countries stay editable: the dashboard first asks `POST …/editions/:id/rules-impact`
+how many players and teams would stop complying, and confirms. Nobody is removed. Match rules
+stay editable.

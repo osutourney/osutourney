@@ -162,6 +162,11 @@ export const createEditionSchema = z.object({
   settings: editionSettingsInput.default({}),
 });
 export const updateEditionSchema = createEditionSchema.omit({ tournament_id: true, copy_from_edition_id: true }).partial();
+/** Rules that may change with players registered, to count who they would leave out. */
+export const editionRuleChangeSchema = updateEditionSchema.pick({
+  teamRoster: true, teamRosterMin: true, minRank: true, maxRank: true, countries: true,
+});
+export type EditionRuleChangeDto = z.infer<typeof editionRuleChangeSchema>;
 export const updateEditionStatusSchema = z.object({ status: editionStatusSchema });
 
 /** Saved site theme patch for an edition (`PATCH /dashboard/editions/:id/theme`). */

@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { EditionGates } from '../platform/edition-gates.js';
-import { RosterService, StaffCapability } from '@osutourney/roster';
+import { RosterService, StaffCapability, listEditionEntrants, ruleChangeImpact } from '@osutourney/roster';
 import type { Database } from '@osutourney/database';
 import { createAuditWriter } from '@osutourney/audit';
 import { loadApiEnv } from '@osutourney/config';
@@ -25,7 +25,7 @@ import {
   patchEditionDiscordSetupSchema,
   patchEditionStructureSchema,
   patchEditionThemeSchema,
-  updateEditionSchema,
+  editionRuleChangeSchema, updateEditionSchema,
   updateEditionStatusSchema,
   updateEligibilityPolicySchema,
 } from '@osutourney/contracts/dashboard';
@@ -146,6 +146,14 @@ class EditionController {
       includeDrafts: wantDrafts,
       canViewDrafts: true,
     });
+  }
+  @RequireStaffCapability(StaffCapability.ManageAll)
+  @Post('editions/:id/rules-impact')
+  async rulesImpact(@Param('id') id: string, @Body() body: unknown) {
+    const editionId = await this.requireEditionId(requireEntityId(id));
+    const change = editionRuleChangeSchema.parse(body);
+    const edition = await getEditionViewer(this.repo(), editionId, { includeDrafts: true, canViewDrafts: true });
+    return ruleChangeImpact(edition, change, await listEditionEntrants(this.dbRead, editionId));
   }
   @RequireStaffCapability(StaffCapability.ManageAll)
   @Patch('editions/:id')

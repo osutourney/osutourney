@@ -1,3 +1,5 @@
+import type { EditionRuleChangeDto } from "@osutourney/contracts/dashboard"
+import type { EditionRuleImpactView } from "@osutourney/contracts/read-views"
 import { toEntityId } from "@/lib/public-id"
 import type { MyTeamCardView } from '@osutourney/contracts/read-views';
 import type {
@@ -91,6 +93,10 @@ export async function createEdition(body: unknown) {
 
 export async function patchEdition(edition_id: string, body: unknown) {
   return apiSend<Record<string, unknown>>(`/dashboard/editions/${edition_id}`, "PATCH", body)
+}
+
+export async function getRuleImpact(edition_id: string, change: EditionRuleChangeDto) {
+  return apiSend<EditionRuleImpactView>(`/dashboard/editions/${edition_id}/rules-impact`, "POST", change)
 }
 
 export async function patchEditionStatus(

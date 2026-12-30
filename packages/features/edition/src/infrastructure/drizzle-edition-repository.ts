@@ -33,6 +33,7 @@ export type EditionRepositorySources = {
     startsAt: Date | null; endsAt: Date | null;
   }>>;
   countPendingAppeals(editionId: number): Promise<number>;
+  countEntrants(editionId: number): Promise<number>;
   clearStarRatings(tx: Writer, editionId: number): Promise<unknown>;
 };
 
@@ -188,6 +189,9 @@ export class DrizzleEditionRepository implements EditionRepository {
   }
   async countPendingScreeningAppeals(editionId: number) {
     return this.sources.countPendingAppeals(editionId);
+  }
+  async countEntrants(editionId: number) {
+    return this.sources.countEntrants(editionId);
   }
   async recordLifecycleRefresh(editionId: number | undefined, output: Record<string, unknown>) {
     return this.dbWrite.transaction(async (tx) => {

@@ -31942,6 +31942,103 @@
         }
       }
     },
+    "/dashboard/editions/{id}/rules-impact": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "teamRoster": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "teamRosterMin": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "minRank": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "maxRank": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "countries": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "entrants": {
+                      "type": "number"
+                    },
+                    "players": {
+                      "type": "number"
+                    },
+                    "teams": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "entrants",
+                    "players",
+                    "teams"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dashboard/editions/{id}/status": {
       "patch": {
         "parameters": [
