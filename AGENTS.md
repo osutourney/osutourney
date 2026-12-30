@@ -123,7 +123,8 @@ What is implemented per area: [docs/architecture/inventory.md](docs/architecture
 - **One writer per table**, and no new coupling: `pnpm boundaries:check`
   ([enforced boundaries](docs/ai/01-architecture.md#enforced-boundaries)).
 - **Mutations** write AuditLog and/or emit DomainEvent; side effects (WS,
-  notifications, jobs) live in observers, not controllers (not built yet:
+  notifications, jobs) do not belong in controllers: slow or external ones go
+  through the [outbox](docs/ai/01-architecture.md) to the worker (not all moved yet:
   [decoupling plan](docs/architecture/decoupling-plan.md)).
 - **IDs:** bigint identity PK/FK, same numeric `id` in URLs/APIs (no UUID, no `sid`).
   API/domain fields `camelCase`; FK fields `snake_case` (`edition_id`). Files kebab-case.

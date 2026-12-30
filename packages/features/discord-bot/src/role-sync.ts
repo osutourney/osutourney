@@ -1,23 +1,16 @@
-import { readTournament } from '@osutourney/tournament';
-import { listTeamMemberUserIds, readTeam, updateTeam } from '@osutourney/roster';
-import { readUser } from '@osutourney/identity';
-import { readEditionWithTournament } from '@osutourney/edition';
-import { Inject, Injectable } from '@nestjs/common';
+import { createLogger } from '@osutourney/observability';
 import {
   assignDiscordRoles,
   discordRoleIdForKey,
   discordRoleIdsForStaffRoles,
-  DiscordGuildService,
   removeDiscordRoles,
   teamDiscordRoleId,
   withTeamDiscordRoleId,
-} from '@osutourney/discord-bot';
-import type { Database } from '@osutourney/database';
-import { createLogger } from '@osutourney/observability';
-import { loadEnv } from '@osutourney/config';
-import { DB_READ, DB_WRITE } from '../data.module.js';
+} from './edition-role-sync.js';
+import type { DiscordGuildService } from './guild-service.js';
+import type { RoleSyncSources } from './infrastructure/sources.js';
 
-const log = createLogger('api:discord-role-sync', loadEnv().LOG_LEVEL);
+const log = createLogger('discord-role-sync');
 
 function asObject(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -25,24 +18,22 @@ function asObject(value: unknown): Record<string, unknown> {
     : {};
 }
 
-@Injectable()
-export class DiscordRoleSyncService {
+/** Keeps the roles of the Discord server in step with the rosters. Failures are logged, not thrown. */
+export class DiscordRoleSync {
   constructor(
-    @Inject(DB_READ) private readonly dbRead: Database,
-    @Inject(DB_WRITE) private readonly dbWrite: Database,
+    private readonly sources: RoleSyncSources,
     private readonly guild: DiscordGuildService,
   ) {}
 
   private async editionContext(editionId: number) {
-    const row = await readEditionWithTournament(this.dbRead, editionId, readTournament);
+    const row = await this.sources.edition(editionId);
     if (!row?.guildId) return null;
-    const setup = asObject(asObject(row.edition.settings).discordSetup);
-    return { guildId: row.guildId, setup, edition: row.edition };
+    const setup = asObject(asObject(row.settings).discordSetup);
+    return { guildId: row.guildId, setup };
   }
 
   private async discordIdForUser(userId: number) {
-    const user = await readUser(this.dbRead, userId);
-    return user?.discordId ?? null;
+    return this.sources.discordId(userId);
   }
 
   async syncStaffRoles(input: {
@@ -87,7 +78,7 @@ export class DiscordRoleSyncService {
 
   async ensureTeamRole(teamId: number) {
     try {
-      const team = await readTeam(this.dbRead, teamId);
+      const team = await this.sources.team(teamId);
       if (!team?.edition_id) return null;
       const ctx = await this.editionContext(team.edition_id);
       if (!ctx) return null;
@@ -95,7 +86,7 @@ export class DiscordRoleSyncService {
       if (!roleId) {
         roleId = await this.guild.createRole(ctx.guildId, { name: team.name, mentionable: false });
         if (!roleId) return null;
-        await updateTeam(this.dbWrite, teamId, { settings: withTeamDiscordRoleId(team.settings, roleId) });
+        await this.sources.saveTeamSettings(teamId, withTeamDiscordRoleId(team.settings, roleId));
       }
       return { guildId: ctx.guildId, roleId, editionId: team.edition_id };
     } catch (error) {
@@ -109,7 +100,7 @@ export class DiscordRoleSyncService {
 
   async renameTeamRole(teamId: number, name: string) {
     try {
-      const team = await readTeam(this.dbRead, teamId);
+      const team = await this.sources.team(teamId);
       if (!team?.edition_id) return;
       const roleId = teamDiscordRoleId(team.settings);
       if (!roleId) return;
@@ -154,13 +145,8 @@ export class DiscordRoleSyncService {
     }
   }
 
-  async assignTeamRoleToCaptain(teamId: number) {
-    const team = await readTeam(this.dbRead, teamId);
-    if (team?.captain_id != null) await this.assignTeamRoleToUser(teamId, team.captain_id);
-  }
-
   async assignTeamRoleToMembers(teamId: number) {
-    for (const userId of await listTeamMemberUserIds(this.dbRead, teamId)) {
+    for (const userId of await this.sources.teamMemberUserIds(teamId)) {
       await this.assignTeamRoleToUser(teamId, userId);
     }
   }

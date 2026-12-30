@@ -5,6 +5,7 @@ import { startEdition } from './consumers/edition.js';
 import { startHealth } from './consumers/health.js';
 import { startMappool } from './consumers/mappool.js';
 import { startNotifications } from './consumers/notifications.js';
+import { startOutbox } from './consumers/outbox.js';
 import { startRatings } from './consumers/ratings.js';
 import { startRoster } from './consumers/roster.js';
 import { createWorkerContext } from './context.js';
@@ -14,6 +15,7 @@ async function main() {
   for (const start of [
     startHealth, startCompetition, startMappool, startCommunity, startRatings, startRoster,
     startNotifications, startEdition,
+    startOutbox,
   ]) await start(context);
 
   context.logger.info('Worker started', {
@@ -26,6 +28,7 @@ async function main() {
       QUEUE_NAMES.rosterRefreshStats,
       QUEUE_NAMES.rosterDraftTurn,
       QUEUE_NAMES.notifyDeliver,
+      QUEUE_NAMES.outboxEffects,
       QUEUE_NAMES.communitySurveys,
       QUEUE_NAMES.communityFollows,
       QUEUE_NAMES.ratingsRebuild,

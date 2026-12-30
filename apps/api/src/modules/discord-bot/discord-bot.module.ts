@@ -3,7 +3,7 @@ import { guildOfEdition } from '@osutourney/wiring';
 import { communitySources } from '../community/community-sources.js';
 import { FollowService } from '@osutourney/community';
 import { botCommandRegistrationSchema, guildMemberSearchSchema } from '@osutourney/contracts/api-inputs';
-import { DiscordRoleSyncService } from '../roster/discord-role-sync.service.js';
+import { RosterObserver } from '../roster/roster-observer.js';
 import {
   BadRequestException,
   Body,
@@ -334,15 +334,15 @@ class DiscordBotController {
   providers: [
     {
       provide: DiscordBotService,
-      inject: [DB_READ, DB_WRITE, RosterService, StaffPermissionService, DiscordRoleSyncService],
+      inject: [DB_READ, DB_WRITE, RosterService, StaffPermissionService, RosterObserver],
       useFactory: (
         dbRead: Database, dbWrite: Database, roster: RosterService, permissions: StaffPermissionService,
-        discordRoles: DiscordRoleSyncService,
+        observer: RosterObserver,
       ) => {
         const { REDIS_URL: redisUrl, FRONTEND_URL, DISCORD_BOT_TOKEN } = loadEnv();
         return new DiscordBotService(
           dbWrite,
-          createDiscordBotActions({ dbRead, dbWrite, roster, permissions, discordRoles }),
+          createDiscordBotActions({ dbRead, dbWrite, roster, permissions, observer }),
           new FollowService({ dbRead: dbWrite, dbWrite }, communitySources(dbWrite)),
           discordBotSources(dbWrite),
           (language) => `${FRONTEND_URL.replace(/\/+$/, '')}/${language}/settings`,

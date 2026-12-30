@@ -1,11 +1,13 @@
-/** What each roster change does on Discord. Needs a real Postgres. */
+/** What each roster change does on Discord, through the outbox. Needs a real Postgres. */
+import { relayOutbox } from '@osutourney/audit';
+import { ROSTER_EFFECT_TYPES, rosterEffectSchema } from '@osutourney/contracts/outbox';
+import { roleSyncSources } from '@osutourney/wiring';
 import {
   createDb, editions, players, staffMembers, teams, tournaments, users, type Database,
 } from '@osutourney/database';
-import type { DiscordGuildService } from '@osutourney/discord-bot';
+import { DiscordRoleSync, handleRosterEffect, type DiscordGuildService } from '@osutourney/discord-bot';
 import { asc, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DiscordRoleSyncService } from './discord-role-sync.service.js';
 import { RosterObserver } from './roster-observer.js';
 
 const url = process.env.TEST_DATABASE_URL;
@@ -67,12 +69,9 @@ describe.skipIf(!url)('roster effects on Discord (real Postgres)', () => {
 
   /** Makes the change known and waits until everything it triggers is done. */
   async function happens(run: (observer: RosterObserver) => unknown) {
-    await run(new RosterObserver(new DiscordRoleSyncService(db, db, guild)));
-    let seen = -1;
-    while (seen !== calls.length) {
-      seen = calls.length;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
+    await run(new RosterObserver(db));
+    const sync = new DiscordRoleSync(roleSyncSources({ dbRead: db, dbWrite: db }), guild);
+    await relayOutbox(db, ROSTER_EFFECT_TYPES, (event) => handleRosterEffect(sync, rosterEffectSchema.parse(event)));
     const rows = await db.select({ name: teams.name, settings: teams.settings }).from(teams).orderBy(asc(teams.id));
     return { calls, teams: rows };
   }
