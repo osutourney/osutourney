@@ -351,7 +351,9 @@ export function RefereeRulesStrip({
   )
 }
 
-function RulesSection({ title, items }: { title: string; items: FactItem[] }) {
+/** A rule the edition does not set is left out: a wall of dashes hides the ones it does. */
+function RulesSection({ title, items: all }: { title: string; items: FactItem[] }) {
+  const items = all.filter((item) => item.value !== "—")
   if (items.length === 0) return null
   return (
     <div className="referee-rules-strip__section">

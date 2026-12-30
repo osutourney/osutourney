@@ -481,7 +481,7 @@ describe('personal blocks', () => {
       registrationOpensAt: '2026-12-01T00:00:00Z', registrationClosesAt: '2026-12-20T00:00:00Z',
     }, now));
     expect(reg).toMatchObject({ open: true, individual: false, playersForm: true, teamSize: 3, roster: 5, memberMin: 2, memberMax: 4 });
-    expect(reg.staffRoles[0]).toEqual({ value: 'co_host', label: 'Co host' });
+    expect(reg.staffRoles[0]).toEqual({ value: 'co_host', label: 'Co-host' });
     expect(buildRegistration({ status: 'active' }, now).staffRoles.map((role) => role.value)).not.toContain('host');
     expect(buildRegistration({ status: 'active', teamSize: 1 }, now)).toMatchObject({ open: false, staffOpen: true, individual: true, memberMax: 0 });
   });

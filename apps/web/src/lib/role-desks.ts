@@ -37,11 +37,12 @@ export function roleDesks(access: StaffAccess | null | undefined): RoleDeskKey[]
 
 /**
  * The surfaces of one desk, out of those the user may see. A desk only narrows: it never shows
- * something the capabilities hide, and without surfaces of its own it leaves them all.
+ * something the capabilities hide, and without surfaces of its own it leaves them all. They come
+ * in the desk's order: the first one is where the desk opens.
  */
 export function deskSurfaces(desk: RoleDeskKey | null, visible: EditionSurface[]): EditionSurface[] {
   const keys = DESKS.find((entry) => entry.key === desk)?.surfaces
   if (!keys) return visible
-  const narrowed = visible.filter((surface) => keys.includes(surface.key))
+  const narrowed = keys.flatMap((key) => visible.filter((surface) => surface.key === key))
   return narrowed.length ? narrowed : visible
 }

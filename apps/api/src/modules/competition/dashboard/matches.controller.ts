@@ -29,6 +29,13 @@ import { requireEntityId } from '../../../entity-id.js';
 import { respondList } from '../../../list-page.js';
 import { CompetitionContext } from './competition-context.js';
 
+/** A match this long after its hour has left the day's agenda. */
+const AGENDA_GRACE_MS = 6 * 60 * 60 * 1000;
+
+/** Unscheduled matches are never past: they still need a time. */
+const isPast = (scheduledAt: unknown) =>
+  scheduledAt != null && new Date(scheduledAt as string | Date).getTime() < Date.now() - AGENDA_GRACE_MS;
+
 /** Matches and their scores. */
 @Controller('dashboard/competition')
 export class MatchesController {
@@ -59,6 +66,7 @@ export class MatchesController {
         if (record.division && record.division !== '__none__' && String(row.division_id ?? row.divisionId ?? '') !== record.division) return false;
         if (record.round && String(row.round_id ?? row.roundId ?? '') !== record.round) return false;
         if (record.status && String(row.status ?? '') !== record.status) return false;
+        if (record.upcoming === '1' && isPast(row.scheduledAt ?? row.scheduled_at)) return false;
         if (record.excludeRounds) {
           const excluded = new Set(record.excludeRounds.split(',').filter(Boolean));
           if (excluded.has(String(row.round_id ?? row.roundId ?? ''))) return false;

@@ -19,14 +19,19 @@ export const siteThemeImagesSchema = z.object({
   background: httpThemeUrl.nullable().optional(),
 }).strict();
 
+/** Self-hosted families a tournament may pick for its site; `default` is the platform's. */
+export const siteFontSchema = z.enum(['default', 'rounded', 'clean', 'mono']);
+export type SiteFont = z.infer<typeof siteFontSchema>;
+
 /**
- * Shared, whitelisted customization contract: the 14 palette colors + images. Fonts, shape,
- * density and background effects are no longer customizable (the base theme owns them), so
- * those keys are dropped on sanitize. No arbitrary CSS is accepted.
+ * Shared, whitelisted customization contract: the 14 palette colors, images and one of the
+ * self-hosted fonts. Shape, density and background effects belong to the base theme, so those
+ * keys are dropped on sanitize. No arbitrary CSS is accepted.
  */
 export const siteThemeSchema = z.object({
   colors: siteThemeColorOverridesSchema.optional(),
   images: siteThemeImagesSchema.optional(),
+  font: siteFontSchema.optional(),
   primaryColor: themeColorValueSchema.nullable().optional(),
   backgroundColor: themeColorValueSchema.nullable().optional(),
 }).passthrough();
@@ -67,6 +72,9 @@ export function sanitizeSiteTheme(value: unknown): SiteTheme {
     const parsed = themeColorValueSchema.safeParse(source[key]);
     if (parsed.success) out[key] = parsed.data;
   }
+
+  const font = siteFontSchema.safeParse(source.font);
+  if (font.success) out.font = font.data;
 
   const settings = asRecord(source.settings);
   const modules = asRecord(settings.modules);

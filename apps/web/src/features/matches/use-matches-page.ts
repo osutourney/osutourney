@@ -83,6 +83,9 @@ export function useMatchesPage() {
   const { desk } = useRoleDesk(access)
   const [mineOnly, setAssignedToMe] = useState<boolean | null>(null)
   const assignedToMe = mineOnly ?? desk === "referee"
+  // The broadcast desk is a day agenda: what is over stays out until asked for.
+  const [agendaOnly, setUpcomingOnly] = useState<boolean | null>(null)
+  const upcomingOnly = agendaOnly ?? desk === "broadcast"
 
   useEffect(() => {
     if (searchParams.get("generateQuals") === "1") setGenerateOpen(true)
@@ -174,7 +177,7 @@ export function useMatchesPage() {
   )
   const myUserId = user?.id ? String(user.id) : ""
   const matches = useQuery({
-    queryKey: ["matches", edition_id, paging.page, paging.limit, filters.values, [...qualifierRoundIds].join(","), assignedToMe],
+    queryKey: ["matches", edition_id, paging.page, paging.limit, filters.values, [...qualifierRoundIds].join(","), assignedToMe, upcomingOnly],
     enabled: rounds.isSuccess,
     queryFn: () =>
       listMatches(
@@ -187,6 +190,7 @@ export function useMatchesPage() {
             status: filters.values.status,
             excludeRounds: [...qualifierRoundIds].join(","),
             staff: assignedToMe ? myUserId : "",
+            upcoming: upcomingOnly ? "1" : "",
           },
           paging.page,
           paging.limit,
@@ -409,6 +413,8 @@ export function useMatchesPage() {
     setMetaMatch,
     assignedToMe,
     setAssignedToMe,
+    upcomingOnly,
+    setUpcomingOnly,
     timezone,
     editionBase,
     lobbyBase,

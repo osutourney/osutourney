@@ -3,7 +3,8 @@
 import "@osutourney/i18n/dashboard"
 import { OpsShell } from "@/components/shells/ops-shell"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { Text } from "@osutourney/ui"
+import { Button, EmptyState } from "@osutourney/ui"
+import Link from "next/link"
 import { useParams } from "next/navigation"
 import { Suspense } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -19,7 +20,9 @@ export function OpsLayoutClient({ children }: { children: React.ReactNode }) {
   return (
     <RequireAuth>
       {me.isError ? (
-        <Text>{t("dashboard:ops.accessDenied")}</Text>
+        <EmptyState title={t("dashboard:ops.accessDenied")}>
+          <Button variant="outline" render={<Link href={`/${lng}`} />}>{t("nav.home")}</Button>
+        </EmptyState>
       ) : (
         <OpsShell lng={lng}>
           <div className="ops-page-dense">

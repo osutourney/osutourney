@@ -41,6 +41,7 @@ export function BrandingPreview({
       settings: {
         colors: patchFromDraft(draft).colors,
         ...(background ? { background } : {}),
+        theme: { font: draft.font },
       },
     },
   }), [draft, background])

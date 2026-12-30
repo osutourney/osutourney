@@ -23,6 +23,8 @@ export function MatchesListTab({
   filterOptions,
   assignedToMe,
   setAssignedToMe,
+  upcomingOnly,
+  setUpcomingOnly,
   paging,
   myUserId,
   matches,
@@ -49,6 +51,8 @@ export function MatchesListTab({
   filterOptions: { division: { value: string; label: string; }[]; round: { value: string; label: string; }[]; status: { value: string; label: string; }[]; };
   assignedToMe: boolean;
   setAssignedToMe: (next: boolean) => void;
+  upcomingOnly: boolean;
+  setUpcomingOnly: (next: boolean) => void;
   paging: { page: number; limit: number; setPage: (nextPage: number) => void; setLimit: (nextLimit: number) => void; };
   myUserId: string;
   matches: UseQueryResult<unknown, Error>;
@@ -111,6 +115,16 @@ export function MatchesListTab({
             />
             <span>{t("dashboard:matches.assignedToMe")}</span>
           </label>
+          <label className="list-filters__switch">
+            <Switch
+              checked={upcomingOnly}
+              onCheckedChange={(checked) => {
+                setUpcomingOnly(checked)
+                paging.setPage(1)
+              }}
+            />
+            <span>{t("dashboard:matches.upcomingOnly")}</span>
+          </label>
         </ListFilters>
 
         {matches.isLoading ? <LoadingState /> : null}
@@ -122,13 +136,29 @@ export function MatchesListTab({
           </EmptyState>
         ) : null}
         {!matches.isLoading && !matches.isError && allMatches.length === 0 ? (
-          filters.activeCount > 0 || assignedToMe ? (
+          filters.activeCount === 0 && (assignedToMe || upcomingOnly) ? (
+            <EmptyState
+              title={t(assignedToMe ? "dashboard:matches.noneAssigned" : "dashboard:matches.noneUpcoming")}
+              description={t(assignedToMe ? "dashboard:matches.noneAssignedHint" : "dashboard:matches.noneUpcomingHint")}
+            >
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setAssignedToMe(false)
+                  setUpcomingOnly(false)
+                }}
+              >
+                {t("dashboard:matches.showAll")}
+              </Button>
+            </EmptyState>
+          ) : filters.activeCount > 0 ? (
             <EmptyState title={t("dashboard:list.emptyFiltered")}>
               <Button
                 variant="outline"
                 onClick={() => {
                   filters.clear()
                   setAssignedToMe(false)
+                  setUpcomingOnly(false)
                 }}
               >
                 {t("dashboard:list.clearFilters")}

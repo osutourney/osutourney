@@ -531,6 +531,7 @@ export async function patchTournamentTheme(
   tournament_id: string,
   theme: {
     colors: Record<string, string>
+    font?: string
     fonts?: Record<string, unknown>
     sizes?: Record<string, unknown>
     backgroundEffects?: Record<string, unknown>

@@ -15,7 +15,7 @@ import { useMemo, useState } from "react"
 import { DataTable } from "@/components/data-table"
 import { EntitySelect } from "@/components/entity-select"
 import { OpsPageChrome } from "@/components/ops-page-chrome"
-import { StatusChip } from "@/components/status-chip"
+import { StatusChip, statusText } from "@/components/status-chip"
 import { useNotify } from "@/components/notify/toast"
 import { labelOf } from "@/components/resource-list"
 import { ListPagination } from "@/components/list-pagination"
@@ -57,7 +57,7 @@ export default function OpsRequestsPage() {
     const values = Array.isArray(facets?.statuses) ? facets.statuses.map(String) : []
     return [
       { value: "all", label: t("dashboard:ops.filterAll") },
-      ...values.map((value) => ({ value, label: value })),
+      ...values.map((value) => ({ value, label: statusText(t, "generic", value) })),
     ]
   }, [page.meta.facets, t])
   const typeOptions = useMemo(() => {

@@ -83,3 +83,27 @@ describe("tournament and edition share one theme", () => {
     expect(style).toEqual(siteThemeStyle({ tournament: live }) as Record<string, string>)
   })
 })
+
+describe("brand font", () => {
+  const tournament = (font: string) => ({ settings: { theme: { font } } })
+
+  it("applies one of the self-hosted families", () => {
+    expect(siteThemeStyle({ tournament: tournament("clean") })).toMatchObject({ "--font-sans": expect.stringContaining("Inter") })
+  })
+
+  it("leaves the platform font for default and unknown values", () => {
+    for (const font of ["default", "url(x)"]) {
+      expect(siteThemeStyle({ tournament: tournament(font) })).not.toHaveProperty("--font-sans")
+    }
+  })
+
+  it("keeps the font a completed edition was frozen with", () => {
+    const edition = {
+      status: "completed",
+      settings: { brandingSnapshotAt: "2026-01-01T00:00:00Z", brandingTheme: { background: null, font: "mono" } },
+    }
+    expect(siteThemeStyle({ tournament: tournament("clean"), edition })).toMatchObject({
+      "--font-sans": expect.stringContaining("Mono"),
+    })
+  })
+})

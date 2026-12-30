@@ -5,12 +5,14 @@ import {
   pickTournamentBrandAssets,
   type ThemeColorKey,
 } from '@osutourney/contracts/branding';
+import { siteFontSchema } from '@osutourney/contracts/site-theme';
 import {
   Button,
   Field,
   FieldLabel,
   Input,
   Panel,
+  Segmented,
   Stack,
   Text,
   Toolbar, HexColorField } from "@osutourney/ui"
@@ -126,7 +128,7 @@ export function TournamentBrandingPanel({
   }
 
   function resetAll() {
-    setDraft({ colors: emptyColors() })
+    setDraft({ font: "default", colors: emptyColors() })
   }
 
   return (
@@ -209,6 +211,16 @@ export function TournamentBrandingPanel({
             <Text muted>{t("dashboard:tournament.branding.themeHint")}</Text>
 
                 <Stack spacing="tight">
+                  <Text className="tournament-branding__group">{t("dashboard:tournament.branding.font")}</Text>
+                  <Segmented
+                    aria-label={t("dashboard:tournament.branding.font")}
+                    value={draft.font}
+                    onValueChange={(font) => setDraft((prev) => ({ ...prev, font: siteFontSchema.parse(font) }))}
+                    options={siteFontSchema.options.map((value) => ({
+                      value,
+                      label: t(`dashboard:tournament.branding.fontName.${value}`),
+                    }))}
+                  />
                   <Text muted>{t("dashboard:tournament.branding.paletteHint")}</Text>
                   <Toolbar className="tournament-branding__presets">
                     {THEME_PRESETS.map((preset) => (

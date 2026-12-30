@@ -2,9 +2,9 @@
 
 import {
   Button,
-  Checkbox,
   LoadingState,
   Stack,
+  Switch,
   Text,
   Toolbar,
 } from "@osutourney/ui"
@@ -246,10 +246,10 @@ export function LobbyDetailView({ model }: { model: LobbyDetailPageModel }) {
               {t("dashboard:lobby.banchoTitle")}
             </Text>
             <label className="lobby-ops__autoref">
-              <Checkbox
+              <Switch
                 checked={autorefEnabled}
                 disabled={setAutoref.isPending || autoref.isLoading}
-                onCheckedChange={(checked) => setAutoref.mutate(checked === true)}
+                onCheckedChange={(checked) => setAutoref.mutate(checked)}
               />
               <span>{t("dashboard:lobby.useAutoreferee")}</span>
             </label>

@@ -255,6 +255,11 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+
+  /* A keyboard shortcut palette is no use on a phone, and the crumb needs the room. */
+  .dash-shell__search {
+    display: none;
+  }
 }
 
 /* Tournament / edition identity under the sidebar brand */
@@ -961,6 +966,13 @@
 .portal-shell__header-user {
   flex-shrink: 0;
   margin-inline-start: auto;
+}
+
+/* With the sidebar on screen the account is at its foot; the header one is for small screens. */
+@media (min-width: 48rem) {
+  .portal-shell__header-user {
+    display: none;
+  }
 }
 
 /* Phone: one line for the name of the edition; the menu of the avatar says whose account it is. */

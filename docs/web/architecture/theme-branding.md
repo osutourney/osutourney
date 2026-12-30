@@ -1,7 +1,7 @@
 # Theme & branding
 
 Customization is deliberately small: a tournament (and, through the cascade, its editions)
-can change **14 colors and 5 images**. Everything else (fonts, radius, density, shadows,
+can change **14 colors, 5 images and one of four fonts**. Everything else (radius, density, shadows,
 background effects, layout) belongs to the base theme in `@osutourney/tokens`. The dashboard
 and every admin surface use the base theme only (no per-tournament theme scope).
 
@@ -62,3 +62,9 @@ and every admin surface use the base theme only (no per-tournament theme scope).
   `/dashboard`, `/tournaments` (public portal), and `/sheets`
   (`apps/web/src/lib/season-chrome.ts`). The Referee app keeps atmosphere on its
   own chrome.
+
+## Typography
+
+`theme.font` is a whitelist (`siteFontSchema`): `default` (the platform's), `rounded`, `clean` or
+`mono`, all self-hosted. It applies to the tournament site and is frozen with the colors when an
+edition completes. There is no custom CSS and no uploaded font.

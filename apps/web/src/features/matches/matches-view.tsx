@@ -33,6 +33,8 @@ export function MatchesView({ model }: { model: MatchesPageModel }) {
     setMetaMatch,
     assignedToMe,
     setAssignedToMe,
+    upcomingOnly,
+    setUpcomingOnly,
     timezone,
     editionBase,
     lobbyBase,
@@ -91,6 +93,8 @@ export function MatchesView({ model }: { model: MatchesPageModel }) {
           filterOptions={filterOptions}
           assignedToMe={assignedToMe}
           setAssignedToMe={setAssignedToMe}
+          upcomingOnly={upcomingOnly}
+          setUpcomingOnly={setUpcomingOnly}
           paging={paging}
           myUserId={myUserId}
           matches={matches}

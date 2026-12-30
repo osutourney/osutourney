@@ -209,7 +209,7 @@
     "brackets": "Brackets",
     "stats": "Stats",
     "standings": "Standings",
-    "standingsDescription": "Division standings and promotion rules",
+    "standingsDescription": "Standings by division · read only",
     "freeAgents": "Free agents",
     "lobbies": "Lobbies",
     "matches": "Matches",
@@ -924,7 +924,7 @@
   },
   "docs": {
     "title": "Documentation",
-    "description": "Guides for Hosts, Referees, players, and server owners.",
+    "description": "Guides for hosts, staff and players.",
     "articlesTitle": "Articles",
     "repoHint": "More in-depth guides live in the OsuTourney docs — ask in Discord if you need a hand.",
     "backToIndex": "All docs",
@@ -932,7 +932,7 @@
     "articles": {
       "getting-started": {
         "title": "Getting started",
-        "summary": "Connect Discord, create a tournament, and open your first edition.",
+        "summary": "Create your tournament, open its first edition and link Discord when you want.",
         "sections": {
           "account": {
             "title": "Sign in with osu!",

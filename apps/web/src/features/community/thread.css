@@ -74,10 +74,14 @@
   line-height: 1;
 }
 
+/* Sits beside the page title instead of taking a row of its own. */
 .follow-bar {
+  position: relative;
+  z-index: 1;
   display: flex;
   justify-content: flex-end;
-  padding: var(--space-3) var(--space-4) 0;
+  height: 0;
+  padding: 2.5rem var(--space-6) 0;
 }
 
 .feedback-section {

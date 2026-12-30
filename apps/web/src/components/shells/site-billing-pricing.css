@@ -60,24 +60,13 @@
   }
 }
 
-.site-billing-pricing__brand {
+.site-billing-pricing__h1-strong {
   font-size: clamp(2.5rem, 8vw, 4.5rem);
   line-height: 0.95;
   font-family: var(--font-landing-display);
   font-weight: 700;
   letter-spacing: -0.04em;
   color: var(--landing-text);
-}
-
-.site-billing-pricing__h1-strong {
-  font-size: clamp(1.35rem, 3.2vw, 1.85rem);
-  line-height: 1.25;
-  max-width: 28rem;
-  font-family: var(--font-landing-body);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-  color: var(--landing-muted);
 }
 
 .site-billing-pricing__p-2 {

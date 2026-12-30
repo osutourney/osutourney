@@ -4,12 +4,14 @@ import {
   themeColorsSchema,
   type ThemeColorKey,
 } from '@osutourney/contracts/branding';
+import { siteFontSchema, type SiteFont } from '@osutourney/contracts/site-theme';
 import { readTournamentSettings as readStoredTournamentSettings } from "@osutourney/contracts/stored-tournament-settings"
 
 type Bag = Record<string, unknown>
 
-/** Form state: empty string means "use the platform default". Only the 14 palette colors are editable. */
+/** Form state: empty string means "use the platform default". */
 export type BrandingDraft = {
+  font: SiteFont
   colors: Record<ThemeColorKey, string>
 }
 
@@ -27,16 +29,19 @@ export function emptyColors(): Record<ThemeColorKey, string> {
 export function draftFromTournament(tournament: Bag | undefined): BrandingDraft {
   const settings = readStoredTournamentSettings(tournament?.settings)
   const palette = pickThemeColors(settings.colors)
-  return { colors: { ...emptyColors(), ...palette } as Record<ThemeColorKey, string> }
+  const font = siteFontSchema.safeParse((settings.theme as Bag | undefined)?.font)
+  return { font: font.success ? font.data : "default", colors: { ...emptyColors(), ...palette } as Record<ThemeColorKey, string> }
 }
 
 export type BrandingPatch = {
+  font: SiteFont
   colors: Record<string, string>
 }
 
 /** Only filled colors are sent; the API replaces the palette so omitted keys are cleared. */
 export function patchFromDraft(draft: BrandingDraft): BrandingPatch {
   return {
+    font: draft.font,
     colors: Object.fromEntries(
       THEME_COLOR_KEYS.map((key) => [key, draft.colors[key].trim()] as const).filter(([, value]) => value),
     ),

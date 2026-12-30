@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from "react"
 import { NoAccess } from "@/components/no-access"
 import { useEditionAccess } from "@/hooks/use-edition-access"
 import { useEditionModules } from "@/hooks/use-edition-modules"
+import { useRoleDesk } from "@/hooks/use-role-desk"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
 import {
@@ -13,6 +14,7 @@ import {
   surfaceForSegment,
   visibleEditionSurfaces,
 } from "@/lib/dashboard-surfaces"
+import { deskSurfaces } from "@/lib/role-desks"
 import { canAny } from "@/lib/staff-access"
 
 /**
@@ -38,7 +40,8 @@ export default function EditionLayout({ children }: { children: ReactNode }) {
   const tournamentHref = `/${lng}/dashboard/${tournament_id}`
   const editionBase = `${tournamentHref}/${edition_id}`
   const segment = pathname.slice(editionBase.length).split("/").filter(Boolean)[0]
-  const landing = visibleEditionSurfaces(access, modules)[0]
+  const { desk } = useRoleDesk(access)
+  const landing = deskSurfaces(desk, visibleEditionSurfaces(access, modules))[0]
 
   // Hosts stay on the overview; the other roles go straight to their desk.
   const hosts = canAny(access, ["manageAll"])
