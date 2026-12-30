@@ -42,8 +42,8 @@ const ownerOf = new Map(
   Object.entries(TABLE_OWNERS).flatMap(([owner, tables]) => tables.map((table) => [table, owner])),
 );
 
-/** Reporting modules: reading across owners is what they are for. They write none of it. */
-const READ_MODULES = new Set(['catalogs', 'stats', 'ratings']);
+/** Reporting modules (operations is the admin panel): reading across owners is what they are for. They write none of it. */
+const READ_MODULES = new Set(['catalogs', 'stats', 'ratings', 'operations']);
 
 /** Platform packages any feature may depend on. Every other feature dependency is debt. */
 const SHARED_FEATURES = new Set(['audit', 'jobs']);

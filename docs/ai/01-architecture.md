@@ -49,8 +49,9 @@ chained in controllers), see [decoupling plan](../architecture/decoupling-plan.m
   700 lines.
 - Apps import no table or query operator: they call a read or use case of the
   owning feature (`*-reads.ts`).
-- A module reads only its own tables. `catalogs`, `stats` and `ratings` are the declared
-  reporting modules and may read any.
+- A module reads only its own tables. `catalogs`, `stats`, `ratings` and `operations`
+  (the admin panel, which writes only its own tables) are the declared reporting
+  modules and may read any.
 - A feature depends on no other feature (`audit` aside).
 - `Database` handles, Drizzle and raw SQL stay in `infrastructure/`.
 - Apps build no repository, read no `process.env` and inject no database into controllers.
