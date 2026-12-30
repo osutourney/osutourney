@@ -1,19 +1,10 @@
-*
-!.image/json
-!packages
-!apps/api
-!apps/ws
-!apps/worker
-!apps/bancho
+# The context is .image/<app>/json (scripts/build-image.sh).
 
-# Dependencies come from .image only.
-packages/**/node_modules
-apps/**/node_modules
 # Files with timestamps would give a new dependency layer on every build.
-.image/json/node_modules/.modules.yaml
-.image/json/node_modules/.pnpm-workspace-state*.json
-**/.turbo
+node_modules/.modules.yaml
+node_modules/.pnpm-workspace-state*.json
 **/*.tsbuildinfo
+**/*.md
 packages/**/*.test.ts
 packages/**/*.test.tsx
 apps/**/*.test.ts

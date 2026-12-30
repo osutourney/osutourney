@@ -6,6 +6,7 @@
 # production.env (secret PRODUCTION_ENV).
 #   IMAGE_TAG     sha-<commit> to deploy (required)
 #   ROLL_BANCHO   true = move bancho too, even without a new version
+# A service whose new image has the same content as the running one is left alone.
 #   DATA_ONLY     true = only PostgreSQL and Redis, to restore a dump before the first deploy
 #   GHCR_USER     with the file ghcr-token: pull private images
 set -euo pipefail
@@ -14,6 +15,7 @@ cd "$(dirname "$0")/.."
 STACK=osutourney
 KEEP_IMAGES=5
 SERVICES=(cdn web api ws worker bancho-gateway bancho-worker)
+APPS=(web api ws worker bancho)
 
 fail() { echo "✗ $*" >&2; exit 1; }
 
@@ -42,19 +44,19 @@ fi
 
 inspect() { docker service inspect "${STACK}_$1" --format "$2" 2>/dev/null || true; }
 image_of() { local image; image="$(inspect "$1" '{{.Spec.TaskTemplate.ContainerSpec.Image}}')"; echo "${image%%@*}"; }
+new_image() { echo "${IMAGE_REGISTRY}/osutourney-$1:${IMAGE_TAG}"; }
 
-# bancho keeps its image until its version changes.
+# What each service runs now. Replaced below with the new images, once they are pulled.
+WEB_IMAGE="$(new_image web)"
+API_IMAGE="$(new_image api)"
+WS_IMAGE="$(new_image ws)"
+WORKER_IMAGE="$(new_image worker)"
+BANCHO_IMAGE="$(new_image bancho)"
+WEB_CONTENT="" API_CONTENT="" WS_CONTENT="" WORKER_CONTENT=""
 BANCHO_VERSION="$(sed -n 's/^  "version": "\(.*\)".*/\1/p' apps/bancho/package.json | head -1)"
 [[ -n "${BANCHO_VERSION}" ]] || fail "No version in apps/bancho/package.json"
-running_version="$(inspect bancho-gateway '{{index .Spec.Labels "com.osutourney.version"}}')"
-running_image="$(image_of bancho-gateway)"
-running_replicas="$(inspect bancho-gateway '{{.Spec.Mode.Replicated.Replicas}}')"
-BANCHO_IMAGE_TAG="${IMAGE_TAG}"
-# 0 replicas = the first deploy never got past the database.
-if [[ "${running_replicas:-0}" != 0 && "${running_version}" == "${BANCHO_VERSION}" && "${ROLL_BANCHO:-}" != true ]]; then
-  BANCHO_IMAGE_TAG="${running_image##*:}"
-fi
-export BANCHO_VERSION BANCHO_IMAGE_TAG
+export WEB_IMAGE API_IMAGE WS_IMAGE WORKER_IMAGE BANCHO_IMAGE BANCHO_VERSION
+export WEB_CONTENT API_CONTENT WS_CONTENT WORKER_CONTENT
 
 # --resolve-image changed: services whose tag did not change keep their exact image, so a new
 # build of postgres:16-alpine upstream never restarts the database in the middle of a deploy.
@@ -75,21 +77,46 @@ if [[ "${DATA_ONLY:-}" == true ]]; then
 fi
 
 echo "→ pull ${IMAGE_TAG}"
-docker pull -q "${IMAGE_REGISTRY}/osutourney-web:${IMAGE_TAG}" &
-web_pull=$!
-docker pull -q "${IMAGE_REGISTRY}/osutourney-server:${IMAGE_TAG}"
-wait "${web_pull}"
+pulls=()
+for app in "${APPS[@]}"; do
+  docker pull -q "$(new_image "${app}")" &
+  pulls+=($!)
+done
+for pid in "${pulls[@]}"; do wait "${pid}"; done
+
+# A service stays on its image while the content of the new one is the same.
+for app in web api ws worker; do
+  key="${app^^}"
+  content="$(docker image inspect "$(new_image "${app}")" --format '{{index .Config.Labels "com.osutourney.content"}}')"
+  [[ -n "${content}" ]] || fail "$(new_image "${app}") has no content label: build it with scripts/build-image.sh"
+  printf -v "${key}_CONTENT" '%s' "${content}"
+  running_content="$(inspect "${app}" '{{index .Spec.Labels "com.osutourney.content"}}')"
+  running_replicas="$(inspect "${app}" '{{.Spec.Mode.Replicated.Replicas}}')"
+  if [[ "${running_replicas:-0}" != 0 && "${running_content}" == "${content}" ]]; then
+    printf -v "${key}_IMAGE" '%s' "$(image_of "${app}")"
+  fi
+done
+# bancho keeps its image until its version changes.
+running_version="$(inspect bancho-gateway '{{index .Spec.Labels "com.osutourney.version"}}')"
+running_replicas="$(inspect bancho-gateway '{{.Spec.Mode.Replicated.Replicas}}')"
+# 0 replicas = the first deploy never got past the database.
+if [[ "${running_replicas:-0}" != 0 && "${running_version}" == "${BANCHO_VERSION}" && "${ROLL_BANCHO:-}" != true ]]; then
+  BANCHO_IMAGE="$(image_of bancho-gateway)"
+fi
 
 echo "→ migrate"
 for attempt in {1..12}; do
   docker run --rm --network osutourney_internal -e DATABASE_WRITE_URL \
-    "${IMAGE_REGISTRY}/osutourney-server:${IMAGE_TAG}" bun /app/packages/database/src/migrate.ts && break
+    "$(new_image api)" bun /app/packages/database/src/migrate.ts && break
   [[ "${attempt}" == 12 ]] && fail "Migration failed; the apps were not touched"
   echo "  retry ${attempt} (the database may still be starting)"
   sleep 5
 done
 
-echo "→ stack (bancho: ${BANCHO_IMAGE_TAG})"
+echo "→ stack"
+for image in "${WEB_IMAGE}" "${API_IMAGE}" "${WS_IMAGE}" "${WORKER_IMAGE}" "${BANCHO_IMAGE}"; do
+  echo "  ${image#"${IMAGE_REGISTRY}"/}"
+done
 stack_deploy --prune -c docker-stack.yml
 
 # Every service at its replica count and no update in progress. A failed update is rolled
@@ -117,9 +144,11 @@ done
 for service in "${SERVICES[@]}"; do
   case "${service}" in
     cdn) expected="" ;;
-    web) expected="${IMAGE_REGISTRY}/osutourney-web:${IMAGE_TAG}" ;;
-    bancho-*) expected="${IMAGE_REGISTRY}/osutourney-server:${BANCHO_IMAGE_TAG}" ;;
-    *) expected="${IMAGE_REGISTRY}/osutourney-server:${IMAGE_TAG}" ;;
+    web) expected="${WEB_IMAGE}" ;;
+    api) expected="${API_IMAGE}" ;;
+    ws) expected="${WS_IMAGE}" ;;
+    worker) expected="${WORKER_IMAGE}" ;;
+    bancho-*) expected="${BANCHO_IMAGE}" ;;
   esac
   state="$(inspect "${service}" '{{if .UpdateStatus}}{{.UpdateStatus.State}}{{end}}')"
   image="$(image_of "${service}")"
@@ -129,7 +158,8 @@ for service in "${SERVICES[@]}"; do
 done
 
 # Old images. Docker refuses to delete the ones in use, such as the one bancho stays on.
-for name in server web; do
+# `server` is the image api, ws, worker and bancho shared before each had its own.
+for name in "${APPS[@]}" server; do
   docker image ls "${IMAGE_REGISTRY}/osutourney-${name}" --format '{{.Repository}}:{{.Tag}}' \
     | { grep -v ':<none>$' || true; } | tail -n "+$((KEEP_IMAGES + 1))" \
     | while read -r image; do docker image rm "${image}" >/dev/null 2>&1 || true; done

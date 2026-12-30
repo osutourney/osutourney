@@ -116,7 +116,7 @@ Esto es lo que no vigilaba, medido entonces:
 | 5 | hecha: las apps piden los repositorios a su feature; ningún controlador recibe la base de datos; el `worker` tiene un archivo por grupo de consumidores; `autoreferee-host` separado de la persistencia (`match-recording.ts`) y las órdenes de sala (`room-commands.ts`); `ws` decide las salas en `room-access.ts` | nada (ver nota de seguridad: cualquier usuario con sesión entra a cualquier sala) |
 | 6 | esquemas de `lobby.settings`, ajustes de edición y torneo y estado del ZIP; los lectores usan `read*Settings` | decidir y migrar lo que pasa a columnas (abajo); quedan copias crudas a propósito donde se reescribe el JSON completo |
 | 7 | hecha: las páginas son composición, los componentes largos y `referee` partidos por responsabilidad | probar a mano en navegador y en la app de escritorio; `referee.css` sigue entero |
-| 8 | sin empezar | necesita Docker: se hará en la nube |
+| 8 | punto 1 hecho: una imagen por proceso (`scripts/build-image.sh`) y el deploy solo mueve las que cambian; probado en un Swarm local, sin GHCR ni el servidor | punto 2 (qué se vuelve servicio aparte): sin decidir |
 
 ### Columnas propuestas (pendiente de decisión)
 

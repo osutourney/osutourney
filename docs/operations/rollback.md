@@ -3,6 +3,8 @@
 Actions → Deploy → Run workflow → `image_tag` = `sha-<full commit>` of the version you want. Nothing is built or tested, so
 it only takes the deploy. The commit is in the title of each run and in `git log`.
 
+Images older than one per process (`osutourney-server`) cannot be chosen this way: revert the code instead.
+
 bancho stays where it is; turn on `roll_bancho` to move it to that image too.
 
 The next push to `main` goes forward again: revert or fix the code first.

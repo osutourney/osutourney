@@ -6,8 +6,10 @@ version: "3.8"
 # - Nothing publishes ports. Nginx Proxy Manager reaches cdn, web, api and ws through
 #   proxy_net; PostgreSQL, Redis, worker and bancho are only in `internal`.
 # - proxy_net is shared with other stacks: use full service names (osutourney_api, …).
-# - IMAGE_TAG is sha-<commit>. bancho has its own tag, which changes only when the version in
-#   apps/bancho/package.json does: a push must not interrupt the matches being played.
+# - Each process has its own image, tagged sha-<commit>. scripts/deploy.sh sets *_IMAGE: a service
+#   stays on its running image while the content of the new one is the same (label
+#   com.osutourney.content). bancho moves only when the version in apps/bancho/package.json
+#   does: a push must not interrupt the matches being played.
 # - Replica counts are fixed on purpose: edit them here.
 
 services:
@@ -82,7 +84,7 @@ services:
 
   # Next.js frontend (standalone). NEXT_PUBLIC_* are baked at image build time.
   web:
-    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-web:${IMAGE_TAG:?set by the deploy}
+    image: ${WEB_IMAGE:?set by the deploy}
     environment:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: 3000
@@ -106,6 +108,8 @@ services:
       retries: 3
       start_period: 30s
     deploy:
+      labels:
+        com.osutourney.content: ${WEB_CONTENT:-}
       replicas: 2
       update_config:
         order: start-first
@@ -117,7 +121,7 @@ services:
         parallelism: 1
 
   api:
-    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-server:${IMAGE_TAG:?set by the deploy}
+    image: ${API_IMAGE:?set by the deploy}
     command: ["bun", "run", "/app/apps/api/dist/main.js"]
     environment:
       REGION: ${REGION:-usa}
@@ -180,6 +184,8 @@ services:
       retries: 3
       start_period: 25s
     deploy:
+      labels:
+        com.osutourney.content: ${API_CONTENT:-}
       replicas: 2
       update_config:
         order: start-first
@@ -191,7 +197,7 @@ services:
         parallelism: 1
 
   ws:
-    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-server:${IMAGE_TAG:?set by the deploy}
+    image: ${WS_IMAGE:?set by the deploy}
     command: ["bun", "run", "/app/apps/ws/dist/main.js"]
     environment:
       REGION: ${REGION:-usa}
@@ -222,6 +228,8 @@ services:
       retries: 3
       start_period: 25s
     deploy:
+      labels:
+        com.osutourney.content: ${WS_CONTENT:-}
       # One replica: long polling needs every request of a client on the same process,
       # and nothing in front of the service keeps clients sticky.
       replicas: 1
@@ -235,7 +243,7 @@ services:
         parallelism: 1
 
   worker:
-    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-server:${IMAGE_TAG:?set by the deploy}
+    image: ${WORKER_IMAGE:?set by the deploy}
     command: ["bun", "run", "/app/apps/worker/dist/main.js"]
     environment:
       REGION: ${REGION:-usa}
@@ -263,6 +271,8 @@ services:
       - proxy_net
     stop_grace_period: 120s
     deploy:
+      labels:
+        com.osutourney.content: ${WORKER_CONTENT:-}
       replicas: 2
       update_config:
         order: start-first
@@ -271,7 +281,7 @@ services:
         monitor: 15s
 
   bancho-gateway:
-    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-server:${BANCHO_IMAGE_TAG:?set by the deploy}
+    image: ${BANCHO_IMAGE:?set by the deploy}
     command: ["bun", "run", "/app/apps/bancho/dist/main.js"]
     environment:
       REGION: ${REGION:-usa}
@@ -317,7 +327,7 @@ services:
         monitor: 15s
 
   bancho-worker:
-    image: ${IMAGE_REGISTRY:-ghcr.io/osutourney}/osutourney-server:${BANCHO_IMAGE_TAG:?set by the deploy}
+    image: ${BANCHO_IMAGE:?set by the deploy}
     command: ["bun", "run", "/app/apps/bancho/dist/main.js"]
     # Swarm expands Task.Slot here; resolveBanchoWorkerId uses HOSTNAME (do not set BANCHO_WORKER_ID with {{}}).
     hostname: bancho-worker-{{.Task.Slot}}
