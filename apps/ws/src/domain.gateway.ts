@@ -29,12 +29,14 @@ import {
   type ApiKeyRepository,
 } from '@osutourney/identity';
 import type { Server, Socket } from 'socket.io';
-import { mayJoin, mayLeave, type RoomAccess, type RoomSubject } from './room-access.js';
+import { createProductStore, TeamAccessService } from '@osutourney/product';
+import { createRosterStore, StaffPermissionService } from '@osutourney/roster';
+import { productSources } from '@osutourney/wiring';
+import { DomainError } from '@osutourney/domain-kit';
+import { mayJoin, mayLeave, showsViewers, type RoomAccess, type RoomSubject } from './room-access.js';
 
 const editionRoom = (id: number | string) => `edition:${id}`;
 const lobbyRoom = (id: number | string) => `lobby:${id}`;
-
-const TRACKED_ROOM = /^(edition|lobby|bracket-node|match|team-workspace|team-sheet|team|user|round|mappool):\d+$/i;
 
 const env = loadWsEnv();
 
@@ -66,6 +68,21 @@ export class DomainGateway implements OnGatewayConnection {
       const row = await readEditionWithTournament(wsDb(), editionId, readTournament);
       if (!row || row.guildId !== auth.guildId) return false;
       return apiKeyAllowsTournament(auth, row.edition.tournament_id);
+    },
+    async userMayFollowTeam(userId, kind, id) {
+      const db = { dbRead: wsDb(), dbWrite: wsDb() };
+      try {
+        const { context, level } = await new TeamAccessService(createProductStore(db), productSources)
+          .levelOf({ kind, id }, userId);
+        if (level !== 'none') return true;
+        if (context.editionId === null) return false;
+        const staff = new StaffPermissionService(createRosterStore(db));
+        return Boolean(await staff.getAcceptedStaff(context.editionId, userId));
+      } catch (error) {
+        // A room of something that does not exist: nobody follows it.
+        if (error instanceof DomainError) return false;
+        throw error;
+      }
     },
   };
 
@@ -133,7 +150,7 @@ export class DomainGateway implements OnGatewayConnection {
       // The rooms are only known before leaving them, and who is left in them only after.
       let left: string[] = [];
       client.on('disconnecting', () => {
-        left = [...client.rooms].filter((room) => TRACKED_ROOM.test(room));
+        left = [...client.rooms].filter(showsViewers);
       });
       client.on('disconnect', () => {
         for (const room of left) void this.publishPresence(room);
@@ -157,7 +174,7 @@ export class DomainGateway implements OnGatewayConnection {
     if (!(await mayJoin(this.rooms, subject, room))) return { ok: false, error: 'unauthorized' };
     await client.join(room);
     // Only accounts appear in the viewer list.
-    if (subject.kind === 'user') await this.publishPresence(room);
+    if (subject.kind === 'user' && showsViewers(room)) await this.publishPresence(room);
     return { ok: true, room };
   }
 
@@ -171,9 +188,9 @@ export class DomainGateway implements OnGatewayConnection {
       : lobbyRoom(parsed.data.lobby_id!));
 
     const subject = subjectOf(client);
-    if (!mayLeave(subject, room)) return { ok: false, error: 'unauthorized' };
+    if (!mayLeave(subject)) return { ok: false, error: 'unauthorized' };
     await client.leave(room);
-    if (subject.kind === 'user') await this.publishPresence(room);
+    if (subject.kind === 'user' && showsViewers(room)) await this.publishPresence(room);
     return { ok: true, room };
   }
 
@@ -214,7 +231,7 @@ export class DomainGateway implements OnGatewayConnection {
 function subjectOf(client: Socket): RoomSubject<ApiKeyAuthContext> {
   const key = client.data.apiKey as ApiKeyAuthContext | null | undefined;
   if (key) return { kind: 'api-key', key };
-  if (client.data.userId) return { kind: 'user' };
+  if (client.data.userId) return { kind: 'user', userId: Number(client.data.userId) };
   return { kind: client.data.guest ? 'guest' : 'unknown' };
 }
 

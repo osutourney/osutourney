@@ -88,8 +88,8 @@ export async function publishRealtime(envelope: RealtimeEnvelope): Promise<void>
 const PROGRESS_FIELDS = ['job_run_id', 'status', 'total', 'done', 'approved', 'skipped', 'failed'] as const;
 
 /**
- * What a room receives: which entity changed, never its row. Guests may join `edition:{id}` and
- * any signed-in user the other rooms, while rows hold staff notes, appeals, unrevealed maps…
+ * What a room receives: which entity changed, never its row. Guests may join the rooms of what
+ * the site shows live, while rows hold staff notes, appeals, unrevealed maps…
  * Clients refetch through the API, which checks who is asking.
  */
 export function realtimePayload(

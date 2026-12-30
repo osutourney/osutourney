@@ -506,6 +506,9 @@ importers:
       '@osutourney/database':
         specifier: workspace:^
         version: link:../../packages/database
+      '@osutourney/domain-kit':
+        specifier: workspace:*
+        version: link:../../packages/domain-kit
       '@osutourney/edition':
         specifier: workspace:*
         version: link:../../packages/features/edition
@@ -515,9 +518,18 @@ importers:
       '@osutourney/observability':
         specifier: workspace:*
         version: link:../../packages/observability
+      '@osutourney/product':
+        specifier: workspace:*
+        version: link:../../packages/features/product
+      '@osutourney/roster':
+        specifier: workspace:*
+        version: link:../../packages/features/roster
       '@osutourney/tournament':
         specifier: workspace:*
         version: link:../../packages/features/tournament
+      '@osutourney/wiring':
+        specifier: workspace:*
+        version: link:../../packages/wiring
       '@socket.io/redis-adapter':
         specifier: ^8.3.0
         version: 8.3.0(socket.io-adapter@2.5.8)
