@@ -29,8 +29,8 @@ export function localEvaluate(rules: Record<string, unknown>, profile: Record<st
       eligible = false
       reasons.push("rank is required")
     } else if (
-      (minRank != null && Number.isFinite(minRank) && rank > minRank)
-      || (maxRank != null && Number.isFinite(maxRank) && rank < maxRank)
+      (minRank != null && Number.isFinite(minRank) && rank < minRank)
+      || (maxRank != null && Number.isFinite(maxRank) && rank > maxRank)
     ) {
       eligible = false
       reasons.push(`rank ${rank} outside range`)

@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { EditionGates } from '../platform/edition-gates.js';
-import { RosterService, StaffCapability, listDivisionTeams, listEditionEntrants, playerPp, ruleChangeImpact } from '@osutourney/roster';
+import { RosterService, StaffCapability, listDivisionTeams, listEditionEntrants, ruleChangeImpact } from '@osutourney/roster';
 import type { Database } from '@osutourney/database';
 import { createAuditWriter } from '@osutourney/audit';
 import { loadApiEnv } from '@osutourney/config';
@@ -45,7 +45,7 @@ import { LadderService } from '@osutourney/ladder';
 import { MappoolService } from '@osutourney/mappool';
 import { createLogger } from '@osutourney/observability';
 import {
-  resolveEditionId, resolveTournamentId, divisionRuleImpact, readDivision } from '@osutourney/tournament';
+  resolveEditionId, resolveTournamentId, divisionRuleImpact, readDivision, storedPp } from '@osutourney/tournament';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 import { DiscordLinkedGuard } from '../identity/discord-linked.guard.js';
 import { IdentityModule } from '../identity/identity.module.js';
@@ -164,10 +164,10 @@ class EditionController {
       { ...division, eligibility_rules: division!.eligibilityRules } as never, defaults, rules, entries,
     );
     const players = entrants.filter((row) => row.division_id === division_id)
-      .map((row) => ({ rank: row.rank, performance: playerPp(row.profile), country: row.country }));
+      .map((row) => ({ rank: row.rank, performance: storedPp(row.profile), country: row.country }));
     const teams = (await listDivisionTeams(this.dbRead, division_id)).map((row) => ({
       rank: row.averageRank,
-      performance: playerPp(row.settings),
+      performance: storedPp(row.settings),
       country: Array.isArray(row.countries) ? String(row.countries[0] ?? '') : null,
     }));
     return { entrants: entrants.length, players: count(players), teams: count(teams) };

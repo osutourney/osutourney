@@ -60,6 +60,13 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+/** PP saved for a player or team; without it there is none (a rank is not PP). */
+export function storedPp(source: unknown): number | null {
+  const stored = isObject(source) ? source.pp ?? source.performance ?? source.performancePoints : undefined;
+  const value = typeof stored === 'string' && stored.trim() ? Number(stored) : stored;
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
 function parseRules(value: unknown): DivisionEligibilityRules {
   const source = isObject(value) ? value : {};
   return divisionEligibilityRulesSchema.parse(source);

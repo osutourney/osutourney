@@ -281,6 +281,13 @@
       "when": 1798641303788,
       "tag": "0039_license_perks",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798641403788,
+      "tag": "0040_rank_limits_meaning",
+      "breakpoints": true
     }
   ]
 }

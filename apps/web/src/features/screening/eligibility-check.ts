@@ -61,9 +61,9 @@ export function checkPlayerAgainstEdition(
   if (rank == null && (minRank != null || maxRank != null)) {
     reasons.push("rank_missing")
   }
-  // osu! rank: lower number = better. minRank is the worst (highest) allowed rank.
-  if (rank != null && minRank != null && rank > minRank) reasons.push("rank_too_low")
-  if (rank != null && maxRank != null && rank < maxRank) reasons.push("rank_too_high")
+  // osu! rank: lower number = better. minRank is the best allowed rank, maxRank the worst.
+  if (rank != null && minRank != null && rank < minRank) reasons.push("rank_too_high")
+  if (rank != null && maxRank != null && rank > maxRank) reasons.push("rank_too_low")
 
   const allowed = Array.isArray(edition.countries)
     ? edition.countries.map((c) => String(c).toUpperCase()).filter(Boolean)

@@ -191,3 +191,9 @@ limits and countries stay editable: the dashboard first asks `POST …/editions/
 how many players and teams would stop complying (edition rules including the PP limit, or one
 division's rules with `division_id`), and confirms. Nobody is removed. Match rules
 stay editable.
+
+## Rank and PP limits
+
+osu! rank: lower is better. Everywhere (screening, divisions, directory, public pages)
+`minRank` is the best rank allowed and `maxRank` the worst. PP is only what is saved as PP:
+a player or team without it has none, never their rank.
