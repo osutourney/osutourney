@@ -4,7 +4,7 @@ import type { AuditRecorder } from '@osutourney/audit';
 import type { CreateTeamDto, UpdateTeamDto } from '@osutourney/contracts';
 import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
 import { rosterBlock } from '@osutourney/contracts/roster-rules';
-import { editions, matches, players, teams, type DbPair } from '@osutourney/database';
+import { players, teams, type DbPair } from '@osutourney/database';
 import { and, asc, count, eq, isNull, ne } from 'drizzle-orm';
 import { asJson, playerPp, normalizeTeamInput, RosterError, type RosterOverride, type Tx } from './roster-support.js';
 

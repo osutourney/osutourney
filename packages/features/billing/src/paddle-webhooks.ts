@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { parseEntityId, parseUserId } from '@osutourney/contracts/ids';
 import { and, eq, lt } from 'drizzle-orm';
-import { billingActions, entitlements, type DbPair } from '@osutourney/database';
+import { billingActions, type DbPair } from '@osutourney/database';
 import {
   DONATION_MONTHS,
   extractGuildIdsFromPaddleData,

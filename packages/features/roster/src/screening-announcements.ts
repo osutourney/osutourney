@@ -2,7 +2,7 @@ import type { SourceEdition } from './sources.js';
 import type { RosterSources } from './sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import { noticeLanguage } from '@osutourney/contracts/tournament-language';
-import { editions, screenings, teams, tournaments, type DbPair } from '@osutourney/database';
+import { type DbPair } from '@osutourney/database';
 import {
   buildDefaultScreeningAnnouncePreview,
   defaultScreeningAnnounceTemplate,

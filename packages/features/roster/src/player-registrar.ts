@@ -2,7 +2,7 @@ import type { RosterSources } from './sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import type { RegisterPlayerDto, UpdatePlayerDto } from '@osutourney/contracts';
 import { derivePlayerStats, readRosterRules } from '@osutourney/contracts/roster-rules';
-import { editions, players, teams, type DbPair } from '@osutourney/database';
+import { players, teams, type DbPair } from '@osutourney/database';
 import { and, eq } from 'drizzle-orm';
 import { buildPlayerUpdatePatch, RosterError } from './roster-support.js';
 import type { PlayerProfiles } from './player-profiles.js';

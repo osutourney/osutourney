@@ -19,7 +19,7 @@ import {
   type TeamDraftSummary,
   type TeamDraftView,
 } from '@osutourney/contracts/team-draft';
-import { isUniqueViolation, players, teamDraftPicks, teamDrafts, teams, users, type DbPair } from '@osutourney/database';
+import { isUniqueViolation, players, teamDraftPicks, teamDrafts, teams, type DbPair } from '@osutourney/database';
 import { and, asc, desc, eq, inArray, isNull, lte, ne, or } from 'drizzle-orm';
 import { bestFirst, draftSequence, pickBlocks, shuffled, timeoutPick } from './domain/team-draft.js';
 import { RosterError } from './roster-service.js';
