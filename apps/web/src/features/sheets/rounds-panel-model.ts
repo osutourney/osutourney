@@ -134,7 +134,11 @@ export function beatmapDetails(
   const settings = asRecord(workspace?.settings) ?? {}
   const byRound = asRecord(settings.roundBeatmapDetails) ?? {}
   const byBeatmap = asRecord(byRound[round_id] ?? byRound[Number(round_id)]) ?? {}
-  return asRecord(byBeatmap[beatmap_id] ?? byBeatmap[Number(beatmap_id)]) ?? {}
+  const saved = asRecord(byBeatmap[beatmap_id] ?? byBeatmap[Number(beatmap_id)])
+  if (saved) return saved
+  // Sheets saved before numeric ids keep one list for all rounds, with the cover as `coverUrl`.
+  const legacy = asRecord((asRecord(settings.beatmapDetails) ?? {})[beatmap_id])
+  return legacy ? { ...legacy, cover: legacy.cover ?? legacy.coverUrl } : {}
 }
 
 export function readMappoolBeatmaps(pool: Record<string, unknown>) {
