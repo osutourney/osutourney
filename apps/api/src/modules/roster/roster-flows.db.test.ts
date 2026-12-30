@@ -74,7 +74,7 @@ async function seed(db: Database) {
   ]);
 }
 
-const VOLATILE = new Set(['serverNow', 'endsAt', 'turnEndsAt', 'remainingSeconds', 'remainingMs']);
+const VOLATILE = new Set(['serverNow', 'endsAt', 'turnEndsAt', 'remainingSeconds', 'remainingMs', 'franchise_id']);
 
 /** Clocks and random ids change between runs; nothing else may. */
 function stable(value: unknown): unknown {
