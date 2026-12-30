@@ -1,6 +1,7 @@
+import type { ProductSources } from './infrastructure/sources.js';
 import { DomainError } from '@osutourney/domain-kit';
-import { players, teams, teamSheets, teamWorkspaces, type DbPair } from '@osutourney/database';
-import { and, eq } from 'drizzle-orm';
+import { teamSheets, teamWorkspaces, type DbPair } from '@osutourney/database';
+import { eq } from 'drizzle-orm';
 import { asArray, asObject } from './team-sheet-fields.js';
 
 /** `captain` ⊂ `member`: a captain can do everything a member can. */
@@ -39,21 +40,20 @@ export function teamAccessLevel(context: TeamAccessContext, userId: number): Tea
 
 /** Resolves who owns a team resource and what an actor may do with it. */
 export class TeamAccessService {
-  constructor(private readonly db: DbPair) {}
+  constructor(private readonly db: DbPair, private readonly sources: ProductSources) {}
 
   async context(target: TeamAccessTarget, userId: number): Promise<TeamAccessContext> {
     const teamId = await this.teamIdOf(target);
-    const [team] = await this.db.dbRead.select().from(teams).where(eq(teams.id, teamId)).limit(1);
+    const team = await this.sources.team(this.db.dbRead, teamId);
     if (!team) throw DomainError.notFound('Team not found');
     const [workspace] = await this.db.dbRead.select({ settings: teamWorkspaces.settings }).from(teamWorkspaces)
       .where(eq(teamWorkspaces.team_id, teamId)).limit(1);
-    const [player] = await this.db.dbRead.select({ id: players.id }).from(players)
-      .where(and(eq(players.team_id, teamId), eq(players.user_id, userId))).limit(1);
+    const roster = await this.sources.teamPlayers(this.db.dbRead, teamId);
     return {
       teamId,
       editionId: team.edition_id ?? null,
       captainId: team.captain_id ?? null,
-      actorIsPlayer: Boolean(player),
+      actorIsPlayer: roster.some((player) => player.user_id === userId),
       workspaceSettings: asObject(workspace?.settings),
     };
   }

@@ -1,5 +1,5 @@
 import { byUserId, withAccount, type People } from './people.js';
-import { players, staffMembers, teams, type Database, screenings } from '@osutourney/database';
+import { players, staffMembers, teams, type Database, screenings, teamInvites } from '@osutourney/database';
 import { and, eq, inArray, isNotNull, asc, count, isNull } from 'drizzle-orm';
 
 export async function readScreeningPlayer(db: Database, playerId: number, people: People) {
@@ -192,4 +192,39 @@ export async function isTeamPlayer(db: Database, teamId: number, userId: number)
 
 export function listEditionPlayersById(db: Database, editionId: number) {
   return db.select().from(players).where(eq(players.edition_id, editionId)).orderBy(asc(players.id));
+}
+
+/** The team, held until the transaction ends. */
+export async function lockTeam(db: Database, teamId: number) {
+  const [row] = await db.select().from(teams).where(eq(teams.id, teamId)).limit(1).for('update');
+  return row;
+}
+
+export async function lockPlayer(db: Database, playerId: number) {
+  const [row] = await db.select().from(players).where(eq(players.id, playerId)).limit(1).for('update');
+  return row;
+}
+
+export async function readEditionPlayer(db: Database, editionId: number, userId: number) {
+  const [row] = await db.select().from(players)
+    .where(and(eq(players.edition_id, editionId), eq(players.user_id, userId))).limit(1);
+  return row;
+}
+
+export function listPlayersOfTeamById(db: Database, teamId: number) {
+  return db.select().from(players).where(eq(players.team_id, teamId)).orderBy(asc(players.id));
+}
+
+export function listCaptainedTeams(db: Database, editionId: number, userId: number) {
+  return db.select().from(teams).where(and(eq(teams.edition_id, editionId), eq(teams.captain_id, userId)));
+}
+
+export async function readTeamInvite(db: Database, teamId: number, userId: number) {
+  const [row] = await db.select().from(teamInvites)
+    .where(and(eq(teamInvites.team_id, teamId), eq(teamInvites.user_id, userId))).limit(1);
+  return row;
+}
+
+export function listTeamInvites(db: Database, teamId: number) {
+  return db.select().from(teamInvites).where(eq(teamInvites.team_id, teamId));
 }

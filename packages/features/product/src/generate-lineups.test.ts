@@ -1,10 +1,11 @@
 import {
-  beatmaps, editions, mappools, players, rounds, teams, teamSheets, teamWorkspaces, type DbPair,
+  beatmaps, editions, mappools, players, rounds, teams, teamSheets, teamWorkspaces, users, type DbPair,
 } from '@osutourney/database';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@osutourney/audit', () => ({ emitDomainEvent: vi.fn(async () => undefined) }));
 import { ProductService } from './index.js';
+import { stubSources } from './sources.fixture.js';
 
 /** Tables as lists; conditions are not evaluated, so each holds just the rows the case needs. */
 function setup(input: {
@@ -21,13 +22,14 @@ function setup(input: {
     [teamSheets, [sheet]],
     [teams, [{ id: 2, edition_id: 3 }]],
     [teamWorkspaces, [{ id: 4, team_id: 2, settings: { roundBeatmaps: input.roundBeatmaps ?? {} } }]],
-    [mappools, input.mappools ?? []],
+    [mappools, input.mappools ?? [{ id: 1, published: true }]],
     [rounds, input.rounds ?? []],
-    [beatmaps, [{ id: 50, slot: 'NM1', index: 0, title: 'Song', artist: null, osuBeatmapId: 900, metadata: { coverUrl: 'https://x/c.jpg' } }]],
+    [beatmaps, [{ id: 50, mappool_id: 1, slot: 'NM1', index: 0, title: 'Song', artist: null, osuBeatmapId: 900, metadata: { coverUrl: 'https://x/c.jpg' } }]],
     [players, input.roster ?? [
-      { player_id: 100, user_id: 10, name: 'Ana' },
-      { player_id: 200, user_id: 20, name: 'Bo' },
+      { id: 100, user_id: 10 },
+      { id: 200, user_id: 20 },
     ]],
+    [users, [{ id: 10, username: 'Ana' }, { id: 20, username: 'Bo' }]],
     [editions, [{ teamSize: 1 }]],
   ]);
   const query = (found: unknown[]): unknown => Object.assign(Promise.resolve(found), {
@@ -39,7 +41,7 @@ function setup(input: {
     return { where: () => ({ returning: async () => [sheet] }) };
   } }));
   const dbWrite = { update, transaction: async (run: (tx: unknown) => Promise<unknown>) => run({ ...dbRead, update }) };
-  const service = new ProductService({ dbRead, dbWrite } as unknown as DbPair, vi.fn(async () => undefined), undefined, 'https://app.test');
+  const service = new ProductService({ dbRead, dbWrite } as unknown as DbPair, vi.fn(async () => undefined), undefined, 'https://app.test', stubSources());
   return { service, sheet, update };
 }
 
@@ -59,7 +61,8 @@ describe('what the edition keeps private', () => {
     const { service } = setup({
       roundBeatmaps: { 1: [50, 60], 2: [60] },
       rounds: [{ id: 1, settings: {} }, { id: 2, settings: { enabled: false } }],
-      mappools: [{ mappool_id: 7, beatmap_id: 50, published: false }],
+      // The double answers both reads of maps with the same row: the one of the hidden pool.
+      mappools: [{ id: 7, published: false }],
     });
     const workspace = await service.getWorkspaceByTeam(2);
     expect(workspace?.settings).toEqual({ roundBeatmaps: { 1: [60] } });

@@ -9,8 +9,8 @@ import type {
   UpsertTeamSheetMarkDto,
   UpsertTeamSheetVoteDto,
 } from '@osutourney/contracts/features';
-import { mappools, teams, teamSheets, teamWorkspaces, type DbPair } from '@osutourney/database';
-import { eq } from 'drizzle-orm';
+import { teamSheets, teamWorkspaces, type DbPair } from '@osutourney/database';
+import { eq, inArray } from 'drizzle-orm';
 import {
   appendMetaListItem,
   asArray,
@@ -61,7 +61,7 @@ export class TeamSheetEditing {
     const [sheet] = await this.db.dbRead.select().from(teamSheets).where(eq(teamSheets.id, id)).limit(1);
     if (!sheet) throw DomainError.notFound('Team sheet not found');
     await this.assertPublishedPool(sheet);
-    const [team] = await this.db.dbRead.select().from(teams).where(eq(teams.id, sheet.team_id)).limit(1);
+    const team = await this.lookups.sources.team(this.db.dbRead, sheet.team_id);
     const workspace = team
       ? await this.db.dbRead.select().from(teamWorkspaces).where(eq(teamWorkspaces.team_id, team.id)).limit(1)
         .then((rows) => rows[0] ?? null)
@@ -82,8 +82,7 @@ export class TeamSheetEditing {
   private async assertPublishedPool(sheet: { name: string; content: unknown }) {
     const mappool_id = sheetMappoolId(sheet);
     if (mappool_id == null) return;
-    const [pool] = await this.db.dbRead.select({ published: mappools.published }).from(mappools)
-      .where(eq(mappools.id, mappool_id)).limit(1);
+    const pool = await this.lookups.sources.mappool(this.db.dbRead, mappool_id);
     if (pool && !pool.published) throw DomainError.notFound('Team sheet not found');
   }
 
@@ -96,9 +95,15 @@ export class TeamSheetEditing {
     return { ...sheet, content: visibleSheetContent(sheet.content, hidden), members };
   }
 
-  listEditionSheets(edition_id: number) {
-    return this.db.dbRead.select({ sheet: teamSheets, team: teams }).from(teamSheets)
-      .innerJoin(teams, eq(teamSheets.team_id, teams.id)).where(eq(teams.edition_id, edition_id));
+  async listEditionSheets(edition_id: number) {
+    const teams = await this.lookups.sources.editionTeams(this.db.dbRead, edition_id);
+    if (!teams.length) return [];
+    const sheets = await this.db.dbRead.select().from(teamSheets)
+      .where(inArray(teamSheets.team_id, teams.map((team) => team.id)));
+    return sheets.flatMap((sheet) => {
+      const team = teams.find((candidate) => candidate.id === sheet.team_id);
+      return team ? [{ sheet, team }] : [];
+    });
   }
 
   async getSheetField(id: number, field: TeamSheetListField) {

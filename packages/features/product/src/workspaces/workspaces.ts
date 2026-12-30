@@ -3,8 +3,8 @@ import { randomBytes } from 'node:crypto';
 import { DomainError } from '@osutourney/domain-kit';
 import { type AuditRecorder } from '@osutourney/audit';
 import type { CreateStandaloneWorkspaceDto, UpsertWorkspaceSheetDto } from '@osutourney/contracts/features';
-import { teams, teamWorkspaces, players, type DbPair } from '@osutourney/database';
-import { and, asc, eq } from 'drizzle-orm';
+import { teamWorkspaces, type DbPair } from '@osutourney/database';
+import { asc, eq } from 'drizzle-orm';
 import { asArray, asObject, type JsonObject } from '../team-sheet-fields.js';
 import { visibleSheetContent } from '../sheet-visibility.js';
 import { slugifyWorkspaceName, shortNameFromWorkspace, withoutPeople, mergeSettings } from '../product-support.js';
@@ -92,13 +92,12 @@ export class Workspaces {
   }
 
   async listMyWorkspaces(userId: number) {
-    const rows = await this.db.dbRead.select({
-      workspace: teamWorkspaces,
-      team: teams,
-    })
-      .from(teamWorkspaces)
-      .innerJoin(teams, eq(teamWorkspaces.team_id, teams.id))
-      .orderBy(asc(teamWorkspaces.updatedAt));
+    const workspaces = await this.db.dbRead.select().from(teamWorkspaces).orderBy(asc(teamWorkspaces.updatedAt));
+    const teams = await this.lookups.sources.teams(this.db.dbRead, workspaces.map((row) => row.team_id));
+    const rows = workspaces.flatMap((workspace) => {
+      const team = teams.find((candidate) => candidate.id === workspace.team_id);
+      return team ? [{ workspace, team }] : [];
+    });
 
     const mine = rows.filter(({ workspace, team }) => {
       if (team.captain_id === userId) return true;
@@ -121,9 +120,7 @@ export class Workspaces {
    * sheets, and return the workspace + default practice sheet id.
    */
   async ensureEditionTeamWorkspace(editionId: number, userId: number) {
-    const [player] = await this.db.dbRead.select().from(players)
-      .where(and(eq(players.edition_id, editionId), eq(players.user_id, userId)))
-      .limit(1);
+    const player = await this.lookups.sources.editionPlayer(this.db.dbRead, editionId, userId);
     if (!player?.team_id) throw DomainError.invalid('You are not on a team in this edition');
     const team = await this.lookups.team(player.team_id);
     if (team.edition_id !== editionId) throw DomainError.invalid('Team is not part of this edition');

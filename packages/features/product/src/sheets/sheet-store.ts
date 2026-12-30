@@ -1,6 +1,6 @@
 import { DomainError } from '@osutourney/domain-kit';
 import { emitDomainEvent, type AuditRecorder } from '@osutourney/audit';
-import { mappools, teamSheets, type DbPair } from '@osutourney/database';
+import { type mappools, teamSheets, type DbPair } from '@osutourney/database';
 import { and, eq } from 'drizzle-orm';
 import { asObject, type JsonObject } from '../team-sheet-fields.js';
 import { sheetMappoolId, visibleSheetContent, type HiddenFromTeams } from '../sheet-visibility.js';
@@ -72,7 +72,7 @@ export class SheetStore {
   async syncTeamSheetsForTeam(team_id: number) {
     const team = await this.lookups.team(team_id);
     if (team.edition_id == null) return [];
-    const pools = await this.db.dbRead.select().from(mappools).where(and(eq(mappools.edition_id, team.edition_id), eq(mappools.published, true)));
+    const pools = await this.lookups.publishedMappools(team.edition_id);
     const ensured = [];
     for (const pool of pools) {
       ensured.push(await this.linkSheetToMappool(team_id, pool, pool.round_id));

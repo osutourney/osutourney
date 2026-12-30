@@ -2,11 +2,6 @@ import { matches, scheduleRequests, type Database } from '@osutourney/database';
 import { and, asc, eq } from 'drizzle-orm';
 import type { DiscordBotActions } from '../actions.js';
 import {
-  joinQualifierLobbyMembership,
-  resolveEditionTeamForUser,
-  switchQualifierLobbyMembership,
-} from '@osutourney/product';
-import {
   type InteractionOption,
   type DiscordInteraction,
   slashEntityId,
@@ -44,13 +39,8 @@ export class ScheduleCommands {
     const lobbyId = slashEntityId(option(options, 'lobby_id'));
     if (lobbyId == null) return required('lobby_id');
     const teamOpt = slashEntityId(option(options, 'team_id'));
-    const team_id = await resolveEditionTeamForUser(
-      this.db,
-      edition.id,
-      user.id,
-      teamOpt,
-    );
-    const lobby = await joinQualifierLobbyMembership(this.access.dbPair(), {
+    const team_id = await this.actions.editionTeamId(edition.id, user.id, teamOpt);
+    const lobby = await this.actions.joinQualifierLobby({
       edition_id: edition.id,
       lobby_id: lobbyId,
       team_id,
@@ -69,13 +59,8 @@ export class ScheduleCommands {
     if (lobbyId == null) return required('lobby_id');
     const fromLobbyId = slashEntityId(option(options, 'from_lobby_id'));
     const teamOpt = slashEntityId(option(options, 'team_id'));
-    const team_id = await resolveEditionTeamForUser(
-      this.db,
-      edition.id,
-      user.id,
-      teamOpt,
-    );
-    const lobby = await switchQualifierLobbyMembership(this.access.dbPair(), {
+    const team_id = await this.actions.editionTeamId(edition.id, user.id, teamOpt);
+    const lobby = await this.actions.switchQualifierLobby({
       edition_id: edition.id,
       lobby_id: lobbyId,
       team_id,
@@ -99,7 +84,7 @@ export class ScheduleCommands {
     const teamId = slashEntityId(option(options, 'team_id'));
     const request = await this.actions.requestSchedule({
       edition_id: edition.id,
-      team_id: await resolveEditionTeamForUser(this.db, edition.id, user.id, teamId),
+      team_id: await this.actions.editionTeamId(edition.id, user.id, teamId),
       requested_by: user.id,
       kind: 'qualifier_propose_lobby',
       payload: { round_id: roundId, schedule_at: scheduleAt, name: option(options, 'name') ?? 'Qualifier lobby' },

@@ -1,3 +1,4 @@
+import type { ProductSources } from './infrastructure/sources.js';
 import { insertLobby } from '@osutourney/competition';
 import { DomainError } from '@osutourney/domain-kit';
 import { scheduleRequests, type DbPair } from '@osutourney/database';
@@ -54,6 +55,7 @@ export type Transaction = Parameters<Parameters<DbPair['dbWrite']['transaction']
 
 export async function applyScheduleRequest(
   tx: Transaction,
+  sources: ProductSources,
   kind: string,
   request: typeof scheduleRequests.$inferSelect,
   payload: JsonObject,
@@ -74,14 +76,14 @@ export async function applyScheduleRequest(
 
   if (kind === 'qualifier_join') {
     if (!request.team_id) throw DomainError.invalid('Schedule request has no team');
-    await updateLobbyTeams(tx, requiredId(payload, 'lobby_id'), request.team_id, 'add', request.edition_id);
+    await updateLobbyTeams(tx, sources, requiredId(payload, 'lobby_id'), request.team_id, 'add', request.edition_id);
     return;
   }
 
   if (kind === 'qualifier_switch_lobby') {
     if (!request.team_id) throw DomainError.invalid('Schedule request has no team');
     // The team may have moved since it asked: leave the lobby it is in now.
-    await moveTeamToQualifierLobby(tx, {
+    await moveTeamToQualifierLobby(tx, sources, {
       edition_id: request.edition_id, lobby_id: requiredId(payload, 'lobby_id'), team_id: request.team_id,
     });
     return;
@@ -90,7 +92,7 @@ export async function applyScheduleRequest(
   if (kind === 'bracket_propose_time') {
     const schedule_at = optionalDate(payload.schedule_at ?? payload.proposedScheduleAt);
     if (!schedule_at) throw DomainError.invalid('schedule_at is required');
-    await scheduleNode(tx, request.edition_id, requiredId(payload, 'bracket_node_id'), schedule_at);
+    await scheduleNode(tx, sources, request.edition_id, requiredId(payload, 'bracket_node_id'), schedule_at);
     return;
   }
 

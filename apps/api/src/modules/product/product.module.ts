@@ -1,3 +1,4 @@
+import { productSources } from '@osutourney/wiring';
 import { loadEnv } from '@osutourney/config';
 import { Module } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
@@ -20,7 +21,7 @@ import { TeamAccessGuard } from './team-access.guard.js';
     {
       provide: TeamAccessService,
       inject: [DB_READ, DB_WRITE],
-      useFactory: (dbRead: Database, dbWrite: Database) => new TeamAccessService({ dbRead, dbWrite }),
+      useFactory: (dbRead: Database, dbWrite: Database) => new TeamAccessService({ dbRead, dbWrite }, productSources),
     },
     {
       provide: ProductService,
@@ -45,6 +46,7 @@ import { TeamAccessGuard } from './team-access.guard.js';
             });
           },
           loadEnv().FRONTEND_URL,
+          productSources,
         ),
     },
   ],

@@ -62,10 +62,6 @@ export class BotAccess {
     return null;
   }
 
-  dbPair() {
-    return { dbRead: this.db, dbWrite: this.db };
-  }
-
   /** Undefined when the member may run the command in the current edition of the server. */
   async requirePermission(input: DiscordInteraction, capability: BotCapability) {
     const edition = await this.activeEdition(input.guild_id);

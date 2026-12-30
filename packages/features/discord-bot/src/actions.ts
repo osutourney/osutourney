@@ -2,6 +2,8 @@
 export type BotCapability =
   | 'manageAll' | 'modifyLobbies' | 'modifyScores' | 'modifyBracketNodes' | 'modifyMappools' | 'joinLobbyAsReferee';
 
+export type BotLobbyChoice = { edition_id: number; lobby_id: number; team_id: number; from_lobby_id?: number | null };
+
 export type BotScheduleRequest = {
   edition_id: number;
   team_id: number | null;
@@ -27,6 +29,10 @@ export type DiscordBotActions = {
   setEditionStatus(editionId: number, status: string): Promise<unknown>;
   advanceNode(nodeId: number, winnerTeamId: number, actorId: number): Promise<unknown>;
   forfeitLobby(lobbyId: number, winnerTeamId: number, actorId: number): Promise<unknown>;
+  /** The team the user acts for in the edition; the one named only if they belong to it. */
+  editionTeamId(editionId: number, userId: number, teamId?: number | null): Promise<number>;
+  joinQualifierLobby(input: BotLobbyChoice): Promise<{ id: number; name: string | null }>;
+  switchQualifierLobby(input: BotLobbyChoice): Promise<{ id: number; name: string | null }>;
   requestSchedule(input: BotScheduleRequest): Promise<{ id: number }>;
   approveSchedule(requestId: number): Promise<unknown>;
 };

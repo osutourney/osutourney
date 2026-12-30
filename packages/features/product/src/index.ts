@@ -1,3 +1,4 @@
+import type { ProductSources } from './infrastructure/sources.js';
 import { type AuditRecorder } from '@osutourney/audit';
 import { type DbPair } from '@osutourney/database';
 import { type WorkspaceInviteNotifier } from './product-support.js';
@@ -68,8 +69,9 @@ export class ProductService {
     private readonly inviteNotifier: WorkspaceInviteNotifier | undefined,
     /** Public web origin: invitation links sent outside the app must carry it. */
     private readonly frontendUrl: string,
+    sources: ProductSources,
   ) {
-    this.lookups = new ProductLookups(this.db);
+    this.lookups = new ProductLookups(this.db, sources);
     this.sheets = new SheetStore(this.db, this.audit, this.lookups);
     this.store = new WorkspaceStore(this.db, this.audit, this.lookups, this.sheets);
     this.editing = new TeamSheetEditing(this.db, this.audit, this.sheets, this.store, this.lookups);
@@ -190,3 +192,4 @@ export * from './infrastructure/product-reads.js';
 export { productResourceParent } from './infrastructure/resource-parents.js';
 export { productImageColumns } from './infrastructure/resource-parents.js';
 export { readWorkspace } from './infrastructure/resource-parents.js';
+export type { ProductSources } from './infrastructure/sources.js';
