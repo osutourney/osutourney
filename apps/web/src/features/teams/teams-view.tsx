@@ -1,0 +1,210 @@
+"use client"
+
+import {
+  Button,
+  EmptyState,
+  LoadingState,
+  Stack,
+} from "@osutourney/ui"
+import { editionTeamFormation } from "@osutourney/contracts/edition-registration"
+import Link from "next/link"
+import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { rowTeamIcon, rowUserDisplayName, rowUserRank } from "@/components/entity"
+import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
+import { ListPagination } from "@/components/list-pagination"
+import { labelOf } from "@/components/resource-list"
+import {
+  RosterCard,
+  RosterCardActionButton,
+  RosterCardActions,
+  RosterCardChip,
+  RosterCardGrid,
+} from "@/components/roster-card"
+import { formatDateTime } from "@/lib/format-date"
+import { divisionIdOf } from "@/features/teams/teams-model"
+import { AssignOrMovePlayerDialog } from "@/features/teams/assign-or-move-player-dialog"
+import type { TeamsPageModel } from "@/features/teams/use-teams-page"
+
+export function TeamsView({ model }: { model: TeamsPageModel }) {
+  const {
+    t,
+    edition_id,
+    teamBase,
+    router,
+    qc,
+    modules,
+    filters,
+    paging,
+    assignFor,
+    setAssignFor,
+    query,
+    edition,
+    page,
+    recordByTeam,
+    divisionName,
+    rows,
+    statusOptions,
+    divisionOptions,
+  } = model
+
+  return (
+    <EditionPageChrome
+      title={t("dashboard:teams.title")}
+      description={t("dashboard:teams.descriptionAssignOnly")}
+      actions={edition.data && editionTeamFormation(edition.data) === "staff" ? (
+        <Button variant="outline" render={<Link href={`${teamBase}/draft`} />}>
+          {t("dashboard:teamDraft.title")}
+        </Button>
+      ) : undefined}
+    >
+      <Stack spacing="loose">
+        <ListFilters
+          search={filters.values.q}
+          onSearchChange={(q) => filters.set({ q })}
+          activeCount={filters.activeCount}
+          onClear={filters.clear}
+        >
+          {modules.multiDivision ? (
+            <FilterSelect
+              label={t("dashboard:rows.division")}
+              value={filters.values.division}
+              onChange={(division) => filters.set({ division })}
+              options={divisionOptions}
+            />
+          ) : null}
+          <FilterSelect
+            label={t("dashboard:common.colStatus")}
+            value={filters.values.status}
+            onChange={(status) => filters.set({ status })}
+            options={statusOptions}
+          />
+        </ListFilters>
+
+        {query.isLoading ? <LoadingState /> : null}
+        {query.isError ? (
+          <EmptyState title={t("dashboard:list.loadFailed")}>
+            <Button variant="outline" onClick={() => query.refetch()}>
+              {t("dashboard:list.retry")}
+            </Button>
+          </EmptyState>
+        ) : null}
+        {!query.isLoading && !query.isError && page.meta.total === 0 && !filters.values.q && filters.activeCount === 0 ? (
+          <EmptyState
+            title={t("dashboard:teams.empty")}
+            description={t("dashboard:teams.emptyHintAssignOnly")}
+          />
+        ) : null}
+        {page.meta.total > 0 ? <ListCount shown={rows.length} total={page.meta.total} /> : null}
+        {!query.isLoading && page.meta.total === 0 && (filters.activeCount > 0 || filters.values.q) ? (
+          <EmptyState title={t("dashboard:list.emptyFiltered")}>
+            <Button variant="outline" onClick={filters.clear}>
+              {t("dashboard:list.clearFilters")}
+            </Button>
+          </EmptyState>
+        ) : null}
+
+        <RosterCardGrid>
+          {rows.map((row) => {
+            const record = recordByTeam.get(String(row.id))
+            const seed = row.seed
+            const averageRank = row.averageRank ?? rowUserRank(row)
+            const division = divisionIdOf(row)
+            const countries = Array.isArray(row.countries) ? row.countries : []
+            const primaryCountry = typeof countries[0] === "string" ? countries[0] : null
+            const created = row.createdAt
+            const settings =
+              row.settings && typeof row.settings === "object" && !Array.isArray(row.settings)
+                ? (row.settings as Record<string, unknown>)
+                : {}
+            const cover =
+              (typeof settings.banner === "string" && settings.banner) ||
+              (typeof row.logoUrl === "string" && row.logoUrl) ||
+              rowTeamIcon(row)
+            return (
+              <RosterCard
+                key={String(row.id)}
+                coverUrl={typeof cover === "string" ? cover : null}
+                avatarUrl={rowTeamIcon(row)}
+                title={labelOf(row)}
+                subtitle={
+                  seed == null
+                    ? t("dashboard:rows.noSeed")
+                    : t("dashboard:rows.seed", { seed: String(seed) })
+                }
+                country={primaryCountry}
+                status={String(row.status ?? "forming")}
+                statusKind="team"
+                stats={[
+                  {
+                    label: t("dashboard:rows.averageRank"),
+                    value: String(averageRank ?? "—"),
+                  },
+                  {
+                    label: t("dashboard:rows.record"),
+                    value: record ? `${record.wins}-${record.losses}` : "—",
+                  },
+                  {
+                    label: t("dashboard:rows.currentRound"),
+                    value: record?.currentRound?.name ?? "—",
+                  },
+                  {
+                    label: t("dashboard:teams.registeredAt"),
+                    value: created ? formatDateTime(String(created)) : "—",
+                  },
+                ]}
+                meta={
+                  <>
+                    <RosterCardChip>
+                      {t("dashboard:rows.captain")}: {rowUserDisplayName(row)}
+                    </RosterCardChip>
+                    {modules.multiDivision ? (
+                      <RosterCardChip>
+                        {division
+                          ? (divisionName.get(division) ?? division)
+                          : t("dashboard:rows.unassigned")}
+                      </RosterCardChip>
+                    ) : null}
+                  </>
+                }
+                onClick={() => router.push(`${teamBase}/${row.id}`)}
+                actions={
+                  <RosterCardActions>
+                    <RosterCardActionButton
+                      variant="default"
+                      render={<Link href={`${teamBase}/${row.id}`} />}
+                    >
+                      {t("dashboard:common.open")}
+                    </RosterCardActionButton>
+                    <RosterCardActionButton onClick={() => setAssignFor(row)}>
+                      {t("dashboard:rowMenu.addPlayers")}
+                    </RosterCardActionButton>
+                  </RosterCardActions>
+                }
+              />
+            )
+          })}
+        </RosterCardGrid>
+        <ListPagination
+          page={page.meta.page}
+          limit={page.meta.limit}
+          total={page.meta.total}
+          pages={page.meta.pages}
+          shown={rows.length}
+          disabled={query.isFetching}
+          onPageChange={paging.setPage}
+          onLimitChange={paging.setLimit}
+        />
+      </Stack>
+
+      <AssignOrMovePlayerDialog
+        editionId={edition_id}
+        team={assignFor}
+        onClose={() => setAssignFor(null)}
+        onDone={() => {
+          void qc.invalidateQueries({ queryKey: ["teams", edition_id] })
+          void qc.invalidateQueries({ queryKey: ["players", edition_id] })
+        }}
+      />
+    </EditionPageChrome>
+  )
+}
