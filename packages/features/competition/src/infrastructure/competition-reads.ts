@@ -1,5 +1,5 @@
 import { bracketNodes, brackets, lobbies, matches, matchScores, rounds, type Database } from '@osutourney/database';
-import { and, asc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
 import type { CompetitionSources } from './sources.js';
 
 export async function listBracketsByDivisions(db: Database, divisionIds: number[]) {
@@ -125,4 +125,39 @@ export async function listEditionNodes(db: Database, editionId: number, sources:
   const order = new Map(roundRows.map((row) => [row.id, row.index]));
   const rank = (node: { round_id: number | null }) => order.get(node.round_id ?? 0) ?? Number.MAX_SAFE_INTEGER;
   return nodes.sort((a, b) => rank(a) - rank(b) || a.index - b.index);
+}
+
+/** Latest first. */
+export function listEditionLobbiesByTime(db: Database, editionId: number) {
+  return db.select().from(lobbies).where(eq(lobbies.edition_id, editionId)).orderBy(desc(lobbies.scheduledAt));
+}
+
+export async function readMatch(db: Database, matchId: number) {
+  const [row] = await db.select().from(matches).where(eq(matches.id, matchId)).limit(1);
+  return row;
+}
+
+export function listMatchesByIds(db: Database, ids: number[]) {
+  if (!ids.length) return Promise.resolve([]);
+  return db.select().from(matches).where(inArray(matches.id, ids));
+}
+
+/** In the order they are played. */
+export function listEditionMatchesByTime(db: Database, editionId: number) {
+  return db.select().from(matches).where(eq(matches.edition_id, editionId)).orderBy(asc(matches.scheduledAt));
+}
+
+/** Rounds hang from a division or from a phase. */
+export function listRoundsOfStages(db: Database, divisionIds: number[], phaseIds: number[]) {
+  if (!divisionIds.length && !phaseIds.length) return Promise.resolve([]);
+  return db.select().from(rounds)
+    .where(or(inArray(rounds.division_id, divisionIds), inArray(rounds.phase_id, phaseIds)))
+    .orderBy(asc(rounds.index));
+}
+
+export function listBracketsOfStages(db: Database, divisionIds: number[], phaseIds: number[]) {
+  if (!divisionIds.length && !phaseIds.length) return Promise.resolve([]);
+  return db.select().from(brackets)
+    .where(or(inArray(brackets.division_id, divisionIds), inArray(brackets.phase_id, phaseIds)))
+    .orderBy(asc(brackets.id));
 }

@@ -1,5 +1,6 @@
-import { matches, scheduleRequests, type Database } from '@osutourney/database';
-import { and, asc, eq } from 'drizzle-orm';
+import type { DiscordBotSources } from '../infrastructure/sources.js';
+
+
 import type { DiscordBotActions } from '../actions.js';
 import {
   type InteractionOption,
@@ -15,7 +16,7 @@ import type { BotAccess } from './bot-access.js';
 /** Players agreeing on when to play. */
 export class ScheduleCommands {
   constructor(
-    private readonly db: Database,
+    private readonly sources: DiscordBotSources,
     private readonly actions: DiscordBotActions,
     private readonly access: BotAccess,
   ) {}
@@ -23,8 +24,7 @@ export class ScheduleCommands {
   async scheduleList(guildId?: string) {
     const edition = await this.access.activeEdition(guildId);
     if (!edition) return say((t) => t.noEdition);
-    const rows = await this.db.select().from(matches)
-      .where(eq(matches.edition_id, edition.id)).orderBy(asc(matches.scheduledAt));
+    const rows = await this.sources.editionMatches(edition.id);
     if (rows.length === 0) return say((t) => t.empty.schedule);
     return say((t) => rows.map((match) =>
       `\`${match.id}\` · ${t.status(match.status)}${when(match.scheduledAt)}`).join('\n'));
@@ -122,9 +122,8 @@ export class ScheduleCommands {
     const id = slashEntityId(option(options, 'id'));
     if (id == null) return required('id');
     const edition = await this.access.activeEdition(input.guild_id);
-    const [request] = edition ? await this.db.select({ id: scheduleRequests.id }).from(scheduleRequests)
-      .where(and(eq(scheduleRequests.id, id), eq(scheduleRequests.edition_id, edition.id))).limit(1) : [];
-    if (!request) return say((t) => t.notFound.scheduleRequest);
+    const request = await this.sources.scheduleRequest(id);
+    if (!edition || request?.edition_id !== edition.id) return say((t) => t.notFound.scheduleRequest);
     await this.actions.approveSchedule(id);
     return say((t) => t.scheduleConfirmed(id));
   }

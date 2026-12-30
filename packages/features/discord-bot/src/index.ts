@@ -1,8 +1,10 @@
+import type { DiscordBotSources } from './infrastructure/sources.js';
 import { updateUser } from '@osutourney/identity';
 export * from './bot-commands.catalog.js';
 export * from './edition-role-sync.js';
 export { verifyDiscordInteractionRequest } from './verify-interaction.js';
 export { startDiscordPresence } from './presence.js';
+export type { DiscordBotSources } from './infrastructure/sources.js';
 export type { BotCapability, BotScheduleRequest, DiscordBotActions } from './actions.js';
 export { StaleCache, type StaleCacheOptions } from './stale-cache.js';
 
@@ -11,9 +13,9 @@ import { FollowCommands } from './commands/follow-commands.js';
 import { createLogger } from '@osutourney/observability';
 import { respondInTime } from './respond-in-time.js';
 import { readTournamentLanguage, type TournamentLanguage } from '@osutourney/contracts/tournament-language';
-import { tournaments, users, type Database } from '@osutourney/database';
+import { type Database } from '@osutourney/database';
 import { isDomainError } from '@osutourney/domain-kit';
-import { eq } from 'drizzle-orm';
+
 import type { DiscordBotActions } from './actions.js';
 import { domainErrorText } from './domain-errors.js';
 import { BOT_TEXTS, type Reply } from './replies.js';
@@ -56,18 +58,19 @@ export class DiscordBotService {
     private readonly db: Database,
     private readonly actions: DiscordBotActions,
     follows: FollowService,
+    private readonly sources: DiscordBotSources,
     private readonly verifyUrl: (language: TournamentLanguage) => string = () => '/settings',
     private readonly importQueue?: QueueLike,
     private readonly packQueue?: QueueLike,
     private readonly botToken = '',
   ) {
-    this.access = new BotAccess(this.db, this.actions, this.verifyUrl);
-    this.tournaments = new TournamentCommands(this.db, this.actions, this.access);
-    this.roster = new RosterCommands(this.db, this.actions, this.botToken, this.access);
-    this.competition = new CompetitionCommands(this.db, this.actions, this.packQueue, this.access);
-    this.lobbies = new LobbyCommands(this.db, this.actions, this.importQueue, this.access);
-    this.schedule = new ScheduleCommands(this.db, this.actions, this.access);
-    this.follow = new FollowCommands(this.db, this.access, follows);
+    this.access = new BotAccess(this.db, this.actions, this.sources, this.verifyUrl);
+    this.tournaments = new TournamentCommands(this.db, this.actions, this.sources, this.access);
+    this.roster = new RosterCommands(this.db, this.actions, this.sources, this.botToken, this.access);
+    this.competition = new CompetitionCommands(this.db, this.actions, this.sources, this.packQueue, this.access);
+    this.lobbies = new LobbyCommands(this.db, this.actions, this.sources, this.importQueue, this.access);
+    this.schedule = new ScheduleCommands(this.sources, this.actions, this.access);
+    this.follow = new FollowCommands(this.sources, this.access, follows);
   }
 
   async handleInteraction(input: DiscordInteraction) {
@@ -99,10 +102,7 @@ export class DiscordBotService {
 
   /** The one of the tournament; without one, the reader's own, as only they see the answer. */
   private async languageOf(input: DiscordInteraction): Promise<TournamentLanguage> {
-    const [row] = input.guild_id
-      ? await this.db.select({ settings: tournaments.settings }).from(tournaments)
-        .where(eq(tournaments.guild_id, input.guild_id)).limit(1)
-      : [];
+    const [row] = input.guild_id ? await this.sources.guildTournaments(input.guild_id) : [];
     return readTournamentLanguage(row?.settings) ?? (!input.locale || input.locale.startsWith('es') ? 'es' : 'en');
   }
 
@@ -246,7 +246,7 @@ export class DiscordBotService {
   private async me(input: DiscordInteraction) {
     const discordId = input.member?.user?.id ?? input.user?.id;
     if (!discordId) return say((t) => t.noDiscordUser);
-    const [user] = await this.db.select().from(users).where(eq(users.discordId, discordId)).limit(1);
+    const user = await this.sources.userByDiscordId(discordId);
     if (!user) return say((t) => t.noLinkedAccount(this.verifyUrl(t.language)));
     return say(() => `**${user.username}**${user.osuId ? ` · osu! ${user.osuId}` : ''}`);
   }
@@ -254,7 +254,7 @@ export class DiscordBotService {
   private async unlink(input: DiscordInteraction) {
     const discordId = input.member?.user?.id ?? input.user?.id;
     if (!discordId) return say((t) => t.noDiscordUser);
-    const [user] = await this.db.select().from(users).where(eq(users.discordId, discordId)).limit(1);
+    const user = await this.sources.userByDiscordId(discordId);
     if (!user) return say((t) => t.noLinkedAccount(this.verifyUrl(t.language)));
     await updateUser(this.db, user.id, { discordId: null });
     await this.access.audit('user.unlink_discord', 'user', user.id, user.id, { discordId: null });

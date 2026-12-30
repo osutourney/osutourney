@@ -228,3 +228,8 @@ export async function readTeamInvite(db: Database, teamId: number, userId: numbe
 export function listTeamInvites(db: Database, teamId: number) {
   return db.select().from(teamInvites).where(eq(teamInvites.team_id, teamId));
 }
+
+/** Seeded teams first, in seed order. */
+export function listEditionTeamsBySeed(db: Database, editionId: number) {
+  return db.select().from(teams).where(eq(teams.edition_id, editionId)).orderBy(asc(teams.seed));
+}

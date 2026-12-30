@@ -1,6 +1,7 @@
+import type { DiscordBotSources } from '../infrastructure/sources.js';
 import { insertTournament, updateTournamentRow } from '@osutourney/tournament';
-import { editions, staffMembers, tournaments, users, type Database } from '@osutourney/database';
-import { and, desc, eq } from 'drizzle-orm';
+import { type Database } from '@osutourney/database';
+
 import type { DiscordBotActions } from '../actions.js';
 import {
   type InteractionOption,
@@ -18,12 +19,13 @@ export class TournamentCommands {
   constructor(
     private readonly db: Database,
     private readonly actions: DiscordBotActions,
+    private readonly sources: DiscordBotSources,
     private readonly access: BotAccess,
   ) {}
 
   async tournamentList(guildId?: string) {
     const rows = guildId
-      ? await this.db.select().from(tournaments).where(eq(tournaments.guild_id, guildId))
+      ? await this.sources.guildTournaments(guildId)
       : [];
     if (rows.length === 0) return say((t) => t.empty.tournaments);
     return say(() => rows.map((row) => `**${row.name}** (\`${row.id}\`)`).join('\n'));
@@ -31,7 +33,7 @@ export class TournamentCommands {
 
   async tournamentGet(guildId?: string) {
     if (!guildId) return say((t) => t.serverOnly);
-    const [row] = await this.db.select().from(tournaments).where(eq(tournaments.guild_id, guildId)).limit(1);
+    const [row] = await this.sources.guildTournaments(guildId);
     if (!row) return say((t) => t.notFound.tournament);
     return say((t) => `**${row.name}** · ${row.shortName}${row.active ? ` · ${t.active}` : ''}`);
   }
@@ -45,7 +47,7 @@ export class TournamentCommands {
     const name = String(option(options, 'name') ?? '');
     const shortName = String(option(options, 'short_name') ?? option(options, 'shortName') ?? name.slice(0, 16));
     if (!name) return required('name');
-    const [existing] = await this.db.select().from(tournaments).where(eq(tournaments.guild_id, input.guild_id)).limit(1);
+    const [existing] = await this.sources.guildTournaments(input.guild_id);
     if (existing) return say((t) => t.tournamentExists(existing.name));
     const [row] = await insertTournament(this.db, {
       guild_id: input.guild_id, name, shortName, active: true,
@@ -60,9 +62,7 @@ export class TournamentCommands {
     if (!input.guild_id) return say((t) => t.serverOnly);
     // A server can have several: the one of the edition the permission was checked on.
     const edition = await this.access.activeEdition(input.guild_id);
-    const [row] = edition
-      ? await this.db.select().from(tournaments).where(eq(tournaments.id, edition.tournament_id)).limit(1)
-      : [];
+    const row = edition ? await this.sources.tournament(edition.tournament_id) : undefined;
     if (!row) return say((t) => t.notFound.tournament);
     const name = option(options, 'name');
     const shortName = option(options, 'short_name') ?? option(options, 'shortName');
@@ -78,13 +78,13 @@ export class TournamentCommands {
   async staffList(guildId?: string) {
     const edition = await this.access.activeEdition(guildId);
     if (!edition) return say((t) => t.noEdition);
-    const rows = await this.db.select({ staff: staffMembers, user: users }).from(staffMembers)
-      .innerJoin(users, eq(staffMembers.user_id, users.id))
-      .where(and(eq(staffMembers.edition_id, edition.id), eq(staffMembers.active, true)));
+    const rows = await this.sources.activeStaff(edition.id);
     if (rows.length === 0) return say((t) => t.empty.staff);
-    return say(() => rows.map(({ staff, user }) => {
+    const users = await this.sources.users(rows.map((row) => row.user_id));
+    return say(() => rows.flatMap((staff) => {
+      const user = users.find((row) => row.id === staff.user_id);
       const roles = Array.isArray(staff.roles) ? staff.roles.join(', ') : 'staff';
-      return `**${user.username}** · ${roles}`;
+      return user ? [`**${user.username}** · ${roles}`] : [];
     }).join('\n'));
   }
 
@@ -98,8 +98,7 @@ export class TournamentCommands {
     const role = String(option(options, 'role') ?? '');
     if (userId == null || !role) return required('user_id', 'role');
     // Adding a role keeps the ones the person already has.
-    const [current] = await this.db.select().from(staffMembers)
-      .where(and(eq(staffMembers.edition_id, edition.id), eq(staffMembers.user_id, userId), eq(staffMembers.active, true)));
+    const current = (await this.sources.activeStaff(edition.id)).find((row) => row.user_id === userId);
     const roles = [...new Set([...(Array.isArray(current?.roles) ? current.roles.map(String) : []), role])];
     await this.actions.setStaff(edition.id, userId, { roles, active: true }, actor.id);
     return say((t) => t.staffAdded(userId, role));
@@ -119,23 +118,21 @@ export class TournamentCommands {
 
   async editionList(guildId?: string) {
     if (!guildId) return say((t) => t.serverOnly);
-    const rows = await this.db.select({ edition: editions })
-      .from(tournaments)
-      .innerJoin(editions, eq(editions.tournament_id, tournaments.id))
-      .where(eq(tournaments.guild_id, guildId))
-      .orderBy(desc(editions.index));
+    const rows = await this.sources.guildEditions(guildId);
     if (rows.length === 0) return say((t) => t.empty.editions);
-    return say((t) => rows.map(({ edition }) => `#${edition.index} **${edition.name}** (${t.editionStatus(edition.status)})`).join('\n'));
+    return say((t) => rows.map((edition) => `#${edition.index} **${edition.name}** (${t.editionStatus(edition.status)})`).join('\n'));
   }
 
   async editionGet(guildId: string | undefined, id: number | null) {
-    const edition = id && guildId
-      ? (await this.db.select({ edition: editions }).from(editions)
-        .innerJoin(tournaments, eq(editions.tournament_id, tournaments.id))
-        .where(and(eq(editions.id, id), eq(tournaments.guild_id, guildId))).limit(1))[0]?.edition
-      : await this.access.activeEdition(guildId);
+    const edition = id && guildId ? await this.editionOfGuild(guildId, id) : await this.access.activeEdition(guildId);
     if (!edition) return say((t) => t.notFound.edition);
     return say((t) => `**${edition.name}** · ${t.editionStatus(edition.status)} · ${edition.gamemode}`);
+  }
+
+  private async editionOfGuild(guildId: string, id: number) {
+    const edition = await this.sources.edition(id);
+    const tournament = edition ? await this.sources.tournament(edition.tournament_id) : undefined;
+    return tournament?.guild_id === guildId ? edition : undefined;
   }
 
   async editionCreate(input: DiscordInteraction, options?: InteractionOption[]) {
@@ -145,8 +142,7 @@ export class TournamentCommands {
       const denied = await this.access.requirePermission(input, 'manageAll');
       if (denied) return denied;
     }
-    const [tournament] = await this.db.select().from(tournaments)
-      .where(eq(tournaments.guild_id, input.guild_id)).limit(1);
+    const [tournament] = await this.sources.guildTournaments(input.guild_id);
     if (!tournament) return say((t) => t.createTournamentFirst);
     const name = String(option(options, 'name') ?? '');
     if (!name) return required('name');

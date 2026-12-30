@@ -43,3 +43,8 @@ export function listUsersByName(db: Database, ids: number[]) {
   if (!ids.length) return Promise.resolve([]);
   return db.select().from(users).where(inArray(users.id, ids)).orderBy(asc(users.username));
 }
+
+export async function readUserByDiscordId(db: Database, discordId: string) {
+  const [row] = await db.select().from(users).where(eq(users.discordId, discordId)).limit(1);
+  return row;
+}

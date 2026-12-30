@@ -1,3 +1,4 @@
+import { discordBotSources } from '@osutourney/wiring';
 import { guildOfEdition } from '@osutourney/wiring';
 import { communitySources } from '../community/community-sources.js';
 import { FollowService } from '@osutourney/community';
@@ -343,6 +344,7 @@ class DiscordBotController {
           dbWrite,
           createDiscordBotActions({ dbRead, dbWrite, roster, permissions, discordRoles }),
           new FollowService({ dbRead: dbWrite, dbWrite }, communitySources(dbWrite)),
+          discordBotSources(dbWrite),
           (language) => `${FRONTEND_URL.replace(/\/+$/, '')}/${language}/settings`,
           createQueue(QUEUE_NAMES.competitionImportOsuScores, redisUrl),
           createQueue(QUEUE_NAMES.mappoolGeneratePack, redisUrl),

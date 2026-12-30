@@ -5,3 +5,5 @@
 export { competitionSources } from './competition-sources.js';
 export { guildOfEdition } from './roster-sources.js';
 export { productSources } from './product-sources.js';
+
+export { discordBotSources } from './discord-bot-sources.js';
