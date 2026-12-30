@@ -1,3 +1,4 @@
+import { createRosterStore } from './infrastructure/store.js';
 import type { DbPair } from '@osutourney/database';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -50,7 +51,7 @@ function build(screening: Screening | null, editionStatus = 'screening') {
       name: file.name, url: `/uploads/${file.name}`, contentType: file.contentType, size: file.buffer.length,
     })),
   };
-  return { service: new ScreeningAppealService(db, audit, files, {
+  return { service: new ScreeningAppealService(createRosterStore(db), audit, files, {
     edition: async () => ({ status: editionStatus }),
   } as never), audit, files, updates };
 }

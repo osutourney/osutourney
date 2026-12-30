@@ -1,18 +1,16 @@
+import type { RosterStore } from './stores.js';
 import type { RosterSources } from './sources.js';
-import { createJobRun, updateJobRun, findJobRun } from '@osutourney/jobs';
 import { randomUUID } from 'node:crypto';
 import type { AuditRecorder } from '@osutourney/audit';
 import type { RosterAutoScreenProgress, ScreenPlayerDto } from '@osutourney/contracts';
 import { publishRealtime } from '@osutourney/realtime';
 import { QUEUE_NAMES } from '@osutourney/contracts';
-import { players, screenings, type DbPair } from '@osutourney/database';
-import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import { RosterError, checkEditionEligibility } from './roster-support.js';
 
 /** Review of registrations, by staff or by the automatic rules. */
 export class Screenings {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: RosterStore,
     private readonly audit: AuditRecorder,
     private readonly sources: RosterSources,
   ) {}
@@ -26,15 +24,14 @@ export class Screenings {
 
   async screenPlayer(input: ScreenPlayerDto, options: { quiet?: boolean } = {}) {
     await this.assertEditionStage(input.edition_id, ['screening']);
-    const [player] = await this.db.dbRead.select().from(players).where(eq(players.id, input.player_id)).limit(1);
+    const player = await this.store.teams.player(input.player_id);
     if (!player) throw new RosterError('Player not found', 'NOT_FOUND');
     if (player.edition_id !== input.edition_id) throw new RosterError('Player belongs to another edition', 'EDITION_MISMATCH');
-    const [existing] = await this.db.dbRead.select().from(screenings)
-      .where(and(eq(screenings.edition_id, input.edition_id), eq(screenings.player_id, input.player_id))).limit(1);
+    const existing = await this.store.screenings.ofPlayer(input.edition_id, input.player_id);
     const values = { ...input, reviewedAt: input.status === 'pending' ? null : new Date(), updatedAt: new Date() };
-    const [screening] = existing
-      ? await this.db.dbWrite.update(screenings).set(values).where(eq(screenings.id, existing.id)).returning()
-      : await this.db.dbWrite.insert(screenings).values(values).returning();
+    const screening = existing
+      ? await this.store.screenings.update(existing.id, values)
+      : await this.store.screenings.insert(values);
     if (!screening) throw new RosterError('Screening could not be saved');
     if (!options.quiet) {
       await this.audit({ action: 'screening.save', entityType: 'screening', entityId: String(screening.id), before: existing, after: screening });
@@ -43,29 +40,27 @@ export class Screenings {
   }
 
   async revertScreening(id: number) {
-    const [before] = await this.db.dbRead.select().from(screenings).where(eq(screenings.id, id)).limit(1);
+    const before = await this.store.screenings.screening(id);
     if (!before) throw new RosterError('Screening not found', 'NOT_FOUND');
     await this.assertEditionStage(before.edition_id, ['screening'], 'SCREENING_CLOSED');
     if (before.status === 'pending') return before;
-    const [updated] = await this.db.dbWrite.transaction(async (tx) => {
+    const updated = await this.store.screenings.transaction(async (tx) => {
       // The player goes back with the review: an accepted one could still be drafted or assigned.
       if (before.player_id != null) {
-        await tx.update(players).set({ status: 'registered', updatedAt: new Date() })
-          .where(and(eq(players.id, before.player_id), inArray(players.status, ['accepted', 'rejected'])));
+        await tx.releasePlayer(before.player_id);
       }
-      return tx.update(screenings).set({
+      return tx.update(id, {
         status: 'pending', result: {}, notes: null, reviewedAt: null, updatedAt: new Date(),
         // An open appeal was against the decision being undone, and would block the edition start.
         appealStatus: before.appealStatus === 'pending' ? null : before.appealStatus,
-      }).where(eq(screenings.id, id)).returning();
+      });
     });
     await this.audit({ action: 'screening.revert', entityType: 'screening', entityId: String(id), before, after: updated });
     return updated;
   }
 
   listScreenings(edition_id: number) {
-    return this.db.dbRead.select().from(screenings).where(eq(screenings.edition_id, edition_id))
-      .orderBy(asc(screenings.createdAt));
+    return this.store.screenings.list(edition_id);
   }
 
   async finalizeScreening(
@@ -79,20 +74,20 @@ export class Screenings {
     },
     options: { quiet?: boolean } = {},
   ) {
-    const [before] = await this.db.dbRead.select().from(screenings).where(eq(screenings.id, id)).limit(1);
+    const before = await this.store.screenings.screening(id);
     if (!before) throw new RosterError('Screening not found', 'NOT_FOUND');
     await this.assertEditionStage(before.edition_id, ['screening'], 'SCREENING_CLOSED');
-    const [updated] = await this.db.dbWrite.update(screenings).set({
+    const updated = await this.store.screenings.update(id, {
       ...input,
       status,
       reviewedAt: new Date(),
       updatedAt: new Date(),
-    }).where(eq(screenings.id, id)).returning();
+    });
     if (before.player_id != null) {
-      await this.db.dbWrite.update(players).set({
+      await this.store.teams.updatePlayer(before.player_id, {
         status: status === 'approved' ? 'accepted' : 'rejected',
         updatedAt: new Date(),
-      }).where(eq(players.id, before.player_id));
+      });
     }
     if (!options.quiet) {
       await this.audit({ action: 'screening.finalize', entityType: 'screening', entityId: String(id), before, after: updated });
@@ -105,20 +100,13 @@ export class Screenings {
    * staff keep reviewing while the job runs, and their decision stays.
    */
   private async approvePending(edition_id: number, player_id: number) {
-    return this.db.dbWrite.transaction(async (tx) => {
-      const result = { auto: true, reasons: [] };
-      await tx.insert(screenings).values({ edition_id, player_id, status: 'pending', result: {} })
-        .onConflictDoNothing();
-      const [player] = await tx.update(players).set({ status: 'accepted', updatedAt: new Date() })
-        .where(and(eq(players.id, player_id), eq(players.status, 'registered'))).returning({ id: players.id });
-      if (!player) return false;
-      const [screening] = await tx.update(screenings)
-        .set({ status: 'approved', result, reviewedAt: new Date(), updatedAt: new Date() })
-        .where(and(
-          eq(screenings.edition_id, edition_id), eq(screenings.player_id, player_id), eq(screenings.status, 'pending'),
-        )).returning({ id: screenings.id });
+    return this.store.screenings.transaction(async (tx) => {
+      await tx.addPending(edition_id, player_id);
+      if (!await tx.acceptRegistered(player_id)) return false;
       // Rolls the player back too.
-      if (!screening) throw new RosterError('Screening was already decided', 'INVALID_STATE');
+      if (!await tx.approvePending(edition_id, player_id, { auto: true, reasons: [] })) {
+        throw new RosterError('Screening was already decided', 'INVALID_STATE');
+      }
       return true;
     });
   }
@@ -133,7 +121,7 @@ export class Screenings {
   ) {
     await this.assertEditionStage(edition_id, ['screening'], 'SCREENING_CLOSED');
     const event_id = randomUUID();
-    const [run] = await createJobRun(this.db.dbWrite, {
+    const run = await this.store.jobs.create({
       jobName: QUEUE_NAMES.rosterAutoScreen,
       status: 'queued',
       input: { edition_id, event_id, mode: 'approve_passers' },
@@ -147,8 +135,7 @@ export class Screenings {
       mode: 'approve_passers' as const,
     };
     const job = await queue.add(QUEUE_NAMES.rosterAutoScreen, payload, { jobId: event_id });
-    const [updated] = await updateJobRun(this.db.dbWrite, run.id, { jobId: String(job.id ?? event_id) })
-      .returning();
+    const updated = await this.store.jobs.update(run.id, { jobId: String(job.id ?? event_id) });
     await this.audit({
       action: 'screening.auto_approve.enqueue',
       entityType: 'edition',
@@ -159,8 +146,7 @@ export class Screenings {
   }
 
   getJobRun(id: number) {
-    return findJobRun(this.db.dbRead, id)
-      .then((rows) => rows[0] ?? null);
+    return this.store.jobs.find(id).then((run) => run ?? null);
   }
 
   /**
@@ -178,9 +164,7 @@ export class Screenings {
     const edition = await this.sources.edition(edition_id);
     if (!edition) throw new RosterError('Edition not found', 'NOT_FOUND');
 
-    const allPlayers = await this.db.dbRead.select().from(players)
-      .where(eq(players.edition_id, edition_id))
-      .orderBy(asc(players.id));
+    const allPlayers = await this.store.teams.playersOfEdition(edition_id);
     const existingScreenings = await this.listScreenings(edition_id);
     const screeningByPlayer = new Map(
       existingScreenings
@@ -208,9 +192,7 @@ export class Screenings {
         || progress.done === progress.total
         || progress.done % persistEvery === 0;
       if (shouldPersist && options.job_run_id != null) {
-        await updateJobRun(this.db.dbWrite, options.job_run_id, {
-          output: progress,
-        });
+        await this.store.jobs.update(options.job_run_id, { output: progress });
       }
       await publishRealtime({
         room,
@@ -267,9 +249,6 @@ export class Screenings {
   }
 
   listAppeals(edition_id: number) {
-    return this.db.dbRead.select().from(screenings).where(and(
-      eq(screenings.edition_id, edition_id),
-      isNotNull(screenings.appealStatus),
-    )).orderBy(asc(screenings.updatedAt));
+    return this.store.screenings.appeals(edition_id);
   }
 }

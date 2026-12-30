@@ -1,3 +1,4 @@
+import { createRosterStore } from './infrastructure/store.js';
 import type { DbPair } from '@osutourney/database';
 import { describe, expect, it } from 'vitest';
 import { StaffCapability, StaffRole, lobbyRoleCapability } from './staff-capabilities.js';
@@ -24,7 +25,7 @@ function serviceFor(staff: StaffRow | null): StaffPermissionService {
     },
     dbWrite: {},
   } as unknown as DbPair;
-  return new StaffPermissionService(db);
+  return new StaffPermissionService(createRosterStore(db));
 }
 
 const row = (overrides: Partial<StaffRow> = {}): StaffRow => ({

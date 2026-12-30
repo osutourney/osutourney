@@ -1170,9 +1170,6 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
-      '@osutourney/identity':
-        specifier: workspace:*
-        version: link:../identity
       '@osutourney/jobs':
         specifier: workspace:*
         version: link:../jobs

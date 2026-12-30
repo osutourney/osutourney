@@ -11,8 +11,7 @@ import {
   EditionResolverService,
   RosterService,
   StaffPermissionService,
-  TeamDraftService,
-} from '@osutourney/roster';
+  TeamDraftService, createRosterStore } from '@osutourney/roster';
 import { QUEUE_NAMES } from '@osutourney/contracts';
 import { createQueue, createTurnScheduler } from '@osutourney/queue';
 import { DB_READ, DB_WRITE } from '../data.module.js';
@@ -46,7 +45,7 @@ import { StaffCapabilityGuard } from './staff-capability.guard.js';
       inject: [DB_READ, DB_WRITE, NotifyService],
       useFactory: (dbRead: Database, dbWrite: Database, notify: NotifyService) =>
         new RosterService(
-          { dbRead, dbWrite },
+          createRosterStore({ dbRead, dbWrite }),
           (entry) => recordAudit(dbWrite, entry),
           rosterSources({ dbRead, dbWrite }),
           createOsuUserFetcher(loadEnv()),
@@ -71,7 +70,7 @@ import { StaffCapabilityGuard } from './staff-capability.guard.js';
       provide: TeamDraftService,
       inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) => new TeamDraftService(
-        { dbRead, dbWrite },
+        createRosterStore({ dbRead, dbWrite }),
         (entry) => recordAudit(dbWrite, entry),
         createTurnScheduler(createQueue(QUEUE_NAMES.rosterDraftTurn, loadEnv().REDIS_URL)),
         rosterSources({ dbRead, dbWrite }),
@@ -81,13 +80,13 @@ import { StaffCapabilityGuard } from './staff-capability.guard.js';
       provide: StaffPermissionService,
       inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
-        new StaffPermissionService({ dbRead, dbWrite }),
+        new StaffPermissionService(createRosterStore({ dbRead, dbWrite })),
     },
     {
       provide: EditionResolverService,
       inject: [DB_READ, DB_WRITE],
       useFactory: (dbRead: Database, dbWrite: Database) =>
-        new EditionResolverService({ dbRead, dbWrite }, editionSources(dbRead)),
+        new EditionResolverService(createRosterStore({ dbRead, dbWrite }), editionSources(dbRead)),
     },
     RosterObserver,
     StaffCapabilityGuard,

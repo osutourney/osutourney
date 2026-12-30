@@ -1,9 +1,10 @@
+import { createRosterStore } from './infrastructure/store.js';
 import type { DbPair } from '@osutourney/database';
 import { describe, expect, it, vi } from 'vitest';
 import { EditionResolverService, type EditionSources } from './edition-resolver.js';
 
 function resolverWith(sources: Partial<EditionSources>) {
-  return new EditionResolverService({ dbRead: {}, dbWrite: {} } as unknown as DbPair, sources as EditionSources);
+  return new EditionResolverService(createRosterStore({ dbRead: {}, dbWrite: {} } as unknown as DbPair), sources as EditionSources);
 }
 
 describe('edition of a resource another module owns', () => {

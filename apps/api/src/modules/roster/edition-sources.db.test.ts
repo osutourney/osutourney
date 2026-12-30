@@ -5,7 +5,7 @@
 import {
   bracketNodes, brackets, createDb, divisions, editions, mappools, rounds, staffMembers, tournaments, users,
 } from '@osutourney/database';
-import { EditionResolverService, type EditionResourceKind } from '@osutourney/roster';
+import { EditionResolverService, type EditionResourceKind, createRosterStore } from '@osutourney/roster';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { editionSources } from './edition-sources.js';
@@ -30,7 +30,7 @@ describe.skipIf(!url)('edition of a resource (real Postgres)', () => {
     const [node] = await db.insert(bracketNodes).values({ bracket_id: bracket!.id, index: 0 }).returning();
     const [pool] = await db.insert(mappools).values({ edition_id: 1, round_id: round!.id, name: 'Final' }).returning();
 
-    const resolver = new EditionResolverService({ dbRead: db, dbWrite: db }, editionSources(db));
+    const resolver = new EditionResolverService(createRosterStore({ dbRead: db, dbWrite: db }), editionSources(db));
     expect(await resolver.resolveResource('round', round!.id)).toBe(1);
     expect(await resolver.resolveResource('bracket', bracket!.id)).toBe(1);
     expect(await resolver.resolveResource('node', node!.id)).toBe(1);

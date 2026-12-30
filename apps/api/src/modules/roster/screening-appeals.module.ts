@@ -5,7 +5,7 @@ import { Module } from '@nestjs/common';
 import { recordAudit } from '@osutourney/audit';
 import type { Database } from '@osutourney/database';
 import { loadStorageConfig, MediaService } from '@osutourney/media';
-import { ScreeningAppealService } from '@osutourney/roster';
+import { ScreeningAppealService, createRosterStore } from '@osutourney/roster';
 import { DB_READ, DB_WRITE } from '../data.module.js';
 
 @Module({
@@ -16,7 +16,7 @@ import { DB_READ, DB_WRITE } from '../data.module.js';
       const db = { dbRead, dbWrite };
       const media = new MediaService(db, loadStorageConfig(loadEnv()), mediaSources(db));
       return new ScreeningAppealService(
-        db,
+        createRosterStore(db),
         (entry) => recordAudit(dbWrite, entry),
         { save: (screeningId, file) => media.saveAppealAttachment(screeningId, file) },
         rosterSources(db),

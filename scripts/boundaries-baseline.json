@@ -9,7 +9,6 @@
   "db-handle notify": 4,
   "db-handle operations": 2,
   "db-handle product": 16,
-  "db-handle roster": 15,
   "db-handle staging-access": 1,
   "drizzle-outside-infrastructure audit": 1,
   "drizzle-outside-infrastructure billing": 3,
@@ -19,18 +18,15 @@
   "drizzle-outside-infrastructure notify": 1,
   "drizzle-outside-infrastructure operations": 2,
   "drizzle-outside-infrastructure product": 14,
-  "drizzle-outside-infrastructure roster": 15,
   "drizzle-outside-infrastructure staging-access": 1,
   "feature-dep bancho-bot>competition": 1,
   "feature-dep product>competition": 1,
   "feature-dep product>roster": 1,
-  "feature-dep roster>identity": 1,
   "feature-dep stats>competition": 1,
   "raw-sql audit": 8,
   "raw-sql billing": 7,
   "raw-sql community": 9,
   "raw-sql mappool": 5,
   "raw-sql operations": 6,
-  "raw-sql product": 2,
-  "raw-sql roster": 5
+  "raw-sql product": 2
 }

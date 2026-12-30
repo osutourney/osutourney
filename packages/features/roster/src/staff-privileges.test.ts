@@ -1,3 +1,4 @@
+import { createRosterStore } from './infrastructure/store.js';
 import { StaffRole } from './staff-capabilities.js';
 import { describe, expect, it, vi } from 'vitest';
 import { RosterService } from './roster-service.js';
@@ -19,7 +20,7 @@ function service(selects: Row[][]) {
     dbRead: { select: () => chain },
     dbWrite: { insert: () => ({ values: write }), update: () => ({ set: write }) },
   };
-  return { roster: new RosterService(db as never, vi.fn(), { edition: async () => undefined, users: async () => [] } as never), writes };
+  return { roster: new RosterService(createRosterStore(db as never), vi.fn(), { edition: async () => undefined, users: async () => [] } as never), writes };
 }
 
 const COHOST = row(2, [StaffRole.CoHost]);

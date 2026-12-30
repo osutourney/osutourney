@@ -1,9 +1,9 @@
+import type { PlayerRow } from './stores.js';
+import type { RosterStore } from './stores.js';
 import type { RosterSources } from './sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import { completeTeams, rosterCap, snakeOrder } from '@osutourney/contracts/roster-draft';
 import { readRosterRules, teamComposition, type RosterRules } from '@osutourney/contracts/roster-rules';
-import { players, teams, type DbPair } from '@osutourney/database';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { bestFirst } from './domain/team-draft.js';
 import { nextAutoTeamName, RosterError, type RosterOverride } from './roster-support.js';
 import type { RosterTeams } from './roster-teams.js';
@@ -11,7 +11,7 @@ import type { RosterTeams } from './roster-teams.js';
 /** Moves players between teams and builds teams out of free agents. */
 export class TeamBalancing {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: RosterStore,
     private readonly audit: AuditRecorder,
     private readonly teams: RosterTeams,
     private readonly sources: RosterSources,
@@ -23,10 +23,10 @@ export class TeamBalancing {
     outgoing_player_id: number;
     incoming_player_id: number;
   }) {
-    const [team] = await this.db.dbRead.select().from(teams).where(eq(teams.id, input.team_id)).limit(1);
+    const team = await this.store.teams.team(input.team_id);
     if (!team) throw new RosterError('Team not found', 'NOT_FOUND');
-    const [outgoing] = await this.db.dbRead.select().from(players).where(eq(players.id, input.outgoing_player_id)).limit(1);
-    const [incoming] = await this.db.dbRead.select().from(players).where(eq(players.id, input.incoming_player_id)).limit(1);
+    const outgoing = await this.store.teams.player(input.outgoing_player_id);
+    const incoming = await this.store.teams.player(input.incoming_player_id);
     if (!outgoing || !incoming) throw new RosterError('Player not found', 'NOT_FOUND');
     if (outgoing.team_id !== team.id) throw new RosterError('Outgoing player is not on this team', 'INVALID_STATE');
     if (incoming.team_id) throw new RosterError('Incoming player already has a team', 'INVALID_STATE');
@@ -54,7 +54,7 @@ export class TeamBalancing {
     to_team_id: number;
     as_reserve?: boolean;
   } & RosterOverride) {
-    const [player] = await this.db.dbRead.select().from(players).where(eq(players.id, input.player_id)).limit(1);
+    const player = await this.store.teams.player(input.player_id);
     if (!player) throw new RosterError('Player not found', 'NOT_FOUND');
     if (player.status !== 'accepted' && player.status !== 'registered') {
       throw new RosterError('Player must be accepted to transfer', 'INVALID_STATE');
@@ -68,15 +68,10 @@ export class TeamBalancing {
    * every team gets its share of each one.
    */
   async balanceFreeAgents(edition_id: number, includeExistingTeams = false) {
-    // Two runs at once would each create the teams. The second one is refused, not queued:
-    // waiting while the first one needs more connections could exhaust the pool.
-    return this.db.dbWrite.transaction(async (tx) => {
-      const [lock] = await tx.execute<{ locked: boolean }>(
-        sql`select pg_try_advisory_xact_lock(hashtext('team-balance'), ${edition_id}::int) as locked`,
-      );
-      if (!lock?.locked) throw new RosterError('Teams are already being balanced', 'CONFLICT');
-      return this.balanceLocked(edition_id, includeExistingTeams);
-    });
+    // Two runs at once would each create the teams.
+    const run = await this.store.teams.withBalanceLock(edition_id, () => this.balanceLocked(edition_id, includeExistingTeams));
+    if (!run.locked) throw new RosterError('Teams are already being balanced', 'CONFLICT');
+    return run.value;
   }
 
   private async balanceLocked(edition_id: number, includeExistingTeams: boolean) {
@@ -85,11 +80,7 @@ export class TeamBalancing {
     const teamSize = Math.max(1, edition.teamSize);
     const cap = rosterCap(edition);
 
-    const pool = await this.db.dbRead.select().from(players).where(and(
-      eq(players.edition_id, edition_id),
-      eq(players.status, 'accepted'),
-      isNull(players.team_id),
-    )).orderBy(sql`${players.rank} asc nulls last`, asc(players.createdAt), asc(players.id));
+    const pool = await this.store.teams.freeAccepted(edition_id);
 
     let teamRows = await this.teams.listTeamsByEdition(edition_id);
     const allTeamNames = teamRows.map((t) => String(t.name ?? ''));
@@ -106,7 +97,7 @@ export class TeamBalancing {
     };
 
     const members = teamRows.length
-      ? await this.db.dbRead.select().from(players).where(inArray(players.team_id, teamRows.map((team) => team.id)))
+      ? await this.store.teams.playersInTeams(teamRows.map((team) => team.id))
       : [];
     const sizes = new Map(teamRows.map((team) => [team.id, { starters: 0, total: 0 }]));
     for (const member of members) {
@@ -157,8 +148,8 @@ export class TeamBalancing {
     edition_id: number;
     cap: number;
     rules: RosterRules;
-    pool: Array<typeof players.$inferSelect>;
-    members: Array<typeof players.$inferSelect>;
+    pool: Array<PlayerRow>;
+    members: Array<PlayerRow>;
     teamIds: number[];
     newTeamName: (created: number) => string;
   }) {

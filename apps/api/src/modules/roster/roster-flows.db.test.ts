@@ -5,8 +5,7 @@ import {
 } from '@osutourney/database';
 import {
   EditionResolverService, RosterService, ScreeningAppealService, StaffPermissionService, TeamDraftService,
-  type OsuUserFetcher,
-} from '@osutourney/roster';
+  type OsuUserFetcher, createRosterStore } from '@osutourney/roster';
 import { asc, eq, getTableName, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { editionSources } from './edition-sources.js';
@@ -107,7 +106,7 @@ describe.skipIf(!url)('roster use cases (real Postgres)', () => {
 
   const pair = () => ({ dbRead: db, dbWrite: db });
   const roster = (notify = vi.fn(async (notice: unknown) => { audits.push({ notice }); })) =>
-    new RosterService(pair(), audit, rosterSources(pair()), osu, notify);
+    new RosterService(createRosterStore(pair()), audit, rosterSources(pair()), osu, notify);
 
   beforeEach(async () => {
     if (!/_test(\?|$)/.test(url!)) throw new Error('TEST_DATABASE_URL must point to a *_test database');
@@ -274,7 +273,7 @@ describe.skipIf(!url)('roster use cases (real Postgres)', () => {
   });
 
   it('answers what staff may do', async () => {
-    const service = new StaffPermissionService(pair());
+    const service = new StaffPermissionService(createRosterStore(pair()));
     expect(await record([
       ['access', () => service.getAccess(1, 7)],
       ['no access', () => service.getAccess(1, 9)],
@@ -306,7 +305,7 @@ describe.skipIf(!url)('roster use cases (real Postgres)', () => {
 
   it('handles appeals', async () => {
     const service = roster();
-    const appeals = new ScreeningAppealService(pair(), audit, {
+    const appeals = new ScreeningAppealService(createRosterStore(pair()), audit, {
       save: async (id, file) => ({ url: `${id}/${file.name}`, name: file.name }) as never,
     }, rosterSources(pair()));
     expect(await record([
@@ -373,7 +372,7 @@ describe.skipIf(!url)('roster use cases (real Postgres)', () => {
   });
 
   it('runs a team draft', async () => {
-    const service = new TeamDraftService(pair(), audit, async (id) => { queued.push(['turn', id]); }, rosterSources(pair()));
+    const service = new TeamDraftService(createRosterStore(pair()), audit, async (id) => { queued.push(['turn', id]); }, rosterSources(pair()));
     const settings = { name: 'Draft', division_id: null, picksPerTeam: 2, pickSeconds: 60 };
     const save = { ...settings, captains: [{ player_id: 5, teamName: 'One' }, { player_id: 6, teamName: '' }] } as never;
     const staff = { user_id: 4, staff: true };
@@ -415,7 +414,7 @@ describe.skipIf(!url)('roster use cases (real Postgres)', () => {
 
   it('finds the edition behind an id', async () => {
     const service = roster();
-    const resolver = new EditionResolverService(pair(), editionSources(db));
+    const resolver = new EditionResolverService(createRosterStore(pair()), editionSources(db));
     expect(await record([
       ['invite', () => service.createInvite({ team_id: 1, user_id: 4, invited_by: 1 })],
       ['screen', () => service.screenPlayer({ edition_id: 2, player_id: 10, status: 'pending' } as never)],
