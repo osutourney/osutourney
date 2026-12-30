@@ -1,5 +1,7 @@
 /* Design tokens — light / dark. Semantic names only; no Tailwind.
-   Blue only. Accent, hovers and glows stay in the same hue.
+   Two accents: light blue (hue 218) leads actions and focus, light purple (hue 298) is the
+   secondary one (secondary and accent surfaces, warm glow, second chart series). The light
+   theme uses darker tones of both.
    Default atmosphere leans denser / glassier (arena-like) without a custom theme. */
 
 :root {
@@ -10,7 +12,7 @@
   --atmosphere-intensity: 1;
   --glass-mix: 78%;
   --glow-cool: oklch(0.7 0.11 218);
-  --glow-warm: oklch(0.78 0.09 210);
+  --glow-warm: oklch(0.78 0.09 298);
   --surface-glass: color-mix(in oklch, var(--card) var(--glass-mix), transparent);
   --surface-glass-border: color-mix(in oklch, var(--foreground) 10%, transparent);
 
@@ -22,12 +24,12 @@
   --popover-foreground: oklch(0.2 0.025 218);
   --primary: oklch(0.48 0.13 218);
   --primary-foreground: oklch(0.98 0.015 218);
-  --secondary: oklch(0.94 0.025 218);
-  --secondary-foreground: oklch(0.3 0.045 218);
+  --secondary: oklch(0.94 0.025 298);
+  --secondary-foreground: oklch(0.3 0.045 298);
   --muted: oklch(0.945 0.014 218);
   --muted-foreground: oklch(0.44 0.035 218);
-  --accent: oklch(0.92 0.045 218);
-  --accent-foreground: oklch(0.3 0.07 218);
+  --accent: oklch(0.92 0.045 298);
+  --accent-foreground: oklch(0.3 0.07 298);
   --destructive: oklch(0.577 0.245 27.325);
   --success: oklch(0.5 0.13 152);
   --success-foreground: oklch(0.99 0.01 152);
@@ -37,7 +39,7 @@
   --input: oklch(0.88 0.018 218);
   --ring: oklch(0.56 0.11 218);
   --chart-1: oklch(0.62 0.12 218);
-  --chart-2: oklch(0.74 0.1 210);
+  --chart-2: oklch(0.74 0.1 298);
   --chart-3: oklch(0.52 0.1 222);
   --chart-4: oklch(0.68 0.08 205);
   --chart-5: oklch(0.45 0.08 218);
@@ -52,8 +54,8 @@
   --sidebar-foreground: oklch(0.2 0.025 218);
   --sidebar-primary: oklch(0.48 0.13 218);
   --sidebar-primary-foreground: oklch(0.98 0.015 218);
-  --sidebar-accent: oklch(0.92 0.045 218);
-  --sidebar-accent-foreground: oklch(0.3 0.07 218);
+  --sidebar-accent: oklch(0.92 0.045 298);
+  --sidebar-accent-foreground: oklch(0.3 0.07 298);
   --sidebar-border: oklch(0.88 0.018 218);
   --sidebar-ring: oklch(0.56 0.11 218);
 
@@ -103,7 +105,7 @@
   --atmosphere-intensity: 1.12;
   --glass-mix: 66%;
   --glow-cool: oklch(0.72 0.14 218);
-  --glow-warm: oklch(0.8 0.1 210);
+  --glow-warm: oklch(0.8 0.1 298);
   --surface-glass: color-mix(in oklch, var(--card) var(--glass-mix), transparent);
   --surface-glass-border: color-mix(in oklch, white 12%, transparent);
 
@@ -116,12 +118,12 @@
   --popover-foreground: oklch(0.97 0.012 218);
   --primary: oklch(0.8 0.14 218);
   --primary-foreground: oklch(0.14 0.03 218);
-  --secondary: oklch(0.26 0.032 218);
-  --secondary-foreground: oklch(0.93 0.03 218);
+  --secondary: oklch(0.26 0.032 298);
+  --secondary-foreground: oklch(0.93 0.03 298);
   --muted: oklch(0.23 0.024 222);
   --muted-foreground: oklch(0.76 0.032 218);
-  --accent: oklch(0.3 0.055 218);
-  --accent-foreground: oklch(0.94 0.04 218);
+  --accent: oklch(0.3 0.055 298);
+  --accent-foreground: oklch(0.94 0.04 298);
   --destructive: oklch(0.704 0.191 22.216);
   --success: oklch(0.8 0.15 152);
   --success-foreground: oklch(0.15 0.03 152);
@@ -131,7 +133,7 @@
   --input: oklch(1 0 0 / 13%);
   --ring: oklch(0.74 0.11 218);
   --chart-1: oklch(0.8 0.14 218);
-  --chart-2: oklch(0.72 0.11 210);
+  --chart-2: oklch(0.72 0.11 298);
   --chart-3: oklch(0.64 0.1 222);
   --chart-4: oklch(0.7 0.09 205);
   --chart-5: oklch(0.56 0.09 218);
@@ -139,8 +141,8 @@
   --sidebar-foreground: oklch(0.97 0.012 218);
   --sidebar-primary: oklch(0.8 0.14 218);
   --sidebar-primary-foreground: oklch(0.14 0.03 218);
-  --sidebar-accent: oklch(0.3 0.055 218);
-  --sidebar-accent-foreground: oklch(0.94 0.04 218);
+  --sidebar-accent: oklch(0.3 0.055 298);
+  --sidebar-accent-foreground: oklch(0.94 0.04 298);
   --sidebar-border: oklch(1 0 0 / 11%);
   --sidebar-ring: oklch(0.74 0.11 218);
 
