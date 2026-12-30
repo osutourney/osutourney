@@ -338,10 +338,10 @@
     "firstEditionName": "Edition 1",
     "title": "Tournaments",
     "description": "Tournaments on this Discord server",
-    "pageDescription": "A tournament is the brand on this Discord server. Open one to manage editions.",
+    "pageDescription": "Your tournaments. Open one to manage its editions.",
     "create": "Create tournament",
     "empty": "No tournaments yet",
-    "emptyDescription": "Create the first tournament for this server.",
+    "emptyDescription": "Create your first tournament.",
     "namePlaceholder": "Name",
     "searchPlaceholder": "Filter tournaments…",
     "tournamentCreated": "Tournament created"

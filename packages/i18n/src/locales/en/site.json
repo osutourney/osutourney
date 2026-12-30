@@ -762,13 +762,13 @@
     "kindTeam": "Tournament team"
   },
   "myTourneys": {
-    "description": "Tournaments where you are Staff or a registered player",
+    "description": "The editions you play in. What you organise is in the Dashboard.",
     "descriptionMeta": "Your OsuTourney tournaments",
     "searchPlaceholder": "Search name, edition, or server…",
     "signInTitle": "Sign in to see your tournaments",
     "signInHint": "We list tournaments where you are Staff or on a Roster.",
     "empty": "No tournaments yet",
-    "emptyHint": "Join a team, get added as Staff, or open the dashboard to host one.",
+    "emptyHint": "Register for a tournament or join a team. To run one, open the Dashboard.",
     "failed": "Could not load tournaments.",
     "filterAllRoles": "All roles",
     "filterStaff": "Staff",
