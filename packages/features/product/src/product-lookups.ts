@@ -1,22 +1,21 @@
-import type { ProductSources } from './infrastructure/sources.js';
+import type { ProductSources } from './sources.js';
+import type { ProductStore } from './stores.js';
 import { DomainError } from '@osutourney/domain-kit';
-import { teamWorkspaces, type DbPair } from '@osutourney/database';
 import { isRoundActive } from '@osutourney/contracts/competition';
-import { eq } from 'drizzle-orm';
-import { asArray, asObject } from './team-sheet-fields.js';
-import { NOTHING_HIDDEN, type HiddenFromTeams } from './sheet-visibility.js';
+import { asArray, asObject } from './sheets/team-sheet-fields.js';
+import { NOTHING_HIDDEN, type HiddenFromTeams } from './sheets/sheet-visibility.js';
 
 /** Teams, workspaces and pools as the viewer may see them. */
 export class ProductLookups {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: ProductStore,
     readonly sources: ProductSources,
   ) {}
 
   /** What the team's edition keeps right now; nothing for an independent team. */
   async hiddenFrom(edition_id: number | null): Promise<HiddenFromTeams> {
     if (edition_id == null) return NOTHING_HIDDEN;
-    const db = this.db.dbRead;
+    const db = this.store.replica;
     const [roundRows, pools] = await Promise.all([
       this.sources.editionRounds(db, edition_id), this.sources.editionPools(db, edition_id),
     ]);
@@ -39,14 +38,14 @@ export class ProductLookups {
 
   /** Published mappools of an edition, to pick or match maps from. */
   async publishedMappools(edition_id: number) {
-    const pools = await this.sources.editionPools(this.db.dbRead, edition_id);
+    const pools = await this.sources.editionPools(this.store.replica, edition_id);
     return pools.filter((pool) => pool.published);
   }
 
   /** The maps with these ids that sit in a published pool of the edition, in pool order. */
   async publishedBeatmaps(edition_id: number, ids: number[]) {
     const [pools, maps] = await Promise.all([
-      this.publishedMappools(edition_id), this.sources.beatmaps(this.db.dbRead, ids),
+      this.publishedMappools(edition_id), this.sources.beatmaps(this.store.replica, ids),
     ]);
     return maps.filter((map) => pools.some((pool) => pool.id === map.mappool_id))
       .sort((a, b) => a.index - b.index);
@@ -63,32 +62,31 @@ export class ProductLookups {
   }
 
   async resolveRoundMappool(round_id: number) {
-    const round = await this.sources.round(this.db.dbRead, round_id);
+    const round = await this.sources.round(this.store.replica, round_id);
     if (!round) throw DomainError.notFound('Round not found');
     const settings = asObject(round.settings);
     const rawPoolId = settings.mappool_id ?? settings.mappoolId;
     const mappoolId = typeof rawPoolId === 'number' ? rawPoolId : Number(rawPoolId);
     if (Number.isFinite(mappoolId) && mappoolId > 0) {
-      const byId = await this.sources.mappool(this.db.dbRead, mappoolId);
+      const byId = await this.sources.mappool(this.store.replica, mappoolId);
       if (byId) return byId;
     }
-    const [byRound] = await this.sources.roundPools(this.db.dbRead, [round_id]);
+    const [byRound] = await this.sources.roundPools(this.store.replica, [round_id]);
     return byRound;
   }
 
   /** Workspace members plus the edition roster, once each; only the latter have a `player_id`. */
   async teamMembers(team_id: number) {
-    const [workspace] = await this.db.dbRead.select({ settings: teamWorkspaces.settings }).from(teamWorkspaces)
-      .where(eq(teamWorkspaces.team_id, team_id)).limit(1);
+    const workspace = await this.store.workspaces.settingsOfTeam(team_id);
     const settings = asObject(workspace?.settings);
-    const roster = await this.sources.teamPlayers(this.db.dbRead, team_id);
+    const roster = await this.sources.teamPlayers(this.store.replica, team_id);
     const playerByUser = new Map(roster.map((row) => [row.user_id, row.id]));
     const ids = [...new Set([
       ...asArray(settings.members ?? settings.member_user_ids).map(Number),
       ...playerByUser.keys(),
     ])].filter((value): value is number => Number.isInteger(value) && Number(value) > 0);
     if (!ids.length) return [];
-    const rows = await this.sources.users(this.db.dbRead, ids);
+    const rows = await this.sources.users(this.store.replica, ids);
     return rows.map((row) => ({
       user_id: row.id,
       player_id: playerByUser.get(row.id) ?? null,
@@ -98,13 +96,13 @@ export class ProductLookups {
   }
 
   async workspace(id: number) {
-    const [workspace] = await this.db.dbRead.select().from(teamWorkspaces).where(eq(teamWorkspaces.id, id)).limit(1);
+    const workspace = await this.store.workspaces.workspace(id);
     if (!workspace) throw DomainError.notFound('Workspace not found');
     return workspace;
   }
 
   async team(id: number) {
-    const team = await this.sources.team(this.db.dbRead, id);
+    const team = await this.sources.team(this.store.replica, id);
     if (!team) throw DomainError.notFound('Team not found');
     return team;
   }

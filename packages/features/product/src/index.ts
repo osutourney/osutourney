@@ -1,19 +1,19 @@
-import type { ProductSources } from './infrastructure/sources.js';
+import type { ProductSources } from './sources.js';
+import type { ProductStore } from './stores.js';
 import { type AuditRecorder } from '@osutourney/audit';
-import { type DbPair } from '@osutourney/database';
-import { type WorkspaceInviteNotifier } from './product-support.js';
+import type { WorkspaceInviteNotifier } from './workspaces/workspace-settings.js';
 import { ProductLookups } from './product-lookups.js';
-import { SheetStore } from './sheets/sheet-store.js';
-import { WorkspaceStore } from './workspaces/workspace-store.js';
+import { SheetWriter } from './sheets/sheet-writer.js';
+import { WorkspaceViews } from './workspaces/workspace-views.js';
 import { TeamSheetEditing } from './sheets/sheet-editing.js';
 import { SheetAutomation } from './sheets/sheet-automation.js';
 import { WorkspaceMembers } from './workspaces/workspace-members.js';
 import { WorkspaceRounds } from './workspaces/workspace-rounds.js';
 import { Workspaces } from './workspaces/workspaces.js';
-import { Availability } from './schedule/availability.js';
-import { ScheduleRequests } from './schedule/schedule-requests.js';
-export { lobbySchedulePatch } from './product-support.js';
-export type { WorkspaceInviteNotifier } from './product-support.js';
+import { Availability } from './availability/availability.js';
+import { ScheduleRequests } from './schedule-requests/schedule-requests.js';
+export { lobbySchedulePatch } from './schedule-requests/apply-schedule-request.js';
+export type { WorkspaceInviteNotifier } from './workspaces/workspace-settings.js';
 
 export * from './infrastructure/writes.js';
 export {
@@ -21,40 +21,40 @@ export {
   buildUserCalendarCells,
   mergeWeeklySlots,
   teamCellColor,
-} from './availability-resolve.js';
+} from './availability/availability-resolve.js';
 export type {
   AvailabilityCell,
   AvailabilityStatus,
   TeamCellColor,
   TimedSlot,
   WeeklyAvailabilitySlot,
-} from './availability-resolve.js';
-export type { JsonObject } from './team-sheet-fields.js';
+} from './availability/availability-resolve.js';
+export type { JsonObject } from './sheets/team-sheet-fields.js';
 export {
   patchSheetContent,
   upsertComfortEntry,
   upsertVoteEntry,
-} from './team-sheet-fields.js';
+} from './sheets/team-sheet-fields.js';
 export {
   generateLineupForBeatmap,
   rankLineupCandidates,
-} from './team-sheet-lineup.js';
+} from './sheets/team-sheet-lineup.js';
 export {
   needsWorkspaceRoundsNormalization,
   normalizeWorkspaceRounds,
-} from './workspace-rounds-normalize.js';
+} from './workspaces/workspace-rounds-normalize.js';
 export {
   findQualifierLobbyContainingTeam,
   isQualifierRound,
   joinQualifierLobbyMembership,
   resolveEditionTeamForUser,
   switchQualifierLobbyMembership,
-} from './qualifier-lobby-membership.js';
+} from './schedule-requests/qualifier-lobby-membership.js';
 
 export class ProductService {
   private readonly lookups: ProductLookups;
-  private readonly sheets: SheetStore;
-  private readonly store: WorkspaceStore;
+  private readonly sheets: SheetWriter;
+  private readonly views: WorkspaceViews;
   private readonly editing: TeamSheetEditing;
   private readonly automation: SheetAutomation;
   private readonly members: WorkspaceMembers;
@@ -64,27 +64,27 @@ export class ProductService {
   private readonly schedule: ScheduleRequests;
 
   constructor(
-    private readonly db: DbPair,
-    private readonly audit: AuditRecorder,
-    private readonly inviteNotifier: WorkspaceInviteNotifier | undefined,
+    store: ProductStore,
+    audit: AuditRecorder,
+    inviteNotifier: WorkspaceInviteNotifier | undefined,
     /** Public web origin: invitation links sent outside the app must carry it. */
-    private readonly frontendUrl: string,
+    frontendUrl: string,
     sources: ProductSources,
   ) {
-    this.lookups = new ProductLookups(this.db, sources);
-    this.sheets = new SheetStore(this.db, this.audit, this.lookups);
-    this.store = new WorkspaceStore(this.db, this.audit, this.lookups, this.sheets);
-    this.editing = new TeamSheetEditing(this.db, this.audit, this.sheets, this.store, this.lookups);
-    this.automation = new SheetAutomation(this.db, this.editing, this.sheets, this.lookups);
-    this.members = new WorkspaceMembers(this.db, this.audit, this.inviteNotifier, this.frontendUrl, this.store, this.lookups);
-    this.rounds = new WorkspaceRounds(this.db, this.store, this.lookups);
-    this.workspaces = new Workspaces(this.db, this.audit, this.sheets, this.members, this.store, this.lookups);
-    this.availability = new Availability(this.db, this.audit, this.lookups);
-    this.schedule = new ScheduleRequests(this.db, this.audit, this.lookups);
+    this.lookups = new ProductLookups(store, sources);
+    this.sheets = new SheetWriter(store, audit, this.lookups);
+    this.views = new WorkspaceViews(store, audit, this.lookups, this.sheets);
+    this.editing = new TeamSheetEditing(store, audit, this.sheets, this.views, this.lookups);
+    this.automation = new SheetAutomation(store, this.editing, this.sheets, this.lookups);
+    this.members = new WorkspaceMembers(store, audit, inviteNotifier, frontendUrl, this.views, this.lookups);
+    this.rounds = new WorkspaceRounds(this.views, this.lookups);
+    this.workspaces = new Workspaces(store, audit, this.sheets, this.members, this.views, this.lookups);
+    this.availability = new Availability(store, audit, this.lookups);
+    this.schedule = new ScheduleRequests(store, audit, this.lookups);
   }
-  ensureTeamSheet: SheetStore['ensureTeamSheet'] = (...args) => this.sheets.ensureTeamSheet(...args);
-  ensureTeamSheetFromRound: SheetStore['ensureTeamSheetFromRound'] = (...args) => this.sheets.ensureTeamSheetFromRound(...args);
-  syncTeamSheetsForTeam: SheetStore['syncTeamSheetsForTeam'] = (...args) => this.sheets.syncTeamSheetsForTeam(...args);
+  ensureTeamSheet: SheetWriter['ensureTeamSheet'] = (...args) => this.sheets.ensureTeamSheet(...args);
+  ensureTeamSheetFromRound: SheetWriter['ensureTeamSheetFromRound'] = (...args) => this.sheets.ensureTeamSheetFromRound(...args);
+  syncTeamSheetsForTeam: SheetWriter['syncTeamSheetsForTeam'] = (...args) => this.sheets.syncTeamSheetsForTeam(...args);
   /** Empty when none of the asked maps is on this sheet or the team has no roster. */
   generateLineups: SheetAutomation['generateLineups'] = (...args) => this.automation.generateLineups(...args);
   upsertTeamSheet: TeamSheetEditing['upsertTeamSheet'] = (...args) => this.editing.upsertTeamSheet(...args);
@@ -92,7 +92,7 @@ export class ProductService {
   /** The sheet as its page shows it: published maps only, with the people behind the ids. */
   viewTeamSheet: TeamSheetEditing['viewTeamSheet'] = (...args) => this.editing.viewTeamSheet(...args);
   /** Sheets a team can open: those of a mappool only while it is published. */
-  listTeamSheets: SheetStore['listTeamSheets'] = (...args) => this.sheets.listTeamSheets(...args);
+  listTeamSheets: SheetWriter['listTeamSheets'] = (...args) => this.sheets.listTeamSheets(...args);
   listEditionSheets: TeamSheetEditing['listEditionSheets'] = (...args) => this.editing.listEditionSheets(...args);
   getSheetField: TeamSheetEditing['getSheetField'] = (...args) => this.editing.getSheetField(...args);
   patchSheetField: TeamSheetEditing['patchSheetField'] = (...args) => this.editing.patchSheetField(...args);
@@ -121,7 +121,7 @@ export class ProductService {
    * sheets, and return the workspace + default practice sheet id.
    */
   ensureEditionTeamWorkspace: Workspaces['ensureEditionTeamWorkspace'] = (...args) => this.workspaces.ensureEditionTeamWorkspace(...args);
-  normalizeWorkspaceIfNeeded: WorkspaceStore['normalizeWorkspaceIfNeeded'] = (...args) => this.store.normalizeWorkspaceIfNeeded(...args);
+  normalizeWorkspaceIfNeeded: WorkspaceViews['normalizeWorkspaceIfNeeded'] = (...args) => this.views.normalizeWorkspaceIfNeeded(...args);
   getWorkspace: Workspaces['getWorkspace'] = (...args) => this.workspaces.getWorkspace(...args);
   getWorkspaceByTeam: Workspaces['getWorkspaceByTeam'] = (...args) => this.workspaces.getWorkspaceByTeam(...args);
   bulkAddRoundBeatmaps: WorkspaceRounds['bulkAddRoundBeatmaps'] = (...args) => this.rounds.bulkAddRoundBeatmaps(...args);
@@ -192,4 +192,6 @@ export * from './infrastructure/product-reads.js';
 export { productResourceParent } from './infrastructure/resource-parents.js';
 export { productImageColumns } from './infrastructure/resource-parents.js';
 export { readWorkspace } from './infrastructure/resource-parents.js';
-export type { ProductSources } from './infrastructure/sources.js';
+export type { Handle, ProductSources } from './sources.js';
+export type { ProductStore } from './stores.js';
+export { createProductStore } from './infrastructure/store.js';

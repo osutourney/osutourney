@@ -4,24 +4,21 @@ import type {
   UpsertWorkspaceRoundDto,
   UpdateWorkspaceRoundBeatmapDto,
 } from '@osutourney/contracts/features';
-import { type DbPair } from '@osutourney/database';
-
-import { asArray, asObject } from '../team-sheet-fields.js';
-import { nextRoundId } from '../product-support.js';
-import type { WorkspaceStore } from './workspace-store.js';
+import { asArray, asObject } from '../sheets/team-sheet-fields.js';
+import { nextRoundId } from './workspace-settings.js';
+import type { WorkspaceViews } from './workspace-views.js';
 import type { ProductLookups } from '../product-lookups.js';
 
 /** Rounds and maps a team prepares in its workspace. */
 export class WorkspaceRounds {
   constructor(
-    private readonly db: DbPair,
-    private readonly store: WorkspaceStore,
+    private readonly views: WorkspaceViews,
     private readonly lookups: ProductLookups,
   ) {}
 
   async bulkAddRoundBeatmaps(id: number, round_id: number, beatmap_ids: number[]) {
     await this.assertPublishedBeatmaps(id, beatmap_ids);
-    return this.store.patchWorkspace(id, (settings) => {
+    return this.views.patchWorkspace(id, (settings) => {
       const links = asObject(settings.roundBeatmaps);
       const current = Array.isArray(links[round_id]) ? links[round_id] as unknown[] : [];
       return {
@@ -40,7 +37,7 @@ export class WorkspaceRounds {
   }
 
   deleteRound(id: number, round_id: number) {
-    return this.store.patchWorkspace(id, (settings) => {
+    return this.views.patchWorkspace(id, (settings) => {
       const rounds = Array.isArray(settings.rounds)
         ? settings.rounds.filter((entry) => asObject(entry).round_id !== round_id)
         : [];
@@ -53,7 +50,7 @@ export class WorkspaceRounds {
   }
 
   removeBeatmapFromRound(id: number, round_id: number, beatmap_id: number) {
-    return this.store.patchWorkspace(id, (settings) => {
+    return this.views.patchWorkspace(id, (settings) => {
       const links = asObject(settings.roundBeatmaps);
       const current = Array.isArray(links[round_id]) ? links[round_id] as unknown[] : [];
       return {
@@ -72,7 +69,7 @@ export class WorkspaceRounds {
     beatmap_id: number,
     input: UpdateWorkspaceRoundBeatmapDto,
   ) {
-    return this.store.patchWorkspace(id, (settings) => {
+    return this.views.patchWorkspace(id, (settings) => {
       const details = asObject(settings.roundBeatmapDetails);
       const roundDetails = asObject(details[round_id]);
       return {
@@ -104,7 +101,7 @@ export class WorkspaceRounds {
   }
 
   async listRounds(id: number) {
-    const workspace = await this.store.visibleWorkspace(await this.lookups.workspace(id));
+    const workspace = await this.views.visibleWorkspace(await this.lookups.workspace(id));
     const rounds = asObject(workspace.settings).rounds;
     return Array.isArray(rounds) ? rounds : [];
   }
@@ -115,7 +112,7 @@ export class WorkspaceRounds {
       const hidden = await this.lookups.hiddenFromTeam((await this.lookups.workspace(id)).team_id);
       if (hidden.rounds.has(input.round_id)) throw DomainError.notFound('Round not found');
     }
-    return this.store.patchWorkspace(id, (settings) => {
+    return this.views.patchWorkspace(id, (settings) => {
       const round_id = input.round_id ?? nextRoundId(settings);
       const rounds = asArray(settings.rounds);
       // An edited round keeps its place in the tabs.
@@ -135,7 +132,7 @@ export class WorkspaceRounds {
   async addOsuBeatmapToRound(id: number, round_id: number, input: AddWorkspaceOsuBeatmapDto) {
     await this.assertIndependent(id);
     const { osu_beatmap_id, replaces_beatmap_id, ...details } = input;
-    return this.store.patchWorkspace(id, (settings) => {
+    return this.views.patchWorkspace(id, (settings) => {
       if (!asArray(settings.rounds).some((entry) => asObject(entry).round_id === round_id)) {
         throw DomainError.notFound('Round not found');
       }
@@ -176,7 +173,7 @@ export class WorkspaceRounds {
 
   async addBeatmapToRound(id: number, round_id: number, beatmap_id: number) {
     await this.assertPublishedBeatmaps(id, [beatmap_id]);
-    return this.store.patchWorkspace(id, (settings) => {
+    return this.views.patchWorkspace(id, (settings) => {
       const links = asObject(settings.roundBeatmaps);
       const current = Array.isArray(links[round_id]) ? links[round_id] as unknown[] : [];
       return { ...settings, roundBeatmaps: { ...links, [round_id]: [...new Set([...current, beatmap_id])] } };

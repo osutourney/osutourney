@@ -1,19 +1,18 @@
-import { teamWorkspaces, type DbPair } from '@osutourney/database';
 import { osuMatchPayloadSchema } from '@osutourney/contracts/competition';
-import { eq } from 'drizzle-orm';
-import { asArray, asObject, sheetFieldList, upsertLineupEntry, type JsonObject } from '../team-sheet-fields.js';
-import { generateLineupForBeatmap, lineupCandidates } from '../team-sheet-lineup.js';
-import { sheetMappoolId } from '../sheet-visibility.js';
+import type { ProductStore } from '../stores.js';
+import { asArray, asObject, sheetFieldList, upsertLineupEntry, type JsonObject } from './team-sheet-fields.js';
+import { generateLineupForBeatmap, lineupCandidates } from './team-sheet-lineup.js';
+import { sheetMappoolId } from './sheet-visibility.js';
 import type { TeamSheetEditing } from './sheet-editing.js';
-import type { SheetStore } from './sheet-store.js';
+import type { SheetWriter } from './sheet-writer.js';
 import type { ProductLookups } from '../product-lookups.js';
 
 /** Fills a sheet by itself: suggested lineups and imported scores. */
 export class SheetAutomation {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: ProductStore,
     private readonly editing: TeamSheetEditing,
-    private readonly sheets: SheetStore,
+    private readonly sheets: SheetWriter,
     private readonly lookups: ProductLookups,
   ) {}
 
@@ -25,8 +24,8 @@ export class SheetAutomation {
     const selected = input.beatmap_id ? onSheet.filter((map) => map.id === input.beatmap_id) : onSheet;
     if (!selected.length) return [];
 
-    const seats = await this.lookups.sources.teamPlayers(this.db.dbRead, sheet.team_id);
-    const people = new Map((await this.lookups.sources.users(this.db.dbRead, seats.map((seat) => seat.user_id)))
+    const seats = await this.lookups.sources.teamPlayers(this.store.replica, sheet.team_id);
+    const people = new Map((await this.lookups.sources.users(this.store.replica, seats.map((seat) => seat.user_id)))
       .map((user) => [user.id, user]));
     const roster = seats.flatMap((seat) => {
       const user = people.get(seat.user_id);
@@ -34,9 +33,9 @@ export class SheetAutomation {
     });
     if (!roster.length) return [];
 
-    const team = await this.lookups.sources.team(this.db.dbRead, sheet.team_id);
+    const team = await this.lookups.sources.team(this.store.replica, sheet.team_id);
     const edition = team?.edition_id == null
-      ? undefined : await this.lookups.sources.edition(this.db.dbRead, team.edition_id);
+      ? undefined : await this.lookups.sources.edition(this.store.replica, team.edition_id);
     const rosterCap = input.rosterCap ?? edition?.teamSize ?? 4;
     const comforts = sheetFieldList(content, 'comforts');
     // Legacy sheets kept scores under `meta.scores`; new sheets use top-level `scores`.
@@ -74,10 +73,9 @@ export class SheetAutomation {
   private async sheetBeatmaps(sheet: { name: string; team_id: number; content: unknown }) {
     const mappool_id = sheetMappoolId(sheet);
     if (mappool_id !== null) {
-      return this.lookups.sources.poolBeatmaps(this.db.dbRead, mappool_id);
+      return this.lookups.sources.poolBeatmaps(this.store.replica, mappool_id);
     }
-    const [workspace] = await this.db.dbRead.select({ settings: teamWorkspaces.settings }).from(teamWorkspaces)
-      .where(eq(teamWorkspaces.team_id, sheet.team_id)).limit(1);
+    const workspace = await this.store.workspaces.settingsOfTeam(sheet.team_id);
     return this.lookups.editionRoundBeatmaps(sheet.team_id, workspace?.settings);
   }
 
@@ -104,7 +102,7 @@ export class SheetAutomation {
       .map((game) => (game.beatmap_id == null ? NaN : Number(game.beatmap_id)))
       .filter((value) => Number.isFinite(value));
     const published = sheet.edition_id == null ? null : await this.lookups.publishedMappools(sheet.edition_id);
-    const dbBeatmaps = (await this.lookups.sources.beatmapsByOsuIds(this.db.dbRead, osuBeatmapIds))
+    const dbBeatmaps = (await this.lookups.sources.beatmapsByOsuIds(this.store.replica, osuBeatmapIds))
       .filter((map) => !published || published.some((pool) => pool.id === map.mappool_id));
     const beatmapByOsu = new Map<string, number>();
     for (const map of dbBeatmaps) beatmapByOsu.set(String(map.osuBeatmapId), map.id);
@@ -115,8 +113,8 @@ export class SheetAutomation {
     }
     const fallbackBeatmapId = input.beatmapIds?.length === 1 ? input.beatmapIds[0] : undefined;
 
-    const seats = await this.lookups.sources.teamPlayers(this.db.dbRead, sheet.team_id);
-    const people = new Map((await this.lookups.sources.users(this.db.dbRead, seats.map((seat) => seat.user_id)))
+    const seats = await this.lookups.sources.teamPlayers(this.store.replica, sheet.team_id);
+    const people = new Map((await this.lookups.sources.users(this.store.replica, seats.map((seat) => seat.user_id)))
       .map((user) => [user.id, user]));
     const teamPlayers = seats.flatMap((seat) => {
       const user = people.get(seat.user_id);
@@ -183,8 +181,7 @@ export class SheetAutomation {
     playerByOsu: Map<string, { player_id: number; user_id: number }>,
     beatmapByOsu: Map<string, number>,
   ) {
-    const [workspace] = await this.db.dbRead.select({ settings: teamWorkspaces.settings }).from(teamWorkspaces)
-      .where(eq(teamWorkspaces.team_id, team_id)).limit(1);
+    const workspace = await this.store.workspaces.settingsOfTeam(team_id);
     const settings = asObject(workspace?.settings);
     for (const osuId of Object.values(asObject(settings.roundBeatmaps)).flatMap(asArray)) {
       if (typeof osuId === 'number') beatmapByOsu.set(String(osuId), osuId);
@@ -192,7 +189,7 @@ export class SheetAutomation {
     const memberIds = asArray(settings.members ?? settings.member_user_ids).map(Number)
       .filter((value) => Number.isInteger(value) && value > 0);
     if (!memberIds.length) return;
-    const members = await this.lookups.sources.users(this.db.dbRead, memberIds);
+    const members = await this.lookups.sources.users(this.store.replica, memberIds);
     for (const member of members) {
       if (member.osuId && !playerByOsu.has(member.osuId)) {
         playerByOsu.set(member.osuId, { player_id: member.id, user_id: member.id });

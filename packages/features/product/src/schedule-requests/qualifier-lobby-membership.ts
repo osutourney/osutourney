@@ -1,13 +1,10 @@
-import type { ProductSources } from './infrastructure/sources.js';
-import { updateLobbyRow } from '@osutourney/competition';
-import type { DbPair } from '@osutourney/database';
-import type { rounds, lobbies as lobbiesTable, Database } from '@osutourney/database';
-import { sql } from 'drizzle-orm';
-import { asObject, type JsonObject } from './team-sheet-fields.js';
+import type { rounds, lobbies as lobbiesTable } from '@osutourney/database';
+import type { Handle, ProductSources } from '../sources.js';
+import type { LobbyTx, ProductStore } from '../stores.js';
+import { asObject, type JsonObject } from '../sheets/team-sheet-fields.js';
 import { DomainError } from '@osutourney/domain-kit';
 
 type LobbyRow = typeof lobbiesTable.$inferSelect;
-type Transaction = Parameters<Parameters<DbPair['dbWrite']['transaction']>[0]>[0];
 
 export function isQualifierRound(round: { settings?: unknown; name?: string | null }): boolean {
   const settings = asObject(round.settings);
@@ -31,7 +28,7 @@ function isMultiTeamQualifierLobby(lobby: LobbyRow, round: { settings?: unknown;
 }
 
 export async function resolveEditionTeamForUser(
-  dbRead: DbPair['dbRead'],
+  dbRead: Handle,
   sources: ProductSources,
   editionId: number,
   userId: number,
@@ -54,7 +51,7 @@ export async function resolveEditionTeamForUser(
 }
 
 async function assertUserMayActForTeam(
-  dbRead: DbPair['dbRead'],
+  dbRead: Handle,
   sources: ProductSources,
   userId: number,
   teamId: number,
@@ -69,7 +66,7 @@ async function assertUserMayActForTeam(
 }
 
 export async function findQualifierLobbyContainingTeam(
-  dbRead: Pick<DbPair['dbRead'], 'select'>,
+  dbRead: Handle,
   sources: ProductSources,
   editionId: number,
   teamId: number,
@@ -87,7 +84,7 @@ export async function findQualifierLobbyContainingTeam(
 }
 
 async function loadJoinableLobby(
-  tx: Transaction,
+  tx: Handle,
   sources: ProductSources,
   editionId: number,
   lobbyId: number,
@@ -107,7 +104,7 @@ async function loadJoinableLobby(
 }
 
 export async function updateLobbyTeams(
-  tx: Transaction,
+  tx: Handle,
   sources: ProductSources,
   lobbyId: number,
   teamId: number,
@@ -128,21 +125,16 @@ export async function updateLobbyTeams(
       throw DomainError.conflict('Lobby is full');
     }
   }
-  await updateLobbyRow(tx, lobbyId, { settings: { ...settings, team_ids: next } });
-}
-
-/** One change of lobby at a time per team, so it cannot end up holding two places. */
-function lockTeamLobbies(tx: Pick<Database, 'execute'>, teamId: number) {
-  return tx.execute(sql`select pg_advisory_xact_lock(hashtext('qualifier-team'), ${teamId}::int)`);
+  await sources.updateLobby(tx, lobbyId, { settings: { ...settings, team_ids: next } });
 }
 
 export async function joinQualifierLobbyMembership(
-  db: DbPair,
+  store: ProductStore,
   sources: ProductSources,
   input: { edition_id: number; lobby_id: number; team_id: number },
 ): Promise<LobbyRow> {
-  return db.dbWrite.transaction(async (tx) => {
-    await lockTeamLobbies(tx, input.team_id);
+  return store.schedule.transaction(async ({ handle: tx, lockTeamLobbies }) => {
+    await lockTeamLobbies(input.team_id);
     await loadJoinableLobby(tx, sources, input.edition_id, input.lobby_id);
     const existing = await findQualifierLobbyContainingTeam(tx, sources, input.edition_id, input.team_id);
     if (existing && existing.id !== input.lobby_id) {
@@ -159,21 +151,21 @@ export async function joinQualifierLobbyMembership(
 }
 
 export async function switchQualifierLobbyMembership(
-  db: DbPair,
+  store: ProductStore,
   sources: ProductSources,
   /** `from_lobby_id` is accepted from older clients and ignored. */
   input: { edition_id: number; lobby_id: number; team_id: number; from_lobby_id?: number | null },
 ): Promise<LobbyRow> {
-  return db.dbWrite.transaction((tx) => moveTeamToQualifierLobby(tx, sources, input));
+  return store.schedule.transaction((tx) => moveTeamToQualifierLobby(tx, sources, input));
 }
 
 /** The switch itself, for callers that already hold a transaction. */
 export async function moveTeamToQualifierLobby(
-  tx: Transaction,
+  { handle: tx, lockTeamLobbies }: LobbyTx,
   sources: ProductSources,
   input: { edition_id: number; lobby_id: number; team_id: number },
 ): Promise<LobbyRow> {
-  await lockTeamLobbies(tx, input.team_id);
+  await lockTeamLobbies(input.team_id);
   await loadJoinableLobby(tx, sources, input.edition_id, input.lobby_id);
   // Where the team really is, whatever the client says it leaves.
   const existing = await findQualifierLobbyContainingTeam(tx, sources, input.edition_id, input.team_id);

@@ -3,8 +3,9 @@ import {
   joinQualifierLobbyMembership,
   switchQualifierLobbyMembership,
 } from './qualifier-lobby-membership.js';
-import { stubSources } from './sources.fixture.js';
-import { selectQueue } from './select-queue.fixture.js';
+import { createProductStore } from '../infrastructure/store.js';
+import { stubSources } from '../sources.fixture.js';
+import { selectQueue } from '../select-queue.fixture.js';
 
 const round = { id: 4, name: 'Qualifiers', settings: { type: 'qualifiers' } };
 const lobbyRow = (overrides: Record<string, unknown> = {}) => ({
@@ -25,7 +26,7 @@ function dbWith(answers: unknown[][]) {
     dbRead: { select: selectQueue([]).select },
     dbWrite: { transaction: async (run: (value: unknown) => Promise<unknown>) => run(tx) },
   };
-  return { db: db as never, updates };
+  return { db: createProductStore(db as never), updates };
 }
 
 describe('qualifier lobby membership', () => {

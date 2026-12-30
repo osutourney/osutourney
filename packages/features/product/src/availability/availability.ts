@@ -1,8 +1,7 @@
 import { DomainError } from '@osutourney/domain-kit';
 import { type AuditRecorder } from '@osutourney/audit';
 import type { UpsertDayOverrideDto, UpsertWeeklyAvailabilityDto } from '@osutourney/contracts/features';
-import { teamWorkspaces, userAvailabilities, type DbPair } from '@osutourney/database';
-import { and, asc, eq, isNull } from 'drizzle-orm';
+import type { ProductStore } from '../stores.js';
 import {
   aggregateTeamCalendarCells,
   buildUserCalendarCells,
@@ -13,14 +12,14 @@ import {
   weeklyFromRecurrence,
   type TimedSlot,
   type WeeklyAvailabilitySlot,
-} from '../availability-resolve.js';
-import { asArray, asObject, type JsonObject } from '../team-sheet-fields.js';
+} from './availability-resolve.js';
+import { asArray, asObject, type JsonObject } from '../sheets/team-sheet-fields.js';
 import type { ProductLookups } from '../product-lookups.js';
 
 /** When each player can play. */
 export class Availability {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: ProductStore,
     private readonly audit: AuditRecorder,
     private readonly lookups: ProductLookups,
   ) {}
@@ -31,12 +30,12 @@ export class Availability {
     const rows = await this.getMine(input.user_id, edition_id);
     const existing = rows[0];
     if (existing) {
-      const [updated] = await this.db.dbWrite.update(userAvailabilities).set({
+      const updated = await this.store.availability.update(existing.id, {
         timezone: input.timezone ?? existing.timezone,
         recurrence: { ...asObject(existing.recurrence), weekly },
         edition_id,
         updatedAt: new Date(),
-      }).where(eq(userAvailabilities.id, existing.id)).returning();
+      });
       await this.audit({
         action: 'availability.upsert_weekly',
         entityType: 'user_availability',
@@ -48,14 +47,14 @@ export class Availability {
     }
     const startsAt = new Date('1970-01-01T00:00:00.000Z');
     const endsAt = new Date('9999-12-31T23:59:59.000Z');
-    const [created] = await this.db.dbWrite.insert(userAvailabilities).values({
+    const created = await this.store.availability.insert({
       edition_id,
       user_id: input.user_id,
       startsAt,
       endsAt,
       timezone: input.timezone ?? 'UTC',
       recurrence: { weekly },
-    }).returning();
+    });
     if (!created) throw new Error('Availability could not be saved');
     await this.audit({
       action: 'availability.upsert_weekly',
@@ -68,31 +67,19 @@ export class Availability {
 
   /** Global availability by default (`edition_id` null). */
   getMine(user_id: number, edition_id?: number | null) {
-    if (edition_id == null) {
-      return this.db.dbRead.select().from(userAvailabilities).where(and(
-        eq(userAvailabilities.user_id, user_id),
-        isNull(userAvailabilities.edition_id),
-      )).orderBy(asc(userAvailabilities.startsAt));
-    }
-    return this.db.dbRead.select().from(userAvailabilities).where(and(
-      eq(userAvailabilities.edition_id, edition_id),
-      eq(userAvailabilities.user_id, user_id),
-    )).orderBy(asc(userAvailabilities.startsAt));
+    return this.store.availability.of(user_id, edition_id ?? null);
   }
 
   async getGlobalOrLegacyMine(user_id: number) {
     const global = await this.getMine(user_id, null);
     if (global.length) return global;
     // Fallback: ETL attached legacy rows to the first edition before this fix.
-    return this.db.dbRead.select().from(userAvailabilities)
-      .where(eq(userAvailabilities.user_id, user_id))
-      .orderBy(asc(userAvailabilities.startsAt));
+    return this.store.availability.allOf(user_id);
   }
 
   /** Availability row, only if it belongs to `actorUserId`; never reveals other users' rows. */
   private async ownedAvailability(id: number, actorUserId: number) {
-    const [row] = await this.db.dbRead.select().from(userAvailabilities)
-      .where(eq(userAvailabilities.id, id)).limit(1);
+    const row = await this.store.availability.availability(id);
     if (!row) throw DomainError.notFound('Availability not found');
     if (row.user_id !== actorUserId) throw DomainError.forbidden('Availability belongs to another user');
     return row;
@@ -105,10 +92,10 @@ export class Availability {
     change: (recurrence: JsonObject) => JsonObject,
   ) {
     const before = await this.ownedAvailability(id, actorUserId);
-    const [updated] = await this.db.dbWrite.update(userAvailabilities).set({
+    const updated = await this.store.availability.update(id, {
       recurrence: change(asObject(before.recurrence)),
       updatedAt: new Date(),
-    }).where(eq(userAvailabilities.id, id)).returning();
+    });
     await this.audit({
       action,
       entityType: 'user_availability',
@@ -179,9 +166,8 @@ export class Availability {
     teamSize?: number;
   }) {
     const team = await this.lookups.team(input.team_id);
-    const playersOnTeam = await this.lookups.sources.teamPlayers(this.db.dbRead, input.team_id);
-    const workspace = await this.db.dbRead.select().from(teamWorkspaces)
-      .where(eq(teamWorkspaces.team_id, input.team_id)).limit(1).then((rows) => rows[0] ?? null);
+    const playersOnTeam = await this.lookups.sources.teamPlayers(this.store.replica, input.team_id);
+    const workspace = await this.store.workspaces.ofTeam(input.team_id);
     const settings = asObject(workspace?.settings);
     const memberUserIds = new Set<number>();
     for (const player of playersOnTeam) {
