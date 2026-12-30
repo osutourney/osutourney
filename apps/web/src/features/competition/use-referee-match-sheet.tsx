@@ -13,22 +13,18 @@ import {
 } from "@osutourney/contracts/referee-helpers"
 import { formatBestOfLabel, timerSecondsForDraftStep } from "@osutourney/contracts/referee-rules-facts"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { roundDraftRules, useRoundPool } from "@/features/competition/round-pool"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
-import { labelOf } from "@/components/resource-list"
 import {
-  addLobbyTeam,
   draftAction,
   forfeitLobby,
   patchDraftSides,
   patchLobby,
-  removeLobbyTeam,
 } from "@/features/competition/api"
 import {
   forcedRollChoice,
-  lobbyStaffIds,
   parseOsuMatchId,
   type DraftEntry,
   type RollChoice,
@@ -38,17 +34,15 @@ import { type PoolMap } from "@/features/competition/pool-maps"
 import { useAuth } from "@/features/auth/auth-provider"
 import { useEditionTimezone } from "@/hooks/use-edition-timezone"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { asRecord, asRecordArray } from "@/lib/format-record"
+import { asRecord } from "@/lib/format-record"
 import { toEntityId } from "@/lib/public-id"
 import { EditionDateTime } from "@/components/edition-datetime"
 import { formatInTimezone } from "@/lib/tournament-timezone"
 import {
-  osuNameOf,
-  normalizeOsuName,
   broadcastTournamentLabel,
-  idOf,
   editionMatchIndex,
 } from "@/features/competition/referee-sheet/sheet-model"
+import { useLobbyPeople } from "@/features/competition/referee-sheet/use-lobby-people"
 import { useSheetMatch } from "@/features/competition/referee-sheet/use-sheet-match"
 
 export function useRefereeMatchSheet({
@@ -131,98 +125,40 @@ export function useRefereeMatchSheet({
     setPoolOverride("")
   }, [lobbyId, setPoolOverride])
 
-  const staffById = useMemo(() => {
-    const map = new Map<string, string>()
-    for (const member of asRecordArray(staff.data)) {
-      const id = idOf(member)
-      const uname = osuNameOf(member)
-      if (id && uname) map.set(id, uname)
-      const uid = String(member.user_id ?? member.userId ?? "")
-      if (uid && uname) map.set(uid, uname)
-    }
-    return map
-  }, [staff.data])
-
-  const namesForRole = (role: "referee" | "streamer" | "caster") =>
-    lobbyStaffIds(lobby, role)
-      .map((id) => staffById.get(id) ?? "")
-      .filter(Boolean)
-
-  const rosterRows = (teamId: string) =>
-    asRecordArray(players.data).filter(
-      (p) => String(p.team_id ?? p.teamId ?? "") === teamId,
-    )
-
-  const captainIdOf = (teamId: string) => {
-    const team = asRecordArray(teams.data).find((row) => String(row.id) === teamId)
-    if (!team) return ""
-    return String(team.captain_id ?? team.captainId ?? "")
-  }
-
-  const meOsu = normalizeOsuName(String(user?.osuUsername ?? ""))
-  const withoutMe = (names: string[]) =>
-    meOsu ? names.filter((name) => normalizeOsuName(name) !== meOsu) : names
-  const referees = withoutMe(namesForRole("referee"))
-  const streamers = withoutMe(namesForRole("streamer"))
-  const redRoster = rosterRows(homeId)
-  const blueRoster = rosterRows(awayId)
-  const redPlayers = redRoster.map(osuNameOf).filter(Boolean)
-  const bluePlayers = blueRoster.map(osuNameOf).filter(Boolean)
-  const isQualifier = facts.format === "qualifier"
-  const qualifierTeamIds = useMemo(() => {
-    const raw = settings.team_ids
-    if (!Array.isArray(raw)) return [] as string[]
-    return raw.map((id) => String(id)).filter(Boolean)
-  }, [settings.team_ids])
-  const qualifierTeams = useMemo(
-    () =>
-      qualifierTeamIds.map((id) => ({
-        id,
-        label: teamLabel(id),
-        rows: rosterRows(id),
-        captainUserId: captainIdOf(id),
-      })),
-    // rosterRows/captainIdOf close over players/teams query data
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [qualifierTeamIds, players.data, teams.data, teamName],
-  )
-  const qualifierPlayers = qualifierTeams.flatMap((team) =>
-    team.rows.map(osuNameOf).filter(Boolean),
-  )
-  const allPlayers = isQualifier ? qualifierPlayers : [...redPlayers, ...bluePlayers]
-  const homeCaptainId = captainIdOf(homeId)
-  const awayCaptainId = captainIdOf(awayId)
-  const [addTeamId, setAddTeamId] = useState("")
-  const assignedTeamSet = useMemo(() => new Set(qualifierTeamIds), [qualifierTeamIds])
-  const addTeamOptions = useMemo(
-    () =>
-      asRecordArray(teams.data)
-        .map((team) => ({
-          value: String(team.id),
-          label: labelOf(team),
-          disabled: assignedTeamSet.has(String(team.id)),
-        }))
-        .filter((opt) => opt.value),
-    [teams.data, assignedTeamSet],
-  )
-  const addTeamMut = useMutation({
-    mutationFn: (teamId: string) => addLobbyTeam(lobbyId, teamId),
-    onSuccess: () => {
-      notify.success(t("dashboard:lobby.teamAdded"))
-      setAddTeamId("")
-      void qc.invalidateQueries({ queryKey: ["lobby", lobbyId] })
-      onChanged?.()
-    },
-    onError: (e) => notify.error(e),
-  })
-  const removeTeamMut = useMutation({
-    mutationFn: (teamId: string) => removeLobbyTeam(lobbyId, teamId),
-    onSuccess: () => {
-      notify.success(t("dashboard:lobby.teamRemoved"))
-      void qc.invalidateQueries({ queryKey: ["lobby", lobbyId] })
-      onChanged?.()
-    },
-    onError: (e) => notify.error(e),
+  const {
+    referees,
+    streamers,
+    redRoster,
+    blueRoster,
+    redPlayers,
+    bluePlayers,
+    isQualifier,
+    qualifierTeams,
+    allPlayers,
+    homeCaptainId,
+    awayCaptainId,
+    addTeamId,
+    setAddTeamId,
+    addTeamOptions,
+    addTeamMut,
+    removeTeamMut,
+  } = useLobbyPeople({
+    lobby,
+    lobbyId,
+    staff,
+    players,
+    teams,
+    facts,
+    settings,
+    homeId,
+    awayId,
+    teamLabel,
+    teamName,
+    user,
+    t,
+    notify,
+    qc,
+    onChanged,
   })
 
   const labels: ResultsLabels = {
