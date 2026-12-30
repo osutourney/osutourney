@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.23.0
+
+- Team sheets and workspaces show who is viewing and update live again: the web signs into the realtime server with a short ticket. Admins of the host server can follow team rooms.
+- Deploys copy the database before migrating.
+- Migration `0035_lobby_members`.
+- Internal: features split into domain and application folders, and the referee stylesheet by area.
+- All server apps and the desktop referee share version 1.23.0.
+
 ## 1.22.1
 
 - Removes the temporary sign-in used to check 1.22.0 in production.
