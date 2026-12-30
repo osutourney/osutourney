@@ -1059,7 +1059,7 @@
     "auditEmpty": "Nothing logged for this lobby yet.",
     "correctionsSheetHint": "After the match finishes you can still fix scores until the next round starts.",
     "correctionsCanAdjust": "You can still adjust scores.",
-    "pageDescriptionSheet": "One screen for staff, Bancho, and the match. Finish it to advance the bracket.",
+    "pageDescriptionSheet": "The match step by step: Setup, Draft, Scores and Finish. Finishing it advances the bracket.",
     "opsTitle": "Lobby controls",
     "banchoImport": "Invites & import",
     "useAutoreferee": "Use Autoreferee for this lobby",
@@ -1107,7 +1107,8 @@
     "autorefHeld": "Bot stopped by {by}: staff are running the room.",
     "autorefPanic": "Stop the bot (!panic)",
     "autorefResume": "Give it back to the bot",
-    "autorefOrderSent": "Order sent to the referee"
+    "autorefOrderSent": "Order sent to the referee",
+    "autorefRunning": "The Autoreferee is running this lobby."
   },
   "mappools": {
     "title": "Mappools",
@@ -2657,7 +2658,8 @@
       "draft": "Draft",
       "scores": "Scores",
       "finish": "Finish",
-      "scoresHint": "Import or enter extra scores in the referee console → Scores step."
+      "back": "Back to {step}",
+      "next": "Next: {step}"
     },
     "helperStep": "Next: {step} · {team}",
     "nextAction": "Next Action",

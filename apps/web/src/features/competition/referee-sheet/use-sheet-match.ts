@@ -134,6 +134,9 @@ export function useSheetMatch({ lobby, lobbyId, matchId, editionId, roundProp, h
       if (outcome.waitingForWinner) notify.error(t("dashboard:lobby.closedWithoutWinner"))
       else notify.success(t("dashboard:lobby.closedAndAdvanced"))
       void qc.invalidateQueries({ queryKey: ["lobby", lobbyId] })
+      void qc.invalidateQueries({ queryKey: ["lobby-match", lobbyId] })
+      void qc.invalidateQueries({ queryKey: ["matches", editionId] })
+      void qc.invalidateQueries({ queryKey: ["match-corrections", matchId] })
       onChanged?.()
     },
     onError: (e) => notify.error(e),

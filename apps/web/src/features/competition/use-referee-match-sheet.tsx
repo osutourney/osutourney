@@ -111,7 +111,14 @@ export function useRefereeMatchSheet({
   const [mpIdDraft, setMpIdDraft] = useState(mpIdRaw)
   const [setupOpen, setSetupOpen] = useState(!mpIdRaw)
   type MatchFlowStep = "setup" | "draft" | "scores" | "finish"
-  const [flowStep, setFlowStep] = useState<MatchFlowStep>("setup")
+  const lobbyClosed = ["closed", "forfeit", "completed"].includes(String(lobby.status ?? ""))
+  // Until the referee picks a step, the sheet follows where the match is.
+  const [chosenStep, setFlowStep] = useState<MatchFlowStep | null>(null)
+  const playStep: MatchFlowStep = skipDraft ? "scores" : "draft"
+  const reachedStep: MatchFlowStep =
+    lobbyClosed || draft?.status === "finished" ? "finish" : mpIdRaw ? playStep : "setup"
+  const flowStep = chosenStep ?? reachedStep
+  useEffect(() => setFlowStep(null), [lobbyId])
   useEffect(() => setMpIdDraft(mpIdRaw), [mpIdRaw, lobbyId])
   useEffect(() => {
     if (mpIdRaw) setSetupOpen(false)
@@ -509,5 +516,6 @@ export function useRefereeMatchSheet({
     inviteBlock,
     flowSteps,
     playWinner,
+    lobbyClosed,
   }
 }

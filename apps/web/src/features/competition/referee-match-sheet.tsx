@@ -1,15 +1,22 @@
 "use client"
 
 import {
+  Button,
+  IconButton,
   Panel,
   Text,
   StepButton,
   Steps,
 } from "@osutourney/ui"
+import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react"
+import type { ReactNode, SetStateAction } from "react"
 import { LobbyImportScores } from "@/features/competition/lobby-import-scores"
 import { RefereeStateRail } from "@/components/referee-state-rail"
 import { asRecordArray } from "@/lib/format-record"
-import { SheetScoreboard } from "@/features/competition/referee-sheet/sheet-scoreboard"
+import { SheetBroadcast } from "@/features/competition/referee-sheet/sheet-broadcast"
+import { RefereeCollapse } from "@/components/referee-collapse"
+import { RefereeLobbyControlsCopy } from "@/components/referee-lobby-controls-copy"
+import { RefereeRulesStrip } from "@/components/referee-rules-strip"
 import { SheetSetupColumn } from "@/features/competition/referee-sheet/sheet-setup-column"
 import { SheetDraftColumn } from "@/features/competition/referee-sheet/sheet-draft-column"
 import { SheetResultPanel } from "@/features/competition/referee-sheet/sheet-result-panel"
@@ -29,6 +36,8 @@ export function RefereeMatchSheet({
   finished = false,
   onChanged,
   showWbd = true,
+  alert,
+  setupExtra,
 }: {
   lobby: Record<string, unknown>
   lobbyId: string
@@ -42,6 +51,10 @@ export function RefereeMatchSheet({
   finished?: boolean
   onChanged?: () => void
   showWbd?: boolean
+  /** Shown on every step, above the flow (autoreferee take-over). */
+  alert?: ReactNode
+  /** Lobby setup that belongs to the first step (staff, invites, autoreferee). */
+  setupExtra?: ReactNode
 }) {
   const {
     t,
@@ -114,51 +127,58 @@ export function RefereeMatchSheet({
     inviteBlock,
     flowSteps,
     playWinner,
+    lobbyClosed,
   } = useRefereeMatchSheet({ lobby, lobbyId, matchId, editionId, round: roundProp, homeId: homeIdProp, awayId: awayIdProp, teamLabel: teamLabelProp, matchIndex: matchIndexProp, finished, onChanged, showWbd })
+
+  const stepIndex = flowSteps.findIndex((item) => item.id === flowStep)
+  const previous = flowSteps[stepIndex - 1]
+  const next = flowSteps[stepIndex + 1]
+  const stepDone = {
+    setup: Boolean(mpIdRaw),
+    draft: draft?.status === "finished" || draft?.status === "playing",
+    scores: Boolean(mapScoresQuery.data && asRecordArray(mapScoresQuery.data).length > 0),
+    finish: lobbyClosed,
+  }
+  const playing = flowStep === "draft" || flowStep === "scores"
 
   return (
     <div className="referee-workspace">
-      <SheetScoreboard
-        t={t}
-        streamInput={streamInput}
-        facts={facts}
-        results={results}
-        slotColors={slotColors}
-        name={name}
-        timerSec={timerSec}
-        setCmd={setCmd}
-      />
+      {alert}
+
+      <div className="referee-workspace__flow">
+        <Steps aria-label={t("dashboard:referee.flow.title")}>
+          {flowSteps.map((item, index) => (
+            <StepButton
+              key={item.id}
+              index={index}
+              label={item.label}
+              active={flowStep === item.id}
+              done={stepDone[item.id]}
+              onClick={() => setFlowStep(item.id)}
+            />
+          ))}
+        </Steps>
+      </div>
 
       <div className="referee-workspace__bento referee-workspace__bento--web">
         <div className="referee-workspace__main">
-          <RefereeStateRail text={chatPrompt} />
-
-          {!mpIdRaw ? (
-            <Text className="referee-sheet__mp-warn">{t("dashboard:referee.missingMpLink")}</Text>
+          {flowStep === "setup" ? (
+            <>
+              {!mpIdRaw ? (
+                <Text className="referee-sheet__mp-warn">{t("dashboard:referee.missingMpLink")}</Text>
+              ) : null}
+              {setupExtra}
+            </>
           ) : null}
 
-          <Steps aria-label={t("dashboard:referee.flow.title")}>
-            {flowSteps.map((item, index) => (
-              <StepButton
-                key={item.id}
-                index={index}
-                label={item.label}
-                active={flowStep === item.id}
-                done={
-                  item.id === "setup"
-                    ? Boolean(mpIdRaw)
-                    : item.id === "draft"
-                      ? draft?.status === "finished" || draft?.status === "playing"
-                      : item.id === "scores"
-                        ? Boolean(
-                            mapScoresQuery.data && asRecordArray(mapScoresQuery.data).length > 0,
-                          )
-                        : lobbyFinished
-                }
-                onClick={() => setFlowStep(item.id)}
-              />
-            ))}
-          </Steps>
+          {playing ? <RefereeStateRail text={chatPrompt} /> : null}
+          {flowStep === "setup" || playing ? (
+            <RefereeLobbyControlsCopy
+              lobbyName={name}
+              preferredTimerSec={timerSec}
+              setRulesCommand={setCmd}
+            />
+          ) : null}
 
       {flowStep === "setup" ? (
       <SheetSetupColumn
@@ -170,7 +190,10 @@ export function RefereeMatchSheet({
         away={away}
         whenLabel={whenLabel}
         mpIdDraft={mpIdDraft}
-        setMpIdDraft={setMpIdDraft}
+        setMpIdDraft={(value: SetStateAction<string>) => {
+          setFlowStep("setup")
+          setMpIdDraft(value)
+        }}
         saveMp={saveMp}
         mpIdRaw={mpIdRaw}
         addTeamId={addTeamId}
@@ -262,6 +285,7 @@ export function RefereeMatchSheet({
           t={t}
           closeAdvance={closeAdvance}
           lobbyFinished={lobbyFinished}
+          lobbyClosed={lobbyClosed}
           showWbd={showWbd}
           homeId={homeId}
           awayId={awayId}
@@ -270,6 +294,35 @@ export function RefereeMatchSheet({
           away={away}
         />
       ) : null}
+
+          <nav className="referee-workspace__nav" aria-label={t("dashboard:referee.flow.title")}>
+            {previous ? (
+              <IconButton
+                variant="ghost"
+                aria-label={t("dashboard:referee.flow.back", { step: previous.label })}
+                onClick={() => setFlowStep(previous.id)}
+              >
+                <IconArrowLeft aria-hidden />
+              </IconButton>
+            ) : null}
+            {next ? (
+              <Button size="sm" variant="secondary" onClick={() => setFlowStep(next.id)}>
+                {t("dashboard:referee.flow.next", { step: next.label })}
+                <IconArrowRight aria-hidden />
+              </Button>
+            ) : null}
+          </nav>
+
+      {flowStep === "setup" || flowStep === "finish" ? (
+        <SheetBroadcast t={t} streamInput={streamInput} facts={facts} results={results} />
+      ) : null}
+
+          <RefereeCollapse
+            title={t("dashboard:referee.rules.title")}
+            hint={t("dashboard:referee.rules.hint")}
+          >
+            <RefereeRulesStrip bare facts={facts} slotColors={slotColors} />
+          </RefereeCollapse>
         </div>
       </div>
     </div>

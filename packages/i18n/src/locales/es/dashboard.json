@@ -1059,7 +1059,7 @@
     "auditEmpty": "Aún no hay actividad registrada en este lobby.",
     "correctionsSheetHint": "Tras finalizar el match aún puedes corregir scores hasta que arranque la siguiente ronda.",
     "correctionsCanAdjust": "Aún puedes ajustar scores.",
-    "pageDescriptionSheet": "Una sola vista para staff, Bancho y el match. Al finalizarlo, el bracket avanza solo.",
+    "pageDescriptionSheet": "El match por pasos: Setup, Draft, Scores y Finalizar. Al finalizarlo, el bracket avanza solo.",
     "opsTitle": "Controles del lobby",
     "banchoImport": "Invites e importación",
     "useAutoreferee": "Usar Autoreferee en este lobby",
@@ -1107,7 +1107,8 @@
     "autorefHeld": "Bot detenido por {by}: el staff lleva la sala.",
     "autorefPanic": "Detener el bot (!panic)",
     "autorefResume": "Devolver al bot",
-    "autorefOrderSent": "Orden enviada al árbitro"
+    "autorefOrderSent": "Orden enviada al árbitro",
+    "autorefRunning": "El Autoreferee dirige este lobby."
   },
   "mappools": {
     "title": "Mappools",
@@ -2657,7 +2658,8 @@
       "draft": "Draft",
       "scores": "Scores",
       "finish": "Finalizar",
-      "scoresHint": "Importa o ingresa scores extra en la consola de referee → paso Scores."
+      "back": "Volver a {step}",
+      "next": "Siguiente: {step}"
     },
     "helperStep": "Siguiente: {step} · {team}",
     "nextAction": "Siguiente acción",

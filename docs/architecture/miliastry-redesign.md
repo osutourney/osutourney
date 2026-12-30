@@ -22,6 +22,8 @@ page: the rules in force stay in `docs/ai/`.
 | `miliastry-ui` rules: custom controls, tooltips, motion, feedback, windows | Done | `packages/ui/src/feedback` (ripple, synthesized sounds, styled tooltips, movable dialogs); sounds and reduced motion are set in `/settings`; dark by default |
 | Desks per staff role with a role switcher, Regional Host hidden | Done | `lib/role-desks.ts`: staff with more than one job switch desks in the sidebar. A desk only narrows what capabilities already allow |
 | Brand console: typography | Done | `theme.font`, one of four self-hosted families; frozen with a completed edition |
+| Match console by steps | Done | Setup → Draft → Scores → Finish leads the web lobby page; it opens on the step the match has reached |
+| Seasonal atmosphere | Done | Washes, glows and particles behind the content, with Halloween and Christmas; off with reduced motion |
 | Cloning an edition keeps the Discord layout | Done | Categories, channels and roles, without the ids created for the earlier edition |
 | Broadcast and referee desks | Done | Broadcast opens on the day agenda, referee on their own queue |
 | Licenses per tournament | Done | 2 free editions a year per tournament, one-time edition credits ([billing](billing.md)). Migration `0037` turns donated time into credits. Needs the three Paddle prices |

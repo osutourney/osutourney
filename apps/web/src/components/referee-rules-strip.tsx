@@ -85,6 +85,7 @@ export function RefereeRulesStrip({
   mappoolRules,
   facts: factsProp,
   slotColors,
+  bare = false,
 }: {
   draft?: NodeDraft | null
   lobbySettings?: unknown
@@ -94,6 +95,8 @@ export function RefereeRulesStrip({
   facts?: RefereeRulesFacts
   /** Edition map-slot palette (NM/HD/…). */
   slotColors?: Record<string, string> | null
+  /** Inside a disclosure that already names the block. */
+  bare?: boolean
 }) {
   const { t } = useSiteI18n()
   const facts = useMemo(
@@ -330,12 +333,14 @@ export function RefereeRulesStrip({
 
   return (
     <div className="referee-rules-strip" role="region" aria-label={t("dashboard:referee.rules.title")}>
+      {bare ? null : (
       <div className="referee-rules-strip__head">
         <Text className="referee-rules-strip__title">{t("dashboard:referee.rules.title")}</Text>
         <Text muted className="referee-rules-strip__hint">
           {t("dashboard:referee.rules.hint")}
         </Text>
       </div>
+      )}
 
       <RulesSection title={t("dashboard:referee.rules.sectionMatch")} items={matchItems} />
       <RulesSection
