@@ -145,8 +145,8 @@ class IdentityController {
 
   /** TEMPORARY, see temporary-access.ts. */
   @Post('temporary-access')
-  async temporaryAccess(@Body() body: { secret?: unknown }, @Res() response: Response) {
-    const user = await temporaryAccessUser(this.dbRead, body?.secret);
+  async temporaryAccess(@Req() request: Request, @Res() response: Response) {
+    const user = await temporaryAccessUser(this.dbRead, (request.body as { secret?: unknown } | undefined)?.secret);
     if (!user) throw new UnauthorizedException('Not available');
     identityLogger.warn(`temporary access used for user ${user.id}`);
     const tokens = await signAuthJwtPair(user.id);
