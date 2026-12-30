@@ -27,6 +27,10 @@ Nobody is notified when it fails: check it from time to time. After changing the
 `/usr/local/sbin/osutourney-backup` (root, mode 755). Its token is in `/etc/osutourney-backup.token` (root, mode 600), of
 the Blobgate user `osutourney-backup`, which can only write in that app.
 
+## Before each deploy
+
+`scripts/deploy.sh` also dumps the database before migrating, to `~/osutourney-backups/before-sha-<commit>.dump` of the deploy user (the last 3 stay). A failed dump stops the deploy with nothing migrated. Restore one as `db.dump` below.
+
 ## Restore
 
 1. Download the file from the Blobgate panel, or from the bucket (prefix `osutourney-backups/`) if the server is lost.

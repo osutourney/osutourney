@@ -14,6 +14,7 @@ cd "$(dirname "$0")/.."
 
 STACK=osutourney
 KEEP_IMAGES=5
+KEEP_DUMPS=3
 SERVICES=(cdn web api ws worker discord ratings bancho-gateway bancho-worker)
 APPS=(web api ws worker bancho)
 
@@ -102,6 +103,19 @@ running_replicas="$(inspect bancho-gateway '{{.Spec.Mode.Replicated.Replicas}}')
 # 0 replicas = the first deploy never got past the database.
 if [[ "${running_replicas:-0}" != 0 && "${running_version}" == "${BANCHO_VERSION}" && "${ROLL_BANCHO:-}" != true ]]; then
   BANCHO_IMAGE="$(image_of bancho-gateway)"
+fi
+
+# A copy on the server of the database as it was before these migrations; the daily one in S3
+# (scripts/backup.sh) can be a day old. The last KEEP_DUMPS stay.
+postgres="$(docker ps -q -f "name=${STACK}_postgres" -f health=healthy | head -1)"
+if [[ -n "${postgres}" ]]; then
+  echo "→ backup"
+  dumps="${HOME}/${STACK}-backups"
+  (umask 077; mkdir -p "${dumps}"
+   docker exec "${postgres}" pg_dump -U "${POSTGRES_USER:-osutourney}" -d "${POSTGRES_DB:-osutourney}" -Fc \
+     >"${dumps}/partial" && mv "${dumps}/partial" "${dumps}/before-${IMAGE_TAG}.dump") \
+    || fail "The backup failed; nothing was migrated"
+  ls -1t "${dumps}"/before-*.dump | tail -n "+$((KEEP_DUMPS + 1))" | xargs -r rm -f
 fi
 
 echo "→ migrate"
