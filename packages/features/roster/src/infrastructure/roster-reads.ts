@@ -1,5 +1,5 @@
-import { editions, players, staffMembers, teams, tournaments, users, type Database } from '@osutourney/database';
-import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { editions, players, staffMembers, teams, tournaments, users, type Database, screenings } from '@osutourney/database';
+import { and, eq, inArray, isNotNull, asc, count, isNull } from 'drizzle-orm';
 
 export async function readScreeningPlayer(db: Database, playerId: number) {
   const [row] = await db.select({
@@ -101,4 +101,81 @@ export async function listEditionParticipants(db: Database, editionId: number) {
     playingUserIds: playerRows.filter((row) => row.teamId != null).map((row) => row.userId),
     staffUserIds: staffRows.map((row) => row.userId),
   };
+}
+
+export async function countByEdition(
+  db: Database, kind: 'players' | 'teams', editionIds: number[],
+): Promise<Map<number, number>> {
+  if (!editionIds.length) return new Map();
+  const table = kind === 'players' ? players : teams;
+  const rows = await db.select({ editionId: table.edition_id, total: count() }).from(table)
+    .where(inArray(table.edition_id, editionIds)).groupBy(table.edition_id);
+  return new Map(rows.map((row) => [Number(row.editionId), Number(row.total)]));
+}
+
+export function listActiveStaffOfEditions(db: Database, editionIds: number[]) {
+  if (!editionIds.length) return Promise.resolve([]);
+  return db.select({ edition_id: staffMembers.edition_id, user_id: staffMembers.user_id, roles: staffMembers.roles })
+    .from(staffMembers)
+    .where(and(inArray(staffMembers.edition_id, editionIds), eq(staffMembers.active, true)));
+}
+
+export function listStaffInvolvement(db: Database, userId: number) {
+  return db.select({ edition_id: staffMembers.edition_id, roles: staffMembers.roles }).from(staffMembers)
+    .where(and(eq(staffMembers.user_id, userId), eq(staffMembers.active, true)));
+}
+
+export function listPlayerInvolvement(db: Database, userId: number) {
+  return db.select({ edition_id: players.edition_id }).from(players).where(eq(players.user_id, userId));
+}
+
+export function listFreeAgentsPublic(db: Database, editionId: number) {
+  return db.select().from(players)
+    .where(and(eq(players.edition_id, editionId), isNull(players.team_id)))
+    .orderBy(asc(players.createdAt));
+}
+
+export function listUserTeams(db: Database, userId: number) {
+  return db.select({ team: teams }).from(players).innerJoin(teams, eq(teams.id, players.team_id))
+    .where(eq(players.user_id, userId)).then((rows) => rows.map((row) => row.team));
+}
+
+/** Players and teams as assigning divisions sees them. */
+export function listEditionPlayerRows(db: Database, editionId: number, unassignedOnly: boolean) {
+  return db.select().from(players)
+    .where(and(eq(players.edition_id, editionId), unassignedOnly ? isNull(players.division_id) : undefined));
+}
+
+export function listEditionTeamRows(db: Database, editionId: number, unassignedOnly: boolean) {
+  return db.select().from(teams)
+    .where(and(eq(teams.edition_id, editionId), unassignedOnly ? isNull(teams.division_id) : undefined));
+}
+
+export function listPlayersOfTeams(db: Database, editionId: number, teamIds: number[]) {
+  if (!teamIds.length) return Promise.resolve([]);
+  return db.select().from(players).where(and(eq(players.edition_id, editionId), inArray(players.team_id, teamIds)));
+}
+
+export function listEditionScreeningStates(db: Database, editionId: number) {
+  return db.select({ player_id: screenings.player_id, status: screenings.status }).from(screenings)
+    .where(eq(screenings.edition_id, editionId));
+}
+
+export async function isDivisionTeam(db: Database, editionId: number, divisionId: number, teamId: number) {
+  const [row] = await db.select({ id: teams.id }).from(teams).where(and(
+    eq(teams.id, teamId), eq(teams.edition_id, editionId), eq(teams.division_id, divisionId),
+  )).limit(1);
+  return row != null;
+}
+
+export async function countInDivision(db: Database, divisionId: number, type: 'player' | 'team'): Promise<number> {
+  const table = type === 'player' ? players : teams;
+  const [row] = await db.select({ total: count() }).from(table).where(eq(table.division_id, divisionId));
+  return Number(row?.total ?? 0);
+}
+
+export async function countPendingAppeals(db: Database, editionId: number): Promise<number> {
+  const [row] = await db.select({ total: count() }).from(screenings)
+    .where(and(eq(screenings.edition_id, editionId), eq(screenings.appealStatus, 'pending')));
+  return row?.total ?? 0;
 }

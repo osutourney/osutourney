@@ -1,5 +1,5 @@
 import { bracketNodes, brackets, lobbies, matchScores, matches, refereeReleases, rounds, teamScores, type Database } from '@osutourney/database';
-import { and, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, sql, asc, count } from 'drizzle-orm';
 
 /** What a competition resource hangs from, or undefined when the id is not one. */
 export async function competitionResourceParent(
@@ -94,4 +94,32 @@ export async function findExistingFixtures(db: Database, matchIds: number[], lob
 export async function listEditionMatchIds(db: Database, editionId: number): Promise<number[]> {
   const rows = await db.select({ id: matches.id }).from(matches).where(eq(matches.edition_id, editionId));
   return rows.map((row) => row.id);
+}
+
+export async function countMatchesByEdition(db: Database, editionIds: number[]): Promise<Map<number, number>> {
+  if (!editionIds.length) return new Map();
+  const rows = await db.select({ editionId: matches.edition_id, total: count() }).from(matches)
+    .where(inArray(matches.edition_id, editionIds)).groupBy(matches.edition_id);
+  return new Map(rows.map((row) => [row.editionId, Number(row.total)]));
+}
+
+/** Rounds hanging from these divisions or legacy phases, in round order. */
+export function listRoundsUnder(db: Database, divisionIds: number[], phaseIds: number[]) {
+  if (!divisionIds.length && !phaseIds.length) return Promise.resolve([]);
+  return db.select().from(rounds)
+    .where(or(inArray(rounds.division_id, divisionIds), inArray(rounds.phase_id, phaseIds)))
+    .orderBy(asc(rounds.index));
+}
+
+export async function listDivisionBracketData(db: Database, divisionId: number) {
+  const bracketRows = await db.select().from(brackets).where(eq(brackets.division_id, divisionId));
+  const bracketIds = bracketRows.map((bracket) => bracket.id);
+  const nodes = bracketIds.length
+    ? await db.select().from(bracketNodes).where(inArray(bracketNodes.bracket_id, bracketIds))
+    : [];
+  const nodeIds = nodes.map((node) => node.id);
+  const matchRows = nodeIds.length
+    ? await db.select().from(matches).where(inArray(matches.bracket_node_id, nodeIds))
+    : [];
+  return { brackets: bracketRows, nodes, matches: matchRows };
 }

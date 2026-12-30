@@ -4,7 +4,6 @@ export * from './application/index.js';
 export * from './infrastructure/drizzle-repositories.js';
 export * from './infrastructure/drizzle-division-assignment-repository.js';
 export * from './domain/my-teams.js';
-export * from './infrastructure/drizzle-my-teams-reader.js';
 export * from './domain/tournament-directory.js';
 export * from './infrastructure/drizzle-tournament-directory.js';
 export * from './infrastructure/drizzle-public-lists.js';

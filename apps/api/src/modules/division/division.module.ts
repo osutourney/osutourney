@@ -1,3 +1,4 @@
+import { assignmentRepository } from '../tournament/tournament-sources.js';
 import {
   BadRequestException, Body, Controller, Get, Inject, Module, Param, Post, Query, Req,
 } from '@nestjs/common';
@@ -19,7 +20,7 @@ import type { Database } from '@osutourney/database';
 import { StaffCapability } from '@osutourney/roster';
 import {
   assignDivisions, autoAssignDivisions, beginCompetition, completeDivision,
-  confirmDivisionWinner, createDivisionAssignmentRepository, finalizeAssignment,
+  confirmDivisionWinner, finalizeAssignment,
   listDivisionPool, previewDivisionAssignment, startDivision,
 } from '@osutourney/tournament';
 import { ZodError, type ZodTypeAny } from 'zod';
@@ -52,7 +53,7 @@ class DivisionAssignmentController {
     @Inject(DB_WRITE) private readonly dbWrite: Database,
   ) {}
 
-  private repo() { return createDivisionAssignmentRepository(this.dbRead, this.dbWrite); }
+  private repo() { return assignmentRepository(this.dbRead, this.dbWrite); }
   private audit() { return createAuditWriter(this.dbWrite); }
 
   @Get('pool')

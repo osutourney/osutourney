@@ -1,9 +1,10 @@
+import { divisionRepository } from '../tournament/tournament-sources.js';
 import type { AuditWriter } from '@osutourney/audit';
 import type { CreateEditionDto } from '@osutourney/contracts/dashboard';
 import type { Database } from '@osutourney/database';
 import { createEdition, createEditionRepository } from '@osutourney/edition';
 import { RosterError, StaffRole, type RosterService } from '@osutourney/roster';
-import { createDivisionRepository, ensureDefaultDivision } from '@osutourney/tournament';
+import { ensureDefaultDivision } from '@osutourney/tournament';
 
 /** An edition with what it needs to be usable, from the dashboard and from the bot alike. */
 export async function createEditionWithDefaults(
@@ -18,7 +19,7 @@ export async function createEditionWithDefaults(
   if (editionId == null) return result;
   // Every edition starts with a default Main division (assignment SoT).
   await ensureDefaultDivision(
-    createDivisionRepository(deps.dbRead, deps.dbWrite), deps.audit, editionId, actor?.auditId,
+    divisionRepository(deps.dbRead, deps.dbWrite), deps.audit, editionId, actor?.auditId,
   );
   if (actor) {
     try {

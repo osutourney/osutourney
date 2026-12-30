@@ -1,18 +1,5 @@
-import { updatePlayer, updatePlayersOfTeam, updateTeam } from '@osutourney/roster';
-import { transitionEditionStatus } from '@osutourney/edition';
-import { and, count, eq, inArray, isNull, sql } from 'drizzle-orm';
-import {
-  bracketNodes,
-  brackets,
-  divisions,
-  editions,
-  matches,
-  players,
-  screenings,
-  teams,
-  tournaments,
-  type Database,
-} from '@osutourney/database';
+import { eq } from 'drizzle-orm';
+import { divisions, tournaments, type Database } from '@osutourney/database';
 import { buildEditionBrandingSnapshot, withBrandingSnapshot } from '@osutourney/contracts/branding';
 import type {
   DivisionAssignmentPlan,
@@ -41,15 +28,46 @@ function numericActor(actorId: string | undefined): number | null {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
+type Values = Record<string, unknown>;
+type Row = Record<string, unknown> & { id: number };
+
+/** What assigning divisions asks the modules that own editions, rosters and matches. */
+export type AssignmentSources = {
+  edition(editionId: number): Promise<{ id: number; status: string; settings: unknown; tournament_id: number } | undefined>;
+  /** `unassignedOnly` leaves out who already has a division. */
+  players(editionId: number, unassignedOnly: boolean): Promise<Array<Row & {
+    rank: number | null; profile: unknown; status: string; country: string | null;
+    division_id: number | null; team_id: number | null;
+  }>>;
+  playersOfTeams(editionId: number, teamIds: number[]): ReturnType<AssignmentSources['players']>;
+  teams(editionId: number, unassignedOnly: boolean): Promise<Array<Row & {
+    name: string; settings: unknown; averageRank: number | null; countries: unknown;
+    status: string; division_id: number | null;
+  }>>;
+  screenings(editionId: number): Promise<Array<{ player_id: number; status: string }>>;
+  isDivisionTeam(editionId: number, divisionId: number, teamId: number): Promise<boolean>;
+  countAssigned(divisionId: number, type: DivisionPoolEntryType): Promise<number>;
+  countPendingAppeals(editionId: number): Promise<number>;
+  bracketData(divisionId: number): Promise<{
+    brackets: Array<{ id: number; name: string; type: string; division_id: number | null; state: unknown }>;
+    nodes: BracketNodeRecord[];
+    matches: BracketMatchRecord[];
+  }>;
+  assignPlayer(playerId: number, values: Values): Promise<void>;
+  /** The players of a team play in its division. */
+  assignTeam(teamId: number, values: Values): Promise<void>;
+  setEditionStatus(editionId: number, status: string, extra: Values): Promise<void>;
+};
+
 export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRepository {
-  constructor(private readonly dbRead: Database, private readonly dbWrite: Database) {}
+  constructor(
+    private readonly dbRead: Database,
+    private readonly dbWrite: Database,
+    private readonly sources: AssignmentSources,
+  ) {}
 
   async getEdition(editionId: number): Promise<DivisionEdition | undefined> {
-    const [row] = await this.dbRead.select({
-      id: editions.id,
-      status: editions.status,
-      settings: editions.settings,
-    }).from(editions).where(eq(editions.id, editionId)).limit(1);
+    const row = await this.sources.edition(editionId);
     if (!row) return undefined;
     const settings = isObject(row.settings) ? row.settings : {};
     return {
@@ -76,15 +94,9 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
   }
 
   private async listPlayerPool(editionId: number, unassignedOnly: boolean): Promise<DivisionPoolEntry[]> {
-    const rows = await this.dbRead.select({ player: players, screening: screenings })
-      .from(players)
-      .leftJoin(screenings, and(
-        eq(screenings.player_id, players.id),
-        eq(screenings.edition_id, players.edition_id),
-      ))
-      .where(unassignedOnly
-        ? and(eq(players.edition_id, editionId), isNull(players.division_id))
-        : eq(players.edition_id, editionId));
+    const found = await this.sources.players(editionId, unassignedOnly);
+    const screeningByPlayer = new Map((await this.sources.screenings(editionId)).map((row) => [row.player_id, row]));
+    const rows = found.map((player) => ({ player, screening: screeningByPlayer.get(player.id) }));
     return rows.map(({ player, screening }) => {
       const profile = isObject(player.profile) ? player.profile : {};
       const performanceValue = profile.performance ?? profile.performancePoints ?? player.rank;
@@ -109,16 +121,10 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
   }
 
   private async listTeamPool(editionId: number, unassignedOnly: boolean): Promise<DivisionPoolEntry[]> {
-    const teamRows = await this.dbRead.select().from(teams)
-      .where(unassignedOnly
-        ? and(eq(teams.edition_id, editionId), isNull(teams.division_id))
-        : eq(teams.edition_id, editionId));
+    const teamRows = await this.sources.teams(editionId, unassignedOnly);
     if (!teamRows.length) return [];
-    const teamIds = teamRows.map((team) => team.id);
-    const playerRows = await this.dbRead.select().from(players)
-      .where(and(eq(players.edition_id, editionId), inArray(players.team_id, teamIds)));
-    const screeningRows = await this.dbRead.select().from(screenings)
-      .where(eq(screenings.edition_id, editionId));
+    const playerRows = await this.sources.playersOfTeams(editionId, teamRows.map((team) => team.id));
+    const screeningRows = await this.sources.screenings(editionId);
     const screeningByPlayer = new Map(screeningRows.map((row) => [row.player_id, row]));
     const membersByTeam = new Map<number, typeof playerRows>();
     for (const player of playerRows) {
@@ -160,18 +166,12 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
     });
   }
 
-  async isDivisionTeam(editionId: number, divisionId: number, teamId: number): Promise<boolean> {
-    const [row] = await this.dbRead.select({ id: teams.id }).from(teams).where(and(
-      eq(teams.id, teamId), eq(teams.edition_id, editionId), eq(teams.division_id, divisionId),
-    )).limit(1);
-    return row != null;
+  isDivisionTeam(editionId: number, divisionId: number, teamId: number): Promise<boolean> {
+    return this.sources.isDivisionTeam(editionId, divisionId, teamId);
   }
 
-  async countAssigned(divisionId: number, type?: DivisionPoolEntryType): Promise<number> {
-    const table = type === 'player' ? players : teams;
-    const [row] = await this.dbRead.select({ count: sql<number>`count(*)::int` })
-      .from(table).where(eq(table.division_id, divisionId));
-    return Number(row?.count ?? 0);
+  countAssigned(divisionId: number, type?: DivisionPoolEntryType): Promise<number> {
+    return this.sources.countAssigned(divisionId, type === 'player' ? 'player' : 'team');
   }
 
   async allDivisionsCompleted(editionId: number): Promise<boolean> {
@@ -196,15 +196,8 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
       division_assignment_source: params.plan.mode,
       updatedAt: new Date(),
     };
-    if (params.type === 'player') {
-      await updatePlayer(this.dbWrite, params.entryId, values);
-      return;
-    }
-    // The players of a team play in its division.
-    await this.dbWrite.transaction(async (tx) => {
-      await updateTeam(tx, params.entryId, values);
-      await updatePlayersOfTeam(tx, params.entryId, values);
-    });
+    if (params.type === 'player') await this.sources.assignPlayer(params.entryId, values);
+    else await this.sources.assignTeam(params.entryId, values);
   }
 
   async listBracketData(divisionId: number): Promise<{
@@ -212,27 +205,16 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
     nodes: BracketNodeRecord[];
     matches: BracketMatchRecord[];
   }> {
-    const bracketRows = await this.dbRead.select().from(brackets)
-      .where(eq(brackets.division_id, divisionId));
-    const bracketIds = bracketRows.map((bracket) => bracket.id);
-    const nodeRows = bracketIds.length
-      ? await this.dbRead.select().from(bracketNodes).where(inArray(bracketNodes.bracket_id, bracketIds))
-      : [];
-    const nodes = nodeRows as BracketNodeRecord[];
-    const nodeIds = nodes.map((node) => node.id);
-    const matchRows = nodeIds.length
-      ? await this.dbRead.select().from(matches).where(inArray(matches.bracket_node_id, nodeIds))
-      : [];
+    const data = await this.sources.bracketData(divisionId);
     return {
-      brackets: bracketRows.map((bracket) => ({
+      ...data,
+      brackets: data.brackets.map((bracket) => ({
         id: bracket.id,
         name: bracket.name,
         type: bracket.type,
         division_id: bracket.division_id ?? null,
         state: isObject(bracket.state) ? bracket.state : null,
       })),
-      nodes,
-      matches: matchRows as BracketMatchRecord[],
     };
   }
 
@@ -276,28 +258,27 @@ export class DrizzleDivisionAssignmentRepository implements DivisionAssignmentRe
     }).where(eq(divisions.id, divisionId));
   }
 
-  async countPendingScreeningAppeals(editionId: number): Promise<number> {
-    const [row] = await this.dbWrite.select({ total: count() }).from(screenings)
-      .where(and(eq(screenings.edition_id, editionId), eq(screenings.appealStatus, 'pending')));
-    return row?.total ?? 0;
+  countPendingScreeningAppeals(editionId: number): Promise<number> {
+    return this.sources.countPendingAppeals(editionId);
   }
 
   /** A finished edition keeps the look it had, also when it closes with its last division. */
   private async completedBranding(editionId: number) {
-    const [row] = await this.dbRead.select({ status: editions.status, settings: editions.settings, tournament: tournaments })
-      .from(editions).innerJoin(tournaments, eq(tournaments.id, editions.tournament_id))
-      .where(eq(editions.id, editionId)).limit(1);
-    if (!row || row.status === 'completed') return {};
-    const snapshot = buildEditionBrandingSnapshot(row.tournament);
+    const edition = await this.sources.edition(editionId);
+    if (!edition || edition.status === 'completed') return {};
+    const [tournament] = await this.dbRead.select().from(tournaments)
+      .where(eq(tournaments.id, edition.tournament_id)).limit(1);
+    if (!tournament) return {};
+    const snapshot = buildEditionBrandingSnapshot(tournament);
     return {
       colors: snapshot.colors,
-      settings: withBrandingSnapshot(isObject(row.settings) ? row.settings : {}, snapshot),
+      settings: withBrandingSnapshot(isObject(edition.settings) ? edition.settings : {}, snapshot),
     };
   }
 
   async setEditionStatus(editionId: number, status: string): Promise<void> {
-    await transitionEditionStatus(
-      this.dbWrite, editionId, status, status === 'completed' ? await this.completedBranding(editionId) : {},
+    await this.sources.setEditionStatus(
+      editionId, status, status === 'completed' ? await this.completedBranding(editionId) : {},
     );
   }
 }
