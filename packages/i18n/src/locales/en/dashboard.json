@@ -2,7 +2,7 @@
   "editionCreate": {
     "hint": "It is created as a draft. Everything can change later.",
     "copyFrom": "Start from an earlier edition",
-    "copyFromHint": "Copies mode, format and access rules. No players or results.",
+    "copyFromHint": "Copies mode, format, access, match rules and theme. No dates, players or results.",
     "copyNone": "Start from scratch",
     "what": "What tournament",
     "format": "Format",

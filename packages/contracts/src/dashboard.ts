@@ -135,6 +135,8 @@ const editionSettingsInput = jsonRecord.superRefine((settings, ctx) => {
 
 export const createEditionSchema = z.object({
   tournament_id: publicIdRef,
+  /** Edition of the same tournament to take rules and look from; no players, dates or results. */
+  copy_from_edition_id: publicIdRef.optional(),
   /** Omitted → server assigns max(index)+1 for the tournament. */
   index: z.number().int().nonnegative().optional(),
   name: z.string().min(1).max(128),
@@ -159,7 +161,7 @@ export const createEditionSchema = z.object({
   colors: jsonRecord.default({}),
   settings: editionSettingsInput.default({}),
 });
-export const updateEditionSchema = createEditionSchema.omit({ tournament_id: true }).partial();
+export const updateEditionSchema = createEditionSchema.omit({ tournament_id: true, copy_from_edition_id: true }).partial();
 export const updateEditionStatusSchema = z.object({ status: editionStatusSchema });
 
 /** Saved site theme patch for an edition (`PATCH /dashboard/editions/:id/theme`). */

@@ -2,7 +2,7 @@
   "editionCreate": {
     "hint": "Se crea como borrador. Todo se puede cambiar después.",
     "copyFrom": "Partir de una edición anterior",
-    "copyFromHint": "Copia el modo, formato y reglas de acceso. No copia jugadores ni resultados.",
+    "copyFromHint": "Copia modo, formato, acceso, reglas de partida y tema. No copia fechas, jugadores ni resultados.",
     "copyNone": "Empezar desde cero",
     "what": "Qué torneo",
     "format": "Formato",

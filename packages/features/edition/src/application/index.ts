@@ -19,6 +19,7 @@ import {
 import { editionMatchRulesSchema } from '@osutourney/contracts/competition';
 import {
   keepServerOwnedSettings,
+  copiedEditionSettings,
   SERVER_OWNED_EDITION_SETTINGS,
   withoutEditionSecrets,
 } from '@osutourney/rules/edition-settings';
@@ -42,13 +43,22 @@ export async function createEdition(repo: EditionRepository, audit: AuditWriter,
   const nextIndex =
     input.index ??
     siblings.reduce((max, row) => Math.max(max, Number(row.index ?? -1)), -1) + 1;
+  const { copy_from_edition_id, ...fields } = input;
+  const source = copy_from_edition_id == null ? undefined : await repo.get(Number(copy_from_edition_id));
+  if (copy_from_edition_id != null && Number(source?.edition.tournament_id) !== Number(input.tournament_id)) {
+    throw DomainError.notFound('The edition to copy is not of this tournament');
+  }
+  const copied = source?.edition;
   const result = await repo.createWithDefaultPhase({
-    ...input,
+    ...fields,
+    ...(copied ? { teamRosterMin: fields.teamRosterMin ?? copied.teamRosterMin, colors: copied.colors } : {}),
     // Every later step goes through the transition rules.
     status: 'draft',
-    settings: keepServerOwnedSettings(asObject(input.settings), undefined),
+    settings: keepServerOwnedSettings(
+      { ...(copied ? copiedEditionSettings(copied.settings) : {}), ...asObject(input.settings) }, undefined,
+    ),
     index: nextIndex,
-    portal: normalizePortal(input.portal ?? {}) as Record<string, unknown>,
+    portal: normalizePortal(copied ? copied.portal : input.portal ?? {}) as Record<string, unknown>,
   });
   await audit({ actor_id, action: 'edition.create', entityType: 'edition', after: result, metadata: { edition_id: (result as any).edition.id } });
   return result;
