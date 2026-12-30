@@ -1,9 +1,9 @@
-﻿"use client"
+"use client"
 
 import * as React from "react"
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
-import { IconLayoutSidebar } from "@tabler/icons-react"
+import { IconArrowLeft, IconChevronDown, IconLayoutSidebar } from "@tabler/icons-react"
 import { useIsMobile } from "../hooks/use-mobile"
 import { cn, type ClassValue } from "../lib/cn"
 import { useUiLabels } from "../lib/ui-labels"
@@ -149,7 +149,15 @@ function Sidebar({
           <SheetHeader className="u-sr-only">
             <SheetTitle>{uiLabels.sidebar}</SheetTitle>
           </SheetHeader>
-          <div className="sidebar__inner">{children}</div>
+          {/* A drawer that stayed open would cover the page just asked for. */}
+          <div
+            className="sidebar__inner"
+            onClickCapture={(event) => {
+              if ((event.target as Element).closest("a[href], .sidebar__menu-button:not([aria-haspopup])")) setOpenMobile(false)
+            }}
+          >
+            {children}
+          </div>
         </SheetContent>
       </Sheet>
     )
@@ -259,8 +267,17 @@ function SidebarSeparator({ className, ...props }: React.ComponentProps<typeof S
 }
 
 function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const shown = React.useRef<Element | null>(null)
+  // The current page stays in view in a long menu; only when it changes, so scrolling is never fought.
+  React.useEffect(() => {
+    const active = ref.current?.querySelector(".sidebar__menu-button[data-active]") ?? null
+    if (active && active !== shown.current) active.scrollIntoView({ block: "nearest" })
+    shown.current = active
+  })
   return (
     <div
+      ref={ref}
       data-slot="sidebar-content"
       data-sidebar="content"
       className={cn("sidebar__content", className as ClassValue)}
@@ -272,6 +289,62 @@ function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
 function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div data-slot="sidebar-group" data-sidebar="group" className={cn("sidebar__group", className as ClassValue)} {...props} />
+  )
+}
+
+/** A titled group of links that folds away; `storageKey` remembers it, the current page reopens it. */
+function SidebarSection({
+  label,
+  storageKey,
+  active = false,
+  accent,
+  children,
+}: {
+  label: React.ReactNode
+  storageKey: string
+  active?: boolean
+  accent?: string
+  children: React.ReactNode
+}) {
+  const { state, isMobile } = useSidebar()
+  const contentId = React.useId()
+  const key = `sidebar_section:${storageKey}`
+  const [open, setOpen] = React.useState(true)
+  React.useEffect(() => {
+    setOpen(active || localStorage.getItem(key) !== "closed")
+  }, [active, key])
+  // Icon-only sidebars have no title to unfold from.
+  const iconOnly = state === "collapsed" && !isMobile
+
+  function toggle() {
+    localStorage.setItem(key, open ? "closed" : "open")
+    setOpen(!open)
+  }
+
+  return (
+    <SidebarGroup data-accent={accent}>
+      <button type="button" className="sidebar__group-label" aria-expanded={open} aria-controls={contentId} onClick={toggle}>
+        <span>{label}</span>
+        <IconChevronDown aria-hidden />
+      </button>
+      <SidebarGroupContent id={contentId} hidden={!open && !iconOnly}>
+        {children}
+      </SidebarGroupContent>
+    </SidebarGroup>
+  )
+}
+
+/** One level up: a quiet link above the thing the menu belongs to. */
+function SidebarBack({ label, render }: { label: string; render: React.ReactElement }) {
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton size="sm" className="sidebar__back" tooltip={label} render={render}>
+          <IconArrowLeft aria-hidden />
+          <span>{label}</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
   )
 }
 
@@ -479,6 +552,7 @@ function SidebarMenuSubButton({
 
 export {
   Sidebar,
+  SidebarBack,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
@@ -499,6 +573,7 @@ export {
   SidebarMenuSubItem,
   SidebarProvider,
   SidebarRail,
+  SidebarSection,
   SidebarSeparator,
   SidebarTrigger,
   useSidebar,

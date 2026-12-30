@@ -4,9 +4,6 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -17,6 +14,7 @@ import {
   SidebarSeparator,
   SidebarTrigger,
   Text,
+  SidebarSection,
 } from "@osutourney/ui"
 import { IconFileText, IconHome, IconTrophy } from "@tabler/icons-react"
 import { PrefetchLink } from "@/components/prefetch-link"
@@ -124,68 +122,62 @@ export function TournamentHubShell({
             </SidebarMenu>
           </SidebarHeader>
           <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupLabel>{t("tournaments.hubNav")}</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  <SidebarMenuItem>
+            <SidebarSection label={t("tournaments.hubNav")} storageKey="tournament-hub.hubNav">
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    isActive={pathname === homeHref}
+                    tooltip={t("tournaments.overview")}
+                    render={<PrefetchLink href={homeHref} />}
+                  >
+                    <IconHome />
+                    <span>{t("tournaments.overview")}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                {pages.map((page) => (
+                  <SidebarMenuItem key={page.key}>
                     <SidebarMenuButton
-                      isActive={pathname === homeHref}
-                      tooltip={t("tournaments.overview")}
-                      render={<PrefetchLink href={homeHref} />}
+                      isActive={pathname === page.href}
+                      tooltip={page.title}
+                      render={<PrefetchLink href={page.href} />}
                     >
-                      <IconHome />
-                      <span>{t("tournaments.overview")}</span>
+                      <IconFileText />
+                      <span>{page.title}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
-                  {pages.map((page) => (
-                    <SidebarMenuItem key={page.key}>
-                      <SidebarMenuButton
-                        isActive={pathname === page.href}
-                        tooltip={page.title}
-                        render={<PrefetchLink href={page.href} />}
-                      >
-                        <IconFileText />
-                        <span>{page.title}</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-            <SidebarGroup>
-              <SidebarGroupLabel>{t("tournaments.editionsTitle")}</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {editions.length === 0 ? (
-                    <SidebarMenuItem>
-                      <SidebarMenuButton disabled tooltip={t("tournaments.editionsEmpty")}>
-                        <IconTrophy />
-                        <span>{t("tournaments.editionsEmpty")}</span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ) : (
-                    editions.map((edition) => {
-                      const id = String(edition.id)
-                      const href = `/${lng}/tournaments/${tournamentId}/editions/${id}`
-                      const active = pathname === href || pathname.startsWith(`${href}/`)
-                      return (
-                        <SidebarMenuItem key={id}>
-                          <SidebarMenuButton
-                            isActive={active}
-                            tooltip={labelOf(edition)}
-                            render={<PrefetchLink href={href} />}
-                          >
-                            <IconTrophy />
-                            <span>{labelOf(edition)}</span>
-                          </SidebarMenuButton>
-                        </SidebarMenuItem>
-                      )
-                    })
-                  )}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
+                ))}
+              </SidebarMenu>
+            </SidebarSection>
+            <SidebarSection label={t("tournaments.editionsTitle")} storageKey="tournament-hub.editionsTitle">
+              <SidebarMenu>
+                {editions.length === 0 ? (
+                  <SidebarMenuItem>
+                    <SidebarMenuButton disabled tooltip={t("tournaments.editionsEmpty")}>
+                      <IconTrophy />
+                      <span>{t("tournaments.editionsEmpty")}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ) : (
+                  editions.map((edition) => {
+                    const id = String(edition.id)
+                    const href = `/${lng}/tournaments/${tournamentId}/editions/${id}`
+                    const active = pathname === href || pathname.startsWith(`${href}/`)
+                    return (
+                      <SidebarMenuItem key={id}>
+                        <SidebarMenuButton
+                          isActive={active}
+                          tooltip={labelOf(edition)}
+                          render={<PrefetchLink href={href} />}
+                        >
+                          <IconTrophy />
+                          <span>{labelOf(edition)}</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    )
+                  })
+                )}
+              </SidebarMenu>
+            </SidebarSection>
           </SidebarContent>
           <SidebarFooter>
             <ShellPoweredBy lng={lng} />

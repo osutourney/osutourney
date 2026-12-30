@@ -6,9 +6,6 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -19,6 +16,7 @@ import {
   SidebarSeparator,
   SidebarTrigger,
   Text,
+  SidebarSection,
 } from "@osutourney/ui"
 import {
   IconBriefcase,
@@ -89,32 +87,29 @@ export function OpsShell({ lng, children }: { lng: string; children: ReactNode }
             <SidebarSeparator className="app-sidebar__separator" />
           </SidebarHeader>
           <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupLabel>{t("dashboard:ops.title")}</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {NAV.map(({ path, labelKey, icon: Icon }) => {
-                    const href = path ? `${base}/${path}` : base
-                    const active =
-                      path === ""
-                        ? pathname === base
-                        : pathname === href || pathname.startsWith(`${href}/`)
-                    return (
-                      <SidebarMenuItem key={href}>
-                        <SidebarMenuButton
-                          isActive={active}
-                          tooltip={t(labelKey)}
-                          render={<PrefetchLink href={href} />}
-                        >
-                          <Icon />
-                          <span>{t(labelKey)}</span>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    )
-                  })}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
+            <SidebarSection label={t("dashboard:ops.title")} storageKey="ops.title">
+              <SidebarMenu>
+                {NAV.map(({ path, labelKey, icon: Icon }) => {
+                  const href = path ? `${base}/${path}` : base
+                  const active =
+                    path === ""
+                      ? pathname === base
+                      : pathname === href || pathname.startsWith(`${href}/`)
+                  return (
+                    <SidebarMenuItem key={href}>
+                      <SidebarMenuButton
+                        isActive={active}
+                        tooltip={t(labelKey)}
+                        render={<PrefetchLink href={href} />}
+                      >
+                        <Icon />
+                        <span>{t(labelKey)}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )
+                })}
+              </SidebarMenu>
+            </SidebarSection>
           </SidebarContent>
           <SidebarFooter>
             <NavUser />
