@@ -1,5 +1,8 @@
 "use client"
 
+import { RoleDeskSwitcher } from "./role-desk-switcher"
+import { useRoleDesk } from "@/hooks/use-role-desk"
+import { deskSurfaces, type RoleDeskKey } from "@/lib/role-desks"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -178,21 +181,34 @@ export function DashboardShell({
   const editionName = edition ? labelOf(edition, t("dashboard:nav.editionSection")) : undefined
   const tournamentIcon = typeof tournament?.logoUrl === "string" ? tournament.logoUrl : null
 
+  const { desks, desk, choose } = useRoleDesk(access)
+  const surfaces = useMemo(
+    () => deskSurfaces(desk, visibleEditionSurfaces(access, moduleFlags)),
+    [access, desk, moduleFlags],
+  )
+
   const navItems = useMemo(() => {
-    if (editionBase) return editionNav(editionBase, visibleEditionSurfaces(access, moduleFlags))
+    if (editionBase) return editionNav(editionBase, surfaces)
     if (tourneyBase) return tournamentNav(tourneyBase, Boolean(guild_id))
     return []
-  }, [access, editionBase, guild_id, moduleFlags, tourneyBase])
+  }, [editionBase, guild_id, surfaces, tourneyBase])
 
   const editionSections = useMemo(
-    () =>
-      editionBase
-        ? editionNavSections(editionBase, visibleEditionSurfaces(access, moduleFlags))
-        : [],
-    [access, editionBase, moduleFlags],
+    () => (editionBase ? editionNavSections(editionBase, surfaces) : []),
+    [editionBase, surfaces],
   )
 
   const router = useRouter()
+  // Changing desk lands on its first surface, unless the current page belongs to it too.
+  function switchDesk(next: RoleDeskKey) {
+    choose(next)
+    if (!editionBase) return
+    const open = deskSurfaces(next, visibleEditionSurfaces(access, moduleFlags))
+    const current = pathname.slice(editionBase.length).split("/").filter(Boolean)[0]
+    if (current && open.some((surface) => surface.segment === current)) return
+    const first = editionNav(editionBase, open)[0]
+    if (first) router.push(first.href)
+  }
   const [paletteOpen, setPaletteOpen] = useState(false)
   useCommandPaletteShortcut(() => setPaletteOpen((open) => !open))
   const paletteItems = useMemo<CommandItem[]>(() => {
@@ -255,6 +271,9 @@ export function DashboardShell({
                 icon={tournamentIcon}
                 href={tourneyBase}
               />
+            ) : null}
+            {editionBase && desks.length > 1 && desk ? (
+              <RoleDeskSwitcher desks={desks} desk={desk} onChange={switchDesk} t={t} />
             ) : null}
           </SidebarHeader>
           <SidebarContent>

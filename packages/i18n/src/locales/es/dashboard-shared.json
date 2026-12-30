@@ -222,5 +222,15 @@
     "mute": "Silenciar",
     "unmute": "Activar sonido",
     "volume": "Volumen"
+  },
+  "roleDesk": {
+    "label": "Mi mesa",
+    "host": "Organización",
+    "referee": "Referee",
+    "mappool": "Mappool",
+    "playtest": "Playtest",
+    "screening": "Screening",
+    "broadcast": "Transmisión",
+    "design": "Diseño"
   }
 }
