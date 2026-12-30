@@ -1,0 +1,3371 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`team sheets and schedule (real Postgres) > edition workspace, its sheets and what they hide > by team 1`] = `
+{
+  "ok": {
+    "captain_id": 1,
+    "createdAt": "<now>",
+    "default_sheet_id": 2,
+    "editionName": "First",
+    "edition_id": 1,
+    "gamemode": "osu",
+    "icon": null,
+    "id": 1,
+    "members": [
+      {
+        "avatar": "a1",
+        "name": "captain",
+        "player_id": 1,
+        "user_id": 1,
+      },
+      {
+        "avatar": null,
+        "name": "mate",
+        "player_id": 2,
+        "user_id": 2,
+      },
+    ],
+    "name": "Red",
+    "round_maps": {},
+    "settings": {
+      "captain_user_id": 1,
+      "edition_id": 1,
+      "members": [
+        1,
+      ],
+      "owner_user_id": 1,
+      "team_id": 1,
+    },
+    "sheets": [
+      {
+        "content": {
+          "meta": {
+            "linkedRoundIds": [
+              1,
+            ],
+            "mappoolIsVisible": true,
+            "mappoolName": "Qualifier pool",
+            "mappool_id": 1,
+            "round_id": 1,
+            "status": "open",
+          },
+        },
+        "createdAt": "<now>",
+        "id": 1,
+        "name": "1",
+        "published": false,
+        "team_id": 1,
+        "updatedAt": "<now>",
+        "version": 2,
+      },
+      {
+        "content": {},
+        "createdAt": "<now>",
+        "id": 2,
+        "name": "default",
+        "published": false,
+        "team_id": 1,
+        "updatedAt": "<now>",
+        "version": 1,
+      },
+    ],
+    "slug": "edition-1-team-1",
+    "standalone": false,
+    "team_id": 1,
+    "tournament_name": "Cup",
+    "updatedAt": "<now>",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > edition workspace, its sheets and what they hide > edition sheets 1`] = `
+{
+  "ok": [
+    {
+      "sheet": {
+        "content": {
+          "meta": {
+            "linkedRoundIds": [
+              1,
+            ],
+            "mappoolIsVisible": true,
+            "mappoolName": "Qualifier pool",
+            "mappool_id": 1,
+            "round_id": 1,
+            "status": "open",
+          },
+        },
+        "createdAt": "<now>",
+        "id": 1,
+        "name": "1",
+        "published": false,
+        "team_id": 1,
+        "updatedAt": "<now>",
+        "version": 2,
+      },
+      "team": {
+        "averageRank": null,
+        "captain_id": 1,
+        "countries": [],
+        "createdAt": "<now>",
+        "division_assigned_at": null,
+        "division_assigned_by": null,
+        "division_assignment_reason": null,
+        "division_assignment_source": null,
+        "division_id": null,
+        "edition_id": 1,
+        "editorPlayerIds": [],
+        "franchise_id": "<franchise>",
+        "id": 1,
+        "logoUrl": null,
+        "name": "Red",
+        "seed": null,
+        "settings": {},
+        "shortName": null,
+        "source": "manual",
+        "status": "forming",
+        "updatedAt": "<now>",
+      },
+    },
+    {
+      "sheet": {
+        "content": {},
+        "createdAt": "<now>",
+        "id": 2,
+        "name": "default",
+        "published": false,
+        "team_id": 1,
+        "updatedAt": "<now>",
+        "version": 1,
+      },
+      "team": {
+        "averageRank": null,
+        "captain_id": 1,
+        "countries": [],
+        "createdAt": "<now>",
+        "division_assigned_at": null,
+        "division_assigned_by": null,
+        "division_assignment_reason": null,
+        "division_assignment_source": null,
+        "division_id": null,
+        "edition_id": 1,
+        "editorPlayerIds": [],
+        "franchise_id": "<franchise>",
+        "id": 1,
+        "logoUrl": null,
+        "name": "Red",
+        "seed": null,
+        "settings": {},
+        "shortName": null,
+        "source": "manual",
+        "status": "forming",
+        "updatedAt": "<now>",
+      },
+    },
+  ],
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > edition workspace, its sheets and what they hide > ensure 1`] = `
+{
+  "player": {
+    "badge": null,
+    "bws": null,
+    "country": null,
+    "createdAt": "<now>",
+    "division_assigned_at": null,
+    "division_assigned_by": null,
+    "division_assignment_reason": null,
+    "division_assignment_source": null,
+    "division_id": null,
+    "edition_id": 1,
+    "id": 1,
+    "isReserve": false,
+    "joinedAt": "<now>",
+    "profile": {},
+    "rank": null,
+    "rating": null,
+    "status": "registered",
+    "team_id": 1,
+    "tier": null,
+    "timezone": null,
+    "updatedAt": "<now>",
+    "user_id": 1,
+  },
+  "sheet": {
+    "content": {},
+    "createdAt": "<now>",
+    "id": 2,
+    "name": "default",
+    "published": false,
+    "team_id": 1,
+    "updatedAt": "<now>",
+    "version": 1,
+  },
+  "team": {
+    "averageRank": null,
+    "captain_id": 1,
+    "countries": [],
+    "createdAt": "<now>",
+    "division_assigned_at": null,
+    "division_assigned_by": null,
+    "division_assignment_reason": null,
+    "division_assignment_source": null,
+    "division_id": null,
+    "edition_id": 1,
+    "editorPlayerIds": [],
+    "franchise_id": "<franchise>",
+    "id": 1,
+    "logoUrl": null,
+    "name": "Red",
+    "seed": null,
+    "settings": {},
+    "shortName": null,
+    "source": "manual",
+    "status": "forming",
+    "updatedAt": "<now>",
+  },
+  "workspace": {
+    "captain_id": 1,
+    "createdAt": "<now>",
+    "default_sheet_id": 2,
+    "editionName": "First",
+    "edition_id": 1,
+    "gamemode": "osu",
+    "icon": null,
+    "id": 1,
+    "name": "Red",
+    "settings": {
+      "captain_user_id": 1,
+      "edition_id": 1,
+      "members": [
+        1,
+      ],
+      "owner_user_id": 1,
+      "team_id": 1,
+    },
+    "sheets": [
+      {
+        "content": {
+          "meta": {
+            "linkedRoundIds": [
+              1,
+            ],
+            "mappoolIsVisible": true,
+            "mappoolName": "Qualifier pool",
+            "mappool_id": 1,
+            "round_id": 1,
+            "status": "open",
+          },
+        },
+        "createdAt": "<now>",
+        "id": 1,
+        "name": "1",
+        "published": false,
+        "team_id": 1,
+        "updatedAt": "<now>",
+        "version": 2,
+      },
+      {
+        "content": {},
+        "createdAt": "<now>",
+        "id": 2,
+        "name": "default",
+        "published": false,
+        "team_id": 1,
+        "updatedAt": "<now>",
+        "version": 1,
+      },
+    ],
+    "slug": "edition-1-team-1",
+    "standalone": false,
+    "team_id": 1,
+    "tournament_name": "Cup",
+    "updatedAt": "<now>",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > edition workspace, its sheets and what they hide > mine 1`] = `
+{
+  "ok": [],
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > edition workspace, its sheets and what they hide > outsider 1`] = `
+{
+  "refused": "You are not on a team in this edition",
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > edition workspace, its sheets and what they hide > sheets 1`] = `
+{
+  "ok": [
+    {
+      "content": {
+        "meta": {
+          "linkedRoundIds": [
+            1,
+          ],
+          "mappoolIsVisible": true,
+          "mappoolName": "Qualifier pool",
+          "mappool_id": 1,
+          "round_id": 1,
+          "status": "open",
+        },
+      },
+      "createdAt": "<now>",
+      "id": 1,
+      "name": "1",
+      "published": false,
+      "team_id": 1,
+      "updatedAt": "<now>",
+      "version": 2,
+    },
+    {
+      "content": {},
+      "createdAt": "<now>",
+      "id": 2,
+      "name": "default",
+      "published": false,
+      "team_id": 1,
+      "updatedAt": "<now>",
+      "version": 1,
+    },
+  ],
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > edition workspace, its sheets and what they hide > view 1`] = `
+{
+  "ok": {
+    "content": {},
+    "createdAt": "<now>",
+    "edition_id": 1,
+    "id": 2,
+    "members": [
+      {
+        "avatar": "a1",
+        "name": "captain",
+        "player_id": 1,
+        "user_id": 1,
+      },
+      {
+        "avatar": null,
+        "name": "mate",
+        "player_id": 2,
+        "user_id": 2,
+      },
+    ],
+    "name": "default",
+    "published": false,
+    "standalone": false,
+    "team_id": 1,
+    "team_name": "Red",
+    "updatedAt": "<now>",
+    "version": 1,
+    "workspace_id": 1,
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > invites, links and captaincy follow the roster rules > accept 1`] = `
+{
+  "ok": {
+    "createdAt": "<now>",
+    "id": 1,
+    "settings": {
+      "captain_user_id": 1,
+      "edition_id": 1,
+      "member_user_ids": [
+        3,
+      ],
+      "members": [
+        1,
+        3,
+      ],
+      "owner_user_id": 1,
+      "team_id": 1,
+    },
+    "slug": "edition-1-team-1",
+    "team_id": 1,
+    "updatedAt": "<now>",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > invites, links and captaincy follow the roster rules > captain mate 1`] = `
+{
+  "ok": {
+    "averageRank": null,
+    "captain_id": 2,
+    "countries": [],
+    "createdAt": "<now>",
+    "division_assigned_at": null,
+    "division_assigned_by": null,
+    "division_assignment_reason": null,
+    "division_assignment_source": null,
+    "division_id": null,
+    "edition_id": 1,
+    "editorPlayerIds": [],
+    "franchise_id": "<franchise>",
+    "id": 1,
+    "logoUrl": null,
+    "name": "Red",
+    "seed": null,
+    "settings": {},
+    "shortName": null,
+    "source": "manual",
+    "status": "forming",
+    "updatedAt": "<now>",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > invites, links and captaincy follow the roster rules > captain outsider 1`] = `
+{
+  "refused": "New captain must be a team member",
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > invites, links and captaincy follow the roster rules > invite 1`] = `
+{
+  "ok": {
+    "discord_id": "d3",
+    "dmQueued": true,
+    "invite": {
+      "createdAt": "<now>",
+      "expiresAt": null,
+      "id": 1,
+      "invited_by": 1,
+      "respondedAt": null,
+      "status": "pending",
+      "team_id": 1,
+      "updatedAt": "<now>",
+      "user_id": 3,
+    },
+    "inviteUrl": "https://site.test/es/sheets/workspace-invites/1",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > invites, links and captaincy follow the roster rules > invites 1`] = `
+{
+  "ok": [
+    {
+      "createdAt": "<now>",
+      "expiresAt": null,
+      "id": 1,
+      "invited_by": 1,
+      "respondedAt": null,
+      "status": "pending",
+      "team_id": 1,
+      "updatedAt": "<now>",
+      "user_id": 3,
+      "username": "free",
+    },
+  ],
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > invites, links and captaincy follow the roster rules > level 1`] = `
+{
+  "ok": {
+    "context": {
+      "actorIsPlayer": true,
+      "captainId": 2,
+      "editionId": 1,
+      "teamId": 1,
+      "workspaceSettings": {
+        "captain_user_id": 1,
+        "edition_id": 1,
+        "joinLink": {
+          "createdAt": "<now>",
+          "token": "<token>",
+        },
+        "member_user_ids": [
+          3,
+        ],
+        "members": [
+          1,
+          3,
+        ],
+        "owner_user_id": 1,
+        "team_id": 1,
+      },
+    },
+    "level": "captain",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > invites, links and captaincy follow the roster rules > notice 1`] = `
+[
+  [
+    {
+      "discord_id": "d3",
+      "editionName": "First",
+      "edition_id": 1,
+      "inviteUrl": "https://site.test/es/sheets/workspace-invites/1",
+      "teamName": "Red",
+      "user_id": 3,
+    },
+  ],
+]
+`;
+
+exports[`team sheets and schedule (real Postgres) > invites, links and captaincy follow the roster rules > remove player 1`] = `
+{
+  "refused": "This person plays in the edition team: change the team roster instead",
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > invites, links and captaincy follow the roster rules > rival joins 1`] = `
+{
+  "refused": "You already belong to a team",
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > invites, links and captaincy follow the roster rules > roster 1`] = `
+[
+  {
+    "team": 1,
+    "user": 1,
+  },
+  {
+    "team": 1,
+    "user": 2,
+  },
+  {
+    "team": 1,
+    "user": 3,
+  },
+  {
+    "team": 2,
+    "user": 5,
+  },
+]
+`;
+
+exports[`team sheets and schedule (real Postgres) > invites, links and captaincy follow the roster rules > unregistered joins 1`] = `
+{
+  "refused": "Registered player not found",
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > accepted 1`] = `
+{
+  "ok": {
+    "createdAt": "<now>",
+    "edition_id": 1,
+    "id": 1,
+    "payload": {
+      "bracket_node_id": 1,
+      "schedule_at": "2031-05-01T18:00:00.000Z",
+    },
+    "requestedAt": "<now>",
+    "requested_by": 1,
+    "resolution": {
+      "peer_accepted_at": "<now>",
+      "peer_accepted_by": 5,
+    },
+    "status": "peer_accepted",
+    "team_id": 1,
+    "type": "bracket_propose_time",
+    "updatedAt": "<now>",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > approved 1`] = `
+{
+  "ok": {
+    "createdAt": "<now>",
+    "edition_id": 1,
+    "id": 1,
+    "payload": {
+      "bracket_node_id": 1,
+      "schedule_at": "2031-05-01T18:00:00.000Z",
+    },
+    "requestedAt": "<now>",
+    "requested_by": 1,
+    "resolution": {
+      "peer_accepted_at": "<now>",
+      "peer_accepted_by": 5,
+    },
+    "status": "approved",
+    "team_id": 1,
+    "type": "bracket_propose_time",
+    "updatedAt": "<now>",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > bracket lobby 1`] = `
+{
+  "refused": "Bracket match lobbies cannot be joined this way",
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > full 1`] = `
+{
+  "refused": "Lobby is full",
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > lobbies 1`] = `
+[
+  {
+    "createdAt": "<now>",
+    "division_id": null,
+    "edition_id": 1,
+    "endedAt": null,
+    "externalId": null,
+    "id": 1,
+    "name": "Q1",
+    "round_id": 1,
+    "scheduledAt": null,
+    "settings": {
+      "max_teams": 1,
+      "team_ids": [],
+    },
+    "startedAt": null,
+    "status": "scheduled",
+    "updatedAt": "<now>",
+  },
+  {
+    "createdAt": "<now>",
+    "division_id": null,
+    "edition_id": 1,
+    "endedAt": null,
+    "externalId": null,
+    "id": 2,
+    "name": "Q2",
+    "round_id": 1,
+    "scheduledAt": null,
+    "settings": {
+      "team_ids": [
+        1,
+      ],
+    },
+    "startedAt": null,
+    "status": "scheduled",
+    "updatedAt": "<now>",
+  },
+  {
+    "createdAt": "<now>",
+    "division_id": null,
+    "edition_id": 1,
+    "endedAt": null,
+    "externalId": null,
+    "id": 3,
+    "name": "M1",
+    "round_id": 1,
+    "scheduledAt": "2031-05-01T18:00:00.000Z",
+    "settings": {
+      "bracket_node_id": 1,
+    },
+    "startedAt": null,
+    "status": "scheduled",
+    "updatedAt": "<now>",
+  },
+]
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > matches 1`] = `
+[
+  {
+    "away_team_id": null,
+    "bestOf": null,
+    "bracket_node_id": 1,
+    "createdAt": "<now>",
+    "division_id": null,
+    "edition_id": 1,
+    "endedAt": null,
+    "home_team_id": null,
+    "id": 1,
+    "lobby_id": 3,
+    "result": {},
+    "round_id": 1,
+    "scheduledAt": "2031-05-01T18:00:00.000Z",
+    "startedAt": null,
+    "status": "scheduled",
+    "updatedAt": "<now>",
+    "winner_team_id": null,
+  },
+]
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > new lobby 1`] = `
+{
+  "ok": {
+    "createdAt": "<now>",
+    "edition_id": 1,
+    "id": 2,
+    "payload": {
+      "round_id": 1,
+      "schedule_at": "2031-05-01T18:00:00.000Z",
+    },
+    "requestedAt": "<now>",
+    "requested_by": 5,
+    "resolution": {},
+    "status": "approved",
+    "team_id": 2,
+    "type": "qualifier_propose_lobby",
+    "updatedAt": "<now>",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > new lobby request 1`] = `
+{
+  "ok": {
+    "createdAt": "<now>",
+    "edition_id": 1,
+    "id": 2,
+    "payload": {
+      "round_id": 1,
+      "schedule_at": "2031-05-01T18:00:00.000Z",
+    },
+    "requestedAt": "<now>",
+    "requested_by": 5,
+    "resolution": {},
+    "status": "pending",
+    "team_id": 2,
+    "type": "qualifier_propose_lobby",
+    "updatedAt": "<now>",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > no team 1`] = `
+{
+  "refused": "You are not on a team in this edition",
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > not captain 1`] = `
+{
+  "refused": "Only the captain of the other team can accept a proposal",
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > proposal 1`] = `
+{
+  "ok": {
+    "createdAt": "<now>",
+    "edition_id": 1,
+    "id": 1,
+    "payload": {
+      "bracket_node_id": 1,
+      "schedule_at": "2031-05-01T18:00:00.000Z",
+    },
+    "requestedAt": "<now>",
+    "requested_by": 1,
+    "resolution": {},
+    "status": "pending",
+    "team_id": 1,
+    "type": "bracket_propose_time",
+    "updatedAt": "<now>",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > red joins 1`] = `
+{
+  "ok": {
+    "createdAt": "<now>",
+    "division_id": null,
+    "edition_id": 1,
+    "endedAt": null,
+    "externalId": null,
+    "id": 1,
+    "name": "Q1",
+    "round_id": 1,
+    "scheduledAt": null,
+    "settings": {
+      "max_teams": 1,
+      "team_ids": [
+        1,
+      ],
+    },
+    "startedAt": null,
+    "status": "scheduled",
+    "updatedAt": "<now>",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > seen by outsider 1`] = `
+{
+  "ok": [],
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > seen by rival 1`] = `
+{
+  "ok": [
+    {
+      "createdAt": "<now>",
+      "edition_id": 1,
+      "id": 1,
+      "payload": {
+        "bracket_node_id": 1,
+        "schedule_at": "2031-05-01T18:00:00.000Z",
+      },
+      "requestedAt": "<now>",
+      "requested_by": 1,
+      "resolution": {},
+      "status": "pending",
+      "team_id": 1,
+      "type": "bracket_propose_time",
+      "updatedAt": "<now>",
+    },
+  ],
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > switch 1`] = `
+{
+  "ok": {
+    "createdAt": "<now>",
+    "division_id": null,
+    "edition_id": 1,
+    "endedAt": null,
+    "externalId": null,
+    "id": 2,
+    "name": "Q2",
+    "round_id": 1,
+    "scheduledAt": null,
+    "settings": {
+      "team_ids": [
+        1,
+      ],
+    },
+    "startedAt": null,
+    "status": "scheduled",
+    "updatedAt": "<now>",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > qualifier lobbies and match time proposals > twice 1`] = `
+{
+  "refused": "Team is already in another qualifier lobby; use switch instead",
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > round maps, lineups and imported scores > add hidden 1`] = `
+{
+  "refused": "Beatmap not found",
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > round maps, lineups and imported scores > add published 1`] = `
+{
+  "ok": {
+    "createdAt": "<now>",
+    "id": 1,
+    "settings": {
+      "captain_user_id": 1,
+      "edition_id": 1,
+      "members": [
+        1,
+      ],
+      "owner_user_id": 1,
+      "roundBeatmaps": {
+        "1": [
+          1,
+          2,
+        ],
+      },
+      "team_id": 1,
+    },
+    "slug": "edition-1-team-1",
+    "team_id": 1,
+    "updatedAt": "<now>",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > round maps, lineups and imported scores > from round 1`] = `
+{
+  "ok": {
+    "content": {
+      "meta": {
+        "linkedRoundIds": [
+          1,
+        ],
+        "mappoolIsVisible": true,
+        "mappoolName": "Qualifier pool",
+        "mappool_id": 1,
+        "round_id": 1,
+        "status": "open",
+      },
+    },
+    "createdAt": "<now>",
+    "id": 1,
+    "name": "1",
+    "published": false,
+    "team_id": 1,
+    "updatedAt": "<now>",
+    "version": 3,
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > round maps, lineups and imported scores > import 1`] = `
+{
+  "ok": {
+    "games": 2,
+    "imported": 2,
+    "osuMatchId": "9",
+    "osuMatchUrl": null,
+    "sheet": {
+      "content": {
+        "meta": {
+          "osuMatchId": "9",
+        },
+        "scores": [
+          {
+            "accuracy": null,
+            "beatmap_id": 1,
+            "game_id": "1",
+            "importedAt": "<now>",
+            "max_combo": null,
+            "mods": [],
+            "osu_beatmap_id": "500",
+            "osu_user_id": "11",
+            "player_id": 1,
+            "score": 900,
+            "statistics": {},
+            "user_id": 1,
+          },
+          {
+            "accuracy": null,
+            "game_id": "2",
+            "importedAt": "<now>",
+            "max_combo": null,
+            "mods": [],
+            "osu_beatmap_id": "600",
+            "osu_user_id": "22",
+            "player_id": 2,
+            "score": 800,
+            "statistics": {},
+            "user_id": 2,
+          },
+        ],
+      },
+      "createdAt": "<now>",
+      "id": 3,
+      "name": "practice",
+      "published": false,
+      "team_id": 1,
+      "updatedAt": "<now>",
+      "version": 2,
+    },
+    "skipped": 1,
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > round maps, lineups and imported scores > lineups 1`] = `
+{
+  "ok": [
+    {
+      "beatmapArtistName": "A",
+      "beatmapIndex": "0",
+      "beatmapSlot": "NM1",
+      "beatmapTitle": "One",
+      "beatmap_id": 1,
+      "starter_player_ids": [
+        1,
+        2,
+      ],
+      "starter_player_names": [
+        "captain",
+        "mate",
+      ],
+      "substitute_player_ids": [],
+      "substitute_player_names": [],
+    },
+    {
+      "beatmapIndex": "1",
+      "beatmapSlot": "HD1",
+      "beatmapTitle": "HD1",
+      "beatmap_id": 2,
+      "starter_player_ids": [
+        1,
+        2,
+      ],
+      "starter_player_names": [
+        "captain",
+        "mate",
+      ],
+      "substitute_player_ids": [],
+      "substitute_player_names": [],
+    },
+  ],
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > round maps, lineups and imported scores > rounds 1`] = `
+{
+  "ok": [],
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > team calendar and standalone workspaces > calendar 1`] = `
+{
+  "ok": {
+    "cells": [
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T00:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T00:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T00:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T01:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T00:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T00:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T01:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T01:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T01:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T02:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T01:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T01:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T02:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T02:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T02:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T03:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T02:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T02:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T03:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T03:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T03:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T04:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T03:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T03:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T04:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T04:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T04:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T05:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T04:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T04:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T05:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T05:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T05:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T06:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T05:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T05:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T06:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T06:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T06:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T07:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T06:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T06:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T07:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T07:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T07:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T08:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T07:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T07:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T08:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T08:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T08:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T09:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T08:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T08:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T09:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T09:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T09:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T10:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T09:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T09:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T10:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T10:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T10:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T11:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T10:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T10:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T11:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T11:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T11:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T12:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T11:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T11:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T12:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T12:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T12:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T13:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T12:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T12:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T13:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T13:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T13:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T14:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T13:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T13:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T14:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T14:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T14:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T15:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T14:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T14:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T15:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T15:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T15:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T16:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T15:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T15:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T16:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T16:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T16:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T17:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T16:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T16:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T17:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T17:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T17:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T18:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T17:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T17:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T18:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T18:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T18:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T19:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T18:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T18:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T19:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T19:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T19:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T20:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T19:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T19:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T20:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T20:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T20:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T21:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T20:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T20:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T21:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T21:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T21:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T22:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T21:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T21:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T22:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T22:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T22:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T23:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T22:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T22:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-05T23:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T23:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T23:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T00:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-05T23:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-05T23:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T00:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T00:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T00:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T01:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T00:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T00:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T01:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T01:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T01:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T02:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T01:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T01:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T02:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T02:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T02:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T03:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T02:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T02:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T03:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T03:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T03:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T04:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T03:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T03:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T04:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T04:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T04:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T05:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T04:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T04:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T05:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T05:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T05:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T06:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T05:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T05:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T06:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T06:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T06:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T07:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T06:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T06:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T07:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T07:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T07:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T08:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T07:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T07:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T08:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T08:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T08:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T09:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T08:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T08:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T09:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T09:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T09:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T10:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T09:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T09:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T10:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T10:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T10:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T11:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T10:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T10:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T11:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T11:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T11:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T12:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T11:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T11:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T12:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T12:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T12:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T13:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T12:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T12:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T13:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T13:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T13:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T14:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T13:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T13:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T14:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T14:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T14:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T15:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T14:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T14:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T15:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T15:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T15:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T16:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T15:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T15:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T16:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T16:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T16:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T17:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T16:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T16:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T17:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T17:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T17:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T18:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T17:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T17:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T18:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T18:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T18:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T19:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T18:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T18:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T19:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T19:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T19:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T20:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T19:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T19:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T20:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T20:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T20:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T21:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T20:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T20:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T21:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T21:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T21:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T22:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T21:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T21:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T22:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T22:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T22:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T23:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T22:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T22:30",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-06T23:30:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T23:00:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T23:00",
+      },
+      {
+        "available": 0,
+        "color": "red",
+        "endAt": "2031-05-07T00:00:00.000Z",
+        "negotiable": 0,
+        "players": [
+          {
+            "name": "1",
+            "player_id": 1,
+            "status": "unavailable",
+            "user_id": 1,
+          },
+          {
+            "name": "2",
+            "player_id": 2,
+            "status": "unavailable",
+            "user_id": 2,
+          },
+        ],
+        "startAt": "2031-05-06T23:30:00.000Z",
+        "unavailable": 2,
+        "viewKey": "2031-05-06T23:30",
+      },
+    ],
+    "edition_id": 1,
+    "from": "2031-05-05",
+    "mode": "option1",
+    "rosterCount": 2,
+    "teamSize": 1,
+    "team_id": 1,
+    "to": "2031-05-06",
+    "viewTimezone": "UTC",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > team calendar and standalone workspaces > standalone 1`] = `
+{
+  "ok": {
+    "captain_id": 4,
+    "createdAt": "<now>",
+    "default_sheet_id": 1,
+    "editionName": null,
+    "edition_id": null,
+    "gamemode": null,
+    "icon": null,
+    "id": 1,
+    "name": "Solo",
+    "settings": {
+      "appearance": {},
+      "captain_user_id": 4,
+      "default_map_slots": [
+        "NM",
+        "HD",
+        "HR",
+        "DT",
+        "FM",
+      ],
+      "member_user_ids": [
+        4,
+      ],
+      "members": [
+        4,
+      ],
+      "owner_user_id": 4,
+      "prep": {},
+      "qualifier_map_slots": [
+        "NM",
+        "HD",
+        "HR",
+        "DT",
+        "FM",
+      ],
+      "roundBeatmaps": {},
+      "rounds": [],
+      "team_roster": 2,
+      "team_size": 1,
+      "win_condition": "score_v2",
+    },
+    "sheets": [
+      {
+        "content": {},
+        "createdAt": "<now>",
+        "id": 1,
+        "name": "default",
+        "published": false,
+        "team_id": 3,
+        "updatedAt": "<now>",
+        "version": 1,
+      },
+    ],
+    "slug": "solo-<random>",
+    "standalone": true,
+    "team_id": 3,
+    "tournament_name": null,
+    "updatedAt": "<now>",
+  },
+}
+`;
+
+exports[`team sheets and schedule (real Postgres) > team calendar and standalone workspaces > standalone listed 1`] = `
+{
+  "ok": [
+    {
+      "captain_id": 4,
+      "createdAt": "<now>",
+      "default_sheet_id": 1,
+      "editionName": null,
+      "edition_id": null,
+      "gamemode": null,
+      "icon": null,
+      "id": 1,
+      "name": "Solo",
+      "settings": {
+        "appearance": {},
+        "captain_user_id": 4,
+        "default_map_slots": [
+          "NM",
+          "HD",
+          "HR",
+          "DT",
+          "FM",
+        ],
+        "member_user_ids": [
+          4,
+        ],
+        "members": [
+          4,
+        ],
+        "owner_user_id": 4,
+        "prep": {},
+        "qualifier_map_slots": [
+          "NM",
+          "HD",
+          "HR",
+          "DT",
+          "FM",
+        ],
+        "roundBeatmaps": {},
+        "rounds": [],
+        "team_roster": 2,
+        "team_size": 1,
+        "win_condition": "score_v2",
+      },
+      "sheets": [
+        {
+          "content": {},
+          "createdAt": "<now>",
+          "id": 1,
+          "name": "default",
+          "published": false,
+          "team_id": 3,
+          "updatedAt": "<now>",
+          "version": 1,
+        },
+      ],
+      "slug": "solo-<random>",
+      "standalone": true,
+      "team_id": 3,
+      "tournament_name": null,
+      "updatedAt": "<now>",
+    },
+  ],
+}
+`;
