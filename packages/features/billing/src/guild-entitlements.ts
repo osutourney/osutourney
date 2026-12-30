@@ -1,6 +1,4 @@
 import { parseEntityId, parseUserId } from '@osutourney/contracts/ids';
-import { and, eq, lte, sql } from 'drizzle-orm';
-import { billingActions, entitlements, type Database, type DbPair } from '@osutourney/database';
 import {
   FREE_BANCHO_CONCURRENT_LOBBIES,
   GRACE_DAYS_AFTER_EXPIRY,
@@ -19,17 +17,15 @@ import {
   normalizeGuildPlan,
   type BillingInterval,
 } from './plans.js';
+import type { ActionLookup, EntitlementStore, EntitlementWrites, Extensions } from './stores.js';
 import { DomainError } from '@osutourney/domain-kit';
 import { type BillingDirectory, type BillingEnv, type BillingNotifier } from './billing-types.js';
 import { expiredEntitlementIds } from './entitlement-expiry.js';
 
-/** The primary connection, or a transaction already open on it. */
-export type Writer = Pick<Database, 'select' | 'insert' | 'update' | 'transaction'>;
-
 /** What each Discord guild is entitled to, and how donations extend it. */
 export class GuildEntitlements {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: { entitlements: EntitlementStore; actions: ActionLookup },
     private readonly env: BillingEnv,
     private readonly directory: Pick<BillingDirectory, 'discordIdOf'>,
     private readonly notifier?: BillingNotifier,
@@ -38,19 +34,11 @@ export class GuildEntitlements {
   /** No separate payments API — guild entitlement is the paid access unit. */
   async getGuildEntitlement(guild_id: string) {
     if (!guild_id) return null;
-    const [row] = await this.db.dbRead
-      .select()
-      .from(entitlements)
-      .where(eq(entitlements.guild_id, guild_id))
-      .limit(1);
+    const row = await this.store.entitlements.entitlement(guild_id);
     if (!row) return null;
     // Quiet rewrite of legacy paid labels to canonical donor.
     if (row.plan !== PlanFree && row.plan !== PlanDonor && isPaidGuildPlan(row.plan)) {
-      const [updated] = await this.db.dbWrite
-        .update(entitlements)
-        .set({ plan: PlanDonor, updatedAt: new Date() })
-        .where(eq(entitlements.id, row.id))
-        .returning();
+      const updated = await this.store.entitlements.setPlan(row.id, PlanDonor);
       return updated ?? row;
     }
     return row;
@@ -114,13 +102,12 @@ export class GuildEntitlements {
     cancelsOn?: Date | null;
     source?: string;
     user_id?: number | null;
-  }, db: Writer = this.db.dbWrite) {
+  }, writes: EntitlementWrites = this.store.entitlements) {
     if (!input.guild_id) throw DomainError.invalid('guild_id is required');
     const plan = normalizeGuildPlan(input.plan);
     const status = input.status ?? StatusActive;
-    const [saved] = await db
-      .insert(entitlements)
-      .values({
+    const saved = await writes.saveEntitlement(
+      {
         guild_id: input.guild_id,
         user_id: input.user_id ?? null,
         plan,
@@ -132,10 +119,8 @@ export class GuildEntitlements {
         graceUntil: input.graceUntil,
         paymentStatus: input.paymentStatus,
         cancelsOn: input.cancelsOn,
-      })
-      .onConflictDoUpdate({
-        target: entitlements.guild_id,
-        set: {
+      },
+      {
           plan,
           status,
           expiresAt: input.expiresAt,
@@ -146,9 +131,8 @@ export class GuildEntitlements {
           user_id: input.user_id === undefined ? undefined : input.user_id,
           source: input.source ?? SourceGuildPurchase,
           updatedAt: new Date(),
-        },
-      })
-      .returning();
+      },
+    );
     if (!saved) throw new Error('Entitlement could not be saved');
     return saved;
   }
@@ -157,12 +141,12 @@ export class GuildEntitlements {
    * Extend prepaid months (platform operators only). Payments of one server stack: each reads
    * the expiry the previous one wrote, under a lock that also covers a server with no row yet.
    */
-  async forceExtend(guild_id: string, months: number, actor_id?: string | number, within: Writer = this.db.dbWrite) {
+  async forceExtend(guild_id: string, months: number, actor_id?: string | number, within: Extensions = this.store.entitlements) {
     if (months < 1) throw DomainError.invalid('months must be >= 1');
     const actorUserId = actor_id == null ? undefined : parseUserId(actor_id) ?? undefined;
     return within.transaction(async (tx) => {
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('guild-entitlement'), hashtext(${guild_id}))`);
-      const [existing] = await tx.select().from(entitlements).where(eq(entitlements.guild_id, guild_id)).limit(1);
+      await tx.lockGuild(guild_id);
+      const existing = await tx.entitlement(guild_id);
       const now = new Date();
       const base = existing?.expiresAt && existing.expiresAt > now ? existing.expiresAt : now;
       const entitlement = await this.upsertEntitlement({
@@ -177,53 +161,33 @@ export class GuildEntitlements {
         user_id: actorUserId,
         billingInterval: IntervalMonth,
       }, tx);
-      const [action] = await tx
-        .insert(billingActions)
-        .values({
-          user_id: actorUserId,
-          entitlement_id: entitlement.id,
-          provider: actor_id == null ? 'paddle' : 'ops',
-          type: 'ops_extend',
-          status: 'completed',
-          payload: { guild_id, months },
-          processedAt: now,
-        })
-        .returning();
+      const action = await tx.insertAction({
+        user_id: actorUserId,
+        entitlement_id: entitlement.id,
+        provider: actor_id == null ? 'paddle' : 'ops',
+        type: 'ops_extend',
+        status: 'completed',
+        payload: { guild_id, months },
+        processedAt: now,
+      });
       return { action, entitlement };
     });
   }
 
   /** Marks the cancellation without rewriting the paid time, which a payment may be extending. */
   async markCanceled(guild_id: string, user_id: number) {
-    const [saved] = await this.db.dbWrite
-      .update(entitlements)
-      .set({
-        status: sql`case when ${entitlements.status} = ${StatusGrace} then ${StatusGrace} else ${StatusActive} end`,
-        cancelsOn: sql`coalesce(${entitlements.expiresAt}, now())`,
-        expiresAt: sql`coalesce(${entitlements.expiresAt}, now())`,
-        paymentStatus: 'canceled',
-        user_id: sql`coalesce(${entitlements.user_id}, ${user_id})`,
-        updatedAt: new Date(),
-      })
-      .where(eq(entitlements.guild_id, guild_id))
-      .returning();
-    return saved ?? null;
+    return (await this.store.entitlements.markCanceled(guild_id, user_id)) ?? null;
   }
 
-  async getByActionId(actionId: string | number, db: Pick<Database, 'select'> = this.db.dbRead) {
+  async getByActionId(actionId: string | number, from: ActionLookup = this.store.actions) {
     const id = parseEntityId(actionId);
     if (id == null) return null;
-    const [row] = await db
-      .select()
-      .from(billingActions)
-      .where(eq(billingActions.id, id))
-      .limit(1);
-    return row ?? null;
+    return (await from.action(id)) ?? null;
   }
 
   /** Move expired actives into grace, then expire; optional DMs. */
   async reconcileEntitlements(now = new Date()) {
-    const rows = await this.db.dbRead.select().from(entitlements);
+    const rows = await this.store.entitlements.entitlements();
     const { enterGrace, graceExpired } = expiredEntitlementIds(rows, now);
     let reminders = 0;
 
@@ -232,11 +196,9 @@ export class GuildEntitlements {
       if (!row) continue;
       const graceUntil = addDays(now, GRACE_DAYS_AFTER_EXPIRY);
       // A donation may have arrived since the read: it wins.
-      const [changed] = await this.db.dbWrite
-        .update(entitlements)
-        .set({ status: StatusGrace, graceUntil, updatedAt: now })
-        .where(and(eq(entitlements.id, id), eq(entitlements.status, row.status), lte(entitlements.expiresAt, now)))
-        .returning({ id: entitlements.id });
+      const changed = await this.store.entitlements.enterGrace(
+        id, row.status, now, { status: StatusGrace, graceUntil, updatedAt: now },
+      );
       if (!changed) continue;
       if (this.notifier && row.user_id != null && row.guild_id) {
         await this.notifier({
@@ -254,11 +216,9 @@ export class GuildEntitlements {
     for (const id of graceExpired) {
       const row = rows.find((entry) => entry.id === id);
       if (!row) continue;
-      const [changed] = await this.db.dbWrite
-        .update(entitlements)
-        .set({ status: StatusExpired, plan: PlanFree, updatedAt: now })
-        .where(and(eq(entitlements.id, id), eq(entitlements.status, row.status)))
-        .returning({ id: entitlements.id });
+      const changed = await this.store.entitlements.changeEntitlement(
+        id, row.status, { status: StatusExpired, plan: PlanFree, updatedAt: now },
+      );
       if (!changed) continue;
       if (this.notifier && row.user_id != null && row.guild_id) {
         await this.notifier({

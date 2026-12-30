@@ -8,15 +8,17 @@ import {
   type PlatformRole,
   type UpdatePlatformMemberDto,
 } from '@osutourney/contracts/platform-features';
-import {
-  billingActions, editions, entitlements, isUniqueViolation, platformMembers, platformRequests, tournaments, users, type DbPair,
-} from '@osutourney/database';
-import { and, count, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import { DomainError } from '@osutourney/domain-kit';
 
+import type {
+  ActionRow, EditionRow, EntitlementRow, OperationsStore, TournamentRow, UserRow,
+} from './stores.js';
 import type { TicketAuditPort } from './tickets.js';
 
 export * from './tickets.js';
+export type { OperationsStore, TicketStore } from './stores.js';
+export { createOperationsStore } from './infrastructure/store.js';
+export { createTicketStore } from './infrastructure/ticket-store.js';
 
 export type PlatformMember = { role: string; active: boolean };
 
@@ -29,7 +31,7 @@ export function requirePlatformRole(member: PlatformMember | undefined, roles: P
 }
 
 /** Map billing_actions (+ optional entitlement) for the ops payments surface. Guild entitlement billing only. */
-export function mapBillingPaymentRow(action: typeof billingActions.$inferSelect, entitlement?: typeof entitlements.$inferSelect | null) {
+export function mapBillingPaymentRow(action: ActionRow, entitlement?: EntitlementRow | null) {
   return {
     id: action.id,
     provider: action.provider,
@@ -62,7 +64,7 @@ export function matchesServerPlanFilter(plan: string, filter: OpsServersQuery['p
   return normalized === filter;
 }
 
-export function mapOpsServerRow(entitlement: typeof entitlements.$inferSelect) {
+export function mapOpsServerRow(entitlement: EntitlementRow) {
   return {
     guild_id: entitlement.guild_id ?? '',
     plan: entitlement.plan,
@@ -72,7 +74,7 @@ export function mapOpsServerRow(entitlement: typeof entitlements.$inferSelect) {
   };
 }
 
-export function mapOpsTournamentRow(row: typeof tournaments.$inferSelect) {
+export function mapOpsTournamentRow(row: TournamentRow) {
   return {
     id: row.id,
     name: row.name,
@@ -82,7 +84,7 @@ export function mapOpsTournamentRow(row: typeof tournaments.$inferSelect) {
   };
 }
 
-export function mapOpsDirectoryEdition(row: typeof editions.$inferSelect) {
+export function mapOpsDirectoryEdition(row: EditionRow) {
   return {
     id: row.id,
     name: row.name,
@@ -92,7 +94,7 @@ export function mapOpsDirectoryEdition(row: typeof editions.$inferSelect) {
   };
 }
 
-export function mapOpsDirectoryUser(row: typeof users.$inferSelect) {
+export function mapOpsDirectoryUser(row: UserRow) {
   return {
     id: row.id,
     discord_id: row.discordId,
@@ -105,18 +107,14 @@ export function mapOpsDirectoryUser(row: typeof users.$inferSelect) {
 }
 
 export class OperationsService {
-  constructor(private readonly db: DbPair, private readonly audit: TicketAuditPort) {}
+  constructor(private readonly store: OperationsStore, private readonly audit: TicketAuditPort) {}
 
   private log(actor_id: number, action: string, entityType: string, row: { id: number }) {
     return this.audit({ actor_id, action, entityType, entityId: String(row.id), after: row });
   }
 
   async listMembers(query: Record<string, string> = {}) {
-    const rows = await this.db.dbRead.select({
-      member: platformMembers,
-      username: users.username,
-      discordId: users.discordId,
-    }).from(platformMembers).leftJoin(users, eq(platformMembers.user_id, users.id));
+    const rows = await this.store.members.members();
     const mapped = rows.map(({ member, username, discordId }) => ({ ...member, username, discordId }));
     if (query.page == null || query.page === '') return mapped;
     const needle = (query.q ?? '').trim().toLowerCase();
@@ -142,26 +140,21 @@ export class OperationsService {
     };
   }
   async createMember(input: CreatePlatformMemberDto, actor_id: number) {
-    try {
-      const [row] = await this.db.dbWrite.insert(platformMembers).values(input).returning();
-      if (row) await this.log(actor_id, 'platform-member.create', 'platform_member', row);
-      return row;
-    } catch (error) {
-      if (isUniqueViolation(error)) throw DomainError.conflict('This user is already a platform member');
-      throw error;
-    }
+    const row = await this.store.members.insertMember(input);
+    if (row === 'taken') throw DomainError.conflict('This user is already a platform member');
+    if (row) await this.log(actor_id, 'platform-member.create', 'platform_member', row);
+    return row;
   }
   async updateMember(id: number, input: UpdatePlatformMemberDto, actor_id: number) {
     if (input.active === false || (input.role && input.role !== 'owner')) await this.assertOtherOwner(id);
-    const [row] = await this.db.dbWrite.update(platformMembers).set({ ...input, updatedAt: new Date() })
-      .where(eq(platformMembers.id, id)).returning();
+    const row = await this.store.members.updateMember(id, { ...input, updatedAt: new Date() });
     if (!row) throw DomainError.notFound('Platform member not found');
     await this.log(actor_id, 'platform-member.update', 'platform_member', row);
     return row;
   }
   async deleteMember(id: number, actor_id: number) {
     await this.assertOtherOwner(id);
-    const [row] = await this.db.dbWrite.delete(platformMembers).where(eq(platformMembers.id, id)).returning();
+    const row = await this.store.members.deleteMember(id);
     if (!row) throw DomainError.notFound('Platform member not found');
     await this.log(actor_id, 'platform-member.delete', 'platform_member', row);
     return row;
@@ -169,17 +162,14 @@ export class OperationsService {
 
   /** Without an active owner nobody could manage the members again. */
   private async assertOtherOwner(id: number) {
-    const [member] = await this.db.dbWrite.select().from(platformMembers).where(eq(platformMembers.id, id)).limit(1);
+    const member = await this.store.members.member(id);
     if (!member) throw DomainError.notFound('Platform member not found');
     if (member.role !== 'owner' || !member.active) return;
-    const [other] = await this.db.dbWrite.select({ id: platformMembers.id }).from(platformMembers).where(and(
-      eq(platformMembers.role, 'owner'), eq(platformMembers.active, true), ne(platformMembers.id, id),
-    )).limit(1);
-    if (!other) throw DomainError.conflict('The platform needs at least one active owner');
+    if (!await this.store.members.hasOtherOwner(id)) throw DomainError.conflict('The platform needs at least one active owner');
   }
 
   async listRequests(query: Record<string, string> = {}) {
-    const rows = await this.db.dbRead.select().from(platformRequests).orderBy(desc(platformRequests.createdAt));
+    const rows = await this.store.requests.requests();
     if (query.page == null || query.page === '') return rows;
     const needle = (query.q ?? '').trim().toLowerCase();
     const filtered = rows.filter((row) => {
@@ -207,99 +197,55 @@ export class OperationsService {
     };
   }
   async getRequest(id: number) {
-    const [row] = await this.db.dbRead.select().from(platformRequests).where(eq(platformRequests.id, id)).limit(1);
-    return row ?? null;
+    return (await this.store.requests.request(id)) ?? null;
   }
   async createRequest(input: CreatePlatformRequestDto) {
-    const [row] = await this.db.dbWrite.insert(platformRequests).values(input).returning();
-    return row;
+    return this.store.requests.insertRequest(input);
   }
   async updateRequest(id: number, payload: Record<string, unknown>) {
-    const [row] = await this.db.dbWrite.update(platformRequests).set({ payload, updatedAt: new Date() })
-      .where(eq(platformRequests.id, id)).returning();
-    return row;
+    return this.store.requests.updateRequest(id, { payload, updatedAt: new Date() });
   }
-  deleteRequest(id: number) { return this.db.dbWrite.delete(platformRequests).where(eq(platformRequests.id, id)).returning(); }
+  deleteRequest(id: number) { return this.store.requests.deleteRequest(id); }
   async resolveRequest(id: number, status: 'approved' | 'rejected', reviewed_by: number, resolution: Record<string, unknown>) {
-    const [row] = await this.db.dbWrite.update(platformRequests).set({
+    const row = await this.store.requests.decidePending(id, {
       status, reviewed_by, resolution, reviewedAt: new Date(), updatedAt: new Date(),
-    }).where(and(eq(platformRequests.id, id), eq(platformRequests.status, 'pending'))).returning();
+    });
     if (!row) throw DomainError.conflict('This request does not exist or already has a decision');
     await this.log(reviewed_by, `platform-request.${status}`, 'platform_request', row);
     return row;
   }
 
   async listOverview() {
-    const [
-      [tournamentCount], [editionCount], [requestCount], [memberCount],
-      [userCount], [entitlementCount], [activeEntitlementCount], [billingActionCount],
-    ] = await Promise.all([
-      this.db.dbRead.select({ value: count() }).from(tournaments),
-      this.db.dbRead.select({ value: count() }).from(editions),
-      this.db.dbRead.select({ value: count() }).from(platformRequests)
-        .where(eq(platformRequests.status, 'pending')),
-      this.db.dbRead.select({ value: count() }).from(platformMembers)
-        .where(eq(platformMembers.active, true)),
-      this.db.dbRead.select({ value: count() }).from(users),
-      this.db.dbRead.select({ value: count() }).from(entitlements),
-      this.db.dbRead.select({ value: count() }).from(entitlements)
-        .where(inArray(entitlements.status, ['active', 'grace'])),
-      this.db.dbRead.select({ value: count() }).from(billingActions),
-    ]);
+    const totals = await this.store.reports.totals();
     return {
-      tournaments: tournamentCount?.value ?? 0,
-      editions: editionCount?.value ?? 0,
-      openRequests: requestCount?.value ?? 0,
-      activeMembers: memberCount?.value ?? 0,
-      users: userCount?.value ?? 0,
-      entitlements: entitlementCount?.value ?? 0,
-      activeEntitlements: activeEntitlementCount?.value ?? 0,
-      billingActions: billingActionCount?.value ?? 0,
-      pending_requests: requestCount?.value ?? 0,
-      premium_servers: activeEntitlementCount?.value ?? 0,
+      tournaments: totals.tournaments,
+      editions: totals.editions,
+      openRequests: totals.pendingRequests,
+      activeMembers: totals.activeMembers,
+      users: totals.users,
+      entitlements: totals.entitlements,
+      activeEntitlements: totals.activeEntitlements,
+      billingActions: totals.billingActions,
+      pending_requests: totals.pendingRequests,
+      premium_servers: totals.activeEntitlements,
     };
   }
 
   async listUsersAdmin(query: Record<string, string> = {}) {
-    if (query.page == null || query.page === '') {
-      return this.db.dbRead.select().from(users).orderBy(desc(users.createdAt));
-    }
-    const filters = [];
-    const needle = (query.q ?? '').trim();
-    if (needle) {
-      const pattern = `%${needle}%`;
-      filters.push(or(
-        ilike(users.username, pattern),
-        ilike(users.discordId, pattern),
-        ilike(users.osuId, pattern),
-        sql`${users.id}::text ilike ${pattern}`,
-      ));
-    }
-    if (query.osu === 'linked') filters.push(sql`(${users.osuId} is not null and ${users.osuId} <> '')`);
-    if (query.osu === 'unlinked') filters.push(sql`(${users.osuId} is null or ${users.osuId} = '')`);
-    const where = filters.length === 0 ? undefined : filters.length === 1 ? filters[0] : and(...filters);
+    if (query.page == null || query.page === '') return this.store.reports.users();
+    const filter = { q: (query.q ?? '').trim(), osu: query.osu };
     const limit = Math.min(Math.max(Math.trunc(Number(query.limit)) || 20, 1), 100);
     const requested = Math.max(Math.trunc(Number(query.page)) || 1, 1);
-    const countQuery = this.db.dbRead.select({ value: count() }).from(users);
-    const [totalRow] = where ? await countQuery.where(where) : await countQuery;
-    const total = Number(totalRow?.value ?? 0);
+    const total = await this.store.reports.countUsers(filter);
     const pages = Math.max(1, Math.ceil(total / limit) || 1);
     const page = Math.min(requested, pages);
-    const listQuery = this.db.dbRead.select().from(users);
-    const items = where
-      ? await listQuery.where(where).orderBy(desc(users.createdAt)).limit(limit).offset((page - 1) * limit)
-      : await listQuery.orderBy(desc(users.createdAt)).limit(limit).offset((page - 1) * limit);
+    const items = await this.store.reports.usersPage(filter, { limit, offset: (page - 1) * limit });
     return { items, meta: { page, limit, total, pages } };
   }
 
   /** Ops "payments" = guild entitlement billing_actions (no separate payments API). */
   async listPayments(query: Record<string, string> = {}) {
-    const rows = await this.db.dbRead.select({
-      action: billingActions,
-      entitlement: entitlements,
-    }).from(billingActions)
-      .leftJoin(entitlements, eq(billingActions.entitlement_id, entitlements.id))
-      .orderBy(desc(billingActions.createdAt));
+    const rows = await this.store.reports.payments();
     const mapped = rows.map(({ action, entitlement }) => mapBillingPaymentRow(action, entitlement));
     if (query.page == null || query.page === '') return mapped;
     const needle = (query.q ?? '').trim().toLowerCase();
@@ -332,35 +278,16 @@ export class OperationsService {
     const editionPage = pageOf(query.epage ?? query.page);
     const userPage = pageOf(query.upage ?? query.page);
     const offsetOf = (page: number) => (page ? (page - 1) * limit : 0);
-    const pattern = q ? `%${q}%` : null;
-
-    const tournamentWhere = pattern
-      ? or(ilike(tournaments.name, pattern), ilike(tournaments.shortName, pattern), ilike(tournaments.guild_id, pattern))
-      : undefined;
-    const editionWhere = pattern ? ilike(editions.name, pattern) : undefined;
-    const userWhere = pattern
-      ? or(ilike(users.username, pattern), ilike(users.discordId, pattern), ilike(users.osuId, pattern))
-      : undefined;
+    const window = (page: number) => ({ limit, offset: offsetOf(page) });
+    const reports = this.store.reports;
 
     const [tournamentRows, editionRows, userRows, tournamentTotal, editionTotal, userTotal] = await Promise.all([
-      tournamentWhere
-        ? this.db.dbRead.select().from(tournaments).where(tournamentWhere).orderBy(desc(tournaments.createdAt)).limit(limit).offset(offsetOf(tournamentPage))
-        : this.db.dbRead.select().from(tournaments).orderBy(desc(tournaments.createdAt)).limit(limit).offset(offsetOf(tournamentPage)),
-      editionWhere
-        ? this.db.dbRead.select().from(editions).where(editionWhere).orderBy(desc(editions.createdAt)).limit(limit).offset(offsetOf(editionPage))
-        : this.db.dbRead.select().from(editions).orderBy(desc(editions.createdAt)).limit(limit).offset(offsetOf(editionPage)),
-      userWhere
-        ? this.db.dbRead.select().from(users).where(userWhere).orderBy(desc(users.createdAt)).limit(limit).offset(offsetOf(userPage))
-        : this.db.dbRead.select().from(users).orderBy(desc(users.createdAt)).limit(limit).offset(offsetOf(userPage)),
-      tournamentWhere
-        ? this.db.dbRead.select({ value: count() }).from(tournaments).where(tournamentWhere)
-        : this.db.dbRead.select({ value: count() }).from(tournaments),
-      editionWhere
-        ? this.db.dbRead.select({ value: count() }).from(editions).where(editionWhere)
-        : this.db.dbRead.select({ value: count() }).from(editions),
-      userWhere
-        ? this.db.dbRead.select({ value: count() }).from(users).where(userWhere)
-        : this.db.dbRead.select({ value: count() }).from(users),
+      reports.findTournaments({ q }, window(tournamentPage)),
+      reports.findEditions(q, window(editionPage)),
+      reports.findUsers(q, window(userPage)),
+      reports.countTournaments({ q }),
+      reports.countEditions(q),
+      reports.countFoundUsers(q),
     ]);
 
     const payload = {
@@ -378,21 +305,16 @@ export class OperationsService {
     return {
       ...payload,
       meta: {
-        tournaments: meta(tournamentPage, Number(tournamentTotal[0]?.value ?? 0)),
-        editions: meta(editionPage, Number(editionTotal[0]?.value ?? 0)),
-        users: meta(userPage, Number(userTotal[0]?.value ?? 0)),
+        tournaments: meta(tournamentPage, tournamentTotal),
+        editions: meta(editionPage, editionTotal),
+        users: meta(userPage, userTotal),
       },
     };
   }
 
   /** Guild entitlement directory (manager `/platform/servers`). */
   async listServers(query: OpsServersQuery) {
-    const q = query.q.trim();
-    const filters = [sql`${entitlements.guild_id} is not null`];
-    if (q) filters.push(ilike(entitlements.guild_id, `%${q}%`));
-    const rows = await this.db.dbRead.select().from(entitlements)
-      .where(and(...filters))
-      .orderBy(desc(entitlements.updatedAt));
+    const rows = await this.store.reports.serverEntitlements(query.q.trim());
 
     const matched = rows
       .filter((row) => matchesServerPlanFilter(row.plan, query.plan))
@@ -416,29 +338,19 @@ export class OperationsService {
 
   /** Tournament directory for ops admin. */
   async listTournamentsAdmin(query: OpsTournamentsQuery) {
-    const q = query.q.trim();
-    const filters = [];
-    if (query.id) filters.push(sql`${tournaments.id}::text = ${query.id}`);
-    if (q) filters.push(or(ilike(tournaments.name, `%${q}%`), ilike(tournaments.shortName, `%${q}%`), ilike(tournaments.guild_id, `%${q}%`)));
-    const where = filters.length === 0 ? undefined : filters.length === 1 ? filters[0] : and(...filters);
+    const filter = { id: query.id, q: query.q.trim() };
     const page = query.page;
     const limit = query.id && !page ? 1 : query.limit;
     const offset = page ? (Math.max(page, 1) - 1) * limit : query.offset;
-    const countQuery = this.db.dbRead.select({ value: count() }).from(tournaments);
-    const [totalRow] = where ? await countQuery.where(where) : await countQuery;
-    const listQuery = this.db.dbRead.select().from(tournaments);
-    const rows = where
-      ? await listQuery.where(where).orderBy(desc(tournaments.createdAt)).limit(limit).offset(offset)
-      : await listQuery.orderBy(desc(tournaments.createdAt)).limit(limit).offset(offset);
+    const total = await this.store.reports.countTournaments(filter);
+    const rows = await this.store.reports.findTournaments(filter, { limit, offset });
     const verified = (row: { is_verified?: boolean }) => {
       if (query.verified === 'yes') return row.is_verified === true;
       if (query.verified === 'no') return row.is_verified !== true;
       return true;
     };
     if (query.verified && page) {
-      const all = where
-        ? await this.db.dbRead.select().from(tournaments).where(where).orderBy(desc(tournaments.createdAt))
-        : await this.db.dbRead.select().from(tournaments).orderBy(desc(tournaments.createdAt));
+      const all = await this.store.reports.allTournaments(filter);
       const matched = all.map(mapOpsTournamentRow).filter(verified);
       const pages = Math.max(1, Math.ceil(matched.length / limit) || 1);
       const safePage = Math.min(page, pages);
@@ -449,7 +361,6 @@ export class OperationsService {
     }
     const mapped = rows.map(mapOpsTournamentRow).filter(verified);
     if (!page) return mapped;
-    const total = Number(totalRow?.value ?? 0);
     const pages = Math.max(1, Math.ceil(total / limit) || 1);
     return { items: mapped, meta: { page: Math.min(page, pages), limit, total, pages } };
   }
@@ -457,9 +368,7 @@ export class OperationsService {
   async getMember(user_id: string | number) {
     const uid = parseUserId(user_id);
     if (uid == null) return undefined;
-    const [member] = await this.db.dbRead.select().from(platformMembers)
-      .where(and(eq(platformMembers.user_id, uid), eq(platformMembers.active, true))).limit(1);
-    return member;
+    return this.store.members.activeMemberOf(uid);
   }
 }
 export * from './infrastructure/platform-reads.js';

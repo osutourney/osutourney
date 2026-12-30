@@ -24,7 +24,7 @@ import {
   patchMappoolRules,
 } from '@osutourney/mappool';
 import { readEditionWithTournament } from '@osutourney/edition';
-import { BillingService } from '@osutourney/billing';
+import { BillingService, createBillingStore } from '@osutourney/billing';
 import { createQueue, createWorker, withIdempotency } from '@osutourney/queue';
 import type { WorkerContext } from '../context.js';
 
@@ -34,7 +34,7 @@ export async function startMappool(context: WorkerContext) {
   const osuBeatmaps = createOsuBeatmapFetcher(env);
   const storage = createBlobStore(loadStorageConfig(loadWorkerEnv()));
   const mappools = createMappoolStore({ dbRead, dbWrite }, wasMapPlayed);
-  const packBilling = new BillingService({ dbRead, dbWrite }, env, billingDirectory(dbRead));
+  const packBilling = new BillingService(createBillingStore({ dbRead, dbWrite }), env, billingDirectory(dbRead));
   async function packPolicyOf(editionId: number) {
     const row = await readEditionWithTournament(dbRead, editionId, readTournament);
     if (!row?.guildId) return 'drop' as const;

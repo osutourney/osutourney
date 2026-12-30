@@ -1,7 +1,7 @@
 import { readTournament } from '@osutourney/tournament';
 import { communitySources } from '../community-sources.js';
 import { readGuildTournamentSettings } from '@osutourney/tournament';
-import { NotifyService } from '@osutourney/notify';
+import { NotifyService, createNotificationStore } from '@osutourney/notify';
 import { sendEditionSurveys, sweepFollows } from '@osutourney/community';
 import { QUEUE_NAMES } from '@osutourney/contracts';
 import { surveysJobSchema, followsJobSchema } from '@osutourney/contracts/features';
@@ -13,7 +13,7 @@ import type { WorkerContext } from '../context.js';
 /** Edition surveys and notices about followed matches. */
 export async function startCommunity(context: WorkerContext) {
   const { env, dbRead, dbWrite, tracked, watch } = context;
-  const surveyNotify = new NotifyService({ dbRead, dbWrite }, createQueue(QUEUE_NAMES.notifyDeliver, env.REDIS_URL), {
+  const surveyNotify = new NotifyService(createNotificationStore({ dbRead, dbWrite }), createQueue(QUEUE_NAMES.notifyDeliver, env.REDIS_URL), {
             ofEdition: async (id) => (await readEditionWithTournament(dbRead, id, readTournament))?.tournamentSettings,
             ofGuild: (guildId) => readGuildTournamentSettings(dbRead, guildId),
           });
