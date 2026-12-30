@@ -29,7 +29,7 @@ import {
 } from "@/lib/dashboard-api"
 import { useEditionCan } from "@/hooks/use-edition-access"
 import { useEditionModules } from "@/hooks/use-edition-modules"
-import { listEditionDivisions } from "@/features/divisions/api"
+import { listEditionDivisions } from "@/lib/divisions-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { statusText } from "@/components/status-chip"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"

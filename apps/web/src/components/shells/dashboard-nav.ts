@@ -22,7 +22,7 @@ import {
   IconCalendarEvent,
 } from "@tabler/icons-react"
 import type { ComponentType } from "react"
-import type { EditionSurface, EditionSurfaceKey } from "@/features/dashboard/edition-surfaces"
+import type { EditionSurface, EditionSurfaceKey } from "@/lib/dashboard-surfaces"
 
 export type NavItem = {
   href: string

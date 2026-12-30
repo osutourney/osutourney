@@ -67,6 +67,9 @@ a query.
   modules and may read any.
 - A feature depends on no other feature (`audit` aside).
 - `Database` handles, Drizzle and raw SQL stay in `infrastructure/`.
+- A feature package's `index.ts` only re-exports, so no logic escapes the layer rule.
+- Web features do not import each other in a circle: what both need goes to `lib/` or
+  `components/`.
 - Apps build no repository, read no `process.env` and inject no database into controllers.
 - Web `components/`, `lib/` and `hooks/` import no feature, except the platform ones
   (`i18n`, `auth`, `realtime`). `components/shells/` composes the app and may import any.

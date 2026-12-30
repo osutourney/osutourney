@@ -14,13 +14,13 @@ import {
   Toolbar,
 } from "@osutourney/ui"
 import { CatalogSearch } from "@/features/catalogs/catalog-search"
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { rowUserAvatar, rowUserCountry, rowUserDisplayName } from "@/components/entity"
 import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
 import { ListPagination } from "@/components/list-pagination"
 import { StaffMemberCard } from "@/components/staff-member-card"
 import { StaffRoleChecklist } from "@/features/dashboard/staff-role-checklist"
-import { humanizeOptionLabel } from "@/features/ops/ops-rows"
+import { humanizeOptionLabel } from "@/lib/ops-rows"
 import { rolesOf } from "@/features/staff/staff-model"
 import type { StaffPageModel } from "@/features/staff/use-staff-page"
 

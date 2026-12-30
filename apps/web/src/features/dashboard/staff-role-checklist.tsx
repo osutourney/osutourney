@@ -3,7 +3,7 @@
 import { STAFF_APPLY_ROLES } from '@osutourney/rules/staff-card';
 import { ChipToggles } from "@osutourney/ui"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { humanizeOptionLabel } from "@/features/ops/ops-rows"
+import { humanizeOptionLabel } from "@/lib/ops-rows"
 
 export const STAFF_ROLE_VALUES = STAFF_APPLY_ROLES
 

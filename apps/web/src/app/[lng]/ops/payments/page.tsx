@@ -19,7 +19,7 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { asPagedList, withPageParams } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { listOpsPayments } from "@/features/ops/api"
-import { formatOpsDate, pickNested } from "@/features/ops/ops-rows"
+import { formatOpsDate, pickNested } from "@/lib/ops-rows"
 import { formatCell } from "@/lib/format-record"
 
 export default function OpsPaymentsPage() {

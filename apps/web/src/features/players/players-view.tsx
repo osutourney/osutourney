@@ -8,7 +8,7 @@ import {
   Toolbar,
 } from "@osutourney/ui"
 import Link from "next/link"
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import {
   rowUserAvatar,
   rowUserCountry,

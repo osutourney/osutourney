@@ -33,7 +33,7 @@ import {
   getScreeningAnnounceTemplate,
   type ScreeningAnnounceTemplate,
 } from "@/lib/dashboard-api"
-import { listDiscordChannels } from "@/features/discord/api"
+import { listDiscordChannels } from "@/lib/discord-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import "./announce-results-dialog.css"
 

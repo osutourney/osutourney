@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatStarRange } from "./star-summary"
+import { formatStarRange } from "@/lib/star-summary"
 
 describe("formatStarRange", () => {
   it("shows a dash without a summary or ratings", () => {

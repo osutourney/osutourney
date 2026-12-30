@@ -6,8 +6,8 @@ import { useEffect, useState } from "react"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { patchEdition } from "@/lib/dashboard-api"
-import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
-import { SlotColorsEditor } from "@/features/settings/slot-colors-editor"
+import { readEditionSettings, resolveSlotColors } from "@/lib/edition-config"
+import { SlotColorsEditor } from "@/components/slot-colors-editor"
 import { patchedEditionSettings, readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 /** Editable slot palette for one edition, usable from mappools list and detail. */

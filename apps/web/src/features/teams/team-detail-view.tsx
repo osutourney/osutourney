@@ -18,7 +18,7 @@ import {
 } from "@osutourney/ui"
 import { DataTable } from "@/components/data-table"
 import { FormField } from "@/components/form-field"
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import {
   rowUserAvatar,
   rowUserCountry,

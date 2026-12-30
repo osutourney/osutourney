@@ -4,7 +4,7 @@ import { Button, EmptyState, LoadingState, PageHeader, Stack, Text } from "@osut
 import { useParams } from "next/navigation"
 import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { searchDiscordGuilds, getBotInvite } from "@/features/discord/api"
+import { searchDiscordGuilds, getBotInvite } from "@/lib/discord-api"
 import { useAuth } from "@/features/auth/auth-provider"
 import { LinkDiscordPrompt } from "@/features/auth/link-discord-prompt"
 import { useNotify } from "@/components/notify/toast"

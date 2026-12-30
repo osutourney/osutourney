@@ -8,7 +8,7 @@ import {
   Text,
   Toolbar,
 } from "@osutourney/ui"
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { EntitySelect } from "@/components/entity-select"
 import Link from "next/link"
 import {

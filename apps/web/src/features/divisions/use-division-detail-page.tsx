@@ -20,7 +20,7 @@ import {
   listEditionDivisions,
   startDivision,
   type DivisionPoolType,
-} from "@/features/divisions/api"
+} from "@/lib/divisions-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
 import { UNASSIGNED } from "@/lib/list-filters"

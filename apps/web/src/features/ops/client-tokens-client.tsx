@@ -29,7 +29,7 @@ import { useNotify } from "@/components/notify/toast"
 import { OpsPageChrome } from "@/components/ops-page-chrome"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { createClientToken, listClientTokens, revokeClientToken } from "./api"
-import { formatOpsDate } from "./ops-rows"
+import { formatOpsDate } from "@/lib/ops-rows"
 
 const QUERY_KEY = ["ops-client-tokens"]
 

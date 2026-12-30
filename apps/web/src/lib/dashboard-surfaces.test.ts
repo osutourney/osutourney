@@ -1,6 +1,6 @@
 import type { StaffAccess, StaffCapabilityName } from '@osutourney/contracts/staff-access';
 import { describe, expect, it } from "vitest"
-import { surfaceForSegment, visibleEditionSurfaces } from "./edition-surfaces"
+import { surfaceForSegment, visibleEditionSurfaces } from "@/lib/dashboard-surfaces"
 import { canAny, isScopedStaff } from "@/lib/staff-access"
 
 function access(capabilities: StaffCapabilityName[], scopeType: StaffAccess["scope"]["scopeType"] = null): StaffAccess {

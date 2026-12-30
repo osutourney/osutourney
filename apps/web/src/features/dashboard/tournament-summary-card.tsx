@@ -3,7 +3,7 @@
 import { cn } from "@osutourney/ui"
 import { type ReactNode } from "react"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { humanizeOptionLabel } from "@/features/ops/ops-rows"
+import { humanizeOptionLabel } from "@/lib/ops-rows"
 import { cardStaff, editionFactChips } from "@/lib/edition-card"
 import type { TournamentCard } from "@/features/site/api"
 import {

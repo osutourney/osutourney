@@ -11,7 +11,7 @@ import { StatusChip } from "@/components/status-chip"
 import { labelOf } from "@/components/resource-list"
 import { listOpsTournaments } from "@/features/ops/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { normalizeOpsRows } from "@/features/ops/ops-rows"
+import { normalizeOpsRows } from "@/lib/ops-rows"
 
 export default function OpsTournamentDetailPage() {
   const { lng, tournament_id } = useParams<{ lng: string; tournament_id: string }>()

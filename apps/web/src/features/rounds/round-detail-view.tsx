@@ -8,7 +8,7 @@ import {
   Segmented,
   Stack,
 } from "@osutourney/ui"
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { FormField } from "@/components/form-field"
 import { labelOf } from "@/components/resource-list"
 import { StatusChip } from "@/components/status-chip"

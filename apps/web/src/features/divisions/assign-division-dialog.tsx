@@ -23,7 +23,7 @@ import {
   getDivisionRecommendations,
   listEditionDivisions,
   type DivisionPoolType,
-} from "./api"
+} from "@/lib/divisions-api"
 
 type Row = Record<string, unknown>
 

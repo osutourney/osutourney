@@ -16,7 +16,7 @@ import {
   getDivisionPool,
   listEditionDivisions,
   previewAutoAssignment,
-} from "@/features/divisions/api"
+} from "@/lib/divisions-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useEditionRealtime } from "@/features/realtime/use-edition-realtime"
 import { usePendingAppeals } from "@/features/screening/use-pending-appeals"

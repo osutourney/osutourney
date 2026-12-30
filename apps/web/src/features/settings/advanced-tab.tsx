@@ -12,7 +12,7 @@ import {
   readEditionSettings,
   readTournamentSettings,
   type ModuleVisibility,
-} from "@/features/settings/config"
+} from "@/lib/edition-config"
 import {
   sameDraft,
   SettingsCard,

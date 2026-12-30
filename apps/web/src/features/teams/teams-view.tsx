@@ -8,7 +8,7 @@ import {
 } from "@osutourney/ui"
 import { editionTeamFormation } from "@osutourney/rules/edition-registration"
 import Link from "next/link"
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { rowTeamIcon, rowUserDisplayName, rowUserRank } from "@/components/entity"
 import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
 import { ListPagination } from "@/components/list-pagination"

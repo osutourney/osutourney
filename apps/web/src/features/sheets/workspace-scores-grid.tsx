@@ -7,7 +7,7 @@ import {
   EmptyState,
 } from "@osutourney/ui"
 import { EntityThumb } from "@/components/entity"
-import { readEditionSettings } from "@/features/settings/config"
+import { readEditionSettings } from "@/lib/edition-config"
 import { beatmapPreviewUrl } from "@/lib/osu-beatmap"
 import { comfortChipStyle, resolveScoreColorStops, resolveScoreStopColor } from "@/lib/score-visuals"
 import { DebouncedInput } from "./debounced-input"

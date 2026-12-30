@@ -14,7 +14,7 @@ import {
   updateWorkspaceRoundBeatmap,
   upsertWorkspaceRound,
 } from "@/features/sheets/api"
-import { readEditionSettings, resolveSlotColors } from "@/features/settings/config"
+import { readEditionSettings, resolveSlotColors } from "@/lib/edition-config"
 import { asRecord } from "@/lib/format-record"
 import { asPagedList } from "@/lib/paged-list"
 import { matchWorkspaceRoundByEditionId, pickActiveOrRecentRound } from "@/lib/pick-active-round"

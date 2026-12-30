@@ -7,11 +7,11 @@ import {
   LoadingState,
   Stack,
 } from "@osutourney/ui"
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import Link from "next/link"
 import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
 import { ListPagination } from "@/components/list-pagination"
-import { formatStarRange } from "@/features/dashboard/star-summary"
+import { formatStarRange } from "@/lib/star-summary"
 import { isPoolPublished, poolCoverUrl, poolMappackUrl } from "@/features/mappool/beatmap-card"
 import { EditionSlotColorsPanel } from "@/features/mappool/edition-slot-colors-panel"
 import { MappoolFormDialog } from "@/features/mappool/mappool-form-dialog"

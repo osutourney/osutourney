@@ -11,7 +11,7 @@ import {
   listStaff,
   patchDiscordSetup,
 } from "@/lib/dashboard-api"
-import { listDiscordCategories, listDiscordChannels, listDiscordRoles } from "@/features/discord/api"
+import { listDiscordCategories, listDiscordChannels, listDiscordRoles } from "@/lib/discord-api"
 import { useNotify } from "@/components/notify/toast"
 import {
   discordSetupRolesValid,

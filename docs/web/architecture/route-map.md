@@ -19,7 +19,7 @@ Shells and page chrome are described in [ui-shells.md](ui-shells.md).
 ### Edition surfaces
 
 The sidebar, the route gate and the tests read one table:
-`features/dashboard/edition-surfaces.ts`. Each role only sees the surfaces it uses; a role with
+`lib/dashboard-surfaces.ts`. Each role only sees the surfaces it uses; a role with
 none gets a welcome screen. API guards stay the authority.
 
 | Surface | Route segment | Unlocked by | Notes |

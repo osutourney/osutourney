@@ -19,7 +19,7 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { asPagedList, withPageParams } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { listOpsUsers } from "@/features/ops/api"
-import { formatOpsDate } from "@/features/ops/ops-rows"
+import { formatOpsDate } from "@/lib/ops-rows"
 import { formatCell } from "@/lib/format-record"
 
 export default function OpsUsersPage() {

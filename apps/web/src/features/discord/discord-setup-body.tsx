@@ -2,7 +2,7 @@
 
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { Button, Text, Toolbar } from "@osutourney/ui"
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { type ReactNode } from "react"
 import { PremiumBadge, useRequireDonor } from "@/features/billing/donor-feature-gate"
 

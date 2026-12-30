@@ -39,7 +39,7 @@ import {
   listStaff,
   listTeams,
 } from "@/lib/dashboard-api"
-import { listEditionDivisions } from "@/features/divisions/api"
+import { listEditionDivisions } from "@/lib/divisions-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import {
   groupPlayersByTeam,

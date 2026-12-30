@@ -11,14 +11,14 @@ import {
   Text,
   Toolbar,
 } from "@osutourney/ui"
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { StatusChip } from "@/components/status-chip"
 import { StaffRoleChecklist } from "@/features/dashboard/staff-role-checklist"
 import { labelOf } from "@/components/resource-list"
 import { useAuth } from "@/features/auth/auth-provider"
 import { listStaff, patchStaffStatus, updateStaffMember } from "@/lib/dashboard-api"
 import { useNotify } from "@/components/notify/toast"
-import { humanizeOptionLabel } from "@/features/ops/ops-rows"
+import { humanizeOptionLabel } from "@/lib/ops-rows"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useParams } from "next/navigation"

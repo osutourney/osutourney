@@ -1,14 +1,14 @@
 "use client"
 
 import type { AuditLogView } from '@osutourney/contracts/read-views';
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { AuditLogList, type AuditLogRow } from "@/components/audit-log-list"
 import { useQuery } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
 import { useMemo } from "react"
 import { getAuditLogs } from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { normalizeOpsRows } from "@/features/ops/ops-rows"
+import { normalizeOpsRows } from "@/lib/ops-rows"
 import { asPagedList, withPageParams } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { useUrlFilters } from "@/lib/use-url-filters"

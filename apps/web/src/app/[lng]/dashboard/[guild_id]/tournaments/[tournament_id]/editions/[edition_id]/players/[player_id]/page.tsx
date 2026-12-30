@@ -19,7 +19,7 @@ import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useMemo } from "react"
-import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
 import {
   rowUserAvatar,
   rowUserCountry,
@@ -30,7 +30,7 @@ import {
 import { StatusChip } from "@/components/status-chip"
 import { labelOf } from "@/components/resource-list"
 import { getPlayer, getTeam, getTeamRecords, listPlayers } from "@/lib/dashboard-api"
-import { listEditionDivisions } from "@/features/divisions/api"
+import { listEditionDivisions } from "@/lib/divisions-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { RosterScoreStats } from "@/features/stats/roster-score-stats"
 import { asPagedList } from "@/lib/paged-list"

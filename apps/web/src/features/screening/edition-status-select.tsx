@@ -12,7 +12,7 @@ import {
   readEditionSettings,
   readTournamentSettings,
   snapshotModulesOnLeaveDraft,
-} from "@/features/settings/config"
+} from "@/lib/edition-config"
 import {
   editionStatusNeedsConfirm,
   isEditionStatus,
