@@ -103,7 +103,8 @@ Esto es lo que no vigilaba, medido entonces:
 | `drizzle-outside-infrastructure` | 91 | 34 | 4 |
 | `app-repository` | 55 | 0 | 5 |
 | `controller-database` | 24 | 0 | 5 |
-| `feature-dep` | 24 | 4 | 3 y 4 ; `roster` completo: las reglas dependen del puerto `stores.ts` y las consultas viven en `infrastructure/` | separar reglas y consultas (con pruebas antes) en `product`, `mappool`, `community`, `billing`, `operations`, `audit`, `notify`, `ladder`, `staging-access`; partir `product` y `community` | `app-env` | 15 | 1 | 1 |
+| `feature-dep` | 24 | 4 | 3 y 4 |
+| `app-env` | 15 | 1 | 1 |
 | `web-shared-imports-feature` | 171 | 0 | 7 |
 
 | Fase | Hecho | Falta |
@@ -111,7 +112,7 @@ Esto es lo que no vigilaba, medido entonces:
 | 1 | `jobs`, `realtime` y `slots` aparte; tipos de entorno por proceso; `contracts` con una entrada por archivo | que `audit` deje de leer tablas ajenas; mover a su dominio lo que aún declara `contracts/src/index.ts`. El punto 6 (`database` por módulo) lo cubre la regla `table-read` |
 | 2 | hecha: cada dueño contesta por un puerto y `@osutourney/wiring` o las apps los conectan; ningún módulo lee tablas ajenas, salvo los de lectura declarados (`catalogs`, `stats`, `ratings`, `operations`) | nada |
 | 3 | hecha: outbox sobre `domain_events` para los roles de Discord del roster; recálculos de competición en `CompetitionObserver` (síncronos, para que la respuesta ya muestre el resultado); el bot lee y escribe por puertos | decidido dejar en la petición las invalidaciones de caché |
-| 4 | consultas en `infrastructure/`: lo que solo consultaba, los módulos de reportes (`stats`, `ratings`, `catalogs`) y `contributor`; el bot no recibe la base de datos | separar reglas y consultas (con pruebas antes) en `roster`, `product`, `mappool`, `community`, `billing`, `operations`, `audit`, `notify`, `ladder`, `staging-access`; partir `product` y `community` |
+| 4 | consultas en `infrastructure/`: lo que solo consultaba, los módulos de reportes (`stats`, `ratings`, `catalogs`) y `contributor`; el bot no recibe la base de datos; `roster` completo: las reglas dependen del puerto `stores.ts` y las consultas viven en `infrastructure/` | separar reglas y consultas (con pruebas antes) en `product`, `mappool`, `community`, `billing`, `operations`, `audit`, `notify`, `ladder`, `staging-access`; partir `product` y `community` |
 | 5 | hecha: las apps piden los repositorios a su feature; ningún controlador recibe la base de datos; el `worker` tiene un archivo por grupo de consumidores; `autoreferee-host` separado de la persistencia (`match-recording.ts`) y las órdenes de sala (`room-commands.ts`); `ws` decide las salas en `room-access.ts` | nada (ver nota de seguridad: cualquier usuario con sesión entra a cualquier sala) |
 | 6 | esquema de `lobby.settings` (escritura tipada) y del estado del ZIP en `mappool.rules` | ajustes de edición y torneo; usar `readLobbySettings` en los lectores que aún convierten a mano; decidir qué pasa a columnas |
 | 7 | puntos 1 y 4; el API de `dashboard` y sus hooks salieron de la feature; `mappool` y `settings` ya no dependen entre sí | las páginas largas y `referee` |
