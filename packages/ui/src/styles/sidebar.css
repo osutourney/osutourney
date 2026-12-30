@@ -209,3 +209,57 @@ button.sidebar__group-label:hover {
 .sidebar__group[data-accent] > .sidebar__group-label {
   color: var(--hue);
 }
+
+/* Icons only: one centred column. Every box inherits the same axis, so nothing sits off it. */
+.sidebar-wrap[data-collapsible="icon"] .sidebar__inner > :is(.sidebar__header, .sidebar__content, .sidebar__footer) {
+  align-items: center;
+  padding-inline: 0;
+}
+
+.sidebar-wrap[data-collapsible="icon"] .sidebar__inner :is(.sidebar__group, .sidebar__group-content, .sidebar__menu, .sidebar__menu-item) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding-inline: 0;
+}
+
+.sidebar-wrap[data-collapsible="icon"] .sidebar__inner .sidebar__group + .sidebar__group {
+  border-top: 1px solid var(--sidebar-border);
+}
+
+.sidebar-wrap[data-collapsible="icon"] .sidebar__inner .sidebar__menu-button {
+  justify-content: center;
+  gap: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+}
+
+/* Labels leave the flow; the tooltip says them. Icons, avatars and logos stay. */
+.sidebar-wrap[data-collapsible="icon"] .sidebar__inner .sidebar__menu-button > :not(svg, img, .app-sidebar__logo, .avatar, .entity-thumb) {
+  display: none;
+}
+
+.sidebar-wrap[data-collapsible="icon"] .sidebar__inner .sidebar__menu-button > :is(img, .app-sidebar__logo, .avatar, .entity-thumb) {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+}
+
+.sidebar-wrap[data-collapsible="icon"] .sidebar__inner .sidebar__separator {
+  width: 2rem;
+  margin-inline: 0;
+}
+
+/* A long menu still scrolls; the bar would push the column off centre. */
+.sidebar-wrap[data-collapsible="icon"] .sidebar__inner > .sidebar__content {
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+
+.sidebar-wrap[data-collapsible="icon"] .sidebar__inner > .sidebar__footer .sidebar__menu-button > svg {
+  display: none;
+}
