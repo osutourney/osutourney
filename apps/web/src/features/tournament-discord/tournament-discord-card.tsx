@@ -1,6 +1,7 @@
 "use client"
 
-import { Button, FieldDescription, Panel, Stack, Text, Toolbar } from "@osutourney/ui"
+import { Badge, Button, EntityCard, FieldDescription } from "@osutourney/ui"
+import { IconBrandDiscord, IconUsers } from "@tabler/icons-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { EntitySelect } from "@/components/entity-select"
 import { useNotify } from "@/components/notify/toast"
@@ -53,37 +54,54 @@ export function TournamentDiscordCard({ lng, tournamentId }: { lng: string; tour
     onError: (error) => notify.error(error),
   })
 
+  const guild = (guilds.data ?? []).find((row) => String(row.id) === guildId)
+  const icon = guild?.iconUrl ?? guild?.icon
+  const members = guild?.memberCount ?? guild?.approximate_member_count
+
   return (
-    <Panel variant="muted" tight>
-      <Panel.Header>
-        <Text style={{ fontWeight: 600 }}>{t("dashboard:tournamentDiscord.title")}</Text>
-      </Panel.Header>
-      <Panel.Body>
-        <Stack spacing="tight">
-          <FieldDescription>{t("dashboard:tournamentDiscord.hint")}</FieldDescription>
-          <EntitySelect
-            aria-label={t("dashboard:tournamentDiscord.title")}
-            placeholder={t("dashboard:tournamentDiscord.none")}
-            value={guildId || null}
-            options={options}
-            disabled={guilds.isLoading || link.isPending}
-            onValueChange={(value) => link.mutate(value)}
-          />
-          {guildId ? (
-            <Toolbar>
-              <Button size="sm" variant="outline" loading={test.isPending} onClick={() => test.mutate()}>
-                {t("dashboard:tournamentDiscord.test")}
-              </Button>
-              <Button size="sm" variant="ghost" loading={invite.isPending} onClick={() => invite.mutate()}>
-                {t("dashboard:index.inviteBot")}
-              </Button>
-              <Button size="sm" variant="ghost" loading={link.isPending} onClick={() => link.mutate(null)}>
-                {t("dashboard:tournamentDiscord.unlink")}
-              </Button>
-            </Toolbar>
-          ) : null}
-        </Stack>
-      </Panel.Body>
-    </Panel>
+    <EntityCard
+      accent="violet"
+      className="discord-server-card"
+      media={typeof icon === "string" && /^https?:/.test(icon) ? <img src={icon} alt="" /> : <IconBrandDiscord aria-hidden />}
+      kicker={t("dashboard:tournamentDiscord.title")}
+      title={guildId ? String(guild?.name ?? guildId) : t("dashboard:tournamentDiscord.none")}
+      status={
+        <Badge variant="outline" className={guildId ? "status-chip__success" : "status-chip__neutral"}>
+          {t(guildId ? "dashboard:tournamentDiscord.linked" : "dashboard:tournamentDiscord.notLinked")}
+        </Badge>
+      }
+      stats={
+        guildId && members != null
+          ? [{ label: t("dashboard:teams.members"), icon: <IconUsers aria-hidden />, value: String(members) }]
+          : []
+      }
+      actions={
+        guildId ? (
+          <>
+            <Button size="sm" variant="outline" loading={test.isPending} onClick={() => test.mutate()}>
+              {t("dashboard:tournamentDiscord.test")}
+            </Button>
+            <Button size="sm" variant="ghost" loading={invite.isPending} onClick={() => invite.mutate()}>
+              {t("dashboard:index.inviteBot")}
+            </Button>
+            <Button size="sm" variant="ghost" loading={link.isPending} onClick={() => link.mutate(null)}>
+              {t("dashboard:tournamentDiscord.unlink")}
+            </Button>
+          </>
+        ) : null
+      }
+    >
+      <div className="discord-server-card__pick">
+        <FieldDescription>{t("dashboard:tournamentDiscord.hint")}</FieldDescription>
+        <EntitySelect
+          aria-label={t("dashboard:tournamentDiscord.title")}
+          placeholder={t("dashboard:tournamentDiscord.none")}
+          value={guildId || null}
+          options={options}
+          disabled={guilds.isLoading || link.isPending}
+          onValueChange={(value) => link.mutate(value)}
+        />
+      </div>
+    </EntityCard>
   )
 }

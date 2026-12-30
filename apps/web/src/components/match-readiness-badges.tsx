@@ -15,9 +15,16 @@ const TONE: Record<MatchReadinessNotice["severity"], string> = {
 }
 
 /** Preparation notices of a match (missing referee / mp link / VOD, countdown, ongoing, finished). */
-export function MatchReadinessBadges({ input }: { input: Omit<MatchReadinessInput, "now"> }) {
+export function MatchReadinessBadges({
+  input,
+  omit = [],
+}: {
+  input: Omit<MatchReadinessInput, "now">
+  /** Notices the card already says in another way. */
+  omit?: MatchReadinessNotice["code"][]
+}) {
   const { t } = useSiteI18n()
-  const notices = matchReadiness({ ...input, now: new Date() })
+  const notices = matchReadiness({ ...input, now: new Date() }).filter((notice) => !omit.includes(notice.code))
   if (notices.length === 0) return null
   return (
     <span className="match-readiness">

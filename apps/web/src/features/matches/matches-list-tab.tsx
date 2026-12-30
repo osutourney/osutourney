@@ -1,3 +1,5 @@
+import { MATCH_PHASES, MATCH_PHASE_ACCENT, matchPhase, type MatchPhase } from '@osutourney/rules/match-phase';
+import { useState } from 'react';
 import { Button, EmptyState, LoadingState, Stack, Switch, TabsContent, Text } from '@osutourney/ui';
 import { MatchStaffCard, type MatchStaffPerson } from '@/features/matches/match-staff-card';
 import { useLobbyRoleAccess } from '@/features/competition/lobby-roles';
@@ -74,6 +76,20 @@ export function MatchesListTab({
   edition_id: string;
 }) {
   const access = useLobbyRoleAccess(edition_id);
+  const [phase, setPhase] = useState<MatchPhase | null>(null);
+  const phaseOf = (match: Row) =>
+    matchPhase({
+      status: String(match.status ?? ""),
+      scheduledAt: scheduledOf(match),
+      hasTeams: Boolean(idOf(match, "home_team_id") && idOf(match, "away_team_id")),
+    });
+  const counts = new Map<MatchPhase, number>();
+  for (const match of groups.flatMap((group) => group.rows)) counts.set(phaseOf(match), (counts.get(phaseOf(match)) ?? 0) + 1);
+  // A phase that left the page stops narrowing it.
+  const picked = phase && counts.has(phase) ? phase : null;
+  const shownGroups = picked
+    ? groups.map((group) => ({ ...group, rows: group.rows.filter((match) => phaseOf(match) === picked) })).filter((group) => group.rows.length > 0)
+    : groups;
   return (
     <TabsContent value="matches">
       <Stack spacing="loose">
@@ -173,7 +189,23 @@ export function MatchesListTab({
         ) : null}
         {matchPage.meta.total > 0 ? <ListCount shown={allMatches.length} total={matchPage.meta.total} /> : null}
 
-        {groups.map((group) => (
+        {counts.size > 0 ? (
+          <div className="match-phases" role="group" aria-label={t("dashboard:common.colStatus")}>
+            {MATCH_PHASES.filter((key) => counts.has(key)).map((key) => (
+              <button
+                key={key}
+                type="button"
+                data-accent={MATCH_PHASE_ACCENT[key]}
+                aria-pressed={picked === key}
+                onClick={() => setPhase(picked === key ? null : key)}
+              >
+                {t(`edition.matchPhase.${key}`)} <strong>{counts.get(key)}</strong>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {shownGroups.map((group) => (
           <section key={group.key} className="list-group">
             <Text className="list-group__title" style={{ fontWeight: 600 }}>
               {group.key === UNSCHEDULED ? (

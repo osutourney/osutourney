@@ -1,12 +1,15 @@
 "use client"
 
-import { IconUserPlus } from "@tabler/icons-react"
+import { IconUserPlus, IconCalendar, IconChartBar, IconSwords, IconTrophy, IconUsers, IconBolt } from "@tabler/icons-react"
 import {
   Button,
   EmptyState,
   LoadingState,
   Stack,
   IconButton,
+  Avatar,
+  AvatarImage,
+  AvatarFallback,
 } from "@osutourney/ui"
 import { editionTeamFormation } from "@osutourney/rules/edition-registration"
 import Link from "next/link"
@@ -26,6 +29,8 @@ import { formatDateTime } from "@/lib/format-date"
 import { divisionIdOf } from "@/features/teams/teams-model"
 import { AssignOrMovePlayerDialog } from "@/features/teams/assign-or-move-player-dialog"
 import type { TeamsPageModel } from "@/features/teams/use-teams-page"
+
+type TeamMember = { id: number; username: string | null; avatarUrl: string | null; pp: number | null }
 
 export function TeamsView({ model }: { model: TeamsPageModel }) {
   const {
@@ -114,6 +119,9 @@ export function TeamsView({ model }: { model: TeamsPageModel }) {
             const countries = Array.isArray(row.countries) ? row.countries : []
             const primaryCountry = typeof countries[0] === "string" ? countries[0] : null
             const created = row.createdAt
+            const members = ((row as { members?: unknown }).members ?? []) as TeamMember[]
+            const pps = members.flatMap((member) => (member.pp == null ? [] : [Number(member.pp)]))
+            const averagePp = pps.length ? Math.round(pps.reduce((sum, pp) => sum + pp, 0) / pps.length) : null
             const settings =
               row.settings && typeof row.settings === "object" && !Array.isArray(row.settings)
                 ? (row.settings as Record<string, unknown>)
@@ -137,20 +145,22 @@ export function TeamsView({ model }: { model: TeamsPageModel }) {
                 status={String(row.status ?? "forming")}
                 statusKind="team"
                 stats={[
+                  { label: t("dashboard:teams.members"), icon: <IconUsers aria-hidden />, accent: "violet" as const, value: members.length },
+                  { label: t("dashboard:teams.averagePp"), icon: <IconBolt aria-hidden />, accent: "rose" as const, value: averagePp?.toLocaleString() ?? "—" },
                   {
-                    label: t("dashboard:rows.averageRank"),
+                    label: t("dashboard:rows.averageRank"), icon: <IconChartBar aria-hidden />, accent: "sky" as const,
                     value: String(averageRank ?? "—"),
                   },
                   {
-                    label: t("dashboard:rows.record"),
+                    label: t("dashboard:rows.record"), icon: <IconTrophy aria-hidden />, accent: "amber" as const,
                     value: record ? `${record.wins}-${record.losses}` : "—",
                   },
                   {
-                    label: t("dashboard:rows.currentRound"),
+                    label: t("dashboard:rows.currentRound"), icon: <IconSwords aria-hidden />, accent: "rose" as const,
                     value: record?.currentRound?.name ?? "—",
                   },
                   {
-                    label: t("dashboard:teams.registeredAt"),
+                    label: t("dashboard:teams.registeredAt"), icon: <IconCalendar aria-hidden />, accent: "teal" as const, wide: true,
                     value: created ? formatDateTime(String(created)) : "—",
                   },
                 ]}
@@ -171,6 +181,17 @@ export function TeamsView({ model }: { model: TeamsPageModel }) {
                 onClick={() => router.push(`${teamBase}/${row.id}`)}
                 actions={
                   <RosterCardActions>
+                    {members.length > 0 ? (
+                      <span className="roster-card__members">
+                        {members.slice(0, 6).map((member) => (
+                          <Avatar key={member.id} size="sm">
+                            {member.avatarUrl ? <AvatarImage src={member.avatarUrl} alt={member.username ?? ""} /> : null}
+                            <AvatarFallback>{(member.username ?? "?").slice(0, 2).toUpperCase()}</AvatarFallback>
+                          </Avatar>
+                        ))}
+                        {members.length > 6 ? <span>+{members.length - 6}</span> : null}
+                      </span>
+                    ) : null}
                     <RosterCardActionButton
                       variant="default"
                       render={<Link href={`${teamBase}/${row.id}`} />}

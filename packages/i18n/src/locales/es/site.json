@@ -714,7 +714,16 @@
     "navOverview": "Torneo",
     "navCompete": "Competencia",
     "navPeople": "Participantes",
-    "navPages": "Más"
+    "navPages": "Más",
+    "matchPhase": {
+      "live": "En vivo",
+      "soon": "Empieza pronto",
+      "overdue": "Sin resultado",
+      "upcoming": "Próximo",
+      "pending": "Por definir",
+      "finished": "Finalizado",
+      "cancelled": "Cancelado"
+    }
   },
   "ladderBoard": {
     "title": "Tablero de clasificación",

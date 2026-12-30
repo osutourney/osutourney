@@ -37,7 +37,9 @@
     "test": "Test connection",
     "testOk": "The bot answers in the server.",
     "testFailed": "The bot cannot see the server. Invite it and try again.",
-    "unlink": "Unlink"
+    "unlink": "Unlink",
+    "linked": "Connected",
+    "notLinked": "Not connected"
   },
   "userChip": {
     "discord": "Discord",
@@ -118,7 +120,8 @@
     "noneAssignedHint": "Your queue shows the matches you referee, stream or cast.",
     "noneUpcoming": "Nothing left on the agenda",
     "noneUpcomingHint": "Matches already played are not shown here.",
-    "showAll": "Show all"
+    "showAll": "Show all",
+    "openMp": "Open multiplayer room"
   },
   "groups": {
     "title": "Groups",
@@ -1607,7 +1610,9 @@
     "rosterEmpty": "No players on this team yet.",
     "rosterCount": "Roster size",
     "captain": "Captain",
-    "tierFullBody": "The team already has the maximum of {{tier}} players. To add {{name}} anyway, write the reason: it is kept in the audit log."
+    "tierFullBody": "The team already has the maximum of {{tier}} players. To add {{name}} anyway, write the reason: it is kept in the audit log.",
+    "members": "Members",
+    "averagePp": "Average PP"
   },
   "stats": {
     "title": "Statistics",

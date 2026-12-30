@@ -1,15 +1,25 @@
 "use client"
 
 import { Button, Text, Toolbar } from "@osutourney/ui"
-import { IconX } from "@tabler/icons-react"
+import {
+  IconBroadcast,
+  IconCalendarTime,
+  IconExternalLink,
+  IconFlag,
+  IconMicrophone,
+  IconTrophy,
+  IconVideo,
+  IconX,
+} from "@tabler/icons-react"
+import { MATCH_PHASE_ACCENT, matchPhase } from "@osutourney/rules/match-phase"
 import Link from "next/link"
+import { useParams } from "next/navigation"
 import { useState, type ReactNode } from "react"
 import { EntitySelect } from "@/components/entity-select"
 import { IconAction } from "@/components/icon-action"
 import { MatchReadinessBadges } from "@/components/match-readiness-badges"
 import { OsuUserChip } from "@/components/osu-user-chip"
 import { RowMenu, type RowAction } from "@/components/list-row"
-import { StatusChip } from "@/components/status-chip"
 import { useNotify } from "@/components/notify/toast"
 import {
   assignLobbyRole,
@@ -26,6 +36,7 @@ import { PortalTeamMark } from "@/features/site/portal-team-mark"
 import type { MatchDeadlineTimers } from '@osutourney/contracts/match-meta';
 import type { matchDisplayMeta } from "@/features/site/portal-data"
 import "@/features/site/portal-cards.css"
+import "./match-card.css"
 
 const STAFF_CAP = { referee: 1, streamer: 1, caster: 2 } as const
 
@@ -97,6 +108,18 @@ export function MatchStaffCard({
   const lobbyId = lobby ? String(lobby.id ?? "") : ""
   const mpLink = lobby ? String(lobby.externalId ?? lobby.external_id ?? "") || null : null
 
+  const { lng } = useParams<{ lng?: string }>()
+  const phase = matchPhase({
+    status: String(match.status ?? ""),
+    scheduledAt,
+    hasTeams: Boolean(homeId && awayId),
+  })
+  const countdown = phase === "soon" || phase === "upcoming" || phase === "overdue" ? timeFromNow(scheduledAt, lng) : null
+  const [homeScore, awayScore] = (scoreLabel ?? "").split("–").map((part) => Number.parseInt(part, 10))
+  const winner =
+    phase === "finished" && homeScore !== awayScore && Number.isFinite(homeScore) && Number.isFinite(awayScore)
+      ? homeScore! > awayScore! ? "home" : "away"
+      : null
   const refs = lobby ? lobbyStaffIds(lobby, "referee") : []
   const streams = lobby ? lobbyStaffIds(lobby, "streamer") : []
   const casters = lobby ? lobbyStaffIds(lobby, "caster") : []
@@ -162,6 +185,7 @@ export function MatchStaffCard({
 
   const slot = (role: LobbyStaffRole, ids: string[]) => (
     <StaffSlot
+      {...STAFF_LOOK[role]}
       label={roleLabel(role)}
       ids={ids}
       max={STAFF_CAP[role]}
@@ -179,32 +203,60 @@ export function MatchStaffCard({
     />
   )
 
+  const side = (which: "home" | "away") => {
+    const home = which === "home"
+    const known = home ? homeId : awayId
+    return (
+      <div
+        className="match-card__side"
+        data-side={which}
+        data-outcome={winner ? (winner === which ? "won" : "lost") : undefined}
+      >
+        <PortalTeamMark
+          name={home ? homeLabel : awayLabel}
+          logo={home ? homeLogo : awayLogo}
+          country={home ? homeCountry : awayCountry}
+          muted={!known}
+          winner={winner === which}
+          size="xl"
+        />
+        <span className="match-card__side-tag">
+          {winner === which ? <IconTrophy size={14} aria-hidden /> : null}
+          {t(home ? "edition.sideRed" : "edition.sideBlue")}
+        </span>
+      </div>
+    )
+  }
+
   return (
-    <article className="match-staff-card match-staff-card--row">
-      <header className="match-staff-card__header">
-        <div className="match-staff-card__meta">
-          <span className="match-staff-card__meta-item">
-            <strong>{roundLabel}</strong>
-            <span aria-hidden>·</span>
-            {whenLabel}
-          </span>
-          <MatchMetaChips meta={displayMeta} />
-          <StatusChip kind="match" status={String(match.status ?? "")} />
-          <MatchReadinessBadges
-            input={{
-              status: String(match.status ?? ""),
-              scheduledAt,
-              homeTeamId: homeId,
-              awayTeamId: awayId,
-              refereeIds: refs,
-              mpLink,
-              vodUrl: displayMeta.vodUrl,
-              hidden: displayMeta.hidden,
-              timers,
-            }}
-          />
-        </div>
-        <Toolbar className="match-staff-card__actions">
+    <article className="match-card" data-phase={phase} data-accent={MATCH_PHASE_ACCENT[phase]}>
+      <header className="match-card__header">
+        <span className="match-card__phase">{t(`edition.matchPhase.${phase}`)}</span>
+        <span className="match-card__when">
+          <IconCalendarTime size={16} aria-hidden />
+          {whenLabel}
+          {countdown ? <strong>{countdown}</strong> : null}
+        </span>
+        <span className="match-card__round">{roundLabel}</span>
+        <Toolbar className="match-card__actions">
+          {mpLink ? (
+            <IconAction
+              label={t("dashboard:matches.openMp")}
+              nativeButton={false}
+              render={<a href={mpUrl(mpLink)} target="_blank" rel="noreferrer" />}
+            >
+              <IconExternalLink size={16} />
+            </IconAction>
+          ) : null}
+          {displayMeta.vodUrl ? (
+            <IconAction
+              label={t("edition.matchVod")}
+              nativeButton={false}
+              render={<a href={displayMeta.vodUrl} target="_blank" rel="noreferrer" />}
+            >
+              <IconVideo size={16} />
+            </IconAction>
+          ) : null}
           {sheetHref ? (
             <Button size="sm" render={<Link href={sheetHref} />}>
               {t("dashboard:common.open")}
@@ -214,31 +266,65 @@ export function MatchStaffCard({
         </Toolbar>
       </header>
 
-      <div className="match-staff-card__body">
-        <div className="match-staff-card__sides portal-match-row__sides">
-          <div className="portal-match-row__side">
-            <span className="portal-match-row__side-tag">{t("edition.sideRed")}</span>
-            <PortalTeamMark name={homeLabel} logo={homeLogo} country={homeCountry} muted={!homeId} />
-          </div>
-          <span className="portal-match-row__score" aria-label={scoreLabel ?? "vs"}>
-            {scoreLabel ? scoreLabel : <span className="portal-match-row__sep">vs</span>}
-          </span>
-          <div className="portal-match-row__side portal-match-row__side--away">
-            <span className="portal-match-row__side-tag">{t("edition.sideBlue")}</span>
-            <PortalTeamMark name={awayLabel} logo={awayLogo} country={awayCountry} muted={!awayId} />
-          </div>
-        </div>
-        <div className="match-staff-card__grid">
-          {slot("referee", refs)}
-          {slot("streamer", streams)}
-          {slot("caster", casters)}
-        </div>
+      <div className="match-card__versus">
+        {side("home")}
+        <span className="match-card__score" aria-label={scoreLabel ?? "vs"}>
+          {scoreLabel ?? "vs"}
+        </span>
+        {side("away")}
+      </div>
+
+      <div className="match-card__meta">
+        <MatchMetaChips meta={displayMeta} />
+        <MatchReadinessBadges
+          omit={["finished", "ongoing", "starts_in"]}
+          input={{
+            status: String(match.status ?? ""),
+            scheduledAt,
+            homeTeamId: homeId,
+            awayTeamId: awayId,
+            refereeIds: refs,
+            mpLink,
+            vodUrl: displayMeta.vodUrl,
+            hidden: displayMeta.hidden,
+            timers,
+          }}
+        />
+      </div>
+
+      <div className="match-card__staff">
+        {slot("referee", refs)}
+        {slot("streamer", streams)}
+        {slot("caster", casters)}
       </div>
     </article>
   )
 }
 
+/** The multiplayer room, stored as its id or already as a link. */
+const mpUrl = (value: string) =>
+  /^https?:/.test(value) ? value : `https://osu.ppy.sh/community/matches/${encodeURIComponent(value)}`
+
+/** "en 3 horas", "hace 20 minutos". */
+function timeFromNow(value: string | null, lng: string | undefined): string | null {
+  const at = value ? new Date(value).getTime() : Number.NaN
+  if (Number.isNaN(at)) return null
+  const minutes = Math.round((at - Date.now()) / 60_000)
+  const format = new Intl.RelativeTimeFormat(lng === "en" ? "en" : "es", { numeric: "auto" })
+  if (Math.abs(minutes) < 60) return format.format(minutes, "minute")
+  if (Math.abs(minutes) < 48 * 60) return format.format(Math.round(minutes / 60), "hour")
+  return format.format(Math.round(minutes / 1440), "day")
+}
+
+const STAFF_LOOK = {
+  referee: { accent: "sky", Icon: IconFlag },
+  streamer: { accent: "violet", Icon: IconBroadcast },
+  caster: { accent: "rose", Icon: IconMicrophone },
+} as const
+
 function StaffSlot({
+  accent,
+  Icon,
   label,
   ids,
   max,
@@ -252,6 +338,8 @@ function StaffSlot({
   onClear,
   onAssign,
 }: {
+  accent: string
+  Icon: typeof IconFlag
   label: string
   ids: string[]
   max: number
@@ -269,8 +357,9 @@ function StaffSlot({
   const { t } = useSiteI18n()
   const open = ids.length < max
   return (
-    <div className="match-staff-card__slot">
+    <div className="match-staff-card__slot match-card__slot" data-accent={accent}>
       <div className="match-staff-card__slot-head">
+        <Icon size={16} className="match-card__slot-icon" aria-hidden />
         <Text muted className="match-staff-card__slot-label">
           {label}{max > 1 ? ` ${ids.length}/${max}` : ""}
         </Text>

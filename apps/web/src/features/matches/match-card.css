@@ -1,0 +1,231 @@
+.match-card {
+  --phase: var(--hue, var(--muted-foreground));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 0.375rem);
+  overflow: hidden;
+  border: 1px solid color-mix(in oklch, var(--phase) 30%, var(--border));
+  border-radius: var(--radius-2xl);
+  background: linear-gradient(105deg, color-mix(in oklch, var(--phase) 9%, transparent), transparent 40%), var(--card);
+}
+
+.match-card::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 0.375rem;
+  background: var(--phase);
+}
+
+.match-card[data-phase="live"] {
+  border-color: var(--phase);
+  box-shadow: 0 0 0 1px var(--phase), 0 0 2rem -0.75rem var(--phase);
+}
+
+.match-card[data-phase="pending"] {
+  border-style: dashed;
+}
+
+.match-card[data-phase="cancelled"] {
+  opacity: 0.65;
+}
+
+.match-card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.match-card__phase {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--phase) 18%, transparent);
+  color: var(--phase);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.match-card__phase::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.match-card[data-phase="live"] .match-card__phase::before {
+  animation: match-card-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes match-card-pulse {
+  50% { opacity: 0.25; transform: scale(0.7); }
+}
+
+.match-card__when {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.match-card__when svg,
+.match-card__when strong {
+  color: var(--phase);
+}
+
+.match-card__round {
+  color: var(--muted-foreground);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.match-card__actions {
+  margin-inline-start: auto;
+}
+
+.match-card__versus {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.match-card__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklch, var(--side) 10%, transparent);
+}
+
+.match-card__side[data-side="home"] { --side: #e5484d; }
+.match-card__side[data-side="away"] { --side: #3b82f6; align-items: flex-end; text-align: end; }
+.match-card__side[data-side="away"] .portal-team-mark { flex-direction: row-reverse; }
+.match-card__side[data-outcome="won"] { box-shadow: inset 0 0 0 2px var(--side); }
+.match-card__side[data-outcome="lost"] { opacity: 0.6; }
+
+.match-card__side .portal-team-mark__name {
+  font-size: var(--text-base);
+  font-weight: 800;
+}
+
+.match-card__side-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--side);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.match-card__score {
+  min-width: 4rem;
+  text-align: center;
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.match-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.match-card__staff {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-2);
+}
+
+.match-card__slot {
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklch, var(--hue) 8%, transparent);
+}
+
+.match-card__slot .match-staff-card__slot-head {
+  justify-content: flex-start;
+}
+
+.match-card__slot .match-staff-card__slot-head > :last-child:not(.match-staff-card__slot-label) {
+  margin-inline-start: auto;
+}
+
+.match-card__slot-icon {
+  color: var(--hue);
+}
+
+@media (max-width: 640px) {
+  .match-card__versus {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .match-card__side[data-side="away"] {
+    align-items: flex-start;
+    text-align: start;
+  }
+
+  .match-card__side[data-side="away"] .portal-team-mark {
+    flex-direction: row;
+  }
+
+  .match-card__actions {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match-card[data-phase="live"] .match-card__phase::before {
+    animation: none;
+  }
+}
+
+/* What is on screen, by phase; each chip narrows the list to it. */
+.match-phases {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.match-phases button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.375rem 0.875rem;
+  border: 1px solid color-mix(in oklch, var(--hue, var(--muted-foreground)) 35%, var(--border));
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.match-phases button strong {
+  color: var(--hue, var(--muted-foreground));
+  font-variant-numeric: tabular-nums;
+}
+
+.match-phases button[aria-pressed="true"] {
+  border-color: var(--hue, var(--muted-foreground));
+  background: color-mix(in oklch, var(--hue, var(--muted-foreground)) 18%, transparent);
+}
