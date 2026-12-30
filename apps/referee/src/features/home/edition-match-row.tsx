@@ -1,6 +1,6 @@
 import { editionMatchIndex, readMatchMeta } from "@osutourney/contracts/match-meta"
-import { lobbyStaffIds } from "@osutourney/contracts/node-draft"
-import { formatBestOfForRound, resolveBestOf } from "@osutourney/contracts/referee-rules-facts"
+import { lobbyStaffIds } from "@osutourney/rules/node-draft"
+import { formatBestOfForRound, resolveBestOf } from "@osutourney/rules/referee-rules-facts"
 import { t as i18nT, type Locale } from "@osutourney/i18n"
 import { Badge, Button } from "@osutourney/ui"
 import type { RefereeMessageKey } from "../../lib/i18n"

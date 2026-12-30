@@ -1,4 +1,3 @@
-/** Beatmap stats as they are played: base values with the slot's mods, in the edition's game mode. Pure. */
 import { modsFromSlot } from '@osutourney/slots';
 
 export type Gamemode = 'osu' | 'taiko' | 'fruits' | 'mania';
@@ -72,6 +71,7 @@ const change = (value: Stat, fn: (value: number) => number): Stat =>
 
 /** Milliseconds a circle (or fruit) is visible before its hit, and back. */
 const arToMs = (ar: number) => (ar <= 5 ? 1800 - 120 * ar : 1950 - 150 * ar);
+
 const msToAr = (ms: number) => (ms >= 1200 ? (1800 - ms) / 120 : (1950 - ms) / 150);
 
 /** Milliseconds of the best hit window: `base - step * OD`. */

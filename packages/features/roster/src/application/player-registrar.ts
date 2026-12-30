@@ -2,7 +2,7 @@ import type { RosterStore } from '../stores.js';
 import type { RosterSources } from '../sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import type { RegisterPlayerDto, UpdatePlayerDto } from '@osutourney/contracts';
-import { derivePlayerStats, readRosterRules } from '@osutourney/contracts/roster-rules';
+import { derivePlayerStats, readRosterRules } from '@osutourney/rules/roster-rules';
 import { buildPlayerUpdatePatch, RosterError } from '../roster-support.js';
 import type { PlayerProfiles } from './player-profiles.js';
 import type { RosterTeams } from './roster-teams.js';

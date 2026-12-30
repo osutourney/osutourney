@@ -1,9 +1,5 @@
-/**
- * Round templates shared by the division form, the round dialogs and the
- * automatic round creation when a division is created.
- */
-import type { z } from 'zod';
-import type { roundCodeSchema } from './competition.js';
+import { type z } from 'zod';
+import { type roundCodeSchema } from '@osutourney/contracts/competition';
 
 export type RoundCode = z.infer<typeof roundCodeSchema>;
 

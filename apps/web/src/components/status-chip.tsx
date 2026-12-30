@@ -1,11 +1,6 @@
 "use client"
 
-import {
-  statusLabelKey,
-  statusToneFor,
-  type StatusKind,
-  type StatusTone,
-} from '@osutourney/contracts/status-tone';
+import { statusLabelKey, statusToneFor, type StatusKind, type StatusTone } from '@osutourney/rules/status-tone';
 import { Badge, cn } from "@osutourney/ui"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 

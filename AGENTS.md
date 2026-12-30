@@ -58,8 +58,10 @@ apps/
     src/lib/                      remote-api, irc-bridge, i18n, session-store
     src-tauri/                    Rust shell, updater, installers
 packages/
-  contracts/        Zod DTOs, WS payloads, pure domain helpers (draft, mod-score,
-                    referee helpers, site-pages schema). Types via z.infer.
+  contracts/        what crosses processes: Zod DTOs, WS payloads, stored shapes and their
+                    readers, site-pages schema. Types via z.infer.
+  rules/            pure domain logic over those shapes (draft, mod-score, formats, roster
+                    rules, referee helpers). No IO; contracts never imports it.
   wiring/           answers each feature port with the features that own the data (server apps only)
   realtime/         publishes to `ot:realtime` and counts read-cache generations (Redis only)
   slots/            mappool slot names, colors and order; used by contracts and ui

@@ -13,20 +13,16 @@ import {
   Stack,
   Toolbar,
 } from "@osutourney/ui"
-import {
-  groupStageConfigSchema,
-  groupStageTotals,
-  readGroupStageConfig,
-  type GroupStageConfig,
-} from '@osutourney/contracts/group-stage';
-import { type GroupBypassLike } from '@osutourney/contracts/qualifier-advancement';
+import { groupStageConfigSchema } from '@osutourney/contracts/group-stage';
+import { groupStageTotals, readGroupStageConfig, type GroupStageConfig } from '@osutourney/rules/group-stage';
+import { type GroupBypassLike } from '@osutourney/rules/qualifier-advancement';
 import {
   capacityFromEnabledCodes,
   DEFAULT_ENABLED_ROUND_CODES,
   DIVISION_ROUND_CODE_OPTIONS,
   normalizeEnabledRoundCodes,
   type RoundCode,
-} from '@osutourney/contracts/round-templates';
+} from '@osutourney/rules/round-templates';
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import { EntitySelect } from "@/components/entity-select"

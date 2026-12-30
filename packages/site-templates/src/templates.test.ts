@@ -5,9 +5,9 @@ import {
   bbxEditionViewSchema,
   bbxTournamentContextSchema,
 } from '@osutourney/contracts/bbx-context';
-import { EDITION_SITE_SECTIONS } from '@osutourney/contracts/edition-modules';
+import { EDITION_SITE_SECTIONS } from '@osutourney/rules/edition-modules';
 import { APPEAL_MAX_FILES, APPEAL_MAX_FILE_BYTES } from '@osutourney/contracts/screening-appeal';
-import { STATUS_LABELS } from '@osutourney/contracts/status-tone';
+import { STATUS_LABELS } from '@osutourney/rules/status-tone';
 import { resources, sheetMessages } from '@osutourney/i18n';
 import { check, deps } from 'bbxlang';
 import { describe, expect, it } from 'vitest';

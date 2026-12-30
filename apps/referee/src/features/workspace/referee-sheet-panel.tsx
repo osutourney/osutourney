@@ -6,8 +6,8 @@ import {
   type DraftSide,
   type NodeDraft,
   type RollChoice,
-} from '@osutourney/contracts/node-draft';
-import { matchLiveStateText, mpLinkFor, resultsCopypasta } from '@osutourney/contracts/referee-helpers';
+} from '@osutourney/rules/node-draft';
+import { matchLiveStateText, mpLinkFor, resultsCopypasta } from '@osutourney/rules/referee-helpers';
 import { Badge, Button, Input, Panel, Stack, Text, Toolbar } from "@osutourney/ui"
 import { IconCheck, IconCopy } from "@tabler/icons-react"
 import { useEffect, useState } from "react"

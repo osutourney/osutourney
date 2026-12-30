@@ -10,8 +10,8 @@ import {
   mpLinkFor,
   resultsCopypasta,
   type ResultsLabels,
-} from "@osutourney/contracts/referee-helpers"
-import { formatBestOfLabel, timerSecondsForDraftStep } from "@osutourney/contracts/referee-rules-facts"
+} from "@osutourney/rules/referee-helpers"
+import { formatBestOfLabel, timerSecondsForDraftStep } from "@osutourney/rules/referee-rules-facts"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { roundDraftRules, useRoundPool } from "@/features/competition/round-pool"

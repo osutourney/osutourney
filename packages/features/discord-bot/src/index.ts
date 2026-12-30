@@ -13,7 +13,7 @@ export { StaleCache, type StaleCacheOptions } from './application/stale-cache.js
 import { FollowCommands } from './application/commands/follow-commands.js';
 import { createLogger } from '@osutourney/observability';
 import { respondInTime } from './application/respond-in-time.js';
-import { readTournamentLanguage, type TournamentLanguage } from '@osutourney/contracts/tournament-language';
+import { readTournamentLanguage, type TournamentLanguage } from '@osutourney/rules/tournament-language';
 import { isDomainError } from '@osutourney/domain-kit';
 
 import type { DiscordBotActions } from './application/actions.js';

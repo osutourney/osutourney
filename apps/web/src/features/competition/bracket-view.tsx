@@ -1,6 +1,6 @@
 "use client"
 
-import { isGroupBracket } from "@osutourney/contracts/group-stage"
+import { isGroupBracket } from "@osutourney/rules/group-stage"
 import {
   Button,
   EmptyState,

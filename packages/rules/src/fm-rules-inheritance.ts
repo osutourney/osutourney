@@ -1,5 +1,5 @@
-import { asRecord } from './json.js';
-import { fmRulesSchema, type FmRules } from './mod-score.js';
+import { asRecord } from '@osutourney/contracts/json';
+import { fmRulesSchema, type FmRules } from '@osutourney/contracts/fm-rules';
 
 /** Where the effective Free Mod rules of a beatmap come from. */
 export type FmRulesSource = 'beatmap' | 'mappool' | 'edition' | 'none';

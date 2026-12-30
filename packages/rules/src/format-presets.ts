@@ -1,11 +1,13 @@
-/** Ready-made formats: rounds, groups, rules and team size of the usual osu! tournaments. */
-import { groupStageConfigSchema, groupStageTotals, type GroupStageConfig } from './group-stage.js';
-import type { DraftOrder } from './competition.js';
-import { rosterRulesSchema, type RosterRules, type TierBan } from './roster-rules.js';
-import type { FormatInput } from './format-summary.js';
+import { groupStageConfigSchema } from '@osutourney/contracts/group-stage';
+import { groupStageTotals, type GroupStageConfig } from './group-stage.js';
+import { type DraftOrder } from '@osutourney/contracts/competition';
+import { rosterRulesSchema } from '@osutourney/contracts/roster-rules';
+import { type RosterRules, type TierBan } from './roster-rules.js';
+import { type FormatInput } from './format-summary.js';
 import { bracketRoundCodes, capacityFromEnabledCodes, normalizeEnabledRoundCodes, type RoundCode } from './round-templates.js';
 
 export const FORMAT_PRESET_IDS = ['traditional', 'groups', 'suiji', 'draft', 'custom'] as const;
+
 export type FormatPresetId = (typeof FORMAT_PRESET_IDS)[number];
 
 /** Sizes each preset is offered in; the first is the default. */

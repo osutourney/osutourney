@@ -1,4 +1,4 @@
-import { snakeOrder } from '@osutourney/contracts/roster-draft';
+import { snakeOrder } from '@osutourney/rules/roster-draft';
 import {
   playerMetric,
   readRosterRules,
@@ -6,7 +6,7 @@ import {
   teamComposition,
   type PlayerStats,
   type RosterRules,
-} from '@osutourney/contracts/roster-rules';
+} from '@osutourney/rules/roster-rules';
 import { type TeamDraftBlock, type TeamDraftSettings } from '@osutourney/contracts/team-draft';
 
 /** Seat of every pick. */

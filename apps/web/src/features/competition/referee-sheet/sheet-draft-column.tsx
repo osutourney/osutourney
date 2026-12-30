@@ -1,5 +1,5 @@
-import { gamemodeIndex } from '@osutourney/contracts/beatmap-stats';
-import { mpMapBlock } from '@osutourney/contracts/referee-helpers';
+import { gamemodeIndex } from '@osutourney/rules/beatmap-stats';
+import { mpMapBlock } from '@osutourney/rules/referee-helpers';
 import { Button, Panel, Stack, Text, Toolbar } from '@osutourney/ui';
 import { CopyActionButton } from '@/components/copy-action-button';
 import { DraftBoard } from '@/features/competition/draft-board';
@@ -8,10 +8,10 @@ import { EntitySelect } from '@/components/entity-select';
 import { labelOf } from '@/components/resource-list';
 import { type DraftEntry, type RollChoice, type DraftSide } from '@/features/competition/node-utils';
 import { type PoolMap } from '@/features/competition/pool-maps';
-import type { DraftStep } from '@osutourney/contracts/node-draft';
-import type { NodeDraft } from '@osutourney/contracts/node-draft';
+import type { DraftStep } from '@osutourney/rules/node-draft';
+import type { NodeDraft } from '@osutourney/rules/node-draft';
 import type { UseMutationResult } from '@tanstack/react-query';
-import type { RefereeRulesFacts } from '@osutourney/contracts/referee-rules-facts';
+import type { RefereeRulesFacts } from '@osutourney/rules/referee-rules-facts';
 
 export function SheetDraftColumn({
   home,

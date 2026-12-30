@@ -1,16 +1,12 @@
-import {
-  resolveEditionModules,
-  type EditionModuleKey,
-  type EditionModules,
-} from '@osutourney/contracts/edition-modules';
+import { resolveEditionModules, type EditionModuleKey, type EditionModules } from '@osutourney/rules/edition-modules';
 import {
   siteThemeStyle,
   type ThemeSources,
 } from "@/lib/site-theme"
 
 /** One module model shared by settings, dashboard, portal and the bbx context. */
-export type { EditionModules } from '@osutourney/contracts/edition-modules';
-export { isPortalRouteEnabled } from '@osutourney/contracts/edition-modules';
+export type { EditionModules } from '@osutourney/rules/edition-modules';
+export { isPortalRouteEnabled } from '@osutourney/rules/edition-modules';
 export const editionModules = resolveEditionModules
 
 function asObject(value: unknown): Record<string, unknown> {

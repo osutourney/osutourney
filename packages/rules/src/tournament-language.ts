@@ -1,5 +1,5 @@
-import { asRecord } from './json.js';
-import { readTournamentSettings } from './stored-tournament-settings.js';
+import { asRecord } from '@osutourney/contracts/json';
+import { readTournamentSettings } from '@osutourney/contracts/stored-tournament-settings';
 
 export type TournamentLanguage = 'en' | 'es';
 

@@ -13,9 +13,12 @@ describe('respondInTime', () => {
 
   it('acknowledges a slow command and sends its answer later', async () => {
     const fetchImpl = vi.fn(async () => new Response('{}'));
-    const slow = new Promise<typeof reply>((resolve) => setTimeout(() => resolve(reply), 20));
+    // Answered by hand: a timer of its own could beat the deadline on a busy machine.
+    let finish!: (answer: typeof reply) => void;
+    const slow = new Promise<typeof reply>((resolve) => { finish = resolve; });
 
     expect(await respondInTime(interaction, slow, vi.fn(), { fetchImpl, withinMs: 5 })).toMatchObject({ type: 5 });
+    finish(reply);
     await vi.waitFor(() => expect(fetchImpl).toHaveBeenCalledWith(
       'https://discord.com/api/v10/webhooks/app/tok/messages/@original',
       expect.objectContaining({ method: 'PATCH', body: JSON.stringify(reply.data) }),

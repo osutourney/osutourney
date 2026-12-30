@@ -2,7 +2,7 @@ import {
   rankingMetricFromWinCondition,
   rankingValueFromPlayerLine,
   type RankingMetric,
-} from '@osutourney/contracts/mod-score';
+} from '@osutourney/rules/mod-score';
 import type { OsuMatchFetcher } from '../domain/index.js';
 import { mapOsuClientMatchToPayload } from './map-osu-match.js';
 

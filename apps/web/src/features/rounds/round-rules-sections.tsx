@@ -1,4 +1,4 @@
-import { readRosterRules } from '@osutourney/contracts/roster-rules';
+import { readRosterRules } from '@osutourney/rules/roster-rules';
 import { NumberStepper, PropGrid, PropSwitch, Section, Segmented } from '@osutourney/ui';
 import { EntitySelect } from '@/components/entity-select';
 import { FormField } from '@/components/form-field';

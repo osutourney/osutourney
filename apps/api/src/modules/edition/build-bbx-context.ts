@@ -12,17 +12,13 @@ import {
   type BbxTournamentContext,
 } from '@osutourney/contracts/bbx-context';
 import { resolveEditionBrandColor, resolveEditionBrandMedia } from '@osutourney/contracts/branding';
-import { enabledEditionSections, resolveEditionModules } from '@osutourney/contracts/edition-modules';
-import {
-  editionTeamFormation,
-  editionTeamSize,
-  isRegistrationOpen,
-} from '@osutourney/contracts/edition-registration';
+import { enabledEditionSections, resolveEditionModules } from '@osutourney/rules/edition-modules';
+import { editionTeamFormation, editionTeamSize, isRegistrationOpen } from '@osutourney/rules/edition-registration';
 import { readMatchMeta } from '@osutourney/contracts/match-meta';
-import { readRosterRules } from '@osutourney/contracts/roster-rules';
+import { readRosterRules } from '@osutourney/rules/roster-rules';
 import { type SiteBundleSource } from '@osutourney/contracts/site-view-bundles';
-import { STAFF_APPLY_ROLES } from '@osutourney/contracts/staff-card';
-import { readTournamentLanguage } from '@osutourney/contracts/tournament-language';
+import { STAFF_APPLY_ROLES } from '@osutourney/rules/staff-card';
+import { readTournamentLanguage } from '@osutourney/rules/tournament-language';
 import { listMatchGameScores } from '@osutourney/competition';
 import { listEditionDivisions, readTournament } from '@osutourney/tournament';
 import {

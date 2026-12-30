@@ -9,7 +9,7 @@ import type { mappools } from '@osutourney/database/mappool';
 import type { teamWorkspaces } from '@osutourney/database/product';
 import type { teams } from '@osutourney/database/roster';
 import type { tournaments } from '@osutourney/database/tournament';
-import { withoutEditionSecrets } from '@osutourney/contracts/edition-settings';
+import { withoutEditionSecrets } from '@osutourney/rules/edition-settings';
 import { optimizeImageAsset, type AssetKind } from './application/optimize.js';
 import {
   createBlobStore, type BlobStore, type StorageConfig,

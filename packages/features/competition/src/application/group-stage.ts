@@ -14,10 +14,10 @@ import {
   type GroupStageResult,
   type GroupStageView,
   type GroupTable,
-} from '@osutourney/contracts/group-stage';
-import { type GroupBypassLike } from '@osutourney/contracts/qualifier-advancement';
-import { refereeRulesFacts } from '@osutourney/contracts/referee-rules-facts';
-import { capacityFromEnabledCodes } from '@osutourney/contracts/round-templates';
+} from '@osutourney/rules/group-stage';
+import { type GroupBypassLike } from '@osutourney/rules/qualifier-advancement';
+import { refereeRulesFacts } from '@osutourney/rules/referee-rules-facts';
+import { capacityFromEnabledCodes } from '@osutourney/rules/round-templates';
 import { DomainError } from '@osutourney/domain-kit';
 import {
   buildGroupTable,

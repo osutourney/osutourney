@@ -1,15 +1,7 @@
-import { gamemodeIndex } from "@osutourney/contracts/beatmap-stats"
-import {
-  forcedRollChoice,
-  type DraftSide,
-  type NodeDraft,
-  type RollChoice,
-} from "@osutourney/contracts/node-draft"
-import { mpMapBlock } from "@osutourney/contracts/referee-helpers"
-import {
-  timerSecondsForDraftStep,
-  type RefereeRulesFacts,
-} from "@osutourney/contracts/referee-rules-facts"
+import { gamemodeIndex } from "@osutourney/rules/beatmap-stats"
+import { forcedRollChoice, type DraftSide, type NodeDraft, type RollChoice } from "@osutourney/rules/node-draft"
+import { mpMapBlock } from "@osutourney/rules/referee-helpers"
+import { timerSecondsForDraftStep, type RefereeRulesFacts } from "@osutourney/rules/referee-rules-facts"
 import { useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { beatmapOsuId, type RefereeRemoteClient, type RemoteBeatmap } from "../../lib/remote-api"

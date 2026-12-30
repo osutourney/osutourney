@@ -4,8 +4,8 @@ import { usersById, type SourceEdition } from '../sources.js';
 import type { RosterSources } from '../sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
-import { rosterCap } from '@osutourney/contracts/roster-draft';
-import { eligibilityRank, readRosterRules } from '@osutourney/contracts/roster-rules';
+import { rosterCap } from '@osutourney/rules/roster-draft';
+import { eligibilityRank, readRosterRules } from '@osutourney/rules/roster-rules';
 import {
   TEAM_DRAFT_MIN_CAPTAINS,
   teamDraftSeatsSchema,

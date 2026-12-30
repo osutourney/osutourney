@@ -8,8 +8,8 @@ import {
   formatInputFromPreset,
   type FormatPreset,
   type FormatPresetId,
-} from '@osutourney/contracts/format-presets';
-import { normalizeEnabledRoundCodes } from '@osutourney/contracts/round-templates';
+} from '@osutourney/rules/format-presets';
+import { normalizeEnabledRoundCodes } from '@osutourney/rules/round-templates';
 import { OptionCards, PropGrid, Segmented, Text } from "@osutourney/ui"
 import { IconAdjustments, IconLayoutGrid, IconStairs, IconTournament, IconUsersPlus } from "@tabler/icons-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"

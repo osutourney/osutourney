@@ -11,7 +11,7 @@ import {
   startingSoonText,
   streamTitle,
   type ResultsLabels,
-} from '@osutourney/contracts/referee-helpers';
+} from '@osutourney/rules/referee-helpers';
 import { Button, Input, Panel, Stack, Text, Toolbar } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"

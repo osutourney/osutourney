@@ -24,6 +24,7 @@
     "@osutourney/domain-kit": "workspace:*",
     "@osutourney/jobs": "workspace:*",
     "@osutourney/queue": "workspace:*",
+    "@osutourney/rules": "workspace:*",
     "drizzle-orm": "^0.45.2",
     "fflate": "^0.8.2"
   },

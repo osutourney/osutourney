@@ -1,25 +1,8 @@
-/**
- * What a format means, in numbers and in sentences: the preview staff see before saving
- * and the explanation players read on the site come from the same function.
- */
-import {
-  groupDestination,
-  groupStageTotals,
-  readGroupStageConfig,
-  type GroupDestination,
-  type GroupStageConfig,
-  type GroupTiebreaker,
-} from './group-stage.js';
+import { groupDestination, groupStageTotals, readGroupStageConfig, type GroupDestination, type GroupStageConfig } from './group-stage.js';
+import { type GroupTiebreaker } from '@osutourney/contracts/group-stage';
 import { computeQualifierTopN, groupBypassTeamCount, type GroupBypassLike } from './qualifier-advancement.js';
-import {
-  BRACKET_ROUND_CODES,
-  capacityFromEnabledCodes,
-  DEFAULT_ENABLED_ROUND_CODES,
-  normalizeEnabledRoundCodes,
-  roundCodeLabel,
-  type RoundCode,
-} from './round-templates.js';
-import { readEditionSettings } from './stored-edition-settings.js';
+import { BRACKET_ROUND_CODES, capacityFromEnabledCodes, DEFAULT_ENABLED_ROUND_CODES, normalizeEnabledRoundCodes, roundCodeLabel, type RoundCode } from './round-templates.js';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 /** A sentence of the site catalog and the values of its `{placeholders}`. */
 export type FormatLine = { key: string; vars?: Record<string, string | number> };
@@ -61,6 +44,7 @@ export type FormatSummary = {
 };
 
 const PREFIX = 'edition.formatGuide';
+
 const line = (key: string, vars?: FormatLine['vars']): FormatLine => ({ key: `${PREFIX}.${key}`, ...(vars ? { vars } : {}) });
 
 /** Format of a stored division, with the seed bypass of its edition. */

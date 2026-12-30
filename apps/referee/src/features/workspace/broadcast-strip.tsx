@@ -4,7 +4,7 @@ import {
   startingSoonText,
   streamTitle,
   type ResultsLabels,
-} from '@osutourney/contracts/referee-helpers';
+} from '@osutourney/rules/referee-helpers';
 import { Button, Panel, Text, Toolbar } from "@osutourney/ui"
 import { IconCheck, IconCopy } from "@tabler/icons-react"
 import { useState } from "react"

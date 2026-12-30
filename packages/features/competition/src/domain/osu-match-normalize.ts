@@ -1,4 +1,4 @@
-import { normalizeModsFromUnknown } from '@osutourney/contracts/mod-score';
+import { normalizeModsFromUnknown } from '@osutourney/rules/mod-score';
 import { DomainError } from '@osutourney/domain-kit';
 
 /** Normalize osu! API v2 match score lines (legacy + lazer shapes). */

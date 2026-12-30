@@ -1,4 +1,4 @@
-import { editionStatusLabel, type TournamentLanguage } from '@osutourney/contracts/tournament-language';
+import { editionStatusLabel, type TournamentLanguage } from '@osutourney/rules/tournament-language';
 
 /** Lobby, match, mappool and player states. English shows them as they are stored. */
 const STATUS_ES: Record<string, string> = {

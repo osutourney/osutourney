@@ -1,4 +1,4 @@
-import { canTransitionEditionStatus, type EditionStatus } from '@osutourney/contracts/edition-status';
+import { canTransitionEditionStatus, type EditionStatus } from '@osutourney/rules/edition-status';
 import type {
   CreateEditionDto,
   CreatePhaseDto,
@@ -8,7 +8,7 @@ import type {
 import { isEditionBrandFrozen } from '@osutourney/contracts/branding';
 import { isRoundActive } from '@osutourney/contracts/competition';
 import { sanitizeSiteTheme } from '@osutourney/contracts/site-theme';
-import { rankStaffForCard, type StaffCardPerson } from '@osutourney/contracts/staff-card';
+import { rankStaffForCard, type StaffCardPerson } from '@osutourney/rules/staff-card';
 import { DomainError } from '@osutourney/domain-kit';
 import { readEditionSettings, type EditionSettingsPatch } from '@osutourney/contracts/stored-edition-settings';
 import { readTournamentSettings } from '@osutourney/contracts/stored-tournament-settings';

@@ -1,4 +1,4 @@
-import { FORMAT_PRESET_IDS, type FormatPresetId } from '@osutourney/contracts/format-presets';
+import { FORMAT_PRESET_IDS, type FormatPresetId } from '@osutourney/rules/format-presets';
 import { asRecord } from "@/lib/format-record"
 import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 import { readTournamentSettings as readStoredTournamentSettings } from "@osutourney/contracts/stored-tournament-settings"

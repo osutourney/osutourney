@@ -1,4 +1,4 @@
-import type { DraftSide } from "./node-draft.js"
+import { type DraftSide } from './node-draft.js';
 
 export type DraftPhaseOrder = "abba" | "abab" | "winner_first" | "loser_first" | "fixed"
 

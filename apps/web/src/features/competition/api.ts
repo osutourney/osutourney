@@ -13,7 +13,7 @@ import type {
   MatchView,
   RoundView,
 } from '@osutourney/contracts/competition-views';
-import type { FinalizeGroupStageInput, GroupStageView } from '@osutourney/contracts/group-stage';
+import type { FinalizeGroupStageInput, GroupStageView } from '@osutourney/rules/group-stage';
 import type { Paged } from '@osutourney/contracts/pagination';
 import { apiGet, apiSend } from "@/lib/api"
 

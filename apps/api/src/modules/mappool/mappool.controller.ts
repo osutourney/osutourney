@@ -28,7 +28,7 @@ import {
   updateBeatmapSchema,
   updateMappoolSchema,
 } from '@osutourney/contracts/features';
-import { withFmRules } from '@osutourney/contracts/fm-rules-inheritance';
+import { withFmRules } from '@osutourney/rules/fm-rules-inheritance';
 import { CommunityService } from '@osutourney/community';
 import { MappoolService } from '@osutourney/mappool';
 import { StaffCapability } from '@osutourney/roster';

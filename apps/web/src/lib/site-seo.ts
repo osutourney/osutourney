@@ -2,7 +2,7 @@ import type { EditionDetailView, EditionListItemView } from '@osutourney/contrac
 import type { SiteBundleView } from '@osutourney/contracts/read-views';
 import type { Metadata } from "next"
 import { type SitePageDto } from '@osutourney/contracts/site-pages';
-import { readTournamentLanguage } from '@osutourney/contracts/tournament-language';
+import { readTournamentLanguage } from '@osutourney/rules/tournament-language';
 import { cache } from "react"
 import { locales, resolveLocale } from "@osutourney/i18n"
 import { env } from "./env"

@@ -5,7 +5,7 @@ import type { RosterSources } from '../sources.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import type { CreateTeamDto, UpdateTeamDto } from '@osutourney/contracts';
 import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
-import { rosterBlock } from '@osutourney/contracts/roster-rules';
+import { rosterBlock } from '@osutourney/rules/roster-rules';
 import { asJson, playerPp, normalizeTeamInput, RosterError, type RosterOverride } from '../roster-support.js';
 
 /** Teams of an edition, their players and the room left in them. */

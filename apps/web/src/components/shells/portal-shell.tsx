@@ -42,8 +42,8 @@ import type { CSSProperties, ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { EntityThumb } from "@/components/entity-thumb"
-import { editionTeamFormation } from '@osutourney/contracts/edition-registration';
-import { statusLabelKey } from '@osutourney/contracts/status-tone';
+import { editionTeamFormation } from '@osutourney/rules/edition-registration';
+import { statusLabelKey } from '@osutourney/rules/status-tone';
 import { PrefetchLink } from "@/components/prefetch-link"
 import { StatusChip } from "@/components/status-chip"
 import { labelOf } from "@/components/resource-list"

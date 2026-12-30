@@ -1,15 +1,12 @@
-/**
- * Edition modules and public site sections: one model shared by settings, dashboard, portal
- * (apps/web) and the bbx context (apps/api). Pure.
- */
-
-import type { SitePageDto } from './site-pages.js';
-import { readEditionSettings } from './stored-edition-settings.js';
-import { readTournamentSettings } from './stored-tournament-settings.js';
+import { type SitePageDto } from '@osutourney/contracts/site-pages';
+import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
+import { readTournamentSettings } from '@osutourney/contracts/stored-tournament-settings';
 
 /** Module visibility is configured per tournament and frozen per edition. */
 export const EDITION_MODULE_KEYS = ['stats', 'screenings', 'multiDivision', 'schedule', 'community'] as const;
+
 export type EditionModuleKey = (typeof EDITION_MODULE_KEYS)[number];
+
 export type EditionModules = Record<EditionModuleKey, boolean>;
 
 export const DEFAULT_MODULE_VISIBILITY: EditionModules = {

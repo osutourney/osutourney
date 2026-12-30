@@ -1,10 +1,6 @@
-import { activeDraftStep, type NodeDraft } from '@osutourney/contracts/node-draft';
-import {
-  availableMapSlots,
-  draftChatPrompt,
-  matchLiveStateText,
-} from '@osutourney/contracts/referee-helpers';
-import { refereeRulesFacts, timerSecondsForDraftStep } from '@osutourney/contracts/referee-rules-facts';
+import { activeDraftStep, type NodeDraft } from '@osutourney/rules/node-draft';
+import { availableMapSlots, draftChatPrompt, matchLiveStateText } from '@osutourney/rules/referee-helpers';
+import { refereeRulesFacts, timerSecondsForDraftStep } from '@osutourney/rules/referee-rules-facts';
 import { Button, Panel, Text, Toolbar } from "@osutourney/ui"
 import { IconCheck, IconCopy, IconSend } from "@tabler/icons-react"
 import { useMemo, useState } from "react"

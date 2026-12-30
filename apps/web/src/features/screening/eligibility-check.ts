@@ -1,4 +1,4 @@
-import { eligibilityRank, readRosterRules } from '@osutourney/contracts/roster-rules';
+import { eligibilityRank, readRosterRules } from '@osutourney/rules/roster-rules';
 
 export type EligibilityCheckResult = {
   ok: boolean

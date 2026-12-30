@@ -19,7 +19,7 @@ Do **not** bump to `1.0.0` until all of the following are green:
 ## Steps
 
 ```bash
-# 1. Regenerate the internal copy of score helpers from the sibling contracts package
+# 1. Regenerate the internal copy of score helpers from the sibling rules and contracts packages
 pnpm autoreferee:codegen-helpers
 pnpm autoreferee:check-helpers
 
@@ -51,7 +51,7 @@ requires written authorization for commercial distribution).
 ## Generated helpers
 
 `packages/autoreferee/src/score/from-contracts.ts` is an internal generated copy
-of `packages/contracts/src/mod-score.ts` (the sibling workspace package). Regenerate
+of `packages/rules/src/mod-score.ts` and `packages/contracts/src/fm-rules.ts`. Regenerate
 with `pnpm autoreferee:codegen-helpers`; CI blocks drift with
 `pnpm autoreferee:check-helpers` in [CI](../../.github/workflows/ci.yml). Do not edit
 the generated file by hand.

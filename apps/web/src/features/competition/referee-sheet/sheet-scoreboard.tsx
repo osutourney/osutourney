@@ -1,9 +1,9 @@
-import { announcementText, startingSoonText, streamTitle } from '@osutourney/contracts/referee-helpers';
+import { announcementText, startingSoonText, streamTitle } from '@osutourney/rules/referee-helpers';
 import { Text, Toolbar } from '@osutourney/ui';
 import { CopyActionButton } from '@/components/copy-action-button';
 import { RefereeLobbyControlsCopy } from '@/components/referee-lobby-controls-copy';
 import { RefereeRulesStrip } from '@/components/referee-rules-strip';
-import type { RefereeRulesFacts } from '@osutourney/contracts/referee-rules-facts';
+import type { RefereeRulesFacts } from '@osutourney/rules/referee-rules-facts';
 
 export function SheetScoreboard({
   t,

@@ -1,7 +1,7 @@
 import { DomainError, type DomainErrorKind } from '@osutourney/domain-kit';
 import type { CreateTeamDto, UpdatePlayerDto, UpdateTeamDto } from '@osutourney/contracts';
-import { eligibilityRank, readRosterRules, type RosterRules } from '@osutourney/contracts/roster-rules';
-import { type TournamentLanguage } from '@osutourney/contracts/tournament-language';
+import { eligibilityRank, readRosterRules, type RosterRules } from '@osutourney/rules/roster-rules';
+import { type TournamentLanguage } from '@osutourney/rules/tournament-language';
 import type { teamInvites } from '@osutourney/database/roster';
 import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 

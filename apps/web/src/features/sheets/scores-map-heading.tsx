@@ -7,7 +7,7 @@ import {
   IconButton,
   SlotChip,
 } from '@osutourney/ui';
-import { gamemodeIndex } from '@osutourney/contracts/beatmap-stats';
+import { gamemodeIndex } from '@osutourney/rules/beatmap-stats';
 import { IconDots } from '@tabler/icons-react';
 import { type CSSProperties } from 'react';
 import { AudioPlayer } from '@/components/audio-player/audio-player';

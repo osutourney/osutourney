@@ -1,4 +1,4 @@
-import { readTournamentLanguage } from '@osutourney/contracts/tournament-language';
+import { readTournamentLanguage } from '@osutourney/rules/tournament-language';
 import type { ReactNode } from "react"
 import { KitLabels } from "@/components/providers/kit-labels"
 import { TournamentLanguage } from "@/features/i18n/tournament-locale"

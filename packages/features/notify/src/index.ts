@@ -5,7 +5,7 @@ import {
   type NotificationJob,
   type NotificationTemplateKind,
 } from '@osutourney/contracts/platform-features';
-import { noticeLanguage, type TournamentLanguage } from '@osutourney/contracts/tournament-language';
+import { noticeLanguage, type TournamentLanguage } from '@osutourney/rules/tournament-language';
 import { DomainError } from '@osutourney/domain-kit';
 import { buildNotificationTemplate } from './domain/templates.js';
 import type { NotificationStore } from './stores.js';

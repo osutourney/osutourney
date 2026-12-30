@@ -9,7 +9,8 @@ documented path for `@osutourney/autoreferee` if ever published).
 | Package | Role |
 | --- | --- |
 | [`config`](config) | Env loading / Zod env schema |
-| [`contracts`](contracts) | Shared Zod DTOs + pure helpers (`z.infer`) |
+| [`contracts`](contracts) | Shared Zod DTOs and stored shapes (`z.infer`) |
+| [`rules`](rules) | Pure domain logic over those shapes |
 | [`database`](database) | Drizzle schema + migrations |
 | [`domain-kit`](domain-kit) | Shared domain utilities (crypto, etc.) |
 | [`queue`](queue) | BullMQ helpers |

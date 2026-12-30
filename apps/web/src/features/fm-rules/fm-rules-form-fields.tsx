@@ -9,7 +9,7 @@ import {
   Text,
   Toolbar,
 } from "@osutourney/ui"
-import { fmRulesSchema, type FmRules } from '@osutourney/contracts/mod-score';
+import { fmRulesSchema, type FmRules } from '@osutourney/contracts/fm-rules';
 import { useState } from "react"
 import { FormField } from "@/components/form-field"
 import { modValueTokens, parseModValues } from "@/lib/mod-values"

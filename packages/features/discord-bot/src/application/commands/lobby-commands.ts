@@ -1,5 +1,5 @@
 import type { DiscordBotData } from '../../sources.js';
-import { discordTimestamp } from '@osutourney/contracts/tournament-language';
+import { discordTimestamp } from '@osutourney/rules/tournament-language';
 
 import type { DiscordBotActions } from '../actions.js';
 import {

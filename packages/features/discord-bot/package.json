@@ -22,7 +22,8 @@
     "@osutourney/database": "workspace:*",
     "@osutourney/domain-kit": "workspace:*",
     "@osutourney/observability": "workspace:*",
-    "@osutourney/queue": "workspace:*"
+    "@osutourney/queue": "workspace:*",
+    "@osutourney/rules": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.8.3",

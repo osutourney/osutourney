@@ -15,8 +15,8 @@ import {
   Section,
   Toolbar,
 } from "@osutourney/ui"
-import { type FmRulesSource } from "@osutourney/contracts/fm-rules-inheritance"
-import { type FmRules } from "@osutourney/contracts/mod-score"
+import { type FmRulesSource } from "@osutourney/rules/fm-rules-inheritance"
+import { type FmRules } from "@osutourney/contracts/fm-rules"
 import { IconSearch } from "@tabler/icons-react"
 import { AudioPlayer } from "@/components/audio-player/audio-player"
 import { EntitySelect } from "@/components/entity-select"

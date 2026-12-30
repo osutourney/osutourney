@@ -1,9 +1,5 @@
 import { type NotificationTemplateKind } from '@osutourney/contracts/platform-features';
-import {
-  discordTimestamp,
-  editionStatusLabel,
-  type TournamentLanguage,
-} from '@osutourney/contracts/tournament-language';
+import { discordTimestamp, editionStatusLabel, type TournamentLanguage } from '@osutourney/rules/tournament-language';
 
 type Vars = Record<string, unknown>;
 

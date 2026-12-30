@@ -1,6 +1,6 @@
 import { parseEntityId } from '@osutourney/contracts/ids';
-import { discordTimestamp } from '@osutourney/contracts/tournament-language';
-import { canTransitionEditionStatus, type EditionStatus } from '@osutourney/contracts/edition-status';
+import { discordTimestamp } from '@osutourney/rules/tournament-language';
+import { canTransitionEditionStatus, type EditionStatus } from '@osutourney/rules/edition-status';
 import { type Reply } from '../domain/replies.js';
 import { listCatalogCommandPaths } from './bot-commands.catalog.js';
 

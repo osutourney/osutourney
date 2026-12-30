@@ -6,7 +6,7 @@ import {
   LoadingState,
   Stack,
 } from "@osutourney/ui"
-import { editionTeamFormation } from "@osutourney/contracts/edition-registration"
+import { editionTeamFormation } from "@osutourney/rules/edition-registration"
 import Link from "next/link"
 import { EditionPageChrome } from "@/features/dashboard/edition-page-chrome"
 import { rowTeamIcon, rowUserDisplayName, rowUserRank } from "@/components/entity"

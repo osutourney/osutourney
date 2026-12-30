@@ -1,7 +1,7 @@
 "use client"
 
-import { computeQualifierTopN, type GroupBypassLike } from "@osutourney/contracts/qualifier-advancement"
-import { normalizeEnabledRoundCodes } from "@osutourney/contracts/round-templates"
+import { computeQualifierTopN, type GroupBypassLike } from "@osutourney/rules/qualifier-advancement"
+import { normalizeEnabledRoundCodes } from "@osutourney/rules/round-templates"
 import {
   NumberStepper,
   PropGrid,

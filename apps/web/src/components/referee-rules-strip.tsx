@@ -1,13 +1,13 @@
 "use client"
 
-import { type FmRules } from '@osutourney/contracts/mod-score';
-import { type NodeDraft } from '@osutourney/contracts/node-draft';
+import { type FmRules } from '@osutourney/contracts/fm-rules';
+import { type NodeDraft } from '@osutourney/rules/node-draft';
 import {
   fmMinModsLabel,
   formatBestOfLabel,
   refereeRulesFacts,
   type RefereeRulesFacts,
-} from '@osutourney/contracts/referee-rules-facts';
+} from '@osutourney/rules/referee-rules-facts';
 import { SlotChip, Text } from "@osutourney/ui"
 import { useMemo, type ReactNode } from "react"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"

@@ -19,7 +19,8 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@osutourney/contracts": "workspace:*"
+    "@osutourney/contracts": "workspace:*",
+    "@osutourney/rules": "workspace:*"
   },
   "devDependencies": {
     "@osutourney/i18n": "workspace:*",

@@ -94,7 +94,7 @@ Tournament (brand / guild)
   a team by another player. The roster cap (`rosterCap`) holds everywhere; staff may
   exceed it only with a `reason`, which goes to the audit log.
 - **Tiers, BWS and roster composition** live in `editions.settings.rosterRules`
-  (`rosterRulesSchema`, `packages/contracts/src/roster-rules.ts`) and only there: read them
+  (`rosterRulesSchema`, `packages/contracts/src/roster-rules.ts`; the logic over it in `packages/rules/src/roster-rules.ts`) and only there: read them
   with `readRosterRules`, and use `rosterBlock`, `teamComposition` and `rosterMin` instead
   of counting players again. `players.tier` and `players.bws` are derived
   (`derivePlayerStats`); a tier set by staff carries `profile.tierManual`. A skill tier is

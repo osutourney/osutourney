@@ -7,7 +7,7 @@ import { removeFromPool, takeSlot } from './application/curation.js';
 import type { MappoolStore } from './stores.js';
 import type { AuditRecorder } from '@osutourney/audit';
 import { QUEUE_NAMES } from '@osutourney/contracts';
-import { canPlayBeatmap } from '@osutourney/contracts/beatmap-stats';
+import { canPlayBeatmap } from '@osutourney/rules/beatmap-stats';
 import {
   type CreateBeatmapDto,
   type CreateMappoolDto,

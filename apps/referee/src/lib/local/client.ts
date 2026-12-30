@@ -7,8 +7,8 @@ import {
   skipActiveDraftStep,
   undoLastDraftAction,
   type MatchDraft,
-} from '@osutourney/contracts/match-draft-domain';
-import { type DraftSide, type RollChoice } from '@osutourney/contracts/node-draft';
+} from '@osutourney/rules/match-draft-domain';
+import { type DraftSide, type RollChoice } from '@osutourney/rules/node-draft';
 import type { Socket } from "socket.io-client"
 import type {
   DraftActionType,
