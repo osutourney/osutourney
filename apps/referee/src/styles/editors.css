@@ -1,0 +1,165 @@
+/* Shared with web mappool BeatmapCard (portal layout; no custom pool cover UI). */
+.beatmap-card {
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--surface-glass, var(--card));
+}
+
+.beatmap-card__media {
+  position: relative;
+  min-width: 0;
+}
+
+.beatmap-card__cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: color-mix(in oklab, var(--muted) 55%, transparent);
+}
+
+.beatmap-card__cover--empty {
+  display: grid;
+  place-items: center;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.beatmap-card__slot {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  backdrop-filter: blur(6px);
+}
+
+.beatmap-card__body {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  align-content: start;
+}
+
+.beatmap-card__title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.beatmap-card__diff,
+.beatmap-card__sub {
+  color: var(--muted-foreground);
+  font-weight: 400;
+  font-size: var(--text-sm);
+}
+
+.beatmap-card__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.beatmap-card__stat {
+  font-variant-numeric: tabular-nums;
+}
+
+.beatmap-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.beatmap-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: var(--space-4);
+}
+
+.ref-draft-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.ref-draft-steps__step {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+  background: color-mix(in oklch, var(--foreground) 5%, transparent);
+}
+
+.ref-draft-steps__step--red {
+  border-left: 3px solid var(--destructive);
+}
+
+.ref-draft-steps__step--blue {
+  border-left: 3px solid var(--accent);
+}
+
+.ref-draft-steps__step.is-active {
+  color: var(--foreground);
+  font-weight: 600;
+  background: color-mix(in oklch, var(--primary) 16%, transparent);
+}
+
+.ref-draft-steps__step.is-done {
+  opacity: 0.5;
+}
+
+/* Local editor dialogs: compact forms, primary action on the right. */
+.ref-local-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.ref-local-form__actions {
+  justify-content: flex-end;
+}
+
+.ref-local-inline > :first-child {
+  flex: 1;
+  min-width: 8rem;
+}
+
+.ref-local-side .prop-field__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ref-local-side .prop-field__label::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--team-red, oklch(0.65 0.2 25));
+}
+
+.ref-local-side--blue .prop-field__label::before {
+  background: var(--team-blue, oklch(0.65 0.16 245));
+}
+
+.ref-irc-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.ref-irc-form__actions {
+  justify-content: space-between;
+}
+
+.ref-rules-more {
+  margin-top: var(--space-3);
+}
+
+.ref-local-remove {
+  color: var(--destructive);
+}

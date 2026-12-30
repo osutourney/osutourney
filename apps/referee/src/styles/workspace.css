@@ -1,0 +1,171 @@
+/* Match Workspace: span (broadcast → rules → lobby) + bento (state/IRC | sheet) */
+.ref-match-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ref-match-layout__span {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.ref-match-layout__bento {
+  display: grid;
+  grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  overflow-anchor: none;
+}
+
+@media (max-width: 1200px) {
+  .ref-match-layout__bento {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ref-match-layout__side,
+.ref-match-layout__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ref-match-layout__irc {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* Fixed chat footprint — does not grow/shrink with the sheet column */
+  height: 28rem;
+  overflow: hidden;
+}
+
+.ref-match-layout__actions {
+  flex-wrap: wrap;
+}
+
+.ref-match-layout__sheet-tabs {
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.ref-state-rail__preview {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--muted) 55%, transparent);
+  color: var(--foreground);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ref-state-rail__actions {
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.ref-match-layout__irc .ref-irc-panel {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.ref-match-layout__irc .ref-chat {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Brigitta-style Telemetry + Timers strip (full-width span) */
+.ref-brigitta-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  align-items: stretch;
+}
+
+.ref-brigitta-strip > * {
+  min-height: 100%;
+}
+
+@media (max-width: 900px) {
+  .ref-brigitta-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ref-telemetry__title {
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: var(--space-2);
+}
+
+.ref-telemetry__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
+
+.ref-telemetry__meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ref-telemetry__meta strong {
+  color: var(--foreground);
+}
+
+.ref-timer-card__groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) auto;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.ref-timer-card__group {
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--muted) 35%, transparent);
+}
+
+.ref-timer-card__group--room {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  justify-content: flex-end;
+}
+
+.ref-timer-card__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ref-timer-card__row > .input {
+  flex: 1 1 4.5rem;
+  min-width: 4.5rem;
+  max-width: 7rem;
+}
+
+.ref-timer-card__row > button {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 1100px) {
+  .ref-timer-card__groups {
+    grid-template-columns: 1fr;
+  }
+}

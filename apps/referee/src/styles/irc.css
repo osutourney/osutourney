@@ -1,0 +1,230 @@
+/* Brigitta-style Integrated IRC Panel */
+.ref-irc-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  min-height: 0;
+}
+
+.ref-irc-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) 0;
+  min-width: 0;
+}
+
+.ref-irc-tabs > .tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 0;
+}
+
+.ref-irc-tabs__list {
+  width: 100%;
+}
+
+.ref-irc-tabs__join {
+  padding: var(--space-1) var(--space-3) var(--space-2);
+}
+
+.ref-chat {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ref-chat__log {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ref-chat__line {
+  display: flex;
+  gap: 6px;
+  word-break: break-word;
+}
+
+.ref-chat__time {
+  color: var(--muted-foreground);
+  flex-shrink: 0;
+}
+
+.ref-chat__sender {
+  font-weight: 700;
+  flex-shrink: 0;
+  color: var(--foreground);
+}
+
+.ref-chat__sender--bancho {
+  color: var(--primary);
+}
+
+.ref-chat__text {
+  color: var(--foreground);
+}
+
+.ref-chat__input-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ref-chat__input-row > .input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.ref-chat__input-row > button {
+  flex: 0 0 auto;
+}
+
+/* ==========================================================================
+   Edition summary cards (StaffHome)
+   ========================================================================== */
+
+.ref-edition-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+}
+
+.ref-edition-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--card-foreground);
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.ref-edition-card:hover,
+.ref-edition-card:focus-visible {
+  box-shadow: 0 12px 28px -14px color-mix(in oklch, var(--primary) 45%, transparent);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.ref-edition-card__art {
+  position: relative;
+  aspect-ratio: 21 / 9;
+  width: 100%;
+  overflow: hidden;
+  background: var(--muted);
+}
+
+.ref-edition-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ref-edition-card__fallback {
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(
+      90% 90% at 15% 15%,
+      color-mix(in oklch, var(--primary) 30%, transparent),
+      transparent 70%
+    ),
+    var(--muted);
+}
+
+.ref-edition-card__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    color-mix(in oklch, var(--card) 92%, transparent) 0%,
+    transparent 65%
+  );
+  pointer-events: none;
+}
+
+.ref-edition-card__identity {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  margin-top: -1.5rem;
+  z-index: 1;
+}
+
+.ref-edition-card__icon {
+  width: 3.25rem;
+  height: 3.25rem;
+  flex-shrink: 0;
+  border: 2px solid var(--card);
+  background: var(--muted);
+}
+
+.ref-edition-card__headline {
+  min-width: 0;
+  flex: 1;
+  padding-bottom: 2px;
+}
+
+.ref-edition-card__title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ref-edition-card__edition {
+  margin: 2px 0 0;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ref-edition-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.ref-edition-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.ref-edition-card__meta {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+}
