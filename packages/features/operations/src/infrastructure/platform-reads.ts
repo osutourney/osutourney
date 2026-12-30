@@ -1,4 +1,5 @@
-import { platformMembers, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { platformMembers } from '@osutourney/database/operations';
 import { and, eq } from 'drizzle-orm';
 
 export async function isActivePlatformMember(db: Database, userId: number): Promise<boolean> {

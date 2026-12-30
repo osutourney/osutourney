@@ -2,10 +2,16 @@
  * What operations needs from the database: its own tables, and the other modules' rows it
  * reports on (it never writes those). `infrastructure/` answers it.
  */
+import type { billingActions, entitlements } from '@osutourney/database/billing';
+import type { editions } from '@osutourney/database/edition';
+import type { users } from '@osutourney/database/identity';
 import type {
-  billingActions, editions, entitlements, platformMembers, platformRequests, supportTicketMessages,
-  supportTickets, tournaments, users,
-} from '@osutourney/database';
+  platformMembers,
+  platformRequests,
+  supportTicketMessages,
+  supportTickets,
+} from '@osutourney/database/operations';
+import type { tournaments } from '@osutourney/database/tournament';
 
 export type MemberRow = typeof platformMembers.$inferSelect;
 export type NewMember = typeof platformMembers.$inferInsert;

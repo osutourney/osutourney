@@ -1,4 +1,5 @@
-import { players, screenings, type Database, type DbPair } from '@osutourney/database';
+import type { Database, DbPair } from '@osutourney/database';
+import { players, screenings } from '@osutourney/database/roster';
 import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { ScreeningStore, ScreeningTx } from '../stores.js';
 

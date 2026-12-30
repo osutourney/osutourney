@@ -1,5 +1,6 @@
 import { createJobRun, updateJobRun } from '@osutourney/jobs';
-import { beatmaps, mappools, type Database, type DbPair } from '@osutourney/database';
+import type { Database, DbPair } from '@osutourney/database';
+import { beatmaps, mappools } from '@osutourney/database/mappool';
 import { and, asc, eq, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import type { JobStore, PoolStore, PoolTx } from '../stores.js';
 import { listPoolBeatmaps, readMappool } from './mappool-reads.js';

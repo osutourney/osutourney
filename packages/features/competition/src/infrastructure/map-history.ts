@@ -1,4 +1,5 @@
-import { bracketNodes, matches, matchScores, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { bracketNodes, matches, matchScores } from '@osutourney/database/competition';
 import { eq, sql } from 'drizzle-orm';
 
 /** A draft that banned or picked it, or a score on it: part of the history of a match. */

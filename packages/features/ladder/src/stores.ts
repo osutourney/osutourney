@@ -1,6 +1,6 @@
 /** What ladder needs from its own tables. The rules depend on this; `infrastructure/` answers it. */
 import type { UpsertPlacementDto } from '@osutourney/contracts';
-import type { editionPlacements } from '@osutourney/database';
+import type { editionPlacements } from '@osutourney/database/ladder';
 
 export type PlacementRow = typeof editionPlacements.$inferSelect;
 

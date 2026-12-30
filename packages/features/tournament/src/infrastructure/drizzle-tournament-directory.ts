@@ -1,4 +1,5 @@
-import { tournaments, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { tournaments } from '@osutourney/database/tournament';
 import { and, asc, eq, ilike, inArray } from 'drizzle-orm';
 import type { TournamentDirectoryReader } from '../domain/tournament-directory.js';
 

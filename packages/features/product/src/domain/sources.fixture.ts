@@ -1,7 +1,10 @@
 /** Test double of the owners' reads: each one selects its table from the same stubbed connection. */
-import {
-  beatmaps, bracketNodes, editions, lobbies, mappools, matches, players, rounds, teamInvites, teams, tournaments, users,
-} from '@osutourney/database';
+import { bracketNodes, lobbies, matches, rounds } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { beatmaps, mappools } from '@osutourney/database/mappool';
+import { players, teamInvites, teams } from '@osutourney/database/roster';
+import { tournaments } from '@osutourney/database/tournament';
 import type { Handle, ProductSources } from '../sources.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

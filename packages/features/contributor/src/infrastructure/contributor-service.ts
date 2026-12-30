@@ -1,5 +1,6 @@
 import type { ContributorDto } from '@osutourney/contracts/platform-features';
-import { contributors, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { contributors } from '@osutourney/database/contributor';
 import { asc, eq } from 'drizzle-orm';
 
 /** Who did what; the actor comes from the request context. */

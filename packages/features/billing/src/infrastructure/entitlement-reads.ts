@@ -1,4 +1,5 @@
-import { entitlements, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { entitlements } from '@osutourney/database/billing';
 import { eq } from 'drizzle-orm';
 
 export async function readGuildEntitlement(db: Database, guildId: string) {

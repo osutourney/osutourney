@@ -1,6 +1,11 @@
 /** Slots and history rest on a lock and on real queries over results. Opt in with TEST_DATABASE_URL. */
 import { wasMapPlayed } from '@osutourney/competition';
-import { beatmaps, createDb, editions, matches, tournaments, users } from '@osutourney/database';
+import { createDb } from '@osutourney/database';
+import { matches } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { beatmaps } from '@osutourney/database/mappool';
+import { tournaments } from '@osutourney/database/tournament';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { removeFromPool, takeSlot } from './curation.js';

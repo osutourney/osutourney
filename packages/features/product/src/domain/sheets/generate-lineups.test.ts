@@ -1,6 +1,10 @@
-import {
-  beatmaps, editions, mappools, players, rounds, teams, teamSheets, teamWorkspaces, users, type DbPair,
-} from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { rounds } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { beatmaps, mappools } from '@osutourney/database/mappool';
+import { teamSheets, teamWorkspaces } from '@osutourney/database/product';
+import { players, teams } from '@osutourney/database/roster';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@osutourney/audit', () => ({ emitDomainEvent: vi.fn(async () => undefined) }));

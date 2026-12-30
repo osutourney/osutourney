@@ -1,4 +1,5 @@
-import type { editions, users } from '@osutourney/database';
+import type { editions } from '@osutourney/database/edition';
+import type { users } from '@osutourney/database/identity';
 
 export type SourceEdition = typeof editions.$inferSelect;
 export type SourceUser = typeof users.$inferSelect;

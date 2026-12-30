@@ -1,4 +1,5 @@
-import { teamSheets, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { teamSheets } from '@osutourney/database/product';
 import { asc, and, eq, inArray } from 'drizzle-orm';
 import type { TeamSheetStore } from '../stores.js';
 

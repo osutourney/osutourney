@@ -1,4 +1,5 @@
-import { userAvailabilities, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { userAvailabilities } from '@osutourney/database/product';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { AvailabilityStore } from '../stores.js';
 

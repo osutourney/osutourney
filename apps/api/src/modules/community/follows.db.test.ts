@@ -1,6 +1,11 @@
 /** Following and the sweep rest on real queries over matches. Opt in with TEST_DATABASE_URL. */
 import { communitySources } from './community-sources.js';
-import { createDb, editions, lobbies, matches, players, teams, tournaments, users } from '@osutourney/database';
+import { createDb } from '@osutourney/database';
+import { lobbies, matches } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { players, teams } from '@osutourney/database/roster';
+import { tournaments } from '@osutourney/database/tournament';
 import { eq, sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import { createCommunityStore, sweepFollows, type FollowNotice } from '@osutourney/community';

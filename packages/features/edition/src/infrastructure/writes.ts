@@ -1,4 +1,5 @@
-import { editions, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { editions } from '@osutourney/database/edition';
 import { eq, sql } from 'drizzle-orm';
 import type { EditionSettingsPatch } from '@osutourney/contracts/stored-edition-settings';
 

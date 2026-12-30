@@ -1,8 +1,11 @@
 /** Reads the whole match history and writes the ratings it implies. */
-import {
-  beatmaps, editions, mappools, matches, matchScores, playerRatings, players, playerScores, ratingChanges, teams,
-  tournaments, type Database, type DbPair,
-} from '@osutourney/database';
+import type { Database, DbPair } from '@osutourney/database';
+import { matches, matchScores, playerScores } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { beatmaps, mappools } from '@osutourney/database/mappool';
+import { playerRatings, ratingChanges } from '@osutourney/database/ratings';
+import { players, teams } from '@osutourney/database/roster';
+import { tournaments } from '@osutourney/database/tournament';
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { rateMatches, tournamentWeight, type RatedMatch, type Standing } from '../domain/engine.js';
 

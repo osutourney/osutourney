@@ -1,6 +1,7 @@
 /** Votes and reviews rely on the database to stay one per user. Opt in with TEST_DATABASE_URL. */
 import { communitySources } from './community-sources.js';
-import { createDb, users } from '@osutourney/database';
+import { createDb } from '@osutourney/database';
+import { users } from '@osutourney/database/identity';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { CommunityService, createCommunityStore } from '@osutourney/community';

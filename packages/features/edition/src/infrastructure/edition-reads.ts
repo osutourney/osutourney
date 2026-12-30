@@ -1,4 +1,5 @@
-import { editions, type Database, phases, sitePages, siteTemplates } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { editions, phases, sitePages, siteTemplates } from '@osutourney/database/edition';
 import { asc, desc, eq, inArray, and, ne } from 'drizzle-orm';
 
 /** Reads a tournament; the caller passes the tournament module's own reader. */

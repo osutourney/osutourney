@@ -1,5 +1,6 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { divisions, tournaments, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { divisions, tournaments } from '@osutourney/database/tournament';
 import type { CreateTournamentDto, UpdateTournamentDto } from '@osutourney/contracts/dashboard';
 import type { DivisionRepository, DivisionRow, TournamentRepository } from '../domain/index.js';
 

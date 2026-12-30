@@ -1,5 +1,6 @@
 import { byUserId, withAccount, type People } from './people.js';
-import { players, staffMembers, teams, type Database, screenings, teamInvites } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { players, staffMembers, teams, screenings, teamInvites } from '@osutourney/database/roster';
 import { and, eq, inArray, isNotNull, asc, count, isNull } from 'drizzle-orm';
 
 export async function readScreeningPlayer(db: Database, playerId: number, people: People) {

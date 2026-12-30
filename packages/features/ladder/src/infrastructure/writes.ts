@@ -1,4 +1,5 @@
-import { editionPlacements, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { editionPlacements } from '@osutourney/database/ladder';
 import { eq } from 'drizzle-orm';
 
 /** The only writes to these tables from outside this module. Each takes a database or a transaction;

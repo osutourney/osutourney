@@ -1,4 +1,5 @@
-import { tournaments, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { tournaments } from '@osutourney/database/tournament';
 import { eq } from 'drizzle-orm';
 
 /** Settings of a server's tournament. */

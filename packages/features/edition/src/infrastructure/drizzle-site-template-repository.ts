@@ -1,6 +1,7 @@
 import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { SiteTemplateDto, SiteTemplateKey } from '@osutourney/contracts/site-templates';
-import { siteTemplates, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { siteTemplates } from '@osutourney/database/edition';
 import type { FactoryTemplates, SiteTemplateRepository } from '../domain/site-templates.js';
 
 const toDto = (row: typeof siteTemplates.$inferSelect): SiteTemplateDto => ({

@@ -1,4 +1,5 @@
-import { mappackFiles, mappools, mappoolPackFiles, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { mappackFiles, mappools, mappoolPackFiles } from '@osutourney/database/mappool';
 import { eq, sql } from 'drizzle-orm';
 
 export function listPackFiles(db: Database, mappool_id: number) {

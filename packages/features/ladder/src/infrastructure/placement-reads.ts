@@ -1,4 +1,5 @@
-import { editionPlacements, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { editionPlacements } from '@osutourney/database/ladder';
 import { and, eq } from 'drizzle-orm';
 import { updatePlacement } from './writes.js';
 

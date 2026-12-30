@@ -1,11 +1,15 @@
 /**
  * What every product operation answers, audits and leaves in the database. Needs a real Postgres.
  */
-import {
-  beatmaps, bracketNodes, brackets, createDb, divisions, domainEvents, editions, lobbies, mappools, matches, players,
-  rounds, scheduleRequests, teamInvites, teams, teamSheets, teamWorkspaces, tournaments, userAvailabilities, users,
-  type Database,
-} from '@osutourney/database';
+import { createDb, type Database } from '@osutourney/database';
+import { domainEvents } from '@osutourney/database/audit';
+import { bracketNodes, brackets, lobbies, matches, rounds } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { beatmaps, mappools } from '@osutourney/database/mappool';
+import { scheduleRequests, teamSheets, teamWorkspaces, userAvailabilities } from '@osutourney/database/product';
+import { players, teamInvites, teams } from '@osutourney/database/roster';
+import { divisions, tournaments } from '@osutourney/database/tournament';
 import {
   hasAvailability, listOpenTimeProposals, listUserAvailabilities, productResourceParent, readScheduleRequest,
   readWorkspace, updateWorkspace,

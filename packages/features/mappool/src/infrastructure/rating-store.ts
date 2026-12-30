@@ -1,4 +1,5 @@
-import { beatmaps, mappools, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { beatmaps, mappools } from '@osutourney/database/mappool';
 import { and, asc, eq, isNull, lt, sql } from 'drizzle-orm';
 import type { RatingStore } from '../stores.js';
 

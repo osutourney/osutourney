@@ -1,4 +1,5 @@
-import { editionSurveys, follows, surveyInvites, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { editionSurveys, follows, surveyInvites } from '@osutourney/database/community';
 import { and, eq, inArray, or } from 'drizzle-orm';
 import type { SurveyStore } from '../stores.js';
 

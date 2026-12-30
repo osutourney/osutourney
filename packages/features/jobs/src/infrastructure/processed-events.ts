@@ -1,4 +1,5 @@
-import { isUniqueViolation, processedEvents, type Database } from '@osutourney/database';
+import { isUniqueViolation, type Database } from '@osutourney/database';
+import { processedEvents } from '@osutourney/database/jobs';
 import type { ProcessedLedger } from '@osutourney/queue';
 import { eq } from 'drizzle-orm';
 

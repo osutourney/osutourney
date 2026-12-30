@@ -1,5 +1,8 @@
 /** Sharing and deleting stored sets rely on the database. Opt in with TEST_DATABASE_URL. */
-import { beatmaps, createDb, editions, mappackFiles, mappools, tournaments } from '@osutourney/database';
+import { createDb } from '@osutourney/database';
+import { editions } from '@osutourney/database/edition';
+import { beatmaps, mappackFiles, mappools } from '@osutourney/database/mappool';
+import { tournaments } from '@osutourney/database/tournament';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import { sweepMappacks } from './pack-sweep.js';

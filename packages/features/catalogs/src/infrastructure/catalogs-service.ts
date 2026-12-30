@@ -1,20 +1,11 @@
-import {
-  beatmaps,
-  brackets,
-  divisions,
-  editions,
-  lobbies,
-  mappools,
-  matches,
-  players,
-  rounds,
-  scheduleRequests,
-  staffMembers,
-  teams,
-  tournaments,
-  users,
-  type Database,
-} from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { brackets, lobbies, matches, rounds } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { beatmaps, mappools } from '@osutourney/database/mappool';
+import { scheduleRequests } from '@osutourney/database/product';
+import { players, staffMembers, teams } from '@osutourney/database/roster';
+import { divisions, tournaments } from '@osutourney/database/tournament';
 import { eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 
 import { catalogResources, toCatalogItem, type CatalogResource } from '../domain/resources.js';

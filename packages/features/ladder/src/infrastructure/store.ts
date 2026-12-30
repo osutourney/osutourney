@@ -1,4 +1,5 @@
-import { editionPlacements, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { editionPlacements } from '@osutourney/database/ladder';
 import { and, asc, eq } from 'drizzle-orm';
 import type { LadderStore } from '../stores.js';
 

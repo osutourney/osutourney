@@ -1,4 +1,5 @@
-import { bracketNodes, brackets, lobbies, matches, matchScores, rounds, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { bracketNodes, brackets, lobbies, matches, matchScores, rounds } from '@osutourney/database/competition';
 import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { CompetitionStore } from '../domain/competition-store.js';
 import { byPhaseThenIndex, editionRoundScope, osuPlayers, type CompetitionSources } from './sources.js';

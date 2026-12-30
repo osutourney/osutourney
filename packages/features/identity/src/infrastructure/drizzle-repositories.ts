@@ -1,8 +1,6 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
-import {
-  apiKeys, clientTokens,
-  users, type Database,
-} from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { apiKeys, clientTokens, users } from '@osutourney/database/identity';
 import type {
   ApiKeyAccessMode,
   ApiKeyCreateInput,

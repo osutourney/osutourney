@@ -1,4 +1,5 @@
-import { platformRequests, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { platformRequests } from '@osutourney/database/operations';
 import { and, desc, eq } from 'drizzle-orm';
 import type { RequestStore } from '../stores.js';
 

@@ -4,7 +4,11 @@ import {
   listAuditByEdition, listAuditByGuild, listEventsByEdition, recordAudit, recordOutboxEvent, relayOutbox,
   runWithAuditContext,
 } from '@osutourney/audit';
-import { auditLogs, createDb, domainEvents, editions, tournaments, users, type Database } from '@osutourney/database';
+import { createDb, type Database } from '@osutourney/database';
+import { auditLogs, domainEvents } from '@osutourney/database/audit';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { tournaments } from '@osutourney/database/tournament';
 import { asc, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { auditDirectory } from './audit-directory.js';

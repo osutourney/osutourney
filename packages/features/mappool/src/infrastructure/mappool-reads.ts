@@ -1,4 +1,5 @@
-import { beatmaps, mappools, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { beatmaps, mappools } from '@osutourney/database/mappool';
 import { asc, eq, inArray, or } from 'drizzle-orm';
 
 export async function readMappool(db: Database, mappoolId: number) {

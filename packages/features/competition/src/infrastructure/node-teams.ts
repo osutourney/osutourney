@@ -1,6 +1,7 @@
 import type { CompetitionSources } from './sources.js';
 import { eq, sql } from 'drizzle-orm';
-import { bracketNodes, lobbies, matches, rounds, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { bracketNodes, lobbies, matches, rounds } from '@osutourney/database/competition';
 import { asLobbySettings } from '../domain/index.js';
 import { lobbyNeedsTeams, nodeLobbyName } from '../domain/node-lobbies.js';
 

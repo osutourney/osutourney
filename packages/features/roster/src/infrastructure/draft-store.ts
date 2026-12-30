@@ -1,4 +1,5 @@
-import { isUniqueViolation, players, teamDraftPicks, teamDrafts, teams, type Database, type DbPair } from '@osutourney/database';
+import { isUniqueViolation, type Database, type DbPair } from '@osutourney/database';
+import { players, teamDraftPicks, teamDrafts, teams } from '@osutourney/database/roster';
 import { and, asc, desc, eq, inArray, isNull, lte, ne, or } from 'drizzle-orm';
 import type { DraftReader, DraftStore, DraftTx } from '../stores.js';
 

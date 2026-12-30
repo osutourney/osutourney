@@ -1,5 +1,10 @@
 /** What every notification operation answers, sends and leaves in the database. Needs a real Postgres. */
-import { createDb, editions, jobRuns, notifications, tournaments, users, type Database } from '@osutourney/database';
+import { createDb, type Database } from '@osutourney/database';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { jobRuns } from '@osutourney/database/jobs';
+import { notifications } from '@osutourney/database/notify';
+import { tournaments } from '@osutourney/database/tournament';
 import {
   NotifyService, createNotificationStore, deliverDiscord, markNotificationFailed, markNotificationSent,
 } from '@osutourney/notify';

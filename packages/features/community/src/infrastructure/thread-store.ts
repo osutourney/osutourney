@@ -1,4 +1,5 @@
-import { comments, votes, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { comments, votes } from '@osutourney/database/community';
 import { and, desc, eq, gt, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import type { CommentWrites, ThreadStore } from '../stores.js';
 

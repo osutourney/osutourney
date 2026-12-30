@@ -1,5 +1,6 @@
 import type { FollowTarget } from '@osutourney/contracts/community';
-import { followStates, follows, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { followStates, follows } from '@osutourney/database/community';
 import { and, asc, eq } from 'drizzle-orm';
 import type { FollowStore } from '../stores.js';
 

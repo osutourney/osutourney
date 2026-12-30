@@ -94,7 +94,7 @@ docker-stack.yml    production stack (Swarm)
 
 | I want to… | Touch |
 | --- | --- |
-| Add/alter a table | `packages/database/src/schema/<area>.ts` → `pnpm db:generate` → migration in `packages/database/drizzle/` |
+| Add/alter a table | `packages/database/src/schema/<area>.ts` → export it in `src/owners/<module>.ts` → `pnpm db:generate` → migration in `packages/database/drizzle/` |
 | Add a DTO / API shape | `packages/contracts/src/*.ts` (Zod), then consumers |
 | Add business logic | `packages/features/<name>/src/application/` (one use case per file), ports in `domain/`, adapters in `infrastructure/` |
 | Expose an endpoint | `apps/api/src/modules/<name>/` (thin controller → use case) |

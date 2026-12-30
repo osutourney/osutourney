@@ -1,8 +1,11 @@
 /** What every ladder operation answers and leaves in the database. Needs a real Postgres. */
 import { recordAudit } from '@osutourney/audit';
-import {
-  auditLogs, divisions, editionPlacements, editions, teams, tournaments, type Database,
-} from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { auditLogs } from '@osutourney/database/audit';
+import { editions } from '@osutourney/database/edition';
+import { editionPlacements } from '@osutourney/database/ladder';
+import { teams } from '@osutourney/database/roster';
+import { divisions, tournaments } from '@osutourney/database/tournament';
 import { readEditionWithTournament } from '@osutourney/edition';
 import { computeStandingsFromScores, createLadderStore, LadderService, movePlacement, readTeamPlacement, updatePlacement, type LadderSources,
 } from '@osutourney/ladder';

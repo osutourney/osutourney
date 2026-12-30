@@ -1,6 +1,11 @@
 /** Averages and once-only invites rest on real queries and unique indexes. Opt in with TEST_DATABASE_URL. */
 import { communitySources } from './community-sources.js';
-import { createDb, editions, mappools, staffMembers, tournaments, users } from '@osutourney/database';
+import { createDb } from '@osutourney/database';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { mappools } from '@osutourney/database/mappool';
+import { staffMembers } from '@osutourney/database/roster';
+import { tournaments } from '@osutourney/database/tournament';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import { CommunityService, createCommunityStore, sendEditionSurveys } from '@osutourney/community';

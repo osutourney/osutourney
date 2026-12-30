@@ -1,6 +1,10 @@
 import { createRosterStore } from '../infrastructure/store.js';
 /** Two hosts removing each other at once: only a real Postgres shows whether one stays. */
-import { createDb, editions, staffMembers, tournaments, users } from '@osutourney/database';
+import { createDb } from '@osutourney/database';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { staffMembers } from '@osutourney/database/roster';
+import { tournaments } from '@osutourney/database/tournament';
 import { eq, sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import { StaffRegistry } from './staff-registry.js';

@@ -1,4 +1,5 @@
-import { divisions, tournaments, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { divisions, tournaments } from '@osutourney/database/tournament';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
 export async function readTournament(db: Database, tournamentId: number) {

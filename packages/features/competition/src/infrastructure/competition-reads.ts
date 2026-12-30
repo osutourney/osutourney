@@ -1,4 +1,5 @@
-import { bracketNodes, brackets, lobbies, matches, matchScores, rounds, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { bracketNodes, brackets, lobbies, matches, matchScores, rounds } from '@osutourney/database/competition';
 import { and, asc, desc, eq, gte, inArray, lte, or, sql } from 'drizzle-orm';
 import type { CompetitionSources } from './sources.js';
 

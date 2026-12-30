@@ -1,10 +1,14 @@
 /** What every community operation answers and leaves in the database. Needs a real Postgres. */
 import { CommunityService, FeedbackPlaces, FollowService, meanOfEditions, sendEditionSurveys, sweepFollows,
   createCommunityStore, type CommunitySources, type FollowNotice, type SubjectPolicy } from '@osutourney/community';
-import {
-  comments, editionSurveys, editions, follows, followStates, lobbies, mappools, matches, players, staffMembers,
-  surveyInvites, teams, tournaments, users, votes, type Database,
-} from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { comments, editionSurveys, follows, followStates, surveyInvites, votes } from '@osutourney/database/community';
+import { lobbies, matches } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { users } from '@osutourney/database/identity';
+import { mappools } from '@osutourney/database/mappool';
+import { players, staffMembers, teams } from '@osutourney/database/roster';
+import { tournaments } from '@osutourney/database/tournament';
 import { asc, eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { openTestDb, runSteps, stable, testDatabaseUrl, watchedPair } from '../../testing/flows.fixture.js';

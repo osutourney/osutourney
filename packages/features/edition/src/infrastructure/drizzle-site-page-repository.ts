@@ -1,5 +1,6 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { sitePages, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { sitePages } from '@osutourney/database/edition';
 import type { SitePageDto, SitePageInput } from '@osutourney/contracts/site-pages';
 import type { SitePageRepository, SitePageScope } from '../domain/site-pages.js';
 

@@ -8,7 +8,7 @@ import type {
   StaffListItemView,
 } from '@osutourney/contracts/entity-views';
 import type { Conforms, Expect } from '@osutourney/contracts/view-conforms';
-import type { teams, players, staffMembers } from '@osutourney/database';
+import type { teams, players, staffMembers } from '@osutourney/database/roster';
 import type { RosterTeams } from './application/roster-teams.js';
 import type { StaffRegistry } from './application/staff-registry.js';
 

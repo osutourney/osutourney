@@ -1,5 +1,7 @@
 /** Which images are still in use is a question for the database. Opt in with TEST_DATABASE_URL. */
-import { createDb, sitePages, tournaments } from '@osutourney/database';
+import { createDb } from '@osutourney/database';
+import { sitePages } from '@osutourney/database/edition';
+import { tournaments } from '@osutourney/database/tournament';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import { ownedImageKey, releaseImages } from '@osutourney/media';

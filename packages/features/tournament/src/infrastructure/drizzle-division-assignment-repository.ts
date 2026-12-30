@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
-import { divisions, tournaments, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { divisions, tournaments } from '@osutourney/database/tournament';
 import { buildEditionBrandingSnapshot, withBrandingSnapshot } from '@osutourney/contracts/branding';
 import type {
   DivisionAssignmentPlan,

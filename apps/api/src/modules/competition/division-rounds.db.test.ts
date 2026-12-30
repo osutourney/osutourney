@@ -1,5 +1,8 @@
 /** The API and the worker sync the same rounds: only a real Postgres shows a double insert. */
-import { createDb, divisions, editions, rounds, tournaments } from '@osutourney/database';
+import { createDb } from '@osutourney/database';
+import { rounds } from '@osutourney/database/competition';
+import { editions } from '@osutourney/database/edition';
+import { divisions, tournaments } from '@osutourney/database/tournament';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import { ensureDivisionRounds, createCompetitionStore } from '@osutourney/competition';

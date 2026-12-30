@@ -1,4 +1,5 @@
-import { notifications, type DbPair } from '@osutourney/database';
+import type { DbPair } from '@osutourney/database';
+import { notifications } from '@osutourney/database/notify';
 import { createJobRun, updateJobRun } from '@osutourney/jobs';
 import { desc, eq } from 'drizzle-orm';
 import type { NotificationStore } from '../stores.js';

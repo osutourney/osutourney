@@ -1,16 +1,9 @@
 import { storedAccuracyPercent } from '@osutourney/contracts/mod-score';
-import {
-  beatmaps,
-  matchScores,
-  matches,
-  mappools,
-  playerScores,
-  players,
-  rounds,
-  teams,
-  users,
-  type Database,
-} from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { matchScores, matches, playerScores, rounds } from '@osutourney/database/competition';
+import { users } from '@osutourney/database/identity';
+import { beatmaps, mappools } from '@osutourney/database/mappool';
+import { players, teams } from '@osutourney/database/roster';
 import { and, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { isStatsRow } from '../domain/draft-stats.js';
 import { rankRoundMvp } from '../domain/mvp.js';

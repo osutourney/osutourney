@@ -2,7 +2,7 @@ import { DomainError, type DomainErrorKind } from '@osutourney/domain-kit';
 import type { CreateTeamDto, UpdatePlayerDto, UpdateTeamDto } from '@osutourney/contracts';
 import { eligibilityRank, readRosterRules, type RosterRules } from '@osutourney/contracts/roster-rules';
 import { type TournamentLanguage } from '@osutourney/contracts/tournament-language';
-import type { teamInvites } from '@osutourney/database';
+import type { teamInvites } from '@osutourney/database/roster';
 import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 export function asJson(value: unknown): Record<string, unknown> {

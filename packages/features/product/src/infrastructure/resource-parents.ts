@@ -1,4 +1,5 @@
-import { scheduleRequests, teamSheets, teamWorkspaces, userAvailabilities, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { scheduleRequests, teamSheets, teamWorkspaces, userAvailabilities } from '@osutourney/database/product';
 import { eq } from 'drizzle-orm';
 
 export async function productResourceParent(

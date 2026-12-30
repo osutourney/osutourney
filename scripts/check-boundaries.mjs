@@ -4,7 +4,7 @@
 //   node scripts/check-boundaries.mjs            check (CI)
 //   node scripts/check-boundaries.mjs --update   record debt that went down
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -13,30 +13,14 @@ const baselinePath = join(root, 'scripts', 'boundaries-baseline.json');
 const MAX_LINES = 700;
 
 /** The one module that writes each table. Everyone else calls a use case of that module. */
-const TABLE_OWNERS = {
-  audit: ['auditLogs', 'domainEvents'],
-  billing: ['entitlements', 'billingActions'],
-  competition: [
-    'rounds', 'brackets', 'bracketNodes', 'lobbies', 'lobbyTeams', 'lobbyStaff', 'matches', 'teamScores', 'matchScores',
-    'playerScores', 'refereeReleases',
-  ],
-  contributor: ['contributors'],
-  edition: [
-    'editions', 'phases', 'eligibilityPolicies', 'compositionTemplates', 'sitePages', 'siteTemplates',
-  ],
-  identity: ['users', 'apiKeys', 'clientTokens'],
-  ladder: ['editionPlacements', 'editionMovements'],
-  community: ['comments', 'votes', 'editionSurveys', 'surveyInvites', 'follows', 'followStates'],
-  ratings: ['playerRatings', 'ratingChanges'],
-  mappool: ['mappools', 'beatmaps', 'mappoolSuggestions', 'beatmapReplays', 'reveals', 'revealSlides', 'mappackFiles', 'mappoolPackFiles'],
-  notify: ['notifications'],
-  operations: ['platformMembers', 'platformRequests', 'supportTickets', 'supportTicketMessages'],
-  product: ['teamSheets', 'teamWorkspaces', 'userAvailabilities', 'scheduleRequests'],
-  jobs: ['jobRuns', 'processedEvents', 'versionedEntities'],
-  roster: ['teams', 'players', 'staffMembers', 'teamInvites', 'screenings', 'teamDrafts', 'teamDraftPicks'],
-  'staging-access': ['stagingAccess'],
-  tournament: ['tournaments', 'divisions'],
-};
+/** The one module that writes each table, as `packages/database/src/owners` declares it. Everyone else calls a use case of that module. */
+const TABLE_OWNERS = Object.fromEntries(
+  readdirSync(join(root, 'packages/database/src/owners')).map((file) => [
+    file.replace(/\.ts$/, ''),
+    [...readFileSync(join(root, 'packages/database/src/owners', file), 'utf8').matchAll(/export \{([^}]*)\}/g)]
+      .flatMap(([, names]) => names.split(',').map((name) => name.trim()).filter(Boolean)),
+  ]),
+);
 
 const ownerOf = new Map(
   Object.entries(TABLE_OWNERS).flatMap(([owner, tables]) => tables.map((table) => [table, owner])),
@@ -50,7 +34,7 @@ const SHARED_FEATURES = new Set(['audit', 'jobs']);
 
 const DATABASE_HANDLE = /\b(?:db|dbRead|dbWrite)\??:\s*(?:Pick<)?Database\b|:\s*DbPair\b/g;
 // Type-only imports (view conformance checks) query nothing.
-const DRIZZLE_IMPORT = /^(?:import|export)\s+(?!type\b)[^;]*?from ['"](?:drizzle-orm|@osutourney\/database)['"]/gm;
+const DRIZZLE_IMPORT = /^(?:import|export)\s+(?!type\b)[^;]*?from ['"](?:drizzle-orm|@osutourney\/database(?:\/[\w-]+)?)['"]/gm;
 const RAW_SQL = /\bsql(?:<[^>]*>)?`/g;
 const INFRA_IMPORT = /from ['"](?:(?:drizzle-orm|@osutourney\/database|@nestjs\/|ioredis|bullmq)[^'"]*|(?:\.\.\/)+infrastructure\/[^'"]*)['"]/g;
 const APP_IMPORT = /from ['"](?:@osutourney\/(?:api|ws|worker|bancho|web|referee)|(?:\.\.\/)+(?:apps\/)?(?:api|ws|worker|bancho|web|referee)\/src)(?:\/[^'"]*)?['"]/g;
@@ -59,7 +43,7 @@ const TABLE_WRITE = /\.(?:insert|update|delete)\(\s*(?:schema\.)?(\w+)\s*\)/g;
 /** Tables a file imports as values. */
 function tableImports(source) {
   const tables = [];
-  for (const [, names] of source.matchAll(/^import\s+(?!type\b)\{([^}]*)\}\s+from\s+['"]@osutourney\/database['"]/gm)) {
+  for (const [, names] of source.matchAll(/^import\s+(?!type\b)\{([^}]*)\}\s+from\s+['"]@osutourney\/database(?:\/[\w-]+)?['"]/gm)) {
     for (const name of names.split(',').map((part) => part.trim())) {
       const table = name.split(' ')[0];
       if (ownerOf.has(table)) tables.push(table);
@@ -83,7 +67,7 @@ function featureDependencies() {
 /** Table objects or query operators: apps ask a feature for data instead of querying. */
 function queryImports(source) {
   let count = 0;
-  for (const [, names, from] of source.matchAll(/^import\s+(?!type\b)\{([^}]*)\}\s+from\s+['"](drizzle-orm|@osutourney\/database)['"]/gm)) {
+  for (const [, names, from] of source.matchAll(/^import\s+(?!type\b)\{([^}]*)\}\s+from\s+['"](drizzle-orm|@osutourney\/database(?:\/[\w-]+)?)['"]/gm)) {
     const values = names.split(',').map((name) => name.trim()).filter((name) => name && !name.startsWith('type '));
     count += values.filter((name) => from === 'drizzle-orm' || ownerOf.has(name.split(' ')[0])).length;
   }

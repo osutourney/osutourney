@@ -1,4 +1,5 @@
-import type { Database, users } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import type { users } from '@osutourney/database/identity';
 
 /** The accounts behind roster rows; identity answers. */
 export type People = (db: Database, userIds: number[]) => Promise<Array<typeof users.$inferSelect>>;

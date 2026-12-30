@@ -1,4 +1,5 @@
-import { auditLogs, domainEvents, type Database } from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { auditLogs, domainEvents } from '@osutourney/database/audit';
 import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import type { AuditLogFilter, AuditStore } from '../stores.js';
 import { insertDomainEvent } from './outbox.js';

@@ -1,4 +1,6 @@
-import { isUniqueViolation, platformMembers, users, type DbPair } from '@osutourney/database';
+import { isUniqueViolation, type DbPair } from '@osutourney/database';
+import { users } from '@osutourney/database/identity';
+import { platformMembers } from '@osutourney/database/operations';
 import { and, eq, ne } from 'drizzle-orm';
 import type { MemberStore } from '../stores.js';
 

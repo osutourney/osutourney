@@ -1,5 +1,6 @@
 /** What notify needs from its own table and the job history. `infrastructure/` answers it. */
-import type { jobRuns, notifications } from '@osutourney/database';
+import type { jobRuns } from '@osutourney/database/jobs';
+import type { notifications } from '@osutourney/database/notify';
 
 export type NotificationRow = typeof notifications.$inferSelect;
 export type NewNotification = typeof notifications.$inferInsert;

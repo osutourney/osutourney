@@ -1,12 +1,7 @@
-import {
-  matches,
-  matchScores,
-  players,
-  teamScores,
-  teams,
-  users,
-  type Database,
-} from '@osutourney/database';
+import type { Database } from '@osutourney/database';
+import { matches, matchScores, teamScores } from '@osutourney/database/competition';
+import { users } from '@osutourney/database/identity';
+import { players, teams } from '@osutourney/database/roster';
 import { asc, eq, inArray } from 'drizzle-orm';
 
 const BOM = '\uFEFF';
