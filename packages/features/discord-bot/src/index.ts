@@ -1,5 +1,4 @@
-import type { DiscordBotSources } from './infrastructure/sources.js';
-import { updateUser } from '@osutourney/identity';
+import type { BotFollows, DiscordBotData } from './infrastructure/sources.js';
 export * from './bot-commands.catalog.js';
 export * from './edition-role-sync.js';
 export { DiscordRoleSync } from './role-sync.js';
@@ -7,11 +6,10 @@ export { handleRosterEffect } from './roster-effects.js';
 export type { RoleSyncSources } from './infrastructure/sources.js';
 export { verifyDiscordInteractionRequest } from './verify-interaction.js';
 export { startDiscordPresence } from './presence.js';
-export type { DiscordBotSources } from './infrastructure/sources.js';
+export type { BotFollows, DiscordBotData, DiscordBotSources, DiscordBotWrites } from './infrastructure/sources.js';
 export type { BotCapability, BotScheduleRequest, DiscordBotActions } from './actions.js';
 export { StaleCache, type StaleCacheOptions } from './stale-cache.js';
 
-import type { FollowService } from '@osutourney/community';
 import { FollowCommands } from './commands/follow-commands.js';
 import { createLogger } from '@osutourney/observability';
 import { respondInTime } from './respond-in-time.js';
@@ -60,8 +58,8 @@ export class DiscordBotService {
   constructor(
     private readonly db: Database,
     private readonly actions: DiscordBotActions,
-    follows: FollowService,
-    private readonly sources: DiscordBotSources,
+    follows: BotFollows,
+    private readonly sources: DiscordBotData,
     private readonly verifyUrl: (language: TournamentLanguage) => string = () => '/settings',
     private readonly importQueue?: QueueLike,
     private readonly packQueue?: QueueLike,
@@ -259,7 +257,7 @@ export class DiscordBotService {
     if (!discordId) return say((t) => t.noDiscordUser);
     const user = await this.sources.userByDiscordId(discordId);
     if (!user) return say((t) => t.noLinkedAccount(this.verifyUrl(t.language)));
-    await updateUser(this.db, user.id, { discordId: null });
+    await this.sources.unlinkDiscord(user.id);
     await this.access.audit('user.unlink_discord', 'user', user.id, user.id, { discordId: null });
     return say((t) => t.unlinked);
   }

@@ -1,10 +1,15 @@
-import { readGuildEntitlement } from '@osutourney/billing';
+import { insertTournament, updateTournamentRow } from '@osutourney/tournament';
+import { updateTeam } from '@osutourney/roster';
+import { updateMappool } from '@osutourney/mappool';
+import { updateUser } from '@osutourney/identity';
+import { insertLobby, mergeLobbySettingsRow, rescheduleMatchOfLobby, updateLobbyRow } from '@osutourney/competition';
+import { isEntitlementActive, readGuildEntitlement } from '@osutourney/billing';
 import {
   listBracketNodesByIds, listBracketsOfStages, listEditionLobbiesByTime, listEditionMatchesByTime, listMatchesByIds,
   listRoundsOfStages, readLobby, readMatch,
 } from '@osutourney/competition';
 import type { Database } from '@osutourney/database';
-import type { DiscordBotSources } from '@osutourney/discord-bot';
+import type { DiscordBotData } from '@osutourney/discord-bot';
 import { listEditionPhases, listEditionsOfTournamentIds, readEdition } from '@osutourney/edition';
 import { listUsers, readUserByDiscordId } from '@osutourney/identity';
 import { listEditionPools, readMappool } from '@osutourney/mappool';
@@ -15,7 +20,7 @@ import {
 } from '@osutourney/roster';
 import { listDivisionRows, listGuildTournaments, readTournament } from '@osutourney/tournament';
 
-export function discordBotSources(db: Database): DiscordBotSources {
+export function discordBotSources(db: Database): DiscordBotData {
   /** The divisions and phases of an edition, and how each one is called. */
   const stages = async (editionId: number) => {
     const [divisions, phases] = await Promise.all([listDivisionRows(db, editionId), listEditionPhases(db, editionId)]);
@@ -39,7 +44,7 @@ export function discordBotSources(db: Database): DiscordBotSources {
     edition: (id) => readEdition(db, id),
     userByDiscordId: (discordId) => readUserByDiscordId(db, discordId),
     users: (ids) => listUsers(db, ids),
-    entitlement: (guildId) => readGuildEntitlement(db, guildId),
+    hasActiveDonation: async (guildId) => isEntitlementActive(await readGuildEntitlement(db, guildId)),
     lobby: (id) => readLobby(db, id),
     editionLobbies: (editionId) => listEditionLobbiesByTime(db, editionId),
     match: (id) => readMatch(db, id),
@@ -66,5 +71,22 @@ export function discordBotSources(db: Database): DiscordBotSources {
     editionPlayers: (editionId) => listEditionPlayersById(db, editionId),
     activeStaff: (editionId) => listActiveStaffOfEditions(db, [editionId]),
     scheduleRequest: (id) => readScheduleRequest(db, id),
+    unlinkDiscord: async (userId) => { await updateUser(db, userId, { discordId: null }); },
+    createTournament: async (values) => (await insertTournament(db, values).returning())[0],
+    updateTournament: async (id, values) => (await updateTournamentRow(db, id, values).returning())[0],
+    saveTeamSettings: async (teamId, settings) => { await updateTeam(db, teamId, { settings }); },
+    publishMappool: async (id) => (
+      await updateMappool(db, id, { status: 'published', published: true }).returning()
+    )[0],
+    createLobby: async (values) => (await insertLobby(db, values).returning())[0],
+    async scheduleLobby(id, at, reopen) {
+      const values = { scheduledAt: at, ...(reopen ? { status: 'scheduled' } : {}) };
+      const [lobby] = await updateLobbyRow(db, id, values).returning();
+      await rescheduleMatchOfLobby(db, id, at);
+      return lobby;
+    },
+    mergeLobbySettings: async (id, values, columns = {}) => (
+      await mergeLobbySettingsRow(db, id, values, columns).returning()
+    )[0],
   };
 }

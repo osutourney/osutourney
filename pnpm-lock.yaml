@@ -859,15 +859,6 @@ importers:
       '@osutourney/audit':
         specifier: workspace:*
         version: link:../audit
-      '@osutourney/billing':
-        specifier: workspace:*
-        version: link:../billing
-      '@osutourney/community':
-        specifier: workspace:*
-        version: link:../community
-      '@osutourney/competition':
-        specifier: workspace:*
-        version: link:../competition
       '@osutourney/contracts':
         specifier: workspace:*
         version: link:../../contracts
@@ -877,30 +868,15 @@ importers:
       '@osutourney/domain-kit':
         specifier: workspace:*
         version: link:../../domain-kit
-      '@osutourney/edition':
-        specifier: workspace:*
-        version: link:../edition
-      '@osutourney/identity':
-        specifier: workspace:*
-        version: link:../identity
       '@osutourney/jobs':
         specifier: workspace:*
         version: link:../jobs
-      '@osutourney/mappool':
-        specifier: workspace:*
-        version: link:../mappool
       '@osutourney/observability':
         specifier: workspace:*
         version: link:../../observability
       '@osutourney/queue':
         specifier: workspace:*
         version: link:../../queue
-      '@osutourney/roster':
-        specifier: workspace:*
-        version: link:../roster
-      '@osutourney/tournament':
-        specifier: workspace:*
-        version: link:../tournament
     devDependencies:
       typescript:
         specifier: ^5.8.3

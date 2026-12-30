@@ -1,5 +1,5 @@
-import type { DiscordBotSources } from '../infrastructure/sources.js';
-import type { FollowService } from '@osutourney/community';
+import type { DiscordBotData } from '../infrastructure/sources.js';
+import type { BotFollows } from '../infrastructure/sources.js';
 import { followTargetSchema, type FollowTarget } from '@osutourney/contracts/community';
 
 
@@ -9,9 +9,9 @@ import type { BotAccess } from './bot-access.js';
 /** What a member wants to hear about; the worker sends the news by DM. */
 export class FollowCommands {
   constructor(
-    private readonly sources: DiscordBotSources,
+    private readonly sources: DiscordBotData,
     private readonly access: BotAccess,
-    private readonly follows: FollowService,
+    private readonly follows: BotFollows,
   ) {}
 
   async team(input: DiscordInteraction, options?: InteractionOption[]) {

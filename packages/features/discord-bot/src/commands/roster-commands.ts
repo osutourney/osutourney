@@ -1,5 +1,4 @@
-import type { DiscordBotSources } from '../infrastructure/sources.js';
-import { updateTeam } from '@osutourney/roster';
+import type { DiscordBotData } from '../infrastructure/sources.js';
 import { DiscordGuildService } from '../guild-service.js';
 import { type Database } from '@osutourney/database';
 
@@ -13,7 +12,7 @@ export class RosterCommands {
   constructor(
     private readonly db: Database,
     private readonly actions: DiscordBotActions,
-    private readonly sources: DiscordBotSources,
+    private readonly sources: DiscordBotData,
     private readonly botToken = '',
     private readonly access: BotAccess,
   ) {}
@@ -136,7 +135,7 @@ export class RosterCommands {
     if (!guild) return;
     const roleId = await guild.createRole(guildId, { name: team.name, mentionable: false });
     if (!roleId) return;
-    await updateTeam(this.db, team.id, { settings: withTeamDiscordRoleId(team.settings, roleId) });
+    await this.sources.saveTeamSettings(team.id, withTeamDiscordRoleId(team.settings, roleId));
     if (user.discordId) await assignDiscordRoles(guild, guildId, user.discordId, [roleId]);
   }
 }

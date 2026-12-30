@@ -1,11 +1,8 @@
-import { isEntitlementActive } from '@osutourney/billing';
 import { parseEntityId } from '@osutourney/contracts/ids';
 import { discordTimestamp } from '@osutourney/contracts/tournament-language';
-import { canTransitionEditionStatus, type EditionStatus } from '@osutourney/edition';
+import { canTransitionEditionStatus, type EditionStatus } from '@osutourney/contracts/edition-status';
 import { type Reply } from './replies.js';
 import { listCatalogCommandPaths } from './bot-commands.catalog.js';
-
-export const guildHasActiveDonation = isEntitlementActive;
 
 export type InteractionOption = { name: string; value?: string | number | boolean; options?: InteractionOption[] };
 

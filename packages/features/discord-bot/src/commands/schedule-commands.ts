@@ -1,4 +1,4 @@
-import type { DiscordBotSources } from '../infrastructure/sources.js';
+import type { DiscordBotData } from '../infrastructure/sources.js';
 
 
 import type { DiscordBotActions } from '../actions.js';
@@ -16,7 +16,7 @@ import type { BotAccess } from './bot-access.js';
 /** Players agreeing on when to play. */
 export class ScheduleCommands {
   constructor(
-    private readonly sources: DiscordBotSources,
+    private readonly sources: DiscordBotData,
     private readonly actions: DiscordBotActions,
     private readonly access: BotAccess,
   ) {}
