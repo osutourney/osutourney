@@ -6075,6 +6075,7 @@ exports[`roster use cases (real Postgres) > handles invites 1`] = `
       "mine as player",
       {
         "canInvite": false,
+        "canRequest": false,
         "received": [
           {
             "avatarUrl": null,
@@ -6088,6 +6089,7 @@ exports[`roster use cases (real Postgres) > handles invites 1`] = `
             "username": "user4",
           },
         ],
+        "requested": [],
         "requests": [],
         "sent": [],
       },
@@ -6096,7 +6098,9 @@ exports[`roster use cases (real Postgres) > handles invites 1`] = `
       "mine as captain",
       {
         "canInvite": true,
+        "canRequest": false,
         "received": [],
+        "requested": [],
         "requests": [],
         "sent": [
           {
@@ -6263,7 +6267,9 @@ exports[`roster use cases (real Postgres) > handles invites 1`] = `
       "closed edition",
       {
         "canInvite": false,
+        "canRequest": false,
         "received": [],
+        "requested": [],
         "requests": [],
         "sent": [],
       },

@@ -71,6 +71,15 @@ export async function inviteTeamPlayer(edition_id: string, member: string) {
   )
 }
 
+/** A free agent asks the captain of a team to take them. */
+export async function requestToJoinTeam(edition_id: string, team_id: string) {
+  return apiSend<Record<string, unknown>>(
+    `/user/editions/${encodeURIComponent(edition_id)}/teams/${encodeURIComponent(team_id)}/join-requests`,
+    "POST",
+    {},
+  )
+}
+
 /** Answers a pending invite or join request, or takes back the one the captain sent. */
 export async function respondTeamInvite(invite_id: string, response: InviteResponse) {
   return apiSend<Record<string, unknown>>(

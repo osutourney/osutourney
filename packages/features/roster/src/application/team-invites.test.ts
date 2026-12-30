@@ -150,6 +150,22 @@ describe('team invites', () => {
     await expect(service.respondInvite(7, 200, 'accept')).rejects.toMatchObject({ code: 'REGISTRATIONS_CLOSED' });
   });
 
+  it('lets a registered free agent ask to join', async () => {
+    const { service, writes } = build({ editions: [edition], teams: [team], players: [freeAgent], size: 1 });
+    await service.requestToJoin(1, 200, 10);
+    expect(writes).toEqual([{ table: 'invites', op: 'insert', values: { team_id: 10, user_id: 200, invited_by: 200 } }]);
+  });
+
+  it('refuses a join request from outside the edition, from a team member or for a full team', async () => {
+    const unregistered = build({ editions: [edition], teams: [team], size: 1 });
+    await expect(unregistered.service.requestToJoin(1, 200, 10)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const taken = world(invite, { players: [{ ...freeAgent, team_id: 11 }] });
+    await expect(taken.service.requestToJoin(1, 200, 10)).rejects.toMatchObject({ code: 'DUPLICATE' });
+    const full = world(invite, { size: 3 });
+    await expect(full.service.requestToJoin(1, 200, 10)).rejects.toMatchObject({ code: 'TEAM_FULL' });
+    expect([...unregistered.writes, ...taken.writes, ...full.writes]).toEqual([]);
+  });
+
   it('registering for a team asks its captain instead of joining', async () => {
     const { service, writes, notifier } = build({ editions: [edition], teams: [team], size: 1 });
     await service.selfRegisterPlayer(1, 200, { teamId: 10 });

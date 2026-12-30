@@ -16,6 +16,7 @@
 [flag code={{player.countryCode}} src={{player.flagUrl}}][badge type=primary]{{player.tier}}[/badge][if {{player.isCaptain}}][badge type=info]{{t.edition.teamCaptain}}[/badge][/if][if {{player.isReserve}}][badge type=warning]{{t.edition.teamReserve}}[/badge][/if][if {{player.osuUrl}}][button href={{player.osuUrl}} variant=ghost size=sm newtab]osu![/button][/if]
 [/item]
 [/each][/items][else][p]{{t.edition.teamRosterEmpty}}[/p][/if]
+[if {{me.invites.canRequest}}][button action=team.requestJoin value={{team.id}} icon=user-plus size=sm]{{t.edition.joinRequest}}[/button][/if]
 [/card]
 [/each]
 [/grid]

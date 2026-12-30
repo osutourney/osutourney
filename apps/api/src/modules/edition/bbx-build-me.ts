@@ -134,6 +134,8 @@ export async function buildBbxMe(
     ...(invites ? {
       invites: {
         canInvite: invites.canInvite,
+        canRequest: invites.canRequest,
+        requested: invites.requested.map(mapInvite),
         received: invites.received.map(mapInvite),
         requests: invites.requests.map(mapInvite),
         sent: invites.sent.map(mapInvite),

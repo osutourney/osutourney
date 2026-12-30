@@ -23,6 +23,8 @@ export type DiscordBotActions = {
     editionId: number, captainId: number, input: { name: string; memberNames: string[] },
   ): Promise<{ id: number; name: string; settings?: unknown }>;
   invitePlayer(editionId: number, captainId: number, member: string): Promise<unknown>;
+  /** `status` is `accepted` when the captain had already invited the player. */
+  requestToJoin(editionId: number, userId: number, teamId: number): Promise<{ status: string } | undefined>;
   setStaff(editionId: number, userId: number, input: { roles?: string[]; active: boolean }, actorId: number): Promise<unknown>;
   /** With its default division and the actor as host, as on the website. */
   createEdition(tournamentId: number, name: string, actorId?: number): Promise<{ id: number; name: string } | undefined>;

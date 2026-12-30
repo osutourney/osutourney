@@ -89,6 +89,7 @@ export class RosterService {
   createInvite: TeamInvites['createInvite'] = (...args) => this.invites.createInvite(...args);
   /** Captain invites one player by osu! id or username. */
   invitePlayer: TeamInvites['invitePlayer'] = (...args) => this.invites.invitePlayer(...args);
+  requestToJoin: TeamInvites['requestToJoin'] = (...args) => this.invites.requestToJoin(...args);
   /**
    * A player or captain answers a pending invite. The invited player accepts or rejects an
    * invite and the captain cancels it; for a join request it is the other way around.

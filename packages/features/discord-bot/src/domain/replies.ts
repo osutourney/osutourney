@@ -80,6 +80,8 @@ const en = {
   teamCreated: (name: string, id: number, invites: boolean) =>
     `Created team **${name}** (\`${id}\`).${invites ? ' The members received their invites.' : ''}`,
   inviteSent: (player: string) => `Invite sent to **${player}**.`,
+  joinRequestSent: 'Request sent. The team captain has to accept it.',
+  joinedTeam: 'The captain had invited you: you are now on the team.',
   staffAdded: (id: number, role: string) => `Added staff \`${id}\` as **${role}**.`,
   staffRemoved: (id: number) => `Deactivated staff \`${id}\`.`,
 
@@ -180,6 +182,8 @@ const es: BotTexts = {
   teamCreated: (name, id, invites) =>
     `Equipo **${name}** creado (\`${id}\`).${invites ? ' Los miembros recibieron su invitación.' : ''}`,
   inviteSent: (player) => `Invitación enviada a **${player}**.`,
+  joinRequestSent: 'Solicitud enviada. El capitán del equipo tiene que aceptarla.',
+  joinedTeam: 'El capitán ya te había invitado: ahora estás en el equipo.',
   staffAdded: (id, role) => `Usuario \`${id}\` añadido al staff como **${role}**.`,
   staffRemoved: (id) => `Usuario \`${id}\` retirado del staff.`,
 

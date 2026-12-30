@@ -142,6 +142,8 @@ export class DiscordBotService {
         return this.roster.teamCreate(input, options);
       case 'team.invite':
         return this.roster.teamInvite(input, options);
+      case 'team.join':
+        return this.roster.teamJoin(input, slashEntityId(option(options, 'id')) ?? 0);
       case 'player.list':
         return this.roster.rosterList(input.guild_id);
       case 'player.get':

@@ -99,6 +99,24 @@ export class TeamInvites {
     return this.openInvite({ team_id, user_id, invited_by: captain_id });
   }
 
+  /** A registered free agent asks a team to take them; the captain answers. */
+  async requestToJoin(edition_id: number, user_id: number, team_id: number) {
+    const edition = await this.teams.assertPlayersFormTeams(edition_id);
+    const team = await this.teams.requireTeam(team_id);
+    if (team.edition_id !== edition_id) {
+      throw new RosterError('Player and team belong to different editions', 'EDITION_MISMATCH');
+    }
+    if (!await this.teams.playerOf(edition_id, user_id)) {
+      throw new RosterError('Register as a player before asking to join a team', 'NOT_FOUND');
+    }
+    await this.teams.assertWithoutTeam(edition_id, user_id);
+    const cap = rosterCap(edition);
+    if (await this.teams.rosterSize(team_id) >= cap) {
+      throw new RosterError(`Team is full (${cap} players)`, 'TEAM_FULL');
+    }
+    return this.openInvite({ team_id, user_id, invited_by: user_id });
+  }
+
   /**
    * A player or captain answers a pending invite. The invited player accepts or rejects an
    * invite and the captain cancels it; for a join request it is the other way around.
@@ -128,7 +146,9 @@ export class TeamInvites {
     const edition = await this.sources.edition(edition_id);
     const open = edition?.status === 'registration'
       && normalizeTeamFormationMode(edition.teamFormationMode) === 'players';
-    if (!edition || !open) return { canInvite: false, received: [], requests: [], sent: [] };
+    if (!edition || !open) {
+      return { canInvite: false, canRequest: false, received: [], requests: [], sent: [], requested: [] };
+    }
 
     const invites = await this.store.invites.pendingFor(edition_id, user_id);
     const people = await usersById(this.sources, invites.map((invite) => invite.user_id));
@@ -139,8 +159,11 @@ export class TeamInvites {
     const team = mine?.team_id != null ? await this.teams.getTeam(mine.team_id) : null;
     const leads = team?.captain_id === user_id;
     const ofTeam = rows.filter((row) => leads && row.team_id === team?.id);
+    const freeAgent = Boolean(mine) && mine?.team_id == null;
     return {
       canInvite: leads && await this.teams.rosterSize(team!.id) < rosterCap(edition),
+      canRequest: freeAgent,
+      requested: freeAgent ? rows.filter((row) => row.user_id === user_id && isJoinRequest(row)) : [],
       received: mine?.team_id == null ? rows.filter((row) => row.user_id === user_id && !isJoinRequest(row)) : [],
       requests: ofTeam.filter(isJoinRequest),
       sent: ofTeam.filter((row) => !isJoinRequest(row)),
