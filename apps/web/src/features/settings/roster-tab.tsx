@@ -27,6 +27,7 @@ import {
   type TierDraft,
 } from "@/lib/roster-rules-draft"
 import { fromTimezoneInputValue, resolveTournamentTimezone, toTimezoneInputValue } from "@/lib/tournament-timezone"
+import { patchedEditionSettings, readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 type Row = Record<string, unknown>
 
@@ -59,18 +60,17 @@ export function RosterTab({ edition, tournament, editionId }: { edition: Row; to
   const save = useMutation({
     mutationFn: async () => {
       if (!result.ok) throw new Error(errorText ?? "")
-      const current = asRecord(settings) ?? {}
+      const current = readStoredEditionSettings(settings)
       const matchRules = asRecord(current.match_rules) ?? {}
       const matchDraft = asRecord(matchRules.draft) ?? {}
       const bannedTier = asRecord(matchDraft.tierBan)?.tier
       // A ban of a tier that is gone would leave the draft waiting for players nobody has.
       const orphanBan = bannedTier != null && !result.rules?.tiers.some((tier) => tier.name === bannedTier)
       await patchEdition(editionId, {
-        settings: {
-          ...current,
+        settings: patchedEditionSettings(settings, {
           rosterRules: result.rules,
           ...(orphanBan ? { match_rules: { ...matchRules, draft: { ...matchDraft, tierBan: null } } } : {}),
-        },
+        }),
       })
     },
     onSuccess: () => {

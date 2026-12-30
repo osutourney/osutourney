@@ -1,4 +1,5 @@
 import type { RemoteLobby, StaffEdition } from "./remote-api"
+import { readLobbySettings } from "@osutourney/contracts/lobby-settings"
 
 export type OpenMatchTab = {
   lobby: RemoteLobby
@@ -39,7 +40,7 @@ export function pickThemedEdition(
 
 /** Match number stored in the lobby settings, when there is one. */
 export function tabMatchIndex(settings: unknown): number | null {
-  const bag = (settings ?? {}) as Record<string, unknown>
+  const bag = readLobbySettings(settings)
   const raw = bag.match_index ?? bag.matchIndex
   const index =
     typeof raw === "number"

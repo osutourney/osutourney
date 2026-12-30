@@ -19,6 +19,7 @@ import { asRecord } from "@/lib/format-record"
 import type { PoolMap } from "@/features/competition/pool-maps"
 import { useLobbyMatch } from "@/features/competition/use-lobby-match"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 export function useBracketNodeSeriesRundown({
   nodeId,
@@ -91,9 +92,8 @@ export function useBracketNodeSeriesRundown({
 
   const rollOutcome = readRuleExtras(
     asRecord(round?.settings) ?? {},
-    asRecord(asRecord(edition.data?.settings)?.match_rules) ??
-      asRecord(edition.data?.settings) ??
-      {},
+    asRecord(readStoredEditionSettings(edition.data?.settings).match_rules) ??
+      readStoredEditionSettings(edition.data?.settings),
   ).rollOutcome
 
   /** Referee marks the roll winner (no random roll), then applies forced rollOutcome if any. */

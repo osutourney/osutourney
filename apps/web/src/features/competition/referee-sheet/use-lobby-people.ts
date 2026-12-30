@@ -11,6 +11,7 @@ import { idOf, normalizeOsuName, osuNameOf } from "@/features/competition/refere
 import type { useSheetMatch } from "@/features/competition/referee-sheet/use-sheet-match"
 import type { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { asRecordArray } from "@/lib/format-record"
+import { lobbyList } from "@osutourney/contracts/lobby-settings"
 
 /** Staff, rosters and qualifier teams of the lobby on the referee sheet. */
 export function useLobbyPeople({
@@ -20,7 +21,6 @@ export function useLobbyPeople({
   players,
   teams,
   facts,
-  settings,
   homeId,
   awayId,
   teamLabel,
@@ -30,7 +30,7 @@ export function useLobbyPeople({
   notify,
   qc,
   onChanged,
-}: Pick<ReturnType<typeof useSheetMatch>, "staff" | "players" | "teams" | "facts" | "settings" | "homeId" | "awayId" | "teamLabel" | "teamName"> & {
+}: Pick<ReturnType<typeof useSheetMatch>, "staff" | "players" | "teams" | "facts" | "homeId" | "awayId" | "teamLabel" | "teamName"> & {
   lobby: Record<string, unknown>
   lobbyId: string
   user: ReturnType<typeof useAuth>["user"]
@@ -78,10 +78,10 @@ export function useLobbyPeople({
   const bluePlayers = blueRoster.map(osuNameOf).filter(Boolean)
   const isQualifier = facts.format === "qualifier"
   const qualifierTeamIds = useMemo(() => {
-    const raw = settings.team_ids
-    if (!Array.isArray(raw)) return [] as string[]
+    const raw = lobbyList(lobby.settings, "team_ids")
+    if (!raw) return [] as string[]
     return raw.map((id) => String(id)).filter(Boolean)
-  }, [settings.team_ids])
+  }, [lobby.settings])
   const qualifierTeams = useMemo(
     () =>
       qualifierTeamIds.map((id) => ({

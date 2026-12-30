@@ -8,6 +8,7 @@ import {
   readRuleExtras,
   type RuleExtras,
 } from "@/lib/rule-extras"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 export type Row = Record<string, unknown>
 
@@ -104,5 +105,5 @@ export function advancementWithoutTopN(value: unknown): Row {
 }
 
 export function groupBypassFrom(editionSettings: unknown): GroupBypassLike | undefined {
-  return asRecord(asRecord(editionSettings)?.structure)?.groupBypass as GroupBypassLike | undefined
+  return readStoredEditionSettings(editionSettings).structure?.groupBypass as GroupBypassLike | undefined
 }

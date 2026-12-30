@@ -22,6 +22,7 @@ import {
   DEFAULT_TIMERS,
   StepForm,
 } from "./wizard-config-steps"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 /** Step 3: Match rules defaults. */
 export function RulesStep({
@@ -38,7 +39,7 @@ export function RulesStep({
   const { t } = useSiteI18n()
   const notify = useNotify()
   const qc = useQueryClient()
-  const editionSettings = asRecord(edition.settings) ?? {}
+  const editionSettings = readStoredEditionSettings(edition.settings)
   const stored = asRecord(editionSettings.match_rules ?? editionSettings.matchRules) ?? {}
   const storedDraft = asRecord(stored.draft) ?? {}
 
@@ -65,7 +66,7 @@ export function RulesStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [edition.settings])
 
-  const bypass = asRecord(editionSettings.structure)?.groupBypass as GroupBypassLike | undefined
+  const bypass = editionSettings.structure?.groupBypass as GroupBypassLike | undefined
   const qualSummary = useMemo(() => {
     return divisions.flatMap((div) => {
       const settings = asRecord(div.settings) ?? {}

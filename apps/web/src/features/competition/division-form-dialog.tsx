@@ -41,6 +41,7 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { SettingsGrid } from "@/features/settings/settings-card"
 import { asRecord } from "@/lib/format-record"
 import "./division-form-dialog.css"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 type Row = Record<string, unknown>
 type FormState = {
@@ -132,7 +133,7 @@ export function DivisionFormDialog({
   })
   const hasGroups = form.enabledCodes.includes("groups")
   const preview = useMemo(() => {
-    const structure = asRecord(asRecord(edition.data?.settings)?.structure)
+    const structure = readStoredEditionSettings(edition.data?.settings).structure
     return {
       enabledCodes: form.enabledCodes.length > 0 ? form.enabledCodes : DEFAULT_ENABLED_ROUND_CODES,
       bracketType: form.bracketType,

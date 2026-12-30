@@ -30,6 +30,7 @@ import {
 } from "@/lib/rule-extras"
 import type { RoundDraft } from "@/features/rounds/round-draft"
 import { roundDraftFrom, EMPTY_ROUND_DRAFT, text } from "@/features/rounds/round-detail-model"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 export function useRoundDetailPage() {
   const { t } = useSiteI18n()
@@ -61,7 +62,7 @@ export function useRoundDetailPage() {
     () => (rowsOf(rounds.data)).find((row) => String(row.id) === round_id) ?? null,
     [rounds.data, round_id],
   )
-  const editionSettings = asRecord(edition.data?.settings) ?? {}
+  const editionSettings = readStoredEditionSettings(edition.data?.settings)
   const defaults = asRecord(editionSettings.match_rules ?? editionSettings.matchRules) ?? {}
   const editionTeamSize = Number(
     edition.data?.teamSize ?? defaults.playersPerSide,

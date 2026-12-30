@@ -7,6 +7,7 @@ import {
   teamRoster,
   teamSeed,
 } from "./match-view"
+import { lobbyList } from "@osutourney/contracts/lobby-settings"
 
 type MatchTeamsInput = {
   t: (key: RefereeMessageKey) => string
@@ -14,7 +15,8 @@ type MatchTeamsInput = {
   players: RemotePlayer[] | undefined
   homeTeamId: string | number | null | undefined
   awayTeamId: string | number | null | undefined
-  lobbySettings: Record<string, unknown>
+  /** `lobbies.settings` as stored. */
+  storedSettings: unknown
   isQualifier: boolean
 }
 
@@ -25,7 +27,7 @@ export function useMatchTeams({
   players: playerList,
   homeTeamId,
   awayTeamId,
-  lobbySettings,
+  storedSettings,
   isQualifier,
 }: MatchTeamsInput) {
   const teams = teamList ?? []
@@ -39,8 +41,8 @@ export function useMatchTeams({
   const blueRoster = teamRoster(players, blueTeam)
 
   const qualifierTeamIds = useMemo(
-    () => qualifierTeamIdsOf(lobbySettings.team_ids),
-    [lobbySettings.team_ids],
+    () => qualifierTeamIdsOf(lobbyList(storedSettings, "team_ids")),
+    [storedSettings],
   )
   const qualifierTeamColumns = useMemo(
     () => qualifierColumns(qualifierTeamIds, teams, players),

@@ -51,12 +51,12 @@ import {
 import { matchesAnyPrefix, useRealtimeRoom } from "@/features/realtime/use-realtime-room"
 import { groupByDate } from "@/lib/group-by-date"
 import { UNASSIGNED } from "@/lib/list-filters"
-import { asRecord } from "@/lib/format-record"
 import { toEntityId } from "@/lib/public-id"
 import { isQualifierRound } from "@/lib/round-kind"
 import { useUrlFilters } from "@/lib/use-url-filters"
 import { type Row, idOf, scheduledOf } from "@/features/matches/match-rows"
 import { FILTER_KEYS, streamUrlOf } from "@/features/matches/matches-model"
+import { readLobbySettings } from "@osutourney/contracts/lobby-settings"
 
 export function useMatchesPage() {
   const { t, lng } = useSiteI18n()
@@ -328,7 +328,7 @@ export function useMatchesPage() {
     const lobbyId = lobby ? String(lobby.id) : idOf(match, "lobby_id")
     const stream = streamUrlOf(match)
     const nodeId = lobby ? lobbyNodeId(lobby) : ""
-    const bracketId = lobby ? String(asRecord(lobby.settings)?.bracket_id ?? "") : ""
+    const bracketId = lobby ? String(readLobbySettings(lobby.settings).bracket_id ?? "") : ""
     const finished = ["completed", "finished", "closed", "forfeit"].includes(
       String(match.status ?? "").toLowerCase(),
     )

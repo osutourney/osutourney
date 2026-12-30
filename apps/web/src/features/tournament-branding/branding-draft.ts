@@ -4,6 +4,7 @@ import {
   themeColorsSchema,
   type ThemeColorKey,
 } from '@osutourney/contracts/branding';
+import { readTournamentSettings as readStoredTournamentSettings } from "@osutourney/contracts/stored-tournament-settings"
 
 type Bag = Record<string, unknown>
 
@@ -19,16 +20,12 @@ export const COLOR_GROUPS: Array<{ id: "brand" | "surfaces" | "text" | "status";
   { id: "status", keys: ["success", "warning", "danger"] },
 ]
 
-function asBag(value: unknown): Bag {
-  return value && typeof value === "object" && !Array.isArray(value) ? value as Bag : {}
-}
-
 export function emptyColors(): Record<ThemeColorKey, string> {
   return Object.fromEntries(THEME_COLOR_KEYS.map((key) => [key, ""])) as Record<ThemeColorKey, string>
 }
 
 export function draftFromTournament(tournament: Bag | undefined): BrandingDraft {
-  const settings = asBag(tournament?.settings)
+  const settings = readStoredTournamentSettings(tournament?.settings)
   const palette = pickThemeColors(settings.colors)
   return { colors: { ...emptyColors(), ...palette } as Record<ThemeColorKey, string> }
 }

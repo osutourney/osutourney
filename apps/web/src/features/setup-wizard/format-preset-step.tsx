@@ -26,6 +26,7 @@ import { toEntityId } from "@/lib/public-id"
 import { firstToFromSeries } from "@/lib/rule-extras"
 import { readFormatPreset } from "./setup-readiness"
 import { DEFAULT_TIMERS, StepForm, type FormStepProps } from "./wizard-config-steps"
+import { patchedEditionSettings, readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 type Row = Record<string, unknown>
 
@@ -42,8 +43,8 @@ const MANUAL_NOTES: ReadonlySet<FormatPresetId> = new Set(["suiji", "draft"])
 
 /** Edition settings with the rounds, rules and team size of the preset; the rest stays. */
 function editionPatch(edition: Row, preset: FormatPreset) {
-  const settings = asRecord(edition.settings) ?? {}
-  const structure = asRecord(settings.structure) ?? {}
+  const settings = readStoredEditionSettings(edition.settings)
+  const structure = settings.structure ?? {}
   const rules = asRecord(settings.match_rules ?? settings.matchRules) ?? {}
   const { bestOf, ...draft } = preset.rules
   // Leaving Suiji takes its tiers away; BWS and tiers set by hand in another format stay.
@@ -52,7 +53,7 @@ function editionPatch(edition: Row, preset: FormatPreset) {
   return {
     ...preset.edition,
     settings: {
-      ...settings,
+      ...patchedEditionSettings(edition.settings, {}),
       structure: {
         ...structure,
         groupBypass: preset.groupBypass,
@@ -108,9 +109,9 @@ export function FormatPresetStep({
   const save = useMutation({
     mutationFn: async () => {
       if (!preset) {
-        const settings = asRecord(edition.settings) ?? {}
+        const { structure } = readStoredEditionSettings(edition.settings)
         await patchEdition(editionId, {
-          settings: { ...settings, structure: { ...(asRecord(settings.structure) ?? {}), formatPreset: { id } } },
+          settings: patchedEditionSettings(edition.settings, { structure: { ...structure, formatPreset: { id } } }),
         })
         return { kept: 0 }
       }

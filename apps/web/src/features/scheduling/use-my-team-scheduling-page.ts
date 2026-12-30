@@ -14,6 +14,7 @@ import {
   switchQualifierLobby,
 } from "@/features/sheets/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 export function useMyTeamSchedulingPage({
   lng,
@@ -33,19 +34,7 @@ export function useMyTeamSchedulingPage({
   const myTeamBase = `/${lng}/tournaments/${tournamentId}/editions/${editionId}/my-team`
   const editionName =
     initialEdition && typeof initialEdition.name === "string" ? initialEdition.name : ""
-  const settings =
-    initialEdition?.settings &&
-    typeof initialEdition.settings === "object" &&
-    !Array.isArray(initialEdition.settings)
-      ? (initialEdition.settings as Record<string, unknown>)
-      : {}
-  const structure =
-    settings.structure &&
-    typeof settings.structure === "object" &&
-    !Array.isArray(settings.structure)
-      ? (settings.structure as Record<string, unknown>)
-      : {}
-  const isLivePace = structure.pace === "live"
+  const isLivePace = readStoredEditionSettings(initialEdition?.settings).structure?.pace === "live"
 
   const [reqKind, setReqKind] = useState("qualifier_join")
   const [proposedAt, setProposedAt] = useState("")

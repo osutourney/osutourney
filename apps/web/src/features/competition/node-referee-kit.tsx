@@ -34,6 +34,8 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { asRecord } from "@/lib/format-record"
 import { EditionDateTime } from "@/components/edition-datetime"
 import { formatInTimezone } from "@/lib/tournament-timezone"
+import { readLobbySettings } from "@osutourney/contracts/lobby-settings"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 type TeamSide = "home" | "away"
 
@@ -56,7 +58,7 @@ function editionMatchIndex(
   matchRow: Record<string, unknown>,
   lobbyRow: Record<string, unknown> | null,
 ): number | undefined {
-  const settings = asRecord(lobbyRow?.settings) ?? {}
+  const settings = readLobbySettings(lobbyRow?.settings)
   const result = asRecord(matchRow.result) ?? {}
   const candidates = [
     preferred,
@@ -160,8 +162,8 @@ export function NodeRefereeKit({
   const awaySeed = awayId ? teamSeed.get(awayId) ?? null : null
   const draft = readNodeDraft(draftQuery.data)
   const meta = readMatchMeta(row.result)
-  const settings = asRecord(lobby?.settings) ?? {}
-  const editionSettings = asRecord(edition.data?.settings) ?? {}
+  const settings = readLobbySettings(lobby?.settings)
+  const editionSettings = readStoredEditionSettings(edition.data?.settings)
   const editionMatchRules =
     asRecord(editionSettings.match_rules ?? editionSettings.matchRules) ?? {}
   const broadcastTemplates = resolveBroadcastTemplates(editionMatchRules, settings, meta)

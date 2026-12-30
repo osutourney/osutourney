@@ -13,6 +13,8 @@ import { ScoreColorStopsEditor } from "@/features/settings/score-color-stops-edi
 import { sameDraft, SettingsCard, SettingsSaveBar } from "@/features/settings/settings-card"
 import { SlotColorsEditor } from "@/features/settings/slot-colors-editor"
 import { asRecord } from "@/lib/format-record"
+import { patchedEditionSettings, readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
+import { readTournamentSettings as readStoredTournamentSettings } from "@osutourney/contracts/stored-tournament-settings"
 
 type Row = Record<string, unknown>
 
@@ -42,8 +44,7 @@ export function ColorsTab({
   const theme = useMemo(() => asRecord(portal.data?.theme) ?? {}, [portal.data])
   const storedColors = useMemo(() => asRecord(theme.colors) ?? {}, [theme])
   const parentColors = useMemo(() => {
-    const settings = asRecord(tournament?.settings) ?? {}
-    return asRecord(settings.colors) ?? {}
+    return readStoredTournamentSettings(tournament?.settings).colors ?? {}
   }, [tournament?.settings])
   const settings = edition.settings
   const stored = useMemo(() => readEditionSettings(settings).appearance, [settings])
@@ -95,14 +96,13 @@ export function ColorsTab({
   const saveAppearance = useMutation({
     mutationFn: () =>
       patchEdition(editionId, {
-        settings: {
-          ...(asRecord(settings) ?? {}),
+        settings: patchedEditionSettings(settings, {
           appearance: {
-            ...(asRecord(asRecord(settings)?.appearance) ?? {}),
+            ...readStoredEditionSettings(settings).appearance,
             slotColors,
             scoreColorStops: scoreStops,
           },
-        },
+        }),
       }),
     onSuccess: () => {
       notify.success(t("dashboard:common.saved"))

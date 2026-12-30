@@ -22,7 +22,6 @@ import { patchEdition } from "@/lib/dashboard-api"
 import { listEditionDivisions } from "@/features/divisions/api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { listMappools } from "@/features/mappool/api"
-import { asRecord } from "@/lib/format-record"
 import { toEntityId } from "@/lib/public-id"
 import {
   evaluateEditionSetup,
@@ -44,6 +43,7 @@ import {
   MappoolsBeatmapsStep,
 } from "./wizard-structure-steps"
 import "./edition-setup-wizard.css"
+import { patchedEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 type Row = Record<string, unknown>
 
@@ -159,10 +159,9 @@ export function EditionSetupWizard({
       if (!readiness.allComplete) {
         throw new Error(t("dashboard:setupWizard.incompleteError"))
       }
-      const settings: Row = {
-        ...(asRecord(edition?.settings) ?? {}),
+      const settings = patchedEditionSettings(edition?.settings, {
         setupCompletedAt: new Date().toISOString(),
-      }
+      })
       await patchEdition(editionId, { settings })
     },
     onSuccess: () => {

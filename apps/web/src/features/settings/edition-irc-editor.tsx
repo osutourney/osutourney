@@ -18,6 +18,7 @@ import {
   SettingsGrid,
   SettingsSwitchRow,
 } from "@/features/settings/settings-card"
+import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 const DEFAULT_HOST = "irc.ppy.sh"
 const DEFAULT_PORT = "6667"
@@ -43,9 +44,7 @@ export function EditionIrcEditor({ editionId }: { editionId: string }) {
   const editionSettings = edition.data?.settings
   const storedPlayersCan =
     current?.playersCanEnableAutoreferee === true ||
-    (editionSettings != null &&
-      typeof editionSettings === "object" &&
-      (editionSettings as Record<string, unknown>).playersCanEnableAutoreferee === true)
+    readStoredEditionSettings(editionSettings).playersCanEnableAutoreferee === true
 
   const reset = useCallback(() => {
     setUsername(current?.username ?? "")

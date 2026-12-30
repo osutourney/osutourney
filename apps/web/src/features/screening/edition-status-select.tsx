@@ -20,7 +20,7 @@ import {
   type EditionStatus,
 } from "@/lib/edition-status"
 import { isApiError } from "@osutourney/api-client"
-import { asRecord } from "@/lib/format-record"
+import { patchedEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 /**
  * Edition lifecycle as a select. Only valid transitions are offered, and moves
@@ -61,7 +61,7 @@ export function EditionStatusSelect({
       )
       if (next.modulesSnapshot && next.modulesSnapshot !== current.modulesSnapshot) {
         await patchEdition(editionId, {
-          settings: { ...asRecord(edition.data?.settings), modulesSnapshot: next.modulesSnapshot },
+          settings: patchedEditionSettings(edition.data?.settings, { modulesSnapshot: next.modulesSnapshot }),
         })
       }
       return patchEditionStatus(editionId, status)

@@ -43,6 +43,7 @@ import {
   type ScoreColorStopsByMetric,
   type WinCondition,
 } from "@/lib/score-visuals"
+import { patchedEditionSettings, readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 const WIN_CONDITION_OPTIONS: Array<{
   value: WinCondition
@@ -82,7 +83,7 @@ function draftFromSheet(
 } {
   const meta = asRecord(sheet?.meta) ?? asRecord(asRecord(sheet?.content)?.meta) ?? {}
   const metaAppearance = asRecord(meta.appearance) ?? {}
-  const editionSettings = asRecord(edition?.settings) ?? asRecord(sheet?.settings) ?? {}
+  const editionSettings = readStoredEditionSettings(asRecord(edition?.settings) ?? sheet?.settings)
   const appearance = asRecord(editionSettings.appearance) ?? metaAppearance
   const picked = (...values: unknown[]) => values.find((value) => value != null && value !== "")
   const winCondition = String(
@@ -224,9 +225,9 @@ export function SheetSettingsPanel({
       teamSize,
       teamRoster,
       settings: {
-        ...(asRecord(edition.data?.settings) ?? {}),
+        ...patchedEditionSettings(edition.data?.settings, {}),
         appearance: {
-          ...(asRecord(asRecord(edition.data?.settings)?.appearance) ?? {}),
+          ...readStoredEditionSettings(edition.data?.settings).appearance,
           accentColor: draft.accentColor,
           slotColors: draft.slotColors,
           scoreColorStops: draft.scoreColorStops,

@@ -1,3 +1,4 @@
+import { readLobbySettings } from "@osutourney/contracts/lobby-settings"
 type Row = Record<string, unknown>
 
 const asRow = (value: unknown): Row =>
@@ -14,6 +15,6 @@ export function openQualifierLobbies(lobbies: readonly Row[], rounds: readonly R
   const qualifiers = new Set(rounds.filter(isQualifierRound).map((round) => String(round.id)))
   return lobbies.filter((lobby) =>
     qualifiers.has(String(lobby.round_id ?? ""))
-    && asRow(lobby.settings).bracket_node_id == null
+    && readLobbySettings(lobby.settings).bracket_node_id == null
     && String(lobby.status ?? "scheduled") === "scheduled")
 }

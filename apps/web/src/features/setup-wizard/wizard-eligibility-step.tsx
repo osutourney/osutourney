@@ -7,13 +7,13 @@ import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
 import { patchEdition } from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { asRecord } from "@/lib/format-record"
 import {
   type FormStepProps,
   type Row,
   numberOrNull,
   StepForm,
 } from "./wizard-config-steps"
+import { patchedEditionSettings, readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 /** Step 5: Optional eligibility (open ranks allowed — empty fields mean no limit). */
 export function EligibilityStep({
@@ -33,7 +33,7 @@ export function EligibilityStep({
   const [maxPerformance, setMaxPerformance] = useState("")
 
   useEffect(() => {
-    const stored = asRecord(asRecord(edition.settings)?.eligibility) ?? {}
+    const stored = readStoredEditionSettings(edition.settings).eligibility ?? {}
     const valueOf = (...keys: string[]) => {
       for (const key of keys) {
         const fromStored = stored[key]
@@ -61,7 +61,7 @@ export function EligibilityStep({
         minRank: eligibility.minRank,
         maxRank: eligibility.maxRank,
         countries: eligibility.countries as string[],
-        settings: { ...(asRecord(edition.settings) ?? {}), eligibility },
+        settings: patchedEditionSettings(edition.settings, { eligibility }),
       })
     },
     onSuccess: () => {
