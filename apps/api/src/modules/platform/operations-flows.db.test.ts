@@ -3,7 +3,10 @@ import {
   billingActions, createDb, editions, entitlements, platformMembers, platformRequests, supportTicketMessages,
   supportTickets, tournaments, users, type Database,
 } from '@osutourney/database';
-import { OperationsService, TicketService, hasOperationsActivity, isActivePlatformMember } from '@osutourney/operations';
+import {
+  OperationsService, TicketService, createOperationsStore, createTicketStore, hasOperationsActivity,
+  isActivePlatformMember,
+} from '@osutourney/operations';
 import { asc, sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answersOf, stable, type Step } from './flow-recorder.fixture.js';
@@ -73,8 +76,8 @@ describe.skipIf(!url)('operations use cases (real Postgres)', () => {
   let realNow: number;
   const audit = async (entry: unknown) => { audits.push(stable(entry, realNow)); };
   const pair = () => ({ dbRead: db, dbWrite: db });
-  const operations = () => new OperationsService(pair(), audit);
-  const tickets = () => new TicketService(pair(), audit);
+  const operations = () => new OperationsService(createOperationsStore(pair()), audit);
+  const tickets = () => new TicketService(createTicketStore(pair()), audit);
 
   beforeEach(async () => {
     if (!/_test(\?|$)/.test(url!)) throw new Error('TEST_DATABASE_URL must point to a *_test database');
