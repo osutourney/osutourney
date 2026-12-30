@@ -3,7 +3,7 @@ import { communitySources } from './community-sources.js';
 import { createDb, users } from '@osutourney/database';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { CommunityService } from '@osutourney/community';
+import { CommunityService, createCommunityStore } from '@osutourney/community';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -13,7 +13,7 @@ describe.skipIf(!url)('threads and votes (real Postgres)', () => {
     const db = createDb(`${url!}?client_min_messages=warning`);
     await db.execute(sql`truncate comments, votes, users restart identity cascade`);
     await db.insert(users).values(['a', 'b'].map((name) => ({ discordId: name, username: name })));
-    const service = new CommunityService({ dbRead: db, dbWrite: db }, {
+    const service = new CommunityService(createCommunityStore({ dbRead: db, dbWrite: db }), {
       wall: { reviews: true, access: async (_key, userId) => ({ read: true, write: userId != null }) },
     }, communitySources(db));
     const subject = { type: 'wall', key: '1' };

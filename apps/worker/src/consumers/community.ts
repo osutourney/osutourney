@@ -2,7 +2,7 @@ import { readTournament } from '@osutourney/tournament';
 import { communitySources } from '../community-sources.js';
 import { readGuildTournamentSettings } from '@osutourney/tournament';
 import { NotifyService } from '@osutourney/notify';
-import { sendEditionSurveys, sweepFollows } from '@osutourney/community';
+import { createCommunityStore, sendEditionSurveys, sweepFollows } from '@osutourney/community';
 import { QUEUE_NAMES } from '@osutourney/contracts';
 import { surveysJobSchema, followsJobSchema } from '@osutourney/contracts/features';
 import { noticeLanguage } from '@osutourney/contracts/tournament-language';
@@ -24,7 +24,7 @@ export async function startCommunity(context: WorkerContext) {
       const parsed = surveysJobSchema.safeParse(job.data);
       if (!parsed.success) throw new Error('Invalid edition surveys job payload');
       return tracked(QUEUE_NAMES.communitySurveys, job.id, parsed.data, () => sendEditionSurveys(
-        { dbRead, dbWrite },
+        createCommunityStore({ dbRead, dbWrite }),
         communitySources(dbWrite),
         async (edition, discordId, userId) => {
           const site = env.FRONTEND_URL.replace(/\/+$/, '');
@@ -53,7 +53,7 @@ export async function startCommunity(context: WorkerContext) {
       const parsed = followsJobSchema.safeParse(job.data);
       if (!parsed.success) throw new Error('Invalid follows job payload');
       return tracked(QUEUE_NAMES.communityFollows, job.id, parsed.data, () => sweepFollows(
-        { dbRead, dbWrite },
+        createCommunityStore({ dbRead, dbWrite }),
         communitySources(dbWrite),
         async ({ event, discordId, userId, item }) => {
           const site = env.FRONTEND_URL.replace(/\/+$/, '');

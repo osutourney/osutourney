@@ -4,7 +4,7 @@ import {
   auditLogs, divisions, editionPlacements, editions, teams, tournaments, type Database,
 } from '@osutourney/database';
 import { readEditionWithTournament } from '@osutourney/edition';
-import { computeStandingsFromScores, LadderService, movePlacement, readTeamPlacement, updatePlacement, type LadderSources,
+import { computeStandingsFromScores, createLadderStore, LadderService, movePlacement, readTeamPlacement, updatePlacement, type LadderSources,
 } from '@osutourney/ladder';
 import { listTeamsByIds, readTeam } from '@osutourney/roster';
 import { listActiveDivisions, readTournament } from '@osutourney/tournament';
@@ -42,7 +42,7 @@ describe.skipIf(!testDatabaseUrl)('ladder operations (real Postgres)', () => {
     readEdition: async (editionId) => (await readEditionWithTournament(db, editionId, readTournament))?.edition,
     listActiveDivisions: (editionId) => listActiveDivisions(db, editionId),
   });
-  const ladder = () => new LadderService(watchedPair(db, statements), async (entry) => {
+  const ladder = () => new LadderService(createLadderStore(watchedPair(db, statements)), async (entry) => {
     audits.push(stable(entry));
     await recordAudit(db, entry);
   }, sources());

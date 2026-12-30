@@ -1,7 +1,9 @@
 import { parseUserId } from '@osutourney/contracts/ids';
-import { stagingAccess, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
-import { and, desc, eq, gt, isNull, or } from 'drizzle-orm';
+import type { StagingAccessStore } from './stores.js';
+
+export type * from './stores.js';
+export { createStagingAccessStore } from './infrastructure/store.js';
 
 export type StagingGrantInput = {
   user_id?: number;
@@ -45,7 +47,7 @@ export function isStagingExemptPath(path: string): boolean {
 
 export class StagingAccessService {
   constructor(
-    private readonly db: DbPair,
+    private readonly store: StagingAccessStore,
     private readonly enabled: boolean,
     private readonly audit: AuditPort,
     /** Who signs in with a Discord account; identity answers it. */
@@ -81,7 +83,7 @@ export class StagingAccessService {
   }
 
   async list() {
-    return this.db.dbRead.select().from(stagingAccess).orderBy(desc(stagingAccess.createdAt));
+    return this.store.grants();
   }
 
   async resolveUserId(input: { user_id?: number; discord_id?: string }): Promise<number> {
@@ -96,23 +98,23 @@ export class StagingAccessService {
 
   async allow(input: StagingGrantInput) {
     const user_id = await this.resolveUserId(input);
-    const existing = await this.findAnyGrant(user_id);
+    const existing = await this.store.latestGrant(user_id);
     if (existing) {
-      const [row] = await this.db.dbWrite.update(stagingAccess).set({
+      const row = await this.store.updateGrant(existing.id, {
         granted_by: input.granted_by ?? existing.granted_by,
         reason: input.reason ?? existing.reason,
         expiresAt: input.expiresAt === undefined ? existing.expiresAt : input.expiresAt,
         revokedAt: null,
         updatedAt: new Date(),
-      }).where(eq(stagingAccess.id, existing.id)).returning();
+      });
       return this.log('allow', row);
     }
-    const [row] = await this.db.dbWrite.insert(stagingAccess).values({
+    const row = await this.store.insertGrant({
       user_id,
       granted_by: input.granted_by ?? null,
       reason: input.reason ?? null,
       expiresAt: input.expiresAt ?? null,
-    }).returning();
+    });
     return this.log('allow', row);
   }
 
@@ -123,29 +125,12 @@ export class StagingAccessService {
     if (user_id == null) return { revoked: false };
     const existing = await this.findActiveGrant(user_id);
     if (!existing) return { revoked: false };
-    const [row] = await this.db.dbWrite.update(stagingAccess).set({
-      revokedAt: new Date(),
-      updatedAt: new Date(),
-    }).where(eq(stagingAccess.id, existing.id)).returning();
+    const row = await this.store.updateGrant(existing.id, { revokedAt: new Date(), updatedAt: new Date() });
     await this.log('deny', row);
     return { revoked: Boolean(row), grant: row };
   }
 
-  private async findActiveGrant(user_id: number) {
-    const now = new Date();
-    const [grant] = await this.db.dbRead.select().from(stagingAccess).where(and(
-      eq(stagingAccess.user_id, user_id),
-      isNull(stagingAccess.revokedAt),
-      or(isNull(stagingAccess.expiresAt), gt(stagingAccess.expiresAt, now)),
-    )).limit(1);
-    return grant;
-  }
-
-  private async findAnyGrant(user_id: number) {
-    const [grant] = await this.db.dbRead.select().from(stagingAccess)
-      .where(eq(stagingAccess.user_id, user_id))
-      .orderBy(desc(stagingAccess.createdAt))
-      .limit(1);
-    return grant;
+  private findActiveGrant(user_id: number) {
+    return this.store.activeGrant(user_id, new Date());
   }
 }

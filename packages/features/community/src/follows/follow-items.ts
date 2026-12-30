@@ -1,5 +1,5 @@
 /** The matches and qualifier lobbies that concern a set of teams or matches, as followers see them. */
-import type { CommunitySources } from './sources.js';
+import type { CommunitySources } from '../sources.js';
 
 export type FollowItem = {
   /** `match:<id>`, or `lobby:<id>` for a qualifier lobby. */

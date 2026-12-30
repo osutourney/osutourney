@@ -5,7 +5,7 @@
 import { type CommunityOverview, type Rating } from '@osutourney/contracts/community';
 import { resolveEditionModules } from '@osutourney/contracts/edition-modules';
 import type { CommunitySources } from '../sources.js';
-import type { CommunityService } from '../community-service.js';
+import type { CommunityService } from '../threads/community-service.js';
 
 export type FeedbackPlace = { tournamentId: number; editionId: number | null; editionStatus: string | null };
 

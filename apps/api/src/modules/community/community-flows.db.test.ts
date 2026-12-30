@@ -1,6 +1,6 @@
 /** What every community operation answers and leaves in the database. Needs a real Postgres. */
 import { CommunityService, FeedbackPlaces, FollowService, meanOfEditions, sendEditionSurveys, sweepFollows,
-  type CommunitySources, type FollowNotice, type SubjectPolicy } from '@osutourney/community';
+  createCommunityStore, type CommunitySources, type FollowNotice, type SubjectPolicy } from '@osutourney/community';
 import {
   comments, editionSurveys, editions, follows, followStates, lobbies, mappools, matches, players, staffMembers,
   surveyInvites, teams, tournaments, users, votes, type Database,
@@ -69,16 +69,16 @@ describe.skipIf(!testDatabaseUrl)('community operations (real Postgres)', () => 
     edition_review: { reviews: true, access: async () => ({ read: true, write: true }) },
     mappool_review: { reviews: true, access: async () => ({ read: true, write: true }) },
   };
-  const pair = () => watchedPair(db, statements);
+  const store = () => createCommunityStore(watchedPair(db, statements));
   /** User 8 is one identity no longer answers for. */
   const sources = (): CommunitySources => {
     const real = communitySources(db);
     return { ...real, people: async (ids) => (await real.people(ids)).filter((person) => person.id !== 8) };
   };
-  const threads = () => new CommunityService(pair(), policies, sources());
-  const followService = () => new FollowService(pair(), sources());
-  const sweep = (send: (notice: FollowNotice) => Promise<void>, now: Date) => sweepFollows(pair(), sources(), send, now);
-  const surveys = (send: Parameters<typeof sendEditionSurveys>[2]) => sendEditionSurveys(pair(), sources(), send);
+  const threads = () => new CommunityService(store(), policies, sources());
+  const followService = () => new FollowService(store(), sources());
+  const sweep = (send: (notice: FollowNotice) => Promise<void>, now: Date) => sweepFollows(store(), sources(), send, now);
+  const surveys = (send: Parameters<typeof sendEditionSurveys>[2]) => sendEditionSurveys(store(), sources(), send);
   const places = () => new FeedbackPlaces(sources());
 
   beforeEach(async () => {

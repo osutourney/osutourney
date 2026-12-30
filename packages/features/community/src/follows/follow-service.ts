@@ -1,42 +1,36 @@
 /** Following a team, a player or a match. */
-import type { CommunitySources } from './sources.js';
+import type { CommunitySources } from '../sources.js';
+import type { CommunityStore, FollowStore } from '../stores.js';
 import type { FollowTarget } from '@osutourney/contracts/community';
-import { followStates, follows, type DbPair } from '@osutourney/database';
 import { DomainError } from '@osutourney/domain-kit';
-import { and, asc, eq } from 'drizzle-orm';
 import { itemsFor } from './follow-items.js';
 
 export class FollowService {
-  constructor(private readonly db: DbPair, private readonly sources: CommunitySources) {}
+  private readonly store: FollowStore;
 
-  async list(userId: number): Promise<FollowTarget[]> {
-    const rows = await this.db.dbRead.select({ type: follows.targetType, id: follows.target_id }).from(follows)
-      .where(eq(follows.user_id, userId)).orderBy(asc(follows.id));
-    return rows as FollowTarget[];
+  constructor(store: Pick<CommunityStore, 'follows'>, private readonly sources: CommunitySources) {
+    this.store = store.follows;
+  }
+
+  list(userId: number): Promise<FollowTarget[]> {
+    return this.store.targetsOf(userId);
   }
 
   /** What is already set or played is noted as known: a new follower is only told what changes. */
   async follow(userId: number, target: FollowTarget) {
     await this.assertExists(target);
-    const added = await this.db.dbWrite.insert(follows)
-      .values({ user_id: userId, targetType: target.type, target_id: target.id })
-      .onConflictDoNothing().returning({ id: follows.id });
-    if (!added.length) return target;
+    if (!await this.store.addFollow(userId, target)) return target;
     const teamIds = target.type === 'team' ? [target.id]
       : target.type === 'player' ? (await this.sources.teamsOfUsers([target.id])).get(target.id) ?? []
       : [];
     for (const item of await itemsFor(this.sources, teamIds, target.type === 'match' ? [target.id] : [])) {
-      const known = { scheduledAt: item.scheduledAt, resultSent: item.finished };
-      await this.db.dbWrite.insert(followStates).values({ user_id: userId, itemKey: item.key, ...known })
-        .onConflictDoUpdate({ target: [followStates.user_id, followStates.itemKey], set: known });
+      await this.store.saveState(userId, item.key, { scheduledAt: item.scheduledAt, resultSent: item.finished });
     }
     return target;
   }
 
   async unfollow(userId: number, target: FollowTarget) {
-    await this.db.dbWrite.delete(follows).where(and(
-      eq(follows.user_id, userId), eq(follows.targetType, target.type), eq(follows.target_id, target.id),
-    ));
+    await this.store.removeFollow(userId, target);
     return target;
   }
 
