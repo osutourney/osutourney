@@ -78,6 +78,8 @@
     "openRefereeSheet": "Open",
     "openRundown": "Rundown",
     "seeStream": "See stream",
+    "streamingSetup": "Stream data (JSON)",
+    "streamingFile": "Download stream JSON",
     "assignedToMe": "Assigned to me",
     "staffRef": "Referee {n}/{max}",
     "staffStreamer": "Streamer {n}/{max}",

@@ -125,7 +125,8 @@ export async function revealBlindProtects(ctx: Internal) {
   if (!blindPhase(ctx)) return;
   for (const side of ['red', 'blue'] as const) {
     for (const slot of ctx.draft.blind[side]) {
-      ctx.draft.protects.push({ side, slot: slot.slot, beatmapId: slot.beatmapId, kind: 'protect' });
+      const at = new Date().toISOString();
+      ctx.draft.protects.push({ side, slot: slot.slot, beatmapId: slot.beatmapId, kind: 'protect', at });
       ctx.draft.log.push('protect');
     }
   }
@@ -276,6 +277,7 @@ export async function applyDraftAction(
     slot: found.slot,
     beatmapId: found.beatmapId,
     kind,
+    at: new Date().toISOString(),
   };
   if (kind === 'protect') ctx.draft.protects.push(entry);
   if (kind === 'ban') ctx.draft.bans.push(entry);

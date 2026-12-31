@@ -4,7 +4,7 @@ import type { BanchoIrcClient } from '../irc/types.js';
 import { type LobbyCapacityGate } from './capacity.js';
 import {
   type CreateMatchRefereeOptions,
-  type MapScoreLine,
+  type MapScoreLine, type MapGame,
   type MatchRules,
   type RefereePhase,
   type RefereeStateSnapshot,
@@ -83,6 +83,7 @@ export type Internal = {
   /** What happened to the map while stopped, applied when the bot takes over again. */
   heldFinish?: MapScoreLine[];
   heldScores?: MapScoreLine[];
+  heldGame?: MapGame;
   /** Maps the staff counted with `!score` while stopped. */
   heldMaps: number;
 };

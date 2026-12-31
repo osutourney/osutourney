@@ -79,6 +79,8 @@ const draftEntrySchema = z.object({
   slot: z.string(),
   beatmapId: z.string(),
   kind: z.enum(['protect', 'ban', 'player_ban', 'pick']),
+  /** When it was made (ISO). Missing in snapshots saved before it was kept. */
+  at: z.string().optional(),
 });
 export type DraftEntry = z.infer<typeof draftEntrySchema>;
 

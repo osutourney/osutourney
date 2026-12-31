@@ -91,3 +91,13 @@ describe('storedAccuracyPercent', () => {
       .toBe(rankingValueFromPlayerLine('accuracy', { accuracy: 0.9734 }));
   });
 });
+
+describe('rounding of adjusted scores', () => {
+  it('rounds down', () => {
+    expect(applyModMultipliers(101, ['EZ'], { EZ: 1.5 })).toBe(151);
+  });
+
+  it('keeps a whole result that float math leaves just below', () => {
+    expect(applyModMultipliers(650_000, ['EZ'], { EZ: 1.4 })).toBe(910_000);
+  });
+});

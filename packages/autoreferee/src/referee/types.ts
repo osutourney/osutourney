@@ -192,7 +192,14 @@ export type MapScoreLine = {
   team?: string;
   username?: string;
   mods?: string[];
+  /** Passed through to the host: the engine does not judge with them. */
+  accuracy?: number;
+  maxCombo?: number;
+  statistics?: Record<string, unknown>;
 };
+
+/** The osu! game a set of scores comes from. */
+export type MapGame = { id?: string; startedAt?: string; finishedAt?: string };
 
 export type RefereeDispatch =
   | { type: 'chat'; user: string; message: string; osuId?: string }
@@ -207,7 +214,7 @@ export type RefereeDispatch =
   | { type: 'warmup.done' }
   | { type: 'roll.choice'; choice: 'first_protect_ban' | 'first_ban' | 'first_pick' }
   | { type: 'roll'; value: number; side?: DraftSide; osuId?: string }
-  | { type: 'score.apply'; scores: MapScoreLine[] }
+  | { type: 'score.apply'; scores: MapScoreLine[]; game?: MapGame }
   | { type: 'tb.yes' }
   | { type: 'tb.no' }
   | { type: 'replay.yes'; osuId?: string }

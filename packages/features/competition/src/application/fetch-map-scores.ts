@@ -14,6 +14,10 @@ export type FetchedMapScore = {
   score: number;
   accuracy?: number;
   maxCombo?: number;
+  /** Hit counts: count300, count100, count50, misses. */
+  statistics?: Record<string, unknown>;
+  startedAt?: string;
+  finishedAt?: string;
   mods: string[];
   team?: string;
   username?: string;
@@ -60,6 +64,9 @@ export async function fetchLatestMapScores(
       }),
       accuracy,
       maxCombo,
+      statistics: row.statistics,
+      startedAt: game.start_time,
+      finishedAt: game.end_time,
       mods: Array.isArray(row.mods) ? row.mods.map(String) : [],
     };
   });

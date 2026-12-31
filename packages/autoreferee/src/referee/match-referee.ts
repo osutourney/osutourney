@@ -305,8 +305,10 @@ async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
     return;
   }
   if (ctx.held) {
-    if (action.type === 'score.apply') ctx.heldScores = action.scores;
-    else if (action.type === 'chat') await onHeldChat(ctx, action);
+    if (action.type === 'score.apply') {
+      ctx.heldScores = action.scores;
+      ctx.heldGame = action.game;
+    } else if (action.type === 'chat') await onHeldChat(ctx, action);
     return;
   }
   if (action.type === 'map.finished') {
@@ -314,7 +316,7 @@ async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
     return;
   }
   if (action.type === 'score.apply') {
-    await applyMapScores(ctx, action.scores);
+    await applyMapScores(ctx, action.scores, action.game);
     return;
   }
   if (action.type === 'referee_override_start') {

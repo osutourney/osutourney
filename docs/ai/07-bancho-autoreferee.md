@@ -155,6 +155,13 @@ bracket by itself ([03 — Domain](./03-domain.md#match-results)).
   `src/score/from-contracts.ts` so it has no contracts dependency:
   `pnpm autoreferee:codegen-helpers` regenerates, `pnpm autoreferee:check-helpers`
   verifies, and CI blocks drift. Never hand-edit the generated file.
+- Multiplied scores are rounded **down** (the streaming client does the same).
+- Each map keeps the accuracy, combo and hit counts of every player, and the `startedAt` /
+  `finishedAt` osu! gives the game (audit). Draft actions keep their time (`at`).
+- `GET dashboard/editions/:editionId/export/divisions/:divisionId/streaming` writes the fixed
+  data of a division (teams, players, stages, public pools) the streaming client runs matches on.
+- `GET dashboard/editions/:editionId/export/matches/:matchId/streaming` writes the file the
+  streaming client imports (`contracts/streaming-export.ts`, built in `features/stats`).
 
 ## Release gate
 
