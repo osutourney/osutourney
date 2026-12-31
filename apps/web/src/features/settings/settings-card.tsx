@@ -2,6 +2,8 @@
 
 import { Button, FieldHint, PropGrid, type PropGridColumns, SaveBar, Section, Switch, Toolbar } from "@osutourney/ui"
 import type { ReactNode } from "react"
+import { LevelTag } from "@/components/level-tag"
+import type { FeatureLevel } from "@/lib/feature-level"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
 /**
@@ -12,6 +14,7 @@ export function SettingsCard({
   title,
   description,
   badge,
+  level,
   actions,
   collapsible,
   defaultOpen,
@@ -21,6 +24,8 @@ export function SettingsCard({
   title?: string
   description?: ReactNode
   badge?: string
+  /** Shows whether the block is required, optional or advanced. */
+  level?: FeatureLevel
   actions?: ReactNode
   collapsible?: boolean
   defaultOpen?: boolean
@@ -38,7 +43,7 @@ export function SettingsCard({
     <Section
       title={title}
       hint={description}
-      badge={badge}
+      badge={badge || level ? <>{level ? <LevelTag level={level} /> : null}{badge}</> : undefined}
       actions={actions}
       collapsible={collapsible}
       defaultOpen={defaultOpen}

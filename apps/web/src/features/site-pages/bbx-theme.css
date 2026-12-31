@@ -329,6 +329,8 @@ a:where(.bbx-view *:not([class])) {
   max-width: none;
   margin: calc(-1 * var(--kit-pad)) calc(-1 * var(--kit-pad)) 0;
   aspect-ratio: 21 / 6;
+  /* A card that spans the page keeps a strip of its cover, not a banner. */
+  max-height: 11rem;
   object-fit: cover;
 }
 

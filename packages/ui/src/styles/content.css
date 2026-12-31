@@ -734,50 +734,68 @@ a.kit-file:hover {
   font-size: var(--text-sm);
 }
 
-/* ---- song or beatmap ---- */
+/* ---- song or beatmap: the cover is the background of a compact card ---- */
 .kit-track {
-  display: grid;
-  align-content: start;
+  /* Text sits on a darkened picture in both themes. */
+  --foreground: #f4f4f7;
+  --muted-foreground: rgb(244 244 247 / 0.78);
+  --muted: rgb(255 255 255 / 0.14);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   overflow: hidden;
   border-radius: var(--radius-xl);
-  background: var(--brand-surface, color-mix(in oklch, var(--card) 90%, var(--primary)));
+  background: #16161d;
+  color: var(--foreground);
 }
 
 .kit-track__media {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.kit-track__media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, rgb(10 10 16 / 0.92), rgb(10 10 16 / 0.72) 60%, rgb(10 10 16 / 0.5));
 }
 
 .kit-track__cover {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 100%;
   object-fit: cover;
-  background: color-mix(in oklab, var(--muted) 55%, transparent);
+  transition: transform var(--duration) ease;
+}
+
+.kit-track:hover .kit-track__cover {
+  transform: scale(1.04);
 }
 
 .kit-track__badge {
   position: absolute;
   top: var(--space-2);
-  left: var(--space-2);
-}
-
-.kit-track__badge:first-child {
-  position: static;
-  display: inline-block;
-  margin: var(--space-3) var(--space-3) 0;
+  right: var(--space-2);
+  z-index: 1;
 }
 
 .kit-track__body {
   display: grid;
-  gap: var(--space-1);
+  gap: 0.2rem;
+  align-content: start;
   min-width: 0;
   padding: var(--space-3);
 }
 
 .kit-track__title {
-  overflow-wrap: anywhere;
-  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
 }
 
 .kit-track__title > a {
@@ -790,9 +808,11 @@ a.kit-file:hover {
 }
 
 .kit-track__line {
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--muted-foreground);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
 }
 
 .kit-track__content {
@@ -802,6 +822,17 @@ a.kit-file:hover {
   gap: var(--space-1) var(--space-2);
   margin-block-start: var(--space-1);
   font-size: var(--text-xs);
+}
+
+.kit-track__content p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-track__cover {
+    transition: none;
+  }
 }
 
 /* ---- card with a picture ---- */

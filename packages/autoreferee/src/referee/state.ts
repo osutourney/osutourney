@@ -120,14 +120,21 @@ export function statusLine(
 
 /** Spodai Template: protect / ban prompts pasted into MP chat. */
 export function draftPromptLine(
-  kind: 'protect' | 'ban' | 'player_ban', team: string, banOrdinal?: number, tier?: string,
+  opts: CreateMatchRefereeOptions,
+  score: { red: number; blue: number },
+  bestOf: number,
+  kind: 'protect' | 'ban' | 'player_ban',
+  team: string,
+  banOrdinal?: number,
+  tier?: string,
 ): string {
-  if (kind === 'player_ban') return `${team}, choose a map that the rival ${tier} cannot play (!ban <map>)`;
-  if (kind === 'protect') {
-    return `${team}, you may protect a map (this means it cannot be banned later)`;
-  }
   const word = banOrdinal == null || banOrdinal <= 1 ? 'first' : banOrdinal === 2 ? 'second' : 'next';
-  return `${team}, your ${word} ban please`;
+  const action = kind === 'player_ban'
+    ? `choose a map that the rival ${tier} cannot play (!ban <map>)`
+    : kind === 'protect'
+      ? 'you may protect a map (this means it cannot be banned later)'
+      : `your ${word} ban please`;
+  return statusLine(opts, score, bestOf, `${team} ${action}`);
 }
 
 export function pickPromptLine(
@@ -137,9 +144,7 @@ export function pickPromptLine(
   team: string,
   pickSeconds: number,
 ) {
-  const a = opts.teams.red?.name ?? 'Red';
-  const b = opts.teams.blue?.name ?? 'Blue';
-  return `${a} | ${score.red} - ${score.blue} | ${b} // Bo${bestOf}, ${team} you have ${pickSeconds} seconds to pick a map`;
+  return statusLine(opts, score, bestOf, `${team} you have ${pickSeconds} seconds to pick a map`);
 }
 
 /** Domain announce always; IRC only when `irc` is true (default). */

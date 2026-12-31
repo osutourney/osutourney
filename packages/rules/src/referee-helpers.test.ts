@@ -57,13 +57,14 @@ describe('Spodai naming & draft chat', () => {
   it('builds protect / ban / pick prompts', () => {
     expect(draftChatPrompt({
       kind: 'protect', team: 'Alpha', home: 'Alpha', away: 'Beta',
-    })).toBe('Alpha, you may protect a map (this means it cannot be banned later)');
+    })).toBe('Alpha | 0 - 0 | Beta, Alpha you may protect a map (this means it cannot be banned later)');
     expect(draftChatPrompt({
       kind: 'ban', team: 'Alpha', home: 'Alpha', away: 'Beta', banOrdinal: 1,
-    })).toBe('Alpha, your first ban please');
+    })).toBe('Alpha | 0 - 0 | Beta, Alpha your first ban please');
     expect(draftChatPrompt({
       kind: 'ban', team: 'Beta', home: 'Alpha', away: 'Beta', banOrdinal: 2,
-    })).toBe('Beta, your second ban please');
+      homeScore: 2, awayScore: 1, bestOf: 9,
+    })).toBe('Alpha | 2 - 1 | Beta // Bo9, Beta your second ban please');
     expect(banOrdinalWord(3)).toBe('next');
     expect(draftChatPrompt({
       kind: 'pick',

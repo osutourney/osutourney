@@ -187,12 +187,15 @@ export function mapTeamWithPlayers(row: Row, players: Row[], ctx: BbxMapContext)
 
 export function mapStaff(row: Row) {
   const countryCode = str(row.countryCode);
+  const osuId = str(row.osuId);
   return {
     id: int(row.id) ?? 0,
     username: str(row.username) ?? '',
     avatarUrl: str(row.avatarUrl),
     countryCode,
     flagUrl: flagUrl(countryCode),
+    osuUrl: osuId ? `https://osu.ppy.sh/users/${encodeURIComponent(osuId)}` : null,
+    discordUsername: str(row.discordUsername),
     roles: strings(row.roles),
   };
 }

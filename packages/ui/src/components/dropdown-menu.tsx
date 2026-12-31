@@ -4,7 +4,7 @@ import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import { IconChevronRight, IconCheck } from "@tabler/icons-react"
 import { cn, type ClassValue } from "../lib/cn"
-import { uiPortalContainer } from "../lib/portal-container"
+import { useUiPortalContainer } from "../lib/portal-container"
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />
@@ -12,7 +12,7 @@ function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
 
 function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
   return (
-    <MenuPrimitive.Portal data-slot="dropdown-menu-portal" container={uiPortalContainer()} {...props} />
+    <MenuPrimitive.Portal data-slot="dropdown-menu-portal" container={useUiPortalContainer()} {...props} />
   )
 }
 
@@ -30,7 +30,7 @@ function DropdownMenuContent({
 }: MenuPrimitive.Popup.Props &
   Pick<MenuPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">) {
   return (
-    <MenuPrimitive.Portal container={uiPortalContainer()}>
+    <MenuPrimitive.Portal container={useUiPortalContainer()}>
       <MenuPrimitive.Positioner
         className="overlay-positioner"
         align={align}

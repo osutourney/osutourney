@@ -68,6 +68,9 @@ export function MatchStateRail({
         team: actingTeam,
         home: redTeamName,
         away: blueTeamName,
+        homeScore: score.red,
+        awayScore: score.blue,
+        bestOf: facts.bestOf,
       })
     }
     if (step?.type === "ban" && actingTeam) {
@@ -76,6 +79,9 @@ export function MatchStateRail({
         team: actingTeam,
         home: redTeamName,
         away: blueTeamName,
+        homeScore: score.red,
+        awayScore: score.blue,
+        bestOf: facts.bestOf,
         banOrdinal,
       })
     }

@@ -61,24 +61,22 @@ export function draftChatPrompt(input: DraftChatPromptInput): string {
   const bo = input.bestOf != null ? `Bo${input.bestOf}` : undefined;
   const scoreLine = `${home} | ${scoreLeft} - ${scoreRight} | ${away}`;
 
+  const mid = bo ? ` // ${bo}` : '';
+  // Every draft step reads the same way: score, then who acts and what they do.
+  const state = `${scoreLine}${mid}, `;
   if (input.kind === 'protect') {
-    return `${team}, you may protect a map (this means it cannot be banned later)`;
+    return `${state}${team} you may protect a map (this means it cannot be banned later)`;
   }
   if (input.kind === 'ban') {
-    const word = banOrdinalWord(input.banOrdinal ?? 1);
-    return `${team}, your ${word} ban please`;
+    return `${state}${team} your ${banOrdinalWord(input.banOrdinal ?? 1)} ban please`;
   }
-  if (input.kind === 'tiebreaker') {
-    const mid = bo ? ` // ${bo}` : '';
-    return `${scoreLine}${mid}, we are going to tiebreaker!`;
-  }
+  if (input.kind === 'tiebreaker') return `${state}we are going to tiebreaker!`;
   if (input.kind === 'win') {
     return `Congratulations to ${team} for winning the match! GGWP to both! You are now free to leave :)`;
   }
   // pick
   const secs = input.pickSeconds != null && input.pickSeconds > 0 ? input.pickSeconds : 90;
-  const mid = bo ? ` // ${bo}` : '';
-  return `${scoreLine}${mid}, ${team} you have ${secs} seconds to pick a map`;
+  return `${state}${team} you have ${secs} seconds to pick a map`;
 }
 
 export const mpCommands = {

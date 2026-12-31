@@ -10,11 +10,6 @@ import {
   EmptyState,
   Input,
   Segmented,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Stack,
   Toolbar,
 } from '@osutourney/ui';
@@ -25,8 +20,10 @@ import '../../app/[lng]/settings/settings.css';
 import { type GuildOption } from './settings-options';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { UseMutationResult } from '@tanstack/react-query';
+import { DiscordGuildPicker } from "@/features/tournament-discord/discord-guild-picker"
 
 export function ApiKeyDialog({
+  lng,
   keyOpen,
   setKeyOpen,
   t,
@@ -45,6 +42,7 @@ export function ApiKeyDialog({
   setKeyAccessMode,
   createKey,
 }: {
+  lng: string;
   keyOpen: boolean;
   setKeyOpen: React.Dispatch<React.SetStateAction<boolean>>;
   t: (key: string, vars?: Record<string, string | number> | undefined) => string;
@@ -81,25 +79,17 @@ export function ApiKeyDialog({
                 description={t("settings.noAdminGuildsHint")}
               />
             ) : (
-              <Select
-                value={keyGuildId || undefined}
-                onValueChange={(value) => {
-                  setKeyGuildId(value ?? "")
+              <DiscordGuildPicker
+                lng={lng}
+                guilds={adminGuilds.data ?? []}
+                value={keyGuildId}
+                loading={adminGuilds.isLoading}
+                onSelect={(value) => {
+                  setKeyGuildId(value)
                   setKeyAllTournaments(true)
                   setKeyTournamentIds([])
                 }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={t("settings.keyGuildPlaceholder")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {(adminGuilds.data ?? []).map((guild) => (
-                    <SelectItem key={String(guild.id)} value={String(guild.id)}>
-                      {String(guild.name || guild.id)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
             )}
           </FormField>
           {keyGuildId ? (

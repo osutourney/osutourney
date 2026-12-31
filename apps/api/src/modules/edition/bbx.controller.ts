@@ -55,7 +55,7 @@ export const BBX_FRONTEND_URL = Symbol('BBX_FRONTEND_URL');
 const EDITION_TTL_SECONDS = 300;
 const TOURNAMENT_TTL_SECONDS = 120;
 /** Bump when the context gains or loses fields: a deploy must not serve cached old shapes. */
-const CONTEXT_SHAPE = 'v8';
+const CONTEXT_SHAPE = 'v9';
 /** Theme of the bbxlang line the context is checked against (`^0.8.0` → `0.8`). */
 const STYLESHEET_URL = `https://cdn.jsdelivr.net/npm/@bbxlang/html@${BBX_SUPPORTED_BBXLANG.replace(/^\^(\d+\.\d+)\..*$/, '$1')}/dist/bbxlang.css`;
 

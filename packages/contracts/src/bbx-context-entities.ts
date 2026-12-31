@@ -222,6 +222,8 @@ export const bbxStaffSchema = z.object({
   avatarUrl: z.string().nullable(),
   countryCode: z.string().nullable(),
   flagUrl: z.string().nullable(),
+  osuUrl: z.string().nullable(),
+  discordUsername: z.string().nullable(),
   roles: z.array(z.string()),
 });
 
@@ -316,6 +318,7 @@ export const bbxStaffGroupSchema = z.object({
   label: z.string().nullable(),
   /** Each one with the other roles they have. */
   people: z.array(bbxStaffSchema.extend({
+    roleList: z.array(z.object({ role: z.string(), labelKey: z.string(), label: z.string().nullable() })),
     otherRoles: z.array(z.object({ role: z.string(), labelKey: z.string(), label: z.string().nullable() })),
   })),
 });

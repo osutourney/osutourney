@@ -377,6 +377,7 @@ export function AccountSettingsView({ model }: { model: AccountSettingsPageModel
       />
 
       <ApiKeyDialog
+        lng={lng}
         keyOpen={keyOpen}
         setKeyOpen={setKeyOpen}
         t={t}

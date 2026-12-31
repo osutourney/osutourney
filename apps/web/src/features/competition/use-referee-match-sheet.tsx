@@ -247,13 +247,24 @@ export function useRefereeMatchSheet({
     winnerName
       ? draftChatPrompt({ kind: "win", team: winnerName, home, away })
       : step?.type === "protect" && actingTeam
-        ? draftChatPrompt({ kind: "protect", team: actingTeam, home, away })
+        ? draftChatPrompt({
+            kind: "protect",
+            team: actingTeam,
+            home,
+            away,
+            homeScore: score.red,
+            awayScore: score.blue,
+            bestOf: bestOfNum,
+          })
         : step?.type === "ban" && actingTeam
           ? draftChatPrompt({
               kind: "ban",
               team: actingTeam,
               home,
               away,
+              homeScore: score.red,
+              awayScore: score.blue,
+              bestOf: bestOfNum,
               banOrdinal,
             })
           : step?.type === "tiebreaker"

@@ -37,7 +37,7 @@ function byIndex<T extends BracketLayoutNode>(a: T, b: T) {
 }
 
 /** Prefer the shared edition round name; fall back to Round N / Final. */
-function columnLabel<T extends BracketLayoutNode>(
+export function columnLabel<T extends BracketLayoutNode>(
   columnNodes: T[],
   fallback: string,
 ): string {

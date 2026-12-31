@@ -1,0 +1,23 @@
+.rank-range-filter {
+  flex: 1 1 14rem;
+  max-width: 22rem;
+}
+
+.rank-range-filter__label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.rank-range-filter__value {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Same height as the selects next to it, so the row stays level. */
+.rank-range-filter__control {
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  padding-inline: var(--space-1);
+}

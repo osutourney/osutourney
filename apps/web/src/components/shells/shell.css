@@ -371,7 +371,7 @@
 }
 
 .page-grid--cards {
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
 }
 
 /* Two cards side by side (round detail); stacks on narrow screens. */
@@ -1949,7 +1949,7 @@
 
 /* On a phone the icon is enough; the label stays for screen readers. */
 @media (max-width: 30rem) {
-  .site-navbar__login .btn__label {
+  .site-navbar__login-text {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1959,12 +1959,10 @@
   }
 }
 
+/* Each part appears only where the whole row still fits; until then the menu holds it. */
 @media (min-width: 640px) {
   .site-navbar__brand-name {
     display: inline;
-  }
-  .site-navbar__quick {
-    display: flex;
   }
   .site-navbar__tools {
     margin-inline-start: var(--space-3);
@@ -1972,6 +1970,12 @@
 }
 
 @media (min-width: 768px) {
+  .site-navbar__quick {
+    display: flex;
+  }
+}
+
+@media (min-width: 1024px) {
   .site-navbar__nav {
     display: flex;
     margin-inline-start: var(--space-8);
@@ -1981,7 +1985,7 @@
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1152px) {
   .site-navbar__nav {
     margin-inline-start: var(--space-10);
   }

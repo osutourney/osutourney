@@ -211,8 +211,7 @@
       "country": "País",
       "timezone": "Zona horaria",
       "gamemode": "Modo de juego",
-      "rank": "Rank",
-      "rankPlaceholder": "Rank dentro del rango"
+      "rank": "Rank"
     }
   },
   "audioPlayer": {

@@ -29,6 +29,21 @@
     "teamSize": "Tamaño de equipo",
     "applyFailed": "La edición se creó, pero no se pudo aplicar el formato. Aplícalo desde Configurar."
   },
+  "discordPicker": {
+    "choose": "Elegir servidor",
+    "title": "Elige tu servidor de Discord",
+    "hint": "Puedes vincular los servidores donde eres dueño o administrador.",
+    "search": "Buscar servidor…",
+    "empty": "No encontramos servidores. Revisa que tu cuenta de Discord esté vinculada.",
+    "botIn": "El bot ya está dentro",
+    "botOut": "Falta invitar al bot",
+    "role": {
+      "owner": "Dueño",
+      "admin": "Admin",
+      "staff": "Staff",
+      "staffPending": "Staff pendiente"
+    }
+  },
   "tournamentDiscord": {
     "title": "Servidor de Discord",
     "hint": "Es gratis. El bot del torneo trabaja en este servidor; puedes vincularlo ahora o más tarde.",
@@ -3337,6 +3352,16 @@
     "ratingsNotFound": "No están registrados en la edición: {players}",
     "ratingsSaved": "Ratings actualizados: {count}"
   },
+  "level": {
+    "required": "Obligatorio",
+    "optional": "Opcional",
+    "advanced": "Avanzado",
+    "requiredHint": "Necesario para publicar. Ya trae valores recomendados que puedes cambiar.",
+    "optionalHint": "Puedes dejarlo como está; tu torneo funciona sin esto.",
+    "advancedHint": "Para formatos especiales. Si es tu primer torneo, no lo toques.",
+    "suggestedDates": "Fechas sugeridas: dos semanas de inscripción y una más antes de empezar. Cámbialas si quieres.",
+    "defaultEditionName": "Edición {{n}}"
+  },
   "rosterRules": {
     "metric": "Separar a los jugadores en tiers según",
     "metrics": {
@@ -3392,7 +3417,7 @@
       "perMapTooMany": "Los mínimos por mapa suman más jugadores de los que juegan cada mapa.",
       "perMapTooFew": "Los máximos por mapa no alcanzan para llenar la alineación."
     },
-    "optional": "Opcional. Si tu torneo es abierto a cualquier equipo, deja todo esto apagado.",
+    "optional": "No necesitas esto para organizar tu torneo. Actívalo solo si quieres que los equipos queden parejos por nivel.",
     "bwsTitle": "BWS: tomar en cuenta los badges",
     "bwsHelp": "Quien tiene badges de torneos suele jugar mejor de lo que dice su rank. BWS le da un número mejor (más bajo) para compensarlo.",
     "exampleTitle": "Un jugador con rank #{rank} contaría como:",

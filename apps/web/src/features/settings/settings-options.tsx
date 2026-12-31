@@ -1,3 +1,4 @@
+import type { DiscordGuildOption } from "@/features/tournament-discord/discord-guild-picker"
 import '@osutourney/i18n/dashboard';
 import {
   IconChristmasTree,
@@ -14,7 +15,7 @@ import {
 import { TIMEZONE_STORAGE_KEY } from '@/lib/user-preferences';
 import '../../app/[lng]/settings/settings.css';
 
-export type GuildOption = { id: string; name: string; is_admin?: boolean }
+export type GuildOption = DiscordGuildOption
 
 export type TournamentOption = { id: number; name: string }
 

@@ -8,7 +8,9 @@
   outline: none;
 }
 
+/* A tooltip never takes the pointer: the card under it keeps its hover. */
 .overlay-positioner--tooltip {
+  pointer-events: none;
   z-index: var(--z-toast);
 }
 

@@ -152,7 +152,7 @@ export function RosterTab({ edition, tournament, editionId }: { edition: Row; to
     <Stack>
       <Text muted>{t("dashboard:rosterRules.optional")}</Text>
 
-      <SettingsCard title={t("dashboard:rosterRules.tiersTitle")} description={t("dashboard:rosterRules.tiersHint")}>
+      <SettingsCard level="optional" title={t("dashboard:rosterRules.tiersTitle")} description={t("dashboard:rosterRules.tiersHint")}>
         <Stack spacing="loose">
           {draft.tiers.length === 0 ? <Text muted>{t("dashboard:rosterRules.noTiers")}</Text> : null}
           {draft.tiers.length > 0 ? (
@@ -246,7 +246,7 @@ export function RosterTab({ edition, tournament, editionId }: { edition: Row; to
         </Stack>
       </SettingsCard>
 
-      <SettingsCard title={t("dashboard:rosterRules.bwsTitle")} description={t("dashboard:rosterRules.bwsHelp")}>
+      <SettingsCard level="advanced" title={t("dashboard:rosterRules.bwsTitle")} description={t("dashboard:rosterRules.bwsHelp")}>
         <SettingsToggle
           title={t("dashboard:rosterRules.useBws")}
           description={t("dashboard:rosterRules.useBwsHint")}

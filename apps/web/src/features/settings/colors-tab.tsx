@@ -113,7 +113,7 @@ export function ColorsTab({
 
   return (
     <Stack>
-      <SettingsCard title={t("dashboard:settings.sectionPalette")}>
+      <SettingsCard level="optional" title={t("dashboard:settings.sectionPalette")}>
         <div className="settings-palette">
           {PALETTE_KEYS.map((key) => {
             const override = palette[key]
@@ -156,11 +156,11 @@ export function ColorsTab({
         </div>
       </SettingsCard>
 
-      <SettingsCard title={t("dashboard:settings.slotColors")} description={t("dashboard:settings.slotColorsHint")}>
+      <SettingsCard level="optional" title={t("dashboard:settings.slotColors")} description={t("dashboard:settings.slotColorsHint")}>
         <SlotColorsEditor value={slotColors} onChange={setSlotColors} showHint={false} />
       </SettingsCard>
 
-      <SettingsCard
+      <SettingsCard level="advanced"
         title={t("dashboard:settings.scoreColors")}
         description={t("dashboard:settings.scoreColorsHint")}
         collapsible

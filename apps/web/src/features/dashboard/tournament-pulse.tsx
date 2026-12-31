@@ -1,6 +1,8 @@
 "use client"
 
 import { IconCalendarTime, IconFlag, IconListCheck, IconTicket, IconWorld } from "@tabler/icons-react"
+import type { ReactNode } from "react"
+import { CountryFlagList } from "@/components/country-flag-list"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import type { TournamentCard } from "@/features/site/api"
 
@@ -62,9 +64,9 @@ export function TournamentPulse({ card, timezone }: { card: TournamentCard; time
       accent: "rose",
       Icon: IconWorld,
       label: t("tournaments.cardCountries"),
-      value: countries.length === 0 ? t("tournaments.allCountries") : countries.join(", "),
+      value: countries.length === 0 ? t("tournaments.allCountries") : <CountryFlagList codes={countries} />,
     },
-  ].filter((line) => Boolean(line)) as { key: string; accent: string; Icon: typeof IconWorld; label: string; value: string }[]
+  ].filter((line) => Boolean(line)) as { key: string; accent: string; Icon: typeof IconWorld; label: string; value: ReactNode }[]
 
   return (
     <div className="tournament-pulse">

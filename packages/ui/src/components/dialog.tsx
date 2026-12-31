@@ -5,7 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { IconX } from "@tabler/icons-react"
 import { cn, type ClassValue } from "../lib/cn"
 import { useUiLabels } from "../lib/ui-labels"
-import { uiPortalContainer } from "../lib/portal-container"
+import { useUiPortalContainer } from "../lib/portal-container"
 import { Button } from "./button"
 import { WindowHandles } from "../feedback/movable"
 import { SurfaceSound } from "../feedback/surface"
@@ -53,7 +53,7 @@ export function DialogContent({
 }) {
   const uiLabels = useUiLabels()
   return (
-    <DialogPrimitive.Portal container={uiPortalContainer()}>
+    <DialogPrimitive.Portal container={useUiPortalContainer()}>
       <DialogOverlay />
       <DialogPrimitive.Popup
         data-slot="dialog-content"

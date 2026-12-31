@@ -326,3 +326,64 @@
 .site-billing-pricing__link:hover {
   color: var(--landing-text);
 }
+/* Glow behind the headline, cards that rise and lift. */
+.site-billing-pricing__hero::before {
+  content: "";
+  position: absolute;
+  inset: -40% 0 auto;
+  height: 140%;
+  background:
+    radial-gradient(40% 60% at 20% 40%, color-mix(in srgb, var(--glow-cool) 22%, transparent), transparent 70%),
+    radial-gradient(40% 60% at 75% 30%, color-mix(in srgb, var(--glow-warm) 22%, transparent), transparent 70%);
+  pointer-events: none;
+}
+
+.site-billing-pricing__donation-card {
+  transition:
+    translate var(--duration) ease,
+    box-shadow var(--duration) ease;
+}
+
+.site-billing-pricing__donation-card--donor {
+  box-shadow: 0 30px 80px -36px var(--glow-warm);
+}
+
+.pricing-faq {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-8);
+}
+
+.pricing-faq__item {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 0.75rem);
+  background: var(--card);
+}
+
+.pricing-faq__item summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.pricing-faq__item p {
+  margin: var(--space-2) 0 0;
+  color: var(--muted-foreground);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .site-billing-pricing__donation-card:hover {
+    translate: 0 -4px;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .site-billing-pricing__donation-card,
+    .pricing-faq__item {
+      animation: landing-fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 50%;
+    }
+  }
+}

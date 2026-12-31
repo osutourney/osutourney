@@ -42,6 +42,8 @@ import {
   DivisionsRoundsStep,
   MappoolsBeatmapsStep,
 } from "./wizard-structure-steps"
+import { LevelTag } from "@/components/level-tag"
+import { SETUP_STEP_LEVEL } from "./setup-step-level"
 import "./edition-setup-wizard.css"
 import { patchedEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
@@ -202,6 +204,11 @@ export function EditionSetupWizard({
             />
           ))}
         </Steps>
+
+        <p className="settings-level">
+          <LevelTag level={SETUP_STEP_LEVEL[currentStep]} />
+          <Text muted>{t(`dashboard:level.${SETUP_STEP_LEVEL[currentStep]}Hint`)}</Text>
+        </p>
 
         <div className="setup-wizard__body">
           {loading ? (

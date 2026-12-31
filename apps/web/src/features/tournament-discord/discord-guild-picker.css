@@ -1,0 +1,81 @@
+.guild-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--foreground) 12%, transparent);
+  object-fit: cover;
+  font-weight: 700;
+}
+
+.guild-picker__trigger {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: var(--control-h-md);
+}
+
+.guild-picker__trigger .guild-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: var(--text-xs);
+}
+
+.guild-picker__value,
+.guild-picker__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guild-picker__value {
+  flex: 1;
+  text-align: start;
+}
+
+.guild-picker__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  max-height: min(22rem, 55vh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.guild-picker__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--foreground);
+  text-align: start;
+  cursor: pointer;
+}
+
+.guild-picker__row:hover:not(:disabled),
+.guild-picker__row[aria-pressed="true"] {
+  background: color-mix(in oklch, var(--foreground) 8%, transparent);
+}
+
+.guild-picker__row:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.guild-picker__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.guild-picker__meta {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}

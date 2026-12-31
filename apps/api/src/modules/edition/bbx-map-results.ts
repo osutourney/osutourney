@@ -1,5 +1,6 @@
 import { resolveSlotColor } from '@osutourney/contracts';
 import {
+  columnLabel,
   layoutBracketTree,
   layoutMatchdays,
   resolveSlotSources,
@@ -258,10 +259,10 @@ export function mapBrackets(bundle: BracketsBundleLike, ctx: BbxMapContext, view
     (active.isGroups
       ? [{ title: round.label, side: null, nodes: round.nodes }]
       : (['upper', 'lower', 'final'] as const).map((name) => ({
-          title: round.label,
+          // A depth holds both halves, so each column takes its title from its own matches.
           side: name,
           nodes: round.nodes.filter((node) => sides.get(node.id) === name),
-        }))
+        })).map((column) => ({ ...column, title: columnLabel(column.nodes, round.label) }))
     ).filter(({ nodes: list }) => list.length));
   const side = (teamId: number | null) => ({
     name: teamId == null ? null : str(ctx.teams.get(teamId)?.name) ?? `#${teamId}`,

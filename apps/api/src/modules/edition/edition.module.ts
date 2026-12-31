@@ -60,6 +60,7 @@ import { buildSiteBundle } from './build-site-bundle.js';
 import { ScreeningAppealsModule } from '../roster/screening-appeals.module.js';
 import { StatsModule } from '../stats/stats.module.js';
 import { BBX_FRONTEND_URL, BBX_REDIS, BbxController } from './bbx.controller.js';
+import { rankFilterMatches } from '@osutourney/rules/rank-filter';
 import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 
 type AuthRequest = Request & { userId?: string };
@@ -119,14 +120,9 @@ class EditionController {
           const zone = typeof settings.timezone === 'string' && settings.timezone.trim() ? settings.timezone.trim() : 'UTC';
           if (zone !== record.timezone) return false;
         }
-        const rank = Number(record.rank);
-        if (record.rank && Number.isFinite(rank)) {
-          const min = typeof row.minRank === 'number' ? row.minRank : typeof row.min_rank === 'number' ? row.min_rank : null;
-          const max = typeof row.maxRank === 'number' ? row.maxRank : typeof row.max_rank === 'number' ? row.max_rank : null;
-          if (min != null && rank < min) return false;
-          if (max != null && rank > max) return false;
-        }
-        return true;
+        const min = typeof row.minRank === 'number' ? row.minRank : typeof row.min_rank === 'number' ? row.min_rank : null;
+        const max = typeof row.maxRank === 'number' ? row.maxRank : typeof row.max_rank === 'number' ? row.max_rank : null;
+        return rankFilterMatches(record.rank, min, max);
       },
       facets: (all) => ({
         teamSizes: [...new Set(all.map((row) => String(row.teamSize ?? row.team_size ?? '')).filter(Boolean))],

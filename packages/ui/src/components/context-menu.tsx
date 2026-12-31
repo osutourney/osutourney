@@ -4,7 +4,7 @@ import * as React from "react"
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu"
 import { IconCheck, IconChevronRight } from "@tabler/icons-react"
 import { cn, type ClassValue } from "../lib/cn"
-import { uiPortalContainer } from "../lib/portal-container"
+import { useUiPortalContainer } from "../lib/portal-container"
 
 function ContextMenu({ ...props }: ContextMenuPrimitive.Root.Props) {
   return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />
@@ -18,7 +18,7 @@ function ContextMenuPortal({ ...props }: ContextMenuPrimitive.Portal.Props) {
   return (
     <ContextMenuPrimitive.Portal
       data-slot="context-menu-portal"
-      container={uiPortalContainer()}
+      container={useUiPortalContainer()}
       {...props}
     />
   )
@@ -37,7 +37,7 @@ function ContextMenuContent({
     "align" | "alignOffset" | "side" | "sideOffset"
   >) {
   return (
-    <ContextMenuPrimitive.Portal container={uiPortalContainer()}>
+    <ContextMenuPrimitive.Portal container={useUiPortalContainer()}>
       <ContextMenuPrimitive.Positioner
         className="overlay-positioner"
         align={align}

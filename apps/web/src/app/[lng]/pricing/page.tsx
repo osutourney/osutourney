@@ -48,8 +48,8 @@ export default async function PricingPage({ params }: { params: Promise<Params> 
     <div className="landing-page site-billing-pricing__site-page-shell">
       <section className="site-billing-pricing__hero">
         <div className={cn("site-billing-pricing__hero-inner", SITE_CONTENT_MAX)}>
-          <h1 className="site-billing-pricing__h1-strong">{t(lng, "pricing.title")}</h1>
-          <p className="site-billing-pricing__p-2">{t(lng, "pricing.subtitle")}</p>
+          <h1 className="site-billing-pricing__h1-strong landing-fade-up">{t(lng, "pricing.title")}</h1>
+          <p className="site-billing-pricing__p-2 landing-fade-up landing-delay-1">{t(lng, "pricing.subtitle")}</p>
           <div className="site-billing-pricing__hero-cta">
             <Button
               size="lg"
@@ -104,6 +104,16 @@ export default async function PricingPage({ params }: { params: Promise<Params> 
               {t(lng, "pricing.buyCta")}
             </Button>
           </article>
+        </div>
+
+        <div className="pricing-faq">
+          <h2 className="site-billing-pricing__h2-strong">{t(lng, "pricing.faq.title")}</h2>
+          {([1, 2, 3] as const).map((n) => (
+            <details key={n} className="pricing-faq__item">
+              <summary>{t(lng, `pricing.faq.q${n}`)}</summary>
+              <p>{t(lng, `pricing.faq.a${n}`)}</p>
+            </details>
+          ))}
         </div>
 
         <div className="site-billing-pricing__box-3">

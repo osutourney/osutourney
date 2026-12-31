@@ -164,7 +164,7 @@ export function ScheduleTab({
 
   return (
     <Stack>
-      <SettingsCard
+      <SettingsCard level="required"
         title={t("dashboard:settings.sectionDates")}
         description={`${t("dashboard:edition.scheduleTimezoneNote")} (${clockTz})`}
         badge={clockTz}
@@ -209,7 +209,7 @@ export function ScheduleTab({
         {scheduleLocked ? <p className="prop-field__note">{t("dashboard:edition.scheduleLocked")}</p> : null}
       </SettingsCard>
 
-      <SettingsCard title={t("dashboard:settings.sectionRounds")}>
+      <SettingsCard level="optional" title={t("dashboard:settings.sectionRounds")}>
         <SettingsGrid columns={4}>
           <FormField
             label={t("dashboard:edition.defaultRoundDurationDays")}

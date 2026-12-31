@@ -60,6 +60,8 @@ bracket by itself ([03 — Domain](./03-domain.md#match-results)).
   protect/ban/pick/TB/win prompts). Generators live in `@osutourney/contracts`:
   `formatBanchoLobbyName`, `mpSetupBlock`, `mpMapBlock`, `draftChatPrompt`,
   `matchLiveStateText`, `refereeRulesFacts`, `timerSecondsForDraftStep`.
+- Every draft step, in the referee panels and in the bot, is one state line: score, then who
+  acts and what they do (`Red | 1 - 0 | Blue // Bo9, Blue your first ban please`).
 - Broadcast / Discord copy titles include `#seed`; templates are editable
   edition → round → match.
 - Free Mod shows as colored `SlotChip`s; mappool chips use the cover as background.

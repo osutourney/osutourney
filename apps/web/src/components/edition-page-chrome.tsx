@@ -14,6 +14,8 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { useParams, usePathname } from "next/navigation"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+import { LevelTag } from "@/components/level-tag"
+import { SURFACE_LEVEL } from "@/lib/feature-level"
 import { surfaceForSegment } from "@/lib/dashboard-surfaces"
 import { sectionOfSurface } from "@/components/shells/dashboard-nav"
 import "@/components/shells/dashboard-blocks.css"
@@ -49,6 +51,7 @@ export function EditionPageChrome({
   const surface = segment ? surfaceForSegment(segment) : undefined
   const showCrumb = Boolean(surface) && detail.length > 0
 
+  const level = surface ? SURFACE_LEVEL[surface.key] : undefined
   const section = surface ? sectionOfSurface(surface.key) : undefined
 
   return (
@@ -70,7 +73,13 @@ export function EditionPageChrome({
       ) : null}
       <PageHeader
         title={title}
-        kicker={section ? t(`dashboard:${section.titleKey}`) : undefined}
+        kicker={
+          section || level ? (
+            <>
+              {section ? t(`dashboard:${section.titleKey}`) : null} {level ? <LevelTag level={level} /> : null}
+            </>
+          ) : undefined
+        }
         description={description}
         actions={actions}
       />

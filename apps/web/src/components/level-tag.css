@@ -1,0 +1,39 @@
+.level-tag {
+  --level: var(--muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--level) 16%, transparent);
+  color: color-mix(in oklch, var(--level) 70%, var(--foreground));
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.5;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.level-tag[data-level="required"] {
+  --level: var(--primary);
+}
+
+.level-tag[data-level="advanced"] {
+  --level: var(--warning, #d99a2b);
+}
+
+.level-tag + .level-tag {
+  margin-inline-start: var(--space-1);
+}
+
+.settings-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.settings-level .level-tag + .level-tag {
+  margin-inline-start: 0;
+}

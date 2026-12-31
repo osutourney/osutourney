@@ -9,6 +9,11 @@ export async function searchDiscordGuilds(body: unknown, params?: Record<string,
   return apiSend(`/discord/guilds/search${qs}`, "POST", body)
 }
 
+/** The server itself, as Discord describes it (needs access to it). */
+export async function getDiscordGuild(guildId: string) {
+  return apiGet<{ name?: string; icon?: string | null; approximate_member_count?: number }>(`/discord/guilds/${guildId}`)
+}
+
 export async function listDiscordCategories(guildId: string, q = "") {
   const qs = q ? `?q=${encodeURIComponent(q)}` : ""
   return apiGet<DiscordEntityView[] | Paged<DiscordEntityView>>(`/discord/guilds/${guildId}/categories${qs}`)

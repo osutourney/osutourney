@@ -144,6 +144,8 @@ export function mapStaffGroups(staff: ReturnType<typeof mapStaff>[]) {
   const order = STAFF_APPLY_ROLES as readonly string[];
   const roleKey = (role: string) => (role === 'admin' ? 'co_host' : role);
   const labelKey = (role: string) => (order.includes(role) ? `edition.staffRoles.${role}` : 'edition.staffRoleOther');
+  const rolesOf = (person: ReturnType<typeof mapStaff>) =>
+    [...new Set(person.roles.map(roleKey))].map((key) => ({ role: key, labelKey: labelKey(key), label: null }));
   const groups = new Map<string, ReturnType<typeof mapStaff>[]>();
   for (const person of staff) {
     for (const role of person.roles.length ? person.roles : ['other']) {
@@ -159,9 +161,8 @@ export function mapStaffGroups(staff: ReturnType<typeof mapStaff>[]) {
       label: null,
       people: people.map((person) => ({
         ...person,
-        otherRoles: [...new Set(person.roles.map(roleKey))]
-          .filter((other) => other !== role)
-          .map((other) => ({ role: other, labelKey: labelKey(other), label: null })),
+        roleList: rolesOf(person),
+        otherRoles: rolesOf(person).filter((other) => other.role !== role),
       })),
     }));
 }

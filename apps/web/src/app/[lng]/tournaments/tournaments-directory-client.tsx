@@ -1,9 +1,10 @@
 "use client"
 
-import { Button, EmptyState, LoadingState, Stack, NumberStepper } from "@osutourney/ui"
+import { Button, EmptyState, LoadingState, Stack } from "@osutourney/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
+import { RankRangeFilter } from "@/components/rank-range-filter"
 import { ListPagination } from "@/components/list-pagination"
 import { useListPage } from "@/lib/use-list-page"
 import { TournamentSummaryCard } from "@/features/dashboard/tournament-summary-card"
@@ -155,15 +156,7 @@ export function TournamentsDirectoryClient({
           onChange={(gamemode) => filters.set({ gamemode })}
           options={toOptions(options.gamemodes, filters.values.gamemode, (value) => GAMEMODE_LABELS[value] ?? value)}
         />
-        <div className="list-filters__field">
-          <span className="list-filters__label">{t("dashboard:tournament.filters.rank")}</span>
-          <NumberStepper arrows={false}
-            min={1}
-            value={filters.values.rank}
-            onChange={(next) => filters.set({ rank: next })}
-            placeholder={t("dashboard:tournament.filters.rankPlaceholder")}
-          />
-        </div>
+        <RankRangeFilter value={filters.values.rank} onChange={(rank) => filters.set({ rank })} />
       </ListFilters>
 
       {query.isLoading ? <LoadingState>{t("tournaments.loading")}</LoadingState> : null}

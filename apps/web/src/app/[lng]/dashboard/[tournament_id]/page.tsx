@@ -3,13 +3,14 @@
 import { editionPhase } from "@/lib/edition-status"
 import { TournamentDiscordCard } from "@/features/tournament-discord/tournament-discord-card"
 import type { EditionListItemView } from '@osutourney/contracts/entity-views';
-import { Button, EmptyState, LoadingState, PageHeader, Stack, NumberStepper } from "@osutourney/ui"
+import { Button, EmptyState, LoadingState, PageHeader, Stack } from "@osutourney/ui"
 import { pickTournamentBrandAssets } from '@osutourney/contracts/branding';
 import { useQuery } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
 import { useMemo, useState } from "react"
 import { EditionSummaryCard } from "@/features/dashboard/edition-summary-card"
 import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
+import { RankRangeFilter } from "@/components/rank-range-filter"
 import { ListPagination } from "@/components/list-pagination"
 import { asPagedList, withPageParams } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
@@ -140,15 +141,7 @@ export default function DashboardEditionsPage() {
           onChange={(gamemode) => filters.set({ gamemode })}
           options={toOptions(options.gamemodes, (value) => GAMEMODE_LABELS[value] ?? value)}
         />
-        <div className="list-filters__field">
-          <span className="list-filters__label">{t("dashboard:tournament.filters.rank")}</span>
-          <NumberStepper arrows={false}
-            min={1}
-            value={filters.values.rank}
-            onChange={(next) => filters.set({ rank: next })}
-            placeholder={t("dashboard:tournament.filters.rankPlaceholder")}
-          />
-        </div>
+        <RankRangeFilter value={filters.values.rank} onChange={(rank) => filters.set({ rank })} />
       </ListFilters>
 
       {editions.isLoading ? <LoadingState /> : null}
