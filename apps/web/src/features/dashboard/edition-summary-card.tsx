@@ -2,6 +2,8 @@
 
 import { cn } from "@osutourney/ui"
 import { IconCalendar, IconUsers, IconUsersGroup, IconWorld } from "@tabler/icons-react"
+import type { ReactNode } from "react"
+import { CountryFlagList } from "@/components/country-flag-list"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { TournamentSummaryCard } from "@/features/dashboard/tournament-summary-card"
 import type { CardStaff } from "@/lib/edition-card"
@@ -71,12 +73,12 @@ function EditionDetails({ edition }: { edition: Record<string, unknown> }) {
     },
     {
       label: t("tournaments.cardCountries"),
-      value: countries.length === 0 ? t("tournaments.allCountries") : countries.join(", "),
+      value: countries.length === 0 ? t("tournaments.allCountries") : <CountryFlagList codes={countries} />,
       Icon: IconWorld,
       accent: "rose",
-      wide: countries.length > 3,
+      wide: countries.length > 5,
     },
-  ].filter((stat) => Boolean(stat)) as { label: string; value: string; Icon: typeof IconWorld; accent: string; wide?: boolean }[]
+  ].filter((stat) => Boolean(stat)) as { label: string; value: ReactNode; Icon: typeof IconWorld; accent: string; wide?: boolean }[]
 
   return (
     <dl className="entity-card__stats edition-summary-card__details">

@@ -8,6 +8,7 @@ import { Button, EmptyState, LoadingState } from "@osutourney/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useState } from "react"
+import { useAuth } from "@/features/auth/auth-provider"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { apiGet } from "@/lib/api"
 import { useBbxSiteActions } from "./bbx-actions"
@@ -70,8 +71,12 @@ export function BbxClientView({
   realtime?: Realtime
 }) {
   const { t } = useSiteI18n(lng)
+  // The API answers anonymously (200) once the short access cookie is gone, so nothing would
+  // renew it: ask only after the session is settled.
+  const { user, loading: authLoading } = useAuth()
   const context = useQuery({
-    queryKey: ["bbx-context", editionId, query],
+    queryKey: ["bbx-context", editionId, query, user?.id ?? null],
+    enabled: !authLoading,
     queryFn: () => apiGet<BbxEditionContext | BbxTournamentContext>(`/bbx/editions/${encodeURIComponent(editionId)}/context?${query}`),
     // The list stays while a filter loads, so the search box keeps its focus.
     placeholderData: keepPreviousData,
@@ -106,7 +111,7 @@ export function BbxClientView({
     }
   }, [context.data, messages, sheet])
 
-  if (context.isLoading || (context.data && view === null)) {
+  if (authLoading || context.isLoading || (context.data && view === null)) {
     return <LoadingState>{t("common.loading")}</LoadingState>
   }
   if (!context.data || !view) {

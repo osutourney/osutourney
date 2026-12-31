@@ -63,5 +63,13 @@ export async function listSiteStaff(db: Database, editionId: number, people: Peo
     .orderBy(asc(staffMembers.createdAt));
   return withAccount(db, people, rows, (user) => ({
     username: user.username, avatarUrl: user.avatarUrl, countryCode: user.countryCode,
+    osuId: user.osuId, discordUsername: discordName(user),
   }));
+}
+
+/** What Discord calls the account: how players reach a staff member. */
+function discordName(user: { discordId: string | null; username: string; profile: unknown }): string | null {
+  const identity = (user.profile as { discordIdentity?: { username?: unknown } } | null)?.discordIdentity;
+  const name = typeof identity?.username === 'string' ? identity.username.trim() : '';
+  return name || (user.discordId ? user.username : null);
 }

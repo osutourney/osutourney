@@ -6,7 +6,7 @@ import { Dialog as SheetPrimitive } from "@base-ui/react/dialog"
 import { IconX } from "@tabler/icons-react"
 import { cn, type ClassValue } from "../lib/cn"
 import { useUiLabels } from "../lib/ui-labels"
-import { uiPortalContainer } from "../lib/portal-container"
+import { useUiPortalContainer } from "../lib/portal-container"
 import { Button } from "./button"
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
@@ -22,7 +22,7 @@ function SheetClose({ ...props }: SheetPrimitive.Close.Props) {
 }
 
 function SheetPortal({ ...props }: SheetPrimitive.Portal.Props) {
-  return <SheetPrimitive.Portal data-slot="sheet-portal" container={uiPortalContainer()} {...props} />
+  return <SheetPrimitive.Portal data-slot="sheet-portal" container={useUiPortalContainer()} {...props} />
 }
 
 function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {

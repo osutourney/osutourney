@@ -5,7 +5,7 @@ import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomple
 import { IconSelector } from "@tabler/icons-react"
 import { cn, type ClassValue } from "../lib/cn"
 import { useUiLabels } from "../lib/ui-labels"
-import { uiPortalContainer } from "../lib/portal-container"
+import { useUiPortalContainer } from "../lib/portal-container"
 
 export type ComboboxOptionObject = {
   value: string
@@ -131,7 +131,7 @@ export function Combobox({
           <IconSelector className="combobox__chevron-icon" />
         </button>
       </div>
-      <AutocompletePrimitive.Portal container={uiPortalContainer()}>
+      <AutocompletePrimitive.Portal container={useUiPortalContainer()}>
         <AutocompletePrimitive.Positioner sideOffset={4} className="overlay-positioner">
           <AutocompletePrimitive.Popup className="select-popup combobox__popup">
             <AutocompletePrimitive.Empty className="combobox__empty">{emptyText ?? uiLabels.noResults}</AutocompletePrimitive.Empty>

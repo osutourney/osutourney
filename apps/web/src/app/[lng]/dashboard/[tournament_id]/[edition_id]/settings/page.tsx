@@ -6,11 +6,14 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
+  Text,
 } from "@osutourney/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useParams, useSearchParams } from "next/navigation"
 import { useState } from "react"
 import { EditionIrcEditor } from "@/features/settings/edition-irc-editor"
+import { LevelTag } from "@/components/level-tag"
+import { SETTINGS_TAB_LEVEL } from "@/lib/feature-level"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { getEdition, getTournament } from "@/lib/dashboard-api"
 import { useEditionAccess } from "@/hooks/use-edition-access"
@@ -48,11 +51,12 @@ export default function EditionSettingsPage() {
     return edition.isLoading || tournament.isLoading ? <LoadingState /> : null
   }
 
+  const activeTab = canManage ? tab : "colors"
   const isDraft = String(edition.data.status ?? "draft") === "draft"
 
   return (
     <EditionPageChrome title={t("nav.settings")} description={t("dashboard:edition.settingsDescription")}>
-      <Tabs value={canManage ? tab : "colors"} onValueChange={(value) => setTab(String(value))}>
+      <Tabs value={activeTab} onValueChange={(value) => setTab(String(value))}>
         <TabsList full>
           {canManage ? (
             <>
@@ -70,6 +74,14 @@ export default function EditionSettingsPage() {
             </>
           ) : null}
         </TabsList>
+
+        {SETTINGS_TAB_LEVEL[activeTab] ? (
+          <p className="settings-level">
+            <LevelTag level={SETTINGS_TAB_LEVEL[activeTab]} />
+            {activeTab === "roster" ? <LevelTag level="optional" /> : null}
+            <Text muted>{t(`dashboard:level.${SETTINGS_TAB_LEVEL[activeTab]}Hint`)}</Text>
+          </p>
+        ) : null}
 
         <TabsContent value="general">
           <GeneralTab

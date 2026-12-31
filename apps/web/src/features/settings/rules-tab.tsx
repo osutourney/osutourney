@@ -54,7 +54,7 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
 
   return (
     <Stack>
-      <SettingsCard
+      <SettingsCard level="required"
         title={t("dashboard:rules.sectionSeries")}
         description={t("dashboard:rules.matchHint")}
         badge={t("dashboard:rules.badgeDefaults")}
@@ -142,7 +142,7 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
         </SettingsGrid>
       </SettingsCard>
 
-      <SettingsCard title={t("dashboard:rules.sectionDraft")}>
+      <SettingsCard level="required" title={t("dashboard:rules.sectionDraft")}>
         <SettingsGrid columns={4}>
           <FormField label={t("dashboard:rules.bansPerTeam")} description={t("dashboard:rules.bansHint")}>
             <NumberStepper
@@ -185,7 +185,7 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
         />
       </SettingsCard>
 
-      <SettingsCard title={t("dashboard:rules.sectionNotices")} collapsible defaultOpen={false}>
+      <SettingsCard level="optional" title={t("dashboard:rules.sectionNotices")} collapsible defaultOpen={false}>
         <MatchRuleExtras
           value={draft.extras}
           onChange={patchExtras}
@@ -198,7 +198,7 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
         />
       </SettingsCard>
 
-      <SettingsCard title={t("dashboard:rules.sectionLobby")} collapsible defaultOpen={false}>
+      <SettingsCard level="optional" title={t("dashboard:rules.sectionLobby")} collapsible defaultOpen={false}>
         <MatchRuleExtras
           value={draft.extras}
           onChange={patchExtras}
@@ -211,7 +211,7 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
         />
       </SettingsCard>
 
-      <SettingsCard
+      <SettingsCard level="advanced"
         title={t("dashboard:rules.timersTitle")}
         description={t("dashboard:rules.timersHint")}
         badge={t("dashboard:rules.badgeAutoref")}
@@ -221,7 +221,7 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
         <SettingsGrid columns={4}>{TIMER_KEYS.map(timerInput)}</SettingsGrid>
       </SettingsCard>
 
-      <SettingsCard
+      <SettingsCard level="advanced"
         title={t("dashboard:rules.sectionMore")}
         description={t("dashboard:rules.sectionMoreHint")}
         collapsible
@@ -280,7 +280,7 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
         />
       </SettingsCard>
 
-      <SettingsCard
+      <SettingsCard level="advanced"
         title={t("dashboard:rules.fmTitle")}
         description={t("dashboard:rules.fmHint")}
         collapsible
@@ -300,7 +300,7 @@ export function RulesTab({ edition, editionId }: { edition: Row; editionId: stri
         {fmEnabled ? <FmRulesInheritEditor draft={fm} onChange={setFm} hideModeSelect /> : null}
       </SettingsCard>
 
-      <SettingsCard
+      <SettingsCard level="optional"
         title={t("dashboard:rules.sectionBroadcast")}
         description={t("dashboard:rules.sectionBroadcastHint")}
         collapsible

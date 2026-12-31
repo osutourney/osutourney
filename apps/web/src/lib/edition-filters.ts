@@ -1,3 +1,4 @@
+import { rankFilterMatches } from "@osutourney/rules/rank-filter"
 import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 import { readTournamentSettings as readStoredTournamentSettings } from "@osutourney/contracts/stored-tournament-settings"
 export type EditionRow = Record<string, unknown>
@@ -31,23 +32,12 @@ export function editionTimezone(row: EditionRow, tournamentSettings: unknown): s
   return text(own) || text(inherited) || "UTC"
 }
 
-/** A rank filter matches when it falls inside the edition's rank range (open ends allowed). */
-function rankMatches(row: EditionRow, rank: number): boolean {
-  const min = num(row.minRank)
-  const max = num(row.maxRank)
-  if (min !== null && rank < min) return false
-  if (max !== null && rank > max) return false
-  return true
-}
-
 export function filterEditions(
   rows: EditionRow[],
   filters: EditionFilterValues,
   tournamentSettings: unknown,
 ): EditionRow[] {
   const q = filters.q.trim().toLowerCase()
-  const rank = Number(filters.rank)
-  const rankActive = filters.rank.trim() !== "" && Number.isFinite(rank)
 
   return rows.filter((row) => {
     if (q && !`${text(row.name)} ${text(row.shortName)}`.toLowerCase().includes(q)) return false
@@ -57,7 +47,7 @@ export function filterEditions(
     if (filters.timezone && editionTimezone(row, tournamentSettings) !== filters.timezone) {
       return false
     }
-    if (rankActive && !rankMatches(row, rank)) return false
+    if (!rankFilterMatches(filters.rank, num(row.minRank), num(row.maxRank))) return false
     return true
   })
 }

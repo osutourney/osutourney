@@ -25,11 +25,19 @@ export function uiPortalContainer(): HTMLElement | undefined {
 }
 
 /**
+ * The themed host, followed as it changes: popups mounted before their shell registered it
+ * would otherwise stay on `body`, outside the theme.
+ */
+export function useUiPortalContainer(): HTMLElement | undefined {
+  return useSyncExternalStore(subscribe, uiPortalContainer, () => undefined)
+}
+
+/**
  * Notices that live above every shell (cookies, toasts): inside the themed one while it is on
  * screen, to wear its colors, and in their own place otherwise.
  */
 export function ThemedPortal({ children }: { children: ReactNode }): ReactNode {
-  const host = useSyncExternalStore(subscribe, uiPortalContainer, () => undefined)
+  const host = useUiPortalContainer()
   return host ? createPortal(children, host) : children
 }
 
@@ -45,5 +53,6 @@ export function usePortalContainer(): {
   positionMethod: "fixed" | "absolute"
 } {
   const own = useContext(PortalContainerContext)
-  return { container: own ?? uiPortalContainer(), positionMethod: own ? "fixed" : "absolute" }
+  const host = useUiPortalContainer()
+  return { container: own ?? host, positionMethod: own ? "fixed" : "absolute" }
 }

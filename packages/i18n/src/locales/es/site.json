@@ -70,24 +70,24 @@
   },
   "landing": {
     "title": "De la idea al Bracket en minutos.",
-    "subtitle": "Olvídate de gestionar cinco hojas de cálculo distintas. Centraliza inscripciones, screening, Mappools, Referees y Brackets en un solo sitio, con el Portal y los scores al día mientras se juega.",
+    "subtitle": "Inscripciones, mappools, árbitros y brackets en un solo lugar. Tus jugadores ven su próximo partido y los resultados mientras se juega, sin hojas de cálculo.",
     "ctaStart": "Crear mi torneo",
     "ctaCreate": "Crear torneo en OsuTourney",
     "ctaTourneys": "Explorar torneos",
-    "heroNote": "Gratis para empezar: dos ediciones al año por torneo. Entras con tu cuenta de osu!.",
+    "heroNote": "Gratis para empezar, con tu cuenta de osu!. Lo avanzado es opcional: úsalo solo cuando lo necesites.",
     "heroAlt": "Portal de una edición en OsuTourney",
     "problem": {
-      "title": "Las hojas de cálculo fallan en silencio.",
-      "body": "Una celda mal copiada, un seed que no se actualizó, dos versiones del mismo Mappool. Nadie avisa hasta que un equipo pregunta por qué juega contra quien no le toca.",
+      "title": "Menos hojas, más partidas.",
+      "body": "Una celda mal copiada y un equipo juega contra quien no le toca. Aquí todos miran la misma información, siempre al día.",
       "before": "Con hojas",
       "after": "En OsuTourney",
       "seeds": {
         "before": "Los seeds se calculan a mano y nadie sabe con qué fórmula.",
-        "after": "Salen de Qualifiers con fórmulas públicas y versionadas."
+        "after": "Las posiciones salen solas de las clasificatorias, con reglas que cualquiera puede leer."
       },
       "screening": {
         "before": "Revisas rank y país jugador por jugador.",
-        "after": "Las reglas de acceso se comprueban al inscribirse y tú decides el screening."
+        "after": "El sitio revisa rank y país al inscribirse; tú solo apruebas."
       },
       "bracket": {
         "before": "Alguien mueve al ganador de casilla en casilla.",
@@ -101,7 +101,7 @@
     "tour": {
       "teams": {
         "title": "Inscripciones que se ordenan solas",
-        "body": "Jugadores y capitanes se registran desde el sitio del torneo o desde Discord. Cada equipo tiene su hoja para coordinar horarios.",
+        "body": "Cada jugador se apunta desde la página del torneo o desde Discord, arma su equipo y acuerda horarios sin perseguir a nadie.",
         "a": "Formatos de 1v1 a equipos",
         "b": "Screening y apelaciones en un solo lugar",
         "c": "Se unen a un equipo con un botón o un comando",
@@ -111,7 +111,7 @@
         "title": "Mappools que todos leen igual",
         "body": "Arma el pool por ronda, revísalo con tus mappoolers y playtesters y publícalo cuando toque.",
         "a": "Slots por mod, con su comando !mp",
-        "b": "Ocultos hasta que los publiques",
+        "b": "Nadie los ve hasta que los publicas",
         "c": "Paquete de mapas para descargar",
         "alt": "Mappool de una ronda"
       },
@@ -128,14 +128,14 @@
         "body": "El Staff se asigna a cada Match y cada quien entra a su mesa: Referee, Mappool, Screening, transmisión o diseño.",
         "a": "Referee, streamer y comentaristas por Match",
         "b": "Cada rol ve solo lo que usa",
-        "c": "Registro de acciones que no se puede reescribir",
+        "c": "Sabes quién cambió qué y cuándo",
         "alt": "Matches de una edición con su staff"
       }
     },
     "referee": {
-      "title": "El bot lleva el Lobby. El Referee manda.",
-      "body": "Autoreferee abre el Lobby y sigue el Draft. Si algo se tuerce, cualquiera escribe !panic, el bot se detiene y una persona toma el Lobby.",
-      "a": "2 lobbies a la vez gratis, 4 en ediciones licenciadas",
+      "title": "Un árbitro automático que te cuida la sala.",
+      "body": "Crea la sala, invita a los jugadores y lleva picks y bans. Si algo sale mal, cualquiera escribe !panic y una persona toma el control.",
+      "a": "2 salas a la vez gratis, 4 en ediciones licenciadas",
       "b": "App de escritorio para el Referee",
       "chat": "Ejemplo de lobby",
       "l1": "Pick de Boreal: HD1. Mapa puesto, esperando !ready.",
@@ -167,7 +167,7 @@
       }
     },
     "plansTitle": "Gratis para correr tu torneo",
-    "plansSubtitle": "Todo lo esencial es gratis. Si tu torneo crece o quieres apoyar, hay créditos de edición de pago único.",
+    "plansSubtitle": "Todo lo esencial es gratis. Si tu torneo crece o quieres apoyar, compras créditos una sola vez.",
     "plans": {
       "free": {
         "name": "Gratis",
@@ -1071,21 +1071,21 @@
   },
   "pricing": {
     "title": "Precios",
-    "subtitle": "Organiza torneos completos gratis. Si quieres más, paga una vez y apoya el proyecto.",
+    "subtitle": "Tu torneo completo es gratis. Si quieres más, pagas una vez y ayudas a que OsuTourney siga creciendo.",
     "description": "Dos ediciones gratis al año por torneo y créditos opcionales de pago único.",
     "descriptionMeta": "2 ediciones gratis al año por torneo, con toda la automatización. Créditos de edición desde $6, sin suscripción y sin caducidad.",
     "freeTitle": "Gratis",
-    "freeBody": "Todo lo necesario para correr tu torneo, sin tarjeta.",
+    "freeBody": "Todo lo que necesitas para tu torneo, sin tarjeta.",
     "freePrice": "$0",
     "freeBullet1": "2 ediciones nuevas por torneo cada año",
-    "freeBullet2": "Registro, screening, divisiones, Brackets y Mappools",
-    "freeBullet3": "Autoreferee con 2 lobbies a la vez",
+    "freeBullet2": "Inscripciones, revisión de jugadores, brackets y mappools",
+    "freeBullet3": "Árbitro automático en 2 salas a la vez",
     "freeBullet4": "Horarios automáticos, paquetes de mapas y configuración de Discord",
     "freeBullet5": "Portal público personalizable",
     "fullTitle": "Edición licenciada",
     "fullBody": "Para cuando tu torneo crece, o simplemente quieres apoyar.",
     "fullBullet1": "Más ediciones en el mismo año",
-    "fullBullet2": "Autoreferee con 4 lobbies a la vez",
+    "fullBullet2": "Árbitro automático en 4 salas a la vez",
     "fullBullet3": "Portadas propias en tus Mappools",
     "fullBullet4": "Pago único: los créditos no caducan",
     "packsTitle": "Créditos de edición",
@@ -1096,7 +1096,16 @@
     },
     "openDashboard": "Abrir Dashboard",
     "buyCta": "Elegir torneo",
-    "licenseNote": "Código disponible bajo la Licencia Comunitaria OsuTourney. Lee la"
+    "licenseNote": "Código disponible bajo la Licencia Comunitaria OsuTourney. Lee la",
+    "faq": {
+      "title": "Preguntas frecuentes",
+      "q1": "¿Necesito tarjeta para empezar?",
+      "a1": "No. Entras con tu cuenta de osu! y creas tu torneo.",
+      "q2": "¿Los créditos caducan?",
+      "a2": "No. Es un pago único y se quedan disponibles hasta que los uses.",
+      "q3": "¿Qué pasa si uso mis dos ediciones gratis del año?",
+      "a3": "Las que ya creaste siguen igual. Para abrir otra ese mismo año usas un crédito de edición."
+    }
   },
   "contributors": {
     "title": "Colaboradores",

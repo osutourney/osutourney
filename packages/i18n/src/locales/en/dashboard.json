@@ -29,6 +29,21 @@
     "teamSize": "Team size",
     "applyFailed": "The edition was created, but the format could not be applied. Apply it from Setup."
   },
+  "discordPicker": {
+    "choose": "Choose server",
+    "title": "Choose your Discord server",
+    "hint": "You can link servers you own or administer.",
+    "search": "Search servers…",
+    "empty": "No servers found. Check that your Discord account is linked.",
+    "botIn": "The bot is already in",
+    "botOut": "Bot not invited yet",
+    "role": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "staff": "Staff",
+      "staffPending": "Staff pending"
+    }
+  },
   "tournamentDiscord": {
     "title": "Discord server",
     "hint": "It is free. The tournament bot works in this server; link it now or later.",
@@ -3337,6 +3352,16 @@
     "ratingsNotFound": "Not registered in the edition: {players}",
     "ratingsSaved": "Ratings updated: {count}"
   },
+  "level": {
+    "required": "Required",
+    "optional": "Optional",
+    "advanced": "Advanced",
+    "requiredHint": "Needed to publish. It comes with recommended values you can change.",
+    "optionalHint": "Leave it as it is; your tournament works without it.",
+    "advancedHint": "For special formats. If this is your first tournament, skip it.",
+    "suggestedDates": "Suggested dates: two weeks of signups and one more before the start. Change them if you like.",
+    "defaultEditionName": "Edition {{n}}"
+  },
   "rosterRules": {
     "metric": "Sort players into tiers by",
     "metrics": {
@@ -3392,7 +3417,7 @@
       "perMapTooMany": "The minimums per map add up to more players than each map has.",
       "perMapTooFew": "The maximums per map are not enough to fill the lineup."
     },
-    "optional": "Optional. If your tournament is open to any team, leave all of this off.",
+    "optional": "You do not need this to run your tournament. Turn it on only if you want teams balanced by skill.",
     "bwsTitle": "BWS: count tournament badges",
     "bwsHelp": "A player with badges is usually stronger than their rank says. BWS gives them a better (lower) number to compensate.",
     "exampleTitle": "A player ranked #{rank} would count as:",

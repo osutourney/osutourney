@@ -5,6 +5,7 @@ import {
 } from '@osutourney/contracts/branding';
 import { parseUserId } from '@osutourney/contracts/ids';
 import { asRecord } from '@osutourney/contracts/json';
+import { rankFilterMatches } from '@osutourney/rules/rank-filter';
 import { rankStaffForCard } from '@osutourney/rules/staff-card';
 import { readTournamentLanguage } from '@osutourney/rules/tournament-language';
 import type { DirectoryEditionRecord, TournamentDirectoryReader } from '../domain/tournament-directory.js';
@@ -61,12 +62,7 @@ function featuredMatchesFilters(
   if (input.gamemode && edition.gamemode !== input.gamemode) return false;
   if (input.country && !directoryCountries(edition.countries).includes(input.country.toUpperCase())) return false;
   if (input.timezone && directoryTimezone(edition.settings, tournamentSettings) !== input.timezone) return false;
-  const rank = Number(input.rank);
-  if (input.rank && Number.isFinite(rank)) {
-    if (edition.minRank != null && rank < edition.minRank) return false;
-    if (edition.maxRank != null && rank > edition.maxRank) return false;
-  }
-  return true;
+  return rankFilterMatches(input.rank, edition.minRank, edition.maxRank);
 }
 
 async function featuredEditionsByTournament(reader: TournamentDirectoryReader, tournamentIds: number[]) {

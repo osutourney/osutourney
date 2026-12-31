@@ -77,7 +77,7 @@ export function AdvancedTab({
 
   return (
     <Stack>
-      <SettingsCard
+      <SettingsCard level="optional"
         title={t("dashboard:settings.modules")}
         description={`${t("dashboard:settings.modulesHint")}${isDraft ? "" : ` ${t("dashboard:settings.modulesFrozen")}`}`}
         badge={isDraft ? undefined : t("dashboard:settings.modulesFrozenBadge")}
@@ -101,7 +101,7 @@ export function AdvancedTab({
         </SettingsGrid>
       </SettingsCard>
 
-      <SettingsCard
+      <SettingsCard level="advanced"
         title={t("dashboard:settings.maintenance")}
         description={t("dashboard:settings.maintenanceHint")}
         collapsible

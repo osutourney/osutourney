@@ -253,9 +253,19 @@ class DiscordBotController {
       });
     }
 
-    const results = await Promise.all([...byId.values()].map(async (guild) => ({
-      ...guild, bot_in_guild: this.token ? await this.guilds.botInGuild(guild.id) : false,
-    })));
+    const results = await Promise.all([...byId.values()].map(async (guild) => {
+      const bot_in_guild = this.token ? await this.guilds.botInGuild(guild.id) : false;
+      // Known only through a staff row: the bot can tell its name and icon.
+      const info = bot_in_guild && guild.name === guild.id
+        ? await this.guilds.guild(guild.id).catch(() => null)
+        : null;
+      return {
+        ...guild,
+        bot_in_guild,
+        name: typeof info?.name === 'string' ? info.name : guild.name,
+        icon_url: typeof info?.icon === 'string' ? discordIconUrl(guild.id, info.icon) : guild.icon_url,
+      };
+    }));
     results.sort((a, b) => Number(b.bot_in_guild) - Number(a.bot_in_guild));
     return respondList(results as unknown as Array<Record<string, unknown>>, query, { keys: ['name', 'id'] });
   }

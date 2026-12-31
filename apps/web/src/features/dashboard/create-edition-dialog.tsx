@@ -24,7 +24,7 @@ import {
 } from "@osutourney/rules/format-presets"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { CountryRegionPicker } from "@/components/country-region-picker"
 import { DateTimeRangeField } from "@/components/datetime-range-field"
 import { EntitySelect } from "@/components/entity-select"
@@ -36,7 +36,8 @@ import { TournamentDiscordCard } from "@/features/tournament-discord/tournament-
 import { createEdition, getEdition, getTournament } from "@/lib/dashboard-api"
 import { listEditionDivisions } from "@/lib/divisions-api"
 import { asRecordArray } from "@/lib/format-record"
-import { fromTimezoneInputValue, resolveTournamentTimezone } from "@/lib/tournament-timezone"
+import { suggestedSchedule } from "@/lib/suggested-schedule"
+import { fromTimezoneInputValue, resolveTournamentTimezone, toTimezoneInputValue } from "@/lib/tournament-timezone"
 import {
   draftFromEdition,
   editionPayload,
@@ -87,6 +88,21 @@ export function CreateEditionDialog({
   function patch(next: Partial<EditionDraft>) {
     setDraft((current) => ({ ...current, ...next }))
   }
+
+  // A new form arrives filled in: a name and signup dates the host may keep or change.
+  const defaultName = t("dashboard:level.defaultEditionName", { n: previousEditions.length + 1 })
+  const ready = open && !tournament.isLoading
+  useEffect(() => {
+    if (!ready) return
+    const { opens, closes } = suggestedSchedule()
+    setDraft((current) => ({
+      ...current,
+      name: current.name || defaultName,
+      registration: current.registration.start || current.registration.end
+        ? current.registration
+        : { start: toTimezoneInputValue(opens, timezone), end: toTimezoneInputValue(closes, timezone) },
+    }))
+  }, [ready, defaultName, timezone])
 
   const copy = useMutation({
     mutationFn: (editionId: string) => getEdition(editionId),

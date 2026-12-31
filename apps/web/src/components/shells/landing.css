@@ -435,3 +435,152 @@
 .landing__close {
   padding-block: clamp(4rem, 10vw, 8rem);
 }
+
+/* The bracket beside the headline */
+
+.landing__intro {
+  display: grid;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.landing-bracket {
+  display: none;
+}
+
+@media (min-width: 68rem) {
+  .landing__intro {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+
+  .landing-bracket {
+    position: relative;
+    display: block;
+  }
+}
+
+.landing-bracket svg {
+  display: block;
+  width: 100%;
+  max-height: 24rem;
+  fill: none;
+}
+
+.landing-bracket rect {
+  fill: var(--card);
+  stroke: var(--border);
+}
+
+.landing-bracket text {
+  fill: var(--muted-foreground);
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.landing-bracket__line,
+.landing-bracket__road {
+  stroke: color-mix(in srgb, var(--foreground) 22%, transparent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.landing-bracket__road {
+  stroke: var(--landing-warm);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 6px var(--landing-warm));
+}
+
+.landing-bracket__trophy {
+  position: absolute;
+  top: 50%;
+  left: 82%;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--landing-warm) 18%, var(--card));
+  color: var(--landing-warm);
+  translate: 0 -50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-bracket__seed {
+    animation: landing-fade-up 0.5s ease-out both;
+  }
+
+  .landing-bracket__line,
+  .landing-bracket__road {
+    stroke-dasharray: 1;
+    animation: landing-draw 0.6s ease-out both;
+  }
+
+  .landing-bracket__line--1 { animation-delay: 0.5s; }
+  .landing-bracket__line--2 { animation-delay: 1s; }
+  .landing-bracket__line--3 { animation-delay: 1.5s; }
+  .landing-bracket__road { animation: landing-draw 1.4s 2.1s ease-in-out both; }
+
+  .landing-bracket__trophy {
+    animation: landing-pop 0.6s 3.3s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+}
+
+@keyframes landing-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes landing-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+/* Blocks rise as they are scrolled into view, and lift under the pointer. */
+
+.landing__problem,
+.landing__roles li,
+.landing__plan,
+.landing-window {
+  transition:
+    translate var(--duration) ease,
+    border-color var(--duration) ease,
+    box-shadow var(--duration) ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .landing__problem:hover,
+  .landing__roles li:hover,
+  .landing__plan:hover,
+  .landing__tour .landing-window:hover {
+    translate: 0 -4px;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .landing__section .landing__copy,
+    .landing__problem,
+    .landing__tour .landing-window,
+    .landing__chat,
+    .landing__chat p,
+    .landing__roles li,
+    .landing__plans li,
+    .landing__close > * {
+      animation: landing-fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}

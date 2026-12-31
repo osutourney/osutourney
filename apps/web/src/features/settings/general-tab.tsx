@@ -203,7 +203,7 @@ export function GeneralTab({
 
   return (
     <Stack>
-      <SettingsCard title={t("dashboard:settings.sectionEdition")}>
+      <SettingsCard level="required" title={t("dashboard:settings.sectionEdition")}>
         <SettingsGrid columns={2}>
           <FormField label={t("dashboard:edition.editionName")} description={t("dashboard:edition.nameHint")}>
             <Input value={identity.name} onChange={(e) => patchIdentity({ name: e.target.value })} />
@@ -219,7 +219,7 @@ export function GeneralTab({
         </SettingsGrid>
       </SettingsCard>
 
-      <SettingsCard title={t("dashboard:settings.sectionTeams")}>
+      <SettingsCard level="required" title={t("dashboard:settings.sectionTeams")}>
         {rules.locked ? <Text muted>{t("dashboard:edition.rulesLocked")}</Text> : null}
         <SettingsGrid columns={4}>
           <FormField label={t("dashboard:edition.teamSize")} description={t("dashboard:edition.teamSizeHint")}>
@@ -289,7 +289,7 @@ export function GeneralTab({
         </SettingsGrid>
       </SettingsCard>
 
-      <SettingsCard title={t("dashboard:settings.languageAndTimezone")}>
+      <SettingsCard level="required" title={t("dashboard:settings.languageAndTimezone")}>
         <SettingsGrid columns={2}>
           <FormField label={t("dashboard:settings.language")} description={t("dashboard:settings.languageHint")}>
             <Segmented

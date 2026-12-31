@@ -99,7 +99,7 @@
   align-items: flex-start;
   gap: var(--space-2);
   min-width: 0;
-  padding-inline: var(--space-4);
+  padding-inline: var(--space-5);
 }
 
 /* Doubled class beats `.entity-thumb__avatar` (small table thumb) regardless of CSS order. */
@@ -198,8 +198,8 @@
 .tournament-summary-card__body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
 }
 
 .tournament-summary-card__facts {
@@ -389,9 +389,4 @@
   gap: var(--space-2);
   margin: 0;
   font-size: var(--text-sm);
-}
-
-/* Without a picture the banner is only colour: it needs less height. */
-.tournament-summary-card__art:has(.tournament-summary-card__fallback) {
-  aspect-ratio: 16 / 6;
 }

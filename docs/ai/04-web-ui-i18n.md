@@ -324,6 +324,15 @@ matchup, stat or item is its accent.
   match of each node; the public context gives `phase*` on bracket nodes, and `totals` and the
   title, stars, cover and margin of each game on the match page (only for published pools).
 
+## Optional and advanced features
+
+- Organizer pages and settings cards say whether they are required, optional or advanced:
+  `apps/web/src/lib/feature-level.ts` (and `setup-step-level.ts` for the wizard) is the source,
+  `LevelTag` shows it, and `SettingsCard` takes a `level` prop. New surfaces declare theirs.
+- Prefill what can be guessed (edition name, registration dates, `suggested-schedule.ts`) so a
+  beginner can accept the defaults and continue.
+- Rank filters use `RankRangeFilter`; the accepted text lives in `@osutourney/rules/rank-filter`.
+
 ## UI copy
 
 Written for players and organizers, never in system or developer language (no "payload",

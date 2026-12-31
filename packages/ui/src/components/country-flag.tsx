@@ -48,6 +48,10 @@ export function CountryFlag({
   if (!failed && normalized && normalized.length === 2) {
     return (
       <img
+        // An image that failed before hydration never fires `onError`.
+        ref={(img) => {
+          if (img?.complete && img.naturalWidth === 0) setFailed(true)
+        }}
         src={`https://flagcdn.com/h${cdnSize}/${normalized}.png`}
         srcSet={`https://flagcdn.com/h${cdnRetina}/${normalized}.png 2x`}
         width={width}

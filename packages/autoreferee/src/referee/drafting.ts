@@ -74,7 +74,11 @@ export async function promptDraftStep(ctx: Internal) {
   const banOrdinal = context === 'ban'
     ? ctx.draft.bans.filter((entry) => entry.side === side).length + 1
     : undefined;
-  await announce(ctx, draftPromptLine(context, team, banOrdinal, phase.type === 'player_ban' ? phase.tier : undefined));
+  const tier = phase.type === 'player_ban' ? phase.tier : undefined;
+  await announce(
+    ctx,
+    draftPromptLine(ctx.opts, ctx.draft.score, ctx.rules.bestOf, context, team, banOrdinal, tier),
+  );
   await announce(ctx, `slots: ${formatSlotList(slots)}`, { irc: false });
   await startTimer(ctx, ctx.rules.timers.draftActionSec, async () => {
     await announce(ctx, `${phase.type} timeout.`);

@@ -5,6 +5,7 @@ import {
   PropGrid,
   PropSwitch,
   Segmented,
+  Text,
 } from "@osutourney/ui"
 import { IconBolt, IconCalendarTime } from "@tabler/icons-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
@@ -15,6 +16,7 @@ import { useNotify } from "@/components/notify/toast"
 import { patchEdition } from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { readEditionSettings } from "@/lib/edition-config"
+import { suggestedSchedule } from "@/lib/suggested-schedule"
 import { todayKey } from "@/lib/availability-grid"
 import { asRecord } from "@/lib/format-record"
 import { fromTimezoneInputValue, resolveTournamentTimezone, toTimezoneInputValue } from "@/lib/tournament-timezone"
@@ -44,6 +46,7 @@ export function ScheduleStep({
   const [registration, setRegistration] = useState({ start: "", end: "" })
   const [screening, setScreening] = useState({ start: "", end: "" })
   const [startsAt, setStartsAt] = useState("")
+  const [suggesting, setSuggesting] = useState(false)
   const [pace, setPace] = useState<"scheduled" | "live">("scheduled")
   const [bypassEnabled, setBypassEnabled] = useState(false)
   const [seedFrom, setSeedFrom] = useState("1")
@@ -58,15 +61,22 @@ export function ScheduleStep({
     const options = parsed.scheduleOptions
     const structure = readStoredEditionSettings(editionSettings).structure ?? {}
     const bypass = asRecord(structure.groupBypass) ?? {}
+    const opens = edition.registrationOpensAt ?? edition.registration_opens_at
+    const closes = edition.registrationClosesAt ?? edition.registration_closes_at
+    const starts = edition.startsAt ?? edition.starts_at
+    // Nothing chosen yet: start from dates that work; they are only saved with the step.
+    const untouched = !opens && !closes && !starts
+    const suggested = suggestedSchedule()
+    setSuggesting(untouched)
     setRegistration({
-      start: toInput(edition.registrationOpensAt ?? edition.registration_opens_at),
-      end: toInput(edition.registrationClosesAt ?? edition.registration_closes_at),
+      start: toInput(untouched ? suggested.opens : opens),
+      end: toInput(untouched ? suggested.closes : closes),
     })
     setScreening({
       start: toInput(options.screeningStartsAt),
       end: toInput(options.screeningEndsAt),
     })
-    setStartsAt(toInput(edition.startsAt ?? edition.starts_at))
+    setStartsAt(toInput(untouched ? suggested.starts : starts))
     setPace(structure.pace === "live" ? "live" : "scheduled")
     setBypassEnabled(bypass.enabled === true)
     setSeedFrom(String(typeof bypass.seedFrom === "number" ? bypass.seedFrom : 1))
@@ -120,6 +130,7 @@ export function ScheduleStep({
       onSubmit={() => save.mutate()}
       onStateChange={onStateChange}
     >
+      {suggesting ? <Text muted>{t("dashboard:level.suggestedDates")}</Text> : null}
       <PropGrid columns={2}>
         <DateTimeRangeField
           label={t("dashboard:edition.registration")}

@@ -5,6 +5,7 @@ import { IconArrowRight, IconCheck, IconX } from "@tabler/icons-react"
 import Link from "next/link"
 import { SITE_CONTENT_MAX } from "@/components/site-content"
 import { formatUsd } from "@/features/license/format-usd"
+import { LandingBracket } from "@/features/site/landing-bracket"
 import { LandingShot } from "@/features/site/landing-shot"
 import { MARQUEE, PROBLEMS, ROLES, SUPPORT_TEASERS, TOUR, localeHref } from "@/features/site/landing-model"
 import type { LandingPageModel } from "@/features/site/use-landing-page"
@@ -16,16 +17,21 @@ export function LandingView({ model }: { model: LandingPageModel }) {
   return (
     <div className="landing-page landing">
       <section className={cn("landing__hero", SITE_CONTENT_MAX)}>
-        <h1 className="landing-fade-up landing__title">{t("landing.title")}</h1>
-        <p className="landing-fade-up landing-delay-1 landing__lead">{t("landing.subtitle")}</p>
-        <div className="landing-fade-up landing-delay-2 landing__actions">
-          {startTournament(t("landing.ctaStart"))}
-          <Link href={tournamentsHref} className="landing__link">
-            {t("landing.ctaTourneys")}
-            <IconArrowRight aria-hidden />
-          </Link>
+        <div className="landing__intro">
+          <div>
+            <h1 className="landing-fade-up landing__title">{t("landing.title")}</h1>
+            <p className="landing-fade-up landing-delay-1 landing__lead">{t("landing.subtitle")}</p>
+            <div className="landing-fade-up landing-delay-2 landing__actions">
+              {startTournament(t("landing.ctaStart"))}
+              <Link href={tournamentsHref} className="landing__link">
+                {t("landing.ctaTourneys")}
+                <IconArrowRight aria-hidden />
+              </Link>
+            </div>
+            <p className="landing-fade-up landing-delay-3 landing__note">{t("landing.heroNote")}</p>
+          </div>
+          <LandingBracket />
         </div>
-        <p className="landing-fade-up landing-delay-3 landing__note">{t("landing.heroNote")}</p>
         <div className="landing__stage">
           <LandingShot lng={lng} name="portal" alt={t("landing.heroAlt")} />
         </div>

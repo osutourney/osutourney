@@ -129,7 +129,8 @@ describe('blind protects', () => {
     await irc.emitChat('refbot', 'Red_Cap', '!protect NM1');
     await new Promise((resolve) => setTimeout(resolve, 1_100));
     expect(said('Protects — A: NM1 | B: (none)')).toBe(true);
-    expect(said('A, your first ban please')).toBe(true);
+    expect(said('A | 0 - 0 | B // Bo')).toBe(true);
+    expect(said(', A your first ban please')).toBe(true);
   });
 });
 

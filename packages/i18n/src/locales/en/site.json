@@ -70,24 +70,24 @@
   },
   "landing": {
     "title": "From idea to Bracket in minutes.",
-    "subtitle": "Stop juggling five spreadsheets. Registration, screening, Mappools, Referees and Brackets live in one place, with the Portal and scores up to date while matches are played.",
+    "subtitle": "Signups, mappools, referees and brackets in one place. Your players see their next match and the results while it is being played, with no spreadsheets.",
     "ctaStart": "Create my tournament",
     "ctaCreate": "Create a tournament on OsuTourney",
     "ctaTourneys": "Explore tournaments",
-    "heroNote": "Free to start: two editions a year per tournament. Sign in with your osu! account.",
+    "heroNote": "Free to start, with your osu! account. Advanced features are optional: use them only when you need them.",
     "heroAlt": "An edition Portal on OsuTourney",
     "problem": {
-      "title": "Spreadsheets break quietly.",
-      "body": "A cell pasted wrong, a seed nobody updated, two versions of the same Mappool. Nothing warns you until a team asks why they are playing the wrong opponent.",
+      "title": "Fewer sheets, more matches.",
+      "body": "One cell pasted wrong and a team plays the wrong opponent. Here everyone reads the same information, always up to date.",
       "before": "With sheets",
       "after": "In OsuTourney",
       "seeds": {
         "before": "Seeds are worked out by hand and nobody knows the formula.",
-        "after": "They come from Qualifiers with public, versioned formulas."
+        "after": "Seeds come straight from qualifiers, with rules anyone can read."
       },
       "screening": {
         "before": "You check rank and country player by player.",
-        "after": "Access rules are checked at registration and you decide the screening."
+        "after": "The site checks rank and country at signup; you just approve."
       },
       "bracket": {
         "before": "Someone drags the winner from cell to cell.",
@@ -101,7 +101,7 @@
     "tour": {
       "teams": {
         "title": "Registration that sorts itself out",
-        "body": "Players and captains register on the tournament site or from Discord. Every team gets a sheet to coordinate times.",
+        "body": "Players sign up from the tournament page or from Discord, build their team and agree on times without chasing anyone.",
         "a": "From 1v1 to teams",
         "b": "Screening and appeals in one place",
         "c": "Join a team with a button or a command",
@@ -111,7 +111,7 @@
         "title": "Mappools everyone reads the same way",
         "body": "Build the pool per round, review it with your poolers and playtesters and publish it when it is time.",
         "a": "Slots by mod, each with its !mp command",
-        "b": "Hidden until you publish",
+        "b": "Nobody sees them until you publish",
         "c": "A map pack to download",
         "alt": "The Mappool of a round"
       },
@@ -128,13 +128,13 @@
         "body": "Staff claim each Match and everyone works from their own desk: Referee, Mappool, Screening, broadcast or design.",
         "a": "Referee, streamer and casters per Match",
         "b": "Each role sees only what it uses",
-        "c": "A record of actions that cannot be rewritten",
+        "c": "You know who changed what, and when",
         "alt": "Matches of an edition with their staff"
       }
     },
     "referee": {
-      "title": "The bot runs the room. The Referee is in charge.",
-      "body": "Autoreferee opens the Lobby and follows the Draft. If something goes wrong anyone types !panic, the bot stops and a person takes the room.",
+      "title": "An automatic referee that looks after your lobby.",
+      "body": "It opens the lobby, invites the players and runs picks and bans. If something goes wrong anyone types !panic and a person takes over.",
       "a": "2 lobbies at once for free, 4 on licensed editions",
       "b": "A desktop app to referee by hand",
       "chat": "Example room",
@@ -167,7 +167,7 @@
       }
     },
     "plansTitle": "Free to run your tournament",
-    "plansSubtitle": "Everything essential is free. If your tournament grows, or you want to support the project, there are one-time edition credits.",
+    "plansSubtitle": "Everything essential is free. If your tournament grows, or you want to chip in, you buy credits once.",
     "plans": {
       "free": {
         "name": "Free",
@@ -1071,21 +1071,21 @@
   },
   "pricing": {
     "title": "Pricing",
-    "subtitle": "Run whole tournaments for free. If you want more, pay once and support the project.",
+    "subtitle": "Your whole tournament is free. If you want more, pay once and help OsuTourney keep growing.",
     "description": "Two free editions a year per tournament and optional one-time credits.",
     "descriptionMeta": "2 free editions a year per tournament, with the whole automation. Edition credits from $6, no subscription and no expiry.",
     "freeTitle": "Free",
-    "freeBody": "Everything you need to run your tournament, no card.",
+    "freeBody": "Everything you need for your tournament, no card.",
     "freePrice": "$0",
     "freeBullet1": "2 new editions per tournament every year",
-    "freeBullet2": "Registration, screening, divisions, Brackets and Mappools",
-    "freeBullet3": "Autoreferee with 2 lobbies at once",
+    "freeBullet2": "Signups, player screening, brackets and mappools",
+    "freeBullet3": "Automatic referee in 2 lobbies at once",
     "freeBullet4": "Automatic schedules, map packs and Discord setup",
     "freeBullet5": "Customizable public portal",
     "fullTitle": "Licensed edition",
     "fullBody": "For when your tournament grows, or you just want to chip in.",
     "fullBullet1": "More editions in the same year",
-    "fullBullet2": "Autoreferee with 4 lobbies at once",
+    "fullBullet2": "Automatic referee in 4 lobbies at once",
     "fullBullet3": "Your own Mappool covers",
     "fullBullet4": "One payment: credits never expire",
     "packsTitle": "Edition credits",
@@ -1096,7 +1096,16 @@
     },
     "openDashboard": "Open Dashboard",
     "buyCta": "Pick a tournament",
-    "licenseNote": "Source available under the OsuTourney Community License. Read the"
+    "licenseNote": "Source available under the OsuTourney Community License. Read the",
+    "faq": {
+      "title": "Common questions",
+      "q1": "Do I need a card to start?",
+      "a1": "No. Sign in with your osu! account and create your tournament.",
+      "q2": "Do credits expire?",
+      "a2": "No. You pay once and they stay until you use them.",
+      "q3": "What if I use my two free editions of the year?",
+      "a3": "The ones you created stay as they are. To open another that year you use an edition credit."
+    }
   },
   "contributors": {
     "title": "Contributors",

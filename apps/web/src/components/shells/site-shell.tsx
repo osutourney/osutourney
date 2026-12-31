@@ -350,7 +350,7 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
                     onClick={() => login()}
                   >
                     <IconLogin2 className="icon" aria-hidden />
-                    {t("auth.login")}
+                    <span className="site-navbar__login-text">{t("auth.login")}</span>
                   </Button>
                 )}
               </div>

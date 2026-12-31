@@ -6,7 +6,7 @@
 [fact={{t.edition.teamAverageRank}}]{{team.averageRankLabel}}[/fact]
 [fact={{t.edition.players}}]{{team.playerCount}}[/fact]
 [fact={{t.edition.teamCaptain}}]{{team.captain.username}}[/fact]
-[if {{team.countries}}][fact={{t.edition.teamCountry}}][each {{team.countries}} as=code][flag={{code}}] {{code}}[if {{!last}}], [/if][/each][/fact][/if]
+[if {{team.countries}}][fact={{t.edition.teamCountry}}][each {{team.countries}} as=code][flag={{code}}] [/each][/fact][/if]
 [/facts]
 [/card]
 [if {{me.invites.canRequest}}]
