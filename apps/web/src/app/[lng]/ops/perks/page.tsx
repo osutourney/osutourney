@@ -1,7 +1,6 @@
 "use client"
 
 import {
-  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -32,6 +31,7 @@ import {
 import { IconPlus, IconTrash } from "@tabler/icons-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { StatusChip } from "@/components/status-chip"
 import { EntitySelect } from "@/components/entity-select"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { FormField } from "@/components/form-field"
@@ -166,9 +166,7 @@ export default function OpsPerksPage() {
                     <Text muted>{summary(perk)}</Text>
                     {perk.description ? <Text muted>{perk.description}</Text> : null}
                   </span>
-                  <Badge variant={perk.active ? "default" : "outline"}>
-                    {t(perk.active ? "dashboard:ops.perks.on" : "dashboard:ops.perks.off")}
-                  </Badge>
+                  <StatusChip status={perk.active ? "active" : "inactive"} label={t(perk.active ? "dashboard:ops.perks.on" : "dashboard:ops.perks.off")} />
                   <IconButton
                     variant="ghost"
                     aria-label={t("dashboard:ops.perks.remove", { name: perk.name })}

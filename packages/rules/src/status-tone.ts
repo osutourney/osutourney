@@ -16,62 +16,39 @@ export type StatusKind =
 
 export type StatusTone = 'muted' | 'info' | 'success' | 'warning' | 'danger' | 'neutral'
 
+/** Traffic light of a status wherever it means the same for every kind. */
+const BASE_TONES: Record<string, StatusTone> = {
+  // Done well or working now.
+  accepted: 'success', active: 'success', applied: 'success', approved: 'success', checked_in: 'success',
+  confirmed: 'success', ok: 'success', ongoing: 'success', open: 'success', paid: 'success',
+  published: 'success', ready: 'success', released: 'success', sent: 'success', verified: 'success',
+  // Waiting on someone.
+  forming: 'warning', locked: 'warning', needs_permissions: 'warning', past_due: 'warning',
+  paused: 'warning', pending: 'warning', registered: 'warning', registrations_closed: 'warning',
+  screening: 'warning', unverified: 'warning',
+  // Under way, nothing to do.
+  assignment: 'info', peer_accepted: 'info', postponed: 'info', processing: 'info', queued: 'info',
+  registration: 'info', saved: 'info', scheduled: 'info', upcoming: 'info',
+  // Failed or refused.
+  banned: 'danger', cancelled: 'danger', declined: 'danger', denied: 'danger', expired: 'danger',
+  failed: 'danger', forfeit: 'danger', rejected: 'danger', revoked: 'danger', screened: 'danger',
+  // Over or switched off.
+  archived: 'muted', closed: 'muted', disabled: 'muted', draft: 'muted', inactive: 'muted',
+  completed: 'neutral', finalized: 'neutral', refunded: 'neutral',
+};
+
+/** Where a kind reads a status its own way. */
+const KIND_TONES: Partial<Record<StatusKind, Record<string, StatusTone>>> = {
+  lobby: { scheduled: 'success' },
+  match: { lobby_open: 'warning' },
+  round: { pending: 'muted', ready: 'muted' },
+  generic: { completed: 'success' },
+};
+
 export function statusToneFor(kind: StatusKind, status: string): StatusTone {
-  const value = status.toLowerCase()
-
-  if (kind === 'edition') {
-    if (value === 'draft') return 'muted'
-    if (value === 'registrations' || value === 'registration') return 'info'
-    if (value === 'screening') return 'warning'
-    if (value === 'assignment') return 'info'
-    if (value === 'registrations_closed' || value === 'paused') return 'warning'
-    if (value === 'ongoing' || value === 'ready' || value === 'published') return 'success'
-    if (value === 'finished' || value === 'completed') return 'neutral'
-    if (value === 'cancelled' || value === 'canceled') return 'danger'
-  }
-
-  if (kind === 'team' || kind === 'player' || kind === 'staff') {
-    if (value === 'pending' || value === 'registered') return 'warning'
-    if (value === 'accepted' || value === 'checked_in' || value === 'active') return 'success'
-    if (value === 'rejected' || value === 'banned') return 'danger'
-    if (value === 'screened') return 'danger'
-  }
-
-  if (kind === 'screening') {
-    if (value === 'pending' || value === 'open') return 'warning'
-    if (value === 'approved' || value === 'accepted') return 'success'
-    if (value === 'rejected' || value === 'denied') return 'danger'
-    if (value === 'finalized') return 'neutral'
-  }
-
-  if (kind === 'division') {
-    if (value === 'pending') return 'warning'
-    if (value === 'running' || value === 'active') return 'success'
-    if (value === 'completed') return 'neutral'
-  }
-
-  if (kind === 'lobby') {
-    if (value === 'open' || value === 'scheduled') return 'success'
-    if (value === 'locked') return 'warning'
-    if (value === 'closed') return 'muted'
-  }
-
-  if (kind === 'match') {
-    if (value === 'scheduled' || value === 'postponed') return 'info'
-    if (value === 'lobby_open') return 'warning'
-    if (value === 'ongoing') return 'success'
-    if (value === 'completed' || value === 'finished') return 'neutral'
-    if (value === 'cancelled' || value === 'canceled') return 'danger'
-  }
-
-  if (kind === 'round') {
-    if (value === 'pending' || value === 'ready') return 'muted'
-    if (value === 'upcoming' || value === 'scheduled') return 'info'
-    if (value === 'ongoing') return 'success'
-    if (value === 'finished' || value === 'completed') return 'neutral'
-  }
-
-  return 'neutral'
+  const value = status.toLowerCase();
+  const canonical = STATUS_ALIASES[value] ?? value;
+  return KIND_TONES[kind]?.[canonical] ?? BASE_TONES[canonical] ?? 'neutral';
 }
 
 /** bbxlang `[badge]` type of a tone. */

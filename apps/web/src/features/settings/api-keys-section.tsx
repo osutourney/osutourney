@@ -1,5 +1,5 @@
 import '@osutourney/i18n/dashboard';
-import { Badge, Button, IconButton, Input, Panel, Section, Stack, Text, Toolbar } from '@osutourney/ui';
+import { Button, IconButton, Input, Panel, Section, Stack, Text, Toolbar } from '@osutourney/ui';
 import { IconCopy, IconPlus, IconRefresh, IconTrash } from '@tabler/icons-react';
 import { DataTable } from '@/components/data-table';
 import { formatDate, formatDateTime } from '@/lib/format-date';
@@ -7,6 +7,7 @@ import '../../app/[lng]/settings/settings.css';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ApiKeyRow } from '@osutourney/api-client';
 import type { UseMutationResult } from '@tanstack/react-query';
+import { StatusChip } from "@/components/status-chip"
 
 export function ApiKeysSection({
   t,
@@ -86,7 +87,7 @@ export function ApiKeysSection({
               cell: (row) => (
                 <span className="user-settings__key-name">
                   {String(row.name ?? row.id)}
-                  {row.revoked ? <Badge variant="outline">{t("settings.keyRevoked")}</Badge> : null}
+                  {row.revoked ? <StatusChip status="revoked" label={t("settings.keyRevoked")} /> : null}
                 </span>
               ),
             },

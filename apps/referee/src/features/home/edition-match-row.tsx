@@ -2,7 +2,7 @@ import { editionMatchIndex, readMatchMeta } from "@osutourney/contracts/match-me
 import { lobbyStaffIds } from "@osutourney/rules/node-draft"
 import { formatBestOfForRound, resolveBestOf } from "@osutourney/rules/referee-rules-facts"
 import { t as i18nT, type Locale } from "@osutourney/i18n"
-import { statusText } from "../../lib/status-text"
+import { statusClass, statusText } from "../../lib/status-text"
 import { Badge, Button } from "@osutourney/ui"
 import type { RefereeMessageKey } from "../../lib/i18n"
 import type {
@@ -134,7 +134,7 @@ export function EditionMatchRow({
       }
       status={
         match.status ? (
-          <Badge variant="outline">{statusText(locale, "match", String(match.status))}</Badge>
+          <Badge variant="outline" className={statusClass("match", String(match.status))}>{statusText(locale, "match", String(match.status))}</Badge>
         ) : null
       }
       actions={
