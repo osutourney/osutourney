@@ -113,3 +113,10 @@ export function listEditionsOfTournamentIds(db: Database, tournamentIds: number[
   if (!tournamentIds.length) return Promise.resolve([]);
   return db.select().from(editions).where(inArray(editions.tournament_id, tournamentIds)).orderBy(desc(editions.index));
 }
+
+/** Editions whose entries can still be placed in a division. */
+export async function listOpenEditionIds(db: Database): Promise<number[]> {
+  const rows = await db.select({ id: editions.id }).from(editions)
+    .where(inArray(editions.status, ['registration', 'screening', 'assignment', 'active']));
+  return rows.map((row) => row.id);
+}

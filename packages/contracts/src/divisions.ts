@@ -159,3 +159,11 @@ export type BeginCompetitionDto = z.infer<typeof beginCompetitionSchema>;
 export type StartDivisionDto = z.infer<typeof startDivisionSchema>;
 export type CompleteDivisionDto = z.infer<typeof completeDivisionSchema>;
 export type ConfirmDivisionWinnerDto = z.infer<typeof confirmDivisionWinnerSchema>;
+
+/** One division (hidden, everyone in it) or several. Turning several off keeps one. */
+export const setDivisionModeSchema = z.object({
+  edition_id: idSchema,
+  multiDivision: z.boolean(),
+  keep_division_id: idSchema.optional(),
+});
+export type SetDivisionModeDto = z.infer<typeof setDivisionModeSchema>;

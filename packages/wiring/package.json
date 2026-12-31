@@ -32,6 +32,7 @@
     "@osutourney/operations": "workspace:*",
     "@osutourney/product": "workspace:*",
     "@osutourney/roster": "workspace:*",
+    "@osutourney/rules": "workspace:*",
     "@osutourney/tournament": "workspace:*"
   },
   "devDependencies": {
