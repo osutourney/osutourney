@@ -67,7 +67,7 @@ describe("visibleEditionSurfaces", () => {
   it("hides surfaces whose module is switched off", () => {
     const shown = keys(access(["manageAll"]), { stats: false, multiDivision: false, schedule: false })
     expect(shown).not.toContain("stats")
-    expect(shown).not.toContain("divisions")
+    expect(shown).toContain("divisions")
     expect(shown).not.toContain("scheduling")
     expect(shown).toContain("teams")
   })

@@ -94,12 +94,15 @@ export function DivisionFormDialog({
   onOpenChange,
   editionId,
   division,
+  single,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   editionId: string
   /** Row being edited; `null` creates a new division. */
   division: Row | null
+  /** The only division of the edition: only its format is edited. */
+  single?: boolean
 }) {
   const { t } = useSiteI18n()
   const notify = useNotify()
@@ -170,24 +173,28 @@ export function DivisionFormDialog({
       <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>
-            {division ? t("dashboard:tournament.editDivision") : t("dashboard:tournament.createDivision")}
+            {single ? t("dashboard:divisions.editFormat") : division ? t("dashboard:tournament.editDivision") : t("dashboard:tournament.createDivision")}
           </DialogTitle>
         </DialogHeader>
         <Stack spacing="tight">
-          <FormField label={t("dashboard:divisions.name")}>
-            <Input
-              value={form.name}
-              onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-              placeholder={t("dashboard:tournament.divisionNamePlaceholder")}
-            />
-          </FormField>
-          <FormField label={t("dashboard:tournament.divisionColor")}>
-            <HexColorField
-              value={form.color || "#5b8def"}
-              aria-label={t("dashboard:tournament.divisionColor")}
-              onChange={(color) => setForm((current) => ({ ...current, color }))}
-            />
-          </FormField>
+          {single ? null : (
+            <>
+              <FormField label={t("dashboard:divisions.name")}>
+                <Input
+                  value={form.name}
+                  onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
+                  placeholder={t("dashboard:tournament.divisionNamePlaceholder")}
+                />
+              </FormField>
+              <FormField label={t("dashboard:tournament.divisionColor")}>
+                <HexColorField
+                  value={form.color || "#5b8def"}
+                  aria-label={t("dashboard:tournament.divisionColor")}
+                  onChange={(color) => setForm((current) => ({ ...current, color }))}
+                />
+              </FormField>
+            </>
+          )}
           <FormField
             label={t("dashboard:structure.bracketType")}
             optionsHelp={[

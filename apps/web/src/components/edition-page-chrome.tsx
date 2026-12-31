@@ -31,6 +31,7 @@ export function EditionPageChrome({
   actions,
   children,
   crumb,
+  noCrumb,
 }: {
   title: string
   description?: string
@@ -38,6 +39,8 @@ export function EditionPageChrome({
   children?: ReactNode
   /** Label of the current detail page; defaults to `title`. */
   crumb?: string
+  /** A detail route that reads as the section itself. */
+  noCrumb?: boolean
 }) {
   const { t } = useSiteI18n()
   const pathname = usePathname()
@@ -49,7 +52,7 @@ export function EditionPageChrome({
   const editionHref = `/${lng}/dashboard/${tournament_id}/${edition_id}`
   const [segment, ...detail] = pathname.slice(editionHref.length).split("/").filter(Boolean)
   const surface = segment ? surfaceForSegment(segment) : undefined
-  const showCrumb = Boolean(surface) && detail.length > 0
+  const showCrumb = !noCrumb && Boolean(surface) && detail.length > 0
 
   const level = surface ? SURFACE_LEVEL[surface.key] : undefined
   const section = surface ? sectionOfSurface(surface.key) : undefined

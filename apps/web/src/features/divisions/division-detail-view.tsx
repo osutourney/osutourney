@@ -14,6 +14,7 @@ import {
   Toolbar,
 } from "@osutourney/ui"
 import Link from "next/link"
+import { useState } from "react"
 import { DataTable } from "@/components/data-table"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { EntitySelect } from "@/components/entity-select"
@@ -23,9 +24,15 @@ import { ListPagination } from "@/components/list-pagination"
 import { labelOf } from "@/components/resource-list"
 import { NEXT_DIVISION_STATUS, memberKey } from "@/features/divisions/division-detail-model"
 import { BulkAssignDialog } from "@/features/divisions/bulk-assign-dialog"
+import { DivisionFormDialog } from "@/features/divisions/division-form-dialog"
 import type { DivisionDetailPageModel } from "@/features/divisions/use-division-detail-page"
 
-export function DivisionDetailView({ model }: { model: DivisionDetailPageModel }) {
+export function DivisionDetailView({ model, single }: {
+  model: DivisionDetailPageModel
+  /** The edition has one division: the page is the competition, with no division nor members. */
+  single: boolean
+}) {
+  const [editing, setEditing] = useState(false)
   const {
     t,
     edition_id,
@@ -75,9 +82,12 @@ export function DivisionDetailView({ model }: { model: DivisionDetailPageModel }
 
   return (
     <EditionPageChrome
-      title={labelOf(division)}
-      description={t("dashboard:divisions.detailDescription")}
-      actions={
+      title={single ? t("dashboard:nav.competition") : labelOf(division)}
+      description={t(single ? "dashboard:divisions.competitionDescription" : "dashboard:divisions.detailDescription")}
+      noCrumb={single}
+      actions={single ? (canManage ? (
+        <Button variant="outline" onClick={() => setEditing(true)}>{t("dashboard:divisions.editFormat")}</Button>
+      ) : undefined) : (
         <Toolbar>
           <Link href={`${editionBase}/divisions`}>
             <Button variant="outline">{t("dashboard:divisions.backToList")}</Button>
@@ -96,7 +106,7 @@ export function DivisionDetailView({ model }: { model: DivisionDetailPageModel }
             }}
           />
         </Toolbar>
-      }
+      )}
     >
       <Stack spacing="loose">
         {canManage ? (
@@ -154,7 +164,7 @@ export function DivisionDetailView({ model }: { model: DivisionDetailPageModel }
           </Panel>
         ) : null}
 
-        <Tabs
+        {single ? null : <Tabs
           value={view}
           onValueChange={(value) => {
             setSelected(new Set())
@@ -209,8 +219,12 @@ export function DivisionDetailView({ model }: { model: DivisionDetailPageModel }
               />
             </Stack>
           </TabsContent>
-        </Tabs>
+        </Tabs>}
       </Stack>
+
+      {single ? (
+        <DivisionFormDialog single open={editing} onOpenChange={setEditing} editionId={edition_id} division={division} />
+      ) : null}
 
       <BulkAssignDialog
         open={assignOpen}

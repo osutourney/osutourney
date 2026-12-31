@@ -31,8 +31,9 @@ Tournament (brand; owned by a user, works in a Discord server)
   `division_id = NULL`; there is no `preferred_division_id`. Assignment happens
   after screening and before `active`. Eligibility rules recommend a division
   fit; manual override/force requires an explicit reason and an audit record.
-- **One division or several** (`modules.multiDivision`, per edition; a new one follows the
-  tournament's last). With one, the division is not shown and accepted entries join it on their own
+- **One division or several** (`modules.multiDivision`, per edition; off by default and for
+  every new edition, turned on only by the host). With one, the division is not shown (the
+  dashboard's `divisions` page reads as Competition) and accepted entries join it on their own
   (`assignToSingleDivision`, worker pass), at any stage and ignoring capacity. Switching works until
   the competition starts (`setDivisionMode`): going back to one keeps the chosen division, moves the
   roster there and deletes the others with their rounds, brackets, lobbies and matches. Brackets and

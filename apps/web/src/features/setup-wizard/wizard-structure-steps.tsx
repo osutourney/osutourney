@@ -106,6 +106,7 @@ export function DivisionsRoundsStep({
       )}
 
       <DivisionFormDialog
+        single={single}
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         editionId={editionId}

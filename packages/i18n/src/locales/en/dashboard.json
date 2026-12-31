@@ -1488,6 +1488,8 @@
     }
   },
   "divisions": {
+    "competitionDescription": "Format, state and winner of the competition.",
+    "editFormat": "Edit format",
     "title": "Divisions",
     "description": "Split the edition into skill bands. Open a division to place players or teams — its rounds are created for you.",
     "detailDescription": "Members and status of this division. Moving someone outside the recommendation needs a short reason.",

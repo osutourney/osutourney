@@ -1488,6 +1488,8 @@
     }
   },
   "divisions": {
+    "competitionDescription": "Formato, estado y ganador de la competición.",
+    "editFormat": "Editar formato",
     "title": "Divisiones",
     "description": "Divide la edición por nivel. Abre una división para colocar jugadores o equipos — sus rondas se crean solas.",
     "detailDescription": "Miembros y estado de esta división. Mover a alguien fuera de la recomendación pide un motivo breve.",
