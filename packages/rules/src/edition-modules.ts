@@ -12,7 +12,7 @@ export type EditionModules = Record<EditionModuleKey, boolean>;
 export const DEFAULT_MODULE_VISIBILITY: EditionModules = {
   stats: true,
   screenings: true,
-  multiDivision: true,
+  multiDivision: false,
   schedule: true,
   community: true,
 };

@@ -19,7 +19,6 @@ function asObject(value: unknown): Record<string, unknown> {
 const DASHBOARD_ROUTE_MODULES: Record<string, EditionModuleKey> = {
   stats: "stats",
   screenings: "screenings",
-  divisions: "multiDivision",
 }
 
 export function isDashboardRouteEnabled(key: string, modules: EditionModules): boolean {

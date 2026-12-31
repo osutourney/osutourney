@@ -262,7 +262,7 @@ export function DashboardShell({
     const segment = pathname.slice(editionBase.length).split("/").filter(Boolean)[0]
     const surface = surfaceForSegment(segment)
     if (surface) {
-      crumbs.push({ label: t(`dashboard:nav.${surface.key}`), href: `${editionBase}/${surface.segment}` })
+      crumbs.push({ label: t(`dashboard:${surface.key === "divisions" && !moduleFlags.multiDivision ? "nav.competition" : `nav.${surface.key}`}`), href: `${editionBase}/${surface.segment}` })
     }
   }
   if (crumbs.length === 0) crumbs.push({ label: t("dashboard:index.title") })
