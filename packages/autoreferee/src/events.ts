@@ -1,4 +1,4 @@
-import type { DraftSide, RefereePhase, RefereeStateSnapshot } from './referee/types.js';
+import type { DraftSide, MapGame, RefereePhase, RefereeStateSnapshot } from './referee/types.js';
 
 export type LobbyCreatedEvent = {
   mpId: string;
@@ -45,9 +45,13 @@ export type RefereeEventMap = {
       team?: string;
       username?: string;
       disconnected?: boolean;
+      accuracy?: number;
+      maxCombo?: number;
+      statistics?: Record<string, unknown>;
     }>;
     slot?: string;
     beatmapId?: string;
+    game?: MapGame;
   };
   forfeit: { side?: DraftSide; both?: boolean; reason: string };
   abort: {

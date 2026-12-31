@@ -22324,6 +22324,12 @@
                         "mods": {
                           "type": "array",
                           "items": {}
+                        },
+                        "start_time": {
+                          "type": "string"
+                        },
+                        "end_time": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -22540,6 +22546,12 @@
                         "mods": {
                           "type": "array",
                           "items": {}
+                        },
+                        "start_time": {
+                          "type": "string"
+                        },
+                        "end_time": {
+                          "type": "string"
                         }
                       },
                       "required": [

@@ -72,6 +72,9 @@ export function normalizeOsuScoreLine(line: Record<string, unknown>): Normalized
 export type ExtractedOsuGame = {
   gameId: string;
   beatmapId: string;
+  /** When osu! says the game started and ended (ISO). */
+  startedAt?: string;
+  finishedAt?: string;
   scores: NormalizedOsuScoreLine[];
 };
 
@@ -92,6 +95,8 @@ export function extractOsuGames(payload: Record<string, unknown>): ExtractedOsuG
     games.push({
       gameId: String(game.id ?? ''),
       beatmapId,
+      startedAt: typeof game.start_time === 'string' ? game.start_time : undefined,
+      finishedAt: typeof game.end_time === 'string' ? game.end_time : undefined,
       scores: scoresRaw
         .filter((score): score is Record<string, unknown> => Boolean(score) && typeof score === 'object')
         .map((score) => normalizeOsuScoreLine(score))

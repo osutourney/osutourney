@@ -1,7 +1,7 @@
 import { filterAvailableSlots } from '../draft/slots.js';
 import { type DraftSide, type MappoolSlot } from '../draft/types.js';
 import { DEFAULT_MOD_MULTIPLIERS, applyModMultipliers } from '../score/mod-score.js';
-import { type MapScoreLine } from './types.js';
+import { type MapGame, type MapScoreLine } from './types.js';
 import {
   type Internal,
   clearReadyPoll,
@@ -74,7 +74,7 @@ export async function awaitScores(ctx: Internal, scores: MapScoreLine[]) {
   }
 }
 
-export async function applyMapScores(ctx: Internal, scores: MapScoreLine[]) {
+export async function applyMapScores(ctx: Internal, scores: MapScoreLine[], game?: MapGame) {
   if (!ctx.awaitingScoreApply) return;
   clearTimer(ctx);
   ctx.awaitingScoreApply = false;
@@ -166,6 +166,9 @@ export async function applyMapScores(ctx: Internal, scores: MapScoreLine[]) {
       rawScore,
       score,
       disconnected: forcedZero || undefined,
+      accuracy: row.accuracy,
+      maxCombo: row.maxCombo,
+      statistics: row.statistics,
     };
   });
 
@@ -197,6 +200,7 @@ export async function applyMapScores(ctx: Internal, scores: MapScoreLine[]) {
     mapScores: adjusted,
     slot: slot?.slot,
     beatmapId: slot?.beatmapId,
+    game,
   });
 
   if (ctx.phase === 'qual_replay') {

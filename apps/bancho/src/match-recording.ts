@@ -176,14 +176,19 @@ export async function recordMatch(deps: RecordingDeps, context: {
           byId.set(osuId, { ...byId.get(osuId)!, score: 0 });
         }
       }
+      const played = fetched[0];
       await match.dispatch({
         type: 'score.apply',
+        game: played && { id: played.gameId, startedAt: played.startedAt, finishedAt: played.finishedAt },
         scores: [...byId.values()].map((row) => ({
           osuId: row.osuId,
           score: row.score,
           mods: row.mods,
           username: row.username,
           team: row.team,
+          accuracy: row.accuracy,
+          maxCombo: row.maxCombo,
+          statistics: row.statistics,
         })),
       });
       log.info('score.apply.applied', { ...base, scores: byId.size });
@@ -214,6 +219,7 @@ export async function recordMatch(deps: RecordingDeps, context: {
         mapScores: score.mapScores,
         slot: score.slot,
         beatmapId: score.beatmapId,
+        game: score.game,
         red: score.red,
         blue: score.blue,
       }),

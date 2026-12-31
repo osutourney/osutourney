@@ -1,3 +1,4 @@
+import { env } from "@/lib/env"
 import { toEntityId } from "@/lib/public-id"
 import type {
   AutorefStateView,
@@ -311,4 +312,14 @@ export async function patchMatchMeta(
   },
 ) {
   return apiSend(`${base}/matches/${match_id}/meta`, "PATCH", body)
+}
+
+/** Teams, players and stages of a division, in the file the streaming client imports. */
+export function streamingSetupExportUrl(editionId: string | number, divisionId: string | number) {
+  return `${env.NEXT_PUBLIC_API_URL}/dashboard/editions/${editionId}/export/divisions/${divisionId}/streaming`
+}
+
+/** Setup and this match, in the file the streaming client imports. */
+export function matchStreamingExportUrl(editionId: string | number, matchId: string | number) {
+  return `${env.NEXT_PUBLIC_API_URL}/dashboard/editions/${editionId}/export/matches/${matchId}/streaming`
 }

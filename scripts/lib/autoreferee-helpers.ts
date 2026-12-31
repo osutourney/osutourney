@@ -12,7 +12,9 @@ export const generatedPath = join(root, 'packages', 'autoreferee', 'src', 'score
  * the schemas are inlined and the imports of the shared package dropped.
  */
 export function generatedHelpers(): string {
-  const body = readFileSync(schemas, 'utf8') + '\n' + readFileSync(rules, 'utf8')
+  // A Windows checkout has CRLF, which the patterns below would miss.
+  const read = (path: string) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
+  const body = read(schemas) + '\n' + read(rules)
     .replace(/^import \{ z \} from 'zod';\n/m, '')
     .replace(/^import \{[^}]*\} from '@osutourney\/contracts\/[\w-]+';\n/gm, '');
   return `/**
