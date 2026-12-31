@@ -7,6 +7,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
+import { StatusChip } from "@/components/status-chip"
 import { DataTable } from "@/components/data-table"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
@@ -185,7 +186,7 @@ function Purchases({ rows, lng }: { rows: TournamentLicenseView["purchases"]; ln
             { key: "date", header: t("license.colDate"), cell: (row) => formatDate(row.createdAt, { locale: lng, style: "long" }) },
             { key: "editions", header: t("license.colEditions"), cell: (row) => row.editions ?? "—" },
             { key: "amount", header: t("license.colAmount"), cell: (row) => (row.amountCents == null ? "—" : formatUsd(row.amountCents, lng)) },
-            { key: "status", header: t("license.colStatus"), cell: (row) => t(`license.status.${row.status}`) },
+            { key: "status", header: t("license.colStatus"), cell: (row) => <StatusChip status={row.status} label={t(`license.status.${row.status}`)} /> },
           ]}
         />
       </Panel.Body>

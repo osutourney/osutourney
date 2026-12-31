@@ -1538,6 +1538,9 @@ importers:
       '@osutourney/roster':
         specifier: workspace:*
         version: link:../features/roster
+      '@osutourney/rules':
+        specifier: workspace:*
+        version: link:../rules
       '@osutourney/tournament':
         specifier: workspace:*
         version: link:../features/tournament

@@ -216,6 +216,30 @@ function defaultDivisionOf(divisions: DivisionRecord[]): DivisionRecord | undefi
 }
 
 /**
+ * With one division there is nothing to choose: whoever is accepted goes into it, whatever the
+ * stage and the capacity. Which editions work that way is the caller's to say.
+ */
+export async function assignToSingleDivision(
+  repo: DivisionAssignmentRepository,
+  audit: AuditWriter,
+  editionId: number,
+  actor_id?: string,
+) {
+  const divisions = await repo.listDivisions(editionId);
+  const [only] = divisions;
+  if (!only || divisions.length > 1) return { applied: 0 };
+  const plans: DivisionAssignmentPlan[] = (await listPending(repo, editionId)).map((entry) => ({
+    entry_type: entry.type,
+    entry_id: entry.id,
+    division_id: only.id,
+    mode: 'auto',
+    reasons: ['The edition has a single division'],
+  }));
+  const { applied } = await applyPlans(repo, audit, editionId, plans, false, actor_id);
+  return { applied };
+}
+
+/**
  * One-click launch for hosts: assign leftovers, go active, optionally start
  * divisions. Intended for single-division editions so screening does not strand
  * the host in jargon (assignment / finalize).

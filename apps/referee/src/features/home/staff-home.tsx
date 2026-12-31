@@ -1,4 +1,4 @@
-import { statusText } from "../../lib/status-text"
+import { statusClass, statusText } from "../../lib/status-text"
 import { t as i18nT, type Locale } from "@osutourney/i18n"
 import {
   Avatar,
@@ -406,7 +406,7 @@ export function StaffHome({
                     <div className="ref-edition-card__body">
                       <div className="ref-edition-card__chips">
                         {local ? <Badge variant="secondary">{t("localBadge")}</Badge> : null}
-                        {card.status ? <Badge variant="outline">{statusText(locale, "edition", card.status)}</Badge> : null}
+                        {card.status ? <Badge variant="outline" className={statusClass("edition", card.status)}>{statusText(locale, "edition", card.status)}</Badge> : null}
                         {card.gamemode ? <Badge variant="secondary">{card.gamemode}</Badge> : null}
                         {teamSize ? (
                           <Badge variant="secondary">

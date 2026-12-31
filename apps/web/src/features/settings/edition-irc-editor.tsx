@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { Button, Input, LoadingState, Stack, Switch, Text, NumberStepper } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { StatusChip } from "@/components/status-chip"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
@@ -94,7 +95,12 @@ export function EditionIrcEditor({ editionId }: { editionId: string }) {
       <SettingsCard
         title={t("dashboard:irc.title")}
         description={t("dashboard:irc.description")}
-        badge={t(`dashboard:irc.status.${current?.testStatus ?? "unverified"}`)}
+        badge={
+          <StatusChip
+            status={current?.testStatus ?? "unverified"}
+            label={t(`dashboard:irc.status.${current?.testStatus ?? "unverified"}`)}
+          />
+        }
       >
         <SettingsGrid columns={2}>
           <FormField

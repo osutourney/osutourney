@@ -14,6 +14,7 @@ import {
 } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { StatusChip } from "@/components/status-chip"
 import { CatalogSearch } from "@/features/catalogs/catalog-search"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { FormField } from "@/components/form-field"
@@ -152,7 +153,7 @@ export function SiteTemplatesClient() {
                   >
                     <span>{nameOf(row.key)}</span>
                     {drafts[row.key] !== undefined ? (
-                      <Badge variant="secondary">{t("dashboard:ops.siteTemplates.unsaved")}</Badge>
+                      <StatusChip status="pending" label={t("dashboard:ops.siteTemplates.unsaved")} />
                     ) : row.edited ? (
                       <Badge>{t("dashboard:ops.siteTemplates.edited")}</Badge>
                     ) : null}

@@ -1,19 +1,19 @@
 import { readTournament } from '@osutourney/tournament';
-import { countMatchesByEdition, matchActivityByEdition, listDivisionBracketData, listRoundsUnder } from '@osutourney/competition';
+import { countMatchesByEdition, matchActivityByEdition, listRoundsUnder } from '@osutourney/competition';
 import type { Database } from '@osutourney/database';
 import {
   listDirectoryEditions, listEditionsById, listPhasesOfEditions, listPublicTournamentIds,
-  readEditionWithTournament, transitionEditionStatus,
+  readEditionWithTournament, 
 } from '@osutourney/edition';
 import { listUserProfiles } from '@osutourney/identity';
 import {
-  countByEdition, countInDivision, countPendingAppeals, isDivisionTeam, listActiveStaffOfEditions,
-  listEditionPlayerRows, listEditionScreeningStates, listEditionTeamRows, listPlayerInvolvement,
-  listPlayersOfTeams, listStaffInvolvement, listUserTeams, updatePlayer, updatePlayersOfTeam, updateTeam,
+  countByEdition, listActiveStaffOfEditions,
+  listPlayerInvolvement,
+  listStaffInvolvement, listUserTeams
 } from '@osutourney/roster';
 import {
-  createDivisionAssignmentRepository, createDivisionRepository, createTournamentDirectoryReader,
-  listDivisionsOfEditions, listTournamentsById, type AssignmentSources, type DirectorySources, type MyTeamsReader,
+  createDivisionRepository, createTournamentDirectoryReader,
+  listDivisionsOfEditions, listTournamentsById, type DirectorySources, type MyTeamsReader,
 } from '@osutourney/tournament';
 
 /** Tournament's questions about other modules, answered by the ones that own the data. */
@@ -78,29 +78,4 @@ export function myTeamsReader(db: Database): MyTeamsReader {
 export function divisionRepository(dbRead: Database, dbWrite: Database) {
   return createDivisionRepository(dbRead, dbWrite, async (editionId) =>
     (await readEditionWithTournament(dbWrite, editionId, readTournament))?.edition.status);
-}
-
-export function assignmentRepository(dbRead: Database, dbWrite: Database) {
-  const sources: AssignmentSources = {
-    edition: async (editionId) => (await readEditionWithTournament(dbRead, editionId, readTournament))?.edition,
-    players: (editionId, unassignedOnly) => listEditionPlayerRows(dbRead, editionId, unassignedOnly),
-    playersOfTeams: (editionId, teamIds) => listPlayersOfTeams(dbRead, editionId, teamIds),
-    teams: (editionId, unassignedOnly) => listEditionTeamRows(dbRead, editionId, unassignedOnly),
-    screenings: (editionId) => listEditionScreeningStates(dbRead, editionId),
-    isDivisionTeam: (editionId, divisionId, teamId) => isDivisionTeam(dbRead, editionId, divisionId, teamId),
-    countAssigned: (divisionId, type) => countInDivision(dbRead, divisionId, type),
-    countPendingAppeals: (editionId) => countPendingAppeals(dbWrite, editionId),
-    bracketData: (divisionId) => listDivisionBracketData(dbRead, divisionId) as ReturnType<AssignmentSources['bracketData']>,
-    assignPlayer: async (playerId, values) => { await updatePlayer(dbWrite, playerId, values); },
-    assignTeam: async (teamId, values) => {
-      await dbWrite.transaction(async (tx) => {
-        await updateTeam(tx, teamId, values);
-        await updatePlayersOfTeam(tx, teamId, values);
-      });
-    },
-    setEditionStatus: async (editionId, status, extra) => {
-      await transitionEditionStatus(dbWrite, editionId, status, extra);
-    },
-  };
-  return createDivisionAssignmentRepository(dbRead, dbWrite, sources);
 }

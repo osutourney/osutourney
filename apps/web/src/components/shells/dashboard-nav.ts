@@ -103,7 +103,7 @@ export function overviewNav(editionBase: string): NavItem {
 export function editionNav(editionBase: string, surfaces: readonly EditionSurface[]): NavItem[] {
   return surfaces.map((surface) => ({
     href: `${editionBase}/${surface.segment}`,
-    labelKey: surface.key === "portal" ? "nav.pages" : `nav.${surface.key}`,
+    labelKey: surface.labelKey ?? (surface.key === "portal" ? "nav.pages" : `nav.${surface.key}`),
     icon: SURFACE_ICONS[surface.key],
   }))
 }

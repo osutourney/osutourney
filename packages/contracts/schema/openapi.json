@@ -25667,6 +25667,76 @@
         }
       }
     },
+    "/dashboard/divisions/mode": {
+      "post": {
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "edition_id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "multiDivision": {
+                    "type": "boolean"
+                  },
+                  "keep_division_id": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "edition_id",
+                  "multiDivision"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "keptDivisionId": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "multiDivision": {
+                      "type": "boolean"
+                    },
+                    "removedDivisionIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "required": [
+                    "keptDivisionId",
+                    "multiDivision",
+                    "removedDivisionIds"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dashboard/divisions/preview": {
       "post": {
         "parameters": [],

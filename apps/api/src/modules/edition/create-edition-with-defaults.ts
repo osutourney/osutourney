@@ -6,6 +6,7 @@ import type { Database } from '@osutourney/database';
 import { createEdition } from '@osutourney/edition';
 import { RosterError, StaffRole, type RosterService } from '@osutourney/roster';
 import { ensureDefaultDivision } from '@osutourney/tournament';
+import { divisionModeSources } from '@osutourney/wiring';
 
 /** An edition with what it needs to be usable, from the dashboard and from the bot alike. */
 export async function createEditionWithDefaults(
@@ -24,6 +25,8 @@ export async function createEditionWithDefaults(
   await ensureDefaultDivision(
     divisionRepository(deps.dbRead, deps.dbWrite), deps.audit, editionId, actor?.auditId,
   );
+  // One division until the host turns several on, whatever the tournament or the request say.
+  await divisionModeSources(deps.dbWrite).setMultiDivision(editionId, false);
   if (actor) {
     try {
       await deps.roster.createStaffMember({

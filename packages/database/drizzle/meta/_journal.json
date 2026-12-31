@@ -288,6 +288,13 @@
       "when": 1798641403788,
       "tag": "0040_rank_limits_meaning",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798641503788,
+      "tag": "0041_single_division_default",
+      "breakpoints": true
     }
   ]
 }

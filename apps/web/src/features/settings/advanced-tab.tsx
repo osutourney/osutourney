@@ -13,6 +13,7 @@ import {
   readTournamentSettings,
   type ModuleVisibility,
 } from "@/lib/edition-config"
+import { DivisionModeRow } from "@/features/settings/division-mode-row"
 import {
   sameDraft,
   SettingsCard,
@@ -57,7 +58,10 @@ export function AdvancedTab({
   const saveModules = useMutation({
     mutationFn: () =>
       patchTournament(tournamentId, {
-        settings: patchedTournamentSettings(tournament.settings, { modules }),
+        // Divisions are switched on their own row: the save bar leaves them as they were.
+        settings: patchedTournamentSettings(tournament.settings, {
+          modules: { ...modules, multiDivision: tournamentSettings.modules.multiDivision },
+        }),
       }),
     onSuccess: () => {
       notify.success(t("dashboard:common.saved"))
@@ -83,7 +87,8 @@ export function AdvancedTab({
         badge={isDraft ? undefined : t("dashboard:settings.modulesFrozenBadge")}
       >
         <SettingsGrid>
-          {EDITION_MODULE_KEYS.map((key) => (
+          <DivisionModeRow edition={edition} tournament={tournament} editionId={editionId} />
+          {EDITION_MODULE_KEYS.filter((key) => key !== "multiDivision").map((key) => (
             <SettingsSwitchRow
               key={key}
               title={t(`dashboard:settings.module.${key}.title`)}

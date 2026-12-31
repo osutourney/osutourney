@@ -1,6 +1,6 @@
 import type { Database } from '@osutourney/database';
-import { lobbies, matches } from '@osutourney/database/competition';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { lobbies, matches, rounds } from '@osutourney/database/competition';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 
 /** The only writes to these tables from outside this module. Each takes a database or a transaction;
  * callers chain `.returning()` when they need the rows. */
@@ -47,4 +47,17 @@ export function rescheduleMatchOfLobby(db: Pick<Database, 'update'>, lobbyId: nu
 export function rescheduleMatchesOfLobbies(db: Pick<Database, 'update'>, editionId: number, lobbyIds: number[], scheduledAt: Date, updatedAt = new Date()) {
   return db.update(matches).set({ scheduledAt, updatedAt })
     .where(and(eq(matches.edition_id, editionId), inArray(matches.lobby_id, lobbyIds)));
+}
+
+/** Matches and lobbies of divisions that are about to be deleted; their rounds and brackets cascade. */
+export async function deleteDivisionPlay(db: Pick<Database, 'select' | 'delete'>, divisionIds: number[]) {
+  if (divisionIds.length === 0) return;
+  const roundIds = (await db.select({ id: rounds.id }).from(rounds).where(inArray(rounds.division_id, divisionIds)))
+    .map((row) => row.id);
+  for (const table of [matches, lobbies] as const) {
+    await db.delete(table).where(or(
+      inArray(table.division_id, divisionIds),
+      roundIds.length > 0 ? inArray(table.round_id, roundIds) : undefined,
+    ));
+  }
 }

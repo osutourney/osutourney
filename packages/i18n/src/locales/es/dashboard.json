@@ -515,7 +515,7 @@
       "allDoneHint": "Las Qualifiers alimentan el bracket. Abre Matches o Bracket cuando quieras jugar.",
       "remainingHint": "Quedan {{remaining}} paso(s). Sigue el botón grande.",
       "orphanStrip": "{{count}} equipo(s) suelto(s) se unirán solos",
-      "orphanHint": "Hay {{count}} equipo(s) demo sin poner en {{division}} — Iniciar el torneo los coloca por ti.",
+      "orphanHint": "Hay {{count}} equipo(s) demo sin colocar — Iniciar el torneo los coloca por ti.",
       "ctaByStep": {
         "screen": "Revisar jugadores",
         "announce": "Anunciar resultados",
@@ -548,7 +548,7 @@
       "hints": {
         "screen": "Aprueba o rechaza cada inscripción. Si alguien apela, resuélvelo antes de iniciar.",
         "announce": "Opcional: publica en Discord quién pasó. Puedes saltarlo e iniciar el torneo.",
-        "startTournament": "Solo tienes {{division}}. Un clic coloca equipos sueltos ahí, enciende la edición y abre el juego. No hace falta ir a Ajustes ni a “asignación”.",
+        "startTournament": "Un clic coloca los equipos sueltos, enciende la edición y abre el juego. No hace falta ir a Ajustes ni a “asignación”.",
         "toAssignment": "Con varias divisiones, abre Ajustes y elige Colocación (assignment) para poder colocar equipos.",
         "assign": "Pon cada equipo aceptado en una división. Los equipos demo sueltos también cuentan.",
         "finalize": "Esto inicia el torneo de verdad (la edición pasa a activa).",
@@ -1488,6 +1488,8 @@
     }
   },
   "divisions": {
+    "competitionDescription": "Formato, estado y ganador de la competición.",
+    "editFormat": "Editar formato",
     "title": "Divisiones",
     "description": "Divide la edición por nivel. Abre una división para colocar jugadores o equipos — sus rondas se crean solas.",
     "detailDescription": "Miembros y estado de esta división. Mover a alguien fuera de la recomendación pide un motivo breve.",
@@ -2580,7 +2582,7 @@
     "timezone": "Zona horaria",
     "timezoneHint": "Para anuncios, calendario y horas del panel. Todos ven esta zona, no la suya.",
     "timezoneDetect": "Usar la zona de mi dispositivo",
-    "modulesFrozen": "Las funciones solo se pueden cambiar mientras la edición sigue en borrador.",
+    "modulesFrozen": "Las funciones solo se pueden cambiar en borrador, salvo Divisiones, que admite cambios hasta que empiece la competición.",
     "paletteDefault": "Por defecto",
     "clearColorOverride": "Usar color del torneo",
     "timezoneEmpty": "No se encontró la zona horaria",
@@ -2604,7 +2606,7 @@
       },
       "multiDivision": {
         "title": "Divisiones",
-        "description": "Divide la edición en divisiones con sus propios equipos y brackets."
+        "description": "Divide la edición en divisiones con sus propios equipos y brackets. Apagado, todos juegan juntos. Se puede cambiar hasta que empiece la competición."
       },
       "schedule": {
         "title": "Programación",
@@ -2622,6 +2624,13 @@
     "sectionRounds": "Rondas",
     "sectionPalette": "Paleta",
     "daysUnit": "días",
+    "singleDivision": {
+      "title": "Usar una sola división",
+      "warning": "Todos los equipos, jugadores y staff pasan a la división que elijas. Las demás se borran con sus rondas, brackets, lobbies y partidas, y eso se pierde para siempre. Los mappools se conservan sin ronda.",
+      "keep": "División que se conserva",
+      "cancel": "Cancelar",
+      "confirm": "Borrar las demás"
+    },
     "modulesFrozenBadge": "Bloqueado",
     "languageAuto": "El de cada visitante",
     "roster": "Balance de equipos",
@@ -3045,6 +3054,8 @@
     "incompleteError": "Completa todos los pasos requeridos antes de finalizar el setup.",
     "allReadyHint": "Todo está configurado. Ya puedes marcar el setup como completado.",
     "remainingHint": "Falta(n) {{remaining}} paso(s) para poder finalizar el setup.",
+    "roundsCount": "{{rounds}} ronda(s)",
+    "competition": "Competición",
     "divisionsCount": "{{divisions}} división(es) · {{rounds}} ronda(s)",
     "noDivisionsTitle": "Aún no hay divisiones",
     "noDivisionsHint": "Crea al menos una división — sus rondas se generan automáticamente según las etapas que actives.",
@@ -3060,6 +3071,7 @@
     "checklistTitle": "Resumen de requisitos",
     "ready": "Listo",
     "steps": {
+      "rounds": "Rondas",
       "preset": "Tipo de torneo",
       "format": "Equipos y nombre",
       "rules": "Reglas",

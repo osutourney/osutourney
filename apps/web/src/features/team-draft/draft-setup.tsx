@@ -156,7 +156,7 @@ export function DraftSetup({
         <FormField label={t("dashboard:teamDraft.name")}>
           <Input value={name} maxLength={80} aria-label={t("dashboard:teamDraft.name")} onChange={(event) => setName(event.target.value)} />
         </FormField>
-        {divisions.length > 0 ? (
+        {divisions.length > 1 ? (
           <FormField label={t("dashboard:teamDraft.division")} description={t("dashboard:teamDraft.divisionHint")}>
             <EntitySelect
               aria-label={t("dashboard:teamDraft.division")}
