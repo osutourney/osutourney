@@ -29,6 +29,8 @@ export function mapOsuClientMatchToPayload(
           ? game.beatmap_id
           : undefined,
         mods: Array.isArray(game.mods) ? game.mods : undefined,
+        start_time: typeof game.start_time === 'string' ? game.start_time : undefined,
+        end_time: typeof game.end_time === 'string' ? game.end_time : undefined,
         scores: Array.isArray(game.scores)
           ? game.scores.map((score) => {
             const row = score as Record<string, unknown>;
@@ -53,6 +55,8 @@ export function mapOsuClientMatchToPayload(
     games: games.map((game) => ({
       id: game.gameId || game.beatmapId,
       beatmap_id: game.beatmapId,
+      start_time: game.startedAt,
+      end_time: game.finishedAt,
       scores: game.scores.map((score) => ({
         user_id: score.userId,
         score: score.score,

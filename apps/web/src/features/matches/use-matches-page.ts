@@ -1,5 +1,6 @@
 "use client"
 
+import { matchStreamingExportUrl } from "@/features/competition/api"
 import { useEditionAccess } from "@/hooks/use-edition-access"
 import { useRoleDesk } from "@/hooks/use-role-desk"
 import type { PlayerListItemView, TeamListItemView } from "@osutourney/contracts/entity-views"
@@ -356,6 +357,14 @@ export function useMatchesPage() {
       ...(stream
         ? [{ key: "stream", label: t("dashboard:matches.seeStream"), href: stream, variant: "outline" as const }]
         : []),
+      ...(idOf(match, "home_team_id") && idOf(match, "away_team_id")
+        ? [{
+            key: "streaming-file",
+            label: t("dashboard:matches.streamingFile"),
+            href: matchStreamingExportUrl(edition_id, String(match.id)),
+            variant: "outline" as const,
+          }]
+        : []),
       {
         key: "meta",
         label: t("dashboard:matches.meta.edit"),
@@ -400,6 +409,7 @@ export function useMatchesPage() {
   return {
     t,
     edition_id,
+    divisionRows,
     qc,
     filters,
     paging,

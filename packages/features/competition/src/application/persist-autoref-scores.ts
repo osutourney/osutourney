@@ -9,6 +9,12 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? value as Record<string, unknown> : {};
 }
 
+/** `player_scores.accuracy` keeps the percent × 10,000. */
+export function storedAccuracy(accuracy: number | undefined): number | null {
+  if (accuracy === undefined) return null;
+  return Math.round(accuracy <= 1 ? accuracy * 1_000_000 : accuracy * 10_000);
+}
+
 /** Multipliers of the match, with the ones of the played map (osu! beatmap id) over them. */
 export function resolveModMultipliers(
   source: Record<string, unknown> | undefined,
@@ -35,6 +41,10 @@ export type AutorefMapScore = {
   team?: string;
   username?: string;
   disconnected?: boolean;
+  /** Percent as osu! sends it (a 0–1 fraction). */
+  accuracy?: number;
+  maxCombo?: number;
+  statistics?: Record<string, unknown>;
 };
 
 /**
@@ -49,6 +59,8 @@ export async function persistAutorefMapScores(
     mapScores?: AutorefMapScore[];
     slot?: string;
     beatmapId?: string;
+    /** The osu! game the scores come from, for audit. */
+    game?: { id?: string; startedAt?: string; finishedAt?: string };
     red?: number;
     blue?: number;
   },
@@ -69,6 +81,7 @@ export async function persistAutorefMapScores(
       slot: input.slot ?? null,
       beatmapId: input.beatmapId ?? null,
       scores: input.mapScores,
+      game: input.game ?? null,
       at: new Date().toISOString(),
     });
   }
@@ -117,6 +130,9 @@ export async function persistAutorefMapScores(
             details: {
               slot: input.slot ?? null,
               osuBeatmapId: input.beatmapId ?? null,
+              osuGameId: input.game?.id ?? null,
+              startedAt: input.game?.startedAt ?? null,
+              finishedAt: input.game?.finishedAt ?? null,
               source: 'autoref',
             },
           });
@@ -128,9 +144,10 @@ export async function persistAutorefMapScores(
               match_score_id: matchScore.id,
               player_id: player.player_id,
               score: row.score,
-              accuracy: null,
-              combo: null,
+              accuracy: storedAccuracy(row.accuracy),
+              combo: row.maxCombo ?? null,
               statistics: {
+                ...(row.statistics ?? {}),
                 rawScore: row.rawScore ?? row.score,
                 mods: row.mods ?? [],
                 disconnected: row.disconnected ?? false,

@@ -6,6 +6,9 @@ import {
   TabsList,
   TabsTrigger,
 } from "@osutourney/ui"
+import { streamingSetupExportUrl } from "@/features/competition/api"
+import { IconDownload } from "@tabler/icons-react"
+import { RowMenu } from "@/components/list-row"
 import { MatchMetaDialog } from "@/features/competition/match-meta-dialog"
 import { CreateQualifierLobbyDialog } from "@/features/competition/create-qualifier-lobby-dialog"
 import { GenerateQualifierLobbiesDialog } from "@/features/competition/generate-qualifier-lobbies-dialog"
@@ -20,6 +23,7 @@ export function MatchesView({ model }: { model: MatchesPageModel }) {
   const {
     t,
     edition_id,
+    divisionRows,
     qc,
     filters,
     paging,
@@ -65,6 +69,18 @@ export function MatchesView({ model }: { model: MatchesPageModel }) {
     <EditionPageChrome
       title={t("dashboard:matches.title")}
       description={t("dashboard:matches.description")}
+      actions={
+        <RowMenu
+          forceMenu
+          label={t("dashboard:matches.streamingSetup")}
+          icon={<IconDownload size={16} aria-hidden />}
+          actions={divisionRows.map((division) => ({
+            key: String(division.id),
+            label: division.name,
+            href: streamingSetupExportUrl(edition_id, division.id),
+          }))}
+        />
+      }
     >
       <Stack spacing="loose">
       <EditionOpsNextBanner
