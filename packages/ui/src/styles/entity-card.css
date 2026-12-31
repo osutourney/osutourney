@@ -69,11 +69,18 @@
   overflow: hidden;
 }
 
-.entity-card__media > * {
+/* What fills the frame takes its square shape, avatars (round on their own) included. */
+.entity-card__media > *,
+.entity-card__media > .avatar {
   width: 100%;
   height: 100%;
   border-radius: 0;
   object-fit: cover;
+}
+
+/* The frame already draws the border; the avatar's own ring would double it. */
+.entity-card__media > .avatar::after {
+  display: none;
 }
 
 .entity-card__media > svg {

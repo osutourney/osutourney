@@ -113,7 +113,7 @@ describe('formatting', () => {
 describe('statuses', () => {
   it('names the catalog text of a status, or carries it when there is none', () => {
     expect(statusBlock('match', 'in_progress')).toEqual({
-      status: 'in_progress', statusTone: 'neutral', statusLabelKey: 'edition.statuses.match.ongoing', statusLabel: null,
+      status: 'in_progress', statusTone: 'success', statusLabelKey: 'edition.statuses.match.ongoing', statusLabel: null,
     });
     expect(statusBlock('match', 'under_review')).toMatchObject({ statusLabelKey: null, statusLabel: expect.stringMatching(/under review/i) });
   });

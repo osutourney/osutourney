@@ -1,13 +1,13 @@
 "use client"
 
 import {
-  Badge,
   Button,
   EmptyState,
   LoadingState,
   Stack,
   Toolbar,
 } from "@osutourney/ui"
+import { StatusChip } from "@/components/status-chip"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import {
   rowUserAvatar,
@@ -167,9 +167,9 @@ export function ScreeningsView({ model }: { model: ScreeningsPageModel }) {
                 statusKind="screening"
                 meta={
                   item.check.ok ? (
-                    <Badge variant="secondary">{t("dashboard:screenings.verifyPass")}</Badge>
+                    <StatusChip status="approved" label={t("dashboard:screenings.verifyPass")} />
                   ) : (
-                    <Badge variant="destructive">{t("dashboard:screenings.verifyFail")}</Badge>
+                    <StatusChip status="failed" label={t("dashboard:screenings.verifyFail")} />
                   )
                 }
                 onClick={() => void openItem(item.playerId)}

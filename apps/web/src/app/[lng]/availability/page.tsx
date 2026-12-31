@@ -1,5 +1,6 @@
 "use client"
 
+import { StatusChip } from "@/components/status-chip"
 import { toEntityId } from "@/lib/public-id"
 import type { ScheduleRequestView } from '@osutourney/contracts/read-views';
 import "@osutourney/i18n/dashboard"
@@ -184,7 +185,7 @@ function AvailabilityInner() {
                       {
                         key: "status",
                         header: t("dashboard:common.status"),
-                        cell: (row) => String(row.status ?? "—"),
+                        cell: (row) => (row.status ? <StatusChip status={String(row.status)} /> : "—"),
                       },
                       {
                         key: "team",

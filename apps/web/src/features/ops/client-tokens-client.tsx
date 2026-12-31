@@ -2,7 +2,6 @@
 
 import type { ClientTokenDto } from '@osutourney/contracts/client-tokens';
 import {
-  Badge,
   Button,
   DateTimeField,
   Dialog,
@@ -22,6 +21,7 @@ import {
 import { IconCopy } from "@tabler/icons-react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { StatusChip } from "@/components/status-chip"
 import { CatalogSearch } from "@/features/catalogs/catalog-search"
 import { DataTable } from "@/components/data-table"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
@@ -175,7 +175,7 @@ export function ClientTokensClient() {
                 revoked: t("dashboard:ops.clientTokens.statusRevoked"),
                 expired: t("dashboard:ops.clientTokens.statusExpired"),
               }[status]
-              return <Badge variant={status === "active" ? "default" : "outline"}>{label}</Badge>
+              return <StatusChip status={status} label={label} />
             },
           },
         ]}

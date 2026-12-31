@@ -63,7 +63,7 @@ export function RosterCard({
       accent={accent}
       cover={compact ? undefined : (coverUrl ?? null)}
       media={
-        <Avatar className="roster-card__avatar">
+        <Avatar>
           {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
           <AvatarFallback>{initials}</AvatarFallback>
         </Avatar>
