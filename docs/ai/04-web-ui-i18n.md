@@ -106,6 +106,10 @@ The style follows Miliastry UI; its components are not used yet. Values live in
   (`--primary`, `--success`, `--warning`, `--destructive`, …), not fixed OKLCH/hex.
   `StatusChip` translates its own status; use `statusText(t, kind, status)` for the
   same text elsewhere (filter options), never the raw value.
+- A state or enum value is never a plain `Badge`: its colour is a traffic light from
+  `statusToneFor` (`@osutourney/rules/status-tone`) — green done or working, amber waiting,
+  blue under way, red failed or refused, grey over or off. A new status goes there and in
+  `STATUS_LABELS`. Plain badges are for facts (roles, counts, captain, reserve).
 - Texts inside `packages/ui` components (close, search, no results…) come from
   `UiLabelsProvider`; the web mounts it in `components/providers/kit-labels.tsx`.
 - Cards: `TournamentSummaryCard.Compact` (featured edition and its pulse) for tournament lists,

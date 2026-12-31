@@ -22,6 +22,7 @@ import {
   IconUsers,
 } from "@tabler/icons-react"
 import { useState, type ReactNode } from "react"
+import { StatusChip, type StatusKind } from "@/components/status-chip"
 import { DateField } from "@/components/datetime-range-field"
 import { JsonBlock } from "@/components/json-block"
 import { FilterSelect, ListCount, ListFilters } from "@/components/list-filters"
@@ -69,6 +70,15 @@ function actionTone(action?: string | null) {
   if (/create|add|approve|verify|register/i.test(action)) return "success"
   if (/update|edit|change|move/i.test(action)) return "info"
   return "neutral"
+}
+
+const STATUS_KINDS: Record<string, StatusKind> = {
+  edition: "edition", team: "team", player: "player", match: "match", lobby: "lobby",
+  round: "round", screening: "screening", division: "division",
+}
+
+function statusKindOf(resourceType?: string | null): StatusKind {
+  return STATUS_KINDS[resourceType ?? ""] ?? "generic"
 }
 
 function ResourceIcon({ type }: { type?: string | null }) {
@@ -158,7 +168,7 @@ function AuditDetailView({
             <Text style={{ fontWeight: 600 }}>{subject.title || "—"}</Text>
             {subject.subtitle ? <Text muted>{subject.subtitle}</Text> : null}
           </div>
-          {subject.status ? <span className="ops-chip">{subject.status}</span> : null}
+          {subject.status ? <StatusChip kind={statusKindOf(row.resource_type)} status={subject.status} /> : null}
         </div>
       ) : null}
       {subject?.facts?.length ? (

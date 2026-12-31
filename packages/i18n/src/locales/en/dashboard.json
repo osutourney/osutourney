@@ -515,7 +515,7 @@
       "allDoneHint": "Qualifiers feed the bracket. Open Matches or Bracket when you want to run games.",
       "remainingHint": "{{remaining}} step(s) left. Follow the big button.",
       "orphanStrip": "{{count}} leftover team(s) will join automatically",
-      "orphanHint": "{{count}} leftover demo team(s) are not in {{division}} yet — Start the tournament places them for you.",
+      "orphanHint": "{{count}} leftover demo team(s) are not placed yet — Start the tournament places them for you.",
       "ctaByStep": {
         "screen": "Review players",
         "announce": "Announce results",
@@ -548,7 +548,7 @@
       "hints": {
         "screen": "Approve or reject every signup. If someone appeals, resolve that before starting.",
         "announce": "Optional: post who made it to Discord. You can skip this and start the tournament.",
-        "startTournament": "You only have {{division}}. One click puts leftover teams there, turns the edition on, and opens play. No need to visit Settings or “assignment”.",
+        "startTournament": "One click places leftover teams, turns the edition on, and opens play. No need to visit Settings or “assignment”.",
         "toAssignment": "With several divisions, open Settings and choose Placement (assignment) so you can place teams.",
         "assign": "Put every accepted team into a division. Leftover demo teams count too.",
         "finalize": "This starts the tournament for real (edition becomes active).",
@@ -1488,6 +1488,8 @@
     }
   },
   "divisions": {
+    "competitionDescription": "Format, state and winner of the competition.",
+    "editFormat": "Edit format",
     "title": "Divisions",
     "description": "Split the edition into skill bands. Open a division to place players or teams — its rounds are created for you.",
     "detailDescription": "Members and status of this division. Moving someone outside the recommendation needs a short reason.",
@@ -2580,7 +2582,7 @@
     "timezone": "Time zone",
     "timezoneHint": "Used for announcements, schedule, and dashboard times. Everyone sees this zone — not their own.",
     "timezoneDetect": "Use my device time zone",
-    "modulesFrozen": "Features can only change while the edition is still a draft.",
+    "modulesFrozen": "Functions can only change in draft, except Divisions, which can change until the competition starts.",
     "paletteDefault": "Default",
     "clearColorOverride": "Use tournament color",
     "timezoneEmpty": "No time zone found",
@@ -2604,7 +2606,7 @@
       },
       "multiDivision": {
         "title": "Divisions",
-        "description": "Split the edition into divisions with their own teams and brackets."
+        "description": "Split the edition into divisions with their own teams and brackets. Off, everyone plays together. Can change until the competition starts."
       },
       "schedule": {
         "title": "Scheduling",
@@ -2622,6 +2624,13 @@
     "sectionRounds": "Rounds",
     "sectionPalette": "Palette",
     "daysUnit": "days",
+    "singleDivision": {
+      "title": "Use a single division",
+      "warning": "Every team, player and staff member moves to the division you choose. The others are deleted with their rounds, brackets, lobbies and matches, and that is lost for good. Mappools stay, without a round.",
+      "keep": "Division to keep",
+      "cancel": "Cancel",
+      "confirm": "Delete the others"
+    },
     "modulesFrozenBadge": "Locked",
     "languageAuto": "Each visitor's",
     "roster": "Team balance",
@@ -3045,6 +3054,8 @@
     "incompleteError": "Complete all required steps before finishing setup.",
     "allReadyHint": "Everything is configured. Mark setup complete when ready.",
     "remainingHint": "{{remaining}} step(s) left before setup can be marked complete.",
+    "roundsCount": "{{rounds}} round(s)",
+    "competition": "Competition",
     "divisionsCount": "{{divisions}} division(s) · {{rounds}} round(s)",
     "noDivisionsTitle": "No divisions yet",
     "noDivisionsHint": "Create at least one division — its rounds are generated automatically from the stages you enable.",
@@ -3060,6 +3071,7 @@
     "checklistTitle": "Setup checklist",
     "ready": "Ready",
     "steps": {
+      "rounds": "Rounds",
       "preset": "Kind of tournament",
       "format": "Teams and name",
       "rules": "Rules",

@@ -23,7 +23,7 @@ export function SettingsCard({
 }: {
   title?: string
   description?: ReactNode
-  badge?: string
+  badge?: ReactNode
   /** Shows whether the block is required, optional or advanced. */
   level?: FeatureLevel
   actions?: ReactNode

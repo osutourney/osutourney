@@ -19,6 +19,7 @@ import {
 } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
+import { StatusChip } from "@/components/status-chip"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
@@ -177,15 +178,15 @@ export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
     !page ? (
       <Badge variant="outline">{t("dashboard:sitePages.statusDefault")}</Badge>
     ) : page.published ? (
-      <Badge>{t(page.viewKey ? "dashboard:sitePages.statusCustom" : "dashboard:common.published")}</Badge>
+      <StatusChip status="published" label={t(page.viewKey ? "dashboard:sitePages.statusCustom" : "dashboard:common.published")} />
     ) : (
-      <Badge variant="secondary">{t("dashboard:sitePages.draft")}</Badge>
+      <StatusChip status="draft" label={t("dashboard:sitePages.draft")} />
     )
 
   const unsavedBadge = (item: Selection) => {
     const key = keyOf(item)
     return (key === selectionKey ? dirty : key in drafts) ? (
-      <Badge variant="outline">{t("dashboard:sitePages.unsaved")}</Badge>
+      <StatusChip status="pending" label={t("dashboard:sitePages.unsaved")} />
     ) : null
   }
 

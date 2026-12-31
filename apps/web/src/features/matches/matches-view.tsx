@@ -76,7 +76,7 @@ export function MatchesView({ model }: { model: MatchesPageModel }) {
           icon={<IconDownload size={16} aria-hidden />}
           actions={divisionRows.map((division) => ({
             key: String(division.id),
-            label: division.name,
+            label: divisionRows.length > 1 ? division.name : t("dashboard:matches.streamingSetup"),
             href: streamingSetupExportUrl(edition_id, division.id),
           }))}
         />

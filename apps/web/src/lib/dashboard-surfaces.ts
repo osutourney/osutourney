@@ -22,6 +22,8 @@ export type EditionSurfaceKey =
   | "settings"
 
 export type EditionSurface = {
+  /** Key in the `dashboard` namespace when it is not `nav.<key>`. */
+  labelKey?: string
   key: EditionSurfaceKey
   /** URL segment below the edition (`.../editions/:id/<segment>`). */
   segment: string
@@ -57,7 +59,7 @@ export const EDITION_SURFACES: readonly EditionSurface[] = [
   { key: "groups", segment: "groups", anyOf: COMPETITION },
   { key: "stats", segment: "stats", anyOf: [...COMPETITION, ...MAPPOOLS], module: "stats" },
   { key: "rounds", segment: "rounds", anyOf: COMPETITION },
-  { key: "divisions", segment: "divisions", anyOf: ROSTER, module: "multiDivision" },
+  { key: "divisions", segment: "divisions", anyOf: ROSTER },
   { key: "teams", segment: "teams", anyOf: ROSTER },
   { key: "players", segment: "players", anyOf: ROSTER },
   { key: "mappools", segment: "mappools", anyOf: MAPPOOLS },
@@ -86,7 +88,12 @@ export function visibleEditionSurfaces(
   access: StaffAccess | null | undefined,
   modules: Modules,
 ): EditionSurface[] {
-  return EDITION_SURFACES.filter((surface) => isSurfaceAllowed(surface, access, modules))
+  return EDITION_SURFACES
+    .filter((surface) => isSurfaceAllowed(surface, access, modules))
+    // With one division its page is the competition itself: format, state and winner.
+    .map((surface) => surface.key === "divisions" && modules.multiDivision === false
+      ? { ...surface, labelKey: "nav.competition" }
+      : surface)
 }
 
 /** Surface that owns a pathname below the edition, or undefined for hub and unknown paths. */

@@ -20,6 +20,7 @@ import { useNotify } from "@/components/notify/toast"
 import { listRounds } from "@/features/competition/api"
 import { patchEdition } from "@/lib/dashboard-api"
 import { listEditionDivisions } from "@/lib/divisions-api"
+import { editionModules } from "@/lib/edition-portal-theme"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { listMappools } from "@/features/mappool/api"
 import { toEntityId } from "@/lib/public-id"
@@ -133,6 +134,7 @@ export function EditionSetupWizard({
   })
 
   const divisions = useMemo(() => divisionsQuery.data ?? [], [divisionsQuery.data])
+  const single = !editionModules({ ...edition, tournament }).multiDivision
   const rounds = useMemo(() => rowsOf(roundsQuery.data), [roundsQuery.data])
   const mappools = useMemo(() => (mappoolsQuery.data ?? []) as Row[], [mappoolsQuery.data])
 
@@ -199,7 +201,7 @@ export function EditionSetupWizard({
               index={index}
               active={index === stepIndex}
               done={step.complete}
-              label={t(`dashboard:setupWizard.steps.${step.id}`)}
+              label={t(`dashboard:setupWizard.steps.${single && step.id === "divisions" ? "rounds" : step.id}`)}
               onClick={() => setStepIndex(index)}
             />
           ))}
@@ -258,6 +260,7 @@ export function EditionSetupWizard({
               editionId={editionId}
               divisions={divisions}
               rounds={rounds}
+              single={single}
             />
           ) : currentStep === "mappools" ? (
             <MappoolsBeatmapsStep

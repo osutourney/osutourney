@@ -176,9 +176,11 @@ export default function PlayerDetailPage() {
                 size="sm"
               />
             </Panel>
-            <Panel variant="glass" tight>
-              <Stat label={t("dashboard:rows.division")} value={divisionLabel} size="sm" />
-            </Panel>
+            {(divisions.data?.length ?? 0) > 1 ? (
+              <Panel variant="glass" tight>
+                <Stat label={t("dashboard:rows.division")} value={divisionLabel} size="sm" />
+              </Panel>
+            ) : null}
             <Panel variant="glass" tight>
               <Stat
                 label={t("dashboard:rows.teamRecord")}

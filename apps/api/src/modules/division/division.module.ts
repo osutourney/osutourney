@@ -1,5 +1,6 @@
 import { CompetitionObserver } from '../competition/competition-observer.js';
-import { assignmentRepository } from '../tournament/tournament-sources.js';
+import { divisionRepository } from '../tournament/tournament-sources.js';
+import { assignmentRepository, divisionModeSources } from '@osutourney/wiring';
 import {
   BadRequestException, Body, Controller, Get, Inject, Module, Param, Post, Query, Req,
 } from '@nestjs/common';
@@ -14,14 +15,15 @@ import {
   finalizeAssignmentSchema,
   listDivisionPoolSchema,
   previewDivisionAssignmentSchema,
+  setDivisionModeSchema,
   startDivisionSchema,
 } from '@osutourney/contracts/divisions';
 import type { Database } from '@osutourney/database';
 import { StaffCapability } from '@osutourney/roster';
 import {
-  assignDivisions, autoAssignDivisions, beginCompetition, completeDivision,
+  assignDivisions, assignToSingleDivision, autoAssignDivisions, beginCompetition, completeDivision,
   confirmDivisionWinner, finalizeAssignment,
-  listDivisionPool, previewDivisionAssignment, startDivision,
+  listDivisionPool, previewDivisionAssignment, setDivisionMode, startDivision,
 } from '@osutourney/tournament';
 import { ZodError, type ZodTypeAny } from 'zod';
 import { DB_READ, DB_WRITE } from '../data.module.js';
@@ -120,6 +122,24 @@ class DivisionAssignmentController {
   async begin(@Body() body: unknown, @Req() request: AuthRequest) {
     const input = parseBody(beginCompetitionSchema, body);
     const result = await beginCompetition(this.repo(), this.audit(), input, request.userId);
+    await this.observer().assignmentChanged(input.edition_id);
+    return result;
+  }
+
+  @Post('mode')
+  @RequireStaffCapability(StaffCapability.ManageAll)
+  async mode(@Body() body: unknown, @Req() request: AuthRequest) {
+    const input = parseBody(setDivisionModeSchema, body);
+    const result = await setDivisionMode(
+      divisionRepository(this.dbRead, this.dbWrite), divisionModeSources(this.dbWrite), this.audit(),
+      input, request.userId,
+    );
+    // Read from the primary: the other divisions were deleted a moment ago.
+    if (!input.multiDivision) {
+      await assignToSingleDivision(
+        assignmentRepository(this.dbWrite, this.dbWrite), this.audit(), input.edition_id, request.userId,
+      );
+    }
     await this.observer().assignmentChanged(input.edition_id);
     return result;
   }

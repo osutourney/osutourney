@@ -12,7 +12,7 @@ export type EditionModules = Record<EditionModuleKey, boolean>;
 export const DEFAULT_MODULE_VISIBILITY: EditionModules = {
   stats: true,
   screenings: true,
-  multiDivision: true,
+  multiDivision: false,
   schedule: true,
   community: true,
 };
@@ -52,8 +52,6 @@ export function resolveEditionModules(edition: Record<string, unknown> | null | 
 
 const PORTAL_ROUTE_MODULES: Record<string, EditionModuleKey> = {
   schedule: 'schedule',
-  brackets: 'multiDivision',
-  groups: 'multiDivision',
   stats: 'stats',
   screenings: 'screenings',
 };
@@ -76,8 +74,8 @@ export const EDITION_SITE_SECTIONS = [
   { key: 'lobbies', segment: 'lobbies', labelKey: 'edition.lobbies', module: 'lobbies' },
   { key: 'rounds', segment: 'rounds', labelKey: 'edition.rounds' },
   { key: 'standings', segment: 'standings', labelKey: 'edition.standings' },
-  { key: 'brackets', segment: 'brackets', labelKey: 'edition.brackets', module: 'brackets' },
-  { key: 'groups', segment: 'groups', labelKey: 'edition.groups', module: 'brackets' },
+  { key: 'brackets', segment: 'brackets', labelKey: 'edition.brackets' },
+  { key: 'groups', segment: 'groups', labelKey: 'edition.groups' },
   { key: 'teams', segment: 'teams', labelKey: 'edition.teams' },
   { key: 'players', segment: 'players', labelKey: 'edition.players' },
   { key: 'staff', segment: 'staff', labelKey: 'edition.staff' },

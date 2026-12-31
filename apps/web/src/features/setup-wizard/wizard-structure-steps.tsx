@@ -27,10 +27,13 @@ export function DivisionsRoundsStep({
   editionId,
   divisions,
   rounds,
+  single,
 }: {
   editionId: string
   divisions: readonly Row[]
   rounds: readonly Row[]
+  /** One division: it is not named nor added to, only its settings are edited. */
+  single: boolean
 }) {
   const { t } = useSiteI18n()
   const [editing, setEditing] = useState<Row | null>(null)
@@ -50,17 +53,19 @@ export function DivisionsRoundsStep({
   return (
     <Stack spacing="loose">
       <Toolbar>
-        <Button
-          onClick={() => {
-            setEditing(null)
-            setDialogOpen(true)
-          }}
-        >
-          <IconPlus size={16} />
-          {t("dashboard:tournament.createDivision")}
-        </Button>
+        {single ? null : (
+          <Button
+            onClick={() => {
+              setEditing(null)
+              setDialogOpen(true)
+            }}
+          >
+            <IconPlus size={16} />
+            {t("dashboard:tournament.createDivision")}
+          </Button>
+        )}
         <Text muted>
-          {t("dashboard:setupWizard.divisionsCount", {
+          {t(single ? "dashboard:setupWizard.roundsCount" : "dashboard:setupWizard.divisionsCount", {
             divisions: divisions.length,
             rounds: rounds.length,
           })}
@@ -79,7 +84,7 @@ export function DivisionsRoundsStep({
             return (
               <div key={String(div.id)} className="setup-wizard__row">
                 <div className="setup-wizard__row-main">
-                  <span className="setup-wizard__row-title">{labelOf(div)}</span>
+                  <span className="setup-wizard__row-title">{single ? t("dashboard:setupWizard.competition") : labelOf(div)}</span>
                   <span className="setup-wizard__row-sub">
                     {t("dashboard:setupWizard.divisionRoundsMeta", { count })}
                   </span>
@@ -101,6 +106,7 @@ export function DivisionsRoundsStep({
       )}
 
       <DivisionFormDialog
+        single={single}
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         editionId={editionId}

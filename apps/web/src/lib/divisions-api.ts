@@ -1,4 +1,4 @@
-import { toEntityId } from "@/lib/public-id"
+import { toEntityId, toEntityIdOrUndefined } from "@/lib/public-id"
 import type { DivisionPoolEntryView, DivisionRecommendationView } from '@osutourney/contracts/read-views';
 import type { DivisionListItemView } from '@osutourney/contracts/entity-views';
 import { apiGet, apiSend } from "@/lib/api"
@@ -114,5 +114,13 @@ export function confirmDivisionWinner(editionId: string, divisionId: string, win
     edition_id: toEntityId(editionId),
     winner_team_id: toEntityId(winnerTeamId),
     source: "bracket",
+  })
+}
+
+export function setDivisionMode(editionId: string, multiDivision: boolean, keepDivisionId?: string) {
+  return apiSend("/dashboard/divisions/mode", "POST", {
+    edition_id: toEntityIdOrUndefined(editionId),
+    multiDivision,
+    ...(keepDivisionId ? { keep_division_id: toEntityIdOrUndefined(keepDivisionId) } : {}),
   })
 }
