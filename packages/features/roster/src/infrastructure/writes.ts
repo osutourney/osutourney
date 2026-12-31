@@ -1,6 +1,6 @@
 import { type Database, patchJson } from '@osutourney/database';
-import { players, teamInvites, teams } from '@osutourney/database/roster';
-import { eq } from 'drizzle-orm';
+import { players, staffMembers, teamDrafts, teamInvites, teams } from '@osutourney/database/roster';
+import { and, eq, inArray } from 'drizzle-orm';
 
 /** The only writes to these tables from outside this module. Each takes a database or a transaction;
  * callers chain `.returning()` when they need the rows. */
@@ -39,4 +39,12 @@ export function patchTeamSettings(
   values: Partial<typeof teams.$inferInsert> = {},
 ) {
   return updateTeam(db, id, { ...values, settings: patchJson(teams.settings, set, remove) });
+}
+
+/** Everything of the roster that points at those divisions of an edition points at `toId`. */
+export async function moveDivisionRoster(db: Pick<Database, 'update'>, editionId: number, fromIds: number[], toId: number) {
+  for (const table of [teams, players, staffMembers, teamDrafts] as const) {
+    await db.update(table).set({ division_id: toId, updatedAt: new Date() })
+      .where(and(eq(table.edition_id, editionId), inArray(table.division_id, fromIds)));
+  }
 }

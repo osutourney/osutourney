@@ -3,10 +3,11 @@ import { IdentityModule } from '../identity/identity.module.js';
 import { LicenseController } from './license.controller.js';
 import { CompetitionObserver } from '../competition/competition-observer.js';
 import { listFreeAgentsPublic } from '@osutourney/roster';
+import { isSingleDivisionEdition } from '@osutourney/wiring';
 import { divisionRepository, myTeamsReader, tournamentDirectory } from './tournament-sources.js';
 import {
   ForbiddenException,
-  BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
+  BadRequestException, ConflictException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
@@ -327,6 +328,10 @@ class TournamentController {
     const editionId = raw.edition_id == null && raw.tournament_id != null
       ? await this.editionForTournament(raw.tournament_id as string | number)
       : await this.requireEditionId(parsed.edition_id);
+    if (await isSingleDivisionEdition(this.dbWrite, editionId)
+      && (await listDivisions(this.divisions(), editionId)).length > 0) {
+      throw new ConflictException('This edition uses a single division');
+    }
     const created = await createDivision(this.divisions(), this.audit(), {
       ...parsed,
       edition_id: editionId,

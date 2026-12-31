@@ -112,3 +112,4 @@ export async function ensureDefaultDivision(
 export async function assertOwnedDivision(repo: DivisionRepository, id: number, editionId: number) {
   return presentDivision(assertDivisionOwned(await repo.get(id), editionId));
 }
+export * from './division-mode.js';
