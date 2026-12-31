@@ -52,6 +52,7 @@ export async function holdMatch(ctx: Internal, by: string) {
   ctx.heldBy = by;
   ctx.heldFinish = undefined;
   ctx.heldScores = undefined;
+  ctx.heldGame = undefined;
   ctx.heldMaps = 0;
   ctx.pendingLagAbort = undefined;
   if (ctx.activeTimeout) {
@@ -97,9 +98,11 @@ export async function releaseMatch(ctx: Internal, by: string) {
   ctx.heldBy = undefined;
   const finish = ctx.heldFinish;
   const scores = ctx.heldScores;
+  const game = ctx.heldGame;
   const counted = ctx.heldMaps;
   ctx.heldFinish = undefined;
   ctx.heldScores = undefined;
+  ctx.heldGame = undefined;
   ctx.heldMaps = 0;
   await announce(ctx, `Referee back (${by}).`);
   ctx.emitter.emit('release', { by });
@@ -122,7 +125,7 @@ export async function releaseMatch(ctx: Internal, by: string) {
   }
   if (scores) {
     ctx.awaitingScoreApply = true;
-    await applyMapScores(ctx, scores);
+    await applyMapScores(ctx, scores, game);
     return;
   }
   if (finish) {

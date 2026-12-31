@@ -3,7 +3,7 @@ import type { AuditWriter } from '@osutourney/audit';
 import { osuMatchPayloadSchema, type OsuMatchPayload } from '@osutourney/contracts/competition';
 import type { CompetitionRepository, OsuMatchFetcher } from '../domain/index.js';
 import { mapOsuClientMatchToPayload, mapOsuMatchToLobbyLink } from './map-osu-match.js';
-import { adjustImportedScore, resolveModMultipliers } from './persist-autoref-scores.js';
+import { adjustImportedScore, resolveModMultipliers, storedAccuracy } from './persist-autoref-scores.js';
 import { DomainError } from '@osutourney/domain-kit';
 
 export type ImportScoresInput = {
@@ -174,6 +174,8 @@ export async function importOsuScores(
       details: {
         osuGameId: String(game.id),
         osuBeatmapId: game.beatmap_id ? String(game.beatmap_id) : null,
+        startedAt: game.start_time ?? null,
+        finishedAt: game.end_time ?? null,
         multipliersApplied: !skipMultipliers,
       },
     });
@@ -184,9 +186,7 @@ export async function importOsuScores(
       for (const score of entry.scores) {
         const player = playersByOsuId.get(score.user_id);
         if (!player) continue;
-        const accuracy = score.accuracy === undefined
-          ? null
-          : Math.round(score.accuracy <= 1 ? score.accuracy * 1_000_000 : score.accuracy * 10_000);
+        const accuracy = storedAccuracy(score.accuracy);
         const current = await repo.getPlayerScore(matchScore.id, player.player_id);
         // A score corrected by staff stays, and counts instead of the one of the room.
         if ((current?.statistics as { staffOverride?: boolean } | undefined)?.staffOverride) {

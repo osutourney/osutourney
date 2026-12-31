@@ -132,7 +132,8 @@ export function applyModMultipliers(
     factor *= rule.value;
     pending = pending.filter((mod) => !rule.mods.includes(mod));
   }
-  return Math.round(rawScore * factor);
+  // Rounded down, as the streaming client does. The margin keeps float noise (650000 × 1.4) whole.
+  return Math.floor(rawScore * factor + 1e-6);
 }
 
 /** Alias used by import / docs. */

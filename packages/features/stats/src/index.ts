@@ -12,4 +12,5 @@ export {
   exportEditionTeams,
 } from './infrastructure/export-edition.js';
 export { exportEditionSeeds, seedsToCsv, type SeedBreakdownReader } from './infrastructure/export-seeds.js';
+export { exportStreamingMatch, exportStreamingSetup } from './infrastructure/export-streaming.js';
 export { StatsService } from './infrastructure/stats-service.js';

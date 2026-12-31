@@ -10,7 +10,7 @@ import {
   StaffPermissionService,
 } from '@osutourney/roster';
 import {
-  exportEditionPlayers, exportEditionSeeds, exportEditionStats, exportEditionTeams,
+  exportEditionPlayers, exportEditionSeeds, exportEditionStats, exportEditionTeams, exportStreamingMatch, exportStreamingSetup,
   SiteStatsVisibilityError, StatsService,
 } from '@osutourney/stats';
 import type { Request, Response } from 'express';
@@ -306,6 +306,33 @@ class EditionExportController {
     const fmt = exportFormatSchema.parse(format ?? 'csv');
     const payload = await exportEditionTeams(this.dbRead, requireEntityId(editionId), fmt);
     return this.send(res, editionId, format, payload, `edition-${editionId}-teams.csv`);
+  }
+
+  /** Teams, players and stages of a division, in the format the streaming client imports. */
+  @Get('divisions/:divisionId/streaming')
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  async streamingSetup(
+    @Param('editionId') editionId: string,
+    @Param('divisionId') divisionId: string,
+    @Res() res: Response,
+  ) {
+    const { fileName, setup } = await exportStreamingSetup(
+      this.dbRead, requireEntityId(editionId), requireEntityId(divisionId, 'Division'),
+    );
+    return this.send(res, editionId, 'json', { ...setup }, fileName);
+  }
+
+  /** Setup and one match, in the format the streaming client imports. */
+  @Get('matches/:matchId/streaming')
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  async streaming(
+    @Param('editionId') editionId: string,
+    @Param('matchId') matchId: string,
+    @Res() res: Response,
+  ) {
+    const id = requireEntityId(matchId, 'Match');
+    const payload = await exportStreamingMatch(this.dbRead, requireEntityId(editionId), id);
+    return this.send(res, editionId, 'json', { ...payload }, `match-${id}-streaming.json`);
   }
 
   /** Seeds of the teams with their scores per map; `round_id` narrows it to one qualifier round. */

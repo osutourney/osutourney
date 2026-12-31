@@ -220,6 +220,8 @@ const osuGameSchema = z.object({
   beatmap_id: z.union([z.string(), z.number()]).optional(),
   scores: z.array(osuPlayerScoreSchema),
   mods: z.array(z.unknown()).optional(),
+  start_time: z.string().optional(),
+  end_time: z.string().optional(),
 });
 export const osuMatchPayloadSchema = z.object({
   match: z.object({ id: z.union([z.string(), z.number()]) }),
