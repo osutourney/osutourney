@@ -38,15 +38,8 @@ export function expandSideOrder(
     // ABBA: A B B A A B B A ...
     const pair = Math.floor(i / 2)
     const within = i % 2
-    out.push(
-      pair % 2 === 0
-        ? within === 0
-          ? firstSide
-          : other
-        : within === 0
-          ? other
-          : firstSide,
-    )
+    const opensWithFirst = (pair % 2 === 0) === (within === 0)
+    out.push(opensWithFirst ? firstSide : other)
   }
   return out
 }

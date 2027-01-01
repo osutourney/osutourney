@@ -102,11 +102,9 @@ export function ScoresToolbarTabs({
       <TabsContent value={tab}>
         {beatmaps.length === 0 ? (
           <Text muted>{t("dashboard:list.emptyFiltered")}</Text>
-        ) : isMobile ? (
-          mapCards
-        ) : (
-          mapTable
-        )}
+        ) : null}
+        {beatmaps.length > 0 && isMobile ? mapCards : null}
+        {beatmaps.length > 0 && !isMobile ? mapTable : null}
       </TabsContent>
     </Tabs>
   );

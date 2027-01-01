@@ -13,9 +13,9 @@ export type PresenceViewer = {
 
 function roomKey(subscription: RoomSubscription | null) {
   if (!subscription) return ""
-  return subscription.room ?? (subscription.edition_id
-    ? `edition:${subscription.edition_id}`
-    : subscription.lobby_id ? `lobby:${subscription.lobby_id}` : "")
+  if (subscription.room != null) return subscription.room
+  if (subscription.edition_id) return `edition:${subscription.edition_id}`
+  return subscription.lobby_id ? `lobby:${subscription.lobby_id}` : ""
 }
 
 /** Consumes `presence:snapshot` emitted by the WS gateway on room changes. */

@@ -23,14 +23,15 @@ export function listUsers(db: Database, ids: number[]) {
   return db.select().from(users).where(inArray(users.id, ids));
 }
 
+function signInMatch(by: 'osuId' | 'username' | 'osuUsername', value: string) {
+  if (by === 'osuId') return eq(users.osuId, value);
+  if (by === 'username') return sql`lower(${users.username}) = lower(${value})`;
+  return sql`lower(${users.profile}->'osuIdentity'->>'username') = lower(${value})`;
+}
+
 /** Sign-in names are matched whatever their case. */
 export async function findUser(db: Database, by: 'osuId' | 'username' | 'osuUsername', value: string) {
-  const where = by === 'osuId'
-    ? eq(users.osuId, value)
-    : by === 'username'
-      ? sql`lower(${users.username}) = lower(${value})`
-      : sql`lower(${users.profile}->'osuIdentity'->>'username') = lower(${value})`;
-  const [row] = await db.select({ id: users.id, discordId: users.discordId }).from(users).where(where).limit(1);
+  const [row] = await db.select({ id: users.id, discordId: users.discordId }).from(users).where(signInMatch(by, value)).limit(1);
   return row;
 }
 

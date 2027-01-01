@@ -65,6 +65,9 @@ import { readEditionSettings } from '@osutourney/contracts/stored-edition-settin
 
 type AuthRequest = Request & { userId?: string };
 
+/** The first value that is a number: rows come in camelCase or snake_case. */
+const firstNumber = (...values: unknown[]) => values.find((value): value is number => typeof value === 'number') ?? null;
+
 const ircEnv = loadApiEnv();
 const ircAccountQueue = createQueue(QUEUE_NAMES.banchoIrcAccount, ircEnv.REDIS_URL);
 const setupLocks = createRedisConnection(ircEnv.REDIS_URL, { lazyConnect: true });
@@ -139,8 +142,8 @@ class EditionController {
           const zone = typeof settings.timezone === 'string' && settings.timezone.trim() ? settings.timezone.trim() : 'UTC';
           if (zone !== record.timezone) return false;
         }
-        const min = typeof row.minRank === 'number' ? row.minRank : typeof row.min_rank === 'number' ? row.min_rank : null;
-        const max = typeof row.maxRank === 'number' ? row.maxRank : typeof row.max_rank === 'number' ? row.max_rank : null;
+        const min = firstNumber(row.minRank, row.min_rank);
+        const max = firstNumber(row.maxRank, row.max_rank);
         return rankFilterMatches(record.rank, min, max);
       },
       facets: (all) => ({

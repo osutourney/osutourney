@@ -80,13 +80,7 @@ export function MatchesStaffTab({
             const href = `${lobbyBase}/${lobby.id}`
             const cover = String(lobby.coverUrl ?? lobby.cover_url ?? lobby.mapCover ?? "").trim()
             const mapLabel = String(lobby.mapName ?? lobby.map_name ?? lobby.currentMap ?? lobby.slot ?? "").trim()
-            const roster = Array.isArray(lobby.roster)
-              ? lobby.roster
-              : Array.isArray(lobby.players)
-                ? lobby.players
-                : Array.isArray(lobby.participants)
-                  ? lobby.participants
-                  : []
+            const roster = [lobby.roster, lobby.players, lobby.participants].find(Array.isArray) ?? []
             const names = roster
               .map((item) => {
                 if (typeof item === "string") return item

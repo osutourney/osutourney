@@ -21,6 +21,12 @@ export const settles = (field: SheetFieldProps) => SETTLING.has(field.type ?? "t
 
 const text = (value: unknown) => (value === undefined || value === null ? "" : String(value))
 
+function chosenValues(value: unknown, many: boolean) {
+  if (Array.isArray(value)) return value.map(String)
+  if (many) return text(value).split(",").map((item) => item.trim())
+  return [text(value)]
+}
+
 /** The value a field starts with: what its native control would have. */
 export function startValue({ type, value, options = [], placeholder }: SheetFieldProps): string {
   const start = text(value)
@@ -188,7 +194,7 @@ export function SheetField({ html, ...field }: SheetFieldProps) {
   const several = type === "select" && Boolean(field.multiple)
   if (type === "radio" || type === "checkboxes" || several) {
     const many = type === "checkboxes" || several
-    const chosen = Array.isArray(value) ? value.map(String) : many ? text(value).split(",").map((item) => item.trim()) : [text(value)]
+    const chosen = chosenValues(value, many)
     const choices = options.map((option) => (
       <label key={option.value} className={many ? "bbx-field__chip" : "bbx-field__option"}>
         <input
@@ -210,18 +216,18 @@ export function SheetField({ html, ...field }: SheetFieldProps) {
       </fieldset>
     )
   }
+  const control = () => {
+    if (isPicker(field)) return <PickerField field={field} />
+    if (type === "textarea") {
+      return <textarea {...shared} rows={rows} placeholder={placeholder} defaultValue={text(value)} />
+    }
+    if (type === "file") return <input {...shared} type="file" accept={field.accept} multiple={field.multiple} />
+    return <input {...shared} type={type} placeholder={placeholder} defaultValue={text(value)} />
+  }
   return (
     <label {...html}>
       {label === undefined ? null : <span className="bbx-field__label">{label}</span>}
-      {isPicker(field) ? (
-        <PickerField field={field} />
-      ) : type === "textarea" ? (
-        <textarea {...shared} rows={rows} placeholder={placeholder} defaultValue={text(value)} />
-      ) : type === "file" ? (
-        <input {...shared} type="file" accept={field.accept} multiple={field.multiple} />
-      ) : (
-        <input {...shared} type={type} placeholder={placeholder} defaultValue={text(value)} />
-      )}
+      {control()}
       <Note field={field} />
     </label>
   )

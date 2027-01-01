@@ -41,18 +41,19 @@ type AssetHint = {
  * Map a published installer filename onto OS / format / label.
  * Keep CI upload names aligned with these patterns.
  */
+function macArch(lower: string): 'universal' | 'arm64' | 'x64' | undefined {
+  if (/universal/i.test(lower)) return 'universal';
+  if (/aarch64|arm64/i.test(lower)) return 'arm64';
+  if (/x64|x86_64|amd64/i.test(lower)) return 'x64';
+  return undefined;
+}
+
 export function classifyRefereeAssetFilename(filename: string): AssetHint | null {
   const name = filename.trim();
   const lower = name.toLowerCase();
 
   if (/\.dmg$/i.test(lower) || /\.app\.tar\.gz$/i.test(lower)) {
-    const arch = /universal/i.test(lower)
-      ? 'universal'
-      : /aarch64|arm64/i.test(lower)
-        ? 'arm64'
-        : /x64|x86_64|amd64/i.test(lower)
-          ? 'x64'
-          : undefined;
+    const arch = macArch(lower);
     return {
       os: 'macos',
       format: lower.endsWith('.dmg') ? 'dmg' : 'app',

@@ -137,12 +137,9 @@ export function LobbyManualScoreForm({
       // The map has one row per team, all with the same index.
       const played = existing.filter((row) => String(row.beatmap_id ?? "") === beatmapId)
       const forTeam = played.find((row) => String(row.team_id ?? "") === String(teamId ?? ""))
-      const idx =
-        typeof played[0]?.index === "number"
-          ? played[0].index
-          : existing.length > 0
-            ? Math.max(...existing.map((row) => Number(row.index) || 0)) + 1
-            : 0
+      const nextIndex =
+        existing.length > 0 ? Math.max(...existing.map((row) => Number(row.index) || 0)) + 1 : 0
+      const idx = typeof played[0]?.index === "number" ? played[0].index : nextIndex
 
       let matchScoreId = forTeam?.id != null ? String(forTeam.id) : null
       if (!matchScoreId) {

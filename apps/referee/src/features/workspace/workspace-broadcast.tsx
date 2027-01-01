@@ -7,6 +7,7 @@ import { RefereeRulesPanel } from './referee-rules-panel';
 import type { NodeDraft } from '@osutourney/rules/node-draft';
 import type { RefereeRulesFacts } from '@osutourney/rules/referee-rules-facts';
 import type { ChannelIrcState } from '../../lib/irc-bridge';
+import { leadingTeam } from "../../lib/leading-team"
 import type { RefereeMessageKey } from "../../lib/i18n"
 
 /** The three pieces around the sheet; each step shows the ones it needs. */
@@ -85,12 +86,7 @@ export function workspaceBroadcastParts({
             away: blueTeamName,
             homeScore: draft?.score.red ?? 0,
             awayScore: draft?.score.blue ?? 0,
-            winner:
-              (draft?.score.red ?? 0) === (draft?.score.blue ?? 0)
-                ? undefined
-                : (draft?.score.red ?? 0) > (draft?.score.blue ?? 0)
-                  ? redTeamName
-                  : blueTeamName,
+            winner: leadingTeam(draft?.score.red ?? 0, draft?.score.blue ?? 0, redTeamName, blueTeamName),
             protects: draft?.protects.map((e) => ({
               team: teamOf(e.side ?? "red"),
               map: slotOf(e),

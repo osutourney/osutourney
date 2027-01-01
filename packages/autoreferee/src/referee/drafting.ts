@@ -12,6 +12,7 @@ import {
   draftPromptLine,
   clearReadyPoll,
   setLobbyMap,
+  modTag,
 } from './state.js';
 import { finishMatch } from './scoring.js';
 import { teamName } from './players.js';
@@ -221,7 +222,8 @@ export async function undoLastDraftAction(ctx: Internal) {
   // Blind protects are taken back together: both captains send them again.
   const blind = blindPhase(ctx);
   const count = Math.max(1, blind ? ctx.draft.blind.red.length + ctx.draft.blind.blue.length : 1);
-  const list = kind === 'protect' ? ctx.draft.protects : kind === 'ban' ? ctx.draft.bans : ctx.draft.playerBans;
+  const lists = { protect: ctx.draft.protects, ban: ctx.draft.bans, player_ban: ctx.draft.playerBans };
+  const list = lists[kind];
   const removed = list.splice(-count);
   ctx.draft.log.splice(-count);
   const phase = ctx.draft.script[ctx.draft.scriptIndex];
@@ -295,7 +297,7 @@ export async function applyDraftAction(
     setPhase(ctx, 'playing', found.slot);
     resetAbortsForNewMap(ctx);
     await setLobbyMap(ctx, found);
-    await announce(ctx, `Map ${found.slot}${found.freemod ? ' (FM)' : found.mods.length ? ` (${found.mods.join(' ')})` : ''}.`);
+    await announce(ctx, `Map ${found.slot}${modTag(found)}.`);
     await beginReadyGate(ctx);
     return;
   }

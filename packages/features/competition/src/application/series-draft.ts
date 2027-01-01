@@ -286,8 +286,10 @@ export async function finalizeSeries({ competition, brackets, audit }: ScoreDeps
   const away = numberOf(node.state.away_team_id);
   const winnerTeamId = state.winner === 'red' ? home : away;
   if (!home || !away || !winnerTeamId) throw DomainError.conflict('Both teams must be assigned before finalizing');
-  const sideOfTeam = (teamId: unknown): DraftSide | undefined =>
-    teamId === home ? 'red' : teamId === away ? 'blue' : undefined;
+  const sideOfTeam = (teamId: unknown): DraftSide | undefined => {
+    if (teamId === home) return 'red';
+    return teamId === away ? 'blue' : undefined;
+  };
   const outcomes = new Map(state.maps.map((map) => [map.index, map]));
   const endedAt = new Date();
 

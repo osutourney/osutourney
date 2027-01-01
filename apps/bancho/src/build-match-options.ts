@@ -72,6 +72,14 @@ async function loadTeamRef(
 }
 
 /** Configured number, keeping an explicit 0 (`|| fallback` would turn "no timeouts" into one). */
+function numberOrUndefined(value: unknown): number | undefined {
+  return typeof value === 'number' ? value : undefined;
+}
+
+function objectOrUndefined(value: unknown): object | undefined {
+  return value && typeof value === 'object' ? value : undefined;
+}
+
 function numberOr(value: unknown, fallback: number): number {
   if (value == null || value === '') return fallback;
   const parsed = Number(value);
@@ -173,15 +181,8 @@ function mergeRules(input: {
     ...asRecord(edition?.mp),
     ...asRecord(roundSettings?.mp),
   };
-  const modMultipliers = (
-    roundSettings?.modMultipliers
-      && typeof roundSettings.modMultipliers === 'object'
-      ? roundSettings.modMultipliers
-      : edition?.modMultipliers
-        && typeof edition.modMultipliers === 'object'
-        ? edition.modMultipliers
-        : undefined
-  );
+  const modMultipliers = objectOrUndefined(roundSettings?.modMultipliers)
+    ?? objectOrUndefined(edition?.modMultipliers);
   const format = roundSettings?.format ?? edition?.format ?? 'team_match';
   const defaultTeamMode = format === 'qualifier' || format === 'play_all' ? 'HeadToHead' : 'TeamVS';
   return matchRulesSchema.parse({
@@ -316,27 +317,18 @@ export async function buildMatchRefereeOptions(input: {
     ? lobbySettings.mappool_id
     : undefined;
 
-  const redTeamId = typeof lobbySettings.red_team_id === 'number'
-    ? lobbySettings.red_team_id
-    : typeof match?.home_team_id === 'number' ? match.home_team_id : undefined;
-  const blueTeamId = typeof lobbySettings.blue_team_id === 'number'
-    ? lobbySettings.blue_team_id
-    : typeof match?.away_team_id === 'number' ? match.away_team_id : undefined;
+  const redTeamId = numberOrUndefined(lobbySettings.red_team_id) ?? numberOrUndefined(match?.home_team_id);
+  const blueTeamId = numberOrUndefined(lobbySettings.blue_team_id) ?? numberOrUndefined(match?.away_team_id);
 
   const [red, blue] = await Promise.all([
     loadTeamRef(input.db, redTeamId),
     loadTeamRef(input.db, blueTeamId),
   ]);
 
-  const mappoolId = typeof input.payload?.mappool_id === 'number'
-    ? input.payload.mappool_id
-    : typeof draft?.mappool_id === 'number'
-      ? draft.mappool_id
-      : nodeMappoolId
-        ? nodeMappoolId
-        : typeof roundMatchSettings?.mappool_id === 'number'
-          ? roundMatchSettings.mappool_id
-          : lobbySettingMappoolId;
+  const mappoolId = numberOrUndefined(input.payload?.mappool_id)
+    ?? numberOrUndefined(draft?.mappool_id)
+    ?? (nodeMappoolId || numberOrUndefined(roundMatchSettings?.mappool_id))
+    ?? lobbySettingMappoolId;
 
   const mappoolRow = mappoolId ? await readMappool(input.db, mappoolId) : undefined;
 

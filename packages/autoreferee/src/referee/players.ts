@@ -57,13 +57,8 @@ export function isCaptain(ctx: Internal, side: DraftSide, user?: string, osuId?:
 }
 
 export function rosterSubs(ctx: Internal, team?: string): string[] {
-  const side = team === 'blue' ? 'blue' : team === 'red' ? 'red' : undefined;
-  const roster = side === 'blue'
-    ? ctx.opts.teams.blue?.players ?? []
-    : side === 'red'
-      ? ctx.opts.teams.red?.players ?? []
-      : [...(ctx.opts.teams.red?.players ?? []), ...(ctx.opts.teams.blue?.players ?? [])];
-  return roster.map((p) => p.osuId);
+  const sides = team === 'blue' || team === 'red' ? [team] as const : ['red', 'blue'] as const;
+  return sides.flatMap((side) => ctx.opts.teams[side]?.players ?? []).map((p) => p.osuId);
 }
 
 export function playerLabel(ctx: Internal, osuId: string): string {

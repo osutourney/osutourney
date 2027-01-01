@@ -23,6 +23,12 @@ import { patchedEditionSettings, readEditionSettings as readStoredEditionSetting
 import { patchedTournamentSettings } from "@osutourney/contracts/stored-tournament-settings"
 
 /** Step 2: edition identity, team sizing and time zone. */
+const BANCHO_LABELS = new Map<string, string>([
+  ["score_v2", "ScoreV2"],
+  ["accuracy", "Accuracy"],
+  ["combo", "Combo"],
+])
+
 export function FormatStep({
   edition,
   tournament,
@@ -71,14 +77,7 @@ export function FormatStep({
     mutationFn: async () => {
       const nextTeamSize = Math.max(1, Number(teamSize) || 1)
       const nextTeamRoster = Math.max(nextTeamSize, Number(teamRoster) || nextTeamSize)
-      const banchoLabel =
-        winCondition === "score_v2"
-          ? "ScoreV2"
-          : winCondition === "accuracy"
-            ? "Accuracy"
-            : winCondition === "combo"
-              ? "Combo"
-              : "Score"
+      const banchoLabel = BANCHO_LABELS.get(winCondition) ?? "Score"
       const matchRules = asRecord(editionSettings.match_rules) ?? {}
       const mp = asRecord(matchRules.mp) ?? {}
       const editionSettingsWithoutTz = patchedEditionSettings(edition.settings, {})

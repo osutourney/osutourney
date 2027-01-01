@@ -213,9 +213,9 @@ export function buildNotificationTemplate(
       const shown = shift.at > 0 ? `<t:${shift.at}:${shift.event === 'reminder' ? 'R' : 'F'}>` : text.tbd;
       const button = (label: string, action: ShiftButtonAction, style: number) =>
         ({ type: 2, style, label, custom_id: shiftButtonId(action, shift.shiftId) });
-      const buttons = shift.event === 'vacancy' ? [button(text.takeIt, 'take', 1)]
-        : shift.event === 'moved' || shift.event === 'reminder' ? [button(text.canGo, 'yes', 3), button(text.cannotGo, 'no', 4)]
-        : [];
+      const asksAttendance = shift.event === 'moved' || shift.event === 'reminder';
+      const answers = asksAttendance ? [button(text.canGo, 'yes', 3), button(text.cannotGo, 'no', 4)] : [];
+      const buttons = shift.event === 'vacancy' ? [button(text.takeIt, 'take', 1)] : answers;
       return {
         ...notice(text.shift(shift.event, shift.role, shift.matchup, shift.editionName, shown, shift.who ?? text.someone)),
         ...(buttons.length ? { components: [{ type: 1, components: buttons }] } : {}),

@@ -141,14 +141,14 @@ export function MyTeamSchedulingView({ model }: { model: MyTeamSchedulingPageMod
           </Panel.Body>
         </Panel>
 
-        {requests.isLoading ? (
-          <LoadingState>{t("common.loading")}</LoadingState>
-        ) : requestRows.length === 0 ? (
+        {requests.isLoading ? <LoadingState>{t("common.loading")}</LoadingState> : null}
+        {!requests.isLoading && requestRows.length === 0 ? (
           <EmptyState
             title={t("dashboard:scheduling.empty")}
             description={t("dashboard:scheduling.emptyHint")}
           />
-        ) : (
+        ) : null}
+        {!requests.isLoading && requestRows.length > 0 ? (
           <div className="list-stack">
             {requestRows.map((row) => {
               const id = String(row.id ?? "")
@@ -186,7 +186,7 @@ export function MyTeamSchedulingView({ model }: { model: MyTeamSchedulingPageMod
               )
             })}
           </div>
-        )}
+        ) : null}
       </Stack>
   )
 }

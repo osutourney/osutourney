@@ -50,12 +50,8 @@ export function DraftPickRundown({
           play.status === "active" &&
           activePlay?.index === play.index &&
           !locked
-        const winner =
-          bmId != null && mapWinners?.get(bmId)
-            ? mapWinners.get(bmId)
-            : play?.status === "done" && play.side
-              ? play.side
-              : undefined
+        const playedSide = play?.status === "done" && play.side ? play.side : undefined
+        const winner = bmId != null && mapWinners?.get(bmId) ? mapWinners.get(bmId) : playedSide
 
         return (
           <div key={`${slot}-${index}`} className="draft-pick-rundown__row">
@@ -78,13 +74,12 @@ export function DraftPickRundown({
                   </Button>
                 ))}
               </Toolbar>
-            ) : winner ? (
-              <Badge variant="outline">{sideName(winner)}</Badge>
-            ) : play?.status === "done" ? (
-              <Text muted>—</Text>
-            ) : (
+            ) : null}
+            {!isActive && winner ? <Badge variant="outline">{sideName(winner)}</Badge> : null}
+            {!isActive && !winner && play?.status === "done" ? <Text muted>—</Text> : null}
+            {!isActive && !winner && play?.status !== "done" ? (
               <Text muted>{t("dashboard:referee.pickPending")}</Text>
-            )}
+            ) : null}
           </div>
         )
       })}

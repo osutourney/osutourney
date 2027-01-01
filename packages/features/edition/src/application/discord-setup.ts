@@ -37,7 +37,7 @@ export async function patchDiscordSetup(
       if (errors.length) throw invalid(errors);
     } else if (added) {
       // Nothing unchecked is ever stored: the bot acts on these ids.
-      throw invalid([!guildId ? 'edition_guild_missing' : !discord ? 'discord_bot_token_missing' : 'discord_unreachable']);
+      throw invalid([uncheckedReason(Boolean(guildId), Boolean(discord))]);
     }
   }
   // The checked version of what was sent, and only of that.
@@ -230,4 +230,9 @@ async function applyChannels(
     }, created);
     if (made) channel.discordChannelId = made;
   }
+}
+
+function uncheckedReason(hasGuild: boolean, hasClient: boolean) {
+  if (!hasGuild) return 'edition_guild_missing';
+  return hasClient ? 'discord_unreachable' : 'discord_bot_token_missing';
 }

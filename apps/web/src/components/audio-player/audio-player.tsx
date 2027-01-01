@@ -22,6 +22,18 @@ const single = (value: number | readonly number[]) => (typeof value === "number"
  * Song player of the site: play or pause, move through the song, and a volume that is shared by
  * every player and remembered. Only one plays at a time, and nothing loads until it does.
  */
+function PlaybackIcon({ loading, active }: { loading: boolean; active: boolean }) {
+  if (loading) return <IconLoader2 className="icon audio-player__loading" />
+  if (active) return <IconPlayerPauseFilled className="icon" />
+  return <IconPlayerPlayFilled className="icon" />
+}
+
+function VolumeLevelIcon({ level }: { level: number }) {
+  if (level === 0) return <IconVolumeOff className="icon" />
+  if (level < 0.5) return <IconVolume2 className="icon" />
+  return <IconVolume className="icon" />
+}
+
 export function AudioPlayer({
   url,
   lng,
@@ -47,11 +59,8 @@ export function AudioPlayer({
   const active = status === "playing" || status === "loading"
   const audible = muted ? 0 : volume
   const unavailable = !source || status === "failed"
-  const playLabel = !source
-    ? t("dashboard:audioPlayer.unavailable")
-    : active
-      ? t("dashboard:audioPlayer.pause")
-      : t("dashboard:audioPlayer.play")
+  const toggleLabel = active ? t("dashboard:audioPlayer.pause") : t("dashboard:audioPlayer.play")
+  const playLabel = source ? toggleLabel : t("dashboard:audioPlayer.unavailable")
 
   return (
     <div
@@ -70,13 +79,7 @@ export function AudioPlayer({
           togglePlayback(source)
         }}
       >
-        {status === "loading" ? (
-          <IconLoader2 className="icon audio-player__loading" />
-        ) : active ? (
-          <IconPlayerPauseFilled className="icon" />
-        ) : (
-          <IconPlayerPlayFilled className="icon" />
-        )}
+        <PlaybackIcon loading={status === "loading"} active={active} />
       </IconButton>
       {compact && status === "idle" ? null : (
         <>
@@ -108,13 +111,7 @@ export function AudioPlayer({
               title={audible === 0 ? t("dashboard:audioPlayer.unmute") : t("dashboard:audioPlayer.mute")}
               onClick={toggleMute}
             >
-              {audible === 0 ? (
-                <IconVolumeOff className="icon" />
-              ) : audible < 0.5 ? (
-                <IconVolume2 className="icon" />
-              ) : (
-                <IconVolume className="icon" />
-              )}
+              <VolumeLevelIcon level={audible} />
             </IconButton>
             <Slider
               className="audio-player__volume-slider"

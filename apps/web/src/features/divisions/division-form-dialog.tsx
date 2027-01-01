@@ -168,12 +168,17 @@ export function DivisionFormDialog({
     onError: (error) => notify.error(error),
   })
 
+  const dialogTitle = () => {
+    if (single) return t("dashboard:divisions.editFormat")
+    return division ? t("dashboard:tournament.editDivision") : t("dashboard:tournament.createDivision")
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>
-            {single ? t("dashboard:divisions.editFormat") : division ? t("dashboard:tournament.editDivision") : t("dashboard:tournament.createDivision")}
+            {dialogTitle()}
           </DialogTitle>
         </DialogHeader>
         <Stack spacing="tight">

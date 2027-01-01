@@ -193,16 +193,16 @@ export function BracketTree({
                 ? byId.get(node.loser_next_node_id)
                 : undefined
               const sources = resolveSlotSources(node.id, universe)
-              const homeText = sides.home
-                ? labelOf(sides.home)
-                : sources.home
-                  ? sourceLabel(sources.home.nodeId, sources.home.kind)
-                  : "TBD"
-              const awayText = sides.away
-                ? labelOf(sides.away)
-                : sources.away
-                  ? sourceLabel(sources.away.nodeId, sources.away.kind)
-                  : "TBD"
+              const slotText = (
+                side: (typeof sides)["home"],
+                source: (typeof sources)["home"],
+              ) => {
+                if (side) return labelOf(side)
+                if (source) return sourceLabel(source.nodeId, source.kind)
+                return "TBD"
+              }
+              const homeText = slotText(sides.home, sources.home)
+              const awayText = slotText(sides.away, sources.away)
               const phase = matchPhase({
                 status: sides.winner ? "completed" : node.status ?? "scheduled",
                 scheduledAt: node.scheduledAt,

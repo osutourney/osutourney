@@ -263,9 +263,8 @@ export class StaffRegistry {
       return {
         ...rest,
         discordUsername:
-          typeof discord.username === 'string' && discord.username.trim()
-            ? discord.username.trim()
-            : row.discordId ? row.username : null,
+          (typeof discord.username === 'string' && discord.username.trim())
+          || (row.discordId ? row.username : null),
         discordAvatarUrl: typeof discord.avatarUrl === 'string' ? discord.avatarUrl : null,
         osuUsername: typeof osu.username === 'string' && osu.username.trim()
           ? osu.username.trim()

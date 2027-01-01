@@ -16,9 +16,10 @@ type Tables = { editions?: Row[]; teams?: Row[]; players?: Row[]; invites?: Row[
  */
 function build(tables: Tables) {
   const writes: { table: string; op: 'insert' | 'update'; values: Row }[] = [];
-  const nameOf = (table: unknown) =>
-    table === editions ? 'editions' : table === teams ? 'teams' : table === players ? 'players'
-      : table === teamInvites ? 'invites' : table === users ? 'users' : 'other';
+  const tableNames = new Map<unknown, string>([
+    [editions, 'editions'], [teams, 'teams'], [players, 'players'], [teamInvites, 'invites'], [users, 'users'],
+  ]);
+  const nameOf = (table: unknown) => tableNames.get(table) ?? 'other';
   const query = (rows: Row[]) => {
     const api: Record<string, unknown> = {};
     for (const step of ['where', 'limit', 'orderBy', 'innerJoin', 'leftJoin', 'for']) api[step] = () => api;

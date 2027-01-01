@@ -266,6 +266,55 @@ export function EditionOpsGuide({
     isCurrent && activeStep && activeStep.primaryAction === "beginCompetition",
   )
 
+  const renderHint = () => {
+    if (loading) return <LoadingState />
+    if (readiness.allComplete) {
+      return (
+        <div className="ops-guide__hint">
+          <div className="ops-guide__hint-title">{t("dashboard:edition.opsGuide.allDoneTitle")}</div>
+          <Text muted>{t("dashboard:edition.opsGuide.allDoneHint")}</Text>
+        </div>
+      )
+    }
+    if (!activeStep) return null
+    return (
+      <div className="ops-guide__hint">
+        <div className="ops-guide__hint-title">
+          {t(`dashboard:edition.opsGuide.steps.${activeStep.id}`)}
+        </div>
+        <Text muted>{t(`dashboard:edition.opsGuide.hints.${activeStep.id}`, {
+          division: readiness.defaultDivisionName ?? "Main",
+          orphans: String(readiness.orphanUnassignedCount),
+        })}</Text>
+        {readiness.orphanUnassignedCount > 0 && activeStep.id === "startTournament" ? (
+          <Text muted>
+            {t("dashboard:edition.opsGuide.orphanHint", {
+              count: String(readiness.orphanUnassignedCount),
+              division: readiness.defaultDivisionName ?? "Main",
+            })}
+          </Text>
+        ) : null}
+        <div className="ops-guide__footer-actions">
+          {canRunPrimary ? (
+            <Button loading={busy} onClick={() => {
+              runPrimary()
+              onOpenChange(false)
+            }}>
+              {ctaLabel}
+            </Button>
+          ) : (
+            <Button
+              render={<Link href={opsStepPath(editionBase, activeStep.href, activeStep.id, readiness.qualifierRoundId)} />}
+              onClick={() => onOpenChange(false)}
+            >
+              {t(`dashboard:edition.opsGuide.ctaByStep.${activeStep.id}`)}
+            </Button>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg" className="ops-guide">
@@ -298,49 +347,7 @@ export function EditionOpsGuide({
         </Steps>
 
         <div className="ops-guide__body">
-          {loading ? (
-            <LoadingState />
-          ) : readiness.allComplete ? (
-            <div className="ops-guide__hint">
-              <div className="ops-guide__hint-title">{t("dashboard:edition.opsGuide.allDoneTitle")}</div>
-              <Text muted>{t("dashboard:edition.opsGuide.allDoneHint")}</Text>
-            </div>
-          ) : activeStep ? (
-            <div className="ops-guide__hint">
-              <div className="ops-guide__hint-title">
-                {t(`dashboard:edition.opsGuide.steps.${activeStep.id}`)}
-              </div>
-              <Text muted>{t(`dashboard:edition.opsGuide.hints.${activeStep.id}`, {
-                division: readiness.defaultDivisionName ?? "Main",
-                orphans: String(readiness.orphanUnassignedCount),
-              })}</Text>
-              {readiness.orphanUnassignedCount > 0 && activeStep.id === "startTournament" ? (
-                <Text muted>
-                  {t("dashboard:edition.opsGuide.orphanHint", {
-                    count: String(readiness.orphanUnassignedCount),
-                    division: readiness.defaultDivisionName ?? "Main",
-                  })}
-                </Text>
-              ) : null}
-              <div className="ops-guide__footer-actions">
-                {canRunPrimary ? (
-                  <Button loading={busy} onClick={() => {
-                    runPrimary()
-                    onOpenChange(false)
-                  }}>
-                    {ctaLabel}
-                  </Button>
-                ) : (
-                  <Button
-                    render={<Link href={opsStepPath(editionBase, activeStep.href, activeStep.id, readiness.qualifierRoundId)} />}
-                    onClick={() => onOpenChange(false)}
-                  >
-                    {t(`dashboard:edition.opsGuide.ctaByStep.${activeStep.id}`)}
-                  </Button>
-                )}
-              </div>
-            </div>
-          ) : null}
+          {renderHint()}
         </div>
 
         <footer className="ops-guide__footer">
@@ -408,16 +415,15 @@ export function EditionOpsStrip({
           <IconRoute size={16} aria-hidden />
           {t("dashboard:edition.opsGuide.open")}
         </Button>
-        {current ? (
-          canRun ? (
-            <Button size="sm" loading={busy} onClick={() => runPrimary()}>
-              {ctaLabel}
-            </Button>
-          ) : (
-            <Button size="sm" render={<Link href={opsStepPath(editionBase, current.href, current.id, readiness.qualifierRoundId)} />}>
-              {ctaLabel}
-            </Button>
-          )
+        {current && canRun ? (
+          <Button size="sm" loading={busy} onClick={() => runPrimary()}>
+            {ctaLabel}
+          </Button>
+        ) : null}
+        {current && !canRun ? (
+          <Button size="sm" render={<Link href={opsStepPath(editionBase, current.href, current.id, readiness.qualifierRoundId)} />}>
+            {ctaLabel}
+          </Button>
         ) : null}
       </div>
     </div>

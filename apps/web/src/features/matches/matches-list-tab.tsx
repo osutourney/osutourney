@@ -90,6 +90,49 @@ export function MatchesListTab({
   const shownGroups = picked
     ? groups.map((group) => ({ ...group, rows: group.rows.filter((match) => phaseOf(match) === picked) })).filter((group) => group.rows.length > 0)
     : groups;
+  const renderEmpty = () => {
+    if (filters.activeCount === 0 && (assignedToMe || upcomingOnly)) {
+      return (
+        <EmptyState
+          title={t(assignedToMe ? "dashboard:matches.noneAssigned" : "dashboard:matches.noneUpcoming")}
+          description={t(assignedToMe ? "dashboard:matches.noneAssignedHint" : "dashboard:matches.noneUpcomingHint")}
+        >
+          <Button
+            variant="outline"
+            onClick={() => {
+              setAssignedToMe(false)
+              setUpcomingOnly(false)
+            }}
+          >
+            {t("dashboard:matches.showAll")}
+          </Button>
+        </EmptyState>
+      )
+    }
+    if (filters.activeCount > 0) {
+      return (
+        <EmptyState title={t("dashboard:list.emptyFiltered")}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              filters.clear()
+              setAssignedToMe(false)
+              setUpcomingOnly(false)
+            }}
+          >
+            {t("dashboard:list.clearFilters")}
+          </Button>
+        </EmptyState>
+      )
+    }
+    return (
+      <EmptyState
+        title={t("dashboard:competition.emptyMatches")}
+        description={t("dashboard:matches.emptyHint")}
+      />
+    )
+  }
+
   return (
     <TabsContent value="matches">
       <Stack spacing="loose">
@@ -151,42 +194,7 @@ export function MatchesListTab({
             </Button>
           </EmptyState>
         ) : null}
-        {!matches.isLoading && !matches.isError && allMatches.length === 0 ? (
-          filters.activeCount === 0 && (assignedToMe || upcomingOnly) ? (
-            <EmptyState
-              title={t(assignedToMe ? "dashboard:matches.noneAssigned" : "dashboard:matches.noneUpcoming")}
-              description={t(assignedToMe ? "dashboard:matches.noneAssignedHint" : "dashboard:matches.noneUpcomingHint")}
-            >
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setAssignedToMe(false)
-                  setUpcomingOnly(false)
-                }}
-              >
-                {t("dashboard:matches.showAll")}
-              </Button>
-            </EmptyState>
-          ) : filters.activeCount > 0 ? (
-            <EmptyState title={t("dashboard:list.emptyFiltered")}>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  filters.clear()
-                  setAssignedToMe(false)
-                  setUpcomingOnly(false)
-                }}
-              >
-                {t("dashboard:list.clearFilters")}
-              </Button>
-            </EmptyState>
-          ) : (
-            <EmptyState
-              title={t("dashboard:competition.emptyMatches")}
-              description={t("dashboard:matches.emptyHint")}
-            />
-          )
-        ) : null}
+        {!matches.isLoading && !matches.isError && allMatches.length === 0 ? renderEmpty() : null}
         {matchPage.meta.total > 0 ? <ListCount shown={allMatches.length} total={matchPage.meta.total} /> : null}
 
         {counts.size > 0 ? (

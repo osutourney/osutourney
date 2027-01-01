@@ -10,6 +10,11 @@ import { asPagedList, withPageParams } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { createOpsMember, deleteOpsMember, listOpsMembers } from "@/features/ops/api"
 
+const ACTIVE_PARAM = new Map<string | null, string>([
+  ["active", "yes"],
+  ["inactive", "no"],
+])
+
 export function useOpsMembersPage() {
   const { t } = useSiteI18n()
   const notify = useNotify()
@@ -41,7 +46,7 @@ export function useOpsMembersPage() {
           {
             q,
             role: roleFilter && roleFilter !== "all" ? roleFilter : "",
-            active: activeFilter === "active" ? "yes" : activeFilter === "inactive" ? "no" : "",
+            active: ACTIVE_PARAM.get(activeFilter) ?? "",
           },
           paging.page,
           paging.limit,

@@ -77,6 +77,11 @@ function TurnPanel({
     ? draft.sequence.indexOf(mySeat, turn.number + 1) - turn.number
     : 0
 
+  const turnTitle = () => {
+    if (!turn) return draft.name
+    return myTurn ? t("teamDraft.yourTurn") : t("teamDraft.turnOf", { team: name(turn.seat) })
+  }
+
   return (
     <Panel variant={myTurn ? "elevated" : "bordered"} className={myTurn ? "draft-turn draft-turn--mine" : "draft-turn"}>
       <Panel.Body className="draft-turn__body">
@@ -89,7 +94,7 @@ function TurnPanel({
               })}` : ""}
             </span>
             <strong className="draft-turn__team">
-              {turn ? (myTurn ? t("teamDraft.yourTurn") : t("teamDraft.turnOf", { team: name(turn.seat) })) : draft.name}
+              {turnTitle()}
             </strong>
             {waiting > 0 ? <Text muted>{t("teamDraft.yourTurnIn", { count: waiting })}</Text> : null}
             {draft.status === "review" ? <Text muted>{t("teamDraft.reviewHint")}</Text> : null}
@@ -284,9 +289,10 @@ function Pool({
           {shown.map((player) => (
             <li key={player.id} className={canPick && player.block ? "draft-pool__row draft-pool__row--blocked" : "draft-pool__row"}>
               <PlayerName player={player} />
-              {!canPick ? null : player.block ? (
+              {canPick && player.block ? (
                 <span className="draft-team__note">{t(`teamDraft.block.${player.block}`)}</span>
-              ) : (
+              ) : null}
+              {canPick && !player.block ? (
                 <Button
                   size="sm"
                   disabled={pick.isPending}
@@ -295,7 +301,7 @@ function Pool({
                 >
                   {t("teamDraft.pick")}
                 </Button>
-              )}
+              ) : null}
             </li>
           ))}
         </ul>

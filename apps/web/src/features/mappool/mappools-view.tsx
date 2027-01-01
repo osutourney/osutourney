@@ -45,6 +45,88 @@ export function MappoolsView({ model }: { model: MappoolsPageModel }) {
     refresh,
   } = model
 
+  const renderPools = () => {
+    if (query.isLoading) return <LoadingState />
+    if (query.isError) {
+      return (
+        <EmptyState title={t("dashboard:list.loadFailed")}>
+          <Button variant="outline" onClick={() => query.refetch()}>
+            {t("dashboard:list.retry")}
+          </Button>
+        </EmptyState>
+      )
+    }
+    if (all.length === 0) {
+      return (
+        <EmptyState title={t("dashboard:mappools.empty")}>
+          {canModify ? (
+            <Button onClick={() => setCreateOpen(true)}>{t("dashboard:mappools.createMappool")}</Button>
+          ) : null}
+        </EmptyState>
+      )
+    }
+    if (rows.length === 0) {
+      return (
+        <EmptyState title={t("dashboard:list.emptyFiltered")}>
+          <Button variant="outline" onClick={filters.clear}>
+            {t("dashboard:list.clearFilters")}
+          </Button>
+        </EmptyState>
+      )
+    }
+    return (
+      <div className="entity-card-grid">
+        {rows.map((row) => {
+          const cover = poolCoverUrl(row)
+          const hasMappack = Boolean(poolMappackUrl(row))
+          const published = isPoolPublished(row)
+          return (
+            <EntityCard
+              key={String(row.id)}
+              accent="rose"
+              className="pool-card"
+              cover={cover || null}
+              media={<IconMap2 aria-hidden />}
+              kicker={hasMappack ? t("dashboard:mappools.mappack") : null}
+              title={
+                <Link
+                  href={`${mappoolBase}/${row.id}`}
+                  className="pool-card__link"
+                  aria-label={`${t("dashboard:mappools.viewDetails")}: ${labelOf(row)}`}
+                >
+                  {labelOf(row)}
+                </Link>
+              }
+              subtitle={isRating(row.rating) && row.rating.average != null ? <RatingSummary rating={row.rating} /> : null}
+              status={
+                <StatusChip
+                  status={published ? "published" : "draft"}
+                  label={published ? t("dashboard:common.published") : t("dashboard:mappools.draft")}
+                />
+              }
+              stats={[
+                { label: t("dashboard:rounds.beatmaps"), icon: <IconMusic aria-hidden />, accent: "violet", value: row.beatmapCount != null ? String(row.beatmapCount) : "—" },
+                { label: t("dashboard:rows.average"), icon: <IconStar aria-hidden />, accent: "amber", value: summaryByPool.get(String(row.id))?.average?.toFixed(2) ?? "—" },
+                { label: t("dashboard:rows.range"), icon: <IconArrowsHorizontal aria-hidden />, accent: "sky", wide: true, value: formatStarRange(summaryByPool.get(String(row.id))) },
+                ...(poolersFromApi(row.poolers).length > 0
+                  ? [{ label: t("dashboard:mappools.poolers"), icon: <IconUsers aria-hidden />, accent: "teal" as const, wide: true, value: poolersFromApi(row.poolers).map((pooler) => pooler.name).join(", ") }]
+                  : []),
+              ]}
+              chips={
+                Array.isArray(row.slotTallies) && row.slotTallies.length > 0 ? (
+                  <SlotTallyChips
+                    tallies={row.slotTallies as Array<{ prefix: string; count: number }>}
+                    slotColors={slotColors}
+                  />
+                ) : null
+              }
+            />
+          )
+        })}
+      </div>
+    )
+  }
+
   return (
     <>
     <EditionPageChrome
@@ -81,77 +163,7 @@ export function MappoolsView({ model }: { model: MappoolsPageModel }) {
         </ListFilters>
         {page.meta.total > 0 ? <ListCount shown={rows.length} total={page.meta.total} /> : null}
 
-        {query.isLoading ? (
-          <LoadingState />
-        ) : query.isError ? (
-          <EmptyState title={t("dashboard:list.loadFailed")}>
-            <Button variant="outline" onClick={() => query.refetch()}>
-              {t("dashboard:list.retry")}
-            </Button>
-          </EmptyState>
-        ) : all.length === 0 ? (
-          <EmptyState title={t("dashboard:mappools.empty")}>
-            {canModify ? (
-              <Button onClick={() => setCreateOpen(true)}>{t("dashboard:mappools.createMappool")}</Button>
-            ) : null}
-          </EmptyState>
-        ) : rows.length === 0 ? (
-          <EmptyState title={t("dashboard:list.emptyFiltered")}>
-            <Button variant="outline" onClick={filters.clear}>
-              {t("dashboard:list.clearFilters")}
-            </Button>
-          </EmptyState>
-        ) : (
-          <div className="entity-card-grid">
-            {rows.map((row) => {
-              const cover = poolCoverUrl(row)
-              const hasMappack = Boolean(poolMappackUrl(row))
-              const published = isPoolPublished(row)
-              return (
-                <EntityCard
-                  key={String(row.id)}
-                  accent="rose"
-                  className="pool-card"
-                  cover={cover || null}
-                  media={<IconMap2 aria-hidden />}
-                  kicker={hasMappack ? t("dashboard:mappools.mappack") : null}
-                  title={
-                    <Link
-                      href={`${mappoolBase}/${row.id}`}
-                      className="pool-card__link"
-                      aria-label={`${t("dashboard:mappools.viewDetails")}: ${labelOf(row)}`}
-                    >
-                      {labelOf(row)}
-                    </Link>
-                  }
-                  subtitle={isRating(row.rating) && row.rating.average != null ? <RatingSummary rating={row.rating} /> : null}
-                  status={
-                    <StatusChip
-                      status={published ? "published" : "draft"}
-                      label={published ? t("dashboard:common.published") : t("dashboard:mappools.draft")}
-                    />
-                  }
-                  stats={[
-                    { label: t("dashboard:rounds.beatmaps"), icon: <IconMusic aria-hidden />, accent: "violet", value: row.beatmapCount != null ? String(row.beatmapCount) : "—" },
-                    { label: t("dashboard:rows.average"), icon: <IconStar aria-hidden />, accent: "amber", value: summaryByPool.get(String(row.id))?.average?.toFixed(2) ?? "—" },
-                    { label: t("dashboard:rows.range"), icon: <IconArrowsHorizontal aria-hidden />, accent: "sky", wide: true, value: formatStarRange(summaryByPool.get(String(row.id))) },
-                    ...(poolersFromApi(row.poolers).length > 0
-                      ? [{ label: t("dashboard:mappools.poolers"), icon: <IconUsers aria-hidden />, accent: "teal" as const, wide: true, value: poolersFromApi(row.poolers).map((pooler) => pooler.name).join(", ") }]
-                      : []),
-                  ]}
-                  chips={
-                    Array.isArray(row.slotTallies) && row.slotTallies.length > 0 ? (
-                      <SlotTallyChips
-                        tallies={row.slotTallies as Array<{ prefix: string; count: number }>}
-                        slotColors={slotColors}
-                      />
-                    ) : null
-                  }
-                />
-              )
-            })}
-          </div>
-        )}
+        {renderPools()}
         <ListPagination
           page={page.meta.page}
           limit={page.meta.limit}

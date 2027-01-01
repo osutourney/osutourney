@@ -309,7 +309,7 @@ export function applyDraftAction(draft: MatchDraft, action: MapAction): MatchDra
     slot: action.slot,
     at: new Date().toISOString(),
   }
-  const key = action.type === "protect" ? "protects" : action.type === "ban" ? "bans" : "picks"
+  const key = ({ protect: "protects", ban: "bans", pick: "picks" } as const)[action.type]
   return {
     ...draft,
     [key]: [...draft[key], entry],

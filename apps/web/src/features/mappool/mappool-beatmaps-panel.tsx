@@ -305,17 +305,16 @@ export function MappoolBeatmapsPanel({
             </EmptyState>
           ) : null}
 
-          {view === "table" ? (
-            tableRows.length ? (
-              <MappoolTable
-                beatmaps={tableRows}
-                base={base}
-                slotColors={slotColors}
-                ratings={canSeeFeedback ? ratings.data ?? {} : undefined}
-                actions={rowActions}
-              />
-            ) : null
-          ) : (
+          {view === "table" && tableRows.length ? (
+            <MappoolTable
+              beatmaps={tableRows}
+              base={base}
+              slotColors={slotColors}
+              ratings={canSeeFeedback ? ratings.data ?? {} : undefined}
+              actions={rowActions}
+            />
+          ) : null}
+          {view !== "table" ? (
             <>
               <div className="beatmap-card-grid">
                 {visible.map((bm) => {
@@ -355,7 +354,7 @@ export function MappoolBeatmapsPanel({
                 onLimitChange={paging.setLimit}
               />
             </>
-          )}
+          ) : null}
         </Stack>
       </Panel.Body>
 

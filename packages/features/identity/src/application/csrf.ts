@@ -2,11 +2,8 @@ export function assertTrustedOrigin(
   headers: { origin?: string; referer?: string },
   allowedOrigins: string[],
 ): void {
-  const origin = headers.origin
-    ? normalizeOrigin(headers.origin)
-    : headers.referer
-      ? normalizeOrigin(headers.referer)
-      : undefined;
+  const source = headers.origin || headers.referer;
+  const origin = source ? normalizeOrigin(source) : undefined;
   if (!origin) {
     throw new Error('Origin or Referer required for cookie-authenticated mutations');
   }

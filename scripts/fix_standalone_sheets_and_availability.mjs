@@ -59,11 +59,15 @@ function normalizeWorkspaceRounds(settings) {
   const comments = [];
   const metaBeatmaps = [];
 
+  const numericId = (value) => {
+    if (typeof value === 'number') return value;
+    return typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : null;
+  };
+
   for (const entry of roundsIn) {
     const row = asObject(entry);
     const rawId = row.round_id ?? row.roundId ?? row.id;
-    const id = typeof rawId === 'number' ? rawId
-      : (typeof rawId === 'string' && /^\d+$/.test(rawId) ? Number(rawId) : null);
+    const id = numericId(rawId);
     if (id == null) continue;
 
     rounds.push({

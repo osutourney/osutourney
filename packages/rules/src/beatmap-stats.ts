@@ -90,7 +90,8 @@ export function playedBeatmapStats(
 ): PlayedBeatmapStats {
   const mode = readGamemode(gamemode) ?? 'osu';
   const mods = modsFromSlot(slot, slotMods);
-  const rate = mods.includes('DT') || mods.includes('NC') ? 1.5 : mods.includes('HT') ? 0.75 : 1;
+  const slowRate = mods.includes('HT') ? 0.75 : 1;
+  const rate = mods.includes('DT') || mods.includes('NC') ? 1.5 : slowRate;
   const difficulty = (value: number, hardRock = 1.4) => {
     if (mods.includes('HR')) return Math.min(10, value * hardRock);
     return mods.includes('EZ') ? value * 0.5 : value;

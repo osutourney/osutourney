@@ -55,6 +55,11 @@ export async function startCommunity(context: WorkerContext) {
           const site = env.FRONTEND_URL.replace(/\/+$/, '');
           const language = noticeLanguage(item?.tournamentSettings);
           const edition = item ? `${site}/${language}/tournaments/${item.tournamentId}/editions/${item.editionId}` : '';
+          const followUrl = () => {
+            if (!item) return '';
+            if (item.key.startsWith('match:')) return `${edition}/matches/${item.key.slice(6)}`;
+            return `${edition}/lobbies`;
+          };
           await surveyNotify.enqueue({
             channel: `dm:${discordId}`,
             edition_id: item?.editionId,
@@ -66,7 +71,7 @@ export async function startCommunity(context: WorkerContext) {
               matchup: item?.matchup,
               editionName: item?.editionName ?? '',
               at: item?.scheduledAt ? Math.floor(item.scheduledAt.getTime() / 1000) : 0,
-              url: !item ? '' : item.key.startsWith('match:') ? `${edition}/matches/${item.key.slice(6)}` : `${edition}/lobbies`,
+              url: followUrl(),
             },
           });
         },

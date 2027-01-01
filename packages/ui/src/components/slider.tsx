@@ -18,11 +18,8 @@ function Slider({
   /** Value as it is read out loud ("0:12", "50%"). */
   thumbValueText?: string
 }) {
-  const _values = Array.isArray(value)
-    ? value
-    : Array.isArray(defaultValue)
-      ? defaultValue
-      : [min, max]
+  const fallback = Array.isArray(defaultValue) ? defaultValue : [min, max]
+  const _values = Array.isArray(value) ? value : fallback
 
   return (
     <SliderPrimitive.Root

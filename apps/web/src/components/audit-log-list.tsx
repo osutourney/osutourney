@@ -81,20 +81,16 @@ function statusKindOf(resourceType?: string | null): StatusKind {
   return STATUS_KINDS[resourceType ?? ""] ?? "generic"
 }
 
+function resourceIcon(type?: string | null) {
+  if (type === "player") return <IconUser size={16} />
+  if (type === "team" || type === "staff" || type === "staff_member") return <IconUsers size={16} />
+  if (type === "tournament" || type === "edition") return <IconTrophy size={16} />
+  if (type === "verification") return <IconShield size={16} />
+  return <IconFileText size={16} />
+}
+
 function ResourceIcon({ type }: { type?: string | null }) {
-  const icon =
-    type === "player" ? (
-      <IconUser size={16} />
-    ) : type === "team" || type === "staff" || type === "staff_member" ? (
-      <IconUsers size={16} />
-    ) : type === "tournament" || type === "edition" ? (
-      <IconTrophy size={16} />
-    ) : type === "verification" ? (
-      <IconShield size={16} />
-    ) : (
-      <IconFileText size={16} />
-    )
-  return <span className="ops-log__mark">{icon}</span>
+  return <span className="ops-log__mark">{resourceIcon(type)}</span>
 }
 
 function DiffValue({ value }: { value: unknown }) {

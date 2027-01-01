@@ -144,6 +144,11 @@ function SheetTrack({ title, artist, sub, image, audio, href, badge, html, child
 }
 
 /** What the site draws in a sheet: the tags of `SITE_DRAWS`. */
+function avatar(title: string | undefined, image: string | undefined, shape: Parameters<typeof EntityAvatar>[0]["shape"]) {
+  if (image === undefined) return undefined
+  return <EntityAvatar name={title ?? ""} src={image} shape={shape} />
+}
+
 export const sheetComponents: BbxComponents & Record<(typeof SITE_DRAWS)[number], unknown> = {
   audio: SheetAudio,
   card: SheetCard,
@@ -170,9 +175,12 @@ export const sheetComponents: BbxComponents & Record<(typeof SITE_DRAWS)[number]
   file: ({ name, href, size, image, icon, html }) => (
     <FileLink {...own(html)} name={name ?? ""} href={href} target="_blank" rel="noopener" size={size} image={image} icon={glyph(icon)} />
   ),
-  flag: ({ code, src, title, html }) =>
-    src ? <img {...own(html)} className="country-flag__img sheet-flag" src={src} alt={title ?? code ?? ""} title={title ?? code} />
-    : code ? <CountryFlag code={code} name={title} size={16} /> : null,
+  flag: ({ code, src, title, html }) => {
+    if (src) {
+      return <img {...own(html)} className="country-flag__img sheet-flag" src={src} alt={title ?? code ?? ""} title={title ?? code} />
+    }
+    return code ? <CountryFlag code={code} name={title} size={16} /> : null
+  },
   hero: ({ title, sub, image, logo, size, html, children }) => (
     <Hero {...own(html)} title={title} description={sub} image={image} logo={logo} size={size}>
       {content(children)}
@@ -182,7 +190,7 @@ export const sheetComponents: BbxComponents & Record<(typeof SITE_DRAWS)[number]
   item: ({ title, sub, image, icon, href, shape, html, children }) => (
     <li {...tinted(html)}>
       <ListRow
-        lead={icon && !image ? glyph(icon) : image === undefined ? undefined : <EntityAvatar name={title ?? ""} src={image} shape={shape} />}
+        lead={icon && !image ? glyph(icon) : avatar(title, image, shape)}
         title={href ? <a href={href}>{title}</a> : title}
         caption={sub}
         status={content(children)}

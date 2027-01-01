@@ -4,6 +4,7 @@ import { refereeRulesFacts, timerSecondsForDraftStep } from '@osutourney/rules/r
 import { Button, Panel, Text, Toolbar } from "@osutourney/ui"
 import { IconCheck, IconCopy, IconSend } from "@tabler/icons-react"
 import { useMemo, useState } from "react"
+import { leadingTeam } from "../../lib/leading-team"
 import type { RefereeMessageKey } from "../../lib/i18n"
 import type { RemoteBeatmap } from "../../lib/remote-api"
 
@@ -41,12 +42,8 @@ export function MatchStateRail({
     })
     const timerSec = timerSecondsForDraftStep(step?.type, facts.timers, 90)
     const score = draft?.score ?? { red: 0, blue: 0 }
-    const nextPick =
-      step?.type === "pick" && step.side
-        ? step.side === "red"
-          ? redTeamName
-          : blueTeamName
-        : undefined
+    const sideNames = { red: redTeamName, blue: blueTeamName }
+    const nextPick = step?.type === "pick" && step.side ? sideNames[step.side] : undefined
     const available = availableMapSlots({
       poolSlots: beatmaps.map((bm) => String(bm.slot ?? "")).filter(Boolean),
       usedSlots: [
@@ -55,8 +52,7 @@ export function MatchStateRail({
         ...(draft?.picks ?? []).map((e) => e.slot),
       ],
     })
-    const actingTeam =
-      step?.side === "red" ? redTeamName : step?.side === "blue" ? blueTeamName : undefined
+    const actingTeam = step?.side ? sideNames[step.side] : undefined
     const banOrdinal =
       step?.type === "ban" && step.side
         ? (draft?.bans.filter((entry) => entry.side === step.side).length ?? 0) + 1
@@ -94,9 +90,7 @@ export function MatchStateRail({
       bestOf: facts.bestOf,
       pickSeconds: timerSec,
       availableSlots: available,
-      winner: draft?.status === "finished" && score.red !== score.blue
-        ? score.red > score.blue ? redTeamName : blueTeamName
-        : undefined,
+      winner: draft?.status === "finished" ? leadingTeam(score.red, score.blue, redTeamName, blueTeamName) : undefined,
     })
   }, [beatmaps, blueTeamName, draft, redTeamName, rules])
 

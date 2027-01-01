@@ -67,16 +67,20 @@ export function parseOsr(buffer: Buffer): OsrHeader {
   return { mode, beatmapMd5, player, n300, n100, n50, geki, katu, miss, score, maxCombo, perfect, mods, playedAt };
 }
 
+type ReplayHits = Pick<OsrHeader, 'mode' | 'n300' | 'n100' | 'n50' | 'geki' | 'katu' | 'miss'>;
+
+function hitsAndTotal({ mode, n300, n100, n50, geki, katu, miss }: ReplayHits): [number, number] {
+  if (mode === 1) return [n300 + n100 / 2, n300 + n100 + miss];
+  if (mode === 2) return [n300 + n100 + n50, n300 + n100 + n50 + katu + miss];
+  if (mode === 3) {
+    return [(300 * (geki + n300) + 200 * katu + 100 * n100 + 50 * n50) / 300, geki + n300 + katu + n100 + n50 + miss];
+  }
+  return [(300 * n300 + 100 * n100 + 50 * n50) / 300, n300 + n100 + n50 + miss];
+}
+
 /** 0–100, with the formula of each mode (the header counts mean different things in each). */
-export function osrAccuracy(replay: Pick<OsrHeader, 'mode' | 'n300' | 'n100' | 'n50' | 'geki' | 'katu' | 'miss'>): number {
-  const { mode, n300, n100, n50, geki, katu, miss } = replay;
-  const [hit, total] = mode === 1 ? [n300 + n100 / 2, n300 + n100 + miss]
-    : mode === 2 ? [n300 + n100 + n50, n300 + n100 + n50 + katu + miss]
-    : mode === 3 ? [
-      (300 * (geki + n300) + 200 * katu + 100 * n100 + 50 * n50) / 300,
-      geki + n300 + katu + n100 + n50 + miss,
-    ]
-    : [(300 * n300 + 100 * n100 + 50 * n50) / 300, n300 + n100 + n50 + miss];
+export function osrAccuracy(replay: ReplayHits): number {
+  const [hit, total] = hitsAndTotal(replay);
   return total ? Math.round(hit / total * 10_000) / 100 : 0;
 }
 

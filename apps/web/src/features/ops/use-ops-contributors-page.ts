@@ -15,6 +15,11 @@ import {
   type ContributorFormValues,
 } from "@/features/contributors/contributor-form-fields"
 
+const ACTIVE_PARAM = new Map<string | null, string>([
+  ["active", "yes"],
+  ["inactive", "no"],
+])
+
 export function useOpsContributorsPage() {
   const { t } = useSiteI18n()
   const notify = useNotify()
@@ -34,7 +39,7 @@ export function useOpsContributorsPage() {
         withPageParams(
           {
             q,
-            active: activeFilter === "active" ? "yes" : activeFilter === "inactive" ? "no" : "",
+            active: ACTIVE_PARAM.get(activeFilter) ?? "",
           },
           paging.page,
           paging.limit,

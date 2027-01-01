@@ -18,11 +18,8 @@ const files = (dir: string): string[] =>
   )
 
 function resolveImport(from: string, spec: string): string | null {
-  const base = spec.startsWith("@/")
-    ? path.join(SRC, spec.slice(2))
-    : spec.startsWith(".")
-      ? path.join(path.dirname(from), spec)
-      : null
+  const relative = spec.startsWith(".") ? path.join(path.dirname(from), spec) : null
+  const base = spec.startsWith("@/") ? path.join(SRC, spec.slice(2)) : relative
   if (!base) return null
   const found = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]
     .map((suffix) => base + suffix)

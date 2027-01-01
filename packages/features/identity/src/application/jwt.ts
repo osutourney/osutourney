@@ -50,12 +50,7 @@ async function verify(
   if (type === 'refresh' && denylist && jti && await denylist.isRevoked(jti)) {
     throw new Error('Refresh token has been revoked');
   }
-  const sub = payload.sub ?? payload.id;
-  const userId = typeof sub === 'string'
-    ? sub
-    : typeof sub === 'number' && Number.isInteger(sub) && sub > 0
-      ? String(sub)
-      : undefined;
+  const userId = subjectId(payload.sub ?? payload.id);
   if (!userId) throw new Error('JWT subject is missing');
   return { userId, type, jti, payload };
 }
@@ -81,4 +76,10 @@ export async function signAuthJwtPair(userId: string | number) {
     signRefreshJwt(userId),
   ]);
   return { accessToken, refreshToken };
+}
+
+function subjectId(sub: unknown): string | undefined {
+  if (typeof sub === 'string') return sub;
+  if (typeof sub === 'number' && Number.isInteger(sub) && sub > 0) return String(sub);
+  return undefined;
 }

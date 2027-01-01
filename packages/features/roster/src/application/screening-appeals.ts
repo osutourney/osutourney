@@ -134,10 +134,12 @@ export class ScreeningAppealService {
     }
 
     const now = new Date();
-    const patch: Partial<NewScreening> = !input.decision ? {}
-      : input.decision === 'accepted'
-        ? { appealStatus: 'accepted', status: 'approved', reviewer_id, reviewedAt: now }
-        : { appealStatus: 'denied', reviewedAt: now };
+    const decisionPatch = (): Partial<NewScreening> => {
+      if (!input.decision) return {};
+      if (input.decision === 'accepted') return { appealStatus: 'accepted', status: 'approved', reviewer_id, reviewedAt: now };
+      return { appealStatus: 'denied', reviewedAt: now };
+    };
+    const patch = decisionPatch();
     const message: ScreeningAppealMessage = {
       author_id: reviewer_id,
       authorRole: 'staff',

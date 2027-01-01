@@ -234,16 +234,10 @@ export function planEditionBracket(input: {
   const hasExplicitLosers = split.losers.length > 0;
   // Prefer explicit `side: losers` rounds; otherwise keep the historical
   // half-and-half split when the caller only passed an undifferentiated list.
-  const rawWinners = hasExplicitLosers
-    ? split.winners
-    : double
-      ? rounds.slice(0, Math.max(1, Math.ceil(rounds.length / 2)))
-      : rounds;
-  const loserRoundList = hasExplicitLosers
-    ? split.losers
-    : double
-      ? rounds.slice(rawWinners.length)
-      : [];
+  const inferredWinners = double ? rounds.slice(0, Math.max(1, Math.ceil(rounds.length / 2))) : rounds;
+  const rawWinners = hasExplicitLosers ? split.winners : inferredWinners;
+  const inferredLosers = double ? rounds.slice(rawWinners.length) : [];
+  const loserRoundList = hasExplicitLosers ? split.losers : inferredLosers;
   // GF is a separate grand-final node in double elim, not an extra ladder step
   // (otherwise Ro32 + … + GF would create a half-node at 2^-1).
   const grandRound = rawWinners.find((round) => isGrandFinalRound(round));
@@ -308,6 +302,7 @@ export function planEditionBracket(input: {
   }
 
   const winnerByKey = new Map<string, BracketNodePlan>();
+  const afterWinnersFinal = double ? 'grand-0' : null;
   for (let r = 0; r < winnerRounds; r += 1) {
     const count = capacity / 2 ** (r + 1);
     for (let i = 0; i < count; i += 1) {
@@ -318,9 +313,7 @@ export function planEditionBracket(input: {
         home_team_id: r === 0 ? idOf(mainSeeds[order[2 * i]! - 1]) : null,
         away_team_id: r === 0 ? idOf(mainSeeds[order[2 * i + 1]! - 1]) : null,
         winner_team_id: null,
-        next_key: r < winnerRounds - 1
-          ? `w-${r + 1}-${Math.floor(i / 2)}`
-          : double ? 'grand-0' : null,
+        next_key: r < winnerRounds - 1 ? `w-${r + 1}-${Math.floor(i / 2)}` : afterWinnersFinal,
         next_slot: i % 2 === 0 ? 'home' : 'away',
         loser_next_key: null,
         loser_next_slot: null,
@@ -351,7 +344,7 @@ export function planEditionBracket(input: {
         away_team_id: takesEntrants && round.kind === 'entry' ? entrant(2 * i + 1) : null,
         winner_team_id: null,
         next_key: last ? 'grand-0' : `l-${l + 1}-${nextIsDrop ? i : Math.floor(i / 2)}`,
-        next_slot: last ? 'away' : nextIsDrop || i % 2 === 0 ? 'home' : 'away',
+        next_slot: !last && (nextIsDrop || i % 2 === 0) ? 'home' : 'away',
         loser_next_key: null,
       });
     }

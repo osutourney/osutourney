@@ -175,12 +175,8 @@ export function useRoundDetailPage() {
         ...(extraPatch.rollOutcome ? { rollOutcome: extraPatch.rollOutcome } : {}),
         ...(broadcastOverride ? { broadcast: broadcastOverride } : {}),
       }
-      const derivedName =
-        isLosersRound || isLosersRoundCode(code)
-          ? labelOf(round)
-          : code
-            ? roundCodeLabel(code as RoundCode)
-            : labelOf(round)
+      const keepsOwnName = isLosersRound || isLosersRoundCode(code) || !code
+      const derivedName = keepsOwnName ? labelOf(round) : roundCodeLabel(code as RoundCode)
       await patchRound(String(round.id), {
         name: derivedName,
         settings: rulesMode === "custom" ? { ...general, ...overrides } : general,

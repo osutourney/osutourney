@@ -394,7 +394,8 @@ export const mpLinkFor = (mpId: string | number) => `https://osu.ppy.sh/communit
 /** Discord copypasta: header, protects, bans, per-map rundown, winner and MP link. */
 export function resultsCopypasta(input: ResultsInput, labels: ResultsLabels = DEFAULT_RESULTS_LABELS): string {
   const lines: string[] = [];
-  const stage = input.stage ? clean(input.stage) : input.eventLabel ? clean(input.eventLabel) : '';
+  const rawStage = input.stage || input.eventLabel;
+  const stage = rawStage ? clean(rawStage) : '';
   if (stage && input.matchId != null && String(input.matchId).trim()) {
     lines.push(`**${stage}:** Match ${clean(String(input.matchId))}`);
   }

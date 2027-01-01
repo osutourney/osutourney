@@ -190,6 +190,13 @@ export function teamRef(ctx: BbxMapContext, id: number | null) {
   };
 }
 
+/** Side of the winning team: `a` is home, `b` is away. */
+export function winnerSide(winnerId: unknown, homeId: number | null, awayId: number | null) {
+  if (winnerId == null) return null;
+  if (winnerId === homeId) return 'a' as const;
+  return winnerId === awayId ? 'b' as const : null;
+}
+
 /** Division of a row, or the one of its round. */
 export function divisionOf(row: Row, ctx: BbxMapContext): number | null {
   const roundId = int(row.round_id);

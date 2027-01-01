@@ -38,15 +38,15 @@ export function pickThemedEdition(
   return loaded && String(loaded.id) === String(edition.id) ? loaded : edition
 }
 
+function numericValue(value: unknown): number {
+  if (typeof value === "number") return value
+  return typeof value === "string" && value.trim() ? Number(value) : NaN
+}
+
 /** Match number stored in the lobby settings, when there is one. */
 export function tabMatchIndex(settings: unknown): number | null {
   const bag = readLobbySettings(settings)
   const raw = bag.match_index ?? bag.matchIndex
-  const index =
-    typeof raw === "number"
-      ? raw
-      : typeof raw === "string" && raw.trim()
-        ? Number(raw)
-        : NaN
+  const index = numericValue(raw)
   return Number.isFinite(index) ? index : null
 }

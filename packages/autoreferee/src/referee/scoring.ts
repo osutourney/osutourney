@@ -15,6 +15,8 @@ import {
   startTimer,
   abortIrcTimer,
   setLobbyMap,
+  modNames,
+  modTag,
 } from './state.js';
 import { isMapPhase, beginReadyGate } from './start-gate.js';
 import { onMatchAborted, clearLagAbortVote, resetAbortsForNewMap } from './aborts.js';
@@ -23,6 +25,13 @@ import { promptDraftStep } from './drafting.js';
 import type { QualReplayItem } from './match-referee.js';
 
 /** Map results, replays, tiebreaker and the end of the match. */
+
+/** Lobby team as Bancho reports it: a color or its number. */
+function sideFromTeamTag(team: string | undefined): DraftSide | undefined {
+  if (team === 'blue' || team === '2') return 'blue';
+  if (team === 'red' || team === '1') return 'red';
+  return undefined;
+}
 
 export async function onMapFinished(
   ctx: Internal,
@@ -153,11 +162,8 @@ export async function applyMapScores(ctx: Internal, scores: MapScoreLine[], game
     const mods = row.mods?.length ? row.mods : settingsMods.get(row.osuId) ?? [];
     const rawScore = disconnected.has(row.osuId) && !isQualFormat(ctx.rules) ? 0 : row.score;
     const forcedZero = disconnected.has(row.osuId) && !isQualFormat(ctx.rules);
-    const score = forcedZero
-      ? 0
-      : (slot?.freemod || mods.length)
-        ? applyModMultipliers(rawScore, mods, multipliers)
-        : rawScore;
+    const modded = (slot?.freemod || mods.length) ? applyModMultipliers(rawScore, mods, multipliers) : rawScore;
+    const score = forcedZero ? 0 : modded;
     return {
       osuId: row.osuId,
       username: row.username,
@@ -175,11 +181,7 @@ export async function applyMapScores(ctx: Internal, scores: MapScoreLine[], game
   let red = 0;
   let blue = 0;
   for (const row of adjusted) {
-    const side = (row.team === 'blue' || row.team === '2')
-      ? 'blue'
-      : (row.team === 'red' || row.team === '1')
-        ? 'red'
-        : sideForUser(ctx, row.osuId, row.osuId);
+    const side = sideFromTeamTag(row.team) ?? sideForUser(ctx, row.osuId, row.osuId);
     if (side === 'red') red += row.score;
     if (side === 'blue') blue += row.score;
   }
@@ -345,7 +347,7 @@ export async function playTiebreaker(ctx: Internal) {
       `${a} | ${ctx.draft.score.red} - ${ctx.draft.score.blue} | ${b} // Bo${ctx.rules.bestOf}, we are going to tiebreaker!`,
     );
   }
-  await announce(ctx, `TB: ${tb.slot}${tb.freemod ? ' (FM)' : tb.mods.length ? ` (${tb.mods.join(' ')})` : ''}`);
+  await announce(ctx, `TB: ${tb.slot}${modTag(tb)}`);
   await beginReadyGate(ctx);
 }
 
@@ -373,7 +375,8 @@ export async function advancePlayAll(ctx: Internal) {
   setPhase(ctx, 'playing_all', next.slot);
   resetAbortsForNewMap(ctx);
   await setLobbyMap(ctx, next);
-  const modSuffix = next.freemod ? ' FM' : next.mods.length ? ` ${next.mods.join(' ')}` : '';
+  const mods = modNames(next);
+  const modSuffix = mods.length ? ` ${mods.join(' ')}` : '';
   const runSuffix = runs > 1 ? ` (run ${run}/${runs})` : '';
   await announce(ctx, `${next.slot}${modSuffix}${runSuffix}`);
   await beginReadyGate(ctx);
@@ -423,9 +426,8 @@ export async function finishMatch(ctx: Internal, reason: string) {
     return;
   }
 
-  const winner: DraftSide | undefined = ctx.draft.score.red === ctx.draft.score.blue
-    ? undefined
-    : ctx.draft.score.red > ctx.draft.score.blue ? 'red' : 'blue';
+  const leader: DraftSide = ctx.draft.score.red > ctx.draft.score.blue ? 'red' : 'blue';
+  const winner = ctx.draft.score.red === ctx.draft.score.blue ? undefined : leader;
   setPhase(ctx, 'finished', reason);
   const a = ctx.opts.teams.red?.name ?? 'Red';
   const b = ctx.opts.teams.blue?.name ?? 'Blue';

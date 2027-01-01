@@ -6,7 +6,8 @@ export type Pooler = { id: string; name: string; avatar: string | null }
 export const POOLER_ROLE = "mappooler"
 
 function rolesOf(row: Row): string[] {
-  const raw = Array.isArray(row.roles) ? row.roles : row.roles ? [row.roles] : []
+  const single = row.roles ? [row.roles] : []
+  const raw = Array.isArray(row.roles) ? row.roles : single
   return raw.map((role) => String(role))
 }
 

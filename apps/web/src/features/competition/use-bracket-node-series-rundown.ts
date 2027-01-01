@@ -20,6 +20,7 @@ import type { PoolMap } from "@/features/competition/pool-maps"
 import { useLobbyMatch } from "@/features/competition/use-lobby-match"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
+import { draftSideValue } from "@/features/competition/draft-ui-helpers"
 
 export function useBracketNodeSeriesRundown({
   nodeId,
@@ -66,8 +67,7 @@ export function useBracketNodeSeriesRundown({
 
   const redLabel = homeId ? teamLabel(homeId) : t("dashboard:competitionFlow.sideRed")
   const blueLabel = awayId ? teamLabel(awayId) : t("dashboard:competitionFlow.sideBlue")
-  const sideLabel = (side?: DraftSide) =>
-    side === "red" ? redLabel : side === "blue" ? blueLabel : "—"
+  const sideLabel = (side?: DraftSide) => draftSideValue(side, redLabel, blueLabel, "—")
   const locked = Boolean(series.finalizedAt)
   const step = draft?.phases.find((phase) => phase.status === "active")
   type SeriesFlowStep = "setup" | "draft" | "results" | "finish"

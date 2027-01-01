@@ -69,12 +69,11 @@ function valuesFromPool(pool: Record<string, unknown>): MappoolFormValues {
   const rules = asRecord(pool.rules) ?? {}
   const coverBeatmapId = rules.coverBeatmapId != null ? String(rules.coverBeatmapId) : ""
   const coverSource = String(rules.coverSource ?? "")
+  const automaticMode: MappoolFormValues["coverMode"] = coverBeatmapId ? "beatmap" : "auto"
   const coverMode: MappoolFormValues["coverMode"] =
     coverSource === "custom" || (typeof rules.coverUrl === "string" && !coverBeatmapId)
       ? "custom"
-      : coverBeatmapId
-        ? "beatmap"
-        : "auto"
+      : automaticMode
   return {
     name: String(pool.name ?? ""),
     mappackUrl: poolMappackUrl(pool),
@@ -220,6 +219,8 @@ export function MappoolFormDialog({
       setSaving(false)
     }
   }
+
+  const submitLabel = mode === "create" ? t("dashboard:common.create") : t("dashboard:common.save")
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -371,11 +372,7 @@ export function MappoolFormDialog({
               {t("dashboard:common.cancel")}
             </Button>
             <Button type="submit" loading={saving}>
-              {saving
-                ? t("dashboard:common.loading")
-                : mode === "create"
-                  ? t("dashboard:common.create")
-                  : t("dashboard:common.save")}
+              {saving ? t("dashboard:common.loading") : submitLabel}
             </Button>
           </Toolbar>
         </form>

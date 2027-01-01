@@ -9,6 +9,7 @@ function asObject(value: unknown): Record<string, unknown> {
 
 function presentAuditRow(row: AuditLogRow, actor?: { username: string; avatarUrl: string | null } | null) {
   const meta = asObject(row.metadata);
+  const fallbackKind = actor ? 'user' : 'system';
   return {
     id: row.id,
     action: row.action,
@@ -18,7 +19,7 @@ function presentAuditRow(row: AuditLogRow, actor?: { username: string; avatarUrl
     actor_id: row.actor_id,
     actor_name: actor?.username ?? (typeof meta.actor_name === 'string' ? meta.actor_name : null),
     actor_avatar: actor?.avatarUrl ?? (typeof meta.actor_avatar === 'string' ? meta.actor_avatar : null),
-    actor_kind: typeof meta.actor_kind === 'string' ? meta.actor_kind : (actor ? 'user' : 'system'),
+    actor_kind: typeof meta.actor_kind === 'string' ? meta.actor_kind : fallbackKind,
     before: asObject(row.before),
     after: asObject(row.after),
     request_id: typeof meta.request_id === 'string' ? meta.request_id : null,

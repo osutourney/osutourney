@@ -35,8 +35,9 @@ export async function setDivisionMode(
   let kept: number | undefined;
   if (!input.multiDivision) {
     const divisions = await repo.listByEdition(input.edition_id);
+    const onlyDivision = divisions.length === 1 ? divisions[0] : undefined;
     const keep = input.keep_division_id == null
-      ? (divisions.length === 1 ? divisions[0] : undefined)
+      ? onlyDivision
       : divisions.find((division) => division.id === input.keep_division_id);
     if (divisions.length > 0 && !keep) throw DomainError.invalid('Choose which division of this edition to keep');
     if (keep) {

@@ -32,11 +32,12 @@ export type RoomCommandDeps = {
 export async function runRoomCommand(deps: RoomCommandDeps, command: BanchoIrcCommand): Promise<Record<string, unknown>> {
   const irc = await deps.clientFor(command.accountKey, command.lobby_id);
   const lobby = await deps.repo.getLobby(command.lobby_id);
-  const channel = typeof command.payload.channel === 'string'
-    ? command.payload.channel
-    : typeof command.payload.externalId === 'string'
-      ? channelFromExternalId(String(command.payload.externalId))
-      : channelFromLobby(lobby as Record<string, unknown> | undefined);
+  const requestedChannel = () => {
+    if (typeof command.payload.channel === 'string') return command.payload.channel;
+    if (typeof command.payload.externalId === 'string') return channelFromExternalId(command.payload.externalId);
+    return channelFromLobby(lobby as Record<string, unknown> | undefined);
+  };
+  const channel = requestedChannel();
 
   switch (command.type) {
     case 'invite_player': {

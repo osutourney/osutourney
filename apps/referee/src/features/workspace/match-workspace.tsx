@@ -216,8 +216,12 @@ export function MatchWorkspace({
 
   const [chosenStep, setChosenStep] = useState<MatchFlowStep | null>(null)
   useEffect(() => setChosenStep(null), [lobbyId])
-  const reachedStep: MatchFlowStep =
-    lobbyFinished || draft?.status === "finished" ? "finish" : mpId ? (skipDraft ? "setup" : "draft") : "setup"
+  const resolveReachedStep = (): MatchFlowStep => {
+    if (lobbyFinished || draft?.status === "finished") return "finish"
+    if (!mpId || skipDraft) return "setup"
+    return "draft"
+  }
+  const reachedStep = resolveReachedStep()
   const parts = workspaceBroadcastParts({
     t,
     tournamentLabel,

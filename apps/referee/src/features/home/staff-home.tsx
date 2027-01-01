@@ -266,6 +266,162 @@ export function StaffHome({
   const loading = editionsQuery.isLoading && localEditions.length === 0
   const empty = !loading && allEditions.length === 0
 
+  const renderEditions = () => {
+    if (loading) return <LoadingState />
+    if (empty) return <EmptyState title={t("homeEmpty")} />
+    return (
+      <>
+        <ListCount
+          shown={paged.items.length}
+          total={paged.meta.total}
+          label={
+            visibleEditions.length === allEditions.length && paged.meta.pages <= 1
+              ? i18nT(locale, "dashboard:list.count", { count: allEditions.length })
+              : i18nT(locale, "dashboard:list.countFiltered", {
+                  shown: paged.items.length,
+                  total: paged.meta.total,
+                })
+          }
+        />
+        {paged.items.length === 0 ? (
+          <EmptyState title={i18nT(locale, "dashboard:list.emptyFiltered")}>
+            <Button variant="outline" onClick={clearFilters}>
+              {i18nT(locale, "dashboard:list.clearFilters")}
+            </Button>
+          </EmptyState>
+        ) : (
+          <div className="ref-edition-grid">
+            {paged.items.map((card) => {
+              const local = isLocalCard(card)
+              const editionId = card.edition_id ?? card.id
+              const tournamentName =
+                asText(card.tournamentName) ||
+                asText(card.name) ||
+                `Edition #${editionId}`
+              const editionLabel = asText(card.edition_name) || asText(card.name)
+              const art = editionArtUrl(card)
+              const icon = asText(card.icon) || art
+              const teamSize = card.team_size ?? card.teamSize
+              const dates = formatDateRange(card.starts_at, card.ends_at, locale)
+              const roles = card.staff_roles ?? []
+              const tournament: StaffTournament | undefined =
+                card.tournament ??
+                (card.tournament_id != null
+                  ? { id: card.tournament_id, name: tournamentName, logo_url: icon }
+                  : undefined)
+              const normalizedEdition: StaffEdition = {
+                ...card,
+                id: editionId,
+                name: local ? editionLabel : editionLabel,
+                tournamentName,
+              }
+
+              return (
+                <article
+                  key={`${local ? "local" : "remote"}-${String(editionId)}`}
+                  className="ref-edition-card"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onSelectEdition(normalizedEdition, tournament)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault()
+                      onSelectEdition(normalizedEdition, tournament)
+                    }
+                  }}
+                >
+                  <div className="ref-edition-card__art">
+                    {art ? (
+                      <img src={art} alt="" className="ref-edition-card__image" loading="lazy" />
+                    ) : (
+                      <div className="ref-edition-card__fallback" />
+                    )}
+                    <div className="ref-edition-card__shade" />
+                  </div>
+                  <div className="ref-edition-card__identity">
+                    <Avatar className="ref-edition-card__icon">
+                      {icon ? <AvatarImage src={icon} alt="" /> : null}
+                      <AvatarFallback>{tournamentName.slice(0, 2).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div className="ref-edition-card__headline">
+                      <p className="ref-edition-card__title">{tournamentName}</p>
+                      {editionLabel && editionLabel !== tournamentName ? (
+                        <p className="ref-edition-card__edition">{editionLabel}</p>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="ref-edition-card__body">
+                    <div className="ref-edition-card__chips">
+                      {local ? <Badge variant="secondary">{t("localBadge")}</Badge> : null}
+                      {card.status ? <Badge variant="outline" className={statusClass("edition", card.status)}>{statusText(locale, "edition", card.status)}</Badge> : null}
+                      {card.gamemode ? <Badge variant="secondary">{card.gamemode}</Badge> : null}
+                      {teamSize ? (
+                        <Badge variant="secondary">
+                          {teamSize}v{teamSize}
+                        </Badge>
+                      ) : null}
+                      {roles.map((role) => (
+                        <Badge key={role} variant="default">
+                          {formatRoleLabel(role)}
+                        </Badge>
+                      ))}
+                    </div>
+                    {dates ? <p className="ref-edition-card__meta">{dates}</p> : null}
+                    {local ? (
+                      <div
+                        className="ref-local-section__actions"
+                        onClick={(event) => event.stopPropagation()}
+                        onKeyDown={(event) => event.stopPropagation()}
+                      >
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void handleExport(String(editionId), tournamentName)}
+                        >
+                          <IconDownload size={15} />
+                          <span>{t("localExport")}</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setDeleteId(String(editionId))}
+                        >
+                          <IconTrash size={15} />
+                          <span>{t("localDelete")}</span>
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        )}
+        <ListPagination
+          page={paged.meta.page}
+          pages={paged.meta.pages}
+          total={paged.meta.total}
+          limit={paged.meta.limit}
+          from={range.from}
+          to={range.to}
+          disabled={editionsQuery.isFetching}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+          labels={refereeListPaginationLabels(
+            locale,
+            paged.meta.page,
+            paged.meta.pages,
+            range.from,
+            range.to,
+            paged.meta.total,
+          )}
+        />
+      </>
+    )
+  }
+
   return (
     <Stack spacing="loose">
       <div>
@@ -318,161 +474,7 @@ export function StaffHome({
         />
       </ListFilters>
 
-      {loading ? (
-        <LoadingState />
-      ) : empty ? (
-        <EmptyState title={t("homeEmpty")} />
-      ) : (
-        <>
-          <ListCount
-            shown={paged.items.length}
-            total={paged.meta.total}
-            label={
-              visibleEditions.length === allEditions.length && paged.meta.pages <= 1
-                ? i18nT(locale, "dashboard:list.count", { count: allEditions.length })
-                : i18nT(locale, "dashboard:list.countFiltered", {
-                    shown: paged.items.length,
-                    total: paged.meta.total,
-                  })
-            }
-          />
-          {paged.items.length === 0 ? (
-            <EmptyState title={i18nT(locale, "dashboard:list.emptyFiltered")}>
-              <Button variant="outline" onClick={clearFilters}>
-                {i18nT(locale, "dashboard:list.clearFilters")}
-              </Button>
-            </EmptyState>
-          ) : (
-            <div className="ref-edition-grid">
-              {paged.items.map((card) => {
-                const local = isLocalCard(card)
-                const editionId = card.edition_id ?? card.id
-                const tournamentName =
-                  asText(card.tournamentName) ||
-                  asText(card.name) ||
-                  `Edition #${editionId}`
-                const editionLabel = asText(card.edition_name) || asText(card.name)
-                const art = editionArtUrl(card)
-                const icon = asText(card.icon) || art
-                const teamSize = card.team_size ?? card.teamSize
-                const dates = formatDateRange(card.starts_at, card.ends_at, locale)
-                const roles = card.staff_roles ?? []
-                const tournament: StaffTournament | undefined =
-                  card.tournament ??
-                  (card.tournament_id != null
-                    ? { id: card.tournament_id, name: tournamentName, logo_url: icon }
-                    : undefined)
-                const normalizedEdition: StaffEdition = {
-                  ...card,
-                  id: editionId,
-                  name: local ? editionLabel : editionLabel,
-                  tournamentName,
-                }
-
-                return (
-                  <article
-                    key={`${local ? "local" : "remote"}-${String(editionId)}`}
-                    className="ref-edition-card"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => onSelectEdition(normalizedEdition, tournament)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault()
-                        onSelectEdition(normalizedEdition, tournament)
-                      }
-                    }}
-                  >
-                    <div className="ref-edition-card__art">
-                      {art ? (
-                        <img src={art} alt="" className="ref-edition-card__image" loading="lazy" />
-                      ) : (
-                        <div className="ref-edition-card__fallback" />
-                      )}
-                      <div className="ref-edition-card__shade" />
-                    </div>
-                    <div className="ref-edition-card__identity">
-                      <Avatar className="ref-edition-card__icon">
-                        {icon ? <AvatarImage src={icon} alt="" /> : null}
-                        <AvatarFallback>{tournamentName.slice(0, 2).toUpperCase()}</AvatarFallback>
-                      </Avatar>
-                      <div className="ref-edition-card__headline">
-                        <p className="ref-edition-card__title">{tournamentName}</p>
-                        {editionLabel && editionLabel !== tournamentName ? (
-                          <p className="ref-edition-card__edition">{editionLabel}</p>
-                        ) : null}
-                      </div>
-                    </div>
-                    <div className="ref-edition-card__body">
-                      <div className="ref-edition-card__chips">
-                        {local ? <Badge variant="secondary">{t("localBadge")}</Badge> : null}
-                        {card.status ? <Badge variant="outline" className={statusClass("edition", card.status)}>{statusText(locale, "edition", card.status)}</Badge> : null}
-                        {card.gamemode ? <Badge variant="secondary">{card.gamemode}</Badge> : null}
-                        {teamSize ? (
-                          <Badge variant="secondary">
-                            {teamSize}v{teamSize}
-                          </Badge>
-                        ) : null}
-                        {roles.map((role) => (
-                          <Badge key={role} variant="default">
-                            {formatRoleLabel(role)}
-                          </Badge>
-                        ))}
-                      </div>
-                      {dates ? <p className="ref-edition-card__meta">{dates}</p> : null}
-                      {local ? (
-                        <div
-                          className="ref-local-section__actions"
-                          onClick={(event) => event.stopPropagation()}
-                          onKeyDown={(event) => event.stopPropagation()}
-                        >
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => void handleExport(String(editionId), tournamentName)}
-                          >
-                            <IconDownload size={15} />
-                            <span>{t("localExport")}</span>
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setDeleteId(String(editionId))}
-                          >
-                            <IconTrash size={15} />
-                            <span>{t("localDelete")}</span>
-                          </Button>
-                        </div>
-                      ) : null}
-                    </div>
-                  </article>
-                )
-              })}
-            </div>
-          )}
-          <ListPagination
-            page={paged.meta.page}
-            pages={paged.meta.pages}
-            total={paged.meta.total}
-            limit={paged.meta.limit}
-            from={range.from}
-            to={range.to}
-            disabled={editionsQuery.isFetching}
-            onPageChange={setPage}
-            onLimitChange={setLimit}
-            labels={refereeListPaginationLabels(
-              locale,
-              paged.meta.page,
-              paged.meta.pages,
-              range.from,
-              range.to,
-              paged.meta.total,
-            )}
-          />
-        </>
-      )}
+      {renderEditions()}
 
       <ConfirmActionDialog
         open={Boolean(deleteId)}

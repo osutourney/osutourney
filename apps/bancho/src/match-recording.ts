@@ -237,9 +237,8 @@ export async function recordMatch(deps: RecordingDeps, context: {
         forfeitLobby(deps.repo, deps.audit, lobbyId, outcome, undefined, deps.brackets);
       // Nobody came: the better seed goes through, as the referee announces in the room.
       const seeds = options.teams;
-      const loser = event.both
-        ? (seeds.red?.seed ?? 999) <= (seeds.blue?.seed ?? 999) ? 'blue' : 'red'
-        : event.side;
+      const worseSeed = () => ((seeds.red?.seed ?? 999) <= (seeds.blue?.seed ?? 999) ? 'blue' : 'red');
+      const loser = event.both ? worseSeed() : event.side;
       if (loser === 'red') {
         const blue = settings.blue_team_id;
         return typeof blue === 'number' ? forfeit({ winner_team_id: blue }) : forfeit({ side: 'home' });

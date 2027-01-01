@@ -23,6 +23,11 @@ import { ListPagination } from "@/components/list-pagination"
 import { type Row, formatScore } from "@/features/stats/statistics-model"
 import type { StatisticsPageModel } from "@/features/stats/use-statistics-page"
 
+function accuracyRatio(raw: number) {
+  if (!Number.isFinite(raw)) return 0
+  return raw <= 1 ? raw : raw / 100
+}
+
 export function StatisticsView({ model }: { model: StatisticsPageModel }) {
   const {
     t,
@@ -166,7 +171,7 @@ export function StatisticsView({ model }: { model: StatisticsPageModel }) {
                         .slice(0, 8)
                         .map((row) => {
                           const raw = Number(row.accuracy)
-                          const ratio = !Number.isFinite(raw) ? 0 : raw <= 1 ? raw : raw / 100
+                          const ratio = accuracyRatio(raw)
                           const width = Math.max(0, Math.min(100, Math.round(ratio * 100)))
                           return (
                             <div key={row.player_id} className="stats-accuracy__row">

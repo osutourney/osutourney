@@ -172,15 +172,14 @@ export async function settleLobbyResult(
   const node = await brackets.getNode(nodeId);
   const decided = intOf(node?.state.winner_team_id) ?? intOf(match?.winner_team_id);
   // Each lobby of a pair only knows its own team: those are decided by the series, never by one lobby.
-  const outcome: SeriesOutcome | undefined = decided
-    ? { winnerTeamId: decided }
-    : match?.id && !gate.group
-      ? resolvePlayedMatch({
-          ...lobbySides(lobby, match, node),
-          result: match.result,
-          scores: await competition.listMatchScores(match.id),
-        })
-      : undefined;
+  let outcome: SeriesOutcome | undefined = decided ? { winnerTeamId: decided } : undefined;
+  if (!decided && match?.id && !gate.group) {
+    outcome = resolvePlayedMatch({
+      ...lobbySides(lobby, match, node),
+      result: match.result,
+      scores: await competition.listMatchScores(match.id),
+    });
+  }
   if (!node || !outcome) return { advanced: false, waitingForWinner: true, node };
 
   const advanced = await advanceBracketNode(brackets, audit, nodeId, outcome.winnerTeamId, actor);

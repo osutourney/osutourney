@@ -44,7 +44,7 @@ type DirectorySearch = {
 function directoryTimezone(editionSettings: unknown, tournamentSettings: unknown): string {
   const own = readEditionSettings(editionSettings).timezone;
   const inherited = readTournamentSettings(tournamentSettings).timezone;
-  const value = typeof own === 'string' && own.trim() ? own.trim() : typeof inherited === 'string' ? inherited.trim() : '';
+  const value = (typeof own === 'string' && own.trim()) || (typeof inherited === 'string' && inherited.trim());
   return value || 'UTC';
 }
 
@@ -374,8 +374,8 @@ export async function listMyTournamentCards(reader: TournamentDirectoryReader, u
     if (!card || card.edition_id == null) continue;
     const isStaff = staffEditions.has(editionId);
     const isPlayer = playerEditions.has(editionId);
-    const involvement =
-      isStaff && isPlayer ? 'both' : isStaff ? 'staff' : 'player';
+    const singleRole = isStaff ? 'staff' : 'player';
+    const involvement = isStaff && isPlayer ? 'both' : singleRole;
     cards.push({
       ...card,
       id: editionId,

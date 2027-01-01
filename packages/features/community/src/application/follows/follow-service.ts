@@ -16,13 +16,17 @@ export class FollowService {
     return this.store.targetsOf(userId);
   }
 
+  private async teamsFollowedThrough(target: FollowTarget): Promise<number[]> {
+    if (target.type === 'team') return [target.id];
+    if (target.type !== 'player') return [];
+    return (await this.sources.teamsOfUsers([target.id])).get(target.id) ?? [];
+  }
+
   /** What is already set or played is noted as known: a new follower is only told what changes. */
   async follow(userId: number, target: FollowTarget) {
     await this.assertExists(target);
     if (!await this.store.addFollow(userId, target)) return target;
-    const teamIds = target.type === 'team' ? [target.id]
-      : target.type === 'player' ? (await this.sources.teamsOfUsers([target.id])).get(target.id) ?? []
-      : [];
+    const teamIds = await this.teamsFollowedThrough(target);
     for (const item of await itemsFor(this.sources, teamIds, target.type === 'match' ? [target.id] : [])) {
       await this.store.saveState(userId, item.key, { scheduledAt: item.scheduledAt, resultSent: item.finished });
     }

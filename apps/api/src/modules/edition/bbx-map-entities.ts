@@ -27,6 +27,7 @@ import {
   phaseBlock,
   type BbxMapContext,
   whenOf,
+  winnerSide,
   urlOf,
   listOf,
   slotCounts,
@@ -122,7 +123,7 @@ export function mapMatch(row: Row, ctx: BbxMapContext) {
     home: side(homeId, homeScore),
     away: side(awayId, awayScore),
     scoreLabel: homeScore != null && awayScore != null ? `${homeScore} - ${awayScore}` : 'vs',
-    winner: winnerId == null ? null : winnerId === homeId ? 'a' as const : winnerId === awayId ? 'b' as const : null,
+    winner: winnerSide(winnerId, homeId, awayId),
     streamUrl: urlOf(row, 'streamUrl', 'stream_url'),
     vodUrl: urlOf(row, 'vodUrl', 'vod_url'),
     href: `${ctx.base}/matches/${id}`,
@@ -285,7 +286,7 @@ export function mapLobby(row: Row, ctx: BbxMapContext) {
   const settings = record(row.settings);
   const externalId = str(row.externalId) ?? str(row.external_id);
   const roundId = int(row.round_id);
-  const people = Array.isArray(row.participants) ? row.participants : Array.isArray(settings.participants) ? settings.participants : [];
+  const people = [row.participants, settings.participants].find((list): list is unknown[] => Array.isArray(list)) ?? [];
   return {
     id,
     name: str(row.name) ?? `#${id}`,

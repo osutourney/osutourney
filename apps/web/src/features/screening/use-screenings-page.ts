@@ -251,12 +251,11 @@ export function useScreeningsPage() {
     mutationFn: (body: { decision?: "accepted" | "denied"; message?: string }) =>
       reviewScreeningAppeal(String(selected?.screening?.id), body),
     onSuccess: (_, body) => {
-      const key = !body.decision
-        ? "dashboard:screenings.replySent"
-        : body.decision === "accepted"
+      const decisionKey =
+        body.decision === "accepted"
           ? "dashboard:screenings.appealAccepted"
           : "dashboard:screenings.appealDenied"
-      notify.success(t(key))
+      notify.success(t(body.decision ? decisionKey : "dashboard:screenings.replySent"))
       setReply("")
       setSelectedPlayerId(null)
       setSelectedItem(null)

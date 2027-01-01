@@ -36,8 +36,9 @@ describe('resolveBeatmap', () => {
   });
 
   it('rates an osu! map as converted to the mode of the edition', async () => {
+    const maniaRating = (body: { mods?: unknown }) => ((body.mods as unknown[]).length ? 4.2 : 3.3);
     const { osu } = client((body) => json({
-      attributes: { star_rating: body.ruleset !== 'mania' ? 0 : (body.mods as unknown[]).length ? 4.2 : 3.3 },
+      attributes: { star_rating: body.ruleset !== 'mania' ? 0 : maniaRating(body) },
     }));
     expect(await osu.resolveBeatmap(9, ['DT'], 'mania')).toMatchObject({ mode: 'osu', starRating: 3.3, starRatingMods: 4.2 });
     expect(await osu.resolveBeatmap(9, [], 'mania')).toMatchObject({ starRating: 3.3, starRatingMods: 3.3 });

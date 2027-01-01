@@ -45,6 +45,7 @@ import {
 import { useLobbyPeople } from "@/features/competition/referee-sheet/use-lobby-people"
 import { useSheetMatch } from "@/features/competition/referee-sheet/use-sheet-match"
 import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
+import { draftScoreWinner, draftSideValue } from "@/features/competition/draft-ui-helpers"
 
 export function useRefereeMatchSheet({
   lobby,
@@ -115,8 +116,9 @@ export function useRefereeMatchSheet({
   // Until the referee picks a step, the sheet follows where the match is.
   const [chosenStep, setFlowStep] = useState<MatchFlowStep | null>(null)
   const playStep: MatchFlowStep = skipDraft ? "scores" : "draft"
+  const openStep: MatchFlowStep = mpIdRaw ? playStep : "setup"
   const reachedStep: MatchFlowStep =
-    lobbyClosed || draft?.status === "finished" ? "finish" : mpIdRaw ? playStep : "setup"
+    lobbyClosed || draft?.status === "finished" ? "finish" : openStep
   const flowStep = chosenStep ?? reachedStep
   useEffect(() => setFlowStep(null), [lobbyId])
   useEffect(() => setMpIdDraft(mpIdRaw), [mpIdRaw, lobbyId])
@@ -203,7 +205,7 @@ export function useRefereeMatchSheet({
       awaySeed,
       homeScore: score.red,
       awayScore: score.blue,
-      winner: score.red === score.blue ? undefined : score.red > score.blue ? home : away,
+      winner: draftScoreWinner(score, home, away),
       protects: draft?.protects.map((entry) => ({ team: side(entry), map: slotOf(entry) })),
       bans: draft?.bans.map((entry) => ({ team: side(entry), map: slotOf(entry) })),
       maps: draft?.picks.map((entry) => ({ slot: slotOf(entry), pickedBy: side(entry) })),
@@ -215,8 +217,8 @@ export function useRefereeMatchSheet({
     labels,
   )
   const lastPick = draft?.picks.at(-1)
-  const nextPickTeam =
-    step?.type === "pick" && step.side ? (step.side === "red" ? home : away) : undefined
+  const actingTeam = draftSideValue(step?.side, home, away, undefined)
+  const nextPickTeam = step?.type === "pick" ? actingTeam : undefined
   const available = availableMapSlots({
     poolSlots: maps.map((m) => m.slot),
     usedSlots: [
@@ -229,65 +231,63 @@ export function useRefereeMatchSheet({
   const formatLabel = formatBestOfLabel(facts)
   const bestOfNum = facts.bestOf ?? undefined
   const winnerName =
-    (lobbyFinished || draft?.status === "finished") && score.red !== score.blue
-      ? score.red > score.blue
-        ? home
-        : away
-      : undefined
+    lobbyFinished || draft?.status === "finished" ? draftScoreWinner(score, home, away) : undefined
 
-  const actingTeam =
-    step?.side === "red" ? home : step?.side === "blue" ? away : undefined
   const banOrdinal =
     step?.type === "ban" && step.side
       ? (draft?.bans.filter((entry) => entry.side === step.side).length ?? 0) + 1
       : undefined
 
   /** Spodai Template chat line for the current draft step (protect / ban / pick / win). */
-  const chatPrompt =
-    winnerName
-      ? draftChatPrompt({ kind: "win", team: winnerName, home, away })
-      : step?.type === "protect" && actingTeam
-        ? draftChatPrompt({
-            kind: "protect",
-            team: actingTeam,
-            home,
-            away,
-            homeScore: score.red,
-            awayScore: score.blue,
-            bestOf: bestOfNum,
-          })
-        : step?.type === "ban" && actingTeam
-          ? draftChatPrompt({
-              kind: "ban",
-              team: actingTeam,
-              home,
-              away,
-              homeScore: score.red,
-              awayScore: score.blue,
-              bestOf: bestOfNum,
-              banOrdinal,
-            })
-          : step?.type === "tiebreaker"
-            ? draftChatPrompt({
-                kind: "tiebreaker",
-                team: actingTeam ?? home,
-                home,
-                away,
-                homeScore: score.red,
-                awayScore: score.blue,
-                bestOf: bestOfNum,
-              })
-            : matchLiveStateText({
-                home,
-                away,
-                homeScore: score.red,
-                awayScore: score.blue,
-                nextPick: nextPickTeam,
-                bestOf: bestOfNum,
-                pickSeconds: timerSec,
-                availableSlots: available,
-                winner: winnerName,
-              })
+  const buildChatPrompt = () => {
+    if (winnerName) return draftChatPrompt({ kind: "win", team: winnerName, home, away })
+    if (step?.type === "protect" && actingTeam) {
+      return draftChatPrompt({
+        kind: "protect",
+        team: actingTeam,
+        home,
+        away,
+        homeScore: score.red,
+        awayScore: score.blue,
+        bestOf: bestOfNum,
+      })
+    }
+    if (step?.type === "ban" && actingTeam) {
+      return draftChatPrompt({
+        kind: "ban",
+        team: actingTeam,
+        home,
+        away,
+        homeScore: score.red,
+        awayScore: score.blue,
+        bestOf: bestOfNum,
+        banOrdinal,
+      })
+    }
+    if (step?.type === "tiebreaker") {
+      return draftChatPrompt({
+        kind: "tiebreaker",
+        team: actingTeam ?? home,
+        home,
+        away,
+        homeScore: score.red,
+        awayScore: score.blue,
+        bestOf: bestOfNum,
+      })
+    }
+    return matchLiveStateText({
+      home,
+      away,
+      homeScore: score.red,
+      awayScore: score.blue,
+      nextPick: nextPickTeam,
+      bestOf: bestOfNum,
+      pickSeconds: timerSec,
+      availableSlots: available,
+      winner: winnerName,
+    })
+  }
+  const chatPrompt = buildChatPrompt()
 
   const tournamentRow = asRecord(tournament.data) ?? {}
   const tournamentName = String(
@@ -315,7 +315,7 @@ export function useRefereeMatchSheet({
     scoreMode: facts.scoreModeCode,
     size: lobbySize,
   })
-  const sideLabel = (s?: DraftSide) => (s === "red" ? home : s === "blue" ? away : "—")
+  const sideLabel = (s?: DraftSide) => draftSideValue(s, home, away, "—")
 
   const saveMp = useMutation({
     mutationFn: () => {

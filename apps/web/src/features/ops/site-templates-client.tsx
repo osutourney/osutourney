@@ -154,7 +154,8 @@ export function SiteTemplatesClient() {
                     <span>{nameOf(row.key)}</span>
                     {drafts[row.key] !== undefined ? (
                       <StatusChip status="pending" label={t("dashboard:ops.siteTemplates.unsaved")} />
-                    ) : row.edited ? (
+                    ) : null}
+                    {drafts[row.key] === undefined && row.edited ? (
                       <Badge>{t("dashboard:ops.siteTemplates.edited")}</Badge>
                     ) : null}
                   </button>

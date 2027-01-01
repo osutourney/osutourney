@@ -3,6 +3,11 @@ import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import type { PendingRemove } from './local-hub-types';
 import type { RefereeMessageKey } from "../../lib/i18n"
 
+function discordLabel({ discordUsername, discordId }: { discordUsername?: string | null; discordId?: string | null }) {
+  if (discordUsername) return `@${discordUsername}`
+  return discordId ? `Discord ${discordId}` : null
+}
+
 export function LocalMatchesTab({
   openTeam,
   t,
@@ -90,11 +95,7 @@ export function LocalMatchesTab({
                             <Text muted className="ref-local-team__meta">
                               {[
                                 player.osuId ? `osu #${player.osuId}` : null,
-                                player.discordUsername
-                                  ? `@${player.discordUsername}`
-                                  : player.discordId
-                                    ? `Discord ${player.discordId}`
-                                    : null,
+                                discordLabel(player),
                               ]
                                 .filter(Boolean)
                                 .join(" · ") || "—"}

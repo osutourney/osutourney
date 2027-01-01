@@ -56,13 +56,14 @@ export type ThemeSources = {
   divisions?: unknown[] | unknown
 }
 
+function asList<T>(value: T | T[] | null | undefined): T[] {
+  if (Array.isArray(value)) return value
+  return value ? [value] : []
+}
+
 /** tournament → edition → division; undefined values inherit from the previous level. */
 export function resolveSiteTheme(sources: ThemeSources): SiteThemeColors {
-  const divisions = Array.isArray(sources.divisions)
-    ? sources.divisions
-    : sources.divisions
-      ? [sources.divisions]
-      : []
+  const divisions = asList(sources.divisions)
   return collectThemes([sources.tournament, sources.edition, ...divisions])
 }
 
@@ -91,7 +92,7 @@ function withoutLiveBackground(tournament: unknown): Bag {
  * completed before snapshots existed keep following the tournament.
  */
 export function themeLevels(cascade: ThemeCascade): unknown[] {
-  const divisions = Array.isArray(cascade.divisions) ? cascade.divisions : cascade.divisions ? [cascade.divisions] : []
+  const divisions = asList(cascade.divisions)
   const edition = asObject(cascade.edition)
   const frozen = isEditionBrandFrozen(edition.status, edition.settings)
     ? readEditionBrandingTheme(edition.settings)

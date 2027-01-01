@@ -118,7 +118,7 @@ export function EditionMatchRow({
       homeSideLabel={i18nT(locale, "edition.sideRed")}
       awaySideLabel={i18nT(locale, "edition.sideBlue")}
       scoreLabel={scoreOf(match)}
-      roundLabel={round ? round.name : roundId ? roundId : "—"}
+      roundLabel={round ? round.name : roundId || "—"}
       whenLabel={formatTime(idOf(match, "scheduledAt", "scheduled_at"))}
       bestOfLabel={bestOfLabel}
       eventLabel={meta.eventLabel}

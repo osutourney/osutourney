@@ -156,6 +156,16 @@ export function BracketNodeSeriesRundown({
     flowSteps,
   } = useBracketNodeSeriesRundown({ nodeId, editionId, round, homeId, awayId, teamLabel, lobbies, timezone, matchIndex, onChanged, onLobbiesChanged, onGoToSetup })
 
+  const isStepDone = (step: string) => {
+    if (step === "setup") {
+      return lobbies.length > 0 && lobbies.some((lobby) => lobby.scheduledAt ?? lobby.scheduled_at)
+    }
+    if (step === "draft") return draftComplete
+    if (step === "results") return playableMaps.some((map) => map.decided || map.winner)
+    return locked || series.status === "finished"
+  }
+  const onResultsStep = flowStep === "results" || flowStep === "finish"
+
   return (
     <Stack spacing="tight">
       <Steps aria-label={t("dashboard:referee.flow.title")}>
@@ -165,16 +175,7 @@ export function BracketNodeSeriesRundown({
             index={index}
             label={item.label}
             active={flowStep === item.id}
-            done={
-              item.id === "setup"
-                ? lobbies.length > 0 &&
-                  lobbies.some((lobby) => lobby.scheduledAt ?? lobby.scheduled_at)
-                : item.id === "draft"
-                  ? draftComplete
-                  : item.id === "results"
-                    ? playableMaps.some((map) => map.decided || map.winner)
-                    : locked || series.status === "finished"
-            }
+            done={isStepDone(item.id)}
             onClick={() => setFlowStep(item.id)}
           />
         ))}
@@ -308,7 +309,7 @@ export function BracketNodeSeriesRundown({
       </div>
       ) : null}
 
-      {(flowStep === "results" || flowStep === "finish") && draft && draftComplete && playableMaps.length > 0 ? (
+      {onResultsStep && draft && draftComplete && playableMaps.length > 0 ? (
         <div className="node-series__section">
           <h4 className="node-panel__section-title">{t("dashboard:competitionFlow.series.resultsTitle")}</h4>
           <Text muted>{t("dashboard:competitionFlow.series.resultsHint")}</Text>
@@ -442,7 +443,8 @@ export function BracketNodeSeriesRundown({
           ) : null}
           <Text muted>{t("dashboard:competitionFlow.series.statsNote")}</Text>
         </div>
-      ) : flowStep === "results" || flowStep === "finish" ? (
+      ) : null}
+      {onResultsStep && !(draft && draftComplete && playableMaps.length > 0) ? (
         <Text muted>{t("dashboard:competitionFlow.series.resultsHint")}</Text>
       ) : null}
 

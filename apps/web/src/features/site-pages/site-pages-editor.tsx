@@ -174,14 +174,13 @@ export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
 
   const submit = (published: boolean) => save.mutate({ key: selectionKey, viewKey, draft, published })
 
-  const status = (page: SitePageDto | undefined) =>
-    !page ? (
-      <Badge variant="outline">{t("dashboard:sitePages.statusDefault")}</Badge>
-    ) : page.published ? (
-      <StatusChip status="published" label={t(page.viewKey ? "dashboard:sitePages.statusCustom" : "dashboard:common.published")} />
-    ) : (
-      <StatusChip status="draft" label={t("dashboard:sitePages.draft")} />
-    )
+  const status = (page: SitePageDto | undefined) => {
+    if (!page) return <Badge variant="outline">{t("dashboard:sitePages.statusDefault")}</Badge>
+    if (page.published) {
+      return <StatusChip status="published" label={t(page.viewKey ? "dashboard:sitePages.statusCustom" : "dashboard:common.published")} />
+    }
+    return <StatusChip status="draft" label={t("dashboard:sitePages.draft")} />
+  }
 
   const unsavedBadge = (item: Selection) => {
     const key = keyOf(item)

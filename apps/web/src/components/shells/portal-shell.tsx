@@ -217,13 +217,12 @@ export function PortalShell({
     [base, modules, customPages.data, hasDraft],
   )
 
-  const tournamentName =
-    tournamentNameProp ||
-    (typeof edition?.tournament_name === "string"
-      ? edition.tournament_name
-      : typeof edition?.tournamentName === "string"
-        ? edition.tournamentName
-        : t("tournaments.title"))
+  const editionTournamentName = () => {
+    if (typeof edition?.tournament_name === "string") return edition.tournament_name
+    if (typeof edition?.tournamentName === "string") return edition.tournamentName
+    return t("tournaments.title")
+  }
+  const tournamentName = tournamentNameProp || editionTournamentName()
   const editionIcon =
     tournamentIconProp ||
     (typeof edition?.icon === "string" && edition.icon) ||

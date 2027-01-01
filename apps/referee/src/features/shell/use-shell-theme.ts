@@ -23,12 +23,11 @@ export function useShellTheme({
   activeMatchTab,
   selectedEdition,
 }: ShellThemeInput) {
-  const editionThemeId =
-    activeTabId !== "home" && activeMatchTab
-      ? String(activeMatchTab.edition.id)
-      : selectedEdition
-        ? String(selectedEdition.edition.id)
-        : null
+  const themedEdition = () => {
+    if (activeTabId !== "home" && activeMatchTab) return String(activeMatchTab.edition.id)
+    return selectedEdition ? String(selectedEdition.edition.id) : null
+  }
+  const editionThemeId = themedEdition()
 
   const themeClient =
     editionThemeId && isLocalEditionId(editionThemeId) ? localClient : remote

@@ -90,86 +90,92 @@ export function SheetDetailView({ model }: { model: SheetDetailPageModel }) {
   }
   const roundWithoutMaps = Boolean(activeRoundId) && roundBeatmapIds.length === 0
 
-  const sectionBody =
-    section === "scores" ? (
-      <Stack spacing="loose" className="workspace-app-shell__scores">
-        <WorkspaceRoundsPanel
-          workspace={workspace.data ?? undefined}
-          editionId={editionId || undefined}
-          activeRoundId={activeRoundId}
-          onActiveRoundChange={setActiveRoundId}
-          onWorkspaceChange={acceptWorkspace}
-        />
+  const renderSection = () => {
+    if (section === "scores") {
+      return (
+        <Stack spacing="loose" className="workspace-app-shell__scores">
+          <WorkspaceRoundsPanel
+            workspace={workspace.data ?? undefined}
+            editionId={editionId || undefined}
+            activeRoundId={activeRoundId}
+            onActiveRoundChange={setActiveRoundId}
+            onWorkspaceChange={acceptWorkspace}
+          />
 
-        {roundWithoutMaps ? null : (
-        <WorkspaceScoresGrid
-          sheet={sheet.data}
-          gamemode={workspace.data?.gamemode}
-          userId={user?.id != null ? String(user.id) : undefined}
-          allowedBeatmapIds={activeRoundId ? roundBeatmapIds : null}
-          roundBeatmaps={activeRoundId ? roundBeatmaps : undefined}
-          onComfort={(beatmap_id, comfort) =>
-            void putTeamSheetComfort(sheet_id, {
-              player_id: toEntityId(user!.id),
-              beatmap_id: toEntityId(beatmap_id),
-              comfort,
-            })
-              .then(() => void qc.invalidateQueries({ queryKey: ["sheet", sheet_id] }))
-              .catch((e) => notify.error(e))
-          }
-          onVote={(beatmap_id, vote) =>
-            void putTeamSheetVote(sheet_id, {
-              player_id: toEntityId(user!.id),
-              beatmap_id: toEntityId(beatmap_id),
-              vote: vote === "none" ? null : vote,
-            })
-              .then(() => {
-                notify.success(t("dashboard:sheets.vote"))
-                void qc.invalidateQueries({ queryKey: ["sheet", sheet_id] })
+          {roundWithoutMaps ? null : (
+          <WorkspaceScoresGrid
+            sheet={sheet.data}
+            gamemode={workspace.data?.gamemode}
+            userId={user?.id != null ? String(user.id) : undefined}
+            allowedBeatmapIds={activeRoundId ? roundBeatmapIds : null}
+            roundBeatmaps={activeRoundId ? roundBeatmaps : undefined}
+            onComfort={(beatmap_id, comfort) =>
+              void putTeamSheetComfort(sheet_id, {
+                player_id: toEntityId(user!.id),
+                beatmap_id: toEntityId(beatmap_id),
+                comfort,
               })
-              .catch((e) => notify.error(e))
-          }
-          onMark={(beatmap_id, mark) =>
-            void putTeamSheetMark(sheet_id, {
-              beatmap_id: toEntityId(beatmap_id),
-              mark: mark ?? null,
-            })
-              .then(() => {
-                notify.success(t("dashboard:sheets.mark"))
-                void qc.invalidateQueries({ queryKey: ["sheet", sheet_id] })
+                .then(() => void qc.invalidateQueries({ queryKey: ["sheet", sheet_id] }))
+                .catch((e) => notify.error(e))
+            }
+            onVote={(beatmap_id, vote) =>
+              void putTeamSheetVote(sheet_id, {
+                player_id: toEntityId(user!.id),
+                beatmap_id: toEntityId(beatmap_id),
+                vote: vote === "none" ? null : vote,
               })
-              .catch((e) => notify.error(e))
-          }
-          onComment={(beatmap_id, comment) => saveComment.mutate({ beatmap_id, comment })}
-          onSaveScores={(rows) => saveScores.mutate(rows)}
-          onImport={(input) => importScores.mutateAsync(input)}
-          // Lineups are generated from an edition's mappool and roster.
-          onGenerateLineup={
-            editionId && (leadsWorkspace || isEditor)
-              ? (beatmapId) => generateLineupMutation.mutate({ beatmap_id: Number(beatmapId) })
-              : undefined
-          }
-          onNotify={(message) => notify.success(message)}
-          disabled={!user?.id}
-        />
-        )}
-      </Stack>
-    ) : section === "availability" ? (
-      <Stack spacing="loose" className="workspace-app-shell__section-panel">
-        <Tabs defaultValue="team">
-          <TabsList>
-            <TabsTrigger value="team">{t("dashboard:sheets.teamColumn")}</TabsTrigger>
-            <TabsTrigger value="mine">{t("dashboard:sheets.availabilityMe")}</TabsTrigger>
-          </TabsList>
-          <TabsContent value="team">
-            <TeamAvailabilityCalendar teamId={teamId || undefined} editionId={editionId || undefined} />
-          </TabsContent>
-          <TabsContent value="mine">
-            <AvailabilitySchedulePanel editionId={editionId ? editionId : undefined} />
-          </TabsContent>
-        </Tabs>
-      </Stack>
-    ) : (
+                .then(() => {
+                  notify.success(t("dashboard:sheets.vote"))
+                  void qc.invalidateQueries({ queryKey: ["sheet", sheet_id] })
+                })
+                .catch((e) => notify.error(e))
+            }
+            onMark={(beatmap_id, mark) =>
+              void putTeamSheetMark(sheet_id, {
+                beatmap_id: toEntityId(beatmap_id),
+                mark: mark ?? null,
+              })
+                .then(() => {
+                  notify.success(t("dashboard:sheets.mark"))
+                  void qc.invalidateQueries({ queryKey: ["sheet", sheet_id] })
+                })
+                .catch((e) => notify.error(e))
+            }
+            onComment={(beatmap_id, comment) => saveComment.mutate({ beatmap_id, comment })}
+            onSaveScores={(rows) => saveScores.mutate(rows)}
+            onImport={(input) => importScores.mutateAsync(input)}
+            // Lineups are generated from an edition's mappool and roster.
+            onGenerateLineup={
+              editionId && (leadsWorkspace || isEditor)
+                ? (beatmapId) => generateLineupMutation.mutate({ beatmap_id: Number(beatmapId) })
+                : undefined
+            }
+            onNotify={(message) => notify.success(message)}
+            disabled={!user?.id}
+          />
+          )}
+        </Stack>
+      )
+    }
+    if (section === "availability") {
+      return (
+        <Stack spacing="loose" className="workspace-app-shell__section-panel">
+          <Tabs defaultValue="team">
+            <TabsList>
+              <TabsTrigger value="team">{t("dashboard:sheets.teamColumn")}</TabsTrigger>
+              <TabsTrigger value="mine">{t("dashboard:sheets.availabilityMe")}</TabsTrigger>
+            </TabsList>
+            <TabsContent value="team">
+              <TeamAvailabilityCalendar teamId={teamId || undefined} editionId={editionId || undefined} />
+            </TabsContent>
+            <TabsContent value="mine">
+              <AvailabilitySchedulePanel editionId={editionId ? editionId : undefined} />
+            </TabsContent>
+          </Tabs>
+        </Stack>
+      )
+    }
+    return (
       <div className="workspace-app-shell__section-panel">
         <SheetSettingsPanel
           sheet={sheet.data}
@@ -193,6 +199,8 @@ export function SheetDetailView({ model }: { model: SheetDetailPageModel }) {
         />
       </div>
     )
+  }
+  const sectionBody = renderSection()
 
   return (
     <RequireAuth>

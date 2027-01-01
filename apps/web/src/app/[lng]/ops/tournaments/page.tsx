@@ -22,6 +22,11 @@ import { asPagedList, withPageParams } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
 import { listOpsTournaments } from "@/features/ops/api"
 
+const VERIFIED_PARAM = new Map<string | null, string>([
+  ["verified", "yes"],
+  ["unverified", "no"],
+])
+
 export default function OpsTournamentsPage() {
   const { lng, t } = useSiteI18n()
   const paging = useListPage()
@@ -34,7 +39,7 @@ export default function OpsTournamentsPage() {
         withPageParams(
           {
             q: q.trim(),
-            verified: verified === "verified" ? "yes" : verified === "unverified" ? "no" : "",
+            verified: VERIFIED_PARAM.get(verified) ?? "",
           },
           paging.page,
           paging.limit,

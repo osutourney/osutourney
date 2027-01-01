@@ -80,14 +80,14 @@ export function mapRequirements(edition: Row): BbxLine[] {
   const range = rankRange(int(edition.minRank) ?? int(eligibility.minRank), int(edition.maxRank) ?? int(eligibility.maxRank));
   const countries = strings(edition.countries);
   const maxPerformance = num(eligibility.maxPerformance);
+  const teamSizeLine = (): BbxLine => {
+    if (size <= 1) return bbxLine({ key: `${key}.individual` });
+    if (min === roster && roster > size) return bbxLine({ key: `${key}.teamsExact`, vars: { size, roster } });
+    if (min > size) return bbxLine({ key: `${key}.teamsMin`, vars: { size, roster, min } });
+    return bbxLine({ key: `${key}.teams`, vars: { size, roster } });
+  };
   return [
-    ...(size > 1
-      ? [min === roster && roster > size
-        ? bbxLine({ key: `${key}.teamsExact`, vars: { size, roster } })
-        : min > size
-          ? bbxLine({ key: `${key}.teamsMin`, vars: { size, roster, min } })
-          : bbxLine({ key: `${key}.teams`, vars: { size, roster } })]
-      : [bbxLine({ key: `${key}.individual` })]),
+    teamSizeLine(),
     ...(composition ? [bbxLine({ key: `${key}.composition`, vars: { tiers: composition } })] : []),
     ...(rules?.tiers ?? []).flatMap((tier) => {
       const tierValues = tierRange(tier, rules!.metric);

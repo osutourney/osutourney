@@ -28,7 +28,7 @@ export async function listJobRuns(
     ));
   }
 
-  const where = filters.length === 0 ? undefined : filters.length === 1 ? filters[0] : and(...filters);
+  const where = filters.length > 1 ? and(...filters) : filters[0];
   const offset = page ? (Math.max(page, 1) - 1) * limit : 0;
   const list = dbRead.select().from(jobRuns);
   const items = where

@@ -9,8 +9,8 @@ export function lobbySchedulePatch(type: string, payload: unknown): { lobby_id: 
   const value = asObject(payload);
   if (type !== 'qualifier_propose_lobby' || typeof value.schedule_at !== 'string') return;
   const lobbyRaw = value.lobby_id;
-  const lobby_id = typeof lobbyRaw === 'number' ? lobbyRaw
-    : (typeof lobbyRaw === 'string' && /^\d+$/.test(lobbyRaw) ? Number(lobbyRaw) : NaN);
+  const numeric = typeof lobbyRaw === 'number' || (typeof lobbyRaw === 'string' && /^\d+$/.test(lobbyRaw));
+  const lobby_id = numeric ? Number(lobbyRaw) : NaN;
   if (!Number.isFinite(lobby_id) || lobby_id <= 0) return;
   const scheduledAt = new Date(value.schedule_at);
   if (Number.isNaN(scheduledAt.getTime())) throw DomainError.invalid('Invalid schedule_at');

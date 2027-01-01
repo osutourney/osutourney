@@ -15,6 +15,7 @@ import {
 } from "@/features/competition/node-utils"
 import type { PoolMap } from "@/features/competition/pool-maps"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+import { draftSideValue } from "@/features/competition/draft-ui-helpers"
 
 /**
  * Protect / ban / pick board shared by the sync lobby rundown and the async series rundown.
@@ -65,8 +66,7 @@ export function DraftBoard({
   children?: ReactNode
 }) {
   const { t } = useSiteI18n()
-  const sideLabel = (side?: DraftSide) =>
-    side === "red" ? redLabel : side === "blue" ? blueLabel : "—"
+  const sideLabel = (side?: DraftSide) => draftSideValue(side, redLabel, blueLabel, "—")
   const hasRoll = Boolean(draft.roll)
   const waitingChoice = needsRollChoice(draft, rollOutcome)
   const canRemapChoice = canChooseAfterRoll(draft) && Boolean(draft.choice)
@@ -168,9 +168,11 @@ export function DraftBoard({
             options={poolRows.map((row) => ({ value: String(row.id), label: labelOf(row) }))}
           />
         </Stack>
-      ) : maps.length === 0 ? (
+      ) : null}
+      {poolId && maps.length === 0 ? (
         <Text muted>{poolLoading ? "…" : t("dashboard:competitionFlow.rundown.emptyPool")}</Text>
-      ) : mapsReady ? (
+      ) : null}
+      {poolId && maps.length > 0 && mapsReady ? (
         <DraftSlotSelect
           draft={draft}
           maps={maps}

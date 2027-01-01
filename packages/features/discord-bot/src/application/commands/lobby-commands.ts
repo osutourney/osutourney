@@ -158,9 +158,8 @@ export class LobbyCommands {
     await this.sources.changeLobbySettings(lobbyId, (settings) => {
       const list = lobbyList(settings, idsKey);
       const single = readLobbySettings(settings)[idKey];
-      const current = list
-        ? list.filter((id): id is number => typeof id === 'number')
-        : typeof single === 'number' ? [single] : [];
+      const fromSingle = typeof single === 'number' ? [single] : [];
+      const current = list ? list.filter((id): id is number => typeof id === 'number') : fromSingle;
       let next: number[];
       if (mode === 'assign') next = [userId];
       else if (mode === 'join') next = current.includes(userId) ? current : [...current, userId];

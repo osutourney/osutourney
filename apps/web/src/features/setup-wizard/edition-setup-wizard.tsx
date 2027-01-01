@@ -181,6 +181,123 @@ export function EditionSetupWizard({
   const isLast = stepIndex >= SETUP_STEP_IDS.length - 1
   const loading = divisionsQuery.isLoading || roundsQuery.isLoading || mappoolsQuery.isLoading || !edition
 
+  const renderStep = () => {
+    if (loading) return <LoadingState />
+    if (currentStep === "preset") {
+      return (
+        <FormatPresetStep
+          edition={edition}
+          editionId={editionId}
+          divisions={divisions}
+          onSaved={goNext}
+          onStateChange={setStepState}
+        />
+      )
+    }
+    if (currentStep === "format") {
+      return (
+        <FormatStep
+          edition={edition}
+          tournament={tournament ?? {}}
+          editionId={editionId}
+          tournamentId={tournamentId}
+          onSaved={goNext}
+          onStateChange={setStepState}
+        />
+      )
+    }
+    if (currentStep === "rules") {
+      return (
+        <RulesStep
+          edition={edition}
+          editionId={editionId}
+          divisions={divisions}
+          onSaved={goNext}
+          onStateChange={setStepState}
+        />
+      )
+    }
+    if (currentStep === "schedule") {
+      return (
+        <ScheduleStep
+          edition={edition}
+          tournament={tournament ?? {}}
+          editionId={editionId}
+          onSaved={goNext}
+          onStateChange={setStepState}
+        />
+      )
+    }
+    if (currentStep === "eligibility") {
+      return (
+        <EligibilityStep
+          edition={edition}
+          editionId={editionId}
+          onSaved={goNext}
+          onStateChange={setStepState}
+        />
+      )
+    }
+    if (currentStep === "divisions") {
+      return (
+        <DivisionsRoundsStep
+          editionId={editionId}
+          divisions={divisions}
+          rounds={rounds}
+          single={single}
+        />
+      )
+    }
+    if (currentStep === "mappools") {
+      return (
+        <MappoolsBeatmapsStep
+          editionId={editionId}
+          mappools={mappools}
+        />
+      )
+    }
+    return (
+      <BindPoolsReviewStep
+        editionId={editionId}
+        divisions={divisions}
+        rounds={rounds}
+        mappools={mappools}
+        readiness={readiness}
+        onJumpStep={setStepIndex}
+      />
+    )
+  }
+
+  const renderPrimaryAction = () => {
+    if (FORM_STEPS.has(currentStep)) {
+      return (
+        <Button
+          type="submit"
+          form={WIZARD_STEP_FORM_ID}
+          loading={stepState.saving}
+          disabled={loading || !stepState.canSubmit}
+        >
+          {t("dashboard:setupWizard.saveAndContinue")}
+          <IconArrowRight size={16} />
+        </Button>
+      )
+    }
+    if (isLast) {
+      return (
+        <Button disabled={!readiness.allComplete} loading={finish.isPending} onClick={() => finish.mutate()}>
+          <IconCheck size={16} />
+          {t("dashboard:setupWizard.finish")}
+        </Button>
+      )
+    }
+    return (
+      <Button onClick={goNext}>
+        {t("dashboard:setupWizard.next")}
+        <IconArrowRight size={16} />
+      </Button>
+    )
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="xl" className="setup-wizard">
@@ -213,70 +330,7 @@ export function EditionSetupWizard({
         </p>
 
         <div className="setup-wizard__body">
-          {loading ? (
-            <LoadingState />
-          ) : currentStep === "preset" ? (
-            <FormatPresetStep
-              edition={edition}
-              editionId={editionId}
-              divisions={divisions}
-              onSaved={goNext}
-              onStateChange={setStepState}
-            />
-          ) : currentStep === "format" ? (
-            <FormatStep
-              edition={edition}
-              tournament={tournament ?? {}}
-              editionId={editionId}
-              tournamentId={tournamentId}
-              onSaved={goNext}
-              onStateChange={setStepState}
-            />
-          ) : currentStep === "rules" ? (
-            <RulesStep
-              edition={edition}
-              editionId={editionId}
-              divisions={divisions}
-              onSaved={goNext}
-              onStateChange={setStepState}
-            />
-          ) : currentStep === "schedule" ? (
-            <ScheduleStep
-              edition={edition}
-              tournament={tournament ?? {}}
-              editionId={editionId}
-              onSaved={goNext}
-              onStateChange={setStepState}
-            />
-          ) : currentStep === "eligibility" ? (
-            <EligibilityStep
-              edition={edition}
-              editionId={editionId}
-              onSaved={goNext}
-              onStateChange={setStepState}
-            />
-          ) : currentStep === "divisions" ? (
-            <DivisionsRoundsStep
-              editionId={editionId}
-              divisions={divisions}
-              rounds={rounds}
-              single={single}
-            />
-          ) : currentStep === "mappools" ? (
-            <MappoolsBeatmapsStep
-              editionId={editionId}
-              mappools={mappools}
-            />
-          ) : (
-            <BindPoolsReviewStep
-              editionId={editionId}
-              divisions={divisions}
-              rounds={rounds}
-              mappools={mappools}
-              readiness={readiness}
-              onJumpStep={setStepIndex}
-            />
-          )}
+          {renderStep()}
         </div>
 
         <footer className="setup-wizard__footer">
@@ -302,27 +356,7 @@ export function EditionSetupWizard({
                 {t("dashboard:setupWizard.skipOpen")}
               </Button>
             ) : null}
-            {FORM_STEPS.has(currentStep) ? (
-              <Button
-                type="submit"
-                form={WIZARD_STEP_FORM_ID}
-                loading={stepState.saving}
-                disabled={loading || !stepState.canSubmit}
-              >
-                {t("dashboard:setupWizard.saveAndContinue")}
-                <IconArrowRight size={16} />
-              </Button>
-            ) : isLast ? (
-              <Button disabled={!readiness.allComplete} loading={finish.isPending} onClick={() => finish.mutate()}>
-                <IconCheck size={16} />
-                {t("dashboard:setupWizard.finish")}
-              </Button>
-            ) : (
-              <Button onClick={goNext}>
-                {t("dashboard:setupWizard.next")}
-                <IconArrowRight size={16} />
-              </Button>
-            )}
+            {renderPrimaryAction()}
           </div>
         </footer>
       </DialogContent>

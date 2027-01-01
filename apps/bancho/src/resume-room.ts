@@ -8,6 +8,10 @@ function recordOf(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 }
 
+function stringOrUndefined(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
 /** The room a lobby already has, with what its referee had saved. Nothing when it never had one. */
 export function resumeFromLobby(
   lobby: object,
@@ -17,15 +21,11 @@ export function resumeFromLobby(
   const settings = readLobbySettings(raw);
   const mpId = typeof externalId === 'string' && externalId
     ? externalId.replace(/^#?mp_?/i, '')
-    : typeof settings.osuLobbyId === 'string'
-      ? settings.osuLobbyId
-      : undefined;
+    : stringOrUndefined(settings.osuLobbyId);
   if (!mpId) return undefined;
-  const url = typeof settings.mp_url === 'string'
-    ? settings.mp_url
-    : typeof settings.osuLobbyUrl === 'string'
-      ? settings.osuLobbyUrl
-      : `https://osu.ppy.sh/mp/${mpId}`;
+  const url = stringOrUndefined(settings.mp_url)
+    ?? stringOrUndefined(settings.osuLobbyUrl)
+    ?? `https://osu.ppy.sh/mp/${mpId}`;
   const snapshot = settings.autoref_snapshot ?? recordOf(recordOf(match).result).autoref;
   return {
     mpId,

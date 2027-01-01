@@ -20,14 +20,14 @@ function usersMatching({ q, osu }: UserFilter) {
   }
   if (osu === 'linked') filters.push(sql`(${users.osuId} is not null and ${users.osuId} <> '')`);
   if (osu === 'unlinked') filters.push(sql`(${users.osuId} is null or ${users.osuId} = '')`);
-  return filters.length === 0 ? undefined : filters.length === 1 ? filters[0] : and(...filters);
+  return filters.length > 1 ? and(...filters) : filters[0];
 }
 
 function tournamentsMatching({ q, id }: TournamentFilter) {
   const filters = [];
   if (id) filters.push(sql`${tournaments.id}::text = ${id}`);
   if (q) filters.push(or(ilike(tournaments.name, `%${q}%`), ilike(tournaments.shortName, `%${q}%`), ilike(tournaments.main_guild_id, `%${q}%`)));
-  return filters.length === 0 ? undefined : filters.length === 1 ? filters[0] : and(...filters);
+  return filters.length > 1 ? and(...filters) : filters[0];
 }
 
 const editionsMatching = (q: string) => (q ? ilike(editions.name, `%${q}%`) : undefined);

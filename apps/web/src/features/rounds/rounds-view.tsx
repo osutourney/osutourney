@@ -54,6 +54,11 @@ export function RoundsView({ model }: { model: RoundsPageModel }) {
     statusOptions,
   } = model
 
+  const divisionKicker = (division: ReturnType<typeof divisionIdOf>) => {
+    if (!division) return t("dashboard:rows.unassigned")
+    return divisionName.get(division) ?? division
+  }
+
   return (
     <EditionPageChrome
       title={t("dashboard:rounds.title")}
@@ -140,11 +145,7 @@ export function RoundsView({ model }: { model: RoundsPageModel }) {
                   className="round-card"
                   cover={cover || null}
                   media={<IconSwords aria-hidden />}
-                  kicker={
-                    showDivision
-                      ? (division ? (divisionName.get(division) ?? division) : t("dashboard:rows.unassigned"))
-                      : roundCodeCaption(settingsOf(row).code)
-                  }
+                  kicker={showDivision ? divisionKicker(division) : roundCodeCaption(settingsOf(row).code)}
                   title={
                     <Link href={roundHref(row)} className="round-card__link">
                       {labelOf(row)}

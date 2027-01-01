@@ -318,13 +318,13 @@ async function buildEditionBracket(
   const losersEntrants = groupConfig ? groupStageTotals(groupConfig, bracketType === 'double').losers : 0;
   // With leftoverMode=qualifiers, standings are the source of truth — keep a TBD
   // skeleton until the round is final instead of planting the full roster.
-  const seeds = groupConfig
-    ? (groups?.closed ? stillHere(groups.winners) : [])
-    : ranked.length > 0
-      ? (advancing.length > 0 ? advancing : ranked).map((row) => row.teamId!)
-      : (leftoverMode === 'qualifiers' && qualifierRounds.length > 0)
-        ? []
-        : [...teamRows].sort(bySeed).map((team) => team.id);
+  const bracketSeeds = () => {
+    if (groupConfig) return groups?.closed ? stillHere(groups.winners) : [];
+    if (ranked.length > 0) return (advancing.length > 0 ? advancing : ranked).map((row) => row.teamId!);
+    if (leftoverMode === 'qualifiers' && qualifierRounds.length > 0) return [];
+    return [...teamRows].sort(bySeed).map((team) => team.id);
+  };
+  const seeds = bracketSeeds();
   // The tree is a skeleton while teams are missing: empty slots read as TBD.
   const planRounds = options.auto && started
     ? trimBracketRounds(bracketRounds, seeds.length, bracketType, losersSeeds.length || losersEntrants)
@@ -351,12 +351,12 @@ async function buildEditionBracket(
     // Full single-elimination trees did not change, so they keep their old signature.
     ...(bracketType === 'double' || plan.seeds.length < plan.capacity ? { planner: PLANNER_VERSION } : {}),
   });
-  const bracketScope = firstRound.division_id != null
-    ? { division_id: firstRound.division_id }
-    : firstRound.phase_id != null
-      ? { phase_id: firstRound.phase_id }
-      : undefined;
-  if (!bracketScope) throw DomainError.conflict('Bracket round has no division or phase scope');
+  const scopeOfFirstRound = () => {
+    if (firstRound.division_id != null) return { division_id: firstRound.division_id };
+    if (firstRound.phase_id != null) return { phase_id: firstRound.phase_id };
+    throw DomainError.conflict('Bracket round has no division or phase scope');
+  };
+  const bracketScope = scopeOfFirstRound();
 
   const existing = await read.findBracketByName(bracketScope, 'Main bracket');
 

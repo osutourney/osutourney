@@ -75,11 +75,7 @@ export function checkPlayerAgainstEdition(
   }
 
   const maxPp =
-    typeof edition.maxPerformance === "number"
-      ? edition.maxPerformance
-      : typeof edition.maxPp === "number"
-        ? edition.maxPp
-        : null
+    [edition.maxPerformance, edition.maxPp].find((value): value is number => typeof value === "number") ?? null
   if (maxPp != null) {
     const pp = playerPp(player)
     if (pp == null) reasons.push("pp_missing")

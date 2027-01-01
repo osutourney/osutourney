@@ -10,9 +10,8 @@ export function nodeLobbyName(input: {
   away: string;
   side?: unknown;
 }): string {
-  const label = input.side === 'home'
-    ? input.home
-    : input.side === 'away' ? input.away : `${input.home} vs ${input.away}`;
+  const notHome = input.side === 'away' ? input.away : `${input.home} vs ${input.away}`;
+  const label = input.side === 'home' ? input.home : notHome;
   return `${input.round} · ${label}`.slice(0, 96);
 }
 

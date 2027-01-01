@@ -5,6 +5,8 @@ import { useId, useState } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"
 
 /** Scores step: read the match from its MP link. */
+const RESULT_KEYS = { queued: "scoresQueued", invalid: "scoresInvalidMp", failed: "scoresFailed" } as const
+
 export function WorkspaceScores({
   t,
   defaultMp,
@@ -56,7 +58,7 @@ export function WorkspaceScores({
           </Button>
           {result ? (
             <Text muted role="status">
-              {t(result === "queued" ? "scoresQueued" : result === "invalid" ? "scoresInvalidMp" : "scoresFailed")}
+              {t(RESULT_KEYS[result])}
             </Text>
           ) : null}
         </Stack>

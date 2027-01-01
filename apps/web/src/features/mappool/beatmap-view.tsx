@@ -149,11 +149,12 @@ export function BeatmapView({
 
   // A proposed map is voted on its proposal; any other, on the map in this pool.
   const proposal = (suggestions.data ?? []).find((item) => item.osuBeatmapId === osuBeatmapId && item.slot === slot)
-  const voting = !canSeeSuggestions
-    ? null
-    : proposal
-      ? { subject: { type: "suggestion", key: String(proposal.id) }, votes: proposal.votes }
-      : thread.data ? { subject, votes: thread.data.votes } : null
+  const resolveVoting = () => {
+    if (!canSeeSuggestions) return null
+    if (proposal) return { subject: { type: "suggestion", key: String(proposal.id) }, votes: proposal.votes }
+    return thread.data ? { subject, votes: thread.data.votes } : null
+  }
+  const voting = resolveVoting()
 
   async function vote(value: -1 | 0 | 1) {
     if (!voting) return

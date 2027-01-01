@@ -232,7 +232,8 @@ export function WorkspaceMembersPanel({
                   </>
                 ) : null}
               </Toolbar>
-            ) : canManage ? (
+            ) : null}
+            {!token && canManage ? (
               <Button
                 size="sm"
                 disabled={!workspaceId}
@@ -313,12 +314,11 @@ export function WorkspaceMembersPanel({
                       {t(member.isEditor ? "dashboard:sheets.editorRevoke" : "dashboard:sheets.editorGrant")}
                     </Button>
                   ) : null}
-                  {canManage && captainId !== member.id ? (
-                    member.inTeam ? (
-                      <IconButton variant="ghost" onClick={() => setTransferId(member.id)} aria-label={t("dashboard:sheets.transferCaptain")}><IconCrown aria-hidden /></IconButton>
-                    ) : (
-                      <IconButton variant="ghost" onClick={() => setRemoveId(member.id)} aria-label={t("dashboard:common.remove")}><IconUserMinus aria-hidden /></IconButton>
-                    )
+                  {canManage && captainId !== member.id && member.inTeam ? (
+                    <IconButton variant="ghost" onClick={() => setTransferId(member.id)} aria-label={t("dashboard:sheets.transferCaptain")}><IconCrown aria-hidden /></IconButton>
+                  ) : null}
+                  {canManage && captainId !== member.id && !member.inTeam ? (
+                    <IconButton variant="ghost" onClick={() => setRemoveId(member.id)} aria-label={t("dashboard:common.remove")}><IconUserMinus aria-hidden /></IconButton>
                   ) : null}
                 </Toolbar>
               ))}

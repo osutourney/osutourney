@@ -179,11 +179,9 @@ export function Thread({ subject, summary = true }: { subject: CommunitySubject;
               onSubmit={(body, stars) => save(() => editComment(comment.id, body, stars))}
               onCancel={() => setOpen(null)}
             />
-          ) : comment.body == null ? (
-            <Text muted>{t("common:community.deleted")}</Text>
-          ) : (
-            <Text className="thread__body">{comment.body}</Text>
-          )}
+          ) : null}
+          {!editing && comment.body == null ? <Text muted>{t("common:community.deleted")}</Text> : null}
+          {!editing && comment.body != null ? <Text className="thread__body">{comment.body}</Text> : null}
           {comment.deleted || editing ? null : (
             <Stack row wrap spacing="tight" className="thread__actions">
               <VoteButtons
@@ -238,7 +236,8 @@ export function Thread({ subject, summary = true }: { subject: CommunitySubject;
           submitIcon={<IconSend size={14} aria-hidden />}
           onSubmit={(body, stars) => run(() => postComment(subject, { body, rating: stars }))}
         />
-      ) : !user ? (
+      ) : null}
+      {!can.write && !user ? (
         <div>
           <Button size="sm" variant="outline" onClick={() => login()}>
             <IconLogin2 size={14} aria-hidden />

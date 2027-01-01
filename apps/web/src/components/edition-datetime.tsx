@@ -13,6 +13,11 @@ type DateInput = string | Date | null | undefined
  * Wall-clock time in the edition/tournament zone. Hover (title) shows the same
  * instant in the viewer's local zone so staff do not confuse the two clocks.
  */
+function isoOf(value: unknown) {
+  if (value instanceof Date) return value.toISOString()
+  return typeof value === "string" ? value : undefined
+}
+
 export function EditionDateTime({
   value,
   timezone,
@@ -44,12 +49,7 @@ export function EditionDateTime({
       ? t("dashboard:timezone.localHover", { time: localLabel, zone: localZone })
       : undefined
 
-  const iso =
-    value instanceof Date
-      ? value.toISOString()
-      : typeof value === "string"
-        ? value
-        : undefined
+  const iso = isoOf(value)
 
   return (
     <time

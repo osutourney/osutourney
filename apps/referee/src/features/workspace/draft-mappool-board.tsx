@@ -70,16 +70,10 @@ export function DraftMappoolBoard({
     return true
   })
 
-  const team =
-    mapStep?.side === "red" ? redLabel : mapStep?.side === "blue" ? blueLabel : "—"
-  const action =
-    mapStep?.type === "protect"
-      ? t("actionProtect")
-      : mapStep?.type === "ban"
-        ? t("actionBan")
-        : mapStep?.type === "pick"
-          ? t("actionPick")
-          : null
+  const team = mapStep?.side ? { red: redLabel, blue: blueLabel }[mapStep.side] : "—"
+  const actionKeys = { protect: "actionProtect", ban: "actionBan", pick: "actionPick" } as const
+  const actionKey = mapStep ? actionKeys[mapStep.type as keyof typeof actionKeys] : undefined
+  const action = actionKey ? t(actionKey) : null
 
   return (
     <Stack spacing="tight" className="ref-draft-pool">

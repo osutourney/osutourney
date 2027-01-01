@@ -11,6 +11,7 @@ import {
 } from "@/features/competition/node-utils"
 import type { PoolMap } from "@/features/competition/pool-maps"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+import { draftSideValue } from "@/features/competition/draft-ui-helpers"
 
 /** Clickable grid of the maps still available for the active protect / ban / pick step. */
 export function DraftSlotSelect({
@@ -62,8 +63,7 @@ export function DraftSlotSelect({
 
   if (!mapStep || locked) return null
 
-  const team =
-    mapStep.side === "red" ? redLabel : mapStep.side === "blue" ? blueLabel : "—"
+  const team = draftSideValue(mapStep.side, redLabel, blueLabel, "—")
 
   return (
     <div className="draft-slot-select">

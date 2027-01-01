@@ -8,6 +8,26 @@ import { beginDrafting } from './drafting.js';
 
 export const MAX_ROLL_TIE_ATTEMPTS = 5;
 
+const PRESET_LABELS = {
+  first_pick: 'picks first',
+  first_ban: 'bans first',
+  first_protect_ban: 'protects and bans first',
+} as const;
+
+/** The turn the rules give the roll winner, or null when it chooses. */
+function presetRollChoice(outcome: string, hasProtect: boolean, hasBan: boolean): keyof typeof PRESET_LABELS | null {
+  if (outcome === 'winner_first_pick') return 'first_pick';
+  if (outcome === 'winner_first_ban') return 'first_ban';
+  if (outcome !== 'winner_first_protect_ban') return null;
+  if (hasProtect) return 'first_protect_ban';
+  return hasBan ? 'first_ban' : null;
+}
+
+function rollPrompt(hasProtect: boolean, hasBan: boolean): string {
+  if (hasProtect) return 'first protect and ban, or first pick?';
+  return hasBan ? 'first ban or first pick?' : 'you pick first.';
+}
+
 export async function beginJoin(ctx: Internal) {
   setPhase(ctx, 'joining', 'waiting for players');
   const invites = allInvites(ctx);
@@ -130,7 +150,7 @@ export async function settleRolls(ctx: Internal) {
     }
     // Exhausted ties → stable red (still announce final only).
   }
-  const winner: DraftSide = red === blue ? 'red' : red > blue ? 'red' : 'blue';
+  const winner: DraftSide = red >= blue ? 'red' : 'blue';
   ctx.rollTieAttempts = 0;
   await announce(ctx, `${teamName(ctx, 'red')} ${red} – ${blue} ${teamName(ctx, 'blue')}.`);
   await settleFirstTurn(ctx, winner);
@@ -149,26 +169,15 @@ export async function settleFirstTurn(ctx: Internal, winner: DraftSide) {
   }
 
   const outcome = ctx.rules.rollOutcome ?? 'winner_chooses';
-  const presetChoice =
-    outcome === 'winner_first_pick' ? 'first_pick' as const
-      : outcome === 'winner_first_ban' ? 'first_ban' as const
-        : outcome === 'winner_first_protect_ban' && hasProtect ? 'first_protect_ban' as const
-          : outcome === 'winner_first_protect_ban' && hasBan ? 'first_ban' as const
-            : null;
+  const presetChoice = presetRollChoice(outcome, hasProtect, hasBan);
   if (presetChoice) {
     applyChoice(ctx, presetChoice);
-    const label = presetChoice === 'first_pick' ? 'picks first' : presetChoice === 'first_ban' ? 'bans first' : 'protects and bans first';
-    await announce(ctx, `${teamName(ctx, winner)} ${label}.`);
+    await announce(ctx, `${teamName(ctx, winner)} ${PRESET_LABELS[presetChoice]}.`);
     await beginDrafting(ctx);
     return;
   }
 
-  const prompt = hasProtect
-    ? 'first protect and ban, or first pick?'
-    : hasBan
-      ? 'first ban or first pick?'
-      : 'you pick first.';
-  await announce(ctx, `${teamName(ctx, winner)}, ${prompt}`);
+  await announce(ctx, `${teamName(ctx, winner)}, ${rollPrompt(hasProtect, hasBan)}`);
   await startTimer(ctx, ctx.rules.timers.rollChoiceSec, async () => {
     ctx.draft.choice = hasProtect ? 'first_protect_ban' : 'first_ban';
     ctx.draft.firstPickSide = winner === 'red' ? 'blue' : 'red';

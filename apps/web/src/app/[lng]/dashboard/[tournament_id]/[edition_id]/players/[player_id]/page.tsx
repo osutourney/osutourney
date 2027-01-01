@@ -122,11 +122,8 @@ export default function PlayerDetailPage() {
   const country = rowUserCountry(player)
   const osuId = rowUserOsuId(player)
   const joined = player.joinedAt ?? player.createdAt
-  const teamLabel = team.data
-    ? labelOf(team.data)
-    : teamId
-      ? String(teamId)
-      : t("dashboard:rows.freeAgent")
+  const unloadedTeamLabel = teamId ? String(teamId) : t("dashboard:rows.freeAgent")
+  const teamLabel = team.data ? labelOf(team.data) : unloadedTeamLabel
 
   return (
     <EditionPageChrome

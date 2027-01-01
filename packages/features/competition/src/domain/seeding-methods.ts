@@ -151,12 +151,8 @@ export function computeSeedingScores(
         weightedSum += scoreAt(scores, i) * weight;
         weightSum += weight;
       }
-      totals.set(
-        id,
-        method === 'average_score'
-          ? (weightSum > 0 ? weightedSum / weightSum : 0)
-          : weightedSum,
-      );
+      const average = weightSum > 0 ? weightedSum / weightSum : 0;
+      totals.set(id, method === 'average_score' ? average : weightedSum);
     }
   } else {
     for (let mapIndex = 0; mapIndex < m; mapIndex++) {

@@ -93,6 +93,8 @@ export function BeatmapFormDialog({
     cover,
   } = useBeatmapFormDialog({ mode, open, onOpenChange, mappoolId, save, beatmap, initialSlot, nextIndex, inheritedFmRules, slotColors, gamemode, onSaved })
 
+  const submitLabel = mode === "create" ? t("dashboard:common.add") : t("dashboard:common.save")
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="xl">
@@ -147,10 +149,8 @@ export function BeatmapFormDialog({
                       : t("dashboard:mappools.fetch")}
                   </Button>
                 </div>
-                {errors.osuBeatmapId ? (
-                  <FieldError>{errors.osuBeatmapId}</FieldError>
-                ) : lookupError ? (
-                  <FieldError>{lookupError}</FieldError>
+                {errors.osuBeatmapId || lookupError ? (
+                  <FieldError>{errors.osuBeatmapId || lookupError}</FieldError>
                 ) : null}
               </FormField>
               <div className="beatmap-form__preview">
@@ -382,11 +382,7 @@ export function BeatmapFormDialog({
               {t("dashboard:common.cancel")}
             </Button>
             <Button type="submit" loading={saving}>
-              {saving
-                ? t("dashboard:common.loading")
-                : mode === "create"
-                  ? t("dashboard:common.add")
-                  : t("dashboard:common.save")}
+              {saving ? t("dashboard:common.loading") : submitLabel}
             </Button>
           </Toolbar>
         </form>

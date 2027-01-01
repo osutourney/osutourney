@@ -63,11 +63,7 @@ function EditionPortalLayoutInner({ initial, children }: LayoutProps) {
   const tournamentName =
     card && typeof card.name === "string" ? String(card.name) : undefined
   const tournamentIcon =
-    card && typeof card.icon === "string"
-      ? String(card.icon)
-      : card && typeof card.logoUrl === "string"
-        ? String(card.logoUrl)
-        : null
+    [card?.icon, card?.logoUrl].find((value): value is string => typeof value === "string") ?? null
 
   const shell = (
     <PortalShell

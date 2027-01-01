@@ -45,10 +45,14 @@ export function nextNotice(
   const due = wait != null && wait > 0 && wait <= REMINDER_MS && !sameTime(state.remindedFor, at);
   if (due) return { event: 'reminder', known: { ...state, scheduledAt: at, remindedFor: at } };
   if (sameTime(state.scheduledAt, at)) return { known: state };
-  const event = !at ? 'unscheduled' as const
-    : wait! <= 0 ? undefined
-    : state.scheduledAt ? 'rescheduled' as const : 'scheduled' as const;
-  return { event, known: { ...state, scheduledAt: at } };
+  return { event: scheduleEvent(wait, Boolean(state.scheduledAt)), known: { ...state, scheduledAt: at } };
+}
+
+/** What a changed time means; a time already past is recorded without telling anyone. */
+function scheduleEvent(wait: number | null, wasScheduled: boolean) {
+  if (wait == null) return 'unscheduled' as const;
+  if (wait <= 0) return undefined;
+  return wasScheduled ? 'rescheduled' as const : 'scheduled' as const;
 }
 
 export async function sweepFollows(

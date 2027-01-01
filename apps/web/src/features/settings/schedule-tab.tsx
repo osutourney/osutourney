@@ -19,7 +19,7 @@ import {
 } from "@/features/settings/settings-card"
 import { asRecord } from "@/lib/format-record"
 import { todayKey } from "@/lib/availability-grid"
-import { fromTimezoneInputValue, resolveTournamentTimezone, toTimezoneInputValue } from "@/lib/tournament-timezone"
+import { fromTimezoneInputValue, resolveTournamentTimezone, toTimezoneInput } from "@/lib/tournament-timezone"
 import { patchedEditionSettings, readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
 type Row = Record<string, unknown>
@@ -45,10 +45,7 @@ export function ScheduleTab({
   const clockTz = resolveTournamentTimezone(tournament.settings, editionSettings)
   const toInput = useCallback(
     (value: unknown) =>
-      toTimezoneInputValue(
-        typeof value === "string" || value instanceof Date ? value : value == null ? null : String(value),
-        clockTz,
-      ),
+      toTimezoneInput(value, clockTz),
     [clockTz],
   )
 

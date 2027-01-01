@@ -166,7 +166,11 @@ function groupByDay<T extends Scheduled>(rows: T[], timeZone: string, latestFirs
   }
   const way = latestFirst ? -1 : 1;
   return [...days.entries()]
-    .sort(([a], [b]) => (a === UNSCHEDULED ? 1 : b === UNSCHEDULED ? -1 : a.localeCompare(b) * way))
+    .sort(([a], [b]) => {
+      if (a === UNSCHEDULED) return 1;
+      if (b === UNSCHEDULED) return -1;
+      return a.localeCompare(b) * way;
+    })
     .map(([key, day]) => ({
       key,
       labelKey: key === UNSCHEDULED ? 'edition.scheduleTimeTbd' : null,

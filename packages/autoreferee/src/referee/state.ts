@@ -129,13 +129,29 @@ export function draftPromptLine(
   banOrdinal?: number,
   tier?: string,
 ): string {
-  const word = banOrdinal == null || banOrdinal <= 1 ? 'first' : banOrdinal === 2 ? 'second' : 'next';
-  const action = kind === 'player_ban'
-    ? `choose a map that the rival ${tier} cannot play (!ban <map>)`
-    : kind === 'protect'
-      ? 'you may protect a map (this means it cannot be banned later)'
-      : `your ${word} ban please`;
-  return statusLine(opts, score, bestOf, `${team} ${action}`);
+  return statusLine(opts, score, bestOf, `${team} ${draftAction(kind, banOrdinal, tier)}`);
+}
+
+function banOrdinalWord(banOrdinal: number | undefined): string {
+  if (banOrdinal == null || banOrdinal <= 1) return 'first';
+  return banOrdinal === 2 ? 'second' : 'next';
+}
+
+function draftAction(kind: 'protect' | 'ban' | 'player_ban', banOrdinal?: number, tier?: string): string {
+  if (kind === 'player_ban') return `choose a map that the rival ${tier} cannot play (!ban <map>)`;
+  if (kind === 'protect') return 'you may protect a map (this means it cannot be banned later)';
+  return `your ${banOrdinalWord(banOrdinal)} ban please`;
+}
+
+/** Mods a slot is played with, as they are written in chat. */
+export function modNames(map: Pick<MappoolSlot, 'freemod' | 'mods'>): string[] {
+  return map.freemod ? ['FM'] : map.mods;
+}
+
+/** ` (HD HR)` after a slot name, or nothing for a no-mod slot. */
+export function modTag(map: Pick<MappoolSlot, 'freemod' | 'mods'>): string {
+  const mods = modNames(map);
+  return mods.length ? ` (${mods.join(' ')})` : '';
 }
 
 export function pickPromptLine(

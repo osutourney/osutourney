@@ -21,6 +21,11 @@ function isStubImage(img: HTMLImageElement) {
   return img.naturalWidth < MIN_REAL_IMAGE_EDGE || img.naturalHeight < MIN_REAL_IMAGE_EDGE
 }
 
+function resolveImageSrc(src: string | undefined | null) {
+  if (!src) return undefined
+  return src.startsWith("/") ? src : `/marketing/${src}`
+}
+
 export function LandingImageSlot({
   src,
   alt = "",
@@ -29,11 +34,7 @@ export function LandingImageSlot({
   className,
   placeholderLabel,
 }: LandingImageSlotProps) {
-  const resolvedSrc = src
-    ? src.startsWith("/")
-      ? src
-      : `/marketing/${src}`
-    : undefined
+  const resolvedSrc = resolveImageSrc(src)
   const [status, setStatus] = useState<ImageStatus>(resolvedSrc ? "pending" : "missing")
   const imgRef = useRef<HTMLImageElement | null>(null)
 

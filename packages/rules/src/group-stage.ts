@@ -127,9 +127,9 @@ export function drawGroups(
     for (let pot = 0; pot * pool.groups < field.length; pot += 1) {
       const members = field.slice(pot * pool.groups, (pot + 1) * pool.groups);
       const targets = Array.from({ length: pool.groups }, (_, i) => i);
-      const order = config.draw === 'pots'
-        ? shuffled(targets, random)
-        : pot % 2 === 0 ? targets : targets.reverse();
+      // Lazy: reverse() mutates, so it only runs when the snake order is used.
+      const snakeOrder = () => (pot % 2 === 0 ? targets : targets.reverse());
+      const order = config.draw === 'pots' ? shuffled(targets, random) : snakeOrder();
       members.forEach((team, i) => drawn[order[i]!]!.push(team));
     }
     groups.push(...drawn);

@@ -16,18 +16,21 @@ export type ScreeningJobProgressValue = {
 
 export function ScreeningJobProgress({ value }: { value: ScreeningJobProgressValue }) {
   const { t } = useSiteI18n()
-  const pct = value.total > 0 ? Math.min(100, Math.round((value.done / value.total) * 100)) : value.status === "completed" ? 100 : 0
+  const emptyPct = value.status === "completed" ? 100 : 0
+  const pct = value.total > 0 ? Math.min(100, Math.round((value.done / value.total) * 100)) : emptyPct
   const running = value.status === "queued" || value.status === "running"
+
+  const title = () => {
+    if (running) return t("dashboard:screenings.bulkRunning")
+    if (value.status === "failed") return t("dashboard:screenings.bulkFailed")
+    return t("dashboard:screenings.bulkComplete")
+  }
 
   return (
     <div className="screening-job-progress" role="status" aria-live="polite">
       <div className="screening-job-progress__head">
         <p className="screening-job-progress__title">
-          {running
-            ? t("dashboard:screenings.bulkRunning")
-            : value.status === "failed"
-              ? t("dashboard:screenings.bulkFailed")
-              : t("dashboard:screenings.bulkComplete")}
+          {title()}
         </p>
         <span className="screening-job-progress__meta">
           {value.done}/{value.total || "—"} ({pct}%)

@@ -80,33 +80,40 @@ export function DivisionDetailView({ model, single }: {
     )
   }
 
+  const renderActions = () => {
+    if (single) {
+      return canManage ? (
+        <Button variant="outline" onClick={() => setEditing(true)}>{t("dashboard:divisions.editFormat")}</Button>
+      ) : undefined
+    }
+    return (
+      <Toolbar>
+        <Link href={`${editionBase}/divisions`}>
+          <Button variant="outline">{t("dashboard:divisions.backToList")}</Button>
+        </Link>
+        <EntitySelect
+          size="sm"
+          value={type}
+          options={[
+            { value: "player", label: t("dashboard:divisions.players") },
+            { value: "team", label: t("dashboard:divisions.teams") },
+          ]}
+          onValueChange={(value) => {
+            setSelected(new Set())
+            filters.set({ type: value === "team" ? "team" : "" })
+            paging.setPage(1)
+          }}
+        />
+      </Toolbar>
+    )
+  }
+
   return (
     <EditionPageChrome
       title={single ? t("dashboard:nav.competition") : labelOf(division)}
       description={t(single ? "dashboard:divisions.competitionDescription" : "dashboard:divisions.detailDescription")}
       noCrumb={single}
-      actions={single ? (canManage ? (
-        <Button variant="outline" onClick={() => setEditing(true)}>{t("dashboard:divisions.editFormat")}</Button>
-      ) : undefined) : (
-        <Toolbar>
-          <Link href={`${editionBase}/divisions`}>
-            <Button variant="outline">{t("dashboard:divisions.backToList")}</Button>
-          </Link>
-          <EntitySelect
-            size="sm"
-            value={type}
-            options={[
-              { value: "player", label: t("dashboard:divisions.players") },
-              { value: "team", label: t("dashboard:divisions.teams") },
-            ]}
-            onValueChange={(value) => {
-              setSelected(new Set())
-              filters.set({ type: value === "team" ? "team" : "" })
-              paging.setPage(1)
-            }}
-          />
-        </Toolbar>
-      )}
+      actions={renderActions()}
     >
       <Stack spacing="loose">
         {canManage ? (

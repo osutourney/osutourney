@@ -2,7 +2,7 @@ use tauri::{AppHandle, Emitter};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
-const SUCCESS_HTML: &str = "<!doctype html><html><head><meta charset=\"utf-8\"><title>OsuTourney Referee</title></head><body style=\"font-family:system-ui,sans-serif;background:#111615;color:#eef5f2;display:grid;place-items:center;height:100vh;margin:0\"><div style=\"text-align:center\"><h2>Sesión iniciada</h2><p>Ya puedes cerrar esta pestaña y volver a OsuTourney Referee.</p></div></body></html>";
+const SUCCESS_HTML: &str = "<!doctype html><html><head><meta charset=\"utf-8\"><title>OsuTourney Referee</title></head><body style=\"font-family:system-ui,sans-serif;background:#111615;color:#eef5f2;display:grid;place-items:center;height:100vh;margin:0\"><div style=\"text-align:center\"><h2>Signed in</h2><p>You can close this tab and return to OsuTourney Referee.</p></div></body></html>";
 
 fn extract_desktop_code(request: &str) -> Option<String> {
     let first_line = request.lines().next()?;

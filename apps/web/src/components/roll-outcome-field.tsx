@@ -39,18 +39,25 @@ export function RollOutcomeField({
   }
 
   const current = coerceRollOutcome(value, allowed)
-  const choosesLabel =
-    context === "protects"
-      ? t("dashboard:ruleExtras.rollOutcome.winner_chooses_protects")
-      : context === "bans"
-        ? t("dashboard:ruleExtras.rollOutcome.winner_chooses_bans")
-        : t("dashboard:ruleExtras.rollOutcome.winner_chooses")
-  const choosesHelp =
-    context === "protects"
-      ? t("dashboard:ruleExtras.rollOutcomeHelp.winner_chooses_protects")
-      : context === "bans"
-        ? t("dashboard:ruleExtras.rollOutcomeHelp.winner_chooses_bans")
-        : t("dashboard:ruleExtras.rollOutcomeHelp.winner_chooses")
+  const chooses = () => {
+    if (context === "protects") {
+      return {
+        label: t("dashboard:ruleExtras.rollOutcome.winner_chooses_protects"),
+        help: t("dashboard:ruleExtras.rollOutcomeHelp.winner_chooses_protects"),
+      }
+    }
+    if (context === "bans") {
+      return {
+        label: t("dashboard:ruleExtras.rollOutcome.winner_chooses_bans"),
+        help: t("dashboard:ruleExtras.rollOutcomeHelp.winner_chooses_bans"),
+      }
+    }
+    return {
+      label: t("dashboard:ruleExtras.rollOutcome.winner_chooses"),
+      help: t("dashboard:ruleExtras.rollOutcomeHelp.winner_chooses"),
+    }
+  }
+  const { label: choosesLabel, help: choosesHelp } = chooses()
   const labelFor = (outcome: RollOutcome) =>
     outcome === "winner_chooses" ? choosesLabel : t(`dashboard:ruleExtras.rollOutcome.${outcome}`)
   const helpFor = (outcome: RollOutcome) =>

@@ -19,7 +19,7 @@ import { readEditionSettings } from "@/lib/edition-config"
 import { suggestedSchedule } from "@/lib/suggested-schedule"
 import { todayKey } from "@/lib/availability-grid"
 import { asRecord } from "@/lib/format-record"
-import { fromTimezoneInputValue, resolveTournamentTimezone, toTimezoneInputValue } from "@/lib/tournament-timezone"
+import { fromTimezoneInputValue, resolveTournamentTimezone, toTimezoneInput } from "@/lib/tournament-timezone"
 import { type FormStepProps, type Row, StepForm } from "./wizard-config-steps"
 import { patchedEditionSettings, readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
 
@@ -53,11 +53,7 @@ export function ScheduleStep({
   const [seedTo, setSeedTo] = useState("8")
 
   useEffect(() => {
-    const toInput = (value: unknown) =>
-      toTimezoneInputValue(
-        typeof value === "string" || value instanceof Date ? value : value == null ? null : String(value),
-        clockTz,
-      )
+    const toInput = (value: unknown) => toTimezoneInput(value, clockTz)
     const options = parsed.scheduleOptions
     const structure = readStoredEditionSettings(editionSettings).structure ?? {}
     const bypass = asRecord(structure.groupBypass) ?? {}

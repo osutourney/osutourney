@@ -66,6 +66,12 @@ export function ScreeningsView({ model }: { model: ScreeningsPageModel }) {
     visible,
   } = model
 
+  const emptyTitle = () => {
+    if (tab === "pending") return t("dashboard:screenings.emptyPending")
+    if (tab === "appeals") return t("dashboard:screenings.noAppeals")
+    return t("dashboard:screenings.empty")
+  }
+
   return (
     <EditionPageChrome
       title={t("dashboard:screenings.title")}
@@ -133,13 +139,7 @@ export function ScreeningsView({ model }: { model: ScreeningsPageModel }) {
         {queue.isLoading ? <LoadingState /> : null}
         {!queue.isLoading && visible.length === 0 ? (
           <EmptyState
-            title={
-              tab === "pending"
-                ? t("dashboard:screenings.emptyPending")
-                : tab === "appeals"
-                  ? t("dashboard:screenings.noAppeals")
-                  : t("dashboard:screenings.empty")
-            }
+            title={emptyTitle()}
           />
         ) : null}
 

@@ -85,15 +85,14 @@ export function GroupStagePanel({
         && (!search || teamName(row.teamId).toLowerCase().includes(search))),
     }))
     .filter((group) => group.rows.length > 0)
-  const hint = !view.config
-    ? t("dashboard:groups.notConfigured")
-    : !view.ready
-      ? t("dashboard:groups.waitingQualifiers")
-      : view.closed
-        ? t("dashboard:groups.closedHint")
-        : !drawn
-          ? t("dashboard:groups.notDrawn")
-          : null
+  const resolveHint = () => {
+    if (!view.config) return t("dashboard:groups.notConfigured")
+    if (!view.ready) return t("dashboard:groups.waitingQualifiers")
+    if (view.closed) return t("dashboard:groups.closedHint")
+    if (!drawn) return t("dashboard:groups.notDrawn")
+    return null
+  }
+  const hint = resolveHint()
 
   return (
     <Stack spacing="loose">

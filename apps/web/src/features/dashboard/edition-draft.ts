@@ -83,7 +83,8 @@ export function draftFromEdition(edition: Record<string, unknown>): Partial<Edit
   const minRank = edition.minRank ?? edition.min_rank
   const maxRank = edition.maxRank ?? edition.max_rank
   const countries = Array.isArray(edition.countries) ? edition.countries.map(String) : []
-  const access: AccessRule = countries.length ? "country" : minRank || maxRank ? "rank" : "open"
+  const rankAccess: AccessRule = minRank || maxRank ? "rank" : "open"
+  const access: AccessRule = countries.length ? "country" : rankAccess
   return {
     gamemode: String(edition.gamemode ?? "osu"),
     winCondition: String(edition.winCondition ?? edition.win_condition ?? "score"),

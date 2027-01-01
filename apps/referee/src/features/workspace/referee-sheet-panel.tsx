@@ -11,6 +11,7 @@ import { matchLiveStateText, mpLinkFor, resultsCopypasta } from '@osutourney/rul
 import { Badge, Button, Panel, Stack, Text, Toolbar, NumberStepper } from "@osutourney/ui"
 import { IconCheck, IconCopy } from "@tabler/icons-react"
 import { useEffect, useState } from "react"
+import { leadingTeam } from "../../lib/leading-team"
 import type { RefereeMessageKey } from "../../lib/i18n"
 import type { RemoteBeatmap } from "../../lib/remote-api"
 import { ConfirmActionDialog } from "./confirm-action-dialog"
@@ -50,6 +51,8 @@ type RefereeSheetPanelProps = {
   onLockScores?: () => Promise<void>
   onCloseAdvance?: () => Promise<void>
 }
+
+const PHASE_ACTION_KEYS = { protect: "actionProtect", ban: "actionBan", pick: "actionPick" } as const
 
 export function RefereeSheetPanel({
   t,
@@ -97,8 +100,7 @@ export function RefereeSheetPanel({
     away: blueTeamName,
     homeScore: scoreRed,
     awayScore: scoreBlue,
-    winner:
-      scoreRed === scoreBlue ? undefined : scoreRed > scoreBlue ? redTeamName : blueTeamName,
+    winner: leadingTeam(scoreRed, scoreBlue, redTeamName, blueTeamName),
     protects: draft?.protects.map((e) => ({ team: teamOf(e), map: slotOf(e) })),
     bans: draft?.bans.map((e) => ({ team: teamOf(e), map: slotOf(e) })),
     maps: draft?.picks.map((e) => ({ slot: slotOf(e), pickedBy: teamOf(e) })),
@@ -118,12 +120,8 @@ export function RefereeSheetPanel({
     awayScore: scoreBlue,
   })
 
-  const sheetTitle =
-    flowStep === "draft"
-      ? t("flowDraft")
-      : flowStep === "scores"
-        ? t("flowScores")
-        : t("flowFinish")
+  const titleKeys = { draft: "flowDraft", scores: "flowScores" } as const
+  const sheetTitle = t(titleKeys[flowStep as keyof typeof titleKeys] ?? "flowFinish")
 
   const hasRoll = Boolean(draft?.roll)
   const needsStarter = !hasRoll
@@ -294,11 +292,7 @@ export function RefereeSheetPanel({
                           .filter(Boolean)
                           .join(" ")}
                       >
-                        {phase.type === "protect"
-                          ? t("actionProtect")
-                          : phase.type === "ban"
-                            ? t("actionBan")
-                            : t("actionPick")}
+                        {t(PHASE_ACTION_KEYS[phase.type as keyof typeof PHASE_ACTION_KEYS])}
                         {phase.side ? ` · ${phase.side === "red" ? redTeamName : blueTeamName}` : ""}
                       </span>
                     ))}

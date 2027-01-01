@@ -15,6 +15,21 @@ export function EditionDraftClient({ editionId, initialDraft }: { editionId: str
   const current = defaultDraft(drafts.data ?? [], wanted)
   const draft = useTeamDraft("site", editionId, current?.id ?? null)
 
+  const renderDraft = () => {
+    if (drafts.isError || draft.isError) {
+      return (
+        <EmptyState title={t("teamDraft.loadFailed")}>
+          <Button variant="outline" onClick={() => void (drafts.isError ? drafts.refetch() : draft.refetch())}>
+            {t("teamDraft.retry")}
+          </Button>
+        </EmptyState>
+      )
+    }
+    if (drafts.isLoading || draft.isLoading) return <LoadingState>{t("common.loading")}</LoadingState>
+    if (draft.data) return <DraftRoom key={draft.data.id} draft={draft.data} scope="site" editionId={editionId} />
+    return <EmptyState title={t("teamDraft.none")} description={t("teamDraft.noneHint")} />
+  }
+
   return (
     <Stack spacing="loose">
       <PageHeader title={t("edition.captainDraft")} description={t("teamDraft.description")} />
@@ -26,19 +41,7 @@ export function EditionDraftClient({ editionId, initialDraft }: { editionId: str
           options={drafts.data.map((row) => ({ value: String(row.id), label: row.name }))}
         />
       ) : null}
-      {drafts.isError || draft.isError ? (
-        <EmptyState title={t("teamDraft.loadFailed")}>
-          <Button variant="outline" onClick={() => void (drafts.isError ? drafts.refetch() : draft.refetch())}>
-            {t("teamDraft.retry")}
-          </Button>
-        </EmptyState>
-      ) : drafts.isLoading || draft.isLoading ? (
-        <LoadingState>{t("common.loading")}</LoadingState>
-      ) : draft.data ? (
-        <DraftRoom key={draft.data.id} draft={draft.data} scope="site" editionId={editionId} />
-      ) : (
-        <EmptyState title={t("teamDraft.none")} description={t("teamDraft.noneHint")} />
-      )}
+      {renderDraft()}
     </Stack>
   )
 }

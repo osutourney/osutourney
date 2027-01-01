@@ -103,7 +103,8 @@ export function summarizeFormat(input: FormatInput): FormatSummary {
 
   let bracket: FormatSummary['bracket'] = null;
   if (first && capacity != null) {
-    const winners = hasGroups ? (totals ? totals.winners + bypass : null) : capacity;
+    const fromGroups = totals ? totals.winners + bypass : null;
+    const winners = hasGroups ? fromGroups : capacity;
     const losers = totals?.losers ?? 0;
     const seated = winners == null ? null : Math.min(winners, capacity);
     bracket = {
@@ -206,13 +207,18 @@ export function describeFormat(summary: FormatSummary): FormatStep[] {
   return steps;
 }
 
+/** Teams that enter the tournament as its format tells it, when that is known. */
+function flowEntrants({ qualifiers, groups, bracket }: FormatSummary) {
+  if (qualifiers) return qualifiers.advance;
+  if (!groups) return bracket?.capacity ?? null;
+  return groups.teams == null ? null : groups.teams + groups.bypass;
+}
+
 /** The format in one row: each entry is a stage, with the groups of teams it splits into. */
 export function formatFlow(summary: FormatSummary): FormatLine[][] {
   const { qualifiers, groups, bracket, double } = summary;
   const flow: FormatLine[][] = [];
-  const entrants = qualifiers
-    ? qualifiers.advance
-    : groups ? (groups.teams == null ? null : groups.teams + groups.bypass) : bracket?.capacity ?? null;
+  const entrants = flowEntrants(summary);
   if (entrants != null) flow.push([line('flow.teams', { teams: entrants })]);
   if (groups?.teams != null) {
     flow.push([

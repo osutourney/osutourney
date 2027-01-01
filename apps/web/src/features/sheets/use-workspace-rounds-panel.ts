@@ -238,9 +238,10 @@ export function useWorkspaceRoundsPanel({
   async function saveRound() {
     if (!workspaceId || !canSaveRound) return
     const edited = roundForm === "edit" ? currentRound?.round_id : undefined
+    const createdRoundId = editionId ? Number(newRoundId) : undefined
     try {
       const next = await upsertWorkspaceRound(workspaceId, {
-        round_id: edited ? Number(edited) : editionId ? Number(newRoundId) : undefined,
+        round_id: edited ? Number(edited) : createdRoundId,
         name: newRoundName.trim() || undefined,
         notes: newRoundNotes.trim(),
       })

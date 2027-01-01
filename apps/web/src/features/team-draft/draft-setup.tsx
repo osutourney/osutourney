@@ -150,6 +150,8 @@ export function DraftSetup({
     if (ok) saveAnd.mutate("start")
   }
 
+  const missingFacts = free.isSuccess ? t("dashboard:teamDraft.captainLost") : ""
+
   return (
     <Stack spacing="loose">
       <div className="draft-teams">
@@ -238,7 +240,7 @@ export function DraftSetup({
                 <span className="draft-player__text">
                   <span className="draft-player__name">{label}</span>
                   <span className="draft-player__facts">
-                    {row ? row.facts : free.isSuccess ? t("dashboard:teamDraft.captainLost") : ""}
+                    {row ? row.facts : missingFacts}
                   </span>
                 </span>
                 <Input

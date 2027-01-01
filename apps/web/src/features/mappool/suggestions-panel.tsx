@@ -57,9 +57,12 @@ export function SuggestionsPanel({
   const filtered = mod === ALL ? suggestions : suggestions.filter((row) => slotPrefixOf(row.slot) === mod)
   const starsOf = (row: SuggestionView) => ratings.data?.[String(row.osuBeatmapId)]?.average ?? 0
   // The list comes newest first.
-  const visible = sort === "slot"
-    ? sortBySlot(filtered, (row) => row.slot)
-    : sort === "rating" ? [...filtered].sort((a, b) => starsOf(b) - starsOf(a)) : filtered
+  const sortRows = () => {
+    if (sort === "slot") return sortBySlot(filtered, (row) => row.slot)
+    if (sort === "rating") return [...filtered].sort((a, b) => starsOf(b) - starsOf(a))
+    return filtered
+  }
+  const visible = sortRows()
   const refresh = () => qc.invalidateQueries({ queryKey })
 
   async function run(action: () => Promise<unknown>) {

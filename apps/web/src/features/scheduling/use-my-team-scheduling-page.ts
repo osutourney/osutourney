@@ -76,13 +76,12 @@ export function useMyTeamSchedulingPage({
       })
     },
     onSuccess: () => {
-      const msg =
-        reqKind === "qualifier_join"
-          ? t("dashboard:availability.joinedLobby")
-          : reqKind === "qualifier_switch_lobby"
-            ? t("dashboard:availability.switchedLobby")
-            : t("dashboard:availability.requestCreated")
-      notify.success(msg)
+      const successMessage = () => {
+        if (reqKind === "qualifier_join") return t("dashboard:availability.joinedLobby")
+        if (reqKind === "qualifier_switch_lobby") return t("dashboard:availability.switchedLobby")
+        return t("dashboard:availability.requestCreated")
+      }
+      notify.success(successMessage())
       setProposedAt("")
       setLobbyId("")
       void qc.invalidateQueries({ queryKey: ["user-schedule-requests", editionId] })

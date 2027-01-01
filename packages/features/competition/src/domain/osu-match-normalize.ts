@@ -51,11 +51,8 @@ export function normalizeOsuScoreLine(line: Record<string, unknown>): Normalized
     (typeof line.total_score === 'number' ? line.total_score : undefined)
     ?? (typeof line.legacy_total_score === 'number' ? line.legacy_total_score : undefined)
     ?? (typeof line.score === 'number' ? line.score : 0);
-  const passed =
-    typeof match.pass === 'boolean' ? match.pass
-      : typeof line.passed === 'boolean' ? line.passed
-        : typeof line.pass === 'boolean' ? line.pass
-          : true;
+  const passed = [match.pass, line.passed, line.pass]
+    .find((value): value is boolean => typeof value === 'boolean') ?? true;
 
   return {
     userId: String(line.user_id ?? ''),

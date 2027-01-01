@@ -13,9 +13,10 @@ export function clockLabel(seconds: number): string {
 /** "T1 · BWS #812 · 1,850": what a captain compares players by. */
 export function playerFacts(player: Pick<TeamDraftPlayer, "tier" | "rank" | "bws" | "rating">): string {
   const rank = (value: number) => `#${value.toLocaleString("en-US")}`
+  const plainRank = player.rank != null ? rank(player.rank) : null
   return [
     player.tier,
-    player.bws != null ? `BWS ${rank(player.bws)}` : player.rank != null ? rank(player.rank) : null,
+    player.bws != null ? `BWS ${rank(player.bws)}` : plainRank,
     player.rating != null ? player.rating.toLocaleString("en-US") : null,
   ].filter(Boolean).join(" · ") || "—"
 }

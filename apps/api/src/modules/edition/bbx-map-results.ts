@@ -21,6 +21,7 @@ import {
   statusBlock,
   phaseBlock,
   whenOf,
+  winnerSide,
   type BbxMapContext,
   bestOfLabel,
 } from './bbx-map-shared.js';
@@ -40,6 +41,12 @@ export function matchTotals(rows: MatchScoreRow[], homeId: number | null, awayId
     return { won: list.filter((row) => row.won).length, points: formatNumber(list.reduce((sum, row) => sum + row.score, 0), 'en') };
   };
   return { maps: new Set(rows.map((row) => row.index)).size, a: of(homeId), b: of(awayId) };
+}
+
+/** Side that took a map, from the `won` flag of each side's score. */
+function gameWinner(home: MatchScoreRow | undefined, away: MatchScoreRow | undefined) {
+  if (home?.won) return 'a' as const;
+  return away?.won ? 'b' as const : null;
 }
 
 /** Maps played in a match, one row per map, home side first. */
@@ -64,10 +71,12 @@ export function mapGames(
       margin: home && away ? formatNumber(Math.abs(home.score - away.score), 'en') : null,
       aScore: home ? formatNumber(home.score, 'en') : null,
       bScore: away ? formatNumber(away.score, 'en') : null,
-      winner: home?.won ? 'a' as const : away?.won ? 'b' as const : null,
+      winner: gameWinner(home, away),
     };
   });
 }
+
+const PHASE_SIDES: Partial<Record<string, 'a' | 'b'>> = { red: 'a', blue: 'b' };
 
 /** Protects, bans and picks of the match draft, in that order. */
 export function mapRundown(
@@ -84,13 +93,12 @@ export function mapRundown(
     const winnerId = rows.find((row) => row.won)?.team_id ?? null;
     const play = plays[index];
     const phaseSide = play?.status === 'done' ? play.side : undefined;
-    const winner = winnerId != null && winnerId === homeId ? 'a' as const
-      : winnerId != null && winnerId === awayId ? 'b' as const
-        : phaseSide === 'red' ? 'a' as const : phaseSide === 'blue' ? 'b' as const : null;
+    // The scores decide; without them, the side the draft recorded.
+    const winner = winnerSide(winnerId, homeId, awayId) ?? (phaseSide ? PHASE_SIDES[phaseSide] ?? null : null);
     const meta = record(rows[0]?.metadata);
     return {
       winner,
-      winnerTeam: winner === 'a' ? homeName : winner === 'b' ? awayName : null,
+      winnerTeam: winner ? { a: homeName, b: awayName }[winner] : null,
       played: winner != null || play?.status === 'done' || rows.length > 0,
       coverUrl: str(meta.coverUrl) ?? str(meta.cover_url),
     };
@@ -192,7 +200,12 @@ export function bracketSides(nodes: BracketLayoutNode[]): Map<string, 'upper' | 
     const lower = feeders.includes('lower');
     const upper = feeders.some((side) => side !== 'lower');
     const dropped = nodes.some((node) => node.loser_next_node_id === id);
-    const side = lower && upper ? 'final' : lower || (dropped && !upper) ? 'lower' : feeders.includes('final') ? 'final' : 'upper';
+    const resolveSide = () => {
+      if (lower && upper) return 'final';
+      if (lower || (dropped && !upper)) return 'lower';
+      return feeders.includes('final') ? 'final' : 'upper';
+    };
+    const side = resolveSide();
     sides.set(id, side);
     return side;
   };
@@ -293,7 +306,7 @@ export function mapBrackets(bundle: BracketsBundleLike, ctx: BbxMapContext, view
         bScore: bScore == null ? null : String(bScore),
         aImage: side(homeId).image,
         bImage: side(awayId).image,
-        winner: winnerId == null ? null : winnerId === homeId ? 'a' as const : winnerId === awayId ? 'b' as const : null,
+        winner: winnerSide(winnerId, homeId, awayId),
         ...statusBlock('match', status),
         ...phaseBlock(status, match?.scheduledAt, homeId != null && awayId != null, ctx),
         scheduledAt: whenOf(match?.scheduledAt, ctx),

@@ -81,6 +81,64 @@ export default function TeamDraftPage() {
   const staffTeams = editionTeamFormation(edition.data) === "staff"
   const editionBase = `/${lng}/dashboard/${tournament_id}/${edition_id}`
 
+
+  const renderDraft = () => {
+    if (loading) return <LoadingState />
+    if (failed) {
+      return (
+        <EmptyState title={t("dashboard:list.loadFailed")}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              for (const query of [edition, divisions, drafts]) if (query.isError) void query.refetch()
+              if (draft.isError) void draft.refetch()
+            }}
+          >
+            {t("dashboard:list.retry")}
+          </Button>
+        </EmptyState>
+      )
+    }
+    if (!staffTeams && !current) {
+      return (
+        <EmptyState title={t("dashboard:teamDraft.playersForm")} description={t("dashboard:teamDraft.playersFormHint")}>
+          <Button variant="outline" render={<Link href={`${editionBase}/settings`} />}>{t("dashboard:nav.settings")}</Button>
+        </EmptyState>
+      )
+    }
+    if (!current || draft.data?.status === "setup") {
+      return (
+        <DraftSetup
+          key={current?.id ?? NEW_DRAFT}
+          editionId={edition_id}
+          draft={current ? draft.data ?? null : null}
+          rosterCap={cap}
+          divisions={divisionRows}
+          suggestedDivision={suggested?.id ?? null}
+          onSaved={saved}
+          onDelete={current ? () => void remove(current.id) : undefined}
+        />
+      )
+    }
+    if (!draft.data) return null
+    return (
+      <DraftRoom
+        draft={draft.data}
+        scope="staff"
+        editionId={edition_id}
+        actions={(
+          <DraftControls
+            draft={draft.data}
+            editionId={edition_id}
+            onChanged={store}
+            onNext={() => setWanted(NEW_DRAFT)}
+            onDelete={() => void remove(draft.data!.id)}
+          />
+        )}
+      />
+    )
+  }
+
   return (
     <EditionPageChrome
       title={t("dashboard:teamDraft.title")}
@@ -106,49 +164,7 @@ export default function TeamDraftPage() {
             ]}
           />
         ) : null}
-        {loading ? <LoadingState /> : failed ? (
-          <EmptyState title={t("dashboard:list.loadFailed")}>
-            <Button
-              variant="outline"
-              onClick={() => {
-                for (const query of [edition, divisions, drafts]) if (query.isError) void query.refetch()
-                if (draft.isError) void draft.refetch()
-              }}
-            >
-              {t("dashboard:list.retry")}
-            </Button>
-          </EmptyState>
-        ) : !staffTeams && !current ? (
-          <EmptyState title={t("dashboard:teamDraft.playersForm")} description={t("dashboard:teamDraft.playersFormHint")}>
-            <Button variant="outline" render={<Link href={`${editionBase}/settings`} />}>{t("dashboard:nav.settings")}</Button>
-          </EmptyState>
-        ) : !current || draft.data?.status === "setup" ? (
-          <DraftSetup
-            key={current?.id ?? NEW_DRAFT}
-            editionId={edition_id}
-            draft={current ? draft.data ?? null : null}
-            rosterCap={cap}
-            divisions={divisionRows}
-            suggestedDivision={suggested?.id ?? null}
-            onSaved={saved}
-            onDelete={current ? () => void remove(current.id) : undefined}
-          />
-        ) : draft.data ? (
-          <DraftRoom
-            draft={draft.data}
-            scope="staff"
-            editionId={edition_id}
-            actions={(
-              <DraftControls
-                draft={draft.data}
-                editionId={edition_id}
-                onChanged={store}
-                onNext={() => setWanted(NEW_DRAFT)}
-                onDelete={() => void remove(draft.data!.id)}
-              />
-            )}
-          />
-        ) : null}
+        {renderDraft()}
       </Stack>
     </EditionPageChrome>
   )

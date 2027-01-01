@@ -32,14 +32,17 @@ export function TournamentPulse({ card, timezone }: { card: TournamentCard; time
   const opens = text(card.registration_opens_at)
   const closes = text(card.registration_closes_at)
   const now = Date.now()
-  const signups =
-    card.status === "completed" || card.status === "draft"
-      ? null
-      : opens && new Date(opens).getTime() > now
-        ? t("tournaments.signupsOpen", { date: when(opens, { day: "numeric", month: "short" }) ?? "" })
-        : closes && new Date(closes).getTime() > now
-          ? t("tournaments.signupsClose", { date: when(closes, { day: "numeric", month: "short" }) ?? "" })
-          : null
+  const resolveSignups = () => {
+    if (card.status === "completed" || card.status === "draft") return null
+    if (opens && new Date(opens).getTime() > now) {
+      return t("tournaments.signupsOpen", { date: when(opens, { day: "numeric", month: "short" }) ?? "" })
+    }
+    if (closes && new Date(closes).getTime() > now) {
+      return t("tournaments.signupsClose", { date: when(closes, { day: "numeric", month: "short" }) ?? "" })
+    }
+    return null
+  }
+  const signups = resolveSignups()
   const countries = Array.isArray(card.countries) ? card.countries.map(String) : []
 
   const lines = [

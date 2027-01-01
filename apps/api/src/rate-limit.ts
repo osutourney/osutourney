@@ -78,6 +78,10 @@ function clientIp(req: RateLimitRequest): string {
 
 const digest = (value: string) => createHash('sha256').update(value).digest('hex').slice(0, 32);
 
+/** The first of the header or bearer credential that carries the prefix. */
+const withPrefix = (prefix: string, ...values: Array<string | undefined>) =>
+  values.find((value) => value?.startsWith(prefix));
+
 function isWebServer(req: RateLimitRequest, webToken: string): boolean {
   const sent = headerValue(req.headers, WEB_TOKEN_HEADER);
   if (!webToken || !sent) return false;
@@ -108,11 +112,11 @@ export function resolveRateTier(
   const bearer = authorization?.startsWith('Bearer ') ? authorization.slice(7).trim() : undefined;
 
   const clientHeader = headerValue(req.headers, 'x-client-token')?.trim();
-  const clientToken = clientHeader?.startsWith('otc_') ? clientHeader : bearer?.startsWith('otc_') ? bearer : undefined;
+  const clientToken = withPrefix('otc_', clientHeader, bearer);
   if (clientToken) return pick('client', digest(clientToken));
 
   const apiKeyHeader = headerValue(req.headers, 'x-api-key')?.trim();
-  const apiKey = apiKeyHeader?.startsWith('ot_') ? apiKeyHeader : bearer?.startsWith('ot_') ? bearer : undefined;
+  const apiKey = withPrefix('ot_', apiKeyHeader, bearer);
   if (apiKey) return pick('apikey', digest(apiKey));
 
   const cookieAccess = typeof req.cookies?.auth_access_token === 'string' ? req.cookies.auth_access_token : undefined;

@@ -227,15 +227,16 @@ export class LobbiesController {
     const matchIdOnly = Boolean(
       (parsed.osuMatchId || parsed.osu_match_id) && !parsed.payload && !hasGames && !hasEvents,
     );
-    const input = hasGames
-      ? { match: parsed.match, games: parsed.games }
-      : hasEvents
-        ? { match: parsed.match, events: parsed.events }
-        : {
-          ...parsed,
-          // link-only when explicitly requested, or match-id-only without a configured fetcher.
-          linkOnly: parsed.linkOnly ?? (matchIdOnly && !osuMatchFetcher),
-        };
+    const importInput = () => {
+      if (hasGames) return { match: parsed.match, games: parsed.games };
+      if (hasEvents) return { match: parsed.match, events: parsed.events };
+      return {
+        ...parsed,
+        // link-only when explicitly requested, or match-id-only without a configured fetcher.
+        linkOnly: parsed.linkOnly ?? (matchIdOnly && !osuMatchFetcher),
+      };
+    };
+    const input = importInput();
     return importOsuScores(this.context.competition(), this.context.audit(), requireEntityId(id), input, undefined, osuMatchFetcher);
   }
 

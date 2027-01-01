@@ -56,6 +56,11 @@ export type MatchStaffPerson = {
 type Row = Record<string, unknown>
 type DisplayMeta = ReturnType<typeof matchDisplayMeta>
 
+function outcomeOf(winner: string | null, side: string) {
+  if (!winner) return undefined
+  return winner === side ? "won" : "lost"
+}
+
 export function MatchStaffCard({
   match,
   lobby,
@@ -116,10 +121,10 @@ export function MatchStaffCard({
   })
   const countdown = phase === "soon" || phase === "upcoming" || phase === "overdue" ? timeFromNow(scheduledAt, lng) : null
   const [homeScore, awayScore] = (scoreLabel ?? "").split("–").map((part) => Number.parseInt(part, 10))
-  const winner =
+  const decided =
     phase === "finished" && homeScore !== awayScore && Number.isFinite(homeScore) && Number.isFinite(awayScore)
-      ? homeScore! > awayScore! ? "home" : "away"
-      : null
+  const leader = homeScore! > awayScore! ? "home" : "away"
+  const winner = decided ? leader : null
   const refs = lobby ? lobbyStaffIds(lobby, "referee") : []
   const streams = lobby ? lobbyStaffIds(lobby, "streamer") : []
   const casters = lobby ? lobbyStaffIds(lobby, "caster") : []
@@ -210,7 +215,7 @@ export function MatchStaffCard({
       <div
         className="match-card__side"
         data-side={which}
-        data-outcome={winner ? (winner === which ? "won" : "lost") : undefined}
+        data-outcome={outcomeOf(winner, which)}
       >
         <PortalTeamMark
           name={home ? homeLabel : awayLabel}

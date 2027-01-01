@@ -206,11 +206,8 @@ export function CountryRegionPicker({
                     <CollapsibleTrigger className="country-region-picker__collapsible-trigger country-region-picker__row">
                       <span className="u-truncate">{regionLabel(region.id)}</span>
                       <span className="country-region-picker__text-4 country-region-picker__row">
-                        {state === "all"
-                          ? t("dashboard:countryPicker.all")
-                          : state === "partial"
-                            ? t("dashboard:countryPicker.partial")
-                            : null}
+                        {state === "all" ? t("dashboard:countryPicker.all") : null}
+                        {state === "partial" ? t("dashboard:countryPicker.partial") : null}
                         <IconChevronDown
                           className={[
                             "icon icon--sm country-region-picker__icon-3",

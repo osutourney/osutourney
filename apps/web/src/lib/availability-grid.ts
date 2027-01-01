@@ -256,11 +256,7 @@ export function normalizeAvailabilityRow(data: unknown): {
     record.recurrence && typeof record.recurrence === "object"
       ? (record.recurrence as Record<string, unknown>)
       : {}
-  const weeklyRaw = Array.isArray(recurrence.weekly)
-    ? recurrence.weekly
-    : Array.isArray(record.weekly)
-      ? record.weekly
-      : []
+  const weeklyRaw = [recurrence.weekly, record.weekly].find(Array.isArray) ?? []
   const overridesRaw =
     recurrence.dateOverrides && typeof recurrence.dateOverrides === "object"
       ? (recurrence.dateOverrides as Record<string, unknown>)

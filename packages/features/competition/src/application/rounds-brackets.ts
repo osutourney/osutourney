@@ -101,7 +101,8 @@ export async function advanceBracketNode(
       next.skipped = skipped;
       // Saving the same winner again must not erase a second final that was already played.
       const sameWinner = node.state.winner_team_id === winnerTeamId && target.state.skipped !== true;
-      next.winner_team_id = skipped ? winnerTeamId : sameWinner ? target.state.winner_team_id ?? null : null;
+      const carried = sameWinner ? target.state.winner_team_id ?? null : null;
+      next.winner_team_id = skipped ? winnerTeamId : carried;
     }
     await repo.updateNodeState(target.id, changedKeys(target.state, next));
   }

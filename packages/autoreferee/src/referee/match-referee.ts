@@ -343,7 +343,7 @@ async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
     return;
   }
   if (action.type === 'draft.protect' || action.type === 'draft.ban' || action.type === 'draft.pick') {
-    const kind = action.type === 'draft.protect' ? 'protect' : action.type === 'draft.ban' ? 'ban' : 'pick';
+    const kind = ({ 'draft.protect': 'protect', 'draft.ban': 'ban', 'draft.pick': 'pick' } as const)[action.type];
     const side = action.side ?? ctx.draft.rollWinner ?? 'red';
     await applyDraftAction(ctx, kind, action.slot, side);
     return;
@@ -520,11 +520,7 @@ async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
       await announce(ctx, `It is the turn of ${teamName(ctx, turn)}.`);
       return;
     }
-    const phaseKind: 'protect' | 'ban' | 'pick' = phase?.type === 'pick_play'
-      ? 'pick'
-      : phase?.type === 'protect'
-        ? 'protect'
-        : 'ban';
+    const phaseKind = commandKindOfPhase(phase?.type);
     // A bare map name is whatever the phase asks for; a named command has to match it.
     if (parsed.kind !== 'pick' && parsed.kind !== phaseKind) {
       await announce(ctx, `Not now: it is time to ${phaseKind}.`);
@@ -532,4 +528,9 @@ async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
     }
     await applyDraftAction(ctx, phaseKind, slot, side);
   }
+}
+
+function commandKindOfPhase(type: string | undefined): 'protect' | 'ban' | 'pick' {
+  if (type === 'pick_play') return 'pick';
+  return type === 'protect' ? 'protect' : 'ban';
 }

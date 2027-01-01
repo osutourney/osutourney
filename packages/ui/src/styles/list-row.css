@@ -108,7 +108,7 @@
   font-size: var(--text-sm);
 }
 
-/* Only the first letter: "Sábado, 5 de diciembre", not every word. */
+/* Only the first letter of a localized date, not every word. */
 .list-group__title > .edition-datetime {
   display: inline-block;
 }

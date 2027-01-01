@@ -36,6 +36,7 @@ import { EditionDateTime } from "@/components/edition-datetime"
 import { formatInTimezone } from "@/lib/tournament-timezone"
 import { readLobbySettings } from "@osutourney/contracts/lobby-settings"
 import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
+import { draftScoreWinner } from "@/features/competition/draft-ui-helpers"
 
 type TeamSide = "home" | "away"
 
@@ -199,7 +200,7 @@ export function NodeRefereeKit({
       awaySeed,
       homeScore: score.red,
       awayScore: score.blue,
-      winner: score.red === score.blue ? undefined : score.red > score.blue ? red : blue,
+      winner: draftScoreWinner(score, red, blue),
       protects: draft?.protects.map((entry) => ({ team: side(entry), map: slotOf(entry) })),
       bans: draft?.bans.map((entry) => ({ team: side(entry), map: slotOf(entry) })),
       maps: draft?.picks.map((entry) => ({ slot: slotOf(entry), pickedBy: side(entry) })),

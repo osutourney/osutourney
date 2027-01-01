@@ -33,6 +33,12 @@ async function searchTournamentsPage(page: number, limit: number) {
   )
 }
 
+const PRIORITY_BY_PATH = new Map<string, number>([
+  ["", 1],
+  ["/tournaments", 0.9],
+  ["/commands", 0.8],
+])
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = env.NEXT_PUBLIC_APP_URL
   const now = new Date()
@@ -45,14 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         path === "" || path === "/tournaments" || path === "/commands"
           ? "daily"
           : "monthly",
-      priority:
-        path === ""
-          ? 1
-          : path === "/tournaments"
-            ? 0.9
-            : path === "/commands"
-              ? 0.8
-              : 0.5,
+      priority: PRIORITY_BY_PATH.get(path) ?? 0.5,
     })),
   )
 

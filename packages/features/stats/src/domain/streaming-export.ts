@@ -238,9 +238,8 @@ export function buildStreamingExport(input: StreamingExportInput): StreamingExpo
     };
     const winners = (['left', 'right'] as const).filter((side) => bySide(side)?.won);
     const pick = actions.find((action) => action.type === 'pick' && action.beatmapId === map.osuBeatmapId);
-    const selection = pick
-      ? { type: 'pick' as const, by: sideTeam(pick.side) }
-      : map.slot.toUpperCase().startsWith('TB') ? { type: 'tiebreaker' as const, by: null } : null;
+    const unpicked = map.slot.toUpperCase().startsWith('TB') ? { type: 'tiebreaker' as const, by: null } : null;
+    const selection = pick ? { type: 'pick' as const, by: sideTeam(pick.side) } : unpicked;
     return [{
       id: `played-${rows[0]!.index + 1}`,
       map: { mapId: mapId(map.osuBeatmapId), beatmapId: map.osuBeatmapId, slot: map.slot.toUpperCase() },
@@ -255,6 +254,7 @@ export function buildStreamingExport(input: StreamingExportInput): StreamingExpo
   });
 
   const finished = ['completed', 'finished', 'closed', 'forfeit'].includes(match.status);
+  const unfinishedStatus = playedMaps.length || actions.length ? 'playing' as const : 'draft' as const;
   return {
     ...setup,
     match: {
@@ -265,7 +265,7 @@ export function buildStreamingExport(input: StreamingExportInput): StreamingExpo
         sides: { left: { teamId: sideTeam('left').teamId }, right: { teamId: sideTeam('right').teamId } },
         draftSetup: { firstSide: { protect: first('protect'), ban: first('ban'), pick: first('pick') } },
       },
-      status: finished ? 'finished' : playedMaps.length || actions.length ? 'playing' : 'draft',
+      status: finished ? 'finished' : unfinishedStatus,
       draftActions: actions.map((action, index) => ({
         id: `draft-${index + 1}`,
         type: action.type,

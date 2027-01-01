@@ -267,11 +267,12 @@ export function DashboardShell({
   }
   if (crumbs.length === 0) crumbs.push({ label: t("dashboard:index.title") })
 
-  const sectionTitle = editionBase
-    ? t("dashboard:nav.editionSection")
-    : tourneyBase
-      ? t("dashboard:nav.tourneySection")
-      : t("dashboard:nav.section")
+  const resolveSectionTitle = () => {
+    if (editionBase) return t("dashboard:nav.editionSection")
+    if (tourneyBase) return t("dashboard:nav.tourneySection")
+    return t("dashboard:nav.section")
+  }
+  const sectionTitle = resolveSectionTitle()
 
   return (
     <SidebarProvider>

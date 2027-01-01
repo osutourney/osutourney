@@ -102,6 +102,11 @@ export const INITIAL_IRC_STATE: IrcStoreState = {
 const SLOT_LINE_RE =
   /^Slot\s+(\d+)\s+(Not Ready|Ready|No Map)\s+https?:\/\/osu\.ppy\.sh\/u\/(\d+)\s+(.+?)(?:\s+\[(.+)\])?$/i
 
+function slotTeam(meta: string): LobbySlotState["team"] {
+  if (meta.includes("team red")) return "red"
+  return meta.includes("team blue") ? "blue" : "none"
+}
+
 export function parseSlotLine(text: string): LobbySlotState | null {
   const match = SLOT_LINE_RE.exec(text.trim())
   if (!match) return null
@@ -112,11 +117,7 @@ export function parseSlotLine(text: string): LobbySlotState | null {
   const rawBracket = match[5] ?? ""
   const metaLower = rawBracket.toLowerCase()
 
-  const team: LobbySlotState["team"] = metaLower.includes("team red")
-    ? "red"
-    : metaLower.includes("team blue")
-      ? "blue"
-      : "none"
+  const team = slotTeam(metaLower)
 
   const mods = rawBracket
     .split(/[/,|]+/)
@@ -129,8 +130,8 @@ export function parseSlotLine(text: string): LobbySlotState | null {
         !/^none$/i.test(part),
     )
 
-  const readyStatus: LobbySlotReadyStatus =
-    status === "ready" ? "ready" : status === "no map" ? "no_map" : "not_ready"
+  const readyStatuses: Partial<Record<string, LobbySlotReadyStatus>> = { ready: "ready", "no map": "no_map" }
+  const readyStatus = readyStatuses[status] ?? "not_ready"
 
   return {
     slot,

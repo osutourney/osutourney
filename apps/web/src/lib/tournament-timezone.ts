@@ -164,3 +164,9 @@ export function resolveTournamentTimezone(
   const fromEdition = typeof edition.timezone === "string" ? edition.timezone.trim() : ""
   return fromTournament || fromEdition || "UTC"
 }
+
+/** {@link toTimezoneInputValue} for a stored value of unknown shape. */
+export function toTimezoneInput(value: unknown, timeZone: string): string {
+  if (value == null) return ""
+  return toTimezoneInputValue(value instanceof Date ? value : String(value), timeZone)
+}

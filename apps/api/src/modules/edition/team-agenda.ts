@@ -22,7 +22,10 @@ const line = (key: string, vars: FormatLine['vars'] = {}): BbxLine => ({ labelKe
 /** Live now, else the first one with a date, else the first one drawn. */
 export function pickNextMatch<T extends Pick<MatchBlock, 'id' | 'isLive' | 'isFinished' | 'winner' | 'scheduledAt'>>(list: readonly T[]): T | null {
   const open = list.filter((match) => !match.isFinished && match.winner == null);
-  const at = (match: T) => (match.isLive ? 0 : match.scheduledAt ? Date.parse(match.scheduledAt.at) : Infinity);
+  const at = (match: T) => {
+    if (match.isLive) return 0;
+    return match.scheduledAt ? Date.parse(match.scheduledAt.at) : Infinity;
+  };
   return [...open].sort((a, b) => (at(a) === at(b) ? a.id - b.id : at(a) - at(b)))[0] ?? null;
 }
 
@@ -50,11 +53,13 @@ export function matchOutcomes(
   if (!next) return [line('winChampion'), line('loseFinal')];
   const nextRound = place(next);
   const loserRound = loserNext && place(loserNext);
+  const loseLine = () => {
+    if (!loserNext) return line('loseOut');
+    return loserRound ? line('loseRound', { round: loserRound }) : line('loseLosers');
+  };
   return [
     nextRound ? line('winRound', { round: nextRound }) : line('win'),
-    loserNext
-      ? loserRound ? line('loseRound', { round: loserRound }) : line('loseLosers')
-      : line('loseOut'),
+    loseLine(),
   ];
 }
 
@@ -94,11 +99,15 @@ export function teamTasks(input: {
 
 /** "1/2" with a maximum, "0/1+" with only a minimum, "3" without limits. */
 export function mapComposition(composition: readonly TierCount[]) {
-  return composition.map(({ name, count, min, max, missing }) => ({
-    name,
-    count,
-    countLabel: max != null ? `${count}/${max}` : min > 0 ? `${count}/${min}+` : String(count),
-    missing,
+  const countLabel = ({ count, min, max }: TierCount) => {
+    if (max != null) return `${count}/${max}`;
+    return min > 0 ? `${count}/${min}+` : String(count);
+  };
+  return composition.map((tier) => ({
+    name: tier.name,
+    count: tier.count,
+    countLabel: countLabel(tier),
+    missing: tier.missing,
   }));
 }
 
@@ -156,6 +165,7 @@ export async function buildTeamAgenda(
   const nextRow = next && visible.find((row) => row.id === next.id)!;
   const nextProposed = nextRow != null && requests.some((request) => isFor(request, nextRow));
   const rival = next && (next.home?.id === teamId ? next.away : next.home);
+  const undatedRival = next && !next.isLive && !next.scheduledAt && !nextProposed ? rival?.name ?? null : null;
   return {
     next: next && nextRow ? {
       match: next,
@@ -177,7 +187,7 @@ export async function buildTeamAgenda(
       joinRequests: me.invites?.requests.length ?? 0,
       proposals: waiting.length,
       hasAvailability: available,
-      undatedRival: next && !next.isLive && !next.scheduledAt && !nextProposed ? rival?.name ?? null : null,
+      undatedRival,
     }),
   };
 }

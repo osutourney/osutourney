@@ -232,21 +232,23 @@ export function PlayersView({ model }: { model: PlayersPageModel }) {
                       >
                         {t("dashboard:rowMenu.screen")}
                       </RosterCardActionButton>
-                    ) : canCheckIn(row) ? (
+                    ) : null}
+                    {!canScreen && canCheckIn(row) ? (
                       <RosterCardActionButton
                         variant="default"
                         onClick={() => void checkIn(row)}
                       >
                         {t("dashboard:rowMenu.checkIn")}
                       </RosterCardActionButton>
-                    ) : (
+                    ) : null}
+                    {!canScreen && !canCheckIn(row) ? (
                       <RosterCardActionButton
                         variant="outline"
                         render={<Link href={`${playersBase}/${String(row.id)}`} />}
                       >
                         {t("dashboard:players.openDetails")}
                       </RosterCardActionButton>
-                    )}
+                    ) : null}
                     <RowMenu actions={menuFor(row)} />
                   </RosterCardActions>
                 }

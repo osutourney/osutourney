@@ -53,11 +53,7 @@ function withEditionBackdrop(
     }
   }
   const backdrop =
-    typeof edition.banner === "string"
-      ? edition.banner
-      : typeof edition.cover === "string"
-        ? edition.cover
-        : null
+    [edition.banner, edition.cover].find((value): value is string => typeof value === "string") ?? null
   if (backdrop) style["--portal-backdrop"] = `url(${backdrop})`
   return style
 }
