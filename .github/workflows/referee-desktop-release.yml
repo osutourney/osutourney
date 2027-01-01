@@ -1,7 +1,8 @@
 name: Referee desktop release
 
-# Manual only: build signed native installers + updater artifacts, publish
-# GitHub Release vX.Y.Z (global monorepo tag), and refresh referee-latest (latest.json).
+# Manual only: build signed native installers + updater artifacts, attach them to
+# GitHub Release vX.Y.Z (global monorepo tag, docs/operations/release.md), and refresh
+# referee-latest (latest.json).
 # Version comes from apps/referee/package.json (optional input must match).
 #
 # Pipeline: gate → frontend (once) → _referee-package.yml × 3 OS → publish.
@@ -49,6 +50,8 @@ jobs:
           node-version: 22
       - id: out
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           PKG_VERSION="$(node -e "process.stdout.write(require('./apps/referee/package.json').version)")"
@@ -71,6 +74,23 @@ jobs:
             SHOULD=true
           else
             SHOULD=false
+          fi
+          # "<isDraft> <has installers>" of release vX.Y.Z; empty when there is none.
+          RELEASE="$(gh release view "${TAG}" --json isDraft,assets \
+            --jq '"\(.isDraft) \(any(.assets[]; .name == "latest.json"))"' 2>/dev/null || true)"
+          if [[ "${FORCE}" != "true" && "${RELEASE}" == *" true" ]]; then
+            SHOULD=false
+          fi
+          if [[ "${SHOULD}" == "true" ]]; then
+            TAGGED="$(git rev-parse -q --verify "refs/tags/${TAG}^{commit}" || true)"
+            if [[ -n "${TAGGED}" && "${TAGGED}" != "${GITHUB_SHA}" ]]; then
+              echo "Tag ${TAG} is on ${TAGGED}: run the workflow on that tag, or bump the version" >&2
+              exit 1
+            fi
+            if [[ '${{ inputs.draft }}' == "true" && "${RELEASE}" == false* ]]; then
+              echo "Release ${TAG} is already published; draft would hide it" >&2
+              exit 1
+            fi
           fi
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
@@ -248,7 +268,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.gate.outputs.tag }}
-          name: Referee ${{ needs.gate.outputs.version }}
+          name: ${{ needs.gate.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           draft: ${{ inputs.draft }}
           generate_release_notes: true
           files: dist/*
@@ -280,4 +301,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "::notice::Referee package.json version unchanged since the previous v* tag. Re-run with force=true to publish anyway."
+          echo "::notice::Nothing to publish: this version already has installers or did not change. Re-run with force=true to publish anyway."

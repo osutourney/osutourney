@@ -107,6 +107,7 @@ docker-stack.yml    production stack (Swarm)
 | Public site view (edition page) | live: `/ops/site-templates` (table `site_templates`); shipped default: `.bbx` in `packages/site-templates/src/`; data in the `/bbx` context (`contracts/bbx-context.ts` + `api/modules/edition/build-bbx-context.ts`) |
 | Text in the UI | `packages/i18n/src/locales/{es,en}/<namespace>.json` — both locales |
 | Bancho / referee behavior | engine `packages/autoreferee`, host `apps/bancho`, orchestration `packages/features/bancho-bot`, desktop `apps/referee` |
+| Version / release | [docs/operations/release.md](docs/operations/release.md) |
 | Deploy / CI | `docker-compose.yml`, `Dockerfile`, `.github/workflows/ci.yml` |
 
 Full feature checklist: [docs/development/add-feature.md](docs/development/add-feature.md).
@@ -141,6 +142,9 @@ What is implemented per area: [docs/architecture/inventory.md](docs/architecture
   `pnpm autoreferee:codegen-helpers`; never hand-edit (CI checks drift).
 - **Commits:** `type(scope): subject` (imperative, lowercase, ≤72 chars). No
   AI / `Co-authored-by` trailers unless asked. Never commit secrets.
+- **Releases:** tag and GitHub release are `vX.Y.Z`, the repository version; never
+  `deploy-n` or any other name. Bump and publish as in
+  [docs/operations/release.md](docs/operations/release.md).
 - **License:** `LicenseRef-Osutourney-Community-1.0` in every `package.json`;
   not MIT. Never edit LICENSE/NOTICE to "simplify".
 - **Docs:** when behavior or a convention changes, update the matching `docs/`

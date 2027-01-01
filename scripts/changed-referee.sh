@@ -24,7 +24,9 @@ read_version() {
 }
 
 if [[ -z "${FROM_REF}" ]]; then
-  FROM_REF="$(git tag -l 'v*' --sort=-v:refname | head -n1 || true)"
+  # The release of the current version is usually tagged already: compare with the one before.
+  current="v$(read_version WORKTREE)"
+  FROM_REF="$(git tag -l 'v*' --sort=-v:refname | grep -vFx "${current}" | head -n1 || true)"
 fi
 
 if [[ -z "${FROM_REF}" ]]; then
