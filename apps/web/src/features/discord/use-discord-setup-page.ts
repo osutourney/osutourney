@@ -8,15 +8,14 @@ import { useEffect, useState } from "react"
 import {
   applyDiscordSetup,
   getDiscordSetup,
-  listStaff,
   patchDiscordSetup,
 } from "@/lib/dashboard-api"
 import { listDiscordCategories, listDiscordChannels, listDiscordRoles } from "@/lib/discord-api"
 import { useNotify } from "@/components/notify/toast"
 import {
-  discordSetupRolesValid,
+  discordSetupNamesValid,
+  discordSetupPayload,
   normalizeDiscordSetup,
-  payloadFromDraft,
   type EditionDiscordSetup,
 } from "@/lib/discord-setup"
 
@@ -47,11 +46,6 @@ export function useDiscordSetupPage() {
     queryFn: () => listDiscordRoles(guild_id),
     enabled: Boolean(guild_id),
   })
-  const staff = useQuery({
-    queryKey: ["dash-staff", edition_id],
-    queryFn: () => listStaff({ edition_id }),
-  })
-
   useEffect(() => {
     if (setup.data) setDraft(normalizeDiscordSetup(setup.data))
   }, [setup.data])
@@ -60,10 +54,10 @@ export function useDiscordSetupPage() {
     if (setup.isError) notify.error(setup.error)
   }, [setup.isError, setup.error, notify])
 
-  const rolesValid = Boolean(draft && discordSetupRolesValid(draft.roles ?? []))
+  const namesValid = Boolean(draft && discordSetupNamesValid(draft))
 
   const save = useMutation({
-    mutationFn: () => patchDiscordSetup(edition_id, payloadFromDraft(draft ?? {})),
+    mutationFn: () => patchDiscordSetup(edition_id, discordSetupPayload(draft ?? {})),
     onSuccess: () => {
       notify.success(t("dashboard:discord.setupSaved"))
       void qc.invalidateQueries({ queryKey: ["discord-setup", edition_id] })
@@ -72,7 +66,7 @@ export function useDiscordSetupPage() {
   })
   const apply = useMutation({
     mutationFn: async () => {
-      await patchDiscordSetup(edition_id, payloadFromDraft(draft ?? {}))
+      await patchDiscordSetup(edition_id, discordSetupPayload(draft ?? {}))
       return applyDiscordSetup(edition_id)
     },
     onSuccess: () => {
@@ -90,28 +84,7 @@ export function useDiscordSetupPage() {
     },
   })
 
-  const channelRows = (Array.isArray(channels.data) ? channels.data : []) as Record<
-    string,
-    unknown
-  >[]
-  const roleRows = (Array.isArray(roles.data) ? roles.data : []) as Record<string, unknown>[]
-
-  return {
-    t,
-    guild_id,
-    draft,
-    setDraft,
-    setup,
-    categories,
-    channels,
-    roles,
-    staff,
-    rolesValid,
-    save,
-    apply,
-    channelRows,
-    roleRows,
-  }
+  return { t, guild_id, draft, setDraft, setup, categories, channels, roles, namesValid, save, apply }
 }
 
 export type DiscordSetupPageModel = ReturnType<typeof useDiscordSetupPage>

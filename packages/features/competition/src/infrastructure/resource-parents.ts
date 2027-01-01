@@ -1,17 +1,7 @@
 import { matchPhase } from '@osutourney/rules/match-phase';
 import type { Database } from '@osutourney/database';
-import {
-  bracketNodes,
-  brackets,
-  lobbies,
-  lobbyTeams,
-  matchScores,
-  matches,
-  refereeReleases,
-  rounds,
-  teamScores,
-} from '@osutourney/database/competition';
-import { eq, inArray, or, asc, count } from 'drizzle-orm';
+import { bracketNodes, brackets, lobbies, lobbyTeams, matchScores, matches, refereeReleases, rounds, teamScores, lobbyStaff } from '@osutourney/database/competition';
+import { and, asc, count, eq, gt, inArray, isNull, or } from 'drizzle-orm';
 
 /** What a competition resource hangs from, or undefined when the id is not one. */
 export async function competitionResourceParent(
@@ -149,4 +139,21 @@ export async function listDivisionBracketData(db: Database, divisionId: number) 
     ? await db.select().from(matches).where(inArray(matches.bracket_node_id, nodeIds))
     : [];
   return { brackets: bracketRows, nodes, matches: matchRows };
+}
+
+/** Lobbies of those editions still to be played (or barely started), with who covers each. */
+export async function listStaffableLobbies(db: Database, editionIds: number[], since: Date) {
+  if (!editionIds.length) return [];
+  const rows = await db.select().from(lobbies).where(and(
+    inArray(lobbies.edition_id, editionIds),
+    eq(lobbies.status, 'scheduled'),
+    or(isNull(lobbies.scheduledAt), gt(lobbies.scheduledAt, since)),
+  ));
+  if (!rows.length) return [];
+  const staff = await db.select().from(lobbyStaff).where(inArray(lobbyStaff.lobby_id, rows.map((row) => row.id)));
+  const byLobby = new Map<number, Array<{ userId: number; role: string }>>();
+  for (const row of staff) byLobby.set(row.lobby_id, [...(byLobby.get(row.lobby_id) ?? []), { userId: row.user_id, role: row.role }]);
+  return rows.map((row) => ({
+    id: row.id, editionId: row.edition_id, name: row.name, scheduledAt: row.scheduledAt, staff: byLobby.get(row.id) ?? [],
+  }));
 }

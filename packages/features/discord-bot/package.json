@@ -23,7 +23,8 @@
     "@osutourney/domain-kit": "workspace:*",
     "@osutourney/observability": "workspace:*",
     "@osutourney/queue": "workspace:*",
-    "@osutourney/rules": "workspace:*"
+    "@osutourney/rules": "workspace:*",
+    "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {
     "typescript": "^5.8.3",

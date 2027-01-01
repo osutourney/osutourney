@@ -12,3 +12,5 @@ export { discordBotSources } from './discord-bot-sources.js';
 export { roleSyncSources } from './role-sync-sources.js';
 export * from './guild-admin.js';
 export * from './division-sources.js';
+export { memberRoleSources } from './member-role-sources.js';
+export { shiftSources } from './shift-sources.js';

@@ -15,7 +15,8 @@ export type DiscordInteraction = {
   /** `permissions` of the member in the server, signed by Discord with the rest. */
   member?: { user?: { id?: string }; permissions?: string };
   user?: { id?: string };
-  data?: { name?: string; options?: InteractionOption[] };
+  /** `custom_id` comes with a pressed button. */
+  data?: { name?: string; options?: InteractionOption[]; custom_id?: string };
   /** Language of the Discord client of the member, such as `es-ES`. */
   locale?: string;
 };

@@ -87,3 +87,12 @@ export type BotFollows = {
   follow(userId: number, target: FollowTarget): Promise<unknown>;
   unfollow(userId: number, target: FollowTarget): Promise<unknown>;
 };
+
+export type BotShiftAnswer = { result: 'confirmed' | 'released' | 'taken' | 'gone' };
+
+/** The places of staff on matches, answered from buttons; the community module keeps them. */
+export type BotShifts = {
+  info(shiftId: number): Promise<{ editionId: number; role: string } | undefined>;
+  answer(shiftId: number, userId: number, yes: boolean): Promise<BotShiftAnswer>;
+  take(shiftId: number, userId: number): Promise<BotShiftAnswer>;
+};

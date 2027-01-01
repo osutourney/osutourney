@@ -2,7 +2,7 @@
  * What community needs from its own tables. The rules depend on this; `infrastructure/` answers it.
  */
 import type { CommunitySubject, FollowTarget } from '@osutourney/contracts/community';
-import type { comments, followStates, follows } from '@osutourney/database/community';
+import type { comments, followStates, follows, staffShifts } from '@osutourney/database/community';
 
 export type CommentRow = typeof comments.$inferSelect;
 export type NewComment = typeof comments.$inferInsert;
@@ -64,4 +64,17 @@ export type FollowStore = {
   deleteState(id: number): Promise<void>;
 };
 
-export type CommunityStore = { threads: ThreadStore; surveys: SurveyStore; follows: FollowStore };
+export type ShiftRow = typeof staffShifts.$inferSelect;
+export type ShiftKey = { lobby_id: number; user_id: number; role: string };
+export type ShiftValues = Partial<Pick<ShiftRow, 'scheduledAt' | 'state' | 'remindedFor'>>;
+
+export type ShiftStore = {
+  allShifts(): Promise<ShiftRow[]>;
+  shift(id: number): Promise<ShiftRow | undefined>;
+  saveShift(key: ShiftKey, values: ShiftValues): Promise<void>;
+  deleteShift(id: number): Promise<void>;
+  /** Marks a place that was given up as `covered`; `undefined` when someone else got it first. */
+  claimShift(id: number): Promise<ShiftRow | undefined>;
+};
+
+export type CommunityStore = { threads: ThreadStore; surveys: SurveyStore; follows: FollowStore; shifts: ShiftStore };

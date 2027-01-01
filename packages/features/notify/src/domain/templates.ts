@@ -40,6 +40,8 @@ type Texts = {
   billingExpired(guild: string): string;
   screeningReady(edition: string): string;
   other(kind: string): string;
+  shift(kind: string, role: string, match: string, edition: string, at: string, who: string): string;
+  canGo: string; cannotGo: string; takeIt: string;
 };
 
 const TEXTS: Record<TournamentLanguage, Texts> = {
@@ -72,6 +74,17 @@ const TEXTS: Record<TournamentLanguage, Texts> = {
     billingGrace: (guild, when) => `Your OsuTourney Pro for guild \`${guild}\` is in a short grace period until ${when}. Renew now to avoid losing Pro.`,
     billingExpired: (guild) => `OsuTourney Pro for guild \`${guild}\` has expired. Purchase more prepaid months to restore Pro features.`,
     screeningReady: (edition) => `**${edition}** — screening results are ready.`,
+    shift: (kind, role, match, edition, at, who) => {
+      const place = ({ referee: 'referee', streamer: 'streamer', caster: 'commentator' } as Record<string, string>)[role] ?? role;
+      return ({
+        moved: `**${match}** · ${edition} moved to ${at}. You are down as ${place}: can you still make it?`,
+        reminder: `**${match}** starts ${at} and you have not answered. Can you still make it?`,
+        unanswered: `**${match}** · ${edition}: ${who} (${place}) has not answered about the new time, ${at}.`,
+        vacancy: `**${edition}** needs a ${place} for **${match}**, ${at}.`,
+        covered: `${who} took the ${place} place of **${match}** · ${edition}, ${at}.`,
+      } as Record<string, string>)[kind] ?? match;
+    },
+    canGo: 'I can', cannotGo: 'I can’t', takeIt: 'Take it',
     other: (kind) => `Notification: ${kind}`,
   },
   es: {
@@ -103,6 +116,17 @@ const TEXTS: Record<TournamentLanguage, Texts> = {
     billingGrace: (guild, when) => `Tu OsuTourney Pro del servidor \`${guild}\` está en un breve periodo de gracia hasta ${when}. Renueva ahora para no perder Pro.`,
     billingExpired: (guild) => `El OsuTourney Pro del servidor \`${guild}\` venció. Compra más meses prepagados para recuperar las funciones Pro.`,
     screeningReady: (edition) => `**${edition}** — los resultados del screening están listos.`,
+    shift: (kind, role, match, edition, at, who) => {
+      const place = ({ referee: 'árbitro', streamer: 'streamer', caster: 'comentarista' } as Record<string, string>)[role] ?? role;
+      return ({
+        moved: `**${match}** · ${edition} cambió a ${at}. Estás como ${place}: ¿puedes?`,
+        reminder: `**${match}** empieza ${at} y no has respondido. ¿Puedes cubrirlo como ${place}?`,
+        unanswered: `**${match}** · ${edition}: ${who} (${place}) no ha respondido sobre el nuevo horario, ${at}.`,
+        vacancy: `**${edition}** necesita ${place} para **${match}**, ${at}.`,
+        covered: `${who} tomó el puesto de ${place} en **${match}** · ${edition}, ${at}.`,
+      } as Record<string, string>)[kind] ?? match;
+    },
+    canGo: 'Sí puedo', cannotGo: 'No puedo', takeIt: 'Tomar',
     other: (kind) => `Notificación: ${kind}`,
   },
 };
@@ -180,6 +204,20 @@ export function buildNotificationTemplate(
       return notice(text.billingExpired(guild));
     case 'screening_results':
       return notice(str(vars, 'message', str(vars, 'preview', text.screeningReady(edition))));
+    case 'staff_shift': {
+      const event = str(vars, 'event');
+      const at = Number(vars.at);
+      const shown = Number.isFinite(at) && at > 0 ? `<t:${at}:${event === 'reminder' ? 'R' : 'F'}>` : text.tbd;
+      const button = (label: string, action: string, style: number) =>
+        ({ type: 2, style, label, custom_id: `shift:${action}:${String(vars.shiftId)}` });
+      const buttons = event === 'vacancy' ? [button(text.takeIt, 'take', 1)]
+        : event === 'moved' || event === 'reminder' ? [button(text.canGo, 'yes', 3), button(text.cannotGo, 'no', 4)]
+        : [];
+      return {
+        ...notice(text.shift(event, str(vars, 'role'), str(vars, 'matchup', text.match), edition, shown, str(vars, 'who', text.someone))),
+        ...(buttons.length ? { components: [{ type: 1, components: buttons }] } : {}),
+      };
+    }
     default:
       return notice(str(vars, 'content', str(vars, 'summary', text.other(kind))));
   }

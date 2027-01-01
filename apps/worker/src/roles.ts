@@ -6,6 +6,7 @@ import { startEdition } from './consumers/edition.js';
 import { startHealth } from './consumers/health.js';
 import { startMedia } from './consumers/media.js';
 import { startMappool } from './consumers/mappool.js';
+import { startMemberRoles } from './consumers/member-roles.js';
 import { startNotifications } from './consumers/notifications.js';
 import { startOutbox } from './consumers/outbox.js';
 import { startRatings } from './consumers/ratings.js';
@@ -21,7 +22,7 @@ export const ROLES: Record<Role, Consumers[]> = {
     { start: startHealth, queues: [QUEUE_NAMES.health] },
     { start: startMedia, queues: [QUEUE_NAMES.mediaOptimize] },
     { start: startCompetition, queues: [QUEUE_NAMES.competitionImportOsuScores] },
-    { start: startCommunity, queues: [QUEUE_NAMES.communitySurveys, QUEUE_NAMES.communityFollows] },
+    { start: startCommunity, queues: [QUEUE_NAMES.communitySurveys, QUEUE_NAMES.communityFollows, QUEUE_NAMES.communityStaffShifts] },
     { start: startRoster, queues: [QUEUE_NAMES.rosterAutoScreen, QUEUE_NAMES.rosterRefreshStats, QUEUE_NAMES.rosterDraftTurn] },
     { start: startEdition, queues: [QUEUE_NAMES.editionLifecycle, QUEUE_NAMES.banchoIrcWarmup, QUEUE_NAMES.banchoIrcAccount] },
   ],
@@ -29,6 +30,7 @@ export const ROLES: Record<Role, Consumers[]> = {
   discord: [
     { start: startNotifications, queues: [QUEUE_NAMES.notifyDeliver] },
     { start: startOutbox, queues: [QUEUE_NAMES.outboxEffects] },
+    { start: startMemberRoles, queues: [QUEUE_NAMES.discordMemberRoles] },
   ],
   // The heavy ones: rating rebuilds and mappacks.
   ratings: [

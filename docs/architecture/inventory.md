@@ -42,6 +42,7 @@ Status legend: `Done` (implemented and hardened) | `Partial` (usable slice, thin
 | catalogs + search | features/catalogs | Done — by-ids/search + divisions/users/schedule-requests; players search/by-ids join users (username/osuId) |
 | realtime | apps/ws | Done |
 | discord (+ slash, bot-commands, guild) | features/discord-bot | Done — catalog slash handlers + option-bearing Discord registration payloads (`GET /bot-commands/registration`); lobby mutate parity; guild UX (`POST /discord/guilds/search`, categories, members search, `GET /discord/bot/invite`+callback); Bancho IRC via `apps/bancho` |
+| discord setup, member roles, staff shifts | features/edition + discord-bot + community + worker | Done — required and optional roles/channels, custom ones, channel permissions applied on Discord; roles follow registration, screening, team, captaincy and staff; staff are asked about new times and released places are offered ([discord.md](../operations/discord.md)) |
 | bancho IRC / auto-ref | apps/bancho + features/bancho-bot | Done — gateway+workers, dispatch, stable worker id, releaseLobby, slot→beatmap, ready gate, player_scores, CI image `osutourney-bancho` |
 | staging-access | features/staging-access | Done — status/me, allow/deny/list, exempt-path gate; discord_id→user_id resolve on allow/deny |
 | contributor | features/contributor | Done |

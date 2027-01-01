@@ -1,5 +1,6 @@
 import { type AnyPgColumn, boolean, index, pgTable, smallint, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { fkColumn, idColumn, timestamps } from './common.js';
+import { lobbies } from './competition.js';
 import { editions } from './edition.js';
 import { users } from './identity.js';
 
@@ -73,4 +74,20 @@ export const followStates = pgTable('follow_states', {
   ...timestamps(),
 }, (t) => [uniqueIndex('follow_states_user_item_idx').on(t.user_id, t.itemKey)]);
 
-export const communitySchema = { comments, votes, editionSurveys, surveyInvites, follows, followStates };
+/**
+ * A place of a staff member on a lobby, as they were last told about it. `state`: `assigned`,
+ * `asked` (moved, waiting for an answer), `confirmed`, `open` (given up, not announced yet),
+ * `posted` (announced, waiting for someone to take it), `covered` (taken, the host not told yet).
+ */
+export const staffShifts = pgTable('staff_shifts', {
+  id: idColumn(),
+  lobby_id: fkColumn('lobby_id').notNull().references(() => lobbies.id, { onDelete: 'cascade' }),
+  user_id: fkColumn('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  role: varchar('role', { length: 16 }).notNull(),
+  scheduledAt: timestamp('scheduled_at', { withTimezone: true }),
+  state: varchar('state', { length: 16 }).notNull().default('assigned'),
+  remindedFor: timestamp('reminded_for', { withTimezone: true }),
+  ...timestamps(),
+}, (t) => [uniqueIndex('staff_shifts_lobby_user_role_idx').on(t.lobby_id, t.user_id, t.role)]);
+
+export const communitySchema = { comments, votes, editionSurveys, surveyInvites, follows, followStates, staffShifts };

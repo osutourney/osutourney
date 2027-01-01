@@ -52,6 +52,8 @@ pnpm --filter @osutourney/referee build  # Vite only; Tauri is the manual workfl
   client-tokens (`otc_` read tokens for partner editors; owner/operations).
   `/ops/licenses` lists credits and licenses by tournament. Gate with
   `@PlatformRoles` / `requirePlatformRole`.
+- Discord setup, automatic roles and staff notices:
+  [discord.md](../operations/discord.md). The layout lives in `rules/discord-setup`.
 - Discord notices (`packages/features/notify/src/domain/templates.ts`, screening announcement, invite
   links) go out in the language of the tournament of the edition (`noticeLanguage`), `es` when it
   has none. Every template needs both languages; dates are Discord timestamps.

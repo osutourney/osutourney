@@ -1,4 +1,5 @@
-import type { BotFollows, DiscordBotData } from '../sources.js';
+import type { BotFollows, BotShifts, DiscordBotData } from '../sources.js';
+import { answerShiftButton } from './commands/shift-buttons.js';
 
 import { FollowCommands } from './commands/follow-commands.js';
 import { createLogger } from '@osutourney/observability';
@@ -45,6 +46,7 @@ export class DiscordBotService {
     private readonly importQueue?: QueueLike,
     private readonly packQueue?: QueueLike,
     private readonly botToken = '',
+    private readonly shifts?: BotShifts,
   ) {
     this.access = new BotAccess(this.actions, this.sources, this.verifyUrl);
     this.tournaments = new TournamentCommands(this.actions, this.sources, this.access);
@@ -57,6 +59,10 @@ export class DiscordBotService {
 
   async handleInteraction(input: DiscordInteraction) {
     if (input.type === 1) return { type: 1 };
+    // Buttons answer at once: a deferred one could not tell an error apart from the new message.
+    if (input.type === 3 && this.shifts) {
+      return answerShiftButton(input, { shifts: this.shifts, access: this.access, actions: this.actions }, await this.languageOf(input));
+    }
     return respondInTime(input, this.answer(input), (error) => log.error('discord.interaction.failed', { error: String(error) }));
   }
 

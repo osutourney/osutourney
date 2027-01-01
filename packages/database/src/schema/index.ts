@@ -12,6 +12,7 @@ export * from './ops.js';
 export * from './platform.js';
 export * from './community.js';
 export * from './ratings.js';
+export * from './discord.js';
 
 import { identitySchema } from './identity.js';
 import { tournamentSchema } from './tournament.js';
@@ -27,6 +28,7 @@ import { opsSchema } from './ops.js';
 import { platformSchema } from './platform.js';
 import { communitySchema } from './community.js';
 import { ratingsSchema } from './ratings.js';
+import { discordSchema } from './discord.js';
 
 export const schema = {
   ...identitySchema,
@@ -43,4 +45,5 @@ export const schema = {
   ...platformSchema,
   ...communitySchema,
   ...ratingsSchema,
+  ...discordSchema,
 };
