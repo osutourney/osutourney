@@ -1,6 +1,6 @@
 name: CI
 
-# Pull requests: check everything and build the images without publishing them. Production
+# Pull requests and main: check everything and build the images without publishing them. Production
 # images are built by the deployment panel (docs/operations/darsena.md).
 #
 # Every package is compiled, linted and tested in the job that needs it, once:
@@ -9,6 +9,9 @@ name: CI
 #   checks          whatever is left (desktop referee…) and the checks of the whole repo
 on:
   pull_request:
+  # The deployment panel only deploys commits whose checks are green.
+  push:
+    branches: [main]
   workflow_call:
     inputs:
       publish:
