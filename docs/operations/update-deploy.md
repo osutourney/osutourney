@@ -1,5 +1,7 @@
 # Update deploy
 
+> Describes the previous stack, no longer deployed. Current deploys: [darsena.md](darsena.md).
+
 A push to `main` deploys. [`deploy.yml`](../../.github/workflows/deploy.yml):
 
 1. **ci** — calls [`ci.yml`](../../.github/workflows/ci.yml), the same that checks pull requests. Three jobs in parallel:

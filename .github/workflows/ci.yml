@@ -1,7 +1,7 @@
 name: CI
 
-# Pull requests: check everything and build the images without publishing them.
-# deploy.yml calls it with `publish` to push those same images to GHCR.
+# Pull requests: check everything and build the images without publishing them. Production
+# images are built by the deployment panel (docs/operations/darsena.md).
 #
 # Every package is compiled, linted and tested in the job that needs it, once:
 #   image (server)  api, ws, worker, bancho and the packages they use: one image each
