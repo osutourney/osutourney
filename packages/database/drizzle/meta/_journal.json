@@ -295,6 +295,13 @@
       "when": 1798641503788,
       "tag": "0041_single_division_default",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798641603788,
+      "tag": "0042_discord_automation",
+      "breakpoints": true
     }
   ]
 }

@@ -1,134 +1,68 @@
 "use client"
 
-import {
-  LoadingState,
-  Panel,
-  Stat,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@osutourney/ui"
-import { DataTable } from "@/components/data-table"
-import { DiscordSetupEditor } from "@/components/discord-setup-editor"
-import { DiscordSetupStatus } from "@/components/discord-setup-status"
-import { labelOf } from "@/components/resource-list"
-import { DiscordSetupBody } from "@/features/discord/discord-setup-body"
+import { Badge, Button, LoadingState, Panel, Text, Toolbar } from "@osutourney/ui"
+import { EditionPageChrome } from "@/components/edition-page-chrome"
+import { DiscordChannelsPanel } from "@/features/discord/discord-channels-panel"
+import { DiscordRolesPanel } from "@/features/discord/discord-roles-panel"
 import type { DiscordSetupPageModel } from "@/features/discord/use-discord-setup-page"
+import "@/features/discord/discord-setup.css"
+
+const named = (rows: unknown): Array<{ id: string; name: string }> =>
+  (Array.isArray(rows) ? rows : []).map((row) => {
+    const entry = row as Record<string, unknown>
+    return { id: String(entry.id), name: String(entry.name ?? entry.id) }
+  })
 
 export function DiscordSetupView({ model }: { model: DiscordSetupPageModel }) {
-  const {
-    t,
-    draft,
-    setDraft,
-    setup,
-    categories,
-    channels,
-    roles,
-    staff,
-    rolesValid,
-    save,
-    apply,
-    channelRows,
-    roleRows,
-  } = model
+  const { t, draft, setDraft, setup, categories, channels, roles, namesValid, save, apply } = model
+  const status = draft?.status ?? "draft"
 
   return (
-    <>
-    <DiscordSetupBody
-      draftReady={Boolean(draft)}
-      rolesValid={rolesValid}
-      savePending={save.isPending}
-      applyPending={apply.isPending}
-      onSave={() => save.mutate()}
-      onApply={() => apply.mutate()}
+    <EditionPageChrome
+      title={t("dashboard:discord.title")}
+      crumb={t("dashboard:discord.title")}
+      description={t("dashboard:discord.description")}
+      actions={
+        <Toolbar>
+          <Button variant="outline" disabled={!draft || !namesValid} loading={save.isPending} onClick={() => save.mutate()}>
+            {t("dashboard:common.save")}
+          </Button>
+          <Button disabled={!draft || !namesValid} loading={apply.isPending} onClick={() => apply.mutate()}>
+            {t("dashboard:discordSetup.applyToDiscord")}
+          </Button>
+        </Toolbar>
+      }
     >
-      <DiscordSetupStatus setup={draft} />
-
-      <div className="page-grid page-grid--cards">
-        <Panel variant="glass" tight>
-          <Stat
-            label={t("dashboard:discord.categories")}
-            value={Array.isArray(categories.data) ? categories.data.length : "—"}
-            size="sm"
+      {setup.isLoading || !draft ? (
+        <LoadingState />
+      ) : (
+        <div className="discord-setup">
+          <Panel variant="glass" tight>
+            <div className="discord-setup__group">
+              <div className="discord-setup__group-head">
+                <Text>{t("dashboard:discordSetup.automation")}</Text>
+                <Badge variant={status === "needs_permissions" ? "destructive" : "secondary"}>
+                  {t(`dashboard:discordSetup.status.${status}`)}
+                </Badge>
+              </div>
+              {draft.lastError ? (
+                <>
+                  <Text>{t("dashboard:discordSetup.permissionsHelp")}</Text>
+                  <Text muted>{draft.lastError}</Text>
+                </>
+              ) : null}
+              {namesValid ? null : <Text muted>{t("dashboard:discordSetup.fillNames")}</Text>}
+            </div>
+          </Panel>
+          <DiscordRolesPanel value={draft} onChange={setDraft} liveRoles={named(roles.data)} />
+          <DiscordChannelsPanel
+            value={draft}
+            onChange={setDraft}
+            liveChannels={named(channels.data)}
+            liveCategories={named(categories.data)}
           />
-        </Panel>
-        <Panel variant="glass" tight>
-          <Stat label={t("dashboard:discord.liveChannels")} value={channelRows.length || "—"} size="sm" />
-        </Panel>
-        <Panel variant="glass" tight>
-          <Stat label={t("dashboard:discord.liveRoles")} value={roleRows.length || "—"} size="sm" />
-        </Panel>
-      </div>
-
-      <Tabs defaultValue="editor">
-        <TabsList full>
-          <TabsTrigger value="editor">{t("dashboard:discord.tabSetup")}</TabsTrigger>
-          <TabsTrigger value="channels">{t("dashboard:discord.liveChannels")}</TabsTrigger>
-          <TabsTrigger value="roles">{t("dashboard:discord.liveRoles")}</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="editor">
-          {setup.isLoading || !draft ? (
-            <LoadingState />
-          ) : (
-            <DiscordSetupEditor
-              value={draft}
-              onChange={setDraft}
-              liveRoles={roleRows.map((row) => ({
-                id: String(row.id),
-                name: String(row.name ?? row.id),
-                color: row.color == null ? undefined : String(row.color),
-              }))}
-              liveChannels={channelRows.map((row) => ({
-                id: String(row.id),
-                name: String(row.name ?? row.id),
-                parent_id: row.parent_id == null ? null : String(row.parent_id),
-              }))}
-              liveCategories={(Array.isArray(categories.data) ? categories.data : []).map((row) => {
-                const category = row as Record<string, unknown>
-                return { id: String(category.id), name: String(category.name ?? category.id) }
-              })}
-              assignedMembers={(Array.isArray(staff.data) ? staff.data : []).map((row) => {
-                const member = row as Record<string, unknown>
-                return {
-                  id: String(member.id),
-                  name: String(member.user_name ?? member.name ?? member.user_id ?? member.id),
-                  avatar: member.user_avatar == null ? null : String(member.user_avatar),
-                  roles: Array.isArray(member.roles)
-                    ? member.roles.map((role) => String(role))
-                    : [],
-                }
-              })}
-            />
-          )}
-        </TabsContent>
-
-        <TabsContent value="channels">
-          <DataTable
-            loading={channels.isLoading}
-            rows={channelRows.slice(0, 50)}
-            emptyTitle={t("dashboard:discord.emptyChannels")}
-            columns={[
-              { key: "name", header: t("dashboard:common.colChannel"), cell: (row) => labelOf(row) },
-              { key: "id", header: t("dashboard:common.colId"), cell: (row) => String(row.id ?? "—") },
-            ]}
-          />
-        </TabsContent>
-
-        <TabsContent value="roles">
-          <DataTable
-            loading={roles.isLoading}
-            rows={roleRows.slice(0, 50)}
-            emptyTitle={t("dashboard:discord.emptyRoles")}
-            columns={[
-              { key: "name", header: t("dashboard:common.colRole"), cell: (row) => labelOf(row) },
-              { key: "id", header: t("dashboard:common.colId"), cell: (row) => String(row.id ?? "—") },
-            ]}
-          />
-        </TabsContent>
-      </Tabs>
-    </DiscordSetupBody>
-    </>
+        </div>
+      )}
+    </EditionPageChrome>
   )
 }

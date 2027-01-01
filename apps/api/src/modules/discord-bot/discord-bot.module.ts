@@ -1,8 +1,8 @@
 import { EditionGates } from '../platform/edition-gates.js';
-import { discordBotSources } from '@osutourney/wiring';
+import { discordBotSources, shiftSources } from '@osutourney/wiring';
 import { guildOfEdition } from '@osutourney/wiring';
 import { communitySources } from '../community/community-sources.js';
-import { createCommunityStore, FollowService } from '@osutourney/community';
+import { createCommunityStore, FollowService, StaffShiftService } from '@osutourney/community';
 import { botCommandRegistrationSchema, guildMemberSearchSchema } from '@osutourney/contracts/api-inputs';
 import { RosterObserver } from '../roster/roster-observer.js';
 import {
@@ -349,6 +349,7 @@ class DiscordBotController {
           createQueue(QUEUE_NAMES.competitionImportOsuScores, redisUrl),
           createQueue(QUEUE_NAMES.mappoolGeneratePack, redisUrl),
           DISCORD_BOT_TOKEN,
+          new StaffShiftService(createCommunityStore({ dbRead: dbWrite, dbWrite }), shiftSources(dbWrite)),
         );
       },
     },

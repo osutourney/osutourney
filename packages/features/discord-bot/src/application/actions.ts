@@ -1,6 +1,7 @@
 /** Edition capability a command needs; the same names the dashboard checks. */
 export type BotCapability =
-  | 'manageAll' | 'modifyLobbies' | 'modifyScores' | 'modifyBracketNodes' | 'modifyMappools' | 'joinLobbyAsReferee';
+  | 'manageAll' | 'modifyLobbies' | 'modifyScores' | 'modifyBracketNodes' | 'modifyMappools' | 'joinLobbyAsReferee'
+  | 'joinLobbyAsStreamer' | 'joinLobbyAsCaster';
 
 export type BotLobbyChoice = { edition_id: number; lobby_id: number; team_id: number; from_lobby_id?: number | null };
 

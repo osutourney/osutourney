@@ -24,6 +24,8 @@ export const QUEUE_NAMES = {
   editionLifecycle: 'edition.lifecycle',
   communitySurveys: 'community.surveys',
   communityFollows: 'community.follows',
+  communityStaffShifts: 'community.staff-shifts',
+  discordMemberRoles: 'discord.member-roles',
   outboxEffects: 'outbox.effects',
   ratingsRebuild: 'ratings.rebuild',
   mappoolSweepPacks: 'mappool.sweep-packs',

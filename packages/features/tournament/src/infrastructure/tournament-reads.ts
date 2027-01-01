@@ -84,3 +84,10 @@ export function listOwnedOrOwnerlessTournaments(db: Database, userId: number) {
       and(isNull(tournaments.ownerUserId), isNotNull(tournaments.main_guild_id)),
     ));
 }
+
+/** Tournaments whose server is set, with it. */
+export async function listTournamentsWithGuild(db: Database): Promise<Array<{ id: number; guildId: string }>> {
+  const rows = await db.select({ id: tournaments.id, guildId: tournaments.main_guild_id })
+    .from(tournaments).where(isNotNull(tournaments.main_guild_id));
+  return rows.flatMap((row) => (row.guildId ? [{ id: row.id, guildId: row.guildId }] : []));
+}

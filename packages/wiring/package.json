@@ -20,6 +20,7 @@
   "dependencies": {
     "@osutourney/audit": "workspace:*",
     "@osutourney/billing": "workspace:*",
+    "@osutourney/community": "workspace:*",
     "@osutourney/competition": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:*",

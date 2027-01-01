@@ -33141,6 +33141,7 @@
                       "screening_results",
                       "edition_survey",
                       "follow_update",
+                      "staff_shift",
                       "generic"
                     ]
                   },

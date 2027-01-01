@@ -32,6 +32,7 @@ export const notificationTemplateKindSchema = z.enum([
   'screening_results',
   'edition_survey',
   'follow_update',
+  'staff_shift',
   'generic',
 ]);
 export const enqueueNotificationSchema = z.object({
