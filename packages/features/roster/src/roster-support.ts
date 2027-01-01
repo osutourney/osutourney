@@ -39,6 +39,20 @@ export function normalizeTeamInput(input: CreateTeamDto | UpdateTeamDto) {
   return next;
 }
 
+/** Keys of `teams.settings` only the bot writes: what it names in Discord, it must have made. */
+const BOT_TEAM_SETTINGS = ['discordRoleId'];
+
+/** Settings sent by a person, with the bot's own keys taken from what is stored instead. */
+export function withBotSettings(incoming: unknown, stored: unknown): Record<string, unknown> {
+  const next = { ...asJson(incoming) } as Record<string, unknown>;
+  const current = asJson(stored) as Record<string, unknown>;
+  for (const key of BOT_TEAM_SETTINGS) {
+    if (key in current) next[key] = current[key];
+    else delete next[key];
+  }
+  return next;
+}
+
 /** Next `Auto A##` label; continues past existing auto names instead of restarting at A01. */
 export function nextAutoTeamName(existingNames: Iterable<string>, createdInRun = 0): string {
   let max = 0;

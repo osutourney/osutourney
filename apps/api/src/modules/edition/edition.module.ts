@@ -3,7 +3,7 @@ import { editionRepository } from './edition-repository.js';
 import { BbxData } from './bbx-data.js';
 import { evaluateEligibilitySchema } from '@osutourney/contracts/api-inputs';
 import { createEditionWithDefaults } from './create-edition-with-defaults.js';
-import {
+import { ConflictException,
   BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
   UseGuards,
 } from '@nestjs/common';
@@ -67,6 +67,25 @@ type AuthRequest = Request & { userId?: string };
 
 const ircEnv = loadApiEnv();
 const ircAccountQueue = createQueue(QUEUE_NAMES.banchoIrcAccount, ircEnv.REDIS_URL);
+const setupLocks = createRedisConnection(ircEnv.REDIS_URL, { lazyConnect: true });
+
+const discordProvisioner = () => {
+  const token = loadApiEnv().DISCORD_BOT_TOKEN;
+  return token ? createDiscordProvisioner(token) : null;
+};
+
+/** Two applies of one edition at once would each create every channel. */
+async function oneApplyAtATime<T>(editionId: number, work: () => Promise<T>): Promise<T> {
+  const key = `discord-setup:${editionId}`;
+  if (await setupLocks.set(key, '1', 'PX', 10 * 60_000, 'NX') !== 'OK') {
+    throw new ConflictException('discord_setup_apply_running');
+  }
+  try {
+    return await work();
+  } finally {
+    await setupLocks.del(key);
+  }
+}
 
 @Controller('dashboard')
 class EditionController {
@@ -322,14 +341,14 @@ class EditionController {
       this.audit(),
       await this.requireEditionId(requireEntityId(id)),
       patchEditionDiscordSetupSchema.parse(body).setup,
+      discordProvisioner(),
     );
   }
   @RequireStaffCapability(StaffCapability.ManageAll)
   @Post('editions/:id/discord-setup/apply')
   async applyDiscordSetup(@Param('id') id: string) {
     const editionId = await this.requireEditionId(requireEntityId(id));
-    const token = loadApiEnv().DISCORD_BOT_TOKEN;
-    const result = await applyDiscordSetup(this.repo(), editionId, token ? createDiscordProvisioner(token) : null);
+    const result = await oneApplyAtATime(editionId, () => applyDiscordSetup(this.repo(), editionId, discordProvisioner()));
     const errors = Array.isArray(result.output.errors) ? result.output.errors : [];
     if (errors.length) {
       throw new BadRequestException({

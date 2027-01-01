@@ -25,12 +25,18 @@ export type DiscordSetupChannel = {
   categoryId?: string;
   order?: number;
   discordChannelId?: string;
+  /** `create`: made by the platform, which keeps its name in step. `link`: picked by the host. */
+  mode?: 'create' | 'link';
   /** Write the permissions below on Discord. On for channels the platform creates. */
   syncPermissions?: boolean;
   rolePermissions?: Record<string, DiscordPermissionFlags>;
 };
 
-export type DiscordSetupCategory = { id: string; name: string; discordCategoryId?: string; order: number };
+export type DiscordSetupCategory = {
+  id: string; name: string; discordCategoryId?: string; order: number;
+  /** `create`: made by the platform, which keeps its name in step. `link`: picked by the host. */
+  mode?: 'create' | 'link';
+};
 
 export type EditionDiscordSetup = {
   status?: 'draft' | 'applied' | 'needs_permissions';
@@ -103,6 +109,13 @@ export const DISCORD_PERMISSION_PRESETS = [
 /** Permission key of `@everyone`: people without any role of the edition. */
 export const EVERYONE = 'everyone';
 
+/**
+ * Discord ids end up in the path of requests made with the bot token, so nothing that could change
+ * the path (`/`, `.`, `?`, `%`) is ever taken for one.
+ */
+export const isSafeDiscordId = (value: unknown): value is string =>
+  typeof value === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(value);
+
 const CUSTOM_PREFIX = 'custom_';
 export const isCustomDiscordKey = (key: string) => key.startsWith(CUSTOM_PREFIX);
 export const newDiscordKey = (seed = Math.random()) => `${CUSTOM_PREFIX}${Date.now().toString(36)}${seed.toString(36).slice(2, 6)}`;
@@ -146,7 +159,7 @@ export function permissionSummaryForPreset(preset: string): Record<string, Disco
       set(VIEW_ONLY, ...readers);
       break;
     case 'schedule':
-      set(VIEW_ONLY, ...readers);
+      set(VIEW_ONLY, ...STAFF_KEYS, ...readers);
       set(VIEW_SEND, ...managers, 'regional_host', 'referee', 'captain');
       break;
     case 'staff':
@@ -177,15 +190,26 @@ export function permissionSummaryForPreset(preset: string): Record<string, Disco
   return out;
 }
 
+/** What the preset says; a role it does not know sees what anyone without a role sees. */
+function presetFlags(preset: string, roleKey: string): DiscordPermissionFlags {
+  const summary = permissionSummaryForPreset(preset);
+  return summary[roleKey] ?? summary[EVERYONE] ?? HIDDEN;
+}
+
 export function channelPermissionFlags(channel: DiscordSetupChannel, roleKey: string): DiscordPermissionFlags {
-  return channel.rolePermissions?.[roleKey] ?? permissionSummaryForPreset(channel.permissionPreset)[roleKey] ?? HIDDEN;
+  const own = channel.rolePermissions?.[roleKey];
+  if (own) return own;
+  // A custom role follows whatever the host gave everyone in this channel.
+  if (isCustomDiscordKey(roleKey)) return channel.rolePermissions?.[EVERYONE] ?? presetFlags(channel.permissionPreset, EVERYONE);
+  return presetFlags(channel.permissionPreset, roleKey);
 }
 
 /** Toggle one flag. Writing implies seeing, and an override equal to the preset is dropped. */
 export function toggleChannelPermission(
   channel: DiscordSetupChannel, roleKey: string, field: keyof DiscordPermissionFlags,
 ): DiscordSetupChannel {
-  const baseline = permissionSummaryForPreset(channel.permissionPreset)[roleKey] ?? HIDDEN;
+  const { [roleKey]: _own, ...others } = channel.rolePermissions ?? {};
+  const baseline = channelPermissionFlags({ ...channel, rolePermissions: others }, roleKey);
   const current = channelPermissionFlags(channel, roleKey);
   const next = { ...current, [field]: !current[field] };
   if (field === 'send' && next.send) next.view = true;
@@ -229,6 +253,8 @@ const entries = (value: unknown): Record<string, unknown>[] =>
   (Array.isArray(value) ? value : []).map((entry) => (typeof entry === 'string' ? { key: entry, name: entry } : record(entry)));
 
 const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
+const discordId = (value: unknown) => (isSafeDiscordId(text(value)) ? text(value) : undefined);
+const storedMode = (value: unknown): 'create' | 'link' | undefined => (value === 'link' || value === 'create' ? value : undefined);
 
 /**
  * A stored setup made complete: missing catalog entries are added switched off (the host opts in),
@@ -241,13 +267,14 @@ export function normalizeDiscordSetup(raw: unknown): EditionDiscordSetup {
   const categories: DiscordSetupCategory[] = entries(source.categories).map((entry, index) => ({
     id: text(entry.id) ?? `cat-${index}`,
     name: text(entry.name) ?? 'Edition',
-    discordCategoryId: text(entry.discordCategoryId),
+    discordCategoryId: discordId(entry.discordCategoryId),
+    mode: storedMode(entry.mode),
     order: typeof entry.order === 'number' ? entry.order : index,
   }));
   if (!categories.length) {
     const legacy = record(source.category);
     categories.push({
-      id: DEFAULT_CATEGORY, name: text(legacy.name) ?? 'Edition', discordCategoryId: text(legacy.discordCategoryId), order: 0,
+      id: DEFAULT_CATEGORY, name: text(legacy.name) ?? 'Edition', discordCategoryId: discordId(legacy.discordCategoryId), order: 0,
     });
   }
   const firstCategory = categories[0]!.id;
@@ -256,7 +283,7 @@ export function normalizeDiscordSetup(raw: unknown): EditionDiscordSetup {
   const roles: DiscordSetupRole[] = storedRoles.map((entry) => {
     const key = text(entry.key) ?? text(entry.name) ?? '';
     const known = DISCORD_ROLE_CATALOG.find((role) => role.key === key);
-    const discordRoleId = text(entry.discordRoleId);
+    const discordRoleId = discordId(entry.discordRoleId);
     return {
       key,
       name: typeof entry.name === 'string' ? entry.name : known?.name ?? key,
@@ -275,7 +302,7 @@ export function normalizeDiscordSetup(raw: unknown): EditionDiscordSetup {
     const key = text(entry.key) ?? text(entry.name) ?? '';
     const known = DISCORD_CHANNEL_CATALOG.find((channel) => channel.key === key);
     const enabled = isRequiredDiscordChannel(key) || entry.enabled !== false;
-    const discordChannelId = text(entry.discordChannelId);
+    const discordChannelId = discordId(entry.discordChannelId);
     const overrides = { ...record(entry.rolePermissions) } as Record<string, DiscordPermissionFlags>;
     delete overrides.tryout_host;
     return {
@@ -287,6 +314,7 @@ export function normalizeDiscordSetup(raw: unknown): EditionDiscordSetup {
       categoryId: enabled ? text(entry.categoryId) ?? firstCategory : undefined,
       order: typeof entry.order === 'number' ? entry.order : index,
       discordChannelId,
+      mode: storedMode(entry.mode),
       // A channel that already existed keeps its permissions until the host says otherwise.
       syncPermissions: typeof entry.syncPermissions === 'boolean' ? entry.syncPermissions : !discordChannelId,
       rolePermissions: overrides,
@@ -339,6 +367,9 @@ export function discordChannelOverwrites(
     { id: guildId, type: 0, allow: String(everyone), deny: String((VIEW_BITS | SEND_BITS) & ~everyone) },
   ];
   for (const [key, id] of roleIds) {
+    // An allow of any role beats the deny of another (a disqualified player, say): a custom role
+    // gets an overwrite only where the host set one.
+    if (isCustomDiscordKey(key) && !channel.rolePermissions?.[key]) continue;
     const allow = bits(channelPermissionFlags(channel, key));
     const deny = everyone & ~allow;
     if (allow || deny) out.push({ id, type: 0, allow: String(allow), deny: String(deny) });
@@ -351,5 +382,5 @@ export function discordChannelOverwrites(
 export function discordAnnouncementsChannel(editionSettings: unknown): string | null {
   const channel = entries(record(record(editionSettings).discordSetup).channels)
     .find((row) => row.key === STAFF_ANNOUNCEMENTS_CHANNEL && row.enabled !== false);
-  return text(channel?.discordChannelId) ?? null;
+  return discordId(channel?.discordChannelId) ?? null;
 }

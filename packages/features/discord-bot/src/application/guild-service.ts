@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isSafeDiscordId } from '@osutourney/rules/discord-setup';
 import { StaleCache } from './stale-cache.js';
 
 export type AccessibleGuildDto = {
@@ -28,6 +29,12 @@ const discordStatus = (error: unknown): number | null => {
   return match ? Number(match[1]) : null;
 };
 
+/** Every id that goes into a path passes here: one that could change the path is refused. */
+function pathId(value: string): string {
+  if (!isSafeDiscordId(value)) throw new Error('invalid_discord_id');
+  return value;
+}
+
 /** A write that did not happen and may work later: the caller should try again. */
 export class DiscordUnavailableError extends Error {}
 
@@ -52,12 +59,12 @@ export class DiscordGuildService {
   constructor(private readonly token: string, private readonly options: { retryable?: boolean } = {}) {}
 
   async roles(guildId: string, q = '') {
-    const rows = await this.get<Array<{ id: string; name: string }>>(`/guilds/${guildId}/roles`);
+    const rows = await this.get<Array<{ id: string; name: string }>>(`/guilds/${pathId(guildId)}/roles`);
     return this.search(rows, q);
   }
 
   async channels(guildId: string, q = '') {
-    const rows = await this.get<Array<{ id: string; name?: string; type?: number }>>(`/guilds/${guildId}/channels`);
+    const rows = await this.get<Array<{ id: string; name?: string; type?: number }>>(`/guilds/${pathId(guildId)}/channels`);
     // Go parity: text (0) + announcement (5)
     const filtered = rows.filter((row): row is { id: string; name: string; type?: number } =>
       Boolean(row.name) && (row.type === undefined || row.type === 0 || row.type === 5));
@@ -65,14 +72,14 @@ export class DiscordGuildService {
   }
 
   async categories(guildId: string, q = '') {
-    const rows = await this.get<Array<{ id: string; name?: string; type?: number }>>(`/guilds/${guildId}/channels`);
+    const rows = await this.get<Array<{ id: string; name?: string; type?: number }>>(`/guilds/${pathId(guildId)}/channels`);
     const filtered = rows.filter((row): row is { id: string; name: string; type?: number } =>
       Boolean(row.name) && row.type === 4);
     return this.search(filtered, q);
   }
 
   async guild(guildId: string) {
-    return this.get<Record<string, unknown>>(`/guilds/${guildId}?with_counts=true`);
+    return this.get<Record<string, unknown>>(`/guilds/${pathId(guildId)}?with_counts=true`);
   }
 
   async botInGuild(guildId: string): Promise<boolean> {
@@ -95,7 +102,7 @@ export class DiscordGuildService {
     const q = query.trim();
     if (!q) return { total: 0, items: [] as Array<Record<string, unknown>> };
     const rows = await this.get<Array<Record<string, unknown>>>(
-      `/guilds/${guildId}/members/search?query=${encodeURIComponent(q)}&limit=25`,
+      `/guilds/${pathId(guildId)}/members/search?query=${encodeURIComponent(q)}&limit=25`,
     );
     const items = rows.map((row) => {
       const user = (row.user ?? {}) as Record<string, unknown>;
@@ -117,7 +124,7 @@ export class DiscordGuildService {
   /** Create a guild role; returns Discord role id or null on skip/failure. */
   async createRole(guildId: string, body: { name: string; color?: number; mentionable?: boolean }) {
     try {
-      const created = await this.request<{ id?: string }>('POST', `/guilds/${guildId}/roles`, body);
+      const created = await this.request<{ id?: string }>('POST', `/guilds/${pathId(guildId)}/roles`, body);
       return typeof created.id === 'string' ? created.id : null;
     } catch (error) {
       this.rethrowIfRetryable(error, 'POST');
@@ -127,7 +134,7 @@ export class DiscordGuildService {
 
   async renameRole(guildId: string, roleId: string, name: string) {
     try {
-      await this.request('PATCH', `/guilds/${guildId}/roles/${roleId}`, { name });
+      await this.request('PATCH', `/guilds/${pathId(guildId)}/roles/${pathId(roleId)}`, { name });
       return true;
     } catch (error) {
       this.rethrowIfRetryable(error, 'PATCH');
@@ -137,7 +144,7 @@ export class DiscordGuildService {
 
   async deleteRole(guildId: string, roleId: string) {
     try {
-      await this.request('DELETE', `/guilds/${guildId}/roles/${roleId}`);
+      await this.request('DELETE', `/guilds/${pathId(guildId)}/roles/${pathId(roleId)}`);
       return true;
     } catch (error) {
       this.rethrowIfRetryable(error, 'DELETE');
@@ -147,7 +154,7 @@ export class DiscordGuildService {
 
   async addMemberRole(guildId: string, discordUserId: string, roleId: string) {
     try {
-      await this.request('PUT', `/guilds/${guildId}/members/${discordUserId}/roles/${roleId}`);
+      await this.request('PUT', `/guilds/${pathId(guildId)}/members/${pathId(discordUserId)}/roles/${pathId(roleId)}`);
       return true;
     } catch (error) {
       this.rethrowIfRetryable(error, 'PUT');
@@ -157,7 +164,7 @@ export class DiscordGuildService {
 
   async removeMemberRole(guildId: string, discordUserId: string, roleId: string) {
     try {
-      await this.request('DELETE', `/guilds/${guildId}/members/${discordUserId}/roles/${roleId}`);
+      await this.request('DELETE', `/guilds/${pathId(guildId)}/members/${pathId(discordUserId)}/roles/${pathId(roleId)}`);
       return true;
     } catch (error) {
       this.rethrowIfRetryable(error, 'DELETE');
@@ -232,5 +239,5 @@ export function isDiscordAdminPermissions(permissions: string | number | bigint)
 export function discordIconUrl(guildId: string, icon: string | null | undefined): string | null {
   if (!icon) return null;
   const ext = icon.startsWith('a_') ? 'gif' : 'png';
-  return `https://cdn.discordapp.com/icons/${guildId}/${icon}.${ext}`;
+  return `https://cdn.discordapp.com/icons/${pathId(guildId)}/${icon}.${ext}`;
 }

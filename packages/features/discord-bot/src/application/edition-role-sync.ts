@@ -1,3 +1,5 @@
+import { isSafeDiscordId } from '@osutourney/rules/discord-setup'
+
 /** Minimal write surface used by roster Discord sync (DiscordGuildService). */
 export type DiscordRoleGuildPort = {
   createRole(guildId: string, body: { name: string; color?: number; mentionable?: boolean }): Promise<string | null>
@@ -40,8 +42,7 @@ export function discordRoleIdForKey(
 ): string | null {
   const match = roleList(setup).find((row) => String(row.key ?? '') === key)
   if (!match || match.enabled === false) return null
-  const id = typeof match.discordRoleId === 'string' ? match.discordRoleId.trim() : ''
-  return id || null
+  return isSafeDiscordId(match.discordRoleId) ? match.discordRoleId : null
 }
 
 export function discordRoleIdsForStaffRoles(
@@ -94,7 +95,7 @@ export async function removeDiscordRoles(
 
 export function teamDiscordRoleId(settings: unknown): string | null {
   const id = asObject(settings).discordRoleId
-  return typeof id === 'string' && id.trim() ? id.trim() : null
+  return isSafeDiscordId(id) ? id : null
 }
 
 export function withTeamDiscordRoleId(settings: unknown, discordRoleId: string | null) {

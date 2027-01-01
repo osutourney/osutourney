@@ -52,7 +52,11 @@ export function copiedDiscordSetup(source: unknown): JsonObject | undefined {
     (Array.isArray(value) ? value : []).map((entry) => {
       if (typeof entry === 'string') return entry;
       const item = { ...asRecord(entry) };
-      if (item.mode !== 'link') delete item[createdKey];
+      if (item.mode !== 'link' && item[createdKey] !== undefined) {
+        delete item[createdKey];
+        // It will be created again: with its permissions, never open to everyone.
+        if (createdKey === 'discordChannelId') item.syncPermissions = true;
+      }
       return item;
     });
   const template = {
