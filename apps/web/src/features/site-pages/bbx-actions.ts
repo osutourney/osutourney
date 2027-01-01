@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation"
 import { useMemo } from "react"
 import { useNotify } from "@/components/notify/toast"
 import { useAuth } from "@/features/auth/auth-provider"
+import { follow, listFollows, unfollow } from "@/features/community/api"
 import { applyStaffMember } from "@/lib/dashboard-api"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { mergeAppealFiles, type AppealFileIssue } from "@/features/screening/appeal-files"
@@ -67,7 +68,7 @@ export function useBbxSiteActions({
   const { t } = useSiteI18n(lng)
   const notify = useNotify()
   const router = useRouter()
-  const { login, linkProvider, refresh: refreshAuth } = useAuth()
+  const { user, login, linkProvider, refresh: refreshAuth } = useAuth()
 
   return useMemo(() => {
     const done = (message: string) => {
@@ -111,6 +112,13 @@ export function useBbxSiteActions({
     return {
       "auth.login": () => login(window.location.href),
       "auth.linkDiscord": () => linkProvider("discord"),
+      "event.follow": async (value) => {
+        if (!user) return login(window.location.href)
+        const id = Number(value)
+        const active = (await listFollows()).some((row) => row.type === "event" && Number(row.id) === id)
+        await (active ? unfollow : follow)({ type: "event", id })
+        notify.success(t(active ? "edition.eventUnfollowed" : "common:community.followHint"))
+      },
       "registration.player": async () => {
         await registerAsPlayer(editionId)
         done(t("edition.registerOptionDone"))
@@ -177,5 +185,5 @@ export function useBbxSiteActions({
         await sendAppeal(message, merged.files)
       },
     }
-  }, [base, editionId, lng, linkProvider, login, notify, refresh, refreshAuth, router, t, teamId])
+  }, [base, editionId, lng, linkProvider, login, notify, refresh, refreshAuth, router, t, teamId, user])
 }

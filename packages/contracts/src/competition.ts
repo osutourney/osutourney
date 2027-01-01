@@ -74,7 +74,17 @@ export const createLobbySchema = z.object({
   settings: jsonRecord.default({}),
 });
 export const updateLobbySchema = createLobbySchema.omit({ edition_id: true }).partial();
-export const assignLobbyRoleSchema = z.object({ user_id: uuid });
+export const assignLobbyRoleSchema = z.object({
+  user_id: uuid,
+  /** Puts the person first in the role; the rest stay as substitutes. */
+  primary: z.boolean().optional(),
+});
+/** Body of `PUT matches/:id/teams`. */
+/** A person assigned to this lobby and to others that overlap it. */
+export type StaffConflict = { lobby_id: number; user_id: number; others: string[] };
+
+export const setMatchTeamsSchema = z.object({ home_team_id: uuid.nullable(), away_team_id: uuid.nullable() });
+export type SetMatchTeamsDto = z.infer<typeof setMatchTeamsSchema>;
 /** Staff add/remove a team on a qualifier lobby (`settings.team_ids`). */
 export const lobbyTeamMutationSchema = z.object({ team_id: uuid });
 export const lobbyRoleSchema = z.enum(['referee', 'streamer', 'caster']);

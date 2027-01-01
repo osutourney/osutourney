@@ -91,14 +91,20 @@ async function sweepLobby(context: Context, edition: RunningEdition, lobby: Shif
     // Taken, but the join did not go through: offer it again.
     const lost = row.state === 'covered' && !roleCovered;
     if (row.state === 'posted') continue;
+    const upcoming = wait != null && wait > 0;
     // Left empty (given up, removed or left on the website): someone has to cover it.
-    if ((row.state === 'open' || lost || (row.state !== 'covered' && !roleCovered)) && wait != null && wait > 0) {
+    if (!roleCovered && (row.state === 'open' || lost || row.state !== 'covered') && upcoming) {
       await store.shifts.saveShift(
         { lobby_id: row.lobby_id, user_id: row.user_id, role: row.role }, { state: 'posted', scheduledAt: at },
       );
       if (edition.channelId) await context.send(notice(edition, lobby, row, 'vacancy', `channel:${edition.channelId}`));
       else await tell(context, edition, lobby, row, 'vacancy', edition.hostUserIds, row.user_id);
     } else {
+      // Others still hold the role: they are the substitutes, and hear who is gone.
+      if (roleCovered && row.state !== 'covered' && upcoming) {
+        const substitutes = lobby.staff.filter((item) => item.role === row.role).map((item) => item.userId);
+        await tell(context, edition, lobby, row, 'backup', substitutes, row.user_id);
+      }
       await store.shifts.deleteShift(row.id);
     }
   }

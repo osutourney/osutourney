@@ -49,6 +49,24 @@ export const bbxTeamRefSchema = z.object({
 /** Maps of a pool per slot kind (`NM` × 6), with the slot color of the edition. */
 export const bbxSlotCountSchema = z.object({ prefix: z.string(), count: z.number().int(), color: z.string() });
 
+/** A published staff event of the edition (a showcase, a seed reveal…). */
+export const bbxEventSchema = z.object({
+  id: z.number().int(),
+  kind: z.string(),
+  kindLabelKey: z.string().nullable(),
+  kindLabel: z.string().nullable(),
+  title: z.string(),
+  description: z.string(),
+  ...statusFields,
+  /** Scheduled and not over yet: worth a reminder button. */
+  isUpcoming: z.boolean(),
+  startsAt: when,
+  endsAt: when,
+  icon: z.string(),
+  color: z.string(),
+  links: z.array(z.object({ href: z.string(), label: z.string(), icon: z.string(), color: z.string().nullable() })),
+});
+
 export const bbxRoundSchema = z.object({
   id: z.number().int(),
   name: z.string(),
@@ -113,6 +131,8 @@ export const bbxMatchSchema = z.object({
   winner: z.enum(['a', 'b']).nullable(),
   streamUrl: z.string().nullable(),
   vodUrl: z.string().nullable(),
+  /** Every recording; `part` numbers them when there is more than one. */
+  vods: z.array(z.object({ href: z.string(), part: z.string() })),
   href: z.string(),
 });
 
@@ -279,6 +299,10 @@ export const bbxMappoolSchema = z.object({
   slotCounts: z.array(bbxSlotCountSchema),
   coverUrl: z.string().nullable(),
   mappackUrl: z.string().nullable(),
+  /** Showcase videos; `part` numbers them when there is more than one. */
+  showcases: z.array(z.object({ href: z.string(), part: z.string() })),
+  /** The latest stream link of the pool. */
+  streamUrl: z.string().nullable(),
   /** `!mp` commands of every map, ready to copy. */
   mpCommands: z.string().nullable(),
   poolers: z.array(bbxPersonSchema),

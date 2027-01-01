@@ -17,6 +17,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import { CopyBlock } from "@/components/copy-block"
 import { FormField } from "@/components/form-field"
+import { cleanLinks, LinkListField } from "@/components/link-list-field"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
 import { labelOf } from "@/components/resource-list"
@@ -228,17 +229,20 @@ export function NodeRefereeKit({
     templates: broadcastTemplates,
   }
 
-  const [streamUrl, setStreamUrl] = useState(meta.streamUrl ?? "")
-  const [vodUrl, setVodUrl] = useState(meta.vodUrl ?? "")
+  const savedLinks = JSON.stringify([meta.streamUrls ?? [], meta.vodUrls ?? []])
+  const [streamUrls, setStreamUrls] = useState(meta.streamUrls ?? [])
+  const [vodUrls, setVodUrls] = useState(meta.vodUrls ?? [])
   const [eventLabel, setEventLabel] = useState(meta.eventLabel ?? "")
   useEffect(() => {
-    setStreamUrl(meta.streamUrl ?? "")
-    setVodUrl(meta.vodUrl ?? "")
+    const [streams, vods] = JSON.parse(savedLinks) as [string[], string[]]
+    setStreamUrls(streams)
+    setVodUrls(vods)
     setEventLabel(meta.eventLabel ?? "")
-  }, [meta.streamUrl, meta.vodUrl, meta.eventLabel, matchId])
+  }, [savedLinks, meta.eventLabel, matchId])
 
   const saveMeta = useMutation({
-    mutationFn: () => patchMatchMeta(matchId, { streamUrl, vodUrl, eventLabel }),
+    mutationFn: () =>
+      patchMatchMeta(matchId, { streamUrls: cleanLinks(streamUrls), vodUrls: cleanLinks(vodUrls), eventLabel }),
     onSuccess: () => {
       notify.success(t("dashboard:matches.meta.saved"))
       void qc.invalidateQueries({ queryKey: ["match", matchId] })
@@ -295,20 +299,19 @@ export function NodeRefereeKit({
           {matchId ? (
             <Stack spacing="tight">
               <Text style={{ fontWeight: 600 }}>{t("dashboard:referee.linksTitle")}</Text>
-              <FormField label={t("dashboard:matches.meta.streamUrl")}>
-                <Input
-                  value={streamUrl}
-                  onChange={(e) => setStreamUrl(e.target.value)}
-                  placeholder="https://twitch.tv/…"
-                />
-              </FormField>
-              <FormField label={t("dashboard:matches.meta.vodUrl")}>
-                <Input
-                  value={vodUrl}
-                  onChange={(e) => setVodUrl(e.target.value)}
-                  placeholder="https://youtube.com/…"
-                />
-              </FormField>
+              <LinkListField
+                label={t("dashboard:matches.meta.streamUrl")}
+                placeholder="https://twitch.tv/…"
+                currentLabel={t("dashboard:matches.meta.currentStream")}
+                value={streamUrls}
+                onChange={setStreamUrls}
+              />
+              <LinkListField
+                label={t("dashboard:matches.meta.vodUrl")}
+                placeholder="https://youtube.com/…"
+                value={vodUrls}
+                onChange={setVodUrls}
+              />
               <FormField label={t("dashboard:matches.meta.eventLabel")}>
                 <Input
                   value={eventLabel}

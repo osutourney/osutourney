@@ -17,6 +17,7 @@ export const SURFACE_LEVEL: Partial<Record<EditionSurfaceKey, FeatureLevel>> = {
   staff: "optional",
   discord: "optional",
   portal: "optional",
+  events: "optional",
   audit: "advanced",
 }
 

@@ -117,8 +117,8 @@
       "streamUrl": "Stream link",
       "vodUrl": "VOD link",
       "eventLabel": "Event label",
-      "streamUrlHint": "Live stream link (Twitch, YouTube…) shown on the public match page.",
-      "vodUrlHint": "Recording link, added once the match has been played.",
+      "streamUrlHint": "If the stream breaks, add the new link: the public sees the last one.",
+      "vodUrlHint": "Recordings of the match, one per part if it was cut.",
       "eventLabelHint": "Short tag shown next to the match on the public schedule.",
       "eventPlaceholder": "Showmatch, Losers final…",
       "hidden": "Hide this match from the public schedule",
@@ -126,7 +126,11 @@
       "saved": "Match details saved",
       "panelTitle": "Match readiness",
       "staff": "{streamers} streamer(s), {casters} caster(s)",
-      "noStream": "No stream link"
+      "noStream": "No stream link",
+      "links": "Stream and VOD links",
+      "addLink": "Add another link",
+      "currentStream": "Shown to the public",
+      "removeLink": "Remove link"
     },
     "scheduleExport": "Schedule for Discord",
     "scheduleExportHint": "Follows the filters above; filter by round to export one stage.",
@@ -138,7 +142,26 @@
     "noneUpcoming": "Nothing left on the agenda",
     "noneUpcomingHint": "Matches already played are not shown here.",
     "showAll": "Show all",
-    "openMp": "Open multiplayer room"
+    "openMp": "Open multiplayer room",
+    "bot": "Bot",
+    "botReferee": "OsuTourney Autoreferee",
+    "substitute": "Backup",
+    "makeMain": "Make {name} the main one",
+    "removeStaff": "Remove {name}",
+    "teams": {
+      "edit": "Change teams",
+      "title": "Match teams",
+      "description": "Change who plays this match. In a bracket match its node changes too.",
+      "none": "To be decided",
+      "save": "Save teams",
+      "saved": "Teams updated"
+    },
+    "requestAddref": "Request addref",
+    "addrefSent": "Addref sent to the bot",
+    "conflict": "Overlaps {{matches}}",
+    "cantAttend": "I can't make it",
+    "cantAttendConfirm": "Can't make it as {{role}}?",
+    "cantAttendHint": "You leave the match. Substitutes get a Discord message; without any, the place is posted for someone to take."
   },
   "groups": {
     "title": "Groups",
@@ -669,7 +692,8 @@
     "ruleImpactTitle": "This change leaves registrations outside the rules",
     "ruleImpactBody": "Players who would no longer qualify: {players}. Teams outside the roster limits: {teams}. Nobody is removed; review them afterwards.",
     "ruleImpactConfirm": "Save anyway",
-    "accuracy": "Accuracy"
+    "accuracy": "Accuracy",
+    "mappoolShowcase": "Showcase"
   },
   "audit": {
     "title": "Audit log",
@@ -1344,7 +1368,15 @@
     "suggestNote": "Description",
     "suggestNotePlaceholder": "Why this map? Playtest notes, concerns, alternatives…",
     "addToPool": "Add suggestion",
-    "otherPools": "Pools of the edition"
+    "otherPools": "Pools of the edition",
+    "links": {
+      "title": "Videos and stream",
+      "showcase": "Showcase video",
+      "showcaseHint": "Shown on the public page of the published mappool.",
+      "stream": "Stream links",
+      "save": "Save links",
+      "saved": "Links saved"
+    }
   },
   "players": {
     "title": "Players",
@@ -3540,5 +3572,90 @@
       "broadcast": "Agenda, links and broadcast texts.",
       "design": "Brand and pages of the edition."
     }
+  },
+  "events": {
+    "heading": "Events",
+    "description": "Staff announcements with a time: showcases, seed reveals and whatever you need. Followers get a reminder and news by Discord.",
+    "create": "New event",
+    "edit": "Edit",
+    "markDone": "Mark done",
+    "cancel": "Cancel event",
+    "delete": "Delete",
+    "cancelConfirm": "Cancel “{{title}}”? People waiting for it will be told.",
+    "deleteConfirm": "Delete “{{title}}” for good?",
+    "empty": "No events yet",
+    "emptyHint": "Create one for the showcase, the seed reveal or any other date.",
+    "hidden": "Hidden",
+    "saved": "Event saved",
+    "invalid": "Check the title, the start time (and that the end is later) and the links.",
+    "timezoneHint": "Times are on the tournament clock: {{zone}}.",
+    "preset": "Event type",
+    "title": "Title",
+    "details": "Description",
+    "startsAt": "Starts",
+    "endsAt": "Ends (optional)",
+    "audience": "Who is told",
+    "followers": "Followers",
+    "participants": "Participants",
+    "audienceHint": {
+      "followers": "Only those who press “Remind me” on the public site.",
+      "participants": "Players and staff of the edition, plus followers."
+    },
+    "published": "Published",
+    "publishedHint": "A hidden event is not on the site, sends no notices and is not in Discord.",
+    "links": "Links",
+    "url": "Address",
+    "linkLabel": "Button text",
+    "icon": "Icon",
+    "color": "Color",
+    "auto": "Automatic",
+    "discordFailed": "Discord refused it ({{error}}). Check the bot's permissions and save again.",
+    "status": {
+      "scheduled": "Scheduled",
+      "done": "Done",
+      "cancelled": "Cancelled"
+    },
+    "kinds": {
+      "custom": "Custom",
+      "showcase": "Mappool showcase",
+      "seed_reveal": "Seed reveal",
+      "group_draw": "Group draw",
+      "bracket_reveal": "Bracket reveal",
+      "player_meeting": "Player meeting",
+      "qualifier": "Qualifiers",
+      "stream": "Stream"
+    },
+    "icons": {
+      "link": "Link",
+      "youtube": "YouTube",
+      "twitch": "Twitch",
+      "discord": "Discord",
+      "live": "Live",
+      "video": "Video",
+      "music": "Music",
+      "table": "Spreadsheet",
+      "file-text": "Document",
+      "list-numbers": "List",
+      "calendar": "Calendar",
+      "users": "People",
+      "trophy": "Trophy",
+      "gift": "Gift",
+      "download": "Download",
+      "play": "Play",
+      "info": "Information",
+      "external-link": "External link"
+    },
+    "colors": {
+      "sky": "Blue",
+      "violet": "Violet",
+      "rose": "Rose",
+      "amber": "Amber",
+      "teal": "Teal"
+    },
+    "none": "None",
+    "channel": "Announce in channel",
+    "channelHint": "Besides direct messages, it is posted when set, moved or cancelled, 15 minutes before and at the start.",
+    "role": "Role to mention",
+    "roleHint": "The bot needs permission to mention it."
   }
 }

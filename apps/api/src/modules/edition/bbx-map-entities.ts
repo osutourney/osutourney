@@ -36,6 +36,7 @@ import {
   teamRef,
   divisionOf,
 } from './bbx-map-shared.js';
+import { readMappoolLinks } from '@osutourney/contracts/features';
 
 function roundMappool(roundId: number, settings: unknown, ctx: BbxMapContext) {
   const pools = ctx.mappools ?? [];
@@ -126,8 +127,15 @@ export function mapMatch(row: Row, ctx: BbxMapContext) {
     winner: winnerSide(winnerId, homeId, awayId),
     streamUrl: urlOf(row, 'streamUrl', 'stream_url'),
     vodUrl: urlOf(row, 'vodUrl', 'vod_url'),
+    vods: vodsOf(row),
     href: `${ctx.base}/matches/${id}`,
   };
+}
+
+/** The recordings of a match, numbered when it was cut in parts. */
+function vodsOf(row: Row) {
+  const list = readMatchMeta(row.result).vodUrls ?? [urlOf(row, 'vodUrl', 'vod_url')].flatMap((href) => href ?? []);
+  return list.map((href, index) => ({ href, part: list.length > 1 ? String(index + 1) : '' }));
 }
 
 export function mapTeam(row: Row, ctx: BbxMapContext) {
@@ -272,6 +280,10 @@ export function mapMappool(row: Row, ctx: BbxMapContext) {
     coverUrl: str(rules.coverUrl) ?? str(row.coverUrl)
       ?? (beatmaps.find((map) => map.slot.toUpperCase().startsWith('TB')) ?? beatmaps[0])?.coverUrl ?? null,
     mappackUrl: mappackUrl && /^https?:\/\//i.test(mappackUrl) ? mappackUrl : null,
+    showcases: readMappoolLinks(row.links).showcaseUrls.map((href, index, all) => ({
+      href, part: all.length > 1 ? String(index + 1) : '',
+    })),
+    streamUrl: readMappoolLinks(row.links).streamUrls.at(-1) ?? null,
     mpCommands: beatmaps.map((map) => map.mpCommands).filter(Boolean).join('\n') || null,
     poolers: listOf(row.poolers).map((person) => ({
       name: str(person.name) ?? '', avatarUrl: str(person.avatarUrl), role: null,

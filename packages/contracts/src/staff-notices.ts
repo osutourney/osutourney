@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 
-export const shiftNoticeKindSchema = z.enum(['moved', 'reminder', 'unanswered', 'vacancy', 'covered']);
+export const shiftNoticeKindSchema = z.enum(['moved', 'reminder', 'unanswered', 'vacancy', 'covered', 'backup']);
 export type ShiftNoticeKind = z.infer<typeof shiftNoticeKindSchema>;
 
 /** The `vars` of the `staff_shift` notification template. */

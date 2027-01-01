@@ -16,10 +16,7 @@ import {
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { useNotify } from "@/components/notify/toast"
 import {
-  rowUserAvatar,
   rowUserCountry,
-  rowUserDiscordId,
-  rowUserDisplayName,
 } from "@/components/entity-row-fields"
 import { asPagedList, withPageParams, rowsOf } from "@/lib/paged-list"
 import { useListPage } from "@/lib/use-list-page"
@@ -58,6 +55,7 @@ import { toEntityId } from "@/lib/public-id"
 import { isQualifierRound } from "@/lib/round-kind"
 import { useUrlFilters } from "@/lib/use-url-filters"
 import { type Row, idOf, scheduledOf } from "@/features/matches/match-rows"
+import { staffPeopleById } from "@/features/matches/staff-people"
 import { FILTER_KEYS, streamUrlOf } from "@/features/matches/matches-model"
 import { readLobbySettings } from "@osutourney/contracts/lobby-settings"
 
@@ -79,6 +77,8 @@ export function useMatchesPage() {
   const [generateOpen, setGenerateOpen] = useState(false)
   const [qualifierRoundId, setQualifierRoundId] = useState("")
   const [metaMatch, setMetaMatch] = useState<Row | null>(null)
+  const [teamsMatch, setTeamsMatch] = useState<Row | null>(null)
+  const [linksMatch, setLinksMatch] = useState<Row | null>(null)
   // A referee's desk opens on their own queue; the switch still shows everything.
   const { access } = useEditionAccess(edition_id)
   const { desk } = useRoleDesk(access)
@@ -115,40 +115,7 @@ export function useMatchesPage() {
     queryFn: () => listStaff({ edition_id }),
   })
 
-  const staffByUserId = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        name: string
-        avatarUrl: string | null
-        osuId: string | null
-        osuUsername: string | null
-        osuAvatarUrl: string | null
-        discordId: string | null
-        discordUsername: string | null
-        discordAvatarUrl: string | null
-        roles: string[]
-        permissions: string[]
-      }
-    >()
-    for (const row of rowsOf(staff.data)) {
-      const uid = String(row.user_id)
-      if (!uid) continue
-      map.set(uid, {
-        name: rowUserDisplayName(row),
-        avatarUrl: rowUserAvatar(row),
-        osuId: row.osuId,
-        osuUsername: row.osuUsername,
-        osuAvatarUrl: row.osuAvatarUrl,
-        discordId: rowUserDiscordId(row),
-        discordUsername: row.discordUsername,
-        discordAvatarUrl: row.discordAvatarUrl,
-        roles: row.active ? row.roles.map(String) : [],
-        permissions: row.active ? row.permissions.map(String) : [],
-      })
-    }
-    return map
-  }, [staff.data])
+  const staffByUserId = useMemo(() => staffPeopleById(rowsOf(staff.data)), [staff.data])
 
   const room = useMemo(() => ({ edition_id: editionIdNum }), [editionIdNum])
   useRealtimeRoom(room, (event) => {
@@ -372,6 +339,20 @@ export function useMatchesPage() {
         variant: "outline" as const,
         separated: true,
       },
+      {
+        key: "links",
+        label: t("dashboard:matches.meta.links"),
+        onSelect: () => setLinksMatch(match),
+        variant: "outline" as const,
+      },
+      ...(!finished
+        ? [{
+            key: "teams",
+            label: t("dashboard:matches.teams.edit"),
+            onSelect: () => setTeamsMatch(match),
+            variant: "outline" as const,
+          }]
+        : []),
       ...(!finished && lobbyId
         ? [
             {
@@ -421,6 +402,10 @@ export function useMatchesPage() {
     setQualifierRoundId,
     metaMatch,
     setMetaMatch,
+    teamsMatch,
+    setTeamsMatch,
+    linksMatch,
+    setLinksMatch,
     assignedToMe,
     setAssignedToMe,
     upcomingOnly,

@@ -21,10 +21,10 @@ describe('resolveForfeitWinner', () => {
 });
 
 describe('lobbyStaffPatch', () => {
-  it('assigns a singular role and replaces the ids array', () => {
+  it('adds a substitute and keeps the main one', () => {
     expect(lobbyStaffPatch({ referee_ids: [1, 2] }, 'referee', 3, 'assign')).toEqual({
-      referee_id: 3,
-      referee_ids: [3],
+      referee_id: 1,
+      referee_ids: [1, 2, 3],
     });
   });
 

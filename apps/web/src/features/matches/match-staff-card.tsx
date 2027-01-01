@@ -18,7 +18,6 @@ import { useState, type ReactNode } from "react"
 import { EntitySelect } from "@/components/entity-select"
 import { IconAction } from "@/components/icon-action"
 import { MatchReadinessBadges } from "@/components/match-readiness-badges"
-import { OsuUserChip } from "@/components/osu-user-chip"
 import { RowMenu, type RowAction } from "@/components/list-row"
 import { useNotify } from "@/components/notify/toast"
 import {
@@ -26,7 +25,14 @@ import {
   clearLobbyRole,
   joinLobbyRole,
   leaveLobbyRole,
+  removeLobbyRole,
+  requestStreamerAddref,
+  listStaffConflicts,
 } from "@/features/competition/api"
+import { LobbyStaffPeople } from "@/features/competition/lobby-staff-people"
+import { useFeedback } from "@/components/feedback/confirm-dialog"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { readLobbySettings } from "@osutourney/contracts/lobby-settings"
 import { holdsLobbyRole, type LobbyRoleAccess } from "@/features/competition/lobby-roles"
 import { lobbyStaffIds, type LobbyStaffRole } from "@/features/competition/node-utils"
 import { useAuth } from "@/features/auth/auth-provider"
@@ -38,7 +44,6 @@ import type { matchDisplayMeta } from "@/features/site/portal-data"
 import "@/features/site/portal-cards.css"
 import "./match-card.css"
 
-const STAFF_CAP = { referee: 1, streamer: 1, caster: 2 } as const
 
 export type MatchStaffPerson = {
   name: string
@@ -81,7 +86,7 @@ export function MatchStaffCard({
   displayMeta,
   scheduledAt,
   staffByUserId,
-  onStaffChanged,
+  onStaffChanged: notifyStaffChanged,
   access,
 }: {
   access: LobbyRoleAccess
@@ -113,7 +118,25 @@ export function MatchStaffCard({
   const lobbyId = lobby ? String(lobby.id ?? "") : ""
   const mpLink = lobby ? String(lobby.externalId ?? lobby.external_id ?? "") || null : null
 
-  const { lng } = useParams<{ lng?: string }>()
+  const { lng, edition_id } = useParams<{ lng?: string; edition_id?: string }>()
+  const feedback = useFeedback()
+  const qc = useQueryClient()
+  const conflictRows = useQuery({
+    queryKey: ["staff-conflicts", edition_id],
+    queryFn: () => listStaffConflicts(String(edition_id)),
+    enabled: Boolean(edition_id),
+    staleTime: 30_000,
+  })
+  const conflicts = new Map(
+    (conflictRows.data ?? [])
+      .filter((row) => String(row.lobby_id) === lobbyId)
+      .map((row) => [String(row.user_id), row.others]),
+  )
+  const toCome = Boolean(scheduledAt && new Date(scheduledAt).getTime() > Date.now())
+  const onStaffChanged = () => {
+    void qc.invalidateQueries({ queryKey: ["staff-conflicts", edition_id] })
+    notifyStaffChanged()
+  }
   const phase = matchPhase({
     status: String(match.status ?? ""),
     scheduledAt,
@@ -128,6 +151,7 @@ export function MatchStaffCard({
   const refs = lobby ? lobbyStaffIds(lobby, "referee") : []
   const streams = lobby ? lobbyStaffIds(lobby, "streamer") : []
   const casters = lobby ? lobbyStaffIds(lobby, "caster") : []
+  const botReferee = lobby ? readLobbySettings(lobby.settings).autorefereeEnabled === true : false
 
   function roleLabel(role: LobbyStaffRole) {
     return t(`dashboard:lobby.roleName.${role}`)
@@ -164,6 +188,37 @@ export function MatchStaffCard({
     }
   }
 
+  async function change(role: LobbyStaffRole, userId: string, action: "remove" | "main") {
+    if (!lobbyId) return
+    setBusy(`${role}:${action}`)
+    try {
+      if (action === "remove") await removeLobbyRole(lobbyId, role, userId)
+      else await assignLobbyRole(lobbyId, role, userId, true)
+      notify.success(
+        t(action === "remove" ? "dashboard:lobby.roleCleared" : "dashboard:lobby.roleAssigned", {
+          role: roleLabel(role),
+        }),
+      )
+      onStaffChanged()
+    } catch (e) {
+      notify.error(e)
+    } finally {
+      setBusy("")
+    }
+  }
+
+  async function addref() {
+    setBusy("streamer:addref")
+    try {
+      await requestStreamerAddref(lobbyId)
+      notify.success(t("dashboard:matches.addrefSent"))
+    } catch (e) {
+      notify.error(e)
+    } finally {
+      setBusy("")
+    }
+  }
+
   async function toggleMe(role: LobbyStaffRole) {
     if (!lobbyId || !user?.id) {
       notify.error(t("dashboard:competitionFlow.loginRequired"))
@@ -171,6 +226,11 @@ export function MatchStaffCard({
     }
     const ids = lobbyStaffIds(lobby!, role)
     const joined = ids.includes(String(user.id))
+    // Stepping out of a match to come tells whoever can cover it.
+    if (joined && toCome && !await feedback.confirm({
+      title: t("dashboard:matches.cantAttendConfirm", { role: roleLabel(role) }),
+      description: t("dashboard:matches.cantAttendHint"),
+    })) return
     setBusy(`${role}:me`)
     try {
       if (joined) await leaveLobbyRole(lobbyId, role, user.id)
@@ -193,7 +253,10 @@ export function MatchStaffCard({
       {...STAFF_LOOK[role]}
       label={roleLabel(role)}
       ids={ids}
-      max={STAFF_CAP[role]}
+      substitutes={role !== "caster"}
+      bot={role === "referee" && botReferee}
+      onRemove={(id) => void change(role, id, "remove")}
+      onMakeMain={(id) => void change(role, id, "main")}
       staffByUserId={staffByUserId}
       options={[...staffByUserId]
         .filter(([id, person]) => !ids.includes(id) && holdsLobbyRole(person, role))
@@ -202,9 +265,16 @@ export function MatchStaffCard({
       canClaim={access.claim[role]}
       canAssign={access.assign}
       joined={Boolean(user?.id && ids.includes(String(user.id)))}
+      leaveLabel={t(toCome ? "dashboard:matches.cantAttend" : "dashboard:matches.leaveRole")}
+      conflicts={conflicts}
       onToggleMe={() => void toggleMe(role)}
       onClear={() => void clear(role)}
       onAssign={(id) => void assign(role, id)}
+      onAddref={
+        role === "streamer" && botReferee && mpLink && phase !== "finished" && ids.length > 0 && access.claim.streamer
+          ? () => void addref()
+          : undefined
+      }
     />
   )
 
@@ -288,7 +358,7 @@ export function MatchStaffCard({
             scheduledAt,
             homeTeamId: homeId,
             awayTeamId: awayId,
-            refereeIds: refs,
+            refereeIds: botReferee ? ["autoreferee", ...refs] : refs,
             mpLink,
             vodUrl: displayMeta.vodUrl,
             hidden: displayMeta.hidden,
@@ -332,22 +402,31 @@ function StaffSlot({
   Icon,
   label,
   ids,
-  max,
+  substitutes,
+  bot,
+  onRemove,
+  onMakeMain,
   staffByUserId,
   options,
   disabled,
   canClaim,
   canAssign,
   joined,
+  leaveLabel,
+  conflicts,
   onToggleMe,
   onClear,
   onAssign,
+  onAddref,
 }: {
   accent: string
   Icon: typeof IconFlag
   label: string
   ids: string[]
-  max: number
+  substitutes: boolean
+  bot: boolean
+  onRemove: (userId: string) => void
+  onMakeMain: (userId: string) => void
   staffByUserId: Map<string, MatchStaffPerson>
   /** Staff with this role who are not in it yet. */
   options: { value: string; label: string }[]
@@ -355,18 +434,20 @@ function StaffSlot({
   canClaim: boolean
   canAssign: boolean
   joined: boolean
+  leaveLabel: string
+  conflicts: Map<string, string[]>
   onToggleMe: () => void
   onClear: () => void
   onAssign: (userId: string) => void
+  onAddref?: () => void
 }) {
   const { t } = useSiteI18n()
-  const open = ids.length < max
   return (
     <div className="match-staff-card__slot match-card__slot" data-accent={accent}>
       <div className="match-staff-card__slot-head">
         <Icon size={16} className="match-card__slot-icon" aria-hidden />
         <Text muted className="match-staff-card__slot-label">
-          {label}{max > 1 ? ` ${ids.length}/${max}` : ""}
+          {label}{ids.length > 1 ? ` · ${ids.length}` : ""}
         </Text>
         {canAssign && ids.length > 0 ? (
           <IconAction label={t("dashboard:common.clear")} disabled={disabled} onClick={onClear}>
@@ -375,35 +456,34 @@ function StaffSlot({
         ) : null}
       </div>
       <div className="match-staff-card__people">
-        {ids.map((id) => {
-          const person = staffByUserId.get(id)
-          return (
-            <OsuUserChip
-              key={id}
-              name={person?.name ?? id}
-              osuId={person?.osuId}
-              osuName={person?.osuUsername}
-              osuAvatar={person?.osuAvatarUrl ?? person?.avatarUrl}
-              discordId={person?.discordId}
-              discordName={person?.discordUsername}
-              discordIdentifier={person?.discordUsername}
-              discordAvatar={person?.discordAvatarUrl ?? person?.avatarUrl}
-            />
-          )
-        })}
-        {joined ? (
-          <Button size="sm" variant="ghost" disabled={disabled} onClick={onToggleMe}>
-            {t("dashboard:matches.leaveRole")}
+        <LobbyStaffPeople
+          ids={ids}
+          staffByUserId={staffByUserId}
+          substitutes={substitutes}
+          bot={bot}
+          disabled={disabled}
+          conflicts={conflicts}
+          onRemove={canAssign ? onRemove : undefined}
+          onMakeMain={canAssign ? onMakeMain : undefined}
+        />
+        {onAddref ? (
+          <Button size="sm" variant="secondary" disabled={disabled} onClick={onAddref}>
+            {t("dashboard:matches.requestAddref")}
           </Button>
         ) : null}
-        {!joined && canClaim && open ? (
+        {joined ? (
+          <Button size="sm" variant="ghost" disabled={disabled} onClick={onToggleMe}>
+            {leaveLabel}
+          </Button>
+        ) : null}
+        {!joined && canClaim ? (
           <Button size="sm" variant="outline" disabled={disabled} onClick={onToggleMe}>
             {t("dashboard:matches.claimRole")}
           </Button>
         ) : null}
-        {ids.length === 0 && !canClaim && !canAssign ? <Text muted>—</Text> : null}
+        {ids.length === 0 && !bot && !canClaim && !canAssign ? <Text muted>—</Text> : null}
       </div>
-      {canAssign && open && options.length > 0 ? (
+      {canAssign && options.length > 0 ? (
         <EntitySelect
           size="sm"
           value={null}

@@ -37,3 +37,23 @@ describe('follow notices', () => {
     expect(nextNotice(item({ finished: true, endedAt: at(-3000) }), undefined, true, now).event).toBeUndefined();
   });
 });
+
+describe('event notices', () => {
+  const event = (patch: Partial<FollowItem>) => item({ key: 'event:1', isEvent: true, teamIds: [], ...patch });
+
+  it('reminds, then tells the start once', () => {
+    const due = nextNotice(event({ scheduledAt: at(10) }), known({ scheduledAt: at(10) }), false, now);
+    expect(due.event).toBe('reminder');
+    const started = nextNotice(event({ scheduledAt: at(-1) }), known({ scheduledAt: at(-1) }), false, now);
+    expect(started.event).toBe('started');
+    expect(nextNotice(event({ scheduledAt: at(-1) }), started.known, false, now).event).toBeUndefined();
+  });
+
+  it('tells moves and cancellations, and nothing of one found already over', () => {
+    const set = nextNotice(event({ scheduledAt: at(120) }), undefined, false, now);
+    expect(set.event).toBe('scheduled');
+    expect(nextNotice(event({ scheduledAt: at(180) }), set.known, false, now).event).toBe('rescheduled');
+    expect(nextNotice(event({ scheduledAt: at(120), cancelled: true }), set.known, false, now).event).toBe('cancelled');
+    expect(nextNotice(event({ scheduledAt: at(-5) }), undefined, false, now).event).toBeUndefined();
+  });
+});

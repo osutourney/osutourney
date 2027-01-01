@@ -18,12 +18,16 @@ import {
   assignLobbyRole,
   banchoInvite,
   clearLobbyRole,
+  removeLobbyRole,
+  requestStreamerAddref,
   deleteLobby,
   patchLobby,
 } from "@/features/competition/api"
 import { CatalogSearch } from "@/features/catalogs/catalog-search"
 import { LobbyRoleAssign } from "@/features/competition/lobby-role-assign"
-import { LOBBY_STAFF_ROLES, lobbyStaffIds } from "@/features/competition/node-utils"
+import { LobbyStaffPeople } from "@/features/competition/lobby-staff-people"
+import { staffPeopleById } from "@/features/matches/staff-people"
+import { LOBBY_STAFF_ROLES, lobbyStaffIds, type LobbyStaffRole } from "@/features/competition/node-utils"
 import { RefereeMatchSheet } from "@/features/competition/referee-match-sheet"
 import { StatusChip } from "@/components/status-chip"
 import type { LobbyDetailPageModel } from "@/features/matches/use-lobby-detail-page"
@@ -65,6 +69,24 @@ export function LobbyDetailView({ model }: { model: LobbyDetailPageModel }) {
   } = model
 
   if (lobby.isLoading) return <LoadingState />
+
+  const staffByUserId = staffPeopleById(staffRows)
+
+  function changeStaff(role: LobbyStaffRole, userId: string, action: "remove" | "main") {
+    const request = action === "remove"
+      ? removeLobbyRole(lobby_id, role, userId)
+      : assignLobbyRole(lobby_id, role, userId, true)
+    void request
+      .then(() => {
+        notify.success(
+          t(action === "remove" ? "dashboard:lobby.roleCleared" : "dashboard:lobby.roleAssigned", {
+            role: lobbyRoleLabel(role),
+          }),
+        )
+        void qc.invalidateQueries({ queryKey: ["lobby", lobby_id] })
+      })
+      .catch((e) => notify.error(e))
+  }
 
   return (
     <EditionPageChrome
@@ -198,6 +220,42 @@ export function LobbyDetailView({ model }: { model: LobbyDetailPageModel }) {
                   )
                 })}
               </Toolbar>
+              {autorefEnabled && lobbyRow.externalId && access.claim.streamer
+                && lobbyStaffIds(lobbyRow, "streamer").length > 0 ? (
+                <Toolbar>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      void requestStreamerAddref(lobby_id)
+                        .then(() => notify.success(t("dashboard:matches.addrefSent")))
+                        .catch((e) => notify.error(e))
+                    }
+                  >
+                    {t("dashboard:matches.requestAddref")}
+                  </Button>
+                </Toolbar>
+              ) : null}
+              <div className="lobby-ops__staff">
+                {LOBBY_STAFF_ROLES.map((role) => {
+                  const ids = lobbyStaffIds(lobbyRow, role)
+                  const bot = role === "referee" && autorefEnabled
+                  if (ids.length === 0 && !bot) return null
+                  return (
+                    <div key={`people-${role}`} className="lobby-ops__staff-role">
+                      <Text muted>{lobbyRoleLabel(role)}</Text>
+                      <LobbyStaffPeople
+                        ids={ids}
+                        staffByUserId={staffByUserId}
+                        substitutes={role !== "caster"}
+                        bot={bot}
+                        onRemove={access.assign ? (userId) => changeStaff(role, userId, "remove") : undefined}
+                        onMakeMain={access.assign ? (userId) => changeStaff(role, userId, "main") : undefined}
+                      />
+                    </div>
+                  )
+                })}
+              </div>
               {access.assign ? (
               <Toolbar>
                 {LOBBY_STAFF_ROLES.map((role) => (

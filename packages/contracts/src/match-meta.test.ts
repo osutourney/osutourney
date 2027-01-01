@@ -10,7 +10,7 @@ describe('match meta', () => {
   it('reads only valid http(s) links and trims the label', () => {
     expect(readMatchMeta({
       streamUrl: 'https://twitch.tv/x', vodUrl: 'javascript:alert(1)', eventLabel: ' Showmatch ', hidden: true,
-    })).toEqual({ streamUrl: 'https://twitch.tv/x', vodUrl: undefined, eventLabel: 'Showmatch', hidden: true });
+    })).toEqual({ streamUrl: 'https://twitch.tv/x', streamUrls: ['https://twitch.tv/x'], vodUrl: undefined, eventLabel: 'Showmatch', hidden: true });
   });
 
   it('rejects non-http links in patches', () => {
@@ -27,6 +27,21 @@ describe('match meta', () => {
       home_score: 3, eventLabel: 'Losers final', streamUrl: 'https://twitch.tv/y', hidden: true,
     });
     expect(mergeMatchMeta(merged, { hidden: false })).not.toHaveProperty('hidden');
+  });
+});
+
+describe('match links', () => {
+  it('shows the latest stream and the first recording', () => {
+    const merged = mergeMatchMeta({}, {
+      streamUrls: ['https://a.test/1', 'https://a.test/2'], vodUrls: ['https://v.test/1', 'https://v.test/2'],
+    });
+    expect(merged).toMatchObject({ streamUrl: 'https://a.test/2', vodUrl: 'https://v.test/1' });
+    expect(readMatchMeta(merged).streamUrls).toHaveLength(2);
+    expect(mergeMatchMeta(merged, { streamUrls: [] })).not.toHaveProperty('streamUrl');
+  });
+
+  it('reads a match saved with one link as a list of one', () => {
+    expect(readMatchMeta({ streamUrl: 'https://a.test/1' }).streamUrls).toEqual(['https://a.test/1']);
   });
 });
 

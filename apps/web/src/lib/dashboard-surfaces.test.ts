@@ -36,14 +36,14 @@ describe("visibleEditionSurfaces", () => {
   it("shows hosts every enabled surface", () => {
     expect(keys(access(["manageAll"]))).toEqual([
       "matches", "bracket", "groups", "stats", "rounds", "divisions", "teams", "players",
-      "mappools", "screenings", "eligibility", "scheduling", "staff", "discord", "audit",
+      "mappools", "events", "screenings", "eligibility", "scheduling", "staff", "discord", "audit",
       "portal", "settings",
     ])
   })
 
   it("shows a referee only competition surfaces", () => {
     expect(keys(access(["readDashboard", "modifyScores", "modifyLobbies", "modifyBracketNodes"])))
-      .toEqual(["matches", "bracket", "groups", "stats", "rounds", "scheduling"])
+      .toEqual(["matches", "bracket", "groups", "stats", "rounds", "events", "scheduling"])
   })
 
   it("shows a screener screenings, roster pages and eligibility", () => {

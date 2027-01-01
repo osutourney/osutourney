@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { messageVersionSchema } from './messaging.js';
 import { editionWinConditionSchema } from './dashboard.js';
 import { idSchema } from './ids.js';
+import { httpUrlSchema } from './json.js';
 import { fmRulesSchema } from './fm-rules.js';
 
 const uuid = idSchema;
@@ -21,6 +22,16 @@ export const createMappoolSchema = z.object({
 });
 export const updateMappoolSchema = createMappoolSchema.omit({ edition_id: true }).partial();
 export const setMappoolVisibilitySchema = z.object({ published: z.boolean() });
+/** `mappools.links`: videos of the showcase and where its streams are, oldest first. */
+export const mappoolLinksSchema = z.object({
+  showcaseUrls: z.array(httpUrlSchema(500)).max(10).default([]),
+  streamUrls: z.array(httpUrlSchema(500)).max(10).default([]),
+});
+export type MappoolLinks = z.infer<typeof mappoolLinksSchema>;
+export function readMappoolLinks(value: unknown): MappoolLinks {
+  const parsed = mappoolLinksSchema.safeParse(value ?? {});
+  return parsed.success ? parsed.data : { showcaseUrls: [], streamUrls: [] };
+}
 const beatmapMetadataSchema = json.superRefine((value, ctx) => {
   if (value.fmRules !== undefined) {
     const parsed = fmRulesSchema.safeParse(value.fmRules);

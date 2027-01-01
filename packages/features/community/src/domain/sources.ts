@@ -9,6 +9,7 @@ export type FixtureMatch = {
   id: number; edition_id: number; home_team_id: number | null; away_team_id: number | null;
   winner_team_id: number | null; status: string; scheduledAt: Date | null; endedAt: Date | null;
   lobbyScheduledAt: Date | null; lobbyName: string | null;
+  result?: unknown;
 };
 export type FixtureLobby = {
   id: number; edition_id: number; name: string; status: string; settings: unknown;
@@ -30,6 +31,10 @@ export type CommunitySources = {
   existingFixtures(matchIds: number[], lobbyIds: number[]): Promise<{ matchIds: number[]; lobbyIds: number[] }>;
   matchIdsOfEdition(editionId: number): Promise<number[]>;
   matchEdition(matchId: number): Promise<number | null>;
+  /** The Discord server the edition works in, when it has one. */
+  guildOfEdition(editionId: number): Promise<string | null | undefined>;
+  /** Finished matches without a video, with who was assigned to stream each. */
+  matchesAwaitingVod(since: Date): Promise<Array<{ matchId: number; streamerIds: number[]; endedAt: Date }>>;
   teamNames(teamIds: number[]): Promise<Map<number, string>>;
   teamEdition(teamId: number): Promise<number | null>;
   /** Teams each user plays in, across editions. */

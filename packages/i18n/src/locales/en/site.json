@@ -737,7 +737,28 @@
       "pending": "To be decided",
       "finished": "Finished",
       "cancelled": "Cancelled"
-    }
+    },
+    "mappoolShowcase": "Showcase",
+    "events": "Events",
+    "upcomingEvents": "Upcoming events",
+    "eventRemind": "Remind me",
+    "eventUnfollowed": "You won't be reminded",
+    "eventStatus": {
+      "scheduled": "Scheduled",
+      "done": "Held",
+      "cancelled": "Cancelled"
+    },
+    "eventKinds": {
+      "custom": "Event",
+      "showcase": "Showcase",
+      "seed_reveal": "Seed reveal",
+      "group_draw": "Group draw",
+      "bracket_reveal": "Bracket reveal",
+      "player_meeting": "Player meeting",
+      "qualifier": "Qualifiers",
+      "stream": "Stream"
+    },
+    "addToCalendar": "Subscribe to calendar"
   },
   "ladderBoard": {
     "title": "Standings board",

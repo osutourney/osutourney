@@ -19,6 +19,7 @@ import {
   IconUsersGroup,
   IconMap2,
   IconCalendarEvent,
+  IconCalendarStar,
  IconLayoutDashboard,
 } from "@tabler/icons-react"
 import type { ComponentType } from "react"
@@ -43,6 +44,7 @@ const SURFACE_ICONS: Record<EditionSurfaceKey, NavItem["icon"]> = {
   teams: IconUsersGroup,
   players: IconUser,
   mappools: IconMap2,
+  events: IconCalendarStar,
   screenings: IconShieldSearch,
   eligibility: IconListCheck,
   scheduling: IconCalendar,
@@ -60,7 +62,7 @@ export type NavSection = { titleKey: string; accent: string; items: NavItem[] }
 const EDITION_NAV_GROUPS: { titleKey: string; accent: string; keys: readonly EditionSurfaceKey[] }[] = [
   { titleKey: "nav.groupCompete", accent: "sky", keys: ["matches", "bracket", "groups", "rounds", "divisions", "stats"] },
   { titleKey: "nav.groupPeople", accent: "violet", keys: ["teams", "players", "screenings", "eligibility", "staff"] },
-  { titleKey: "nav.groupContent", accent: "rose", keys: ["mappools", "portal"] },
+  { titleKey: "nav.groupContent", accent: "rose", keys: ["mappools", "events", "portal"] },
   { titleKey: "nav.groupSetup", accent: "amber", keys: ["scheduling", "discord", "audit", "settings"] },
 ]
 

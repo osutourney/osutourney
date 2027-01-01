@@ -24,11 +24,14 @@ The model (catalog, presets, permissions) is `packages/rules/src/discord-setup.t
 - Copying an edition drops the ids of what the platform created, so the copy creates its own;
   linked entries keep theirs.
 - A custom role gets no channel permissions until the host sets them.
-- The invite asks for `DISCORD_BOT_PERMISSIONS` (manage channels and roles, view, send, history,
+- The invite asks for `DISCORD_BOT_PERMISSIONS` (manage channels, roles and events, view, send, history,
   embeds, files, public threads), never Administrator. Applying gives the bot its own overwrite on
   each channel it writes permissions to, so private channels stay open to it. In a linked channel
   that keeps its own permissions, the host has to let the bot in.
 - The bot's role has to sit above the ones it hands out.
+- Announcing an event with a role mention needs that role to be mentionable by anyone, or the bot
+  to hold "Mention everyone". A server invited before this version without Administrator has to
+  give the bot "Manage events" and "Create events" for the scheduled events.
 - Servers that invited the bot before this keep Administrator until someone removes it in
   Server settings → Roles.
 
@@ -60,6 +63,7 @@ The `jobs` worker watches the lobbies to be played (`staff_shifts`), whoever mov
 3. **I can't**, or a role left empty (also from the website): the place is posted in
    `staff_announcements` with **Take it**. The first member with that staff role gets it, without
    approval, and the hosts are told. Without that channel the hosts get a DM.
+4. While others still hold the role, nothing is posted: they are the substitutes and get a DM.
 
 Buttons arrive at `POST /discord/interactions`, as slash commands do.
 

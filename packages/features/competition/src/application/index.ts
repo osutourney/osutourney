@@ -1,5 +1,7 @@
 export * from './rounds-brackets.js';
 export * from './lobbies.js';
+export * from './match-teams.js';
+export * from './staff-conflicts.js';
 export * from './import-osu-scores.js';
 export * from './map-osu-match.js';
 export * from './match-draft.js';

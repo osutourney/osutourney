@@ -8,6 +8,7 @@ import {
   Get,
   Param,
   Patch,
+  Put,
   Post,
   Query,
   Req,
@@ -26,6 +27,7 @@ import {
   setMappoolVisibilitySchema,
   updateBeatmapSchema,
   updateMappoolSchema,
+  mappoolLinksSchema,
 } from '@osutourney/contracts/features';
 import { withFmRules } from '@osutourney/rules/fm-rules-inheritance';
 import { CommunityService } from '@osutourney/community';
@@ -172,6 +174,10 @@ export class MappoolController {
   }
   @RequireStaffCapability(StaffCapability.ModifyMappools)
   @Delete(':id') remove(@Param('id') id: string) { return this.service.remove(requireEntityId(id)); }
+  @RequireStaffCapability(StaffCapability.ModifyMappools)
+  @Put(':id/links') links(@Param('id') id: string, @Body() body: unknown) {
+    return this.service.setLinks(requireEntityId(id), mappoolLinksSchema.parse(body));
+  }
   @RequireStaffCapability(StaffCapability.ModifyMappools)
   @Patch(':id/visibility') visibility(@Param('id') id: string, @Body() body: unknown) {
     return this.service.setVisibility(requireEntityId(id), setMappoolVisibilitySchema.parse(body).published);

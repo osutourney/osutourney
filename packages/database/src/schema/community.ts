@@ -1,4 +1,4 @@
-import { type AnyPgColumn, boolean, index, pgTable, smallint, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
+import { type AnyPgColumn, boolean, index, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
 import { fkColumn, idColumn, timestamps } from './common.js';
 import { lobbies } from './competition.js';
 import { editions } from './edition.js';
@@ -90,4 +90,34 @@ export const staffShifts = pgTable('staff_shifts', {
   ...timestamps(),
 }, (t) => [uniqueIndex('staff_shifts_lobby_user_role_idx').on(t.lobby_id, t.user_id, t.role)]);
 
-export const communitySchema = { comments, votes, editionSurveys, surveyInvites, follows, followStates, staffShifts };
+/** Events staff announce on an edition, with what the Discord server was last told about each. */
+export const editionEvents = pgTable('edition_events', {
+  id: idColumn(),
+  edition_id: fkColumn('edition_id').notNull().references(() => editions.id, { onDelete: 'cascade' }),
+  kind: varchar('kind', { length: 24 }).notNull().default('custom'),
+  title: varchar('title', { length: 100 }).notNull(),
+  description: text('description').notNull().default(''),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  endsAt: timestamp('ends_at', { withTimezone: true }),
+  status: varchar('status', { length: 16 }).notNull().default('scheduled'),
+  audience: varchar('audience', { length: 16 }).notNull().default('followers'),
+  links: jsonb('links').notNull().default([]),
+  published: boolean('published').notNull().default(true),
+  created_by: fkColumn('created_by').references(() => users.id, { onDelete: 'set null' }),
+  discordGuildId: varchar('discord_guild_id', { length: 32 }),
+  discordEventId: varchar('discord_event_id', { length: 32 }),
+  /** What the Discord event was last written from; differs while it is out of date. */
+  discordSynced: text('discord_synced'),
+  discordError: text('discord_error'),
+  /** Channel where the event is announced, and the role mentioned there. */
+  discordChannelId: varchar('discord_channel_id', { length: 32 }),
+  discordRoleId: varchar('discord_role_id', { length: 32 }),
+  /** What that channel already heard. */
+  announced: jsonb('announced'),
+  ...timestamps(),
+}, (t) => [
+  index('edition_events_edition_idx').on(t.edition_id, t.startsAt),
+  index('edition_events_starts_at_idx').on(t.startsAt),
+]);
+
+export const communitySchema = { comments, votes, editionSurveys, surveyInvites, follows, followStates, staffShifts, editionEvents };

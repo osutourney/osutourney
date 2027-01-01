@@ -1,3 +1,4 @@
+import type { StaffConflict } from '@osutourney/contracts/competition';
 import { env } from "@/lib/env"
 import { toEntityId } from "@/lib/public-id"
 import type {
@@ -147,8 +148,24 @@ export async function assignLobbyRole(
   lobby_id: string,
   role: "referee" | "streamer" | "caster",
   user_id: string,
+  primary?: boolean,
 ) {
-  return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}`, "POST", { user_id: toEntityId(user_id) })
+  return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}`, "POST", { user_id: toEntityId(user_id), primary })
+}
+
+export async function removeLobbyRole(
+  lobby_id: string,
+  role: "referee" | "streamer" | "caster",
+  user_id: string,
+) {
+  return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}/${user_id}`, "DELETE")
+}
+
+export async function setMatchTeams(match_id: string, teams: { home: string | null; away: string | null }) {
+  return apiSend(`${base}/matches/${match_id}/teams`, "PUT", {
+    home_team_id: teams.home == null ? null : toEntityId(teams.home),
+    away_team_id: teams.away == null ? null : toEntityId(teams.away),
+  })
 }
 
 /** Adds `user_id` to the lobby's role list without replacing other staff. */
@@ -173,6 +190,13 @@ export async function clearLobbyRole(
   role: "referee" | "streamer" | "caster",
 ) {
   return apiSend(`${base}/lobbies/${lobby_id}/roles/${role}`, "DELETE")
+}
+
+export const listStaffConflicts = (edition_id: string) =>
+  apiGet<StaffConflict[]>(`/dashboard/competition/editions/${edition_id}/staff-conflicts`)
+
+export async function requestStreamerAddref(lobby_id: string) {
+  return apiSend(`${base}/lobbies/${lobby_id}/streamer-addref`, "POST", {})
 }
 
 export async function getLobbyAutoref(lobby_id: string) {
@@ -297,11 +321,15 @@ export async function seriesDraftAction(
   return apiSend(`${base}/bracket-nodes/${node_id}/series-draft/${action}`, "POST", body ?? {})
 }
 
+export async function setMatchLinks(match_id: string, body: { streamUrls: string[]; vodUrls: string[] }) {
+  return apiSend(`${base}/matches/${match_id}/links`, "PUT", body)
+}
+
 export async function patchMatchMeta(
   match_id: string,
   body: {
-    streamUrl?: string
-    vodUrl?: string
+    streamUrls?: string[]
+    vodUrls?: string[]
     eventLabel?: string
     hidden?: boolean
     broadcast?: {

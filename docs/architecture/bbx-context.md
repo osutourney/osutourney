@@ -46,6 +46,7 @@ views; `query` (`{ q }`) on views with a search box; `me` only with a user sessi
 | --- | --- |
 | `home`, `rules` | `format`: per division `steps` (path of a team, one sentence per line) and `rounds` (dates, best-of, bans, protects, mappool), plus `requirements` and `match` rules |
 | `home` | `highlights` (`live`, `upcoming` ×6, `recent` ×6), `stats` (MVPs of the latest round, top 5) |
+| `home`, `schedule` | `events` (published staff events: upcoming first, then past, newest first; each with `kindLabel`, status, times and `links` with icon and color) and `upcomingEvents` (×6). The `event.follow` button action toggles the visitor's reminder |
 | `schedule`, `matches` | `matches` (paginated; `?q=` team or round name, `?status=`, `?round=`, `?division=`), `rounds` |
 | `teams` · `players` | that list, paginated (`?q=`, `?division=`; `players` also `?tier=`). Players carry `tier` and `bwsLabel`, `null` when the edition does not use them |
 | `lobbies` | `lobbies`, paginated (`?q=` lobby, round or participant, `?status=`, `?round=`, `?division=`) |

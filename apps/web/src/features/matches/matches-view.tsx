@@ -10,6 +10,7 @@ import { streamingSetupExportUrl } from "@/features/competition/api"
 import { IconDownload } from "@tabler/icons-react"
 import { RowMenu } from "@/components/list-row"
 import { MatchMetaDialog } from "@/features/competition/match-meta-dialog"
+import { MatchTeamsDialog } from "@/features/matches/match-teams-dialog"
 import { CreateQualifierLobbyDialog } from "@/features/competition/create-qualifier-lobby-dialog"
 import { GenerateQualifierLobbiesDialog } from "@/features/competition/generate-qualifier-lobbies-dialog"
 import { EditionOpsNextBanner } from "@/features/ops-guide/edition-ops-guide"
@@ -35,6 +36,10 @@ export function MatchesView({ model }: { model: MatchesPageModel }) {
     setQualifierRoundId,
     metaMatch,
     setMetaMatch,
+    teamsMatch,
+    setTeamsMatch,
+    linksMatch,
+    setLinksMatch,
     assignedToMe,
     setAssignedToMe,
     upcomingOnly,
@@ -173,6 +178,27 @@ export function MatchesView({ model }: { model: MatchesPageModel }) {
           if (!open) setMetaMatch(null)
         }}
         onSaved={() => void qc.invalidateQueries({ queryKey: ["matches", edition_id] })}
+      />
+      <MatchMetaDialog
+        linksOnly
+        match={linksMatch}
+        open={linksMatch != null}
+        onOpenChange={(open) => {
+          if (!open) setLinksMatch(null)
+        }}
+        onSaved={() => void qc.invalidateQueries({ queryKey: ["matches", edition_id] })}
+      />
+      <MatchTeamsDialog
+        editionId={edition_id}
+        match={teamsMatch}
+        onOpenChange={(open) => {
+          if (!open) setTeamsMatch(null)
+        }}
+        onSaved={() => {
+          void qc.invalidateQueries({ queryKey: ["matches", edition_id] })
+          void qc.invalidateQueries({ queryKey: ["lobbies", edition_id] })
+          void qc.invalidateQueries({ queryKey: ["teams", edition_id] })
+        }}
       />
       </Stack>
     </EditionPageChrome>

@@ -191,7 +191,8 @@
     "branding": "Branding",
     "settings": "Settings",
     "pages": "Pages",
-    "license": "License"
+    "license": "License",
+    "events": "Events"
   },
   "editionStatus": {
     "datesPast": "The close date or the start date has passed. Change it before opening registration.",

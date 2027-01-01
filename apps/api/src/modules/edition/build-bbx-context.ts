@@ -72,6 +72,7 @@ import {
   mapMappool,
   mapLobby,
 } from './bbx-map-entities.js';
+import { mapEvents } from './bbx-map-events.js';
 import {
   mapGames, matchTotals,
   mapRundown,
@@ -373,6 +374,11 @@ export async function buildBbxEditionContext(
   if (sources.has('matches')) {
     lists.matches = visibleMatches()
       .filter((match) => matchesSearch(q, match.home?.name, match.away?.name, match.roundName));
+  }
+  if (sources.has('events')) {
+    const events = mapEvents(await createCommunityStore(deps).events.ofEdition(editionId), ctx);
+    context.events = events;
+    context.upcomingEvents = events.filter((event) => event.isUpcoming).slice(0, 6);
   }
   if (sources.has('highlights')) context.highlights = mapHighlights(visibleMatches(), now, teamRows.length);
   if (sources.has('teams')) {

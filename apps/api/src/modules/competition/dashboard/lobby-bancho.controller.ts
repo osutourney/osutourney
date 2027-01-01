@@ -18,6 +18,8 @@ import {
   reclaimLobbyToDispatch,
 } from '@osutourney/bancho-bot';
 import { createQueuedBanchoInvitePort } from './queued-bancho-invite.js';
+import { DomainError } from '@osutourney/domain-kit';
+import { addrefStreamers, canAddrefInLobby, lobbyStreamerIds } from './streamer-addref.js';
 import {
   banchoAddrefSchema,
   banchoFailoverSchema,
@@ -187,6 +189,28 @@ export class LobbyBanchoController {
         username: input.username,
       }),
     );
+  }
+
+  /** The streamers of the lobby ask the bot to make them referees of its room. */
+  @Post('lobbies/:id/streamer-addref')
+  @RequireStaffCapability(StaffCapability.JoinLobbyAsStreamer)
+  async streamerAddref(@Param('id') id: string) {
+    const lobbyId = requireEntityId(id);
+    const lobby = await getLobby(this.context.competition(), lobbyId);
+    if (!lobby) throw new NotFoundException('Lobby not found');
+    if (!canAddrefInLobby(lobby)) {
+      throw DomainError.conflict('The Autoreferee has no open room here: ask the referee');
+    }
+    const queued = await addrefStreamers(lobby, lobbyStreamerIds(lobby), (ids) => this.context.users(ids));
+    if (queued === 0) throw DomainError.invalid('Assign a streamer with an osu! account first');
+    await this.context.audit()({
+      action: 'lobby.streamer-addref',
+      entityType: 'lobby',
+      entityId: String(lobbyId),
+      after: { queued },
+      metadata: { edition_id: lobby.edition_id },
+    });
+    return { ok: true, queued };
   }
 
   @Post('lobbies/:id/bancho-failover')

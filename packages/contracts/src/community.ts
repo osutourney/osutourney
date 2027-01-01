@@ -75,7 +75,7 @@ export type CommunityOverview = {
 
 /** `player` is followed by user id, across editions. */
 export const followTargetSchema = z.object({
-  type: z.enum(['team', 'player', 'match']),
+  type: z.enum(['team', 'player', 'match', 'event']),
   id: z.coerce.number().int().positive(),
 });
 export type FollowTarget = z.infer<typeof followTargetSchema>;
