@@ -3309,6 +3309,22 @@
       "match_pings": "Avisos de Match",
       "looking_for_team": "Busco equipo",
       "screenshots": "Capturas"
+    },
+    "noServer": "Este torneo no tiene servidor de Discord. Vincúlalo en los ajustes del torneo antes de aplicar.",
+    "errors": {
+      "discord_bot_token_missing": "La plataforma no tiene configurado el bot de Discord.",
+      "edition_guild_missing": "El torneo no tiene servidor de Discord vinculado.",
+      "discord_unreachable": "No se pudo consultar el servidor. Comprueba que el bot siga dentro e inténtalo de nuevo.",
+      "discord_setup_apply_running": "Ya se está aplicando la configuración. Espera a que termine.",
+      "not_in_server": "{name}: eso no existe en este servidor.",
+      "forbidden_role": "{name}: ese rol da control del servidor o pertenece a un bot; elige otro.",
+      "above_bot": "{name}: el rol está por encima del rol del bot; sube el del bot en los ajustes del servidor.",
+      "missing_link_id": "{name}: elige el rol existente o pide crear uno nuevo.",
+      "wrong_kind": "{name}: el canal o la categoría elegida es de otro tipo.",
+      "missing_category": "{name}: falta su categoría.",
+      "refused": "{name}: Discord no dejó hacerlo. Revisa los permisos del bot.",
+      "rate_limited": "{name}: Discord pidió esperar. Vuelve a aplicar en unos minutos.",
+      "failed": "{name}: Discord respondió con un error ({reason})."
     }
   },
   "formatPreset": {

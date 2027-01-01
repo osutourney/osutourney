@@ -25,7 +25,7 @@ export function DiscordChannelsPanel({
 }: {
   value: EditionDiscordSetup
   onChange: (next: EditionDiscordSetup) => void
-  liveChannels: Array<{ id: string; name: string }>
+  liveChannels: Array<{ id: string; name: string; forum: boolean }>
   liveCategories: Array<{ id: string; name: string }>
 }) {
   const { t } = useSiteI18n()
@@ -161,7 +161,9 @@ export function DiscordChannelsPanel({
                       }
                       options={[
                         { value: NEW, label: t("dashboard:discordSetup.createChannel") },
-                        ...liveChannels.map((live) => ({ value: live.id, label: live.name })),
+                        ...liveChannels
+                          .filter((live) => live.forum === (channel.channelKind === "forum"))
+                          .map((live) => ({ value: live.id, label: live.name })),
                       ]}
                     />
                     <IconButton

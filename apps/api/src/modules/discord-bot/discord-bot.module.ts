@@ -150,9 +150,9 @@ class DiscordBotController {
 
   @Get('discord/guilds/:guildId/channels')
   @UseGuards(JwtAuthGuard, GuildAccessGuard)
-  channels(@Param('guildId') guildId: string, @Query('q') q = '') {
+  channels(@Param('guildId') guildId: string, @Query('q') q = '', @Query('forums') forums?: string) {
     this.requireToken();
-    return this.guilds.channels(guildId, q);
+    return this.guilds.channels(guildId, q, { forums: forums === '1' });
   }
 
   @Get('discord/guilds/:guildId/channels/:id')

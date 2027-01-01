@@ -5,6 +5,7 @@ import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { DiscordChannelsPanel } from "@/features/discord/discord-channels-panel"
 import { DiscordRolesPanel } from "@/features/discord/discord-roles-panel"
 import type { DiscordSetupPageModel } from "@/features/discord/use-discord-setup-page"
+import { discordErrorCodes } from "@/lib/discord-setup-errors"
 import "@/features/discord/discord-setup.css"
 
 const named = (rows: unknown): Array<{ id: string; name: string }> =>
@@ -13,8 +14,15 @@ const named = (rows: unknown): Array<{ id: string; name: string }> =>
     return { id: String(entry.id), name: String(entry.name ?? entry.id) }
   })
 
+/** With whether each one is a forum, which only a forum entry can take. */
+const channelRows = (rows: unknown) => {
+  const forums = new Set((Array.isArray(rows) ? rows : [])
+    .flatMap((row) => ((row as { type?: number }).type === 15 ? [String((row as { id: unknown }).id)] : [])))
+  return named(rows).map((row) => ({ ...row, forum: forums.has(row.id) }))
+}
+
 export function DiscordSetupView({ model }: { model: DiscordSetupPageModel }) {
-  const { t, draft, setDraft, setup, categories, channels, roles, namesValid, save, apply } = model
+  const { t, guildMissing, describe, draft, setDraft, setup, categories, channels, roles, namesValid, save, apply } = model
   const status = draft?.status ?? "draft"
 
   return (
@@ -27,7 +35,7 @@ export function DiscordSetupView({ model }: { model: DiscordSetupPageModel }) {
           <Button variant="outline" disabled={!draft || !namesValid} loading={save.isPending} onClick={() => save.mutate()}>
             {t("dashboard:common.save")}
           </Button>
-          <Button disabled={!draft || !namesValid} loading={apply.isPending} onClick={() => apply.mutate()}>
+          <Button disabled={!draft || !namesValid || guildMissing} loading={apply.isPending} onClick={() => apply.mutate()}>
             {t("dashboard:discordSetup.applyToDiscord")}
           </Button>
         </Toolbar>
@@ -48,9 +56,12 @@ export function DiscordSetupView({ model }: { model: DiscordSetupPageModel }) {
               {draft.lastError ? (
                 <>
                   <Text>{t("dashboard:discordSetup.permissionsHelp")}</Text>
-                  <Text muted>{draft.lastError}</Text>
+                  {discordErrorCodes(draft.lastError).map((code) => (
+                    <Text key={code} muted>{describe(code)}</Text>
+                  ))}
                 </>
               ) : null}
+              {guildMissing ? <Text>{t("dashboard:discordSetup.noServer")}</Text> : null}
               {namesValid ? null : <Text muted>{t("dashboard:discordSetup.fillNames")}</Text>}
             </div>
           </Panel>
@@ -58,7 +69,7 @@ export function DiscordSetupView({ model }: { model: DiscordSetupPageModel }) {
           <DiscordChannelsPanel
             value={draft}
             onChange={setDraft}
-            liveChannels={named(channels.data)}
+            liveChannels={channelRows(channels.data)}
             liveCategories={named(categories.data)}
           />
         </div>

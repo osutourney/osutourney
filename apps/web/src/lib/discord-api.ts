@@ -19,8 +19,10 @@ export async function listDiscordCategories(guildId: string, q = "") {
   return apiGet<DiscordEntityView[] | Paged<DiscordEntityView>>(`/discord/guilds/${guildId}/categories${qs}`)
 }
 
-export async function listDiscordChannels(guildId: string, q = "") {
-  const qs = q ? `?q=${encodeURIComponent(q)}` : ""
+/** Forums are left out unless asked for: nothing can be posted in one as in a text channel. */
+export async function listDiscordChannels(guildId: string, q = "", options: { forums?: boolean } = {}) {
+  const params = new URLSearchParams({ ...(q ? { q } : {}), ...(options.forums ? { forums: "1" } : {}) }).toString()
+  const qs = params ? `?${params}` : ""
   return apiGet<DiscordEntityView[] | Paged<DiscordEntityView>>(`/discord/guilds/${guildId}/channels${qs}`)
 }
 

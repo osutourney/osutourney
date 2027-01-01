@@ -1,6 +1,6 @@
 "use client"
 
-import { useTournamentGuildId } from "@/hooks/use-tournament-guild"
+import { useTournamentGuild } from "@/hooks/use-tournament-guild"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
@@ -18,11 +18,12 @@ import {
   normalizeDiscordSetup,
   type EditionDiscordSetup,
 } from "@/lib/discord-setup"
+import { describeDiscordError, discordErrorCodes } from "@/lib/discord-setup-errors"
 
 export function useDiscordSetupPage() {
   const { t } = useSiteI18n()
   const { edition_id, tournament_id } = useParams<{ edition_id: string; tournament_id: string }>()
-  const guild_id = useTournamentGuildId(tournament_id)
+  const { guildId: guild_id, missing: guildMissing } = useTournamentGuild(tournament_id)
   const notify = useNotify()
   const qc = useQueryClient()
   const [draft, setDraft] = useState<EditionDiscordSetup | null>(null)
@@ -37,8 +38,8 @@ export function useDiscordSetupPage() {
     enabled: Boolean(guild_id),
   })
   const channels = useQuery({
-    queryKey: ["discord-channels", guild_id],
-    queryFn: () => listDiscordChannels(guild_id),
+    queryKey: ["discord-channels", guild_id, "forums"],
+    queryFn: () => listDiscordChannels(guild_id, "", { forums: true }),
     enabled: Boolean(guild_id),
   })
   const roles = useQuery({
@@ -56,13 +57,19 @@ export function useDiscordSetupPage() {
 
   const namesValid = Boolean(draft && discordSetupNamesValid(draft))
 
+  const describe = (code: string) => describeDiscordError(code, draft, t)
+  const notifyError = (error: unknown) => {
+    const codes = discordErrorCodes(error)
+    notify.error(codes.length ? codes.slice(0, 3).map(describe).join(" · ") : error)
+  }
+
   const save = useMutation({
     mutationFn: () => patchDiscordSetup(edition_id, discordSetupPayload(draft ?? {})),
     onSuccess: () => {
       notify.success(t("dashboard:discord.setupSaved"))
       void qc.invalidateQueries({ queryKey: ["discord-setup", edition_id] })
     },
-    onError: (e) => notify.error(e),
+    onError: notifyError,
   })
   const apply = useMutation({
     mutationFn: async () => {
@@ -74,17 +81,12 @@ export function useDiscordSetupPage() {
       void qc.invalidateQueries({ queryKey: ["discord-setup", edition_id] })
     },
     onError: (e) => {
-      const body =
-        e && typeof e === "object" && "body" in e
-          ? ((e as { body?: unknown }).body as { errors?: unknown; message?: unknown } | undefined)
-          : undefined
-      const errors = Array.isArray(body?.errors) ? body.errors.map((item) => String(item)) : []
-      notify.error(errors.length ? errors.slice(0, 3).join(" · ") : e)
+      notifyError(e)
       void qc.invalidateQueries({ queryKey: ["discord-setup", edition_id] })
     },
   })
 
-  return { t, guild_id, draft, setDraft, setup, categories, channels, roles, namesValid, save, apply }
+  return { t, guild_id, guildMissing, describe, draft, setDraft, setup, categories, channels, roles, namesValid, save, apply }
 }
 
 export type DiscordSetupPageModel = ReturnType<typeof useDiscordSetupPage>
