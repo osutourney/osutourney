@@ -82,7 +82,8 @@ A change that adds, moves or removes a folder, entry point or generated file upd
 
 ## Theme
 
-- **Concept and motif:** not defined yet; the owner decides them. Do not invent one in a change.
+- **Concept:** tournament night: preparation and play, with fun.
+- **Motif:** the lines of the bracket.
 - **Palette:** light blue leads and light purple is the second accent, dark by default
   (`packages/tokens/src/tokens.css`). Tournaments and editions bring their own brand colour.
 - **Shapes and motion:** pill controls, round cards, short calm motion; detail in

@@ -99,6 +99,13 @@ source text of the interface. Other languages exist **only as i18n data** (local
 - **Customizable:** effects, sounds and animations can be changed or turned off.
 - **Words for people:** the language of who uses it, not of the system.
 
+## Runtime and dependencies
+
+- **Node** is the current LTS, written once in `.node-version`; CI and images follow it. Published libraries may support
+  older versions in `engines`.
+- One **package manager** version per repository (`packageManager`), and a committed lockfile.
+- Dependencies are kept on their latest stable version; a major one is upgraded on its own commit with checks green.
+
 ## Performance and security
 
 - Designed to be fast: content that is read or indexed is server rendered, client code ships only where needed, and
