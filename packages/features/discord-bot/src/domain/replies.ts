@@ -20,6 +20,14 @@ const en = {
   status: (status: string) => status,
   editionStatus: (status: string) => editionStatusLabel(status, 'en'),
 
+  shift: {
+    confirmed: 'Confirmed, thanks.',
+    released: 'You are off this match. We will look for someone else.',
+    taken: (user: string) => `${user} took it.`,
+    gone: 'This is no longer open.',
+    linkFirst: 'Link your Discord account on OsuTourney first.',
+    noPermission: 'You do not have that staff role in this edition.',
+  },
   unsupported: 'Unsupported interaction.',
   notImplemented: (path: string) => `Command \`${path}\` is not implemented.`,
   about: 'osuTourney Discord bot — slash commands for tournament ops.',
@@ -120,6 +128,14 @@ const es: BotTexts = {
   status: (status) => STATUS_ES[status] ?? status,
   editionStatus: (status) => editionStatusLabel(status, 'es'),
 
+  shift: {
+    confirmed: 'Confirmado, gracias.',
+    released: 'Ya no estás en este partido. Buscaremos a alguien más.',
+    taken: (user: string) => `Lo tomó ${user}.`,
+    gone: 'Esto ya no está disponible.',
+    linkFirst: 'Primero vincula tu cuenta de Discord en OsuTourney.',
+    noPermission: 'No tienes ese cargo de staff en esta edición.',
+  },
   unsupported: 'Interacción no compatible.',
   notImplemented: (path) => `El comando \`${path}\` no está disponible.`,
   about: 'Bot de Discord de osuTourney — comandos para organizar y jugar torneos.',

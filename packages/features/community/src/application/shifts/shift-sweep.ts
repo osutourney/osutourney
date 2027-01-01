@@ -3,10 +3,10 @@
  * compares the lobbies with what each person was last told, so it does not matter whether the
  * time or the staff changed on the website, the bot, a schedule request or the auto scheduler.
  */
+import type { ShiftNoticeKind } from '@osutourney/contracts/staff-notices';
 import type { CommunityStore, ShiftRow } from '../../stores.js';
-import type { ShiftEdition, ShiftLobby, ShiftSources } from './shift-sources.js';
-
-export type ShiftNoticeKind = 'moved' | 'reminder' | 'unanswered' | 'vacancy' | 'covered';
+import { runningEditions, runningLobbies, type RunningEdition } from './shift-editions.js';
+import type { ShiftLobby, ShiftSources } from './shift-sources.js';
 
 export type ShiftNotice = {
   kind: ShiftNoticeKind;
@@ -42,14 +42,15 @@ type Context = {
 
 export async function sweepShifts(
   store: CommunityStore, sources: ShiftSources, send: (notice: ShiftNotice) => Promise<void>, now = new Date(),
-): Promise<void> {
-  const context = { store, sources, send, now };
-  const lobbies = await sources.lobbies(new Date(now.getTime() - LATE_MS));
+): Promise<{ sent: number }> {
+  let sent = 0;
+  const context = { store, sources, send: async (item: ShiftNotice) => { await send(item); sent += 1; }, now };
+  const lobbies = await runningLobbies(sources, new Date(now.getTime() - LATE_MS));
   const rows = await store.shifts.allShifts();
   const byLobby = new Map<number, ShiftRow[]>();
   for (const row of rows) byLobby.set(row.lobby_id, [...(byLobby.get(row.lobby_id) ?? []), row]);
 
-  const editions = new Map((await sources.editions([...new Set(lobbies.map((lobby) => lobby.editionId))]))
+  const editions = new Map((await runningEditions(sources, [...new Set(lobbies.map((lobby) => lobby.editionId))]))
     .map((edition) => [edition.id, edition]));
   for (const lobby of lobbies) {
     const edition = editions.get(lobby.editionId);
@@ -59,9 +60,10 @@ export async function sweepShifts(
   }
   // Played, cancelled or deleted: nothing left to say.
   for (const row of [...byLobby.values()].flat()) await store.shifts.deleteShift(row.id);
+  return { sent };
 }
 
-async function sweepLobby(context: Context, edition: ShiftEdition, lobby: ShiftLobby, known: ShiftRow[]) {
+async function sweepLobby(context: Context, edition: RunningEdition, lobby: ShiftLobby, known: ShiftRow[]) {
   const { store, now } = context;
   const at = lobby.scheduledAt;
   const wait = at ? at.getTime() - now.getTime() : null;
@@ -104,7 +106,7 @@ async function sweepLobby(context: Context, edition: ShiftEdition, lobby: ShiftL
 
 /** Someone new holds the role: the search for it is over, and the host hears who it was. */
 async function coverVacancies(
-  context: Context, edition: ShiftEdition, lobby: ShiftLobby, known: ShiftRow[], role: string, userId: number,
+  context: Context, edition: RunningEdition, lobby: ShiftLobby, known: ShiftRow[], role: string, userId: number,
 ) {
   for (const row of known.filter((item) => item.role === role && VACANT.includes(item.state))) {
     known.splice(known.indexOf(row), 1);
@@ -115,7 +117,7 @@ async function coverVacancies(
 }
 
 function notice(
-  edition: ShiftEdition, lobby: ShiftLobby, row: ShiftRow, kind: ShiftNoticeKind, channel: string,
+  edition: RunningEdition, lobby: ShiftLobby, row: ShiftRow, kind: ShiftNoticeKind, channel: string,
 ): ShiftNotice {
   return {
     kind, channel, shiftId: row.id, role: row.role, lobbyName: lobby.name,
@@ -125,7 +127,7 @@ function notice(
 
 /** A DM to each of those who linked Discord. One that fails must not stop the others. */
 async function tell(
-  context: Context, edition: ShiftEdition, lobby: ShiftLobby, row: ShiftRow, kind: ShiftNoticeKind,
+  context: Context, edition: RunningEdition, lobby: ShiftLobby, row: ShiftRow, kind: ShiftNoticeKind,
   userIds: number[], aboutUserId?: number,
 ) {
   const people = await context.sources.people([...new Set([...userIds, ...(aboutUserId ? [aboutUserId] : [])])]);

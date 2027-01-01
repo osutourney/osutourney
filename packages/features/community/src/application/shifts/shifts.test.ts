@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { CommunityStore, ShiftKey, ShiftRow, ShiftValues } from '../../stores.js';
 import { StaffShiftService } from './shift-service.js';
 import type { ShiftLobby, ShiftSources } from './shift-sources.js';
@@ -39,13 +39,18 @@ function world(channelId: string | null = 'staff') {
   const store = { shifts } as unknown as CommunityStore;
   const sources: ShiftSources = {
     lobbies: async () => [{ ...lobby, staff: [...lobby.staff] }],
-    editions: async () => [{ id: 1, name: 'Cup', tournamentSettings: {}, channelId, hostUserIds: [9] }],
+    editions: async () => [{
+      id: 1, name: 'Cup', status: 'active', tournamentSettings: {},
+      settings: channelId
+        ? { discordSetup: { channels: [{ key: 'staff_announcements', enabled: true, discordChannelId: channelId }] } }
+        : {},
+    }],
+    staff: async () => [{ editionId: 1, userId: 9, roles: ['host'] }],
     people: async (userIds) => userIds.map((id) => ({ id, username: `u${id}`, discordId: `d${id}` })),
     async setLobbyStaff(_lobbyId, role, userId, mode) {
       lobby.staff = lobby.staff.filter((item) => item.userId !== userId || item.role !== role);
       if (mode === 'join') lobby.staff.push({ userId, role });
     },
-    audit: vi.fn(async () => undefined),
   };
   const sent: ShiftNotice[] = [];
   const sweep = async (now = start) => {

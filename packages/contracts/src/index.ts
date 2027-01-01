@@ -18,6 +18,7 @@ export * from './broadcast-templates.js';
 export * from './referee-releases.js';
 export * from './divisions.js';
 export * from './community.js';
+export * from './staff-notices.js';
 export * from './ratings.js';
 export * from './features.js';
 export * from './platform-features.js';
