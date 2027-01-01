@@ -24,4 +24,20 @@ describe('respondInTime', () => {
       expect.objectContaining({ method: 'PATCH', body: JSON.stringify(reply.data) }),
     ));
   });
+
+  it.each([
+    [{ type: 7, data: { content: 'taken' } }, '/messages/@original', 'PATCH'],
+    [{ type: 4, data: { content: 'no', flags: 64 } }, '', 'POST'],
+  ])('acknowledges a slow button press and then sends %o', async (answer, suffix, method) => {
+    const fetchImpl = vi.fn(async () => new Response('{}'));
+    let finish!: (value: typeof answer) => void;
+    const slow = new Promise<typeof answer>((resolve) => { finish = resolve; });
+
+    expect(await respondInTime({ ...interaction, type: 3 }, slow, vi.fn(), { fetchImpl, withinMs: 5 })).toEqual({ type: 6 });
+    finish(answer);
+    await vi.waitFor(() => expect(fetchImpl).toHaveBeenCalledWith(
+      `https://discord.com/api/v10/webhooks/app/tok${suffix}`,
+      expect.objectContaining({ method, body: JSON.stringify(answer.data) }),
+    ));
+  });
 });
