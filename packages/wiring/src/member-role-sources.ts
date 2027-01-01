@@ -1,22 +1,12 @@
 import type { DbPair } from '@osutourney/database';
 import type { MemberRoleSources } from '@osutourney/discord-bot';
-import { listEditionsOfTournamentIds } from '@osutourney/edition';
 import { listUsers } from '@osutourney/identity';
 import { listActiveStaffOfEditions, listEditionPlayersById, listEditionTeamsBySeed } from '@osutourney/roster';
-import { listTournamentsWithGuild } from '@osutourney/tournament';
-
-const OVER = new Set(['completed', 'archived']);
+import { listGuildEditions } from './guild-editions.js';
 
 export function memberRoleSources({ dbRead }: DbPair): MemberRoleSources {
   return {
-    async runningEditions() {
-      const guilds = new Map((await listTournamentsWithGuild(dbRead)).map((row) => [row.id, row.guildId]));
-      const editions = await listEditionsOfTournamentIds(dbRead, [...guilds.keys()]);
-      return editions.flatMap((edition) => {
-        const guildId = guilds.get(edition.tournament_id);
-        return guildId && !OVER.has(edition.status) ? [{ id: edition.id, guildId, settings: edition.settings }] : [];
-      });
-    },
+    guildEditions: () => listGuildEditions(dbRead),
     async members(editionId) {
       const [players, teams, staff] = await Promise.all([
         listEditionPlayersById(dbRead, editionId),

@@ -1,4 +1,5 @@
 import { type NotificationTemplateKind } from '@osutourney/contracts/platform-features';
+import { shiftButtonId, staffShiftNoticeVarsSchema, type ShiftButtonAction } from '@osutourney/contracts/staff-notices';
 import { discordTimestamp, editionStatusLabel, type TournamentLanguage } from '@osutourney/rules/tournament-language';
 
 type Vars = Record<string, unknown>;
@@ -205,16 +206,18 @@ export function buildNotificationTemplate(
     case 'screening_results':
       return notice(str(vars, 'message', str(vars, 'preview', text.screeningReady(edition))));
     case 'staff_shift': {
-      const event = str(vars, 'event');
-      const at = Number(vars.at);
-      const shown = Number.isFinite(at) && at > 0 ? `<t:${at}:${event === 'reminder' ? 'R' : 'F'}>` : text.tbd;
-      const button = (label: string, action: string, style: number) =>
-        ({ type: 2, style, label, custom_id: `shift:${action}:${String(vars.shiftId)}` });
-      const buttons = event === 'vacancy' ? [button(text.takeIt, 'take', 1)]
-        : event === 'moved' || event === 'reminder' ? [button(text.canGo, 'yes', 3), button(text.cannotGo, 'no', 4)]
+      const parsed = staffShiftNoticeVarsSchema.safeParse(vars);
+      // A notice queued by another version still says something, without buttons.
+      if (!parsed.success) return notice(str(vars, 'matchup', text.match));
+      const shift = parsed.data;
+      const shown = shift.at > 0 ? `<t:${shift.at}:${shift.event === 'reminder' ? 'R' : 'F'}>` : text.tbd;
+      const button = (label: string, action: ShiftButtonAction, style: number) =>
+        ({ type: 2, style, label, custom_id: shiftButtonId(action, shift.shiftId) });
+      const buttons = shift.event === 'vacancy' ? [button(text.takeIt, 'take', 1)]
+        : shift.event === 'moved' || shift.event === 'reminder' ? [button(text.canGo, 'yes', 3), button(text.cannotGo, 'no', 4)]
         : [];
       return {
-        ...notice(text.shift(event, str(vars, 'role'), str(vars, 'matchup', text.match), edition, shown, str(vars, 'who', text.someone))),
+        ...notice(text.shift(shift.event, shift.role, shift.matchup, shift.editionName, shown, shift.who ?? text.someone)),
         ...(buttons.length ? { components: [{ type: 1, components: buttons }] } : {}),
       };
     }

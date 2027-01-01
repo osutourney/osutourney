@@ -6,4 +6,5 @@ export { PendingAppealsError } from '@osutourney/domain-kit';
 export * from './infrastructure/drizzle-site-page-repository.js';
 export * from './infrastructure/drizzle-site-template-repository.js';
 export * from './infrastructure/edition-reads.js';
+export { createDiscordProvisioner } from './infrastructure/discord-provisioner.js';
 export { editionResourceParent, findLatestEditionId } from './infrastructure/resource-parents.js';

@@ -9,17 +9,18 @@ export type ShiftLobby = {
 export type ShiftEdition = {
   id: number;
   name: string;
+  status: string;
+  settings: unknown;
   tournamentSettings: unknown;
-  /** Where staff are asked to cover a place; `null` when the host set no channel. */
-  channelId: string | null;
-  hostUserIds: number[];
 };
 
 export type ShiftSources = {
-  /** Lobbies to be played of editions still running, including those that started after `since`. */
-  lobbies(since: Date): Promise<ShiftLobby[]>;
-  editions(editionIds: number[]): Promise<ShiftEdition[]>;
+  /** Lobbies to be played of those editions, including those that started after `since`. */
+  lobbies(editionIds: number[], since: Date): Promise<ShiftLobby[]>;
+  /** Editions of tournaments that have a Discord server, whatever their status. */
+  editions(): Promise<ShiftEdition[]>;
+  staff(editionIds: number[]): Promise<Array<{ editionId: number; userId: number; roles: unknown }>>;
   people(userIds: number[]): Promise<Array<{ id: number; username: string; discordId: string | null }>>;
+  /** Through the use case of the module that owns lobbies, which also audits it. */
   setLobbyStaff(lobbyId: number, role: string, userId: number, mode: 'join' | 'leave'): Promise<void>;
-  audit(action: string, lobbyId: number, userId: number, role: string): Promise<void>;
 };

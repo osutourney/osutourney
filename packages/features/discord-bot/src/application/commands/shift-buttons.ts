@@ -1,5 +1,7 @@
-/** The buttons of the notices to staff: `shift:yes|no|take:<id>`. */
+/** The buttons of the notices to staff. */
+import { parseShiftButtonId } from '@osutourney/contracts/staff-notices';
 import type { TournamentLanguage } from '@osutourney/rules/tournament-language';
+import { BOT_TEXTS } from '../../domain/replies.js';
 import type { BotShifts } from '../../sources.js';
 import type { BotCapability, DiscordBotActions } from '../actions.js';
 import type { DiscordInteraction } from '../bot-support.js';
@@ -13,25 +15,6 @@ const CAPABILITY: Record<string, BotCapability> = {
   referee: 'joinLobbyAsReferee', streamer: 'joinLobbyAsStreamer', caster: 'joinLobbyAsCaster',
 };
 
-const TEXTS = {
-  en: {
-    confirmed: 'Confirmed, thanks.',
-    released: 'You are off this match. We will look for someone else.',
-    taken: (user: string) => `${user} took it.`,
-    gone: 'This is no longer open.',
-    linkFirst: 'Link your Discord account on OsuTourney first.',
-    noPermission: 'You do not have that staff role in this edition.',
-  },
-  es: {
-    confirmed: 'Confirmado, gracias.',
-    released: 'Ya no estás en este partido. Buscaremos a alguien más.',
-    taken: (user: string) => `Lo tomó ${user}.`,
-    gone: 'Esto ya no está disponible.',
-    linkFirst: 'Primero vincula tu cuenta de Discord en OsuTourney.',
-    noPermission: 'No tienes ese cargo de staff en esta edición.',
-  },
-};
-
 /** Only whoever pressed sees it; the message with the buttons stays for the rest. */
 const whisper = (content: string) => ({ type: REPLY, data: { content, flags: EPHEMERAL } });
 
@@ -40,13 +23,13 @@ export async function answerShiftButton(
   deps: { shifts: BotShifts; access: BotAccess; actions: DiscordBotActions },
   language: TournamentLanguage,
 ) {
-  const text = TEXTS[language];
-  const [, action, id] = /^shift:(yes|no|take):(\d+)$/.exec(input.data?.custom_id ?? '') ?? [];
-  if (!action || !id) return whisper(text.gone);
+  const text = BOT_TEXTS[language].shift;
+  const button = parseShiftButtonId(input.data?.custom_id ?? '');
+  if (!button) return whisper(text.gone);
+  const { action, shiftId } = button;
   const user = await deps.access.linkedUser(input);
   if (!user) return whisper(text.linkFirst);
 
-  const shiftId = Number(id);
   if (action === 'take') {
     const info = await deps.shifts.info(shiftId);
     if (!info) return whisper(text.gone);

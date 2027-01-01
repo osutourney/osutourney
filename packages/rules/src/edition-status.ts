@@ -12,6 +12,9 @@ const transitions: Record<EditionStatus, EditionStatus[]> = {
   archived: [],
 };
 
+/** Nothing more happens in it: no roles to keep up, no matches to staff. */
+export const isEditionOver = (status: string) => status === 'completed' || status === 'archived';
+
 export function canTransitionEditionStatus(from: EditionStatus, to: EditionStatus): boolean {
   if (from === to) return true;
   return transitions[from]?.includes(to) ?? false;

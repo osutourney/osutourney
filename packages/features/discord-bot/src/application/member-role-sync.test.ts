@@ -21,7 +21,7 @@ function setup(rows: MemberRoleRow[] = [], staff = members) {
   const store = { ofGuild: async () => rows, save: vi.fn(), remove: vi.fn() };
   const guild = { addMemberRole: vi.fn(async () => true), removeMemberRole: vi.fn(async () => true) };
   const sources = {
-    runningEditions: async () => [{ id: 1, guildId: 'g', settings }],
+    guildEditions: async () => [{ id: 1, guildId: 'g', status: 'active', settings }],
     members: async () => staff,
     discordIds: async (ids: number[]) => new Map(ids.map((id) => [id, `d${id}`])),
   };

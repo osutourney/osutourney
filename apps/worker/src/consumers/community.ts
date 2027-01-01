@@ -3,7 +3,8 @@ import { communitySources } from '../community-sources.js';
 import { createCommunityStore, sendEditionSurveys, sweepFollows, sweepShifts } from '@osutourney/community';
 import { shiftSources } from '@osutourney/wiring';
 import { QUEUE_NAMES } from '@osutourney/contracts';
-import { surveysJobSchema, followsJobSchema } from '@osutourney/contracts/features';
+import { surveysJobSchema, followsJobSchema, staffShiftsJobSchema } from '@osutourney/contracts/features';
+import type { StaffShiftNoticeVars } from '@osutourney/contracts/staff-notices';
 import { noticeLanguage } from '@osutourney/rules/tournament-language';
 import { createQueue, createWorker } from '@osutourney/queue';
 import type { WorkerContext } from '../context.js';
@@ -78,25 +79,21 @@ export async function startCommunity(context: WorkerContext) {
     QUEUE_NAMES.communityStaffShifts,
     env.REDIS_URL,
     async (job) => {
-      const parsed = followsJobSchema.safeParse(job.data);
+      const parsed = staffShiftsJobSchema.safeParse(job.data);
       if (!parsed.success) throw new Error('Invalid staff shifts job payload');
-      await sweepShifts(
+      return tracked(QUEUE_NAMES.communityStaffShifts, job.id, parsed.data, () => sweepShifts(
         createCommunityStore({ dbRead, dbWrite }),
         shiftSources(dbWrite),
         async ({ kind, channel, userId, shiftId, role, lobbyName, editionId, editionName, at, who }) => {
+          const vars: StaffShiftNoticeVars = {
+            event: kind, shiftId, role, who, matchup: lobbyName, editionName,
+            at: at ? Math.floor(at.getTime() / 1000) : 0,
+          };
           await surveyNotify.enqueue({
-            channel,
-            edition_id: editionId,
-            user_id: userId,
-            template: 'staff_shift',
-            payload: {},
-            vars: {
-              event: kind, shiftId, role, who, matchup: lobbyName, editionName,
-              at: at ? Math.floor(at.getTime() / 1000) : 0,
-            },
+            channel, edition_id: editionId, user_id: userId, template: 'staff_shift', payload: {}, vars,
           });
         },
-      );
+      ));
     },
   );
   watch(shiftsWorker, 'staff shift notices failed');
@@ -104,7 +101,7 @@ export async function startCommunity(context: WorkerContext) {
   const shiftsQueue = createQueue(QUEUE_NAMES.communityStaffShifts, env.REDIS_URL);
   await shiftsQueue.add(QUEUE_NAMES.communityStaffShifts, { event_id: 'community-staff-shifts-scheduled' }, {
     jobId: 'community-staff-shifts-scheduled',
-    repeat: { every: 30_000 },
+    repeat: { every: 60_000 },
   });
   const surveysQueue = createQueue(QUEUE_NAMES.communitySurveys, env.REDIS_URL);
   await surveysQueue.add(QUEUE_NAMES.communitySurveys, { event_id: 'edition-surveys-scheduled' }, {

@@ -6,6 +6,7 @@ export * from './application/follows/follow-sweep.js';
 export * from './application/shifts/shift-sweep.js';
 export * from './application/shifts/shift-service.js';
 export type * from './application/shifts/shift-sources.js';
+export type { RunningEdition } from './application/shifts/shift-editions.js';
 export type * from './domain/sources.js';
 export type * from './stores.js';
 export { createCommunityStore } from './infrastructure/store.js';

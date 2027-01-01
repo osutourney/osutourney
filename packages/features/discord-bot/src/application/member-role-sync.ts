@@ -4,11 +4,12 @@
  * a transfer or a change of staff all end up in Discord, however they were made.
  */
 import { normalizeDiscordSetup } from '@osutourney/rules/discord-setup';
+import { isEditionOver } from '@osutourney/rules/edition-status';
 import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 import { teamDiscordRoleId } from './edition-role-sync.js';
 import { DiscordUnavailableError } from './guild-service.js';
 
-export type SyncEdition = { id: number; guildId: string; settings: unknown };
+export type SyncEdition = { id: number; guildId: string; status: string; settings: unknown };
 
 export type EditionMembers = {
   players: Array<{ user_id: number; status: string; team_id: number | null }>;
@@ -17,8 +18,8 @@ export type EditionMembers = {
 };
 
 export type MemberRoleSources = {
-  /** Editions still running whose tournament has a server. */
-  runningEditions(): Promise<SyncEdition[]>;
+  /** Editions of tournaments that have a server, whatever their status. */
+  guildEditions(): Promise<SyncEdition[]>;
   members(editionId: number): Promise<EditionMembers>;
   discordIds(userIds: number[]): Promise<Map<number, string>>;
 };
@@ -108,7 +109,8 @@ export async function syncMemberRoles(
 ): Promise<{ changes: number }> {
   const now = options.now ?? new Date();
   const byGuild = new Map<string, SyncEdition[]>();
-  for (const edition of await sources.runningEditions()) {
+  for (const edition of await sources.guildEditions()) {
+    if (isEditionOver(edition.status)) continue;
     byGuild.set(edition.guildId, [...(byGuild.get(edition.guildId) ?? []), edition]);
   }
   let changes = 0;

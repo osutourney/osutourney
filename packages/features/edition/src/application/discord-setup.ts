@@ -1,5 +1,6 @@
 import type { AuditWriter } from '@osutourney/audit';
 import { DomainError } from '@osutourney/domain-kit';
+import type { DiscordProvisioner } from '../domain/discord-provisioner.js';
 import type { EditionRepository } from '../domain/index.js';
 import { asObject, mergeEditionSettings } from './shared.js';
 import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
@@ -22,27 +23,28 @@ export async function patchDiscordSetup(
   return mergeEditionSettings(repo, audit, id, { discordSetup: setup }, actor_id);
 }
 
-export async function applyDiscordSetup(repo: EditionRepository, id: number, token: string) {
+/** `discord` is `null` when the platform has no bot token. */
+export async function applyDiscordSetup(repo: EditionRepository, id: number, discord: DiscordProvisioner | null) {
   const row = await repo.get(id);
   if (!row) throw DomainError.notFound('Edition not found');
   const stored = await getDiscordSetup(repo, id);
   const guildId = row.tournament.guild_id as string | undefined;
   const errors: string[] = [];
   const output: Record<string, unknown> = {
-    attempted: Boolean(token && guildId),
+    attempted: Boolean(discord && guildId),
     categories: [],
     roles: [],
     channels: [],
     errors,
   };
   const setup: EditionDiscordSetup = normalizeDiscordSetup(stored);
-  if (!token) errors.push('discord_bot_token_missing');
+  if (!discord) errors.push('discord_bot_token_missing');
   if (!guildId) errors.push('edition_guild_missing');
-  if (token && guildId) {
-    const discord = discordClient(token, errors);
-    const categoryIds = await applyCategories(discord, guildId, setup.categories ?? [], output.categories as unknown[]);
-    const roleIds = await applyRoles(discord, guildId, setup.roles ?? [], errors, output.roles as unknown[]);
-    await applyChannels(discord, guildId, setup.channels ?? [], categoryIds, roleIds, errors, output.channels as unknown[]);
+  if (discord && guildId) {
+    const call = noting(discord, errors);
+    const categoryIds = await applyCategories(call, guildId, setup.categories ?? [], output.categories as unknown[]);
+    const roleIds = await applyRoles(call, guildId, setup.roles ?? [], errors, output.roles as unknown[]);
+    await applyChannels(call, guildId, setup.channels ?? [], categoryIds, roleIds, errors, output.channels as unknown[]);
     setup.status = errors.length ? 'needs_permissions' : 'applied';
     setup.appliedAt = new Date().toISOString();
     setup.lastError = errors.length ? errors.join('; ') : undefined;
@@ -57,32 +59,20 @@ function isDiscordSnowflake(value: string): boolean {
   return /^\d{16,22}$/.test(value);
 }
 
-type DiscordClient = (label: string, method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown) => Promise<{ id?: string } | null>;
+type NotingCall = (label: string, ...request: Parameters<DiscordProvisioner>) => Promise<{ id?: string } | null>;
 
-/** Calls Discord and notes what failed: one refused entry must not stop the rest. */
-function discordClient(token: string, errors: string[]): DiscordClient {
-  return async (label, method, path, body) => {
-    try {
-      const response = await fetch(`https://discord.com/api/v10${path}`, {
-        method,
-        headers: { Authorization: `Bot ${token}`, 'Content-Type': 'application/json' },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      });
-      if (!response.ok) {
-        const detail = await response.text().catch(() => '');
-        errors.push(`${label}:${response.status}${detail ? `:${detail.slice(0, 120)}` : ''}`);
-        return null;
-      }
-      return await response.json() as { id?: string };
-    } catch (error) {
-      errors.push(`${label}:${error instanceof Error ? error.message : String(error)}`);
-      return null;
-    }
+/** Notes what failed: one refused entry must not stop the rest. */
+function noting(discord: DiscordProvisioner, errors: string[]): NotingCall {
+  return async (label, ...request) => {
+    const answer = await discord(...request);
+    if (answer.ok) return answer.data;
+    errors.push(`${label}:${answer.error}`);
+    return null;
   };
 }
 
 /** Each applier writes the Discord ids back on the entries it creates. */
-async function applyCategories(discord: DiscordClient, guildId: string, categories: DiscordSetupCategory[], created: unknown[]) {
+async function applyCategories(discord: NotingCall, guildId: string, categories: DiscordSetupCategory[], created: unknown[]) {
   const ids = new Map<string, string>();
   for (const category of categories) {
     if (!category.discordCategoryId || !isDiscordSnowflake(category.discordCategoryId)) {
@@ -97,7 +87,7 @@ async function applyCategories(discord: DiscordClient, guildId: string, categori
 }
 
 async function applyRoles(
-  discord: DiscordClient, guildId: string, roles: DiscordSetupRole[], errors: string[], created: unknown[],
+  discord: NotingCall, guildId: string, roles: DiscordSetupRole[], errors: string[], created: unknown[],
 ) {
   const ids = new Map<string, string>();
   for (const role of roles) {
@@ -120,7 +110,7 @@ async function applyRoles(
 }
 
 async function applyChannels(
-  discord: DiscordClient,
+  discord: NotingCall,
   guildId: string,
   channels: DiscordSetupChannel[],
   categoryIds: Map<string, string>,

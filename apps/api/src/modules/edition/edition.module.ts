@@ -31,7 +31,7 @@ import {
 } from '@osutourney/contracts/dashboard';
 import { reorderSitePagesSchema, upsertSitePageSchema } from '@osutourney/contracts/site-pages';
 import {
-  accountKeyForEdition, applyDiscordSetup, applyEligibilityToPlayer, 
+  accountKeyForEdition, applyDiscordSetup, createDiscordProvisioner, applyEligibilityToPlayer, 
   createEligibilityPolicy, deleteEdition, deleteEligibilityPolicy,
   deleteSitePage, createSitePageRepository, evaluateEligibilityForPlayer, evaluateEligibilityPolicy,
   getDiscordSetup, getEditionIrcConfig, getEditionPortal, getEditionViewer, getEligibilityPolicy,
@@ -328,7 +328,8 @@ class EditionController {
   @Post('editions/:id/discord-setup/apply')
   async applyDiscordSetup(@Param('id') id: string) {
     const editionId = await this.requireEditionId(requireEntityId(id));
-    const result = await applyDiscordSetup(this.repo(), editionId, loadApiEnv().DISCORD_BOT_TOKEN);
+    const token = loadApiEnv().DISCORD_BOT_TOKEN;
+    const result = await applyDiscordSetup(this.repo(), editionId, token ? createDiscordProvisioner(token) : null);
     const errors = Array.isArray(result.output.errors) ? result.output.errors : [];
     if (errors.length) {
       throw new BadRequestException({
