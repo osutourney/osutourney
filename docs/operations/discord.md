@@ -15,7 +15,13 @@ The model (catalog, presets, permissions) is `packages/rules/src/discord-setup.t
   "apply permissions" on. It is on for channels the platform creates and off for linked ones, which
   keep theirs. Writing them **replaces** the overwrites of the channel.
 - Removing an entry in the dashboard never deletes it on Discord.
-- The bot needs Manage Roles and Manage Channels, and its role above the ones it hands out.
+- The invite asks for `DISCORD_BOT_PERMISSIONS` (manage channels and roles, view, send, history,
+  embeds, files, public threads), never Administrator. Applying gives the bot its own overwrite on
+  each channel it writes permissions to, so private channels stay open to it. In a linked channel
+  that keeps its own permissions, the host has to let the bot in.
+- The bot's role has to sit above the ones it hands out.
+- Servers that invited the bot before this keep Administrator until someone removes it in
+  Server settings → Roles.
 
 ## Automatic roles
 

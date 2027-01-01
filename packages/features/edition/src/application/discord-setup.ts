@@ -74,7 +74,8 @@ export async function applyDiscordSetup(repo: EditionRepository, id: number, dis
       const roleIds = await applyRoles(run, setup.roles ?? [], output.roles as unknown[]);
       const botId = await botUserId(run);
       if (botId) errors.push(...await rolesAboveBot(discord, guild, setup, botId));
-      await applyChannels(run, setup.channels ?? [], categoryIds, roleIds, botId, output.channels as unknown[]);
+      // Without its own overwrite the bot, which is no administrator, would lock itself out.
+      if (botId) await applyChannels(run, setup.channels ?? [], categoryIds, roleIds, botId, output.channels as unknown[]);
     }
     setup.status = errors.length ? 'needs_permissions' : 'applied';
     setup.appliedAt = new Date().toISOString();
@@ -194,7 +195,7 @@ async function applyChannels(
   channels: DiscordSetupChannel[],
   categoryIds: Map<string, string>,
   roleIds: Map<string, string>,
-  bot: string | undefined,
+  bot: string,
   created: unknown[],
 ) {
   const pending = channels.filter((channel) => channel.enabled).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));

@@ -351,6 +351,18 @@ export function discordSetupNamesValid(setup: EditionDiscordSetup): boolean {
 const VIEW_BITS = (1n << 10n) | (1n << 16n); // view channel, read history
 const SEND_BITS = (1n << 11n) | (1n << 35n) | (1n << 38n); // send, open threads, send in threads
 
+/**
+ * What the invite asks for, and no more (never Administrator): manage channels and roles, plus what
+ * the bot posts and what it has to hold itself to grant it in a channel.
+ */
+export const DISCORD_BOT_PERMISSIONS = String(
+  VIEW_BITS | SEND_BITS
+  | (1n << 4n) // manage channels
+  | (1n << 14n) // embed links
+  | (1n << 15n) // attach files
+  | (1n << 28n), // manage roles
+);
+
 export type DiscordOverwrite = { id: string; type: 0 | 1; allow: string; deny: string };
 
 const bits = (flags: DiscordPermissionFlags) => (flags.view ? VIEW_BITS : 0n) | (flags.send ? SEND_BITS : 0n);

@@ -43,6 +43,7 @@ import {
   type DiscordInteraction,
 } from '@osutourney/discord-bot';
 import { createUserRepository, getDiscordAccessToken, readUser } from '@osutourney/identity';
+import { DISCORD_BOT_PERMISSIONS } from '@osutourney/rules/discord-setup';
 import { createQueue } from '@osutourney/queue';
 import { listStaffGuildRows, RosterService, StaffPermissionService } from '@osutourney/roster';
 import type { Request, Response } from 'express';
@@ -282,7 +283,7 @@ class DiscordBotController {
     const gid = guildId || guildIdAlt;
     const params = new URLSearchParams({
       client_id: this.applicationId,
-      permissions: '8',
+      permissions: DISCORD_BOT_PERMISSIONS,
       scope: 'bot applications.commands',
     });
     if (gid) {

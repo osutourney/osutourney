@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  channelPermissionFlags, discordChannelOverwrites, normalizeDiscordSetup, type DiscordSetupChannel,
+  channelPermissionFlags, DISCORD_BOT_PERMISSIONS, discordChannelOverwrites, normalizeDiscordSetup, type DiscordSetupChannel,
 } from './discord-setup.js';
 
 const channel = (permissionPreset: string, rolePermissions = {}): DiscordSetupChannel => ({
@@ -25,5 +25,20 @@ describe('Discord setup permissions', () => {
     });
     expect(setup.roles!.find((row) => row.key === 'host')!.discordRoleId).toBeUndefined();
     expect(setup.channels!.find((row) => row.key === 'rules')!.discordChannelId).toBeUndefined();
+  });
+});
+
+describe('the bot invite', () => {
+  const held = BigInt(DISCORD_BOT_PERMISSIONS);
+
+  it('never asks for Administrator', () => {
+    expect(held & (1n << 3n)).toBe(0n);
+  });
+
+  it('holds every permission it grants in a channel', () => {
+    const announcements = { key: 'announcements', name: 'announcements', enabled: true } as const;
+    for (const overwrite of discordChannelOverwrites(announcements, new Map([['host', '2']]), '1', '3')) {
+      expect(BigInt(overwrite.allow) & ~held).toBe(0n);
+    }
   });
 });
