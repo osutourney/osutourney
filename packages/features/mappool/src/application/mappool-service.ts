@@ -108,12 +108,17 @@ export class MappoolService {
     });
   }
 
-  async get(id: number) {
+  /** `visible` narrows the maps to those the caller may see; the cover is taken from what is left. */
+  async get(
+    id: number,
+    visible?: <T extends Record<string, unknown>>(beatmaps: T[]) => Promise<T[]>,
+  ) {
     const mappool = await this.store.pools.pool(id);
     if (!mappool) throw DomainError.notFound('Mappool not found');
     const maps = await this.listBeatmaps(id);
-    const coverUrl = readStoredCover(mappool) ?? coverFromBeatmaps(maps.beatmaps);
-    return { ...mappool, gamemode: maps.gamemode, coverUrl, beatmaps: maps.beatmaps, poolers: maps.poolers };
+    const beatmaps = visible ? await visible(maps.beatmaps) : maps.beatmaps;
+    const coverUrl = readStoredCover(mappool) ?? coverFromBeatmaps(beatmaps);
+    return { ...mappool, gamemode: maps.gamemode, coverUrl, beatmaps, poolers: maps.poolers };
   }
 
   async editionOfPool(id: number): Promise<number | null> {

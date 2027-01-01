@@ -160,7 +160,10 @@ export class MappoolController {
     );
   }
   @RequireStaffCapability(StaffCapability.ReadDashboard)
-  @Get(':id') get(@Param('id') id: string) { return this.service.get(requireEntityId(id)); }
+  @Get(':id') get(@Param('id') id: string, @Req() request: AuthRequest) {
+    const poolId = requireEntityId(id);
+    return this.service.get(poolId, (beatmaps) => this.seenBy(request, poolId, beatmaps));
+  }
   @RequireStaffCapability(StaffCapability.ModifyMappools)
   @Post() create(@Body() body: unknown) { return this.service.create(createMappoolSchema.parse(body)); }
   @RequireStaffCapability(StaffCapability.ModifyMappools)
