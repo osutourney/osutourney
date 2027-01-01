@@ -1,7 +1,7 @@
 import { z } from 'zod/v4';
 import { editionViewKeySchema } from './site-pages.js';
-import { bbxListPhaseSchema, when, bbxToneSchema, statusFields, bbxOptionSchema, bbxTeamRefSchema, bbxRoundSchema, bbxMatchSchema, bbxMatchGroupSchema, bbxMatchDetailSchema, bbxPersonSchema, bbxPlayerSchema, bbxTeamWithPlayersSchema, bbxStaffSchema, bbxMappoolSchema, bbxLobbySchema, bbxLobbyGroupSchema, bbxStaffGroupSchema } from './bbx-context-entities.js';
-export { bbxListPhaseSchema, type BbxListPhase, bbxToneSchema, bbxOptionSchema, bbxTeamRefSchema, bbxSlotCountSchema, bbxRoundSchema, bbxMatchSideSchema, bbxMatchSchema, bbxMatchGroupSchema, bbxMatchDetailSchema, bbxTeamSchema, bbxPersonSchema, bbxPlayerSchema, bbxTeamWithPlayersSchema, bbxStaffSchema, bbxBeatmapSchema, bbxMappoolSchema, bbxLobbySchema, bbxLobbyGroupSchema, bbxStaffGroupSchema } from './bbx-context-entities.js';
+import { bbxListPhaseSchema, when, bbxToneSchema, statusFields, bbxOptionSchema, bbxTeamRefSchema, bbxRoundSchema, bbxMatchSchema, bbxMatchGroupSchema, bbxMatchDetailSchema, bbxPersonSchema, bbxPlayerSchema, bbxTeamWithPlayersSchema, bbxStaffSchema, bbxMappoolSchema, bbxLobbySchema, bbxLobbyGroupSchema, bbxStaffGroupSchema, bbxEventSchema } from './bbx-context-entities.js';
+export { bbxListPhaseSchema, type BbxListPhase, bbxToneSchema, bbxOptionSchema, bbxTeamRefSchema, bbxSlotCountSchema, bbxRoundSchema, bbxMatchSideSchema, bbxMatchSchema, bbxMatchGroupSchema, bbxMatchDetailSchema, bbxTeamSchema, bbxPersonSchema, bbxPlayerSchema, bbxTeamWithPlayersSchema, bbxStaffSchema, bbxBeatmapSchema, bbxMappoolSchema, bbxLobbySchema, bbxLobbyGroupSchema, bbxStaffGroupSchema, bbxEventSchema } from './bbx-context-entities.js';
 
 /**
  * Data context for bbxlang sheets (`/bbx/*`): the data a `.bbx` view template renders with,
@@ -23,7 +23,7 @@ export const BBX_SUPPORTED_BBXLANG = '^0.8.0';
 export const bbxSourceSchema = z.enum([
   'rounds', 'matches', 'teams', 'players', 'staff', 'mappools', 'lobbies',
   'match', 'team', 'player', 'mappool',
-  'standings', 'brackets', 'stats', 'registration', 'highlights', 'format',
+  'standings', 'brackets', 'stats', 'registration', 'highlights', 'format', 'events',
 ]);
 export type BbxSource = z.infer<typeof bbxSourceSchema>;
 
@@ -53,10 +53,10 @@ export type BbxViewManifest = {
 
 /** Edition views → the sources each one gets. Same keys as `editionViewKeySchema`. */
 export const BBX_EDITION_VIEWS: Record<BbxEditionView, BbxViewManifest> = {
-  home: { sources: ['highlights', 'stats', 'format'], realtime: ['match', 'lobby', 'score'] },
+  home: { sources: ['highlights', 'stats', 'format', 'events'], realtime: ['match', 'lobby', 'score'] },
   rules: { sources: ['format'], realtime: ['round'] },
   about: { sources: ['staff'] },
-  schedule: { sources: ['matches', 'rounds'], paginated: 'matches', params: ['q', 'status', 'round', 'division', 'limit'], realtime: ['match', 'lobby'] },
+  schedule: { sources: ['matches', 'rounds', 'events'], paginated: 'matches', params: ['q', 'status', 'round', 'division', 'limit'], realtime: ['match', 'lobby'] },
   matches: { sources: ['matches', 'rounds'], paginated: 'matches', params: ['q', 'status', 'round', 'division', 'limit'], realtime: ['match', 'lobby', 'score'] },
   match_detail: { sources: ['match'], entity: 'match', realtime: ['match', 'lobby', 'score'] },
   standings: { sources: ['standings'], realtime: ['match', 'score'] },
@@ -86,7 +86,7 @@ export const BBX_SOURCE_ROOTS: Record<BbxSource, string[]> = {
   staff: ['staff', 'staffGroups'], mappools: ['mappools'], lobbies: ['lobbies', 'lobbyGroups'],
   match: ['match'], team: ['team', 'teamMatches', 'matchGroups'], player: ['player', 'matchGroups'], mappool: ['mappool'],
   standings: ['standings'], brackets: ['brackets', 'bracket', 'groups'], stats: ['stats'],
-  registration: ['registration'], highlights: ['highlights'], format: ['format'],
+  registration: ['registration'], highlights: ['highlights'], format: ['format'], events: ['events', 'upcomingEvents'],
 };
 
 /** Tournament hub views. */
@@ -590,6 +590,9 @@ export const bbxEditionContextSchema = z.object({
   teamMatches: z.array(bbxMatchSchema).optional(),
   staffGroups: z.array(bbxStaffGroupSchema).optional(),
   highlights: bbxHighlightsSchema.optional(),
+  /** Upcoming first, then past ones, newest first. */
+  events: z.array(bbxEventSchema).optional(),
+  upcomingEvents: z.array(bbxEventSchema).optional(),
   /** The query of the view (`q` of the search box). */
   query: z.object({ q: z.string().nullable() }).optional(),
   player: bbxPlayerSchema.nullable().optional(),

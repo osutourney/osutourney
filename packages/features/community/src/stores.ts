@@ -2,7 +2,7 @@
  * What community needs from its own tables. The rules depend on this; `infrastructure/` answers it.
  */
 import type { CommunitySubject, FollowTarget } from '@osutourney/contracts/community';
-import type { comments, followStates, follows, staffShifts } from '@osutourney/database/community';
+import type { comments, editionEvents, followStates, follows, staffShifts } from '@osutourney/database/community';
 
 export type CommentRow = typeof comments.$inferSelect;
 export type NewComment = typeof comments.$inferInsert;
@@ -77,4 +77,20 @@ export type ShiftStore = {
   claimShift(id: number): Promise<ShiftRow | undefined>;
 };
 
-export type CommunityStore = { threads: ThreadStore; surveys: SurveyStore; follows: FollowStore; shifts: ShiftStore };
+export type EventRow = typeof editionEvents.$inferSelect;
+export type NewEvent = typeof editionEvents.$inferInsert;
+
+export type EventStore = {
+  get(id: number): Promise<EventRow | undefined>;
+  /** In the order they happen. */
+  ofEdition(editionId: number): Promise<EventRow[]>;
+  byIds(ids: number[]): Promise<EventRow[]>;
+  startingSince(since: Date): Promise<EventRow[]>;
+  /** Published ones, and hidden ones Discord still shows. */
+  forCalendar(since: Date): Promise<EventRow[]>;
+  create(values: NewEvent): Promise<EventRow>;
+  update(id: number, values: Partial<NewEvent>): Promise<EventRow | undefined>;
+  remove(id: number): Promise<void>;
+};
+
+export type CommunityStore = { threads: ThreadStore; surveys: SurveyStore; follows: FollowStore; shifts: ShiftStore; events: EventStore };

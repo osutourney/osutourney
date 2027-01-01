@@ -2,7 +2,7 @@ import type { MappoolDirectory } from './directory.js';
 import { randomUUID } from 'node:crypto';
 import { MappoolReplays, type ReplayStore } from './replays.js';
 import { MappoolSuggestions } from './suggestions.js';
-import type { SlotTakeoverDto } from '@osutourney/contracts/features';
+import type { MappoolLinks, SlotTakeoverDto } from '@osutourney/contracts/features';
 import { removeFromPool, takeSlot } from './curation.js';
 import type { MappoolStore } from '../stores.js';
 import type { AuditRecorder } from '@osutourney/audit';
@@ -201,6 +201,14 @@ export class MappoolService {
     await this.audit({ action: 'mappool.delete', entityType: 'mappool', entityId: String(id), before: deleted });
     await this.releaseImages([asRecord(deleted.rules).coverUrl]);
     return deleted;
+  }
+
+  async setLinks(id: number, links: MappoolLinks) {
+    const before = await this.store.pools.pool(id);
+    if (!before) throw DomainError.notFound('Mappool not found');
+    const updated = await this.store.pools.updatePool(id, { links, updatedAt: new Date() });
+    await this.audit({ action: 'mappool.set_links', entityType: 'mappool', entityId: String(id), before, after: updated });
+    return updated;
   }
 
   async setVisibility(id: number, published: boolean) {

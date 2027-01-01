@@ -104,3 +104,14 @@ describe('staff shifts', () => {
     expect(await sweep()).toEqual([]);
   });
 });
+
+describe('substitutes', () => {
+  it('tells who is left on the role instead of posting a vacancy', async () => {
+    const { lobby, sweep } = world();
+    lobby.staff.push({ userId: 2, role: 'referee' });
+    await sweep();
+    lobby.staff = lobby.staff.filter((item) => item.userId !== 1);
+    expect(await sweep()).toEqual(['backup dm:d2']);
+    expect(await sweep()).toEqual([]);
+  });
+});

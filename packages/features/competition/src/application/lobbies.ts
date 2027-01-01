@@ -62,7 +62,7 @@ async function patchStaff(
   id: number,
   role: LobbyRole,
   userId: number | undefined,
-  mode: 'join' | 'leave' | 'assign' | 'clear',
+  mode: 'join' | 'leave' | 'assign' | 'primary' | 'clear',
   actor?: string,
 ) {
   const lobby = await repo.getLobby(id);
@@ -74,9 +74,9 @@ async function patchStaff(
 
 export function assignLobbyRole(
   repo: CompetitionRepository, audit: AuditWriter, id: number,
-  role: LobbyRole, userId: number, actor?: string,
+  role: LobbyRole, userId: number, actor?: string, primary?: boolean,
 ) {
-  return patchStaff(repo, audit, id, role, userId, 'assign', actor);
+  return patchStaff(repo, audit, id, role, userId, primary ? 'primary' : 'assign', actor);
 }
 export function joinLobbyStaff(
   repo: CompetitionRepository, audit: AuditWriter, id: number,

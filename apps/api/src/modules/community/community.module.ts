@@ -1,6 +1,7 @@
 import { communitySources } from './community-sources.js';
 import { Module } from '@nestjs/common';
-import { CommunityService, createCommunityStore, FeedbackPlaces, FollowService } from '@osutourney/community';
+import { createAuditWriter } from '@osutourney/audit';
+import { CommunityService, createCommunityStore, EventService, FeedbackPlaces, FollowService } from '@osutourney/community';
 import type { Database } from '@osutourney/database';
 import { MappoolService } from '@osutourney/mappool';
 import { EditionResolverService, StaffPermissionService } from '@osutourney/roster';
@@ -11,12 +12,29 @@ import { MappoolModule } from '../mappool/mappool.module.js';
 import { RosterModule } from '../roster/roster.module.js';
 import { CommunityController, FollowController } from './community.controller.js';
 import { SiteCommunityController } from './site-community.controller.js';
+import { EventsController } from './events.controller.js';
+import { EventDiscordPicker } from './event-discord-targets.js';
+import { loadApiEnv } from '@osutourney/config';
+import { DiscordGuildService } from '@osutourney/discord-bot';
+import { SiteEventsController } from './site-events.controller.js';
 import { subjectPolicies } from './subject-policies.js';
 
 @Module({
   imports: [IdentityModule, RosterModule, MappoolModule],
-  controllers: [FollowController, CommunityController, SiteCommunityController],
+  controllers: [FollowController, CommunityController, SiteCommunityController, EventsController, SiteEventsController],
   providers: [{
+    provide: EventDiscordPicker,
+    inject: [DB_READ],
+    useFactory: (dbRead: Database) => new EventDiscordPicker(
+      new DiscordGuildService(loadApiEnv().DISCORD_BOT_TOKEN), communitySources(dbRead),
+    ),
+  }, {
+    provide: EventService,
+    inject: [DB_READ, DB_WRITE],
+    useFactory: (dbRead: Database, dbWrite: Database) => new EventService(
+      createCommunityStore({ dbRead, dbWrite }), communitySources(dbWrite), createAuditWriter(dbWrite),
+    ),
+  }, {
     provide: FollowService,
     inject: [DB_READ, DB_WRITE],
     useFactory: (dbRead: Database, dbWrite: Database) => new FollowService(createCommunityStore({ dbRead, dbWrite }), communitySources(dbWrite)),

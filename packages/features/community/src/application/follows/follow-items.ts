@@ -1,10 +1,16 @@
 /** The matches and qualifier lobbies that concern a set of teams or matches, as followers see them. */
 import type { CommunitySources } from '../../domain/sources.js';
+import type { CommunityStore, EventRow } from '../../stores.js';
 import { lobbyList } from '@osutourney/contracts/lobby-settings';
+import { readMatchMeta } from '@osutourney/contracts/match-meta';
 
 export type FollowItem = {
-  /** `match:<id>`, or `lobby:<id>` for a qualifier lobby. */
+  /** `match:<id>`, `lobby:<id>` for a qualifier lobby, or `event:<id>`. */
   key: string;
+  /** A staff event: told also when it starts, and it has no result. */
+  isEvent?: boolean;
+  /** A match staff keep off the public site. */
+  hidden?: boolean;
   scheduledAt: Date | null;
   endedAt: Date | null;
   finished: boolean;
@@ -49,6 +55,7 @@ export async function itemsFor(sources: CommunitySources, teamIds: number[], mat
     return [{
       ...where,
       key: `match:${match.id}`,
+      hidden: readMatchMeta(match.result).hidden === true,
       scheduledAt: match.scheduledAt ?? match.lobbyScheduledAt,
       endedAt: match.endedAt,
       finished: match.status === 'completed' || match.winner_team_id != null,
@@ -78,9 +85,49 @@ export async function itemsFor(sources: CommunitySources, teamIds: number[], mat
   return items;
 }
 
+/** Published events as followers see them, by id. */
+export async function eventItems(
+  sources: CommunitySources, events: EventRow[],
+): Promise<FollowItem[]> {
+  const shown = events.filter((event) => event.published);
+  if (!shown.length) return [];
+  const editions = new Map((await sources.editions([...new Set(shown.map((event) => event.edition_id))]))
+    .filter((row) => !SILENT.includes(row.status))
+    .map((row) => [row.id, row]));
+  const tournaments = new Map(
+    (await sources.tournaments([...new Set([...editions.values()].map((row) => row.tournament_id))]))
+      .map((row) => [row.id, row]),
+  );
+  return shown.flatMap((event) => {
+    const edition = editions.get(event.edition_id);
+    const tournament = edition && tournaments.get(edition.tournament_id);
+    if (!edition || !tournament) return [];
+    return [{
+      key: `event:${event.id}`,
+      isEvent: true,
+      scheduledAt: event.startsAt,
+      endedAt: event.endsAt,
+      finished: event.status === 'done',
+      cancelled: event.status === 'cancelled',
+      teamIds: [],
+      matchup: event.title,
+      editionId: edition.id,
+      tournamentId: tournament.id,
+      tournamentSettings: tournament.settings,
+      editionName: `${tournament.name} · ${edition.name}`,
+    }];
+  });
+}
+
 /** Which of these items are still there. */
-export async function existingItems(sources: CommunitySources, keys: string[]): Promise<Set<string>> {
+export async function existingItems(
+  store: Pick<CommunityStore, 'events'>, sources: CommunitySources, keys: string[],
+): Promise<Set<string>> {
   const ids = (prefix: string) => keys.filter((key) => key.startsWith(prefix)).map((key) => Number(key.slice(prefix.length)));
   const found = await sources.existingFixtures(ids('match:'), ids('lobby:'));
-  return new Set([...found.matchIds.map((id) => `match:${id}`), ...found.lobbyIds.map((id) => `lobby:${id}`)]);
+  const events = await store.events.byIds(ids('event:'));
+  return new Set([
+    ...found.matchIds.map((id) => `match:${id}`), ...found.lobbyIds.map((id) => `lobby:${id}`),
+    ...events.map((event) => `event:${event.id}`),
+  ]);
 }

@@ -20,6 +20,7 @@ import { MappoolBeatmapsPanel } from "@/features/mappool/mappool-beatmaps-panel"
 import { EditionSlotColorsPanel } from "@/features/mappool/edition-slot-colors-panel"
 import { SuggestionsPanel } from "@/features/mappool/suggestions-panel"
 import { MappoolFmRulesPanel } from "@/features/mappool/mappool-fm-rules-panel"
+import { MappoolLinksPanel } from "@/features/mappool/mappool-links-panel"
 import { poolersFromApi } from "@/features/mappool/poolers"
 import { PoolersStrip } from "@/features/mappool/poolers-strip"
 import { resolveFmRules } from "@osutourney/rules/fm-rules-inheritance"
@@ -122,6 +123,7 @@ export function MappoolDetailView({ model }: { model: MappoolDetailPageModel }) 
             </Text>
           ) : null}
           <PoolersStrip poolers={poolersFromApi(detail.data.poolers)} />
+          {canModify ? <MappoolLinksPanel key={mappool_id} mappoolId={mappool_id} links={detail.data.links} /> : null}
           {canModify ? <EditionSlotColorsPanel editionId={edition_id} settings={edition.data?.settings} /> : null}
           {canModify ? (
             <MappoolFmRulesPanel

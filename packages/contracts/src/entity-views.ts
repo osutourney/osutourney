@@ -228,6 +228,7 @@ export const mappoolViewSchema = z.object({
   status: z.string(),
   rules: z.record(z.unknown()),
   published: z.boolean(),
+  links: z.unknown(),
   ...stored,
 });
 export type MappoolView = z.infer<typeof mappoolViewSchema>;

@@ -17,6 +17,13 @@ export function assignedRefereeIds(settings: unknown): number[] {
   return list.filter((id): id is number => typeof id === 'number');
 }
 
+/** osu! ids of the streamers put on this lobby, who get `!mp addref` when its room opens. */
+export async function lobbyStreamerOsuIds(db: Database, settings: unknown): Promise<string[]> {
+  const list = lobbyList(settings, 'streamer_ids') ?? [readLobbySettings(settings).streamer_id];
+  const rows = await listUsers(db, list.map(Number).filter((id) => Number.isFinite(id) && id > 0));
+  return rows.flatMap((row) => (row.osuId ? [row.osuId] : []));
+}
+
 /** Who may run the room of a lobby: its referees first, then staff who can change scores. */
 export async function listLobbyReferees(
   db: Database, editionId: number, settings: unknown,

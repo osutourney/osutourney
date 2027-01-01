@@ -190,6 +190,30 @@ when porting behavior from older projects.
   same rules and is answered at `/sheets/workspace-invites/<workspaceId>`; the sender is always the
   signed-in user.
 
+## Staff events, match links and teams
+
+- Staff change the teams of a match while it is undecided (`PUT …/matches/:id/teams`); an
+  Autoreferee match with an open room refuses it.
+- A match keeps several stream and VOD links (`PUT …/matches/:id/links`, streamers too): the
+  public site shows the latest stream and every VOD. A mappool keeps showcase and stream links.
+- An edition event (`edition_events`, owned by `community`) has a kind (presets), times, links
+  and an audience: `followers`, or `participants` (players and staff as well). Hidden ones are
+  neither public nor told. Followers get DMs when it is set, moved or cancelled, 15 minutes
+  before and when it starts.
+- The worker mirrors published events to the scheduled events of the edition's Discord server on
+  the follows tick: it creates, edits, completes or cancels them. A 4xx refusal is kept on the
+  event (`discordError`) and not retried until it changes. An event Discord still shows cannot be
+  deleted: cancel it first.
+- An event may name a channel of that server and a role: it is posted there, mentioning only that
+  role, at the same moments followers hear of it. The channel must belong to the edition's server.
+- `GET /site/editions/:id/events/calendar.ics` (on the site, `…/editions/:id/calendar.ics`) lists
+  dated matches, without hidden ones, and published events.
+- Two hours after a played match with an assigned streamer ends without a VOD, the main streamer
+  gets one DM. Matches without a streamer and forfeits ask for nothing.
+- Someone who leaves a role that others still hold makes the staff shift sweep tell those
+  substitutes; an emptied role is offered as a vacancy. The dashboard marks who is assigned to two
+  lobbies starting less than an hour apart (same edition only).
+
 ## Rule changes mid-edition
 
 Each edition holds its own rules. Once a player is registered (not rejected or withdrawn),

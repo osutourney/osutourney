@@ -60,21 +60,16 @@ export function MatchMetaChips({
       ),
     })
   }
-  if (meta.vodUrl) {
+  meta.vodUrls.forEach((href, index) => {
     chips.push({
-      key: "vod",
+      key: `vod-${index}`,
       node: (
-        <a
-          className="match-meta-chip match-meta-chip--link"
-          href={meta.vodUrl}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {t("edition.matchVod")}
+        <a className="match-meta-chip match-meta-chip--link" href={href} target="_blank" rel="noreferrer">
+          {t("edition.matchVod")}{meta.vodUrls.length > 1 ? ` ${index + 1}` : ""}
         </a>
       ),
     })
-  }
+  })
   if (chips.length === 0) return null
   return (
     <div className="match-meta-chips">

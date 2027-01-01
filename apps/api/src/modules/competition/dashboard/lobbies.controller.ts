@@ -34,6 +34,7 @@ import {
   listMatches,
   lockLobbyScores,
   scheduleLobby,
+  staffConflicts,
   unlockLobbyScores,
   updateLobby,
 } from '@osutourney/competition';
@@ -49,7 +50,8 @@ import { type AuthRequest } from '../../identity/identity.module.js';
 import { RequireStaffCapability } from '../../roster/require-staff-capability.decorator.js';
 import { requireEntityId } from '../../../entity-id.js';
 import { respondList } from '../../../list-page.js';
-import { osuMatchFetcher } from '../competition-runtime.js';
+import { competitionLog, osuMatchFetcher } from '../competition-runtime.js';
+import { addrefStreamers } from './streamer-addref.js';
 import { CompetitionContext } from './competition-context.js';
 
 /** Lobbies: schedule, roles, teams and results. */
@@ -159,18 +161,43 @@ export class LobbiesController {
   async assignRole(@Param('id') id: string, @Param('role') role: string, @Body() body: unknown) {
     const parsedRole = lobbyRoleSchema.parse(role);
     const lobbyId = requireEntityId(id);
-    const userId = assignLobbyRoleSchema.parse(body).user_id;
+    const { user_id: userId, primary } = assignLobbyRoleSchema.parse(body);
     await this.assertHoldsRole(await this.editions.resolveResource('lobby', lobbyId), parsedRole, userId);
-    return assignLobbyRole(this.context.competition(), this.context.audit(), lobbyId, parsedRole, userId);
+    const updated = await assignLobbyRole(this.context.competition(), this.context.audit(), lobbyId, parsedRole, userId, undefined, primary);
+    await this.addrefNewStreamer(lobbyId, parsedRole, userId);
+    return updated;
+  }
+
+  /** A streamer who comes in while the bot has the room open gets `!mp addref` at once. */
+  private async addrefNewStreamer(lobbyId: number, role: string, userId: number) {
+    if (role !== 'streamer') return;
+    try {
+      const lobby = await this.context.competition().getLobby(lobbyId);
+      if (lobby) await addrefStreamers(lobby, [userId], (ids) => this.context.users(ids));
+    } catch (error) {
+      // The role is already saved; the streamer can ask again from the lobby.
+      competitionLog.warn('lobby.streamer_addref.failed', { lobbyId, error: String(error) });
+    }
+  }
+
+  @Delete('lobbies/:id/roles/:role/:userId')
+  @RequireStaffCapability(StaffCapability.ModifyLobbies)
+  removeRole(@Param('id') id: string, @Param('role') role: string, @Param('userId') userId: string) {
+    return leaveLobbyStaff(
+      this.context.competition(), this.context.audit(), requireEntityId(id), lobbyRoleSchema.parse(role),
+      requireEntityId(userId),
+    );
   }
 
   @Post('lobbies/:id/roles/:role/join')
   @RequireStaffCapability('lobbyRole')
-  joinRole(@Param('id') id: string, @Param('role') role: string, @Req() request: AuthRequest, @Body() body: unknown) {
-    return joinLobbyStaff(
-      this.context.competition(), this.context.audit(), requireEntityId(id), lobbyRoleSchema.parse(role),
-      actingUserId(request, assignLobbyRoleSchema.parse(body).user_id),
-    );
+  async joinRole(@Param('id') id: string, @Param('role') role: string, @Req() request: AuthRequest, @Body() body: unknown) {
+    const lobbyId = requireEntityId(id);
+    const parsedRole = lobbyRoleSchema.parse(role);
+    const userId = actingUserId(request, assignLobbyRoleSchema.parse(body).user_id);
+    const updated = await joinLobbyStaff(this.context.competition(), this.context.audit(), lobbyId, parsedRole, userId);
+    await this.addrefNewStreamer(lobbyId, parsedRole, userId);
+    return updated;
   }
 
   @Post('lobbies/:id/roles/:role/leave')
@@ -180,6 +207,12 @@ export class LobbiesController {
       this.context.competition(), this.context.audit(), requireEntityId(id), lobbyRoleSchema.parse(role),
       actingUserId(request, assignLobbyRoleSchema.parse(body).user_id),
     );
+  }
+
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  @Get('editions/:editionId/staff-conflicts')
+  async listStaffConflicts(@Param('editionId') editionId: string) {
+    return staffConflicts(await this.context.staffedLobbies(requireEntityId(editionId)));
   }
 
   @Delete('lobbies/:id/roles/:role')

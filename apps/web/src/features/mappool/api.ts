@@ -42,6 +42,10 @@ export async function deleteMappool(mappool_id: string) {
   return apiSend(`/mappools/${mappool_id}`, "DELETE")
 }
 
+export async function setMappoolLinks(mappool_id: string, links: { showcaseUrls: string[]; streamUrls: string[] }) {
+  return apiSend(`/mappools/${mappool_id}/links`, "PUT", links)
+}
+
 export async function setMappoolVisibility(mappool_id: string, published: boolean) {
   return apiSend(`/mappools/${mappool_id}/visibility`, "PATCH", { published })
 }

@@ -35,7 +35,7 @@ import {
 import { readEditionWithTournament } from '@osutourney/edition';
 import { listPoolBeatmaps, readMappool } from '@osutourney/mappool';
 import { listTeamPlayers, readTeam } from '@osutourney/roster';
-import { listLobbyReferees } from './lobby-referees.js';
+import { listLobbyReferees, lobbyStreamerOsuIds } from './lobby-referees.js';
 import { readDivision } from '@osutourney/tournament';
 import { readLobbySettings, type LobbySettings } from '@osutourney/contracts/lobby-settings';
 import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
@@ -449,6 +449,6 @@ export async function buildMatchRefereeOptions(input: {
       blueOsuId: blueCaptain,
     },
     mappool: { slots },
-    streamers: editionRules?.streamers ?? [],
+    streamers: [...new Set([...(editionRules?.streamers ?? []), ...await lobbyStreamerOsuIds(input.db, lobby.settings)])],
   };
 }

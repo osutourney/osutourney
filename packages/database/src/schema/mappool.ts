@@ -11,6 +11,8 @@ export const mappools = pgTable('mappools', {
   name: varchar('name', { length: 128 }).notNull(),
   status: varchar('status', { length: 24 }).notNull().default('draft'),
   rules: jsonb('rules').notNull().default({}),
+  /** Showcase videos and stream links, as `contracts` `mappoolLinksSchema`. */
+  links: jsonb('links').notNull().default({}),
   published: boolean('published').notNull().default(false),
   /** State of the zip with the maps; only the mappack build and sweep write it. */
   mappackStatus: varchar('mappack_status', { length: 16 }),

@@ -16,9 +16,19 @@ const broadcastOverrideSchema = z
   })
   .partial();
 
+/** A match keeps every link it had: a stream cut short gets a new one after the old. */
+const linkList = z.array(httpUrl).max(10);
+
+export const matchLinksSchema = z.object({ streamUrls: linkList.optional(), vodUrls: linkList.optional() });
+export type MatchLinksDto = z.infer<typeof matchLinksSchema>;
+
 export const matchMetaSchema = z.object({
+  /** The stream to watch: the last one added. */
   streamUrl: httpUrl.nullish(),
+  /** The first recording. */
   vodUrl: httpUrl.nullish(),
+  streamUrls: linkList.optional(),
+  vodUrls: linkList.optional(),
   eventLabel: z.string().trim().max(64).nullish(),
   hidden: z.boolean().optional(),
   /** Optional per-match override of edition/round broadcast templates. */
@@ -30,6 +40,9 @@ export type MatchMeta = z.infer<typeof matchMetaSchema>;
 export const patchMatchMetaSchema = z.object({
   streamUrl: z.union([httpUrl, z.literal('')]).nullish(),
   vodUrl: z.union([httpUrl, z.literal('')]).nullish(),
+  /** Whole lists, which win over the single fields; empty clears. */
+  streamUrls: linkList.optional(),
+  vodUrls: linkList.optional(),
   eventLabel: z.string().trim().max(64).nullish(),
   hidden: z.boolean().optional(),
   /** Pass `null` to clear match-level broadcast overrides. */
@@ -96,9 +109,17 @@ export function readMatchMeta(result: unknown): MatchMeta {
         Object.entries(broadcastParsed.data).filter(([, value]) => typeof value === 'string' && value.trim()),
       )
     : undefined;
+  const links = (list: unknown, single: unknown) => {
+    const found = (Array.isArray(list) ? list : [single]).flatMap((value) => link(value) ?? []);
+    return found.length > 0 ? found : undefined;
+  };
+  const streamUrls = links(raw.streamUrls, raw.streamUrl);
+  const vodUrls = links(raw.vodUrls, raw.vodUrl);
   return {
-    streamUrl: link(raw.streamUrl),
-    vodUrl: link(raw.vodUrl),
+    streamUrl: streamUrls?.at(-1),
+    vodUrl: vodUrls?.[0],
+    streamUrls,
+    vodUrls,
     eventLabel: text(raw.eventLabel),
     hidden: raw.hidden === true ? true : undefined,
     broadcast: broadcast && Object.keys(broadcast).length > 0 ? broadcast : undefined,
@@ -115,6 +136,20 @@ export function mergeMatchMeta(result: unknown, patch: PatchMatchMetaDto): Recor
     const value = typeof patch[key] === 'string' ? (patch[key] as string).trim() : '';
     if (value) base[key] = value;
     else delete base[key];
+    if (key !== 'eventLabel') delete base[`${key}s`];
+  }
+  // The single field stays next to its list for the readers that show one link.
+  for (const [list, single, pick] of [['streamUrls', 'streamUrl', -1], ['vodUrls', 'vodUrl', 0]] as const) {
+    const values = patch[list];
+    if (values === undefined) continue;
+    const unique = [...new Set(values)];
+    if (unique.length > 0) {
+      base[list] = unique;
+      base[single] = unique.at(pick);
+    } else {
+      delete base[list];
+      delete base[single];
+    }
   }
   if (patch.hidden !== undefined) {
     if (patch.hidden) base.hidden = true;

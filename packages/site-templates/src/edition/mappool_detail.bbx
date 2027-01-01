@@ -3,7 +3,7 @@
 [card image={{mappool.coverUrl}}]
 [row wrap gap=sm]
 [badge icon=music]{{mappool.beatmapCount}} {{t.edition.mapsUnit}}[/badge][if {{mappool.ratingLabel}}][badge icon=messages]{{mappool.ratingLabel}}[/badge][/if][badge icon=star]{{mappool.starRangeLabel}}[/badge][each {{mappool.slotCounts}} as=slot][badge color={{slot.color}} bg="{{slot.color}}26"]{{slot.prefix}} ×{{slot.count}}[/badge][/each]
-[if {{mappool.mappackUrl}}][button href={{mappool.mappackUrl}} icon=download variant=ghost size=sm newtab]{{t.edition.mappack}}[/button][/if][if {{mappool.mpCommands}}][copy value={{mappool.mpCommands}} done={{t.edition.copied}}]{{t.edition.copyAllMp}}[/copy][/if]
+[each {{mappool.showcases}} as=video][button href={{video.href}} icon=video size=sm newtab]{{t.edition.mappoolShowcase}} {{video.part}}[/button][/each][if {{mappool.streamUrl}}][button href={{mappool.streamUrl}} icon=live variant=secondary size=sm newtab]{{t.edition.matchWatch}}[/button][/if][if {{mappool.mappackUrl}}][button href={{mappool.mappackUrl}} icon=download variant=ghost size=sm newtab]{{t.edition.mappack}}[/button][/if][if {{mappool.mpCommands}}][copy value={{mappool.mpCommands}} done={{t.edition.copied}}]{{t.edition.copyAllMp}}[/copy][/if]
 [/row]
 [if {{mappool.poolers}}][row wrap gap=sm][small]{{t.edition.poolers}}[/small][each {{mappool.poolers}} as=person][user={{person.name}} avatar={{person.avatarUrl}}][/each][/row][/if]
 [/card]

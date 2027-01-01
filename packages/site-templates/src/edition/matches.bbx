@@ -16,7 +16,7 @@
 [matchup href={{match.href}} title={{match.roundName}} time="{{match.scheduledAt.zonedLabel || t.edition.scheduleTimeTbd}}" status={{match.phaseLabel}} color={{match.phaseColor}} live={{match.isLive}} winner={{match.winner}}
   a={{match.home.name}} a-image={{match.home.logoUrl}} a-flag={{match.home.countryCode}} a-score={{match.home.score}} a-label={{t.edition.sideRed}} a-from={{t.edition.scheduleTbd}}
   b={{match.away.name}} b-image={{match.away.logoUrl}} b-flag={{match.away.countryCode}} b-score={{match.away.score}} b-label={{t.edition.sideBlue}} b-from={{t.edition.scheduleTbd}}]
-[if {{match.bestOfValue}}][badge]{{t.edition.bestOfPrefix}} {{match.bestOfValue}}[/badge][/if][badge]{{match.eventLabel}}[/badge][if {{match.streamUrl}}][button href={{match.streamUrl}} icon=live size=sm newtab]{{t.edition.matchWatch}}[/button][/if][if {{match.vodUrl}}][button href={{match.vodUrl}} icon=video variant=ghost size=sm newtab]{{t.edition.matchVod}}[/button][/if]
+[if {{match.bestOfValue}}][badge]{{t.edition.bestOfPrefix}} {{match.bestOfValue}}[/badge][/if][badge]{{match.eventLabel}}[/badge][if {{match.streamUrl}}][button href={{match.streamUrl}} icon=live size=sm newtab]{{t.edition.matchWatch}}[/button][/if][each {{match.vods}} as=vod][button href={{vod.href}} icon=video variant=ghost size=sm newtab]{{t.edition.matchVod}} {{vod.part}}[/button][/each]
 [/matchup]
 [/each]
 [/column]

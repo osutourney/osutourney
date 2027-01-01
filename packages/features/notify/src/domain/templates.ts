@@ -24,6 +24,7 @@ type Texts = {
   staffDecision(edition: string, accepted: boolean): string;
   teamInvite(team: string, edition: string, url: string): string;
   editionSurvey(edition: string, url: string): string;
+  vodReminder(matchup: string, edition: string, url: string): string;
   follow(event: string, matchup: string, edition: string, at: string, url: string): string;
   teamMemberAdded(team: string, edition: string): string;
   teamMemberVerify(team: string, edition: string, url: string): string;
@@ -54,11 +55,13 @@ const TEXTS: Record<TournamentLanguage, Texts> = {
       scheduled: `**${matchup}** is scheduled for ${at}`,
       rescheduled: `**${matchup}** moved to ${at}`,
       unscheduled: `**${matchup}** no longer has a date`,
-      cancelled: `A match you follow was cancelled`,
+      cancelled: matchup ? `**${matchup}** was cancelled` : `Something you follow was cancelled`,
       reminder: `**${matchup}** starts ${at}`,
+      started: `**${matchup}** is starting now`,
       result: `**${matchup}** is over`,
     } as Record<string, string>)[event] ?? matchup}${edition ? ` · ${edition}` : ''}${link(url)}`,
     editionSurvey: (edition, url) => `**${edition}** is over. How was it? Leave a short review: stars, what went well and what to improve${link(url)}`,
+    vodReminder: (matchup, edition, url) => `**${matchup}**${edition ? ` · ${edition}` : ''} has no video yet. If it was streamed, add the VOD link to the match${link(url)}`,
     teamInvite: (team, edition, url) => `You were invited to **${team}** in **${edition}**. Open the edition portal to accept or decline${link(url)}`,
     teamMemberAdded: (team, edition) => `You are now on team **${team}** in **${edition}**.`,
     teamMemberVerify: (team, edition, url) => `You were added to **${team}** in **${edition}**. Link your osu! account to finish verification${link(url)}`,
@@ -83,6 +86,7 @@ const TEXTS: Record<TournamentLanguage, Texts> = {
         unanswered: `**${match}** · ${edition}: ${who} (${place}) has not answered about the new time, ${at}.`,
         vacancy: `**${edition}** needs a ${place} for **${match}**, ${at}.`,
         covered: `${who} took the ${place} place of **${match}** · ${edition}, ${at}.`,
+        backup: `${who} is no longer ${place} of **${match}** · ${edition}, ${at}. You are still down for it: be ready to cover.`,
       } as Record<string, string>)[kind] ?? match;
     },
     canGo: 'I can', cannotGo: 'I can’t', takeIt: 'Take it',
@@ -96,11 +100,13 @@ const TEXTS: Record<TournamentLanguage, Texts> = {
       scheduled: `**${matchup}** quedó para ${at}`,
       rescheduled: `**${matchup}** cambió a ${at}`,
       unscheduled: `**${matchup}** se quedó sin fecha`,
-      cancelled: `Se canceló un encuentro que sigues`,
+      cancelled: matchup ? `Se canceló **${matchup}**` : `Se canceló algo que sigues`,
       reminder: `**${matchup}** empieza ${at}`,
+      started: `**${matchup}** está empezando`,
       result: `**${matchup}** terminó`,
     } as Record<string, string>)[event] ?? matchup}${edition ? ` · ${edition}` : ''}${link(url)}`,
     editionSurvey: (edition, url) => `**${edition}** terminó. ¿Qué te pareció? Deja una reseña breve: estrellas, lo que salió bien y qué mejorar${link(url)}`,
+    vodReminder: (matchup, edition, url) => `**${matchup}**${edition ? ` · ${edition}` : ''} todavía no tiene video. Si se transmitió, agrega el enlace del VOD al match${link(url)}`,
     teamInvite: (team, edition, url) => `Te invitaron a **${team}** en **${edition}**. Abre el portal de la edición para aceptar o rechazar${link(url)}`,
     teamMemberAdded: (team, edition) => `Ya eres parte del equipo **${team}** en **${edition}**.`,
     teamMemberVerify: (team, edition, url) => `Te añadieron a **${team}** en **${edition}**. Vincula tu cuenta de osu! para terminar la verificación${link(url)}`,
@@ -125,6 +131,7 @@ const TEXTS: Record<TournamentLanguage, Texts> = {
         unanswered: `**${match}** · ${edition}: ${who} (${place}) no ha respondido sobre el nuevo horario, ${at}.`,
         vacancy: `**${edition}** necesita ${place} para **${match}**, ${at}.`,
         covered: `${who} tomó el puesto de ${place} en **${match}** · ${edition}, ${at}.`,
+        backup: `${who} ya no está como ${place} en **${match}** · ${edition}, ${at}. Tú sigues en el puesto: prepárate para cubrir.`,
       } as Record<string, string>)[kind] ?? match;
     },
     canGo: 'Sí puedo', cannotGo: 'No puedo', takeIt: 'Tomar',
@@ -165,8 +172,12 @@ export function buildNotificationTemplate(
       const at = Number(vars.at);
       // Discord shows the time in each reader's own zone.
       const moment = Number.isFinite(at) && at > 0 ? `<t:${at}:${event === 'reminder' ? 'R' : 'F'}>` : '';
-      return notice(text.follow(event, str(vars, 'matchup', text.match), edition, moment, str(vars, 'url')));
+      // Nothing is known about a deleted item, so the cancellation does not name it.
+      const matchup = str(vars, 'matchup', event === 'cancelled' ? '' : text.match);
+      return notice(text.follow(event, matchup, edition, moment, str(vars, 'url')));
     }
+    case 'vod_reminder':
+      return notice(text.vodReminder(str(vars, 'matchup', text.match), edition, str(vars, 'url')));
     case 'team_member_added':
       return notice(text.teamMemberAdded(team, edition));
     case 'team_member_verify':

@@ -172,7 +172,7 @@ export function lobbyStaffPatch(
   settings: Record<string, unknown>,
   role: LobbyRole,
   userId: number,
-  mode: 'join' | 'leave' | 'assign' | 'clear',
+  mode: 'join' | 'leave' | 'assign' | 'primary' | 'clear',
 ): LobbyStaffPatch {
   if (mode === 'clear') {
     return { [`${role}_id`]: null, [`${role}_ids`]: [] };
@@ -180,8 +180,9 @@ export function lobbyStaffPatch(
 
   const current = staffIds(settings, role);
   let next: number[];
-  if (mode === 'assign') next = [userId];
-  else if (mode === 'join') next = current.includes(userId) ? current : [...current, userId];
+  // The first one of a role is its main person; the others are substitutes.
+  if (mode === 'primary') next = [userId, ...current.filter((id) => id !== userId)];
+  else if (mode === 'assign' || mode === 'join') next = current.includes(userId) ? current : [...current, userId];
   else next = current.filter((id) => id !== userId);
 
   return {

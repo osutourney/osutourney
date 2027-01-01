@@ -28,7 +28,7 @@
 [matchup href={{me.next.match.href}} title={{me.next.match.roundName}} time="{{me.next.match.scheduledAt.zonedLabel || t.edition.scheduleTimeTbd}}" status={{me.next.match.statusLabel}} live={{me.next.match.isLive}} winner={{me.next.match.winner}}
   a={{me.next.match.home.name}} a-image={{me.next.match.home.logoUrl}} a-flag={{me.next.match.home.countryCode}} a-score={{me.next.match.home.score}} a-label={{t.edition.sideRed}} a-from={{t.edition.scheduleTbd}}
   b={{me.next.match.away.name}} b-image={{me.next.match.away.logoUrl}} b-flag={{me.next.match.away.countryCode}} b-score={{me.next.match.away.score}} b-label={{t.edition.sideBlue}} b-from={{t.edition.scheduleTbd}}]
-[if {{me.next.match.bestOfValue}}][badge]{{t.edition.bestOfPrefix}} {{me.next.match.bestOfValue}}[/badge][/if][badge]{{me.next.match.eventLabel}}[/badge][if {{me.next.match.streamUrl}}][button href={{me.next.match.streamUrl}} icon=live size=sm newtab]{{t.edition.matchWatch}}[/button][/if][if {{me.next.match.vodUrl}}][button href={{me.next.match.vodUrl}} icon=video variant=ghost size=sm newtab]{{t.edition.matchVod}}[/button][/if]
+[if {{me.next.match.bestOfValue}}][badge]{{t.edition.bestOfPrefix}} {{me.next.match.bestOfValue}}[/badge][/if][badge]{{me.next.match.eventLabel}}[/badge][if {{me.next.match.streamUrl}}][button href={{me.next.match.streamUrl}} icon=live size=sm newtab]{{t.edition.matchWatch}}[/button][/if][each {{me.next.match.vods}} as=vod][button href={{vod.href}} icon=video variant=ghost size=sm newtab]{{t.edition.matchVod}} {{vod.part}}[/button][/each]
 [/matchup]
 [if {{me.next.outcomes}}][list][each {{me.next.outcomes}} as=line][*]{{line.label}}[/each][/list][/if]
 [else][p]{{t.edition.agenda.none}}[/p][/if]

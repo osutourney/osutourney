@@ -55,7 +55,12 @@ bracket by itself ([03 — Domain](./03-domain.md#match-results)).
 - Manual draft: the referee marks the roll winner (no random-roll UI), then
   first pick vs first ban/protect when `rollOutcome` is `winner_chooses`
   (forced outcomes auto-apply).
-- Streamers get `!mp addref`, never `!mp invite`.
+- Streamers get `!mp addref`, never `!mp invite`. With the room open, assigning a streamer adds
+  them, the Autoreferee adds the lobby's streamers with the rest, and a streamer asks again with
+  "Request addref" (`POST …/lobbies/:id/streamer-addref`). A replaced streamer is not removed
+  from the room.
+- A lobby takes any number of referees, streamers and casters: the first of each is the main one
+  and the rest are substitutes. With the Autoreferee on, the dashboard shows it as the referee.
 - Lobby names / chat lines follow Spodai wording (`{Abbr}: ({Red}) vs ({Blue})`,
   protect/ban/pick/TB/win prompts). Generators live in `@osutourney/contracts`:
   `formatBanchoLobbyName`, `mpSetupBlock`, `mpMapBlock`, `draftChatPrompt`,

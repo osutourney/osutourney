@@ -1,7 +1,11 @@
 import { createNotifyService } from '@osutourney/wiring';
 import { communitySources } from '../community-sources.js';
-import { createCommunityStore, sendEditionSurveys, sweepFollows, sweepShifts } from '@osutourney/community';
+import {
+  announceEvents, createCommunityStore, remindMissingVods, sendEditionSurveys, sweepFollows, sweepShifts, syncCalendar,
+} from '@osutourney/community';
 import { shiftSources } from '@osutourney/wiring';
+import { buildNotificationTemplate } from '@osutourney/notify';
+import { createScheduledEvents } from '@osutourney/discord-bot';
 import { QUEUE_NAMES } from '@osutourney/contracts';
 import { surveysJobSchema, followsJobSchema, staffShiftsJobSchema } from '@osutourney/contracts/features';
 import type { StaffShiftNoticeVars } from '@osutourney/contracts/staff-notices';
@@ -48,17 +52,60 @@ export async function startCommunity(context: WorkerContext) {
     async (job) => {
       const parsed = followsJobSchema.safeParse(job.data);
       if (!parsed.success) throw new Error('Invalid follows job payload');
+      const site = env.FRONTEND_URL.replace(/\/+$/, '');
+      const editionPage = (tournamentId: number, editionId: number, settings: unknown) =>
+        `${site}/${noticeLanguage(settings)}/tournaments/${tournamentId}/editions/${editionId}`;
+      // The Discord events follow the same tick as the notices.
+      if (env.DISCORD_BOT_TOKEN) {
+        const discord = createScheduledEvents(env.DISCORD_BOT_TOKEN);
+        await syncCalendar(
+          createCommunityStore({ dbRead, dbWrite }),
+          communitySources(dbWrite),
+          discord,
+          (place) => `${editionPage(place.tournamentId, place.editionId, place.settings)}/schedule`,
+        );
+        await announceEvents(
+          createCommunityStore({ dbRead, dbWrite }),
+          communitySources(dbWrite),
+          async ({ guildId, channelId, roleId, event, item }) => {
+            const message = buildNotificationTemplate('follow_update', {
+              event,
+              matchup: item.matchup,
+              editionName: item.editionName,
+              at: item.scheduledAt ? Math.floor(item.scheduledAt.getTime() / 1000) : 0,
+              url: `${editionPage(item.tournamentId, item.editionId, item.tournamentSettings)}/schedule`,
+            }, noticeLanguage(item.tournamentSettings));
+            await discord.announce(guildId, channelId, String(message.content), roleId);
+          },
+        );
+      }
+      await remindMissingVods(
+        createCommunityStore({ dbRead, dbWrite }),
+        communitySources(dbWrite),
+        async ({ userId, discordId, item }) => {
+          await surveyNotify.enqueue({
+            channel: `dm:${discordId}`,
+            edition_id: item.editionId,
+            user_id: userId,
+            template: 'vod_reminder',
+            payload: {},
+            vars: {
+              matchup: item.matchup,
+              editionName: item.editionName,
+              url: `${site}/${noticeLanguage(item.tournamentSettings)}/dashboard/${item.tournamentId}/${item.editionId}/matches`,
+            },
+          });
+        },
+      );
       return tracked(QUEUE_NAMES.communityFollows, job.id, parsed.data, () => sweepFollows(
         createCommunityStore({ dbRead, dbWrite }),
         communitySources(dbWrite),
         async ({ event, discordId, userId, item }) => {
-          const site = env.FRONTEND_URL.replace(/\/+$/, '');
-          const language = noticeLanguage(item?.tournamentSettings);
-          const edition = item ? `${site}/${language}/tournaments/${item.tournamentId}/editions/${item.editionId}` : '';
+          const edition = item ? editionPage(item.tournamentId, item.editionId, item.tournamentSettings) : '';
           const followUrl = () => {
             if (!item) return '';
             if (item.key.startsWith('match:')) return `${edition}/matches/${item.key.slice(6)}`;
-            return `${edition}/lobbies`;
+            return item.isEvent ? `${edition}/schedule` : `${edition}/lobbies`;
           };
           await surveyNotify.enqueue({
             channel: `dm:${discordId}`,

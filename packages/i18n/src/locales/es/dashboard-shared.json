@@ -191,7 +191,8 @@
     "branding": "Marca",
     "settings": "Ajustes",
     "pages": "Páginas",
-    "license": "Licencia"
+    "license": "Licencia",
+    "events": "Eventos"
   },
   "editionStatus": {
     "datesPast": "La fecha de cierre o de inicio ya pasó. Cámbiala antes de abrir el registro.",

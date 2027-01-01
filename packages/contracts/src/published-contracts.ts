@@ -10,11 +10,12 @@ import { banchoIrcCommandSchema, banchoLobbyCommandSchema, competitionImportJobS
 import {
   divisionListItemViewSchema, divisionViewSchema, editionDetailViewSchema, editionListItemViewSchema,
   editionViewSchema, eligibilityPolicyViewSchema,
-  mappoolDetailViewSchema, mappoolListItemViewSchema, beatmapListItemViewSchema,
+  mappoolDetailViewSchema, mappoolListItemViewSchema, mappoolViewSchema, beatmapListItemViewSchema,
   publicPlayerViewSchema, publicStaffViewSchema,
   playerListItemViewSchema, playerViewSchema, staffListItemViewSchema, teamListItemViewSchema,
   teamViewSchema, tournamentViewSchema,
 } from './entity-views.js';
+import { editionEventViewSchema } from './events.js';
 import {
   teamSheetViewSchema,
   teamWorkspaceViewSchema,
@@ -100,12 +101,19 @@ export const writeResponseViews: Record<string, string> = {
   'post /dashboard/competition/lobbies/{id}/roles/{role}/leave': 'Lobby',
   'delete /dashboard/competition/lobbies/{id}/roles/{role}': 'Lobby',
   'delete /dashboard/competition/lobbies/{id}/roles': 'Lobby',
+  'delete /dashboard/competition/lobbies/{id}/roles/{role}/{userId}': 'Lobby',
   'post /dashboard/competition/lobbies/{id}/teams': 'Lobby',
   'delete /dashboard/competition/lobbies/{id}/teams/{teamId}': 'Lobby',
   'post /dashboard/competition/lobbies/{id}/forfeit': 'Match',
   'post /dashboard/competition/lobbies/{id}/match': 'Match',
+  'put /mappools/{id}/links': 'Mappool',
+  'post /dashboard/editions/{editionId}/events': 'EditionEvent',
+  'patch /dashboard/editions/{editionId}/events/{id}': 'EditionEvent',
+  'delete /dashboard/editions/{editionId}/events/{id}': 'EditionEvent',
   'patch /dashboard/competition/matches/{id}': 'Match',
   'patch /dashboard/competition/matches/{id}/meta': 'Match',
+  'put /dashboard/competition/matches/{id}/links': 'Match',
+  'put /dashboard/competition/matches/{id}/teams': 'Match',
   'post /dashboard/competition/matches/{id}/schedule': 'Match',
   'post /dashboard/competition/team-scores': 'TeamScore',
   'post /dashboard/competition/match-scores': 'MatchScore',
@@ -214,6 +222,8 @@ export function publishedContracts(): {
       MappoolListItem: mappoolListItemViewSchema,
       MappoolDetail: mappoolDetailViewSchema,
       BeatmapListItem: beatmapListItemViewSchema,
+      EditionEvent: editionEventViewSchema,
+      Mappool: mappoolViewSchema,
     },
     messages: {
       RealtimeEnvelope: realtimeEnvelopeSchema,

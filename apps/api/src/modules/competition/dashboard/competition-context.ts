@@ -5,6 +5,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { createAuditWriter } from '@osutourney/audit';
 import type { Database } from '@osutourney/database';
 import {
+  listStaffedLobbies,
   createBracketRepository,
   createCompetitionRepository,
   createRoundRepository,
@@ -28,6 +29,10 @@ export class CompetitionContext {
   competition() { return createCompetitionRepository(this.dbRead, this.dbWrite, competitionSources); }
 
   audit() { return createAuditWriter(this.dbWrite); }
+
+  users(ids: number[]) { return listUsers(this.dbRead, ids); }
+
+  staffedLobbies(editionId: number) { return listStaffedLobbies(this.dbRead, editionId); }
 
   findEditionIdForRound(roundId: number): Promise<number | null> {
     return readRoundEditionId(this.dbRead, roundId, competitionSources);

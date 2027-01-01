@@ -1,0 +1,25 @@
+.lobby-staff-people {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lobby-staff-people__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.lobby-staff-people__bot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.lobby-staff-people__actions {
+  display: inline-flex;
+  margin-inline-start: auto;
+}

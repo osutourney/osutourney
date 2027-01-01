@@ -737,7 +737,28 @@
       "pending": "Por definir",
       "finished": "Finalizado",
       "cancelled": "Cancelado"
-    }
+    },
+    "mappoolShowcase": "Showcase",
+    "events": "Eventos",
+    "upcomingEvents": "Próximos eventos",
+    "eventRemind": "Avisarme",
+    "eventUnfollowed": "Ya no te avisaremos",
+    "eventStatus": {
+      "scheduled": "Programado",
+      "done": "Realizado",
+      "cancelled": "Cancelado"
+    },
+    "eventKinds": {
+      "custom": "Evento",
+      "showcase": "Showcase",
+      "seed_reveal": "Seeds",
+      "group_draw": "Sorteo de grupos",
+      "bracket_reveal": "Bracket",
+      "player_meeting": "Reunión",
+      "qualifier": "Qualifiers",
+      "stream": "Transmisión"
+    },
+    "addToCalendar": "Suscribirse al calendario"
   },
   "ladderBoard": {
     "title": "Tablero de clasificación",

@@ -18,3 +18,4 @@ export {
 export * from './application/guild-service.js';
 export { syncMemberRoles, type MemberRoleSources } from './application/member-role-sync.js';
 export { createMemberRoleStore } from './infrastructure/member-role-store.js';
+export * from './application/scheduled-events.js';

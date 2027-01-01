@@ -1,3 +1,4 @@
+import { readMatchMeta } from '@osutourney/contracts/match-meta';
 import { resolveBestOf } from '@osutourney/rules/referee-rules-facts';
 import { labelOf } from "@/components/resource-list"
 import {
@@ -143,6 +144,8 @@ export function matchDisplayMeta(
   eventLabel: string | null
   streamUrl: string | null
   vodUrl: string | null
+  /** Every recording, for a match cut in parts. */
+  vodUrls: string[]
   bestOf: number | null
   hidden: boolean
 } {
@@ -169,6 +172,7 @@ export function matchDisplayMeta(
     eventLabel: text("eventLabel", "event_label"),
     streamUrl: url("streamUrl", "stream_url"),
     vodUrl: url("vodUrl", "vod_url"),
+    vodUrls: readMatchMeta(result).vodUrls ?? [url("vodUrl", "vod_url")].filter((value) => value != null),
     bestOf,
     hidden: result.hidden === true || row.hidden === true,
   }

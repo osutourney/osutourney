@@ -117,8 +117,8 @@
       "streamUrl": "Link del stream",
       "vodUrl": "Link del VOD",
       "eventLabel": "Etiqueta de evento",
-      "streamUrlHint": "Enlace del directo (Twitch, YouTube…) que se muestra en la página pública del match.",
-      "vodUrlHint": "Enlace de la grabación, para añadir cuando el match ya se jugó.",
+      "streamUrlHint": "Si el stream se corta, añade el link nuevo: el público ve el último.",
+      "vodUrlHint": "Grabaciones del match, una por parte si se cortó.",
       "eventLabelHint": "Etiqueta corta que se muestra junto al match en el calendario público.",
       "eventPlaceholder": "Showmatch, Losers final…",
       "hidden": "Ocultar esta match del calendario público",
@@ -126,7 +126,11 @@
       "saved": "Detalles del Match guardados",
       "panelTitle": "Prep del Match",
       "staff": "{streamers} streamer(s), {casters} caster(s)",
-      "noStream": "Sin link de stream"
+      "noStream": "Sin link de stream",
+      "links": "Links de stream y VOD",
+      "addLink": "Añadir otro link",
+      "currentStream": "Visible al público",
+      "removeLink": "Quitar link"
     },
     "scheduleExport": "Calendario para Discord",
     "scheduleExportHint": "Sigue los filtros de arriba; filtra por ronda para exportar una etapa.",
@@ -138,7 +142,26 @@
     "noneUpcoming": "No queda nada en la agenda",
     "noneUpcomingHint": "Los matches ya jugados no aparecen aquí.",
     "showAll": "Ver todos",
-    "openMp": "Abrir sala multijugador"
+    "openMp": "Abrir sala multijugador",
+    "bot": "Bot",
+    "botReferee": "Autoreferee de OsuTourney",
+    "substitute": "Suplente",
+    "makeMain": "Poner a {name} como principal",
+    "removeStaff": "Quitar a {name}",
+    "teams": {
+      "edit": "Cambiar equipos",
+      "title": "Equipos del match",
+      "description": "Cambia quién juega este match. En un match de bracket también cambia su nodo.",
+      "none": "Por definir",
+      "save": "Guardar equipos",
+      "saved": "Equipos actualizados"
+    },
+    "requestAddref": "Pedir addref",
+    "addrefSent": "Addref enviado al bot",
+    "conflict": "Choca con {{matches}}",
+    "cantAttend": "No puedo asistir",
+    "cantAttendConfirm": "¿No podrás asistir como {{role}}?",
+    "cantAttendHint": "Saldrás del match. Si hay suplentes se les avisa por Discord; si no, el puesto se publica para que alguien lo tome."
   },
   "groups": {
     "title": "Grupos",
@@ -669,7 +692,8 @@
     "ruleImpactTitle": "El cambio deja inscritos fuera de las reglas",
     "ruleImpactBody": "Jugadores que dejarían de cumplir: {players}. Equipos fuera del roster: {teams}. No se les da de baja; revísalos después.",
     "ruleImpactConfirm": "Guardar de todos modos",
-    "accuracy": "Precisión"
+    "accuracy": "Precisión",
+    "mappoolShowcase": "Showcase"
   },
   "audit": {
     "title": "Registro de auditoría",
@@ -1344,7 +1368,15 @@
     "suggestNote": "Descripción",
     "suggestNotePlaceholder": "¿Por qué este mapa? Notas de playtest, dudas, alternativas…",
     "addToPool": "Añadir a recomendaciones",
-    "otherPools": "Pools de la edición"
+    "otherPools": "Pools de la edición",
+    "links": {
+      "title": "Videos y stream",
+      "showcase": "Video de showcase",
+      "showcaseHint": "Se muestra en la página pública de la mappool publicada.",
+      "stream": "Links del stream",
+      "save": "Guardar links",
+      "saved": "Links guardados"
+    }
   },
   "players": {
     "title": "Jugadores",
@@ -3540,5 +3572,90 @@
       "broadcast": "Agenda, enlaces y textos para transmitir.",
       "design": "Marca y páginas de la edición."
     }
+  },
+  "events": {
+    "heading": "Eventos",
+    "description": "Avisos del staff con fecha: showcases, revelaciones de seeds y lo que necesites. Quien los sigue recibe recordatorio y aviso por Discord.",
+    "create": "Crear evento",
+    "edit": "Editar",
+    "markDone": "Marcar hecho",
+    "cancel": "Cancelar evento",
+    "delete": "Eliminar",
+    "cancelConfirm": "¿Cancelar «{{title}}»? Se avisará a los interesados.",
+    "deleteConfirm": "¿Eliminar «{{title}}» definitivamente?",
+    "empty": "Todavía no hay eventos",
+    "emptyHint": "Crea uno para el showcase, la revelación de seeds o cualquier otra cita.",
+    "hidden": "Oculto",
+    "saved": "Evento guardado",
+    "invalid": "Revisa el título, la fecha de inicio (y que el fin sea posterior) y los enlaces.",
+    "timezoneHint": "Las horas son de la zona del torneo: {{zone}}.",
+    "preset": "Tipo de evento",
+    "title": "Título",
+    "details": "Descripción",
+    "startsAt": "Empieza",
+    "endsAt": "Termina (opcional)",
+    "audience": "A quién se avisa",
+    "followers": "Seguidores",
+    "participants": "Participantes",
+    "audienceHint": {
+      "followers": "Solo quienes pulsen «Avisarme» en el sitio público.",
+      "participants": "Jugadores y staff de la edición, además de los seguidores."
+    },
+    "published": "Publicado",
+    "publishedHint": "Un evento oculto no sale en el sitio, no avisa y no aparece en Discord.",
+    "links": "Enlaces",
+    "url": "Dirección",
+    "linkLabel": "Texto del botón",
+    "icon": "Icono",
+    "color": "Color",
+    "auto": "Automático",
+    "discordFailed": "Discord no lo aceptó ({{error}}). Revisa los permisos del bot y guarda de nuevo.",
+    "status": {
+      "scheduled": "Programado",
+      "done": "Hecho",
+      "cancelled": "Cancelado"
+    },
+    "kinds": {
+      "custom": "Personalizado",
+      "showcase": "Showcase de mappool",
+      "seed_reveal": "Revelación de seeds",
+      "group_draw": "Sorteo de grupos",
+      "bracket_reveal": "Revelación del bracket",
+      "player_meeting": "Reunión de jugadores",
+      "qualifier": "Qualifiers",
+      "stream": "Transmisión"
+    },
+    "icons": {
+      "link": "Enlace",
+      "youtube": "YouTube",
+      "twitch": "Twitch",
+      "discord": "Discord",
+      "live": "En vivo",
+      "video": "Video",
+      "music": "Música",
+      "table": "Hoja de cálculo",
+      "file-text": "Documento",
+      "list-numbers": "Lista",
+      "calendar": "Calendario",
+      "users": "Personas",
+      "trophy": "Trofeo",
+      "gift": "Regalo",
+      "download": "Descarga",
+      "play": "Reproducir",
+      "info": "Información",
+      "external-link": "Enlace externo"
+    },
+    "colors": {
+      "sky": "Azul",
+      "violet": "Violeta",
+      "rose": "Rosa",
+      "amber": "Ámbar",
+      "teal": "Turquesa"
+    },
+    "none": "Ninguno",
+    "channel": "Anunciar en canal",
+    "channelHint": "Además de los mensajes directos, se publica al programarse, moverse, cancelarse, 15 minutos antes y al empezar.",
+    "role": "Rol a mencionar",
+    "roleHint": "El bot necesita permiso para mencionarlo."
   }
 }

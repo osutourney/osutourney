@@ -12,6 +12,7 @@ export type EditionSurfaceKey =
   | "teams"
   | "players"
   | "mappools"
+  | "events"
   | "screenings"
   | "eligibility"
   | "scheduling"
@@ -63,6 +64,7 @@ export const EDITION_SURFACES: readonly EditionSurface[] = [
   { key: "teams", segment: "teams", anyOf: ROSTER },
   { key: "players", segment: "players", anyOf: ROSTER },
   { key: "mappools", segment: "mappools", anyOf: MAPPOOLS },
+  { key: "events", segment: "events", anyOf: ["modifyLobbies"] },
   { key: "screenings", segment: "screenings", anyOf: ["manageScreenings"], module: "screenings" },
   { key: "eligibility", segment: "eligibility", anyOf: ROSTER, module: "screenings" },
   { key: "scheduling", segment: "scheduling", anyOf: ["modifyLobbies"], module: "schedule" },

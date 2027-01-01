@@ -4328,6 +4328,7 @@
                     "id": {
                       "type": "number"
                     },
+                    "links": {},
                     "mappackError": {
                       "anyOf": [
                         {
@@ -4387,6 +4388,7 @@
                     "createdAt",
                     "edition_id",
                     "id",
+                    "links",
                     "mappackError",
                     "mappackMaps",
                     "mappackStatus",
@@ -4458,6 +4460,7 @@
                     "id": {
                       "type": "number"
                     },
+                    "links": {},
                     "mappackError": {
                       "anyOf": [
                         {
@@ -4517,6 +4520,7 @@
                     "createdAt",
                     "edition_id",
                     "id",
+                    "links",
                     "mappackError",
                     "mappackMaps",
                     "mappackStatus",
@@ -4599,6 +4603,7 @@
                     "id": {
                       "type": "number"
                     },
+                    "links": {},
                     "mappackError": {
                       "anyOf": [
                         {
@@ -4658,6 +4663,7 @@
                     "createdAt",
                     "edition_id",
                     "id",
+                    "links",
                     "mappackError",
                     "mappackMaps",
                     "mappackStatus",
@@ -10075,6 +10081,7 @@
                     "type": {
                       "type": "string",
                       "enum": [
+                        "event",
                         "match",
                         "player",
                         "team"
@@ -10124,6 +10131,7 @@
                     "type": {
                       "type": "string",
                       "enum": [
+                        "event",
                         "match",
                         "player",
                         "team"
@@ -22892,6 +22900,9 @@
                   "user_id": {
                     "type": "integer",
                     "exclusiveMinimum": 0
+                  },
+                  "primary": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -22903,6 +22914,48 @@
         },
         "responses": {
           "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lobby"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/competition/lobbies/{id}/roles/{role}/{userId}": {
+      "delete": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
             "description": "Done",
             "content": {
               "application/json": {
@@ -22945,6 +22998,9 @@
                   "user_id": {
                     "type": "integer",
                     "exclusiveMinimum": 0
+                  },
+                  "primary": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -22998,6 +23054,9 @@
                   "user_id": {
                     "type": "integer",
                     "exclusiveMinimum": 0
+                  },
+                  "primary": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -23059,6 +23118,44 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Lobby"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/competition/lobbies/{id}/streamer-addref": {
+      "post": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "queued": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "queued"
+                  ]
                 }
               }
             }
@@ -23250,6 +23347,62 @@
         }
       }
     },
+    "/dashboard/competition/matches/{id}/links": {
+      "put": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "streamUrls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uri",
+                      "maxLength": 500
+                    },
+                    "maxItems": 10
+                  },
+                  "vodUrls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uri",
+                      "maxLength": 500
+                    },
+                    "maxItems": 10
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Match"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dashboard/competition/matches/{id}/meta": {
       "patch": {
         "parameters": [
@@ -23306,6 +23459,24 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "streamUrls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uri",
+                      "maxLength": 500
+                    },
+                    "maxItems": 10
+                  },
+                  "vodUrls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uri",
+                      "maxLength": 500
+                    },
+                    "maxItems": 10
                   },
                   "eventLabel": {
                     "anyOf": [
@@ -23397,6 +23568,70 @@
         },
         "responses": {
           "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Match"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/competition/matches/{id}/teams": {
+      "put": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "home_team_id": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "away_team_id": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "home_team_id",
+                  "away_team_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
             "description": "Done",
             "content": {
               "application/json": {
@@ -29890,6 +30125,409 @@
         }
       }
     },
+    "/dashboard/editions/{editionId}/events": {
+      "post": {
+        "parameters": [
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "discordChannelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{5,25}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "discordRoleId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{5,25}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "custom",
+                      "showcase",
+                      "seed_reveal",
+                      "group_draw",
+                      "bracket_reveal",
+                      "player_meeting",
+                      "qualifier",
+                      "stream"
+                    ]
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 900
+                  },
+                  "startsAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "endsAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "audience": {
+                    "type": "string",
+                    "enum": [
+                      "followers",
+                      "participants"
+                    ]
+                  },
+                  "links": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string",
+                          "format": "uri",
+                          "maxLength": 500
+                        },
+                        "label": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "icon": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "link",
+                                "youtube",
+                                "twitch",
+                                "discord",
+                                "live",
+                                "video",
+                                "music",
+                                "table",
+                                "file-text",
+                                "list-numbers",
+                                "calendar",
+                                "users",
+                                "trophy",
+                                "gift",
+                                "download",
+                                "play",
+                                "info",
+                                "external-link"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "color": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "sky",
+                                "violet",
+                                "rose",
+                                "amber",
+                                "teal"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "url"
+                      ]
+                    },
+                    "maxItems": 10
+                  },
+                  "published": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "title",
+                  "startsAt"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionEvent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/editions/{editionId}/events/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionEvent"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "parameters": [
+          {
+            "name": "editionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "discordChannelId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{5,25}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "discordRoleId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{5,25}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "custom",
+                      "showcase",
+                      "seed_reveal",
+                      "group_draw",
+                      "bracket_reveal",
+                      "player_meeting",
+                      "qualifier",
+                      "stream"
+                    ]
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 900
+                  },
+                  "startsAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "endsAt": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "audience": {
+                    "type": "string",
+                    "enum": [
+                      "followers",
+                      "participants"
+                    ]
+                  },
+                  "links": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string",
+                          "format": "uri",
+                          "maxLength": 500
+                        },
+                        "label": {
+                          "type": "string",
+                          "maxLength": 60
+                        },
+                        "icon": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "link",
+                                "youtube",
+                                "twitch",
+                                "discord",
+                                "live",
+                                "video",
+                                "music",
+                                "table",
+                                "file-text",
+                                "list-numbers",
+                                "calendar",
+                                "users",
+                                "trophy",
+                                "gift",
+                                "download",
+                                "play",
+                                "info",
+                                "external-link"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "color": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "sky",
+                                "violet",
+                                "rose",
+                                "amber",
+                                "teal"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "url"
+                      ]
+                    },
+                    "maxItems": 10
+                  },
+                  "published": {
+                    "type": "boolean"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "scheduled",
+                      "done",
+                      "cancelled"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionEvent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dashboard/editions/{editionId}/license": {
       "post": {
         "parameters": [
@@ -33012,6 +33650,7 @@
                         "id": {
                           "type": "number"
                         },
+                        "links": {},
                         "mappackError": {
                           "anyOf": [
                             {
@@ -33071,6 +33710,7 @@
                         "createdAt",
                         "edition_id",
                         "id",
+                        "links",
                         "mappackError",
                         "mappackMaps",
                         "mappackStatus",
@@ -33144,6 +33784,7 @@
                       "edition_survey",
                       "follow_update",
                       "staff_shift",
+                      "vod_reminder",
                       "generic"
                     ]
                   },
@@ -42737,6 +43378,7 @@
                     "id": {
                       "type": "number"
                     },
+                    "links": {},
                     "mappackError": {
                       "anyOf": [
                         {
@@ -42796,6 +43438,7 @@
                     "createdAt",
                     "edition_id",
                     "id",
+                    "links",
                     "mappackError",
                     "mappackMaps",
                     "mappackStatus",
@@ -42905,6 +43548,62 @@
                     "status",
                     "updatedAt"
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mappools/{id}/links": {
+      "put": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "showcaseUrls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uri",
+                      "maxLength": 500
+                    },
+                    "maxItems": 10
+                  },
+                  "streamUrls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uri",
+                      "maxLength": 500
+                    },
+                    "maxItems": 10
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mappool"
                 }
               }
             }
@@ -43733,6 +44432,7 @@
                     "id": {
                       "type": "number"
                     },
+                    "links": {},
                     "mappackError": {
                       "anyOf": [
                         {
@@ -43792,6 +44492,7 @@
                     "createdAt",
                     "edition_id",
                     "id",
+                    "links",
                     "mappackError",
                     "mappackMaps",
                     "mappackStatus",
@@ -56522,6 +57223,7 @@
           "published": {
             "type": "boolean"
           },
+          "links": {},
           "createdAt": {
             "type": "string"
           },
@@ -56674,6 +57376,7 @@
           "published": {
             "type": "boolean"
           },
+          "links": {},
           "createdAt": {
             "type": "string"
           },
@@ -57109,6 +57812,169 @@
           "unprotectable",
           "pooler",
           "gamemode"
+        ]
+      },
+      "EditionEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "edition_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "custom",
+              "showcase",
+              "seed_reveal",
+              "group_draw",
+              "bracket_reveal",
+              "player_meeting",
+              "qualifier",
+              "stream"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "done",
+              "cancelled"
+            ]
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "followers",
+              "participants"
+            ]
+          },
+          "links": {},
+          "published": {
+            "type": "boolean"
+          },
+          "discordError": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discordChannelId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "discordRoleId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "edition_id",
+          "kind",
+          "title",
+          "description",
+          "startsAt",
+          "endsAt",
+          "status",
+          "audience",
+          "published",
+          "discordError",
+          "discordChannelId",
+          "discordRoleId"
+        ]
+      },
+      "Mappool": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "edition_id": {
+            "type": "integer"
+          },
+          "round_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "rules": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "links": {},
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "edition_id",
+          "round_id",
+          "name",
+          "status",
+          "rules",
+          "published",
+          "createdAt",
+          "updatedAt"
         ]
       }
     }

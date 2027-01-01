@@ -1,13 +1,14 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import {
   patchPlayerScoreOverrideSchema,
   scheduleLobbySchema,
+  setMatchTeamsSchema,
   updateMatchSchema,
   upsertMatchScoreSchema,
   upsertPlayerScoreSchema,
   upsertTeamScoreSchema,
 } from '@osutourney/contracts/competition';
-import { patchMatchMetaSchema } from '@osutourney/contracts/match-meta';
+import { matchLinksSchema, patchMatchMetaSchema } from '@osutourney/contracts/match-meta';
 import {
   patchMatchMeta,
   getMatch,
@@ -17,6 +18,7 @@ import {
   listTeamScores,
   patchPlayerScoreOverride,
   scheduleMatch,
+  setMatchTeams,
   updateMatch,
   upsertMatchScore,
   upsertPlayerScore,
@@ -87,6 +89,23 @@ export class MatchesController {
   @RequireStaffCapability(StaffCapability.ModifyLobbies)
   updateMatch(@Param('id') id: string, @Body() body: unknown) {
     return updateMatch(this.context.competition(), this.context.audit(), requireEntityId(id), updateMatchSchema.parse(body));
+  }
+
+  @Put('matches/:id/teams')
+  @RequireStaffCapability(StaffCapability.ModifyLobbies)
+  setTeams(@Param('id') id: string, @Body() body: unknown) {
+    return setMatchTeams(
+      this.context.competition(), this.context.brackets(), this.context.audit(), requireEntityId(id),
+      setMatchTeamsSchema.parse(body),
+      async (editionId) => (await this.roster.listTeamsByEdition(editionId)).map((team) => Number(team.id)),
+    );
+  }
+
+  /** Stream and recording links, which the streamers keep up to date themselves. */
+  @Put('matches/:id/links')
+  @RequireStaffCapability(StaffCapability.JoinLobbyAsStreamer)
+  setLinks(@Param('id') id: string, @Body() body: unknown) {
+    return patchMatchMeta(this.context.competition(), this.context.audit(), requireEntityId(id), matchLinksSchema.parse(body));
   }
 
   @Patch('matches/:id/meta')

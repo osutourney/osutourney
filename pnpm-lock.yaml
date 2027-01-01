@@ -1015,6 +1015,9 @@ importers:
 
   packages/features/community:
     dependencies:
+      '@osutourney/audit':
+        specifier: workspace:*
+        version: link:../audit
       '@osutourney/contracts':
         specifier: workspace:*
         version: link:../../contracts
