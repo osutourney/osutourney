@@ -85,11 +85,11 @@ packages/
   eslint-config/, typescript-config/
 docs/               ai/ (topic rules), architecture/, web/, operations/,
                     development/, legal/
-scripts/            deploy.sh (runs on the server, from deploy.yml), backup.sh (daily, on the server), codegen/check
+scripts/            deploy.sh (old stack), backup.sh (daily, on the server), codegen/check
                     helpers, i18n checks, grep-no-tailwind, one-off data scripts
 deploy/             server/web.Dockerfile, cdn.conf.template, env/production.env.example
 docker-stack.yml    production stack (Swarm)
-.github/workflows/  ci.yml (checks + images), deploy.yml (push to main), referee-desktop-release.yml
+.github/workflows/  ci.yml (checks on pull requests), referee-desktop-release.yml
 ```
 
 ### Typical change → files
@@ -107,7 +107,7 @@ docker-stack.yml    production stack (Swarm)
 | Public site view (edition page) | live: `/ops/site-templates` (table `site_templates`); shipped default: `.bbx` in `packages/site-templates/src/`; data in the `/bbx` context (`contracts/bbx-context.ts` + `api/modules/edition/build-bbx-context.ts`) |
 | Text in the UI | `packages/i18n/src/locales/{es,en}/<namespace>.json` — both locales |
 | Bancho / referee behavior | engine `packages/autoreferee`, host `apps/bancho`, orchestration `packages/features/bancho-bot`, desktop `apps/referee` |
-| Deploy / CI | `docker-stack.yml`, `deploy/`, `scripts/deploy.sh`, `.github/workflows/deploy.yml` |
+| Deploy / CI | `docker-compose.yml`, `Dockerfile`, `.github/workflows/ci.yml` |
 
 Full feature checklist: [docs/development/add-feature.md](docs/development/add-feature.md).
 What is implemented per area: [docs/architecture/inventory.md](docs/architecture/inventory.md).
