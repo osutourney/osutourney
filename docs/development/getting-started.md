@@ -6,8 +6,8 @@ the [root README](../../README.md); per-process detail lives in each app’s
 
 ## Prerequisites
 
-- Bun 1.1+
-- Node 22+ / pnpm 9+ (`packageManager` in root `package.json`)
+- Bun 1.5+
+- Node 26 (`.node-version`) / pnpm 12 (`packageManager` in root `package.json`)
 - Docker + Docker Compose (Postgres + Redis)
 - Optional: Rust + OS deps for [`apps/referee`](../../apps/referee/README.md)
 

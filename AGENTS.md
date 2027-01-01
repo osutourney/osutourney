@@ -15,7 +15,7 @@ desktop referee app. Owner: **Lehenna S.A.S. de C.V.** Core hosting is free;
 each tournament opens
 2 editions a year free; one-time edition credits (via Paddle) add more.
 
-Stack: pnpm 9 + Turborepo monorepo, TypeScript `strict`, Node ≥22 / Bun,
+Stack: pnpm 12 + Turborepo monorepo, TypeScript `strict`, Node 26 / Bun 1.5,
 NestJS (api/ws), BullMQ + Redis, Postgres + Drizzle, Next.js App Router
 (React 19), Tauri v2 (desktop), Zod everywhere at the edges, Vitest.
 

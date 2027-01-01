@@ -19,14 +19,14 @@
   },
   "dependencies": {
     "@osutourney/audit": "workspace:*",
-    "@osutourney/database": "workspace:*",
     "@osutourney/contracts": "workspace:*",
+    "@osutourney/database": "workspace:*",
     "@osutourney/domain-kit": "workspace:*",
-    "drizzle-orm": "^0.45.2",
-    "jose": "^6.1.0"
+    "drizzle-orm": "^0.45.4",
+    "jose": "^6.3.1"
   },
   "devDependencies": {
-    "typescript": "^5.8.3",
-    "vitest": "^3.2.4"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

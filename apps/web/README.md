@@ -6,7 +6,7 @@ ops, and the web referee sheet (Bancho **copy-first**, no IRC from the browser).
 ## Requirements
 
 - Repo root install (`pnpm install`)
-- Node 22+ (Next) / pnpm 9+
+- Node 26 (Next) / pnpm 12
 - Running `api` + `ws` for authenticated flows
 - `apps/web/.env.local` with at least:
 

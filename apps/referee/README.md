@@ -10,7 +10,7 @@ of only copying commands. This app is **not** the Bancho FSM host (`apps/bancho`
 ## Requirements
 
 - Repo root install (`pnpm install`)
-- Node 22+ / pnpm 9+
+- Node 26 / pnpm 12
 - Rust toolchain + platform Tauri prerequisites
   ([Tauri prereqs](https://v2.tauri.app/start/prerequisites/))
 - Reachable API/WS (defaults to production hosts if env unset)

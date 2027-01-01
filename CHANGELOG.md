@@ -12,6 +12,7 @@
 - Migration `0042`.
 - Bancho restarts to take this version.
 - All server apps and the desktop referee share version 1.26.0.
+- Runtime: Node 26 LTS, Bun 1.5 and pnpm 12; dependencies on their latest compatible releases.
 
 ## 1.25.0
 

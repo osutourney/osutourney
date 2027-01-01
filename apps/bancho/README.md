@@ -9,7 +9,7 @@ not the FSM library.
 ## Requirements
 
 - Repo root install (`pnpm install`)
-- Bun 1.1+
+- Bun 1.5+
 - Root `.env` (`BANCHO_ROLE`, Redis, Postgres, osu! API credentials as needed)
 - Redis leases + affinity; IRC credentials per edition when testing live
 

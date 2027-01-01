@@ -21,7 +21,7 @@ Checklist for production (API / WS / Swarm). Sync with [AGENTS.md](../../AGENTS.
 | 15 | Uploads | 5MB limit, extension allowlist, magic-byte check; AV hook optional on host |
 | 16 | Payments | One-time Paddle checkout per tournament; never trust client license flags |
 | 17 | No debug | `dev-login` blocked in prod; no `LOG_LEVEL=debug` in prod |
-| 18 | Deps | CI runs `pnpm audit --prod --audit-level=high`. `pnpm.auditConfig.ignoreGhsas` may list rejected/advisory-only GHSAs (e.g. zod `GHSA-mrhx-c7xc-m3w5` while on zod 3; `GHSA-r9w7-75q6-r884`, cron-parser inside BullMQ 5: only reachable with cron patterns, and jobs repeat by `every`) |
+| 18 | Deps | CI runs `pnpm audit --prod --audit-level=high`. `audit.ignore` in `pnpm-workspace.yaml` may list rejected/advisory-only GHSAs (e.g. zod `GHSA-mrhx-c7xc-m3w5` while on zod 3; `GHSA-r9w7-75q6-r884`, cron-parser inside BullMQ 5: only reachable with cron patterns, and jobs repeat by `every`) |
 | 19 | Unused deps | CI runs `pnpm knip` (advisory) |
 | 20 | Exposure | No public Postgres/Redis; no OAuth tokens in audit payloads |
 

@@ -25,19 +25,19 @@
     "react-dom": "^19.0.0"
   },
   "dependencies": {
-    "@base-ui/react": "^1.6.0",
+    "@base-ui/react": "^1.10.0",
     "@osutourney/contracts": "workspace:*",
+    "@osutourney/slots": "workspace:*",
     "@osutourney/tokens": "workspace:*",
-    "@tabler/icons-react": "^3.45.0",
-    "@osutourney/slots": "workspace:*"
+    "@tabler/icons-react": "^3.65.0"
   },
   "devDependencies": {
     "@osutourney/typescript-config": "workspace:*",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "typescript": "^5.8.3",
-    "vitest": "^3.2.4"
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

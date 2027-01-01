@@ -3,3 +3,27 @@ packages:
   - "packages/*"
   - "packages/features/*"
   - "packages/autoreferee/examples/*"
+
+# One flat node_modules: the images copy it as it is.
+nodeLinker: hoisted
+# Filtered installs (CI jobs, images) must not trigger a full install before `pnpm run`/`exec`.
+verifyDepsBeforeRun: false
+
+# Dependencies whose build scripts may run; every other one is blocked.
+allowBuilds:
+  esbuild: true
+  msgpackr-extract: true
+  sharp: true
+
+# Security floors for transitive dependencies.
+overrides:
+  engine.io: ">=6.6.13"
+  sharp: ">=0.35.5"
+  ws: ">=8.23.4"
+  postcss: ">=8.5.18"
+  "semver@>=7.0.0 <7.8.6": ^7.8.6
+
+audit:
+  ignore:
+    - GHSA-mrhx-c7xc-m3w5
+    - GHSA-r9w7-75q6-r884

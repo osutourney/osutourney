@@ -19,7 +19,7 @@ The three use the same image, so a change in the worker moves all of them.
 ## Requirements
 
 - Repo root install (`pnpm install`)
-- Bun 1.1+
+- Bun 1.5+
 - Root `.env`
 - Redis (BullMQ) + Postgres as needed by job handlers
 

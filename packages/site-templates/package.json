@@ -24,10 +24,10 @@
   },
   "devDependencies": {
     "@osutourney/i18n": "workspace:*",
-    "@types/node": "^22.15.21",
+    "@types/node": "^26.6.3",
     "bbxlang": "^0.8.0",
-    "typescript": "^5.8.3",
-    "vitest": "^3.2.4",
-    "zod": "^3.25.28"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "zod": "^3.25.76"
   }
 }

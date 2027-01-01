@@ -9,6 +9,8 @@
     "plugins": [{ "name": "next" }],
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "noEmit": true
+    "noEmit": true,
+    // Next.js resolves stylesheet imports; TypeScript does not check them.
+    "noUncheckedSideEffectImports": false
   }
 }

@@ -6,7 +6,7 @@ for lobbies, drafts, and staff surfaces. Keep this process separate from `api`.
 ## Requirements
 
 - Repo root install (`pnpm install`)
-- Bun 1.1+
+- Bun 1.5+
 - Root `.env`
 - Redis (adapter) and usually Postgres for identity/session checks
 

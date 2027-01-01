@@ -11,10 +11,10 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@nestjs/common": "^11.1.2",
-    "@nestjs/core": "^11.1.2",
-    "@nestjs/platform-socket.io": "^11.1.2",
-    "@nestjs/websockets": "^11.1.2",
+    "@nestjs/common": "^11.2.16",
+    "@nestjs/core": "^11.2.16",
+    "@nestjs/platform-socket.io": "^11.2.16",
+    "@nestjs/websockets": "^11.2.16",
     "@osutourney/config": "workspace:*",
     "@osutourney/contracts": "workspace:*",
     "@osutourney/database": "workspace:^",
@@ -28,15 +28,15 @@
     "@osutourney/tournament": "workspace:*",
     "@osutourney/wiring": "workspace:*",
     "@socket.io/redis-adapter": "^8.3.0",
-    "drizzle-orm": "^0.45.2",
-    "ioredis": "^5.6.1",
+    "drizzle-orm": "^0.45.4",
+    "ioredis": "^5.11.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "socket.io": "^4.8.1"
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
-    "@types/node": "^22.15.21",
-    "typescript": "^5.8.3",
-    "vitest": "^3.2.4"
+    "@types/node": "^26.6.3",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

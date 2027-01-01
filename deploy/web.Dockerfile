@@ -1,6 +1,6 @@
 # Next.js standalone server. Only packs what CI already compiled and tested
 # (.github/workflows/ci.yml, job `image`). NEXT_PUBLIC_* were baked in by that build.
-FROM node:22-bookworm-slim
+FROM node:26-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

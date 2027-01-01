@@ -2,9 +2,9 @@
   "name": "osutourney",
   "license": "LicenseRef-Osutourney-Community-1.0",
   "private": true,
-  "packageManager": "pnpm@9.15.0",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "scripts": {
     "dev": "turbo run dev --parallel",
@@ -30,25 +30,10 @@
     "boundaries:update": "node scripts/check-boundaries.mjs --update"
   },
   "devDependencies": {
-    "@types/node": "^22.15.21",
-    "knip": "^6.45.1",
-    "turbo": "^2.5.4",
-    "typescript": "^5.8.3",
-    "vitest": "^3.2.4"
-  },
-  "pnpm": {
-    "overrides": {
-      "engine.io": ">=6.6.13",
-      "sharp": ">=0.35.5",
-      "ws": ">=8.23.4",
-      "postcss": ">=8.5.18",
-      "semver@>=7.0.0 <7.8.6": "^7.8.6"
-    },
-    "auditConfig": {
-      "ignoreGhsas": [
-        "GHSA-mrhx-c7xc-m3w5",
-        "GHSA-r9w7-75q6-r884"
-      ]
-    }
+    "@types/node": "^26.6.3",
+    "knip": "^6.59.0",
+    "turbo": "^2.11.19",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

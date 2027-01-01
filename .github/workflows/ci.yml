@@ -106,7 +106,7 @@ jobs:
           filter: --filter=@osutourney/competition... --filter=@osutourney/tournament... --filter=@osutourney/billing... --filter=@osutourney/community... --filter=@osutourney/mappool... --filter=@osutourney/ratings... --filter=@osutourney/media... --filter=@osutourney/api...
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: "1.2"
+          bun-version: "1.5.0"
       - name: Build
         # shellcheck disable=SC2086
         run: pnpm exec turbo run build ${FILTER}
@@ -125,7 +125,7 @@ jobs:
           name: checks
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: "1.2"
+          bun-version: "1.5.0"
       - name: Autoreferee helpers in sync
         run: pnpm autoreferee:check-helpers
       - name: Published contract schemas in sync

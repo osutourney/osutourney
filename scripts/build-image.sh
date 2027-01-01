@@ -27,7 +27,7 @@ build_hash="$(pnpm exec turbo run build --filter="@osutourney/${app}" --dry=json
       console.log(task.hash)' "@osutourney/${app}#build")"
 content="$({
   echo "${build_hash}"
-  cat "${dockerfile}" "${dockerfile}.dockerignore" scripts/build-image.sh .npmrc
+  cat "${dockerfile}" "${dockerfile}.dockerignore" scripts/build-image.sh pnpm-workspace.yaml
   if [[ "${app}" == web ]]; then
     printf '%s\n' "${NEXT_PUBLIC_API_URL:-}" "${NEXT_PUBLIC_WS_URL:-}" "${NEXT_PUBLIC_APP_URL:-}"
   fi
@@ -35,14 +35,13 @@ content="$({
 
 context=.
 if [[ "${app}" != web ]]; then
-  # A copy of the workspace with only this app: with node-linker=hoisted, pnpm installs the
+  # A copy of the workspace with only this app: with nodeLinker: hoisted, pnpm installs the
   # dependencies of every app even when it is given filters.
   rm -rf ".image/${app}"
   # The copy has test files: left behind, the api tests would run them too.
   trap 'rm -rf ".image/${app}"' EXIT
   pnpm exec turbo prune "@osutourney/${app}" --docker --out-dir=".image/${app}"
   context=".image/${app}/json"
-  cp .npmrc "${context}/"
   pnpm --dir "${context}" install --prod --frozen-lockfile --prefer-offline
   # The compiled code of each package of the copy, next to its dependencies.
   for manifest in "${context}"/packages/*/package.json "${context}"/packages/*/*/package.json "${context}"/apps/*/package.json; do

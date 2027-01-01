@@ -7,7 +7,7 @@ and **no** heavy Bancho/job work on the request path.
 ## Requirements
 
 - Repo root install (`pnpm install`)
-- Bun 1.1+
+- Bun 1.5+
 - Root `.env` (loaded via `bun --env-file=../../.env`)
 - Postgres + Redis (`docker compose up -d postgres redis` from repo root)
 - Migrated DB (`pnpm db:migrate`)
