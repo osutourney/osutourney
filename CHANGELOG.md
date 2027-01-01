@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.25.0
+
+- Editions can use a single division or several; one is now the default.
+- Clearer public site, lists and organizer defaults, and division and match files for the streaming client.
+- Migration `0041`.
+- Production is built and deployed from the deployment panel.
+- Bancho restarts to take this version.
+
 ## 1.24.1
 
 - Removes the temporary sign-in used to check 1.24.0 in production.
