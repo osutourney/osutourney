@@ -222,17 +222,48 @@ export function resourceRefFromRequest(request: RequestLike): {
   return { invalid: false };
 }
 
+/** Ids a body carries under a name of their own: they must belong to the same edition too. */
+const REFERENCE_KINDS: Record<string, EditionResourceKind> = {
+  next_node_id: 'node',
+  loser_next_node_id: 'node',
+  winner_team_id: 'team',
+  home_team_id: 'team',
+  away_team_id: 'team',
+  red_team_id: 'team',
+  blue_team_id: 'team',
+};
+
+/** Free-form objects of a body that the domain later reads ids from. */
+const NESTED_CONTAINERS = ['settings', 'state'];
+
+function referencedIn(record: Record<string, unknown>, kinds: Record<string, EditionResourceKind>): ResourceRef[] {
+  return Object.entries(kinds).flatMap(([key, kind]) => {
+    const id = resourceId(kind, key, stringOrNumber(record[key]));
+    return id == null ? [] : [{ kind, id }];
+  });
+}
+
+function nestedRefs(body: Record<string, unknown>): ResourceRef[] {
+  return NESTED_CONTAINERS.flatMap((container) => {
+    const record = asRecord(body[container]);
+    if (!record) return [];
+    const teamIds = Array.isArray(record.team_ids) ? record.team_ids : [];
+    return [
+      ...referencedIn(record, { ...REFERENCE_KINDS, team_id: 'team', bracket_node_id: 'node' }),
+      ...teamIds.flatMap((raw) => referencedIn({ team_id: raw }, { team_id: 'team' })),
+    ];
+  });
+}
+
 /** Every id the request names, in its path, body and query. */
 export function namedResources(request: RequestLike): ResourceRef[] {
   const refs: ResourceRef[] = [];
   for (const source of [request.params, request.body, request.query]) {
     const record = asRecord(source);
-    if (!record) continue;
-    for (const [key, kind] of Object.entries(PARAM_KINDS)) {
-      const id = resourceId(kind, key, stringOrNumber(record[key]));
-      if (id != null) refs.push({ kind, id });
-    }
+    if (record) refs.push(...referencedIn(record, PARAM_KINDS));
   }
+  const body = asRecord(request.body);
+  if (body) refs.push(...referencedIn(body, REFERENCE_KINDS), ...nestedRefs(body));
   return refs;
 }
 

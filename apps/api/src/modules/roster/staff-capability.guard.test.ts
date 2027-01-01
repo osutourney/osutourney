@@ -91,6 +91,21 @@ describe('StaffCapabilityGuard', () => {
     await expect(guardFor(StaffCapability.ReadDashboard).canActivate(contextFor(request))).rejects.toThrow('different edition');
   });
 
+  it.each([
+    ['a bracket node in lobby settings', { settings: { bracket_node_id: 500 } }],
+    ['a team in lobby settings', { settings: { team_ids: [500] } }],
+    ['a team in node state', { state: { home_team_id: 500 } }],
+    ['a following node', { next_node_id: 500 }],
+    ['a following node for the loser', { loser_next_node_id: 500 }],
+    ['a winner', { winner_team_id: 500 }],
+  ])('does not let an own edition write %s of another one', async (_name, extra) => {
+    resolveResource.mockImplementation((async (_kind: string, id: number) => (id === 500 ? 8 : 7)) as never);
+    const request: Request = {
+      userId: '9', method: 'POST', body: { edition_id: 7, ...extra }, route: { path: '/dashboard/competition/lobbies' },
+    };
+    await expect(guardFor(StaffCapability.ModifyLobbies).canActivate(contextFor(request))).rejects.toThrow('different edition');
+  });
+
   it('lets a tournament be moved, leaving the new server to its handler', async () => {
     const request: Request = {
       userId: '9', method: 'PATCH', params: { id: '3' }, body: { guild_id: 'other' },
