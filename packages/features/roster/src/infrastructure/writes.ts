@@ -1,6 +1,6 @@
 import { type Database, patchJson } from '@osutourney/database';
 import { players, staffMembers, teamDrafts, teamInvites, teams } from '@osutourney/database/roster';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 
 /** The only writes to these tables from outside this module. Each takes a database or a transaction;
  * callers chain `.returning()` when they need the rows. */
@@ -10,6 +10,25 @@ export function insertTeam(db: Pick<Database, 'insert'>, team: typeof teams.$inf
 
 export function updateTeam(db: Pick<Database, 'update'>, id: number, values: Partial<typeof teams.$inferInsert>) {
   return db.update(teams).set({ updatedAt: new Date(), ...values }).where(eq(teams.id, id));
+}
+
+/**
+ * Gives a team its Discord role unless it already has one, in one statement, so that two processes
+ * asking at once agree. Returns the id the team ends up with.
+ */
+export async function claimTeamDiscordRole(db: Pick<Database, 'update' | 'select'>, id: number, roleId: string) {
+  const claimed = await db.update(teams).set({
+    updatedAt: new Date(),
+    settings: sql`jsonb_set(coalesce(${teams.settings}, '{}'::jsonb), '{discordRoleId}', to_jsonb(${roleId}::text))`,
+  }).where(and(
+    eq(teams.id, id),
+    // A stored value that is not a Discord id is as good as none.
+    sql`coalesce(${teams.settings} ->> 'discordRoleId', '') !~ '^[A-Za-z0-9_-]{1,32}$'`,
+  )).returning({ id: teams.id });
+  if (claimed.length) return roleId;
+  const [row] = await db.select({ settings: teams.settings }).from(teams).where(eq(teams.id, id)).limit(1);
+  const stored = (row?.settings as { discordRoleId?: unknown } | null | undefined)?.discordRoleId;
+  return typeof stored === 'string' ? stored : null;
 }
 
 export function updatePlayer(db: Pick<Database, 'update'>, id: number, values: Partial<typeof players.$inferInsert>) {

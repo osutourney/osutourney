@@ -1,7 +1,7 @@
 import { createJobRun } from '@osutourney/jobs';
 import { appendAuditLog } from '@osutourney/audit';
 import { insertTournament, updateTournamentRow } from '@osutourney/tournament';
-import { updateTeam } from '@osutourney/roster';
+import { claimTeamDiscordRole } from '@osutourney/roster';
 import { updateMappool } from '@osutourney/mappool';
 import { updateUser } from '@osutourney/identity';
 import { changeLobbySettingsRow, insertLobby, mergeLobbySettingsRow, rescheduleMatchOfLobby, updateLobbyRow } from '@osutourney/competition';
@@ -76,7 +76,7 @@ export function discordBotSources(db: Database): DiscordBotData {
     unlinkDiscord: async (userId) => { await updateUser(db, userId, { discordId: null }); },
     createTournament: async (values) => (await insertTournament(db, values).returning())[0],
     updateTournament: async (id, values) => (await updateTournamentRow(db, id, values).returning())[0],
-    saveTeamSettings: async (teamId, settings) => { await updateTeam(db, teamId, { settings }); },
+    claimTeamRole: (teamId, roleId) => claimTeamDiscordRole(db, teamId, roleId),
     publishMappool: async (id) => (
       await updateMappool(db, id, { status: 'published', published: true }).returning()
     )[0],

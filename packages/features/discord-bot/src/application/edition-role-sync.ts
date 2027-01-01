@@ -97,10 +97,3 @@ export function teamDiscordRoleId(settings: unknown): string | null {
   const id = asObject(settings).discordRoleId
   return isSafeDiscordId(id) ? id : null
 }
-
-export function withTeamDiscordRoleId(settings: unknown, discordRoleId: string | null) {
-  const next = { ...asObject(settings) }
-  if (discordRoleId) next.discordRoleId = discordRoleId
-  else delete next.discordRoleId
-  return next
-}

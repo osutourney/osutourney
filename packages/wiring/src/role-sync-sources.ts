@@ -2,7 +2,7 @@ import type { DbPair } from '@osutourney/database';
 import type { RoleSyncSources } from '@osutourney/discord-bot';
 import { readEditionWithTournament } from '@osutourney/edition';
 import { readUser } from '@osutourney/identity';
-import { listTeamMemberUserIds, readTeam, updateTeam } from '@osutourney/roster';
+import { listTeamMemberUserIds, readTeam, claimTeamDiscordRole } from '@osutourney/roster';
 import { readTournament } from '@osutourney/tournament';
 
 export function roleSyncSources({ dbRead, dbWrite }: DbPair): RoleSyncSources {
@@ -14,6 +14,6 @@ export function roleSyncSources({ dbRead, dbWrite }: DbPair): RoleSyncSources {
     discordId: async (userId) => (await readUser(dbRead, userId))?.discordId ?? null,
     team: (teamId) => readTeam(dbRead, teamId),
     teamMemberUserIds: (teamId) => listTeamMemberUserIds(dbRead, teamId),
-    saveTeamSettings: async (teamId, settings) => { await updateTeam(dbWrite, teamId, { settings }); },
+    claimTeamRole: (teamId, roleId) => claimTeamDiscordRole(dbWrite, teamId, roleId),
   };
 }

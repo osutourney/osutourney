@@ -66,11 +66,11 @@ export class DiscordGuildService {
     return this.search(rows, q);
   }
 
-  async channels(guildId: string, q = '') {
+  /** Text and announcement channels; forums too when asked. */
+  async channels(guildId: string, q = '', options: { forums?: boolean } = {}) {
     const rows = await this.get<Array<{ id: string; name?: string; type?: number }>>(`/guilds/${pathId(guildId)}/channels`);
-    // Go parity: text (0) + announcement (5)
     const filtered = rows.filter((row): row is { id: string; name: string; type?: number } =>
-      Boolean(row.name) && (row.type === undefined || row.type === 0 || row.type === 5));
+      Boolean(row.name) && (row.type === undefined || row.type === 0 || row.type === 5 || (options.forums === true && row.type === 15)));
     return this.search(filtered, q);
   }
 

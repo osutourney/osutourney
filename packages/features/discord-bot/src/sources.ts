@@ -51,7 +51,8 @@ export type RoleSyncSources = {
   discordId(userId: number): Promise<string | null>;
   team(teamId: number): Promise<{ edition_id: number | null; name: string; settings: unknown } | undefined>;
   teamMemberUserIds(teamId: number): Promise<number[]>;
-  saveTeamSettings(teamId: number, settings: Record<string, unknown>): Promise<unknown>;
+  /** Stores the role of a team that has none; returns the one it ends up with. */
+  claimTeamRole(teamId: number, roleId: string): Promise<string | null>;
 };
 
 /** What the slash commands change in other modules, through their owners. */
@@ -66,7 +67,8 @@ export type DiscordBotWrites = {
     main_guild_id: string; ownerUserId: number; name: string; shortName: string; active: boolean;
   }): One<typeof tournaments>;
   updateTournament(id: number, values: { name?: string; shortName?: string }): One<typeof tournaments>;
-  saveTeamSettings(teamId: number, settings: Record<string, unknown>): Promise<unknown>;
+  /** Stores the role of a team that has none; returns the one it ends up with. */
+  claimTeamRole(teamId: number, roleId: string): Promise<string | null>;
   publishMappool(id: number): One<typeof mappools>;
   createLobby(values: {
     edition_id: number; name: string; round_id: number | null; status: string;

@@ -5,8 +5,8 @@ import {
   discordRoleIdsForStaffRoles,
   removeDiscordRoles,
   teamDiscordRoleId,
-  withTeamDiscordRoleId,
 } from './edition-role-sync.js';
+import { setupRoleIds } from './member-role-sync.js';
 import { DiscordUnavailableError, type DiscordGuildService } from './guild-service.js';
 import type { RoleSyncSources } from '../sources.js';
 import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
@@ -87,9 +87,14 @@ export class DiscordRoleSync {
       if (!ctx) return null;
       let roleId = teamDiscordRoleId(team.settings);
       if (!roleId) {
-        roleId = await this.guild.createRole(ctx.guildId, { name: team.name, mentionable: false });
+        // Linking a server alone creates nothing: only once the host has applied the setup.
+        if (!setupRoleIds({ discordSetup: ctx.setup }).size) return null;
+        const created = await this.guild.createRole(ctx.guildId, { name: team.name, mentionable: false });
+        if (!created) return null;
+        roleId = await this.sources.claimTeamRole(teamId, created);
+        // Someone else gave the team its role meanwhile: ours is one too many.
+        if (roleId !== created) await this.guild.deleteRole(ctx.guildId, created);
         if (!roleId) return null;
-        await this.sources.saveTeamSettings(teamId, withTeamDiscordRoleId(team.settings, roleId));
       }
       return { guildId: ctx.guildId, roleId, editionId: team.edition_id };
     } catch (error) {
