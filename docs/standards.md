@@ -4,7 +4,8 @@ The common base of every project of LEHENNA, Miliastry and OsuTourney. The same 
 change here is copied to all of them. What is particular to this project is in [AGENTS.md](../AGENTS.md), **which wins
 over this page**. Where things are: [map.md](map.md).
 
-These rules apply to new code and to the code a change touches.
+These rules apply to all code, old and new. What a machine can check is checked by `node scripts/check-standards.mjs`
+(configured in `scripts/standards.json`), which CI runs on every pull request and push to `main`.
 
 ## How we work with Claude
 
@@ -34,12 +35,27 @@ A subagent does its own task and does not delegate it again.
 - **Errors** are never swallowed: no empty `catch`, no ignored error.
 - **Generated files** are never edited by hand: change the source and generate again.
 - **Comments** explain why, not what.
-- **Language:** identifiers and docs are in English; interface texts go through the translation system.
+- **Clear:** a reader understands a unit without opening its callers; names say what things are, and a function does one
+  thing at one level of detail.
+
+## Language
+
+Everything is in **English**: identifiers, comments, documentation, commits, logs, errors, scripts, test names and the
+source text of the interface. Other languages exist **only as i18n data** (locale catalogs, translated content pages).
 
 ## Architecture
 
-- **Boundaries:** storage, network and third-party libraries stay behind small interfaces declared by their consumer,
-  wired in one place. A change in one piece stays in that piece; if it does not, fix the boundary first.
+- **Decoupled by default:** a unit knows as little as it can about the others. Couple only where removing the coupling
+  would cost more than it gives, and say why in a comment.
+- **Agnostic:** the domain does not know its framework, database, transport, vendor or UI. Those are adapters that can
+  be swapped without touching the rules.
+- **Clear contracts:** what crosses a boundary (process, package, network, file, event) has one explicit, typed and
+  validated definition, owned in one place. Both sides derive from it; nobody mirrors it by hand. A breaking change to a
+  public contract is a major version.
+- **Ports:** storage, network and third-party libraries stay behind small interfaces declared by their consumer, wired
+  in one place. A change in one piece stays in that piece; if it does not, fix the boundary first.
+- **Abstraction at the boundaries**, not in the middle: no layer without a current use.
+- **SOLID** at every level: unit, module, package and process.
 - **One owner** for each piece of data, behavior, markup and style.
 - **Edges are validated:** nothing from a person, the network or a file is trusted before it is checked.
 - **Thin entry points:** handlers and controllers translate; rules live in the domain. Slow work and side effects do not
@@ -57,8 +73,10 @@ A subagent does its own task and does not delegate it again.
 - **Tokens, not values:** colors, spacing, radius and motion come from the design tokens.
 - **Own controls:** nothing native that cannot be fully styled (`<select>`, date, time, color and number inputs,
   `<progress>`, `<meter>`, `confirm()`, `prompt()`, unstyled `title` tooltips, browser validation bubbles).
-- **Identity:** each product has its concept, motif and palette; dialogs and drawers feel part of it. A theme never
-  changes the wording of errors, confirmations or security messages.
+- **Identity:** each product writes down its concept, motif and palette in a `## Theme` section of its `AGENTS.md`;
+  dialogs and drawers feel part of it. A theme never changes the wording of errors, confirmations or security messages.
+- **Styling:** plain CSS with tokens and component classes. **No Tailwind** or other utility framework, except in the
+  portfolio.
 - **Color** on kickers, chips, markers, borders and hovers so a view never looks flat; it never carries meaning alone.
 - **Motion:** short and calm, on `transform` and `opacity`; honor the system setting and let people reduce it.
 - **Icons help:** when the icon says it all, drop the text and keep the accessible name.
@@ -77,6 +95,7 @@ A subagent does its own task and does not delegate it again.
 - **Nothing destructive without confirmation.**
 - **Accessible:** every control has a name, works with the keyboard and shows focus; Tab walks a form in order and arrows
   move inside a group; it works at 360 px wide with readable contrast.
+- **Sounds:** for events, toasts, alerts and windows; on by default at **medium** volume.
 - **Customizable:** effects, sounds and animations can be changed or turned off.
 - **Words for people:** the language of who uses it, not of the system.
 
@@ -86,14 +105,30 @@ A subagent does its own task and does not delegate it again.
   there is no avoidable work per frame, scroll or request.
 - Secrets are never asked for in a chat, printed, committed or returned by an API.
 
-## Git
+## Commits
 
-- `type(scope): short description`, imperative, lowercase, in English: `feat`, `add`, `fix`, `refactor`, `delete`,
-  `docs`, `test`, `chore`. `add` is a new file without new behavior; `chore` is versions, dependencies and tooling.
-- One logical change per commit and a clean history. A version is `chore(release): new version <version>`.
+- `type(scope): short description`: imperative, lowercase, English, header of **72 characters at most**. The scope is
+  optional. Types: `feat`, `add` (new file, no new behavior), `fix`, `refactor`, `delete`, `docs`, `test`, `chore`
+  (versions, dependencies, tooling, CI, build).
+- A breaking change adds `!` after the type or scope and says in the body how to migrate.
+- The body, when needed, explains why.
+- One logical change per commit; fold fixups before they reach `main`. No merge commits: rebase.
 - No `Co-Authored-By` lines and no session or tool links. Author and committer are the person who owns the change.
-- Work happens on a branch. No merge or push to `main`, tag, release or rewrite of published history unless the owner asks.
-- Run the project's checks before committing, and say what failed or was not run.
+
+## Branches
+
+- Enable the commit hook once per clone: `git config core.hooksPath .githooks`.
+- Work happens on a branch (`type/short-name`) and reaches `main` when its checks pass.
+- No merge or push to `main`, tag, release or rewrite of published history unless the owner asks.
+
+## Versions and releases
+
+- One repository version, [SemVer](https://semver.org): `fix` → patch, `feat` → minor, breaking → major (minor while
+  below 1.0.0). Every manifest carries that same version.
+- A version is one commit, `chore(release): new version X.Y.Z`.
+- Its tag and GitHub release are both `vX.Y.Z`; no other tag or release name exists. Published tags never move.
+- Release notes list what changed for who uses it, breaking changes first.
+- How this project publishes: [releasing.md](releasing.md), or where `AGENTS.md` points.
 
 ## Docs
 

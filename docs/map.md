@@ -81,3 +81,8 @@ docker-stack.yml    production stack (Swarm)
 
 Full feature checklist: [docs/development/add-feature.md](development/add-feature.md).
 What is implemented per area: [docs/architecture/inventory.md](architecture/inventory.md).
+
+## Standards and releases
+
+`scripts/check-standards.mjs` (configured in `scripts/standards.json`) enforces [standards.md](standards.md): run by
+`.github/workflows/standards.yml` and the `.githooks/commit-msg` hook. Publishing: [releasing.md](releasing.md).

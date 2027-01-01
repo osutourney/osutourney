@@ -98,7 +98,7 @@ Won’t port: Mongo one-shot `migrate-mongo` only.
 
 ## Remaining roadmap (estimated rounds)
 
-| Ronda | Focus | Areas still Partial after it | Est. |
+| Round | Focus | Areas still Partial after it | Est. |
 | --- | --- | --- | --- |
 | **R1** | product sheets/workspace/availability + tournament/edition/staging | — | **done** |
 | **R2** | media CDN/S3 + catalogs player join search | — | **done** |
@@ -106,7 +106,7 @@ Won’t port: Mongo one-shot `migrate-mongo` only.
 | **R4** | ops directory/guilds + notify DM/templates + roster player/team field parity | **done** | — |
 | **R5** | Nest division extras + workspace Discord invite DM + media remote storage | — | **done** |
 
-**Verdict:** R1-R5 cerradas. Nada en `Partial` / `Pending`. osu! fetch-on-import, match draft/rundown, y `apps/bancho` auto-ref van cableados (env-dependent; `BANCHO_FAKE` for local).
+**Verdict:** R1-R5 closed. Nothing in `Partial` / `Pending`. osu! fetch-on-import, match draft/rundown, and `apps/bancho` auto-ref are wired (env-dependent; `BANCHO_FAKE` for local).
 
 ## Manager UI parity (post R5)
 

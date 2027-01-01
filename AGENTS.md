@@ -80,6 +80,15 @@ A change that adds, moves or removes a folder, entry point or generated file upd
   page (and `docs/ai/` topic) in the same change. When docs and code disagree,
   fix both.
 
+## Theme
+
+- **Concept and motif:** not defined yet; the owner decides them. Do not invent one in a change.
+- **Palette:** light blue leads and light purple is the second accent, dark by default
+  (`packages/tokens/src/tokens.css`). Tournaments and editions bring their own brand colour.
+- **Shapes and motion:** pill controls, round cards, short calm motion; detail in
+  [04 — Web, UI & i18n](docs/ai/04-web-ui-i18n.md#visual-style).
+- A theme never changes the wording of errors, confirmations or security messages.
+
 ## 5. Commands
 
 ```bash
@@ -93,6 +102,7 @@ pnpm --filter @osutourney/referee tauri:dev
 ```
 
 Checks before release (local build must exit 0):
+`node scripts/check-standards.mjs`,
 `pnpm autoreferee:check-helpers`, `pnpm contracts:check`, `pnpm boundaries:check`, `pnpm i18n:check`,
 `pnpm grep:no-tailwind`,
 `pnpm exec turbo run build lint test typecheck`. Full list:

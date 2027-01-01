@@ -1,262 +1,262 @@
-# Plan: integración de bbxlang en OsuTourney
+# Plan: bbxlang integration in OsuTourney
 
-> bbxlang se llamó BBCodex durante la planificación (repo `A:\bbx`, npm `bbxlang`).
+> bbxlang was called BBCodex during planning (repo `A:\bbx`, npm `bbxlang`).
 
-Plan de trabajo vivo. Fuente de verdad para retomar en una sesión nueva.
-Última actualización: 2026-12-21 (tras publicar bbxlang 0.2.0).
+Living work plan. Source of truth for resuming in a new session.
+Last updated: 2026-12-21 (after publishing bbxlang 0.2.0).
 
-## Objetivo
+## Goal
 
-Las 24 vistas del site (23 de edición + `home` del torneo) pasan a ser
-plantillas `.bbx` editables desde el dashboard, renderizadas en el servidor con
-[bbxlang](https://lehenna.github.io/bbxlang/es/) (repo `A:\bbx`, paquete npm
-`bbxlang`). Miliastry (editor aliado) consume solo **datos y contratos**
-(nunca HTML) con client tokens `otc_` de solo lectura y renderiza con su propio
-motor.
+The 24 site views (23 edition views + the tournament `home`) become
+`.bbx` templates editable from the dashboard, server rendered with
+[bbxlang](https://lehenna.github.io/bbxlang/es/) (repo `A:\bbx`, npm package
+`bbxlang`). Miliastry (allied editor) consumes only **data and contracts**
+(never HTML) with read-only `otc_` client tokens and renders with its own
+engine.
 
-Decisiones ya tomadas (no reabrir):
+Decisions already made (do not reopen):
 
-- Sin versión React: cada vista nace como plantilla `.bbx` por defecto con todo
-  lo que hace hoy el estático, incluida la interacción. Un solo camino de render.
-- Render en servidor (RSC); el navegador recibe HTML + `bbxlang/runtime` (<2 KB).
-  El editor renderiza en cliente (preview en vivo).
-- Catálogo rico **en bbxlang**, cero componentes propios de OsuTourney. Si a una
-  plantilla le falta algo, se agrega a bbxlang como componente genérico.
-- Client tokens globales a datos públicos, restringibles a una lista de
-  torneos, creados solo desde `/ops` por owner u operations; límite 180/min.
-- Rate limit en Redis (ventana fija con Lua), compartido entre réplicas.
-- Paginación por URL + SSR; el contexto trae los `href` ya construidos.
+- No React version: each view starts as a default `.bbx` template with everything
+  the static one does today, including interaction. A single render path.
+- Server rendering (RSC); the browser receives HTML + `bbxlang/runtime` (<2 KB).
+  The editor renders on the client (live preview).
+- Rich catalog **in bbxlang**, zero OsuTourney-specific components. If a
+  template is missing something, it is added to bbxlang as a generic component.
+- Global client tokens for public data, restrictable to a list of
+  tournaments, created only from `/ops` by owner or operations; limit 180/min.
+- Rate limit in Redis (fixed window with Lua), shared between replicas.
+- URL pagination + SSR; the context carries the `href`s already built.
 
-## Estado (2026-12-21)
+## Status (2026-12-21)
 
-`bbxlang@0.2.0` está publicado (npm y crate), pero **sin** A-deps (`deps()`) ni
-A-catálogo: solo trae el lenguaje, el árbol, el tema, las clases del host y los
-componentes de usuario. Sin el catálogo, las 24 vistas por defecto en `.bbx` no
-pueden tener paridad con las de React, así que se decidió una **integración
-incremental** (decisión del usuario):
+`bbxlang@0.2.0` is published (npm and crate), but **without** A-deps (`deps()`) or
+A-catalog: it only brings the language, the tree, the theme, the host classes and the
+user components. Without the catalog, the 24 default views in `.bbx` cannot
+reach parity with the React ones, so an **incremental integration** was decided
+(user's decision):
 
-Hecho en OsuTourney (paso 0, adelanta partes de D y F):
+Done in OsuTourney (step 0, brings forward parts of D and F):
 
-- `apps/web` depende de `bbxlang@^0.2.0` (`serverExternalPackages`).
+- `apps/web` depends on `bbxlang@^0.2.0` (`serverExternalPackages`).
 - `features/site-pages/bbx-view.tsx` (RSC, `bbxlang/render`) +
-  `bbx-runtime.tsx` (isla con `hydrate`, sin acciones) +
-  `bbx-theme.css` (`--bbx-*` → tokens). Lo usan `SiteView` y `/pages/:slug`.
-- Editor: vista previa con `bbxlang` completo cargado bajo demanda y
-  diagnósticos de `lint` (`actions: []`).
-- Retirado `@osutourney/bbcode`; sin migración: bbxlang es superconjunto del
-  BBCode clásico y `site_pages.bbcode` sigue guardando la fuente (la columna
-  `format` ya no hace falta).
-- **Se mantiene temporalmente** el fallback a las vistas React: la decisión
-  "sin fallback" queda pospuesta hasta que exista el catálogo (bbxlang 0.3.0).
+  `bbx-runtime.tsx` (island with `hydrate`, no actions) +
+  `bbx-theme.css` (`--bbx-*` → tokens). `SiteView` and `/pages/:slug` use it.
+- Editor: preview with the full `bbxlang` loaded on demand and
+  `lint` diagnostics (`actions: []`).
+- Removed `@osutourney/bbcode`; no migration: bbxlang is a superset of classic
+  BBCode and `site_pages.bbcode` still stores the source (the `format`
+  column is no longer needed).
+- The fallback to the React views is **temporarily kept**: the "no fallback"
+  decision is postponed until the catalog exists (bbxlang 0.3.0).
 
-Hecho también (fases B y C, 2026-12-21):
+Also done (phases B and C, 2026-12-21):
 
-- **B**: tabla `client_tokens` (migración `0021_client_tokens.sql`), use cases y
-  guard en `@osutourney/identity` (`client-token-auth.ts`, `client-tokens.ts`),
-  allow-list `/site` + `/bbx`, scope por torneo en `ApiKeyScopeGuard`,
-  `allowed_origins`, `/ops/client-tokens` (API + página). Rate limit en Redis
-  (`apps/api/src/rate-limit.ts`) compartido entre réplicas, fail-open.
-- **C**: contrato `packages/contracts/src/bbx-context.ts` (zod/v4 → JSON Schema),
-  builder `apps/api/src/modules/edition/build-bbx-context.ts` sobre
-  `buildSiteBundle` (el plan lo ubicaba en `features/edition`, pero
-  `buildSiteBundle` vive en el API y compone varios features), endpoints
+- **B**: `client_tokens` table (migration `0021_client_tokens.sql`), use cases and
+  guard in `@osutourney/identity` (`client-token-auth.ts`, `client-tokens.ts`),
+  allow-list `/site` + `/bbx`, per-tournament scope in `ApiKeyScopeGuard`,
+  `allowed_origins`, `/ops/client-tokens` (API + page). Rate limit in Redis
+  (`apps/api/src/rate-limit.ts`) shared between replicas, fail-open.
+- **C**: contract `packages/contracts/src/bbx-context.ts` (zod/v4 → JSON Schema),
+  builder `apps/api/src/modules/edition/build-bbx-context.ts` over
+  `buildSiteBundle` (the plan placed it in `features/edition`, but
+  `buildSiteBundle` lives in the API and composes several features), endpoints
   `/bbx/manifest`, `/bbx/editions/:id/context|schema|theme`,
-  `/bbx/tournaments/:id/context`. Caché Redis bajo el contador
-  `ot:edition-gen:{id}` que `@osutourney/realtime` incrementa en cada fan-out
-  realtime de la edición; ETag/304 de Express. Doc para Miliastry:
+  `/bbx/tournaments/:id/context`. Redis cache under the counter
+  `ot:edition-gen:{id}` that `@osutourney/realtime` increments on each realtime
+  fan-out of the edition; Express ETag/304. Doc for Miliastry:
   [bbx-context.md](../architecture/bbx-context.md).
-- Movido a `contracts` (`edition-modules.ts`): módulos de edición y secciones
-  del site, compartidos por el web y el contexto.
+- Moved to `contracts` (`edition-modules.ts`): edition modules and site
+  sections, shared by the web and the context.
 
-Limitaciones de C (v1) a resolver antes de E:
+Limitations of C (v1) to resolve before E:
 
-- ~~Vistas `pending` en el manifest~~ (resuelto con 0.3.0).
-- Sin bloque `t` en el contexto: el API no traduce, da `labelKey`. El render del web
-  (D) añadirá `t` con el catálogo; para Miliastry, `GET /bbx/messages?lng=`.
-- ~~`data_roots`~~: descartado (ver desviaciones abajo).
+- ~~`pending` views in the manifest~~ (resolved with 0.3.0).
+- No `t` block in the context: the API does not translate, it gives `labelKey`. The web render
+  (D) will add `t` with the catalog; for Miliastry, `GET /bbx/messages?lng=`.
+- ~~`data_roots`~~: discarded (see deviations below).
 
-Hecho con `bbxlang@0.3.0` (D, E y F de una vez, decisión del usuario, 2026-12-21):
+Done with `bbxlang@0.3.0` (D, E and F at once, user's decision, 2026-12-21):
 
-- **Contexto completo**: fuentes `standings`, `brackets` (+ `bracket`, `groups`),
+- **Full context**: sources `standings`, `brackets` (+ `bracket`, `groups`),
   `stats`, `registration`, `highlights`; `match.games`/`rundown`, `teamMatches`,
-  `staffGroups`, búsqueda `?q=`, `pageHref`, `me` ampliado (equipo, screening) y
-  `?preview=1` para staff. Ya no hay vistas `pending`.
-- **E**: `packages/site-templates` con las 23 vistas de edición + `home` de torneo
-  (la librería `ot-*` se retiró después: hoy las hojas usan solo etiquetas oficiales mapeadas a `@osutourney/ui`); generador `generate.mjs` (`--check` en `build`) y tests
-  (`check`, raíces, rutas contra el JSON Schema, acciones, claves `t.*`).
-- **D**: `BbxEditionPage` (RSC; vistas personales y previews en el navegador),
-  `t` desde el catálogo del site, `labelKey` → `label`, enlaces relativos,
-  acciones (`BBX_SITE_ACTIONS` en contracts + `bbx-actions.ts`) y refresco por
-  realtime. **Sin fallback**: se borraron los componentes React del portal.
-- **F**: editor con todas las vistas (default / borrador / publicada), publicar,
-  guardar borrador, restaurar por defecto, preview con el contexto real a
-  375/768/1280, diagnósticos con acciones + librería + datos y panel de referencia.
+  `staffGroups`, search `?q=`, `pageHref`, extended `me` (team, screening) and
+  `?preview=1` for staff. There are no `pending` views anymore.
+- **E**: `packages/site-templates` with the 23 edition views + the tournament `home`
+  (the `ot-*` library was removed later: today the sheets use only official tags mapped to `@osutourney/ui`); `generate.mjs` generator (`--check` in `build`) and tests
+  (`check`, roots, paths against the JSON Schema, actions, `t.*` keys).
+- **D**: `BbxEditionPage` (RSC; personal views and previews in the browser),
+  `t` from the site catalog, `labelKey` → `label`, relative links,
+  actions (`BBX_SITE_ACTIONS` in contracts + `bbx-actions.ts`) and refresh through
+  realtime. **No fallback**: the portal's React components were deleted.
+- **F**: editor with all the views (default / draft / published), publish,
+  save draft, restore default, preview with the real context at
+  375/768/1280, diagnostics with actions + library + data and a reference panel.
 
-Paridad visual (2026-12-22): las plantillas por defecto usaban el catálogo genérico de
-bbxlang y no se parecían a las vistas React. Se reescribieron las 24 con las mismas clases
-BEM (se restauraron sus hojas de estilo) y el contexto ganó los datos que faltaban; se
-compararon lado a lado con la versión anterior. Diferencias conocidas: la vista previa del
-mapa es un reproductor de audio (no un botón), los filtros y la ronda de estadísticas se
-aplican con un botón, y las opciones de registro no llevan icono ni descripción.
+Visual parity (2026-12-22): the default templates used bbxlang's generic catalog and
+did not look like the React views. The 24 were rewritten with the same BEM classes
+(their style sheets were restored) and the context gained the missing data; they were
+compared side by side with the previous version. Known differences: the map preview
+is an audio player (not a button), the filters and the statistics round are
+applied with a button, and the registration options have no icon or description.
 
-Plantillas en la base (2026-12-22, decisión del usuario): las plantillas por defecto son filas
-compartidas de `site_templates`; cada edición guarda una hoja propia solo si personaliza la vista.
-Los `.bbx` quedan como contenido inicial; se retiró el generador (`generated.ts`).
+Templates in the database (2026-12-22, user's decision): the default templates are shared
+rows of `site_templates`; each edition stores its own sheet only if it customizes the view.
+The `.bbx` files remain as initial content; the generator (`generated.ts`) was removed.
 
-`bbxlang@0.7.0` (2026-12-25): el site pasa de inyectar HTML a `renderView` + `BbxView`. El reproductor, los
-campos y la barra de filtros son componentes React dentro de la hoja; se borraron los portales, las
-expresiones regulares sobre el HTML y `useSoftNavigation`. Ver
+`bbxlang@0.7.0` (2026-12-25): the site moves from injecting HTML to `renderView` + `BbxView`. The player, the
+fields and the filter bar are React components inside the sheet; the portals, the
+regular expressions over the HTML and `useSoftNavigation` were deleted. See
 [site-pages-bbcode.md](../architecture/site-pages-bbcode.md).
 
-Desviaciones del plan:
+Deviations from the plan:
 
-- **Sin `data_roots`** ni migración `source`/`format`: el servidor siempre pide el
-  contexto completo de la vista (cacheado), y `deps()` se usa en editor y tests.
-- Acciones finales: `auth.login`, `auth.linkDiscord`, `registration.*`, `team.*`,
-  `screening.*`. Búsqueda, filtros y selectores son enlaces o formularios GET
-  (funcionan sin JS), por eso no hay `nav.go`/`list.search`. La disponibilidad y
-  la programación del equipo siguen en React (`my-team/availability|scheduling`).
-- El editor usa el `Textarea` del kit (sin resaltado ni autocompletado en línea);
-  la referencia de componentes, acciones y datos va en un panel aparte.
-- Preview en un contenedor con ancho fijo, no en `iframe`.
+- **No `data_roots`** and no `source`/`format` migration: the server always requests the
+  view's full context (cached), and `deps()` is used in the editor and tests.
+- Final actions: `auth.login`, `auth.linkDiscord`, `registration.*`, `team.*`,
+  `screening.*`. Search, filters and selectors are links or GET forms
+  (they work without JS), so there is no `nav.go`/`list.search`. Availability and
+  team scheduling stay in React (`my-team/availability|scheduling`).
+- The editor uses the kit's `Textarea` (no highlighting or inline autocomplete);
+  the reference of components, actions and data goes in a separate panel.
+- Preview in a fixed-width container, not in an `iframe`.
 
-Los textos de `t` para editores externos (Miliastry) salen de
-`GET /bbx/messages?lng=es|en` (`sheetMessages` de `@osutourney/i18n`, el mismo que usa la web).
+The `t` texts for external editors (Miliastry) come from
+`GET /bbx/messages?lng=es|en` (`sheetMessages` from `@osutourney/i18n`, the same one the web uses).
 
-## Estado de bbxlang antes de 0.2.0 (histórico)
+## State of bbxlang before 0.2.0 (historical)
 
-Hecho en esta ronda:
+Done in this round:
 
-| Pieza | Estado |
+| Piece | Status |
 | --- | --- |
-| Árbol de vista (`renderTree`, `TREE_VERSION = 1`), resolución de props compartida, HTML y texto construidos desde el árbol | Hecho |
-| Plan compilado (HTML estático precalculado + huecos): 35 µs vs 32 µs de 0.1.0 | Hecho |
-| Tema con alcance: `theme/tokens.json` → `bbxlang.css`, `:where()`, `data-bbx-scheme`, opción `classes`, `slots` en el catálogo | Hecho |
-| Componentes de usuario: `[component]`, `[prop]`, `[slot]`, bibliotecas (`components`), `Template.components()`, BBX301–304 | Hecho |
-| Docs web (en/es): Tema y clases, Componentes propios; `docs/theme.md`, `docs/user-components.md`, `docs/tree.md` | Hecho |
+| View tree (`renderTree`, `TREE_VERSION = 1`), shared prop resolution, HTML and text built from the tree | Done |
+| Compiled plan (precomputed static HTML + holes): 35 µs vs 32 µs for 0.1.0 | Done |
+| Scoped theme: `theme/tokens.json` → `bbxlang.css`, `:where()`, `data-bbx-scheme`, `classes` option, `slots` in the catalog | Done |
+| User components: `[component]`, `[prop]`, `[slot]`, libraries (`components`), `Template.components()`, BBX301–304 | Done |
+| Web docs (en/es): Theme and classes, Custom components; `docs/theme.md`, `docs/user-components.md`, `docs/tree.md` | Done |
 
-Falta (ahora para 0.3.0) (bloquea partes de la integración, ver columna):
+Missing (now for 0.3.0) (blocks parts of the integration, see column):
 
-| Pieza | Bloquea |
+| Piece | Blocks |
 | --- | --- |
-| **A-deps** `deps(source)`: `values` (rutas normalizadas, `teams[].name`), `roots`, `actions` (nombre, tipo, campos de form). También en `Template`, `check`/`lint`, wasm y npm. Sigue props de componentes de usuario. Variables `{{first}}`/`{{last}}` en `[each]`. | C3 (`data_roots`), F (editor pide solo raíces nuevas) |
-| **A-catálogo** componentes genéricos (lista en el anexo), primero los que desbloquean vistas: `pagination`, `avatar`/`user`/`flag`, `media-card`, `matchup`, `scoreboard`, `bracket`, `standings`, `datagrid`, `time`, `chart`, `modal`, `steps`, `copy`. Cada uno con slots verificados por `tests/slots.rs` y entrada en el diferencial `tests/plan.rs`. | E (plantillas por defecto) |
-| **A-docs** una página por grupo y por componente grande, con galería de variantes, tabla de props generada del catálogo, slots/variables y "abrir en playground"; check de CI sin drift. | Publicación 0.2.0 |
-| **A-spec** `docs/spec.md` normativo + suite de conformidad `tests/conformance/` publicada en npm (fuente + datos → árbol/HTML esperado). | Miliastry |
-| Publicar `bbxlang@0.3.0` (npm) y crate. | D, E, F |
+| **A-deps** `deps(source)`: `values` (normalized paths, `teams[].name`), `roots`, `actions` (name, type, form fields). Also in `Template`, `check`/`lint`, wasm and npm. Follows user component props. `{{first}}`/`{{last}}` variables in `[each]`. | C3 (`data_roots`), F (editor requests only new roots) |
+| **A-catalog** generic components (list in the appendix), first those that unblock views: `pagination`, `avatar`/`user`/`flag`, `media-card`, `matchup`, `scoreboard`, `bracket`, `standings`, `datagrid`, `time`, `chart`, `modal`, `steps`, `copy`. Each one with slots verified by `tests/slots.rs` and an entry in the `tests/plan.rs` differential. | E (default templates) |
+| **A-docs** one page per group and per large component, with a gallery of variants, a prop table generated from the catalog, slots/variables and "open in playground"; drift-free CI check. | Publishing 0.2.0 |
+| **A-spec** normative `docs/spec.md` + conformance suite `tests/conformance/` published on npm (source + data → expected tree/HTML). | Miliastry |
+| Publish `bbxlang@0.3.0` (npm) and crate. | D, E, F |
 
-Pendiente conocido, fuera de 0.3.0: slots con nombre (`[slot name=…]`),
-props de tipo `action`, `targets` por plataforma, `ir.schema.json`, renderers
-nativos (ver roadmap de `A:\bbx`).
+Known pending items, outside 0.3.0: named slots (`[slot name=…]`),
+props of type `action`, per-platform `targets`, `ir.schema.json`, native
+renderers (see the roadmap in `A:\bbx`).
 
-## Fases en OsuTourney
+## Phases in OsuTourney
 
-Orden y dependencias:
+Order and dependencies:
 
 ```
 A-deps ──────────────┐
-A-catálogo ──────────┼─► publicar bbxlang 0.2.0 ─► D + E (un solo cambio) ─► F
+A-catalog ───────────┼─► publish bbxlang 0.2.0 ─► D + E (a single change) ─► F
 A-docs / A-spec ─────┘
-B (tokens + Redis) ─► C (contexto /bbx) ───────────► D + E
+B (tokens + Redis) ─► C (/bbx context) ──────────► D + E
 ```
 
-B y C **no dependen** de bbxlang: pueden empezar ya, en paralelo con A-deps y
-el catálogo.
+B and C **do not depend** on bbxlang: they can start now, in parallel with A-deps and
+the catalog.
 
-### B. Client tokens + rate limit en Redis
+### B. Client tokens + rate limit in Redis
 
 1. Schema `packages/database/src/schema/identity.ts`: `client_tokens` (`id`,
    `name`, `token_hash`, `prefix_hint`, `tournament_ids jsonb null`,
    `allowed_origins jsonb null`, `created_by` FK users, `last_used_at`,
    `expires_at`, `revoked`, timestamps). `pnpm db:generate` →
    `0021_client_tokens.sql`.
-2. `packages/features/identity`: `client-token-auth.ts` (prefijo `otc_`, hash,
+2. `packages/features/identity`: `client-token-auth.ts` (`otc_` prefix, hash,
    `resolveClientTokenAuth` → `{ kind: 'client', tokenId, tournamentIds }`),
    `create-client-token.ts`, `revoke-client-token.ts` (AuditLog
-   `identity.client-token.*`), puerto en `domain/`, repo Drizzle en
+   `identity.client-token.*`), port in `domain/`, Drizzle repo in
    `infrastructure/`.
-3. `packages/contracts/src/client-tokens.ts`: DTOs Zod.
-4. API: `GET/POST/DELETE /ops/client-tokens` en `platform.controller.ts` con
-   `@PlatformAdminOnly('owner','operations')`; el secreto se muestra una vez.
-   Guard con **allow-list** `/site/*` y `/bbx/*` (GET y POST de búsqueda), scope
-   por torneo reutilizando `ApiKeyScopeGuard`/`EditionResolverService`, nunca
-   drafts. CORS por `allowed_origins` si está definido.
-5. Rate limit: sacar el limitador de `apps/api/src/main.ts`
-   (`rateLimitIdentity`) a `apps/api/src/rate-limit.ts`. Redis con
-   `createRedisConnection` (`@osutourney/queue`), script Lua `INCR` +
-   `PEXPIRE`, clave `ot:rl:<tier>:<hash>:<ventana>`, cabeceras `RateLimit-*` y
-   `Retry-After`. Fail-open con log `security.rate_limit.redis_down`. Tiers:
-   auth 30, anon 60, apikey 60, client 180, jwt 300. `resolveRateTier` puro y
-   testeado con Redis mockeado.
-6. Web `/[lng]/ops/client-tokens` (página + `features/ops/client-tokens-client.tsx`):
-   listar, crear (nombre, torneos, expiración), revocar, copiar el secreto una
-   vez. Kit UI, i18n es/en, entrada en el nav de ops.
+3. `packages/contracts/src/client-tokens.ts`: Zod DTOs.
+4. API: `GET/POST/DELETE /ops/client-tokens` in `platform.controller.ts` with
+   `@PlatformAdminOnly('owner','operations')`; the secret is shown once.
+   Guard with **allow-list** `/site/*` and `/bbx/*` (GET and search POST), per-tournament
+   scope reusing `ApiKeyScopeGuard`/`EditionResolverService`, never
+   drafts. CORS by `allowed_origins` if defined.
+5. Rate limit: move the limiter out of `apps/api/src/main.ts`
+   (`rateLimitIdentity`) into `apps/api/src/rate-limit.ts`. Redis with
+   `createRedisConnection` (`@osutourney/queue`), Lua script `INCR` +
+   `PEXPIRE`, key `ot:rl:<tier>:<hash>:<window>`, `RateLimit-*` and
+   `Retry-After` headers. Fail-open with log `security.rate_limit.redis_down`. Tiers:
+   auth 30, anon 60, apikey 60, client 180, jwt 300. `resolveRateTier` pure and
+   tested with a mocked Redis.
+6. Web `/[lng]/ops/client-tokens` (page + `features/ops/client-tokens-client.tsx`):
+   list, create (name, tournaments, expiration), revoke, copy the secret
+   once. UI kit, i18n es/en, entry in the ops nav.
 7. Docs: `docs/ai/08-security-audit.md`, `docs/ai/05-operations.md`.
 
-### C. Contexto de datos `/bbx`
+### C. `/bbx` data context
 
-1. `packages/contracts/src/bbx-context.ts`: manifest por `viewKey` (fuentes y
-   params), Zod por fuente con **valores ya formateados** (`startsAtLabel`,
+1. `packages/contracts/src/bbx-context.ts`: manifest by `viewKey` (sources and
+   params), Zod per source with **already formatted values** (`startsAtLabel`,
    `href`, `avatarUrl`, `flagUrl`, `isLive`, `scoreLabel`, `modsLabel`…),
-   bloques comunes (`tournament`, `edition`, `divisions`, `nav`, `lng`, `t`,
+   common blocks (`tournament`, `edition`, `divisions`, `nav`, `lng`, `t`,
    `pagination`), `contextVersion: 1`.
-2. `packages/features/edition/src/application/build-bbx-context.ts` sobre
-   `buildSiteBundle` y los use cases existentes; paginación con `respondList`.
+2. `packages/features/edition/src/application/build-bbx-context.ts` over
+   `buildSiteBundle` and the existing use cases; pagination with `respondList`.
 3. `apps/api/src/modules/edition/bbx.controller.ts`:
-   - `GET /bbx/manifest`: vistas, params, raíz → fuente, catálogo de acciones
-     (valor esperado, si requiere sesión), versión de bbxlang soportada.
-   - `GET /bbx/editions/:id/context?view&page&lng&roots=` y
-     `GET /bbx/tournaments/:id/context?view=home`: cache Redis por (edición,
-     fuente, página) invalidada por los DomainEvents existentes, `ETag`.
-   - `GET /bbx/editions/:id/schema?view`: JSON Schema (desde Zod) + ejemplo.
-   - `GET /bbx/editions/:id/theme`: tokens de branding + URL del CSS público.
-   - Bloque `me` solo con sesión de usuario (nunca con client token), sin cache
-     compartida.
-   - Al guardar una página: `check()` + `deps()` y guardar `data_roots` en
-     `site_pages` (requiere A-deps; hasta entonces, pedir las fuentes del
-     manifest de la vista).
-4. Docs para Miliastry en `docs/` (contratos, versionado, ejemplos `curl`).
+   - `GET /bbx/manifest`: views, params, root → source, action catalog
+     (expected value, whether it requires a session), supported bbxlang version.
+   - `GET /bbx/editions/:id/context?view&page&lng&roots=` and
+     `GET /bbx/tournaments/:id/context?view=home`: Redis cache per (edition,
+     source, page) invalidated by the existing DomainEvents, `ETag`.
+   - `GET /bbx/editions/:id/schema?view`: JSON Schema (from Zod) + example.
+   - `GET /bbx/editions/:id/theme`: branding tokens + public CSS URL.
+   - `me` block only with a user session (never with a client token), without a shared
+     cache.
+   - When saving a page: `check()` + `deps()` and store `data_roots` in
+     `site_pages` (requires A-deps; until then, request the sources of the
+     view's manifest).
+4. Docs for Miliastry in `docs/` (contracts, versioning, `curl` examples).
 
-### D + E. Render SSR y plantillas por defecto (un solo cambio, sin fallback)
+### D + E. SSR render and default templates (a single change, no fallback)
 
-1. Hecho con 0.2.0 (ver Estado); al salir 0.3.0, subir la dependencia.
-2. `features/site-pages/bbx-view.tsx` (RSC): `compile` cacheado por
-   `page.id + updatedAt` con `classes` (mapa a BEM de `@osutourney/ui`) →
-   `render(context)`; `bbx-runtime.tsx` (isla cliente) con `hydrate`.
-3. `features/site-pages/bbx-actions.ts`: registro literal (`nav.go`,
+1. Done with 0.2.0 (see Status); when 0.3.0 is out, bump the dependency.
+2. `features/site-pages/bbx-view.tsx` (RSC): `compile` cached by
+   `page.id + updatedAt` with `classes` (map to the BEM of `@osutourney/ui`) →
+   `render(context)`; `bbx-runtime.tsx` (client island) with `hydrate`.
+3. `features/site-pages/bbx-actions.ts`: literal registry (`nav.go`,
    `list.search`, `list.filter`, `edition.register`, `team.create`,
    `team.join`, `team.leave`, `screening.appeal`, `availability.save`…),
-   validado server-side por los endpoints existentes; exportado para
+   validated server-side by the existing endpoints; exported for
    `compile({ actions })`.
-4. Tema: `features/site-pages/bbx-theme.css` mapea `--bbx-*` →
-   `@osutourney/tokens`; branding de edición/torneo como variables en el
-   contenedor; `data-bbx-scheme` sigue el tema del site.
+4. Theme: `features/site-pages/bbx-theme.css` maps `--bbx-*` →
+   `@osutourney/tokens`; edition/tournament branding as variables on the
+   container; `data-bbx-scheme` follows the site theme.
 5. `packages/site-templates` (`src/edition/<view>.bbx`, `src/tournament/home.bbx`,
-   índice tipado por `viewKey`, licencia del repo): las 24 vistas con paridad
-   funcional. Por vista: snapshot con contexto fixture y test `deps() ⊆ manifest`.
-6. `SiteView`: página publicada → plantilla por defecto → render bbxlang.
-   Borrar los componentes React del portal y retirar `@osutourney/bbcode`.
-   Migración `site_pages.bbcode` → `source` + `format` (`bbcode` | `bbx`).
+   index typed by `viewKey`, repo license): the 24 views with functional
+   parity. Per view: snapshot with a fixture context and a `deps() ⊆ manifest` test.
+6. `SiteView`: published page → default template → bbxlang render.
+   Delete the portal's React components and remove `@osutourney/bbcode`.
+   Migration `site_pages.bbcode` → `source` + `format` (`bbcode` | `bbx`).
 7. Docs: `docs/ai/04-web-ui-i18n.md`, `docs/architecture/inventory.md`.
 
-### F. Editor estilo playground (reemplaza `site-pages-editor.tsx`)
+### F. Playground-style editor (replaces `site-pages-editor.tsx`)
 
-Navegador de vistas, código con resaltado y diagnósticos en vivo (`lint` con
-`actions` + `data`), autocompletado de componentes (`components()` +
-`Template.components()`) y rutas (`/schema`), panel JSON del contexto con
-selector de entidad, preview en iframe con presets 375/768/1280, acciones como
-stubs, borrador/publicar/restaurar por defecto, contador de 64 KB.
+View browser, code with highlighting and live diagnostics (`lint` with
+`actions` + `data`), autocomplete of components (`components()` +
+`Template.components()`) and paths (`/schema`), context JSON panel with
+entity selector, preview in an iframe with 375/768/1280 presets, actions as
+stubs, draft/publish/restore default, 64 KB counter.
 
-## Lo que hace el usuario (commits y publicación)
+## What the user does (commits and publishing)
 
-1. **Ahora, en `A:\bbx`**: commitear el trabajo hecho (ver mensajes sugeridos
-   abajo). No publicar todavía: 0.2.0 sale cuando estén A-deps y el catálogo.
-2. **Al terminar A-deps + catálogo + docs**: subir versión a `0.2.0` en
-   `Cargo.toml` y `npm/package.json`, mover `Unreleased` del CHANGELOG, publicar
-   npm (`npm publish` en `npm/`) y crate (`cargo publish`).
-3. En OsuTourney, cada fase en su rama/PR con `type(scope): subject`.
+1. **Now, in `A:\bbx`**: commit the work done (see suggested messages
+   below). Do not publish yet: 0.2.0 goes out when A-deps and the catalog are ready.
+2. **When A-deps + catalog + docs are finished**: bump the version to `0.2.0` in
+   `Cargo.toml` and `npm/package.json`, move `Unreleased` in the CHANGELOG, publish
+   npm (`npm publish` in `npm/`) and crate (`cargo publish`).
+3. In OsuTourney, each phase on its branch/PR with `type(scope): subject`.
 
-Commits sugeridos en `A:\bbx` (en este orden):
+Suggested commits in `A:\bbx` (in this order):
 
 ```
 feat(tree): add the view tree and build html and text from it
@@ -266,47 +266,47 @@ feat(components): user components with props, slot and libraries
 docs: theme, user components and tree pages
 ```
 
-## Siguiente paso recomendado
+## Recommended next step
 
-Dos frentes en paralelo:
+Two fronts in parallel:
 
-- `A:\bbx`: **A-deps** (pequeño, desbloquea C3 y F), luego el catálogo por
-  orden de vistas.
-- OsuTourney: **Fase B** (client tokens + Redis), que no depende de bbxlang.
+- `A:\bbx`: **A-deps** (small, unblocks C3 and F), then the catalog in view
+  order.
+- OsuTourney: **Phase B** (client tokens + Redis), which does not depend on bbxlang.
 
-## Anexo: catálogo previsto (A-catálogo)
+## Appendix: planned catalog (A-catalog)
 
-| Grupo | Componentes |
+| Group | Components |
 | --- | --- |
 | Layout | `section`, `hero`, `banner`, `split`, `stack`, `container`, `sticky`, `spacer`, `aspect` |
-| Navegación | `nav`/`nav-item`, `breadcrumb`, `menu`/`dropdown`, `toc`, `anchor`, `pagination`, `segmented` |
-| Identidad | `avatar`, `avatar-group`, `user`, `flag`, `icon`, `logo` |
-| Contenido | `media-card`, `list-item`/`media`, `dl`/`kv`, `chip`, `chip-group`, `tag`, `empty-state`, `callout` |
-| Datos | `table` (sortable, filter, columns desde `data`), `datagrid`, `leaderboard`, `standings` |
-| Competición | `bracket`, `matchup`, `scoreboard`, `group-grid`, `roster`, `schedule` |
-| Métricas | `stat`, `stat-group`, `progress`, `meter`, `ring`, `chart` (SVG sin JS), `sparkline`, `heatmap` |
-| Tiempo | `time`, `countdown`, `timeline`/`event`, `calendar` |
+| Navigation | `nav`/`nav-item`, `breadcrumb`, `menu`/`dropdown`, `toc`, `anchor`, `pagination`, `segmented` |
+| Identity | `avatar`, `avatar-group`, `user`, `flag`, `icon`, `logo` |
+| Content | `media-card`, `list-item`/`media`, `dl`/`kv`, `chip`, `chip-group`, `tag`, `empty-state`, `callout` |
+| Data | `table` (sortable, filter, columns from `data`), `datagrid`, `leaderboard`, `standings` |
+| Competition | `bracket`, `matchup`, `scoreboard`, `group-grid`, `roster`, `schedule` |
+| Metrics | `stat`, `stat-group`, `progress`, `meter`, `ring`, `chart` (SVG without JS), `sparkline`, `heatmap` |
+| Time | `time`, `countdown`, `timeline`/`event`, `calendar` |
 | Overlays | `modal`, `drawer`, `tooltip`, `popover`, `accordion`, `toggle`/`switch`, `steps`/`step` |
-| Formularios | `field` ampliado (multi-select, combobox, slider), `fieldset`, estados de `form` |
-| Medios | `gallery`/`carousel`, `embed` (allow-list de proveedores), `video` con poster |
-| Utilidades | `copy`, `qr`, `status`, `skeleton`, `divider` con texto, `badge` con count |
+| Forms | extended `field` (multi-select, combobox, slider), `fieldset`, `form` states |
+| Media | `gallery`/`carousel`, `embed` (provider allow-list), `video` with poster |
+| Utilities | `copy`, `qr`, `status`, `skeleton`, `divider` with text, `badge` with count |
 
-Cobertura: brackets → `bracket`; matches → `matchup` + `scoreboard` + `time`;
+Coverage: brackets → `bracket`; matches → `matchup` + `scoreboard` + `time`;
 mappools → `media-card` + `chip` + `dl` + `copy`; teams → `media-card` +
 `roster` + `user`; standings/groups → `standings`/`group-grid`; stats →
 `chart` + `leaderboard` + `datagrid`; schedule → `schedule`/`calendar`;
 register/my_team/screening → `steps` + `form` + `modal`.
 
-## Verificación por fase
+## Verification per phase
 
 - bbxlang: `cargo test --all-features`, `cargo test --no-default-features`,
-  clippy en los 4 targets de CI, `npm test`, build de `web/`,
+  clippy on the 4 CI targets, `npm test`, `web/` build,
   `node scripts/gen-theme.mjs --check`.
-- B: tests Vitest de auth/scope/allow-list/tier; `curl` con `otc_` a `/bbx`
-  (200), a `/dashboard` (403), ráfaga >180/min (429 + `Retry-After`); dos
-  procesos del API comparten contador; Redis caído → pasa y loguea.
-- C: snapshots de contexto por vista, ETag/304, invalidación por evento.
-- D+E: snapshot de render por vista, vista sin JS (paginación por enlaces) y
-  con acciones, modo oscuro y branding.
-- Siempre: `pnpm i18n:check`, `pnpm grep:no-tailwind`,
+- B: Vitest tests of auth/scope/allow-list/tier; `curl` with `otc_` to `/bbx`
+  (200), to `/dashboard` (403), burst >180/min (429 + `Retry-After`); two
+  API processes share the counter; Redis down → passes and logs.
+- C: context snapshots per view, ETag/304, invalidation by event.
+- D+E: render snapshot per view, view without JS (pagination by links) and
+  with actions, dark mode and branding.
+- Always: `pnpm i18n:check`, `pnpm grep:no-tailwind`,
   `pnpm exec turbo run build lint test typecheck`.

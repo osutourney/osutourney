@@ -1,104 +1,104 @@
-# Inventario de acoplamiento y plan por fases
+# Coupling inventory and phased plan
 
-Medido sobre el código el 2026-12-29 (archivos `.ts`/`.tsx` sin tests). Es un análisis estático:
-las lecturas entre módulos se cuentan por las tablas que cada módulo importa, y las claves dentro
-de JSON se muestrearon, no se enumeraron todas.
+Measured on the code on 2026-12-29 (`.ts`/`.tsx` files without tests). It is a static analysis:
+reads across modules are counted by the tables each module imports, and the keys inside
+JSON were sampled, not all enumerated.
 
-## Dónde estamos
+## Where we are
 
-El estado actual está en [Avance](#avance). Lo que sigue hasta allí es la medición del
-principio, antes de las fases.
+The current state is in [Progress](#progress). What follows up to there is the measurement from
+the start, before the phases.
 
-Lo que ya está bien: no hay ciclos entre paquetes, las apps no se importan entre sí, `domain/` y
-`application/` no importan infraestructura y cada tabla tiene un solo módulo que la escribe.
-Antes de la fase 0, `pnpm boundaries:check` solo vigilaba eso y su deuda registrada era cero.
+What is already fine: there are no cycles between packages, apps do not import each other, `domain/` and
+`application/` do not import infrastructure, and each table has a single module that writes it.
+Before phase 0, `pnpm boundaries:check` only watched that, and its recorded debt was zero.
 
-Esto es lo que no vigilaba, medido entonces:
+This is what it did not watch, as measured then:
 
-| # | Acoplamiento | Medida |
+| # | Coupling | Measure |
 | --- | --- | --- |
-| A1 | Módulos que leen tablas de otro módulo | 178 pares módulo–tabla; detalle en el anexo |
-| A2 | Casos de uso y servicios que reciben `Database` en vez de un puerto | 97 firmas en 47 archivos |
-| A3 | Features sin capas `domain/application/infrastructure` | 17 planas; `roster` solo tiene `domain` |
-| A4 | Drizzle fuera de `infrastructure/` | 91 archivos |
-| A5 | SQL a mano fuera de `database` | 136 plantillas en 45 archivos |
-| A6 | Apps que construyen repositorios a mano | 55 `new Drizzle*` en 22 archivos |
-| A7 | Controladores con la base inyectada | 16 archivos de `apps/api` |
-| A8 | Efectos secundarios fuera de observadores | no existe ningún observador; `domain_events` se escribe y solo lo lee la auditoría |
-| A9 | JSON sin tipo compartido entre módulos | 175 conversiones a `Record<string, unknown>` de `settings`, `rules`, `metadata`, en 77 archivos |
-| A10 | `contracts` como paquete único | 60 archivos, unas 10.800 líneas, 29 con lógica; 357 archivos lo importan entero |
-| A11 | `database` como paquete único | 26 paquetes dependen de él y ven todas las tablas |
-| A12 | Web: piezas compartidas que dependen de features | 85 archivos de `components/`, `lib/` y `hooks/` |
-| A13 | Web: lógica dentro de las rutas | 27 páginas de más de 250 líneas (unas 10.400) |
-| A14 | Configuración única para todos los procesos | un solo `envSchema` de unas 60 variables |
-| A15 | Un solo despliegue de servidor | `api`, `ws`, `worker` y `bancho` salen de la misma imagen |
+| A1 | Modules that read another module's tables | 178 module–table pairs; detail in the appendix |
+| A2 | Use cases and services that receive `Database` instead of a port | 97 signatures in 47 files |
+| A3 | Features without `domain/application/infrastructure` layers | 17 flat; `roster` only has `domain` |
+| A4 | Drizzle outside `infrastructure/` | 91 files |
+| A5 | Handwritten SQL outside `database` | 136 templates in 45 files |
+| A6 | Apps that build repositories by hand | 55 `new Drizzle*` in 22 files |
+| A7 | Controllers with the database injected | 16 files in `apps/api` |
+| A8 | Side effects outside observers | there is no observer; `domain_events` is written and only the audit reads it |
+| A9 | JSON without a type shared between modules | 175 casts to `Record<string, unknown>` of `settings`, `rules`, `metadata`, in 77 files |
+| A10 | `contracts` as a single package | 60 files, about 10,800 lines, 29 with logic; 357 files import it whole |
+| A11 | `database` as a single package | 26 packages depend on it and see all the tables |
+| A12 | Web: shared pieces that depend on features | 85 files in `components/`, `lib/` and `hooks/` |
+| A13 | Web: logic inside the routes | 27 pages over 250 lines (about 10,400) |
+| A14 | One configuration for all processes | a single `envSchema` of about 60 variables |
+| A15 | A single server deploy | `api`, `ws`, `worker` and `bancho` come from the same image |
 
-## Acoplamientos concretos
+## Specific couplings
 
-### Plataforma
+### Platform
 
-- `audit` junta cuatro cosas: registro de auditoría, eventos de dominio, publicación en tiempo real
-  e invalidación de cachés. Además lee `editions`, `tournaments`, `users` y `jobRuns`, y decide a
-  qué sala va cada entidad. Lo usan 13 paquetes.
-- `queue` depende de `database` (idempotencia y `jobRuns`): nada puede encolar sin Postgres.
-- `ui` depende de `contracts` por los colores de slot (`ui/src/lib/slot-colors.ts`).
-- `config` obliga a cada proceso a cargar la configuración de todos; 15 lecturas directas de
-  `process.env` en 12 archivos de las apps se saltan el esquema.
-- `audit` guarda el publicador de Redis y `ws` la base de datos en variables globales.
+- `audit` bundles four things: audit log, domain events, realtime publishing
+  and cache invalidation. It also reads `editions`, `tournaments`, `users` and `jobRuns`, and decides
+  which room each entity goes to. 13 packages use it.
+- `queue` depends on `database` (idempotency and `jobRuns`): nothing can enqueue without Postgres.
+- `ui` depends on `contracts` for the slot colors (`ui/src/lib/slot-colors.ts`).
+- `config` forces each process to load everyone's configuration; 15 direct reads of
+  `process.env` in 12 app files bypass the schema.
+- `audit` keeps the Redis publisher and `ws` the database in global variables.
 
 ### Features
 
-- `discord-bot` depende de 10 features y lee tablas de 6 módulos.
-- `media` depende de 6 features y escribe en torneo, edición, equipo, mappool y workspace para guardar una imagen.
-- `product` (13 archivos) lee de competition, tournament, edition, mappool, roster e identity, y
-  mezcla hojas de equipo, workspaces, disponibilidad y solicitudes de horario.
-- `roster` (14 archivos) lee de 6 módulos y también escribe `users` a través de `identity`.
-- `community` mezcla hilos genéricos (comentarios, votos) con encuestas, seguimientos y lugares de
-  opinión atados a torneos.
-- `catalogs` busca en 14 tablas de 8 módulos.
-- `identity`, que debería ser la base, lee `billing`, `operations` y `roster`.
-- Dependencias en ambos sentidos a través de datos (sin ciclo en `package.json`): `competition` y
-  `mappool`, `tournament` y `edition`, `roster` e `identity`.
-- Escrituras ajenas por función directa: `updateTeam` se llama desde `discord-bot`, `media`,
-  `product`, `tournament` y `api`; `updatePlayer` desde `edition`, `product`, `tournament` y `api`.
+- `discord-bot` depends on 10 features and reads tables of 6 modules.
+- `media` depends on 6 features and writes to tournament, edition, team, mappool and workspace to save an image.
+- `product` (13 files) reads from competition, tournament, edition, mappool, roster and identity, and
+  mixes team sheets, workspaces, availability and schedule requests.
+- `roster` (14 files) reads from 6 modules and also writes `users` through `identity`.
+- `community` mixes generic threads (comments, votes) with polls, follow-ups and places for
+  opinions tied to tournaments.
+- `catalogs` searches 14 tables of 8 modules.
+- `identity`, which should be the base, reads `billing`, `operations` and `roster`.
+- Two-way dependencies through data (no cycle in `package.json`): `competition` and
+  `mappool`, `tournament` and `edition`, `roster` and `identity`.
+- Writes to other modules through a direct function: `updateTeam` is called from `discord-bot`, `media`,
+  `product`, `tournament` and `api`; `updatePlayer` from `edition`, `product`, `tournament` and `api`.
 
 ### Apps
 
-- `worker` es un archivo de 631 líneas con todos los consumidores, sus reglas y sus repeticiones;
-  también cambia el estado de los mappacks.
-- `api`: `roster.controller` (550 líneas) encadena a mano notificaciones, roles de Discord y colas;
-  `build-bbx-context` (533) compone datos de casi todos los módulos.
-- `bancho`: `autoreferee-host` (674) junta sala IRC, reglas, persistencia y avisos.
-- `ws` abre su propia base de datos y consulta identidad y edición para autorizar salas.
+- `worker` is a 631-line file with all the consumers, their rules and their repetitions;
+  it also changes the state of the mappacks.
+- `api`: `roster.controller` (550 lines) chains notifications, Discord roles and queues by hand;
+  `build-bbx-context` (533) composes data from almost all modules.
+- `bancho`: `autoreferee-host` (674) bundles the IRC room, rules, persistence and notices.
+- `ws` opens its own database and queries identity and edition to authorize rooms.
 
-### Datos
+### Data
 
-- `lobby.settings` la escriben `competition`, `discord-bot`, `product` y `bancho`, y guarda staff, equipos,
-  nodo de llave y estado del cuarto sin un esquema único.
-- `mappool.rules` la escriben `mappool` y `worker`; guarda reglas del torneo y el estado del ZIP.
-- Otras claves compartidas: `settings.team_ids`, `member_user_ids`, `home_team_id`,
+- `lobby.settings` is written by `competition`, `discord-bot`, `product` and `bancho`, and holds staff, teams,
+  bracket node and room state without a single schema.
+- `mappool.rules` is written by `mappool` and `worker`; it holds tournament rules and the ZIP state.
+- Other shared keys: `settings.team_ids`, `member_user_ids`, `home_team_id`,
   `bracket_node_id`, `rounds`, `roundBeatmaps`, `stageCode`, `discordSetup`.
 
-### Web y referee
+### Web and referee
 
-- `components/` importa de `features/` (`match-staff-card`, `referee-match-sheet`, `bracket-node-*`,
-  `dashboard-shell`): son pantallas de una feature guardadas como piezas compartidas.
-- Dependencia mutua entre `mappool` y `settings`, y entre `dashboard` e `i18n`.
-- `dashboard` la importan 14 features: mezcla API, permisos y piezas de panel.
-- `referee`: sin cruces entre features; `App.tsx` (635) y `match-workspace.tsx` (684) concentran demasiado.
+- `components/` imports from `features/` (`match-staff-card`, `referee-match-sheet`, `bracket-node-*`,
+  `dashboard-shell`): they are screens of a feature stored as shared pieces.
+- Mutual dependency between `mappool` and `settings`, and between `dashboard` and `i18n`.
+- 14 features import `dashboard`: it mixes API, permissions and panel pieces.
+- `referee`: no crossings between features; `App.tsx` (635) and `match-workspace.tsx` (684) concentrate too much.
 
-## Lo que se queda acoplado a propósito
+## What stays coupled on purpose
 
-- Llaves foráneas entre módulos en una sola base: dan integridad. Se quitarían solo para el módulo
-  que se vaya a otra base.
-- `contracts` para lo que cruza procesos (HTTP, WebSocket, colas).
-- `domain-kit`, `observability` y `tokens` como base común.
-- Lecturas de informes (catálogos, estadísticas, contexto bbx): se permiten desde un módulo de
-  solo lectura, declarado, en lugar de fingir que no cruzan.
+- Foreign keys between modules in a single database: they give integrity. They would be removed only for the module
+  that moves to another database.
+- `contracts` for what crosses processes (HTTP, WebSocket, queues).
+- `domain-kit`, `observability` and `tokens` as a common base.
+- Report reads (catalogs, statistics, bbx context): they are allowed from a declared,
+  read-only module, instead of pretending they do not cross.
 
-## Avance
+## Progress
 
-| Regla de CI | Al empezar | Ahora | Fase |
+| CI rule | At the start | Now | Phase |
 | --- | --- | --- | --- |
 | `table-read` | 272 | 0 | 2 |
 | `db-handle` | 144 | 0 | 4 |
@@ -106,122 +106,122 @@ Esto es lo que no vigilaba, medido entonces:
 | `drizzle-outside-infrastructure` | 91 | 0 | 4 |
 | `app-repository` | 55 | 0 | 5 |
 | `controller-database` | 24 | 0 | 5 |
-| `feature-dep` | 24 | 0 | 3 y 4 |
+| `feature-dep` | 24 | 0 | 3 and 4 |
 | `app-env` | 15 | 0 | 1 |
 | `web-shared-imports-feature` | 171 | 0 | 7 |
 
-| Fase | Hecho | Falta |
+| Phase | Done | Missing |
 | --- | --- | --- |
-| 1 | `jobs`, `realtime`, `slots` y `rules` aparte; cada proceso valida solo su configuración; `contracts` queda con lo que cruza procesos y la lógica pura está en `rules`; las tablas se importan desde su dueño (`@osutourney/database/<módulo>`) | nada |
-| 2 | hecha: cada dueño contesta por un puerto y `@osutourney/wiring` o las apps los conectan; ningún módulo lee tablas ajenas, salvo los de lectura declarados (`catalogs`, `stats`, `ratings`, `operations`) | nada |
-| 3 | hecha: outbox sobre `domain_events` para los roles de Discord y las invitaciones por DM; la caché de un torneo se invalida al registrar su cambio, venga de la API o del bot | los recálculos de competición siguen siendo síncronos a propósito: la respuesta ya muestra el resultado |
-| 4 | hecha: las reglas dependen de puertos, las consultas viven en `infrastructure/` y el `index.ts` de cada feature solo reexporta | los puertos (`stores.ts`, `sources.ts`) y las comprobaciones de tipos de fila se quedan en la raíz |
-| 5 | hecha: las apps piden los repositorios a su feature; ningún controlador recibe la base de datos; el `worker` tiene un archivo por grupo de consumidores | nada |
-| 6 | esquemas de `lobby.settings`, ajustes de edición y torneo y estado del ZIP; los lectores usan `read*Settings`; columnas migradas (abajo) | quedan copias crudas a propósito donde se reescribe el JSON completo |
-| 7 | hecha: las páginas son composición, los componentes largos y `referee` partidos por responsabilidad, y sin ciclos entre features | la app de escritorio se probó sin su parte nativa |
-| 8 | hecha: una imagen por proceso (`scripts/build-image.sh`), el deploy solo mueve las que cambian; `discord` y `ratings` son servicios aparte; las imágenes se recodifican en el `worker` | `bancho` sigue como estaba |
+| 1 | `jobs`, `realtime`, `slots` and `rules` split out; each process validates only its configuration; `contracts` keeps what crosses processes and the pure logic is in `rules`; tables are imported from their owner (`@osutourney/database/<module>`) | nothing |
+| 2 | done: each owner answers through a port and `@osutourney/wiring` or the apps connect them; no module reads other modules' tables, except the declared read modules (`catalogs`, `stats`, `ratings`, `operations`) | nothing |
+| 3 | done: outbox over `domain_events` for Discord roles and DM invitations; a tournament's cache is invalidated when its change is recorded, whether it comes from the API or the bot | competition recalculations stay synchronous on purpose: the response already shows the result |
+| 4 | done: rules depend on ports, queries live in `infrastructure/` and each feature's `index.ts` only re-exports | the ports (`stores.ts`, `sources.ts`) and the row type checks stay at the root |
+| 5 | done: apps ask their feature for the repositories; no controller receives the database; the `worker` has one file per consumer group | nothing |
+| 6 | schemas for `lobby.settings`, edition and tournament settings and the ZIP state; readers use `read*Settings`; columns migrated (below) | raw copies remain on purpose where the whole JSON is rewritten |
+| 7 | done: pages are composition, long components and `referee` split by responsibility, and no cycles between features | the desktop app was tested without its native part |
+| 8 | done: one image per process (`scripts/build-image.sh`), the deploy only moves the ones that change; `discord` and `ratings` are separate services; images are re-encoded in the `worker` | `bancho` stays as it was |
 
-### Columnas (migración `0034_columns`)
+### Columns (migration `0034_columns`)
 
-- `lobbies.bracket_node_id`: columna generada desde `settings` con índice; se sigue escribiendo en `settings`.
-- Estado del mappack: `mappools.mappack_status`, `mappack_error` y `mappack_maps`, con las claves viejas copiadas. Guardar las reglas o la portada ya no lo pisa.
-- `notifications.channel` pasa a `text`.
-- `lobby_teams` y `lobby_staff` (migración `0035_lobby_members`): las mantiene un trigger desde `lobbies.settings`, que sigue siendo donde se escriben porque la API y la app de escritorio instalada lo leen ahí. Las listas se cambian con la fila bloqueada (`changeLobbySettings`), para que dos escrituras a la vez no se pisen.
+- `lobbies.bracket_node_id`: column generated from `settings`, with an index; it is still written in `settings`.
+- Mappack state: `mappools.mappack_status`, `mappack_error` and `mappack_maps`, with the old keys copied over. Saving the rules or the cover no longer overwrites it.
+- `notifications.channel` becomes `text`.
+- `lobby_teams` and `lobby_staff` (migration `0035_lobby_members`): a trigger maintains them from `lobbies.settings`, which is still where they are written because the API and the installed desktop app read them there. The lists are changed with the row locked (`changeLobbySettings`), so that two writes at once do not overwrite each other.
 
-Los ajustes de edición y torneo no necesitan columnas: ningún SQL consulta sus claves.
+Edition and tournament settings do not need columns: no SQL queries their keys.
 
-## Fases
+## Phases
 
-Cada fase deja todo compilando y desplegable, y baja un número que CI ya no deja subir.
+Each phase leaves everything compiling and deployable, and lowers a number that CI no longer lets go up.
 
-### Fase 0 — Medir en CI (hecha)
+### Phase 0 — Measure in CI (done)
 
-La deuda está en `scripts/boundaries-baseline.json` y solo puede bajar.
+The debt is in `scripts/boundaries-baseline.json` and can only go down.
 
-### Fase 1 — Plataforma (hecha)
+### Phase 1 — Platform (done)
 
-1. Partir `audit` en auditoría, eventos, publicador en tiempo real y contador de caché; quien llama entrega la edición, sin consultarla.
-2. `queue` sin `database`: la idempotencia recibe un puerto.
-3. Colores de slot fuera de `ui` → `contracts` (entran como prop o tema).
-4. `config` por proceso: base común más lo de cada app.
-5. `contracts` con lo que cruza procesos; la lógica pura en `rules`.
-6. `database` con entradas por módulo, para que importar una tabla ajena se note.
+1. Split `audit` into audit, events, realtime publisher and cache counter; the caller hands over the edition, without querying it.
+2. `queue` without `database`: idempotency receives a port.
+3. Slot colors out of `ui` → `contracts` (they come in as a prop or theme).
+4. `config` per process: common base plus each app's own.
+5. `contracts` with what crosses processes; pure logic in `rules`.
+6. `database` with per-module entry points, so that importing another module's table stands out.
 
-**Lista cuando:** `audit`, `queue` y `ui` no dependen de nada que no usen.
+**Done when:** `audit`, `queue` and `ui` depend on nothing they do not use.
 
-### Fase 2 — Lecturas entre módulos
+### Phase 2 — Reads between modules
 
-Cada dueño publica lecturas con forma propia (puerto) y los demás las consumen. Orden por cuántos
-módulos leen cada tabla: identidad (`users`, 15), edición y torneo (15 y 13), roster (11),
-competición (9), mappool (10).
+Each owner publishes reads with their own shape (port) and the others consume them. Order by how many
+modules read each table: identity (`users`, 15), edition and tournament (15 and 13), roster (11),
+competition (9), mappool (10).
 
-1. `identity`: perfiles por id; deja de leer billing, roster y operations.
-2. `tournament` + `edition`: un «contexto de edición» (guild, idioma, zona, modo, estado).
+1. `identity`: profiles by id; it stops reading billing, roster and operations.
+2. `tournament` + `edition`: an "edition context" (guild, language, time zone, mode, state).
 3. `roster`, `competition`, `mappool`.
-4. `catalogs`, `stats`, `ratings`, `operations` y bbx quedan como módulos de lectura declarados.
+4. `catalogs`, `stats`, `ratings`, `operations` and bbx remain as declared read modules.
 
-**Lista cuando:** A1 solo contiene los módulos de lectura declarados.
+**Done when:** A1 only contains the declared read modules.
 
-### Fase 3 — Efectos por eventos
+### Phase 3 — Effects through events
 
-1. Outbox sobre `domain_events` y un consumidor en `worker`.
-2. Notificaciones, roles de Discord, recálculos, seguimientos e invalidaciones pasan a consumidores.
-3. `media` deja de escribir en los demás: publica «imagen guardada» o expone un puerto que cada dueño implementa.
-4. `discord-bot` llama casos de uso por puertos, no tablas ni escritores.
+1. Outbox over `domain_events` and a consumer in `worker`.
+2. Notifications, Discord roles, recalculations, follow-ups and invalidations move to consumers.
+3. `media` stops writing to the others: it publishes "image saved" or exposes a port that each owner implements.
+4. `discord-bot` calls use cases through ports, not tables or writers.
 
-**Lista cuando:** ningún controlador encadena efectos. Riesgo alto: cambia el orden y el momento
-en que pasan las cosas; va módulo por módulo.
+**Done when:** no controller chains effects. High risk: it changes the order and the moment
+in which things happen; it goes module by module.
 
-### Fase 4 — Capas en las features
+### Phase 4 — Layers in the features
 
-1. `domain/application/infrastructure` en las 17 planas y en `roster`.
-2. Casos de uso reciben puertos (A2), Drizzle solo en `infrastructure/` (A4, A5).
-3. Partir `product` (hojas, workspaces, disponibilidad) y `community` (hilos, encuestas, seguimientos).
+1. `domain/application/infrastructure` in the 17 flat ones and in `roster`.
+2. Use cases receive ports (A2), Drizzle only in `infrastructure/` (A4, A5).
+3. Split `product` (sheets, workspaces, availability) and `community` (threads, polls, follow-ups).
 
-Orden: `billing`, `notify`, `mappool`, `roster`, `community`, `product`, `discord-bot`, el resto.
+Order: `billing`, `notify`, `mappool`, `roster`, `community`, `product`, `discord-bot`, the rest.
 
-**Lista cuando:** A2, A3 y A4 en cero.
+**Done when:** A2, A3 and A4 at zero.
 
-### Fase 5 — Apps delgadas
+### Phase 5 — Thin apps
 
-1. `worker`: un archivo por consumidor, registrados por módulo.
-2. `api`: módulos Nest reciben fábricas de cada feature (A6, A7); los controladores solo traducen.
-3. `bancho`: separar sala, persistencia y avisos en `autoreferee-host`.
-4. `ws`: autorizar salas por un puerto.
+1. `worker`: one file per consumer, registered by module.
+2. `api`: Nest modules receive factories from each feature (A6, A7); controllers only translate.
+3. `bancho`: separate room, persistence and notices in `autoreferee-host`.
+4. `ws`: authorize rooms through a port.
 
-**Lista cuando:** A6 y A7 en cero.
+**Done when:** A6 and A7 at zero.
 
-### Fase 6 — JSON compartido
+### Phase 6 — Shared JSON
 
-1. Un esquema Zod por JSON (`lobby.settings`, `mappool.rules`, ajustes de edición y torneo), escrito solo por su dueño.
-2. A columnas lo que se consulta o lo que escriben dos procesos (staff del lobby, estado del mappack), con migración.
+1. One Zod schema per JSON (`lobby.settings`, `mappool.rules`, edition and tournament settings), written only by its owner.
+2. Move to columns what is queried or what two processes write (lobby staff, mappack state), with a migration.
 
-**Lista cuando:** nadie convierte esos JSON a mano. Toca datos de producción: migraciones hacia adelante y respaldo antes.
+**Done when:** nobody casts those JSON by hand. It touches production data: forward migrations and a backup first.
 
-### Fase 7 — Web y referee
+### Phase 7 — Web and referee
 
-1. Mover a su feature lo que hoy vive en `components/`.
-2. Partir `dashboard` (API, permisos, piezas) y romper `mappool`↔`settings`.
-3. Páginas como composición; la lógica a su feature.
-4. Regla de CI: `components/`, `lib/` y `hooks/` no importan `features/`.
+1. Move into its feature what today lives in `components/`.
+2. Split `dashboard` (API, permissions, pieces) and break `mappool`↔`settings`.
+3. Pages as composition; the logic goes to its feature.
+4. CI rule: `components/`, `lib/` and `hooks/` do not import `features/`.
 
-No depende de las fases 2 a 6; puede ir en paralelo.
+It does not depend on phases 2 to 6; it can go in parallel.
 
-### Fase 8 — Despliegue independiente
+### Phase 8 — Independent deployment
 
-1. Imagen y dependencias por proceso; cada uno se despliega solo si cambió.
-2. Con las fases 1 a 5 hechas, decidir qué se vuelve servicio aparte. Candidatos por tener menos
-   lazos: `notify`, `media`, `ratings`, el bot de Discord y `bancho`.
+1. Image and dependencies per process; each one is deployed only if it changed.
+2. With phases 1 to 5 done, decide what becomes a separate service. Candidates for having the fewest
+   ties: `notify`, `media`, `ratings`, the Discord bot and `bancho`.
 
-## Orden y paralelo
+## Order and parallelism
 
-`0 → 1 → 2 → 3 → 4 → 5 → 6 → 8`, con `7` en paralelo desde la fase 0. La 1 va antes de la 3
-porque los eventos necesitan `audit` partido. Dentro de la 2 y la 4, cada módulo es un cambio
-independiente.
+`0 → 1 → 2 → 3 → 4 → 5 → 6 → 8`, with `7` in parallel from phase 0. 1 goes before 3
+because events need `audit` split. Within 2 and 4, each module is an independent
+change.
 
-## Anexo: qué lee cada módulo de otros
+## Appendix: what each module reads from others
 
-| Módulo | Archivos | Lee de (tablas) |
+| Module | Files | Reads from (tables) |
 | --- | --- | --- |
 | `app:worker` | 1 | queue: jobRuns |
 | `audit` | 1 | edition: editions; queue: jobRuns; tournament: tournaments; identity: users |

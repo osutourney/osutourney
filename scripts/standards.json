@@ -1,0 +1,1 @@
+{ "versionFiles": ["apps/api/package.json", "apps/web/package.json", "apps/worker/package.json", "apps/ws/package.json", "apps/referee/package.json", "apps/referee/src-tauri/tauri.conf.json"], "extraTags": ["referee-latest"] }

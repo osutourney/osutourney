@@ -1,0 +1,27 @@
+name: Standards
+
+# Checks the rules of docs/standards.md on every pull request and push to main.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/check-standards.mjs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
