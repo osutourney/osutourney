@@ -1,3 +1,27 @@
+# One description of the stack. Local development only needs the databases
+# (`docker compose up -d postgres redis`). A deployment panel reads the whole file: what is
+# written literally here is the same in every environment; domains, secrets and the values that
+# change (.env.example) are set in the panel.
+
+x-server: &server
+  build:
+    context: .
+    target: server
+  env_file: &env
+    - path: .env
+      required: false
+
+x-database: &database
+  DATABASE_WRITE_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
+  DATABASE_READ_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
+  REDIS_URL: redis://redis:6379
+
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 3
+  start_period: 25s
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -25,118 +49,138 @@ services:
       timeout: 3s
       retries: 10
 
-  api:
+  web:
     build:
       context: .
-      dockerfile: apps/api/Dockerfile
-    env_file: .env
+      target: web
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3000}
+        NEXT_PUBLIC_WS_URL: ${NEXT_PUBLIC_WS_URL:-http://localhost:3001}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:5173}
+    env_file: *env
     environment:
-      DATABASE_WRITE_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
-      DATABASE_READ_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
-      REDIS_URL: redis://redis:6379
-      API_PORT: 3000
-    ports:
-      - "3000:3000"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      API_INTERNAL_URL: http://api:3000
+    expose: ["3000"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+    deploy:
+      replicas: 2
 
-  ws:
-    build:
-      context: .
-      dockerfile: apps/ws/Dockerfile
-    env_file: .env
+  api:
+    <<: *server
+    command: ["bun", "run", "/app/apps/api/dist/main.js"]
     environment:
-      REDIS_URL: redis://redis:6379
+      <<: *database
+      API_PORT: 3000
+    expose: ["3000"]
+    stop_grace_period: 30s
+    healthcheck:
+      <<: *health
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3000/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+    deploy:
+      replicas: 2
+    x-darsena:
+      release_command: bun /app/packages/database/src/migrate.ts
+
+  # One replica: long polling needs every request of a client on the same process.
+  ws:
+    <<: *server
+    command: ["bun", "run", "/app/apps/ws/dist/main.js"]
+    environment:
+      <<: *database
       WS_PORT: 3001
-    ports:
-      - "3001:3001"
-    depends_on:
-      redis:
-        condition: service_healthy
+    expose: ["3001"]
+    stop_grace_period: 30s
+    healthcheck:
+      <<: *health
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3001/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
 
   worker:
-    build:
-      context: .
-      dockerfile: apps/worker/Dockerfile
-    env_file: .env
+    <<: *server
+    command: ["bun", "run", "/app/apps/worker/dist/main.js"]
     environment:
-      DATABASE_WRITE_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
-      DATABASE_READ_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
-      REDIS_URL: redis://redis:6379
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      <<: *database
+      WORKER_ROLE: jobs
+    stop_grace_period: 2m
+    deploy:
+      replicas: 2
+    x-darsena:
+      shared_network: true
 
-  bancho-gateway:
-    build:
-      context: .
-      dockerfile: apps/bancho/Dockerfile
-    env_file: .env
+  discord:
+    <<: *server
+    command: ["bun", "run", "/app/apps/worker/dist/main.js"]
     environment:
-      DATABASE_WRITE_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
-      DATABASE_READ_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
-      REDIS_URL: redis://redis:6379
+      <<: *database
+      WORKER_ROLE: discord
+    stop_grace_period: 2m
+
+  ratings:
+    <<: *server
+    command: ["bun", "run", "/app/apps/worker/dist/main.js"]
+    environment:
+      <<: *database
+      WORKER_ROLE: ratings
+      MAPPACK_MIRROR_URL: https://osu.direct/api/d
+    stop_grace_period: 2m
+    x-darsena:
+      shared_network: true
+
+  # The bancho services get a new image only when apps/bancho/package.json changes version:
+  # a deployment must not interrupt the matches being played.
+  bancho-gateway:
+    <<: *server
+    command: ["bun", "run", "/app/apps/bancho/dist/main.js"]
+    environment:
+      <<: *database
       BANCHO_ROLE: gateway
       BANCHO_FAKE: ${BANCHO_FAKE:-1}
-      BANCHO_ACCOUNT_ID: ${BANCHO_ACCOUNT_ID:-default}
-      BANCHO_MAX_CONCURRENT_LOBBIES: ${BANCHO_MAX_CONCURRENT_LOBBIES:-4}
-      BANCHO_HEALTH_PORT: ${BANCHO_HEALTH_PORT:-3010}
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "bun",
-          "-e",
-          "fetch('http://127.0.0.1:3010/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
-        ]
-      interval: 15s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      BANCHO_HEALTH_PORT: 3010
+    stop_grace_period: 1m
+    healthcheck: &bancho-health
+      <<: *health
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3010/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+    x-darsena: &bancho
+      version_file: apps/bancho/package.json
 
   bancho-worker:
-    build:
-      context: .
-      dockerfile: apps/bancho/Dockerfile
-    env_file: .env
+    <<: *server
+    command: ["bun", "run", "/app/apps/bancho/dist/main.js"]
+    # A stable identity per replica (Swarm fills the slot).
+    hostname: bancho-worker-{{.Task.Slot}}
     environment:
-      DATABASE_WRITE_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
-      DATABASE_READ_URL: postgres://osutourney:osutourney@postgres:5432/osutourney
-      REDIS_URL: redis://redis:6379
+      <<: *database
       BANCHO_ROLE: worker
-      # Prefer HOSTNAME; leave BANCHO_WORKER_ID empty unless debugging
-      HOSTNAME: bancho-worker-1
       BANCHO_FAKE: ${BANCHO_FAKE:-1}
-      BANCHO_ACCOUNT_ID: ${BANCHO_ACCOUNT_ID:-default}
-      BANCHO_MAX_CONCURRENT_LOBBIES: ${BANCHO_MAX_CONCURRENT_LOBBIES:-4}
-      BANCHO_HEALTH_PORT: ${BANCHO_HEALTH_PORT:-3010}
+      BANCHO_HEALTH_PORT: 3010
+    stop_grace_period: 3m
+    healthcheck: *bancho-health
+    deploy:
+      replicas: 2
+    x-darsena: *bancho
+
+  # Public reads of the files stored in Blobgate, with a disk cache (deploy/cdn.conf.template).
+  cdn:
+    image: nginx:1.27-alpine
+    environment:
+      NGINX_ENVSUBST_FILTER: ^BLOBGATE_
+      BLOBGATE_URL: http://blobgate:2563
+      BLOBGATE_APP: osutourney
+      BLOBGATE_READ_TOKEN: ${BLOBGATE_READ_TOKEN:-}
+    configs:
+      - source: cdn_conf
+        target: /etc/nginx/templates/default.conf.template
+    expose: ["80"]
     healthcheck:
-      test:
-        [
-          "CMD",
-          "bun",
-          "-e",
-          "fetch('http://127.0.0.1:3010/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
-        ]
-      interval: 15s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      <<: *health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+    x-darsena:
+      shared_network: true
+
+configs:
+  cdn_conf:
+    file: ./deploy/cdn.conf.template
 
 volumes:
   pgdata:
