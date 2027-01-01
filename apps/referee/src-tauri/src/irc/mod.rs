@@ -63,6 +63,14 @@ impl RateLimiter {
     }
 }
 
+/// One call is one IRC line: a break inside a channel or a message would start a second command.
+fn check_line(line: &str) -> Result<(), String> {
+    if line.contains(['\r', '\n', '\0']) {
+        return Err("IRC lines cannot contain line breaks".to_string());
+    }
+    Ok(())
+}
+
 pub fn parse_irc_line(raw: &str) -> IrcLineEvent {
     let trimmed = raw.trim_end_matches(&['\r', '\n'][..]);
     let mut rest = trimmed;
@@ -215,6 +223,7 @@ impl IrcManager {
     }
 
     pub async fn send_raw(&self, line: String) -> Result<(), String> {
+        check_line(&line)?;
         let guard = self.tx.lock().await;
         let tx = guard
             .as_ref()
@@ -261,6 +270,14 @@ mod tests {
         let refused = parse_irc_line(":cho.ppy.sh 464 user :Bad authentication token.");
         assert_eq!(login_error(&refused).as_deref(), Some("Bad authentication token."));
         assert_eq!(login_error(&parse_irc_line(":cho.ppy.sh 001 user :Welcome")), None);
+    }
+
+    #[test]
+    fn a_line_cannot_carry_a_second_command() {
+        assert!(check_line("PRIVMSG #mp_1 :hello").is_ok());
+        assert!(check_line("PRIVMSG #mp_1 :hi\r\nPRIVMSG BanchoBot :!mp close").is_err());
+        assert!(check_line("JOIN #mp_1\nQUIT").is_err());
+        assert!(check_line("PART #mp_1\0").is_err());
     }
 
     #[test]

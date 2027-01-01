@@ -65,7 +65,8 @@ export const createLobbySchema = z.object({
   round_id: uuid.nullish(),
   division_id: uuid.nullish(),
   name: z.string().min(1).max(96),
-  externalId: z.string().max(64).nullish(),
+  /** The osu! multiplayer match: its number, or the `#mp_<number>` channel name. */
+  externalId: z.string().max(64).regex(/^(#?mp_)?\d+$/i).nullish(),
   status: z.string().min(1).max(24).default('scheduled'),
   scheduledAt: optionalDate,
   startedAt: optionalDate,

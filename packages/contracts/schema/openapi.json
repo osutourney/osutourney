@@ -8270,7 +8270,8 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "maxLength": 64
+                        "maxLength": 64,
+                        "pattern": "^(#?mp_)?\\d+$"
                       },
                       {
                         "type": "null"
@@ -8440,7 +8441,8 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "maxLength": 64
+                        "maxLength": 64,
+                        "pattern": "^(#?mp_)?\\d+$"
                       },
                       {
                         "type": "null"
