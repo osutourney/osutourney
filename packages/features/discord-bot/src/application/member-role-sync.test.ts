@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { DiscordUnavailableError } from './guild-service.js';
 import { syncMemberRoles, wantedRoles, type EditionMembers, type MemberRoleRow } from './member-role-sync.js';
 
 const role = (key: string, id: string) => ({ key, name: key, enabled: true, discordRoleId: id });
@@ -44,6 +45,32 @@ describe('syncMemberRoles', () => {
     expect(guild.removeMemberRole.mock.calls).toEqual([['g', 'd2', 'P'], ['g', 'd2', 'T']]);
     expect(guild.addMemberRole).toHaveBeenCalledWith('g', 'd2', 'D');
     expect(store.save).toHaveBeenCalledWith('g', 2, { roleIds: ['D'], wantedIds: ['D'] });
+  });
+
+  it('gives again, now and then, a role it had already given', async () => {
+    const one = { players: [{ user_id: 1, status: 'registered', team_id: null }], teams: [], staff: [] };
+    const recent = setup([{ user_id: 1, roleIds: ['P'], wantedIds: ['P'], updatedAt: new Date() }], one);
+    await recent.run();
+    expect(recent.guild.addMemberRole).not.toHaveBeenCalled();
+
+    const old = setup([{ user_id: 1, roleIds: ['P'], wantedIds: ['P'], updatedAt: new Date(0) }], one);
+    await old.run();
+    expect(old.guild.addMemberRole).toHaveBeenCalledWith('g', 'd1', 'P');
+    expect(old.store.save).toHaveBeenCalledWith('g', 1, { roleIds: ['P'], wantedIds: ['P'] });
+  });
+
+  it('keeps going with other servers when one is rate limited', async () => {
+    const one = { players: [{ user_id: 1, status: 'registered', team_id: null }], teams: [], staff: [] };
+    const addMemberRole = vi.fn(async (guildId: string) => {
+      if (guildId === 'busy') throw new DiscordUnavailableError('429');
+      return true;
+    });
+    await syncMemberRoles({
+      guildEditions: async () => ['busy', 'calm'].map((guildId, i) => ({ id: i + 1, guildId, status: 'active', settings })),
+      members: async () => one,
+      discordIds: async (ids: number[]) => new Map(ids.map((id) => [id, `d${id}`])),
+    }, { ofGuild: async () => [], save: vi.fn(), remove: vi.fn() }, { addMemberRole, removeMemberRole: vi.fn() });
+    expect(addMemberRole).toHaveBeenCalledWith('calm', 'd1', 'P');
   });
 
   it('does not ask again right away for a role Discord refused', async () => {

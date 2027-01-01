@@ -1,3 +1,4 @@
+import { createLogger } from '@osutourney/observability';
 import { createHash } from 'node:crypto';
 import { isSafeDiscordId } from '@osutourney/rules/discord-setup';
 import { StaleCache } from './stale-cache.js';
@@ -34,6 +35,8 @@ function pathId(value: string): string {
   if (!isSafeDiscordId(value)) throw new Error('invalid_discord_id');
   return value;
 }
+
+const log = createLogger('discord-guild');
 
 /** A write that did not happen and may work later: the caller should try again. */
 export class DiscordUnavailableError extends Error {}
@@ -128,6 +131,7 @@ export class DiscordGuildService {
       return typeof created.id === 'string' ? created.id : null;
     } catch (error) {
       this.rethrowIfRetryable(error, 'POST');
+      log.warn('discord.role_write_refused', { action: 'createRole', guildId, error: errorText(error) });
       return null;
     }
   }
@@ -138,6 +142,7 @@ export class DiscordGuildService {
       return true;
     } catch (error) {
       this.rethrowIfRetryable(error, 'PATCH');
+      log.warn('discord.role_write_refused', { action: 'renameRole', guildId, error: errorText(error) });
       return false;
     }
   }
@@ -148,6 +153,7 @@ export class DiscordGuildService {
       return true;
     } catch (error) {
       this.rethrowIfRetryable(error, 'DELETE');
+      log.warn('discord.role_write_refused', { action: 'deleteRole', guildId, error: errorText(error) });
       return false;
     }
   }
@@ -158,6 +164,7 @@ export class DiscordGuildService {
       return true;
     } catch (error) {
       this.rethrowIfRetryable(error, 'PUT');
+      log.warn('discord.role_write_refused', { action: 'addMemberRole', guildId, error: errorText(error) });
       return false;
     }
   }
@@ -168,6 +175,7 @@ export class DiscordGuildService {
       return true;
     } catch (error) {
       this.rethrowIfRetryable(error, 'DELETE');
+      log.warn('discord.role_write_refused', { action: 'removeMemberRole', guildId, error: errorText(error) });
       return false;
     }
   }
@@ -224,6 +232,8 @@ export class DiscordGuildService {
     return JSON.parse(text) as T;
   }
 }
+
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export function isDiscordAdminPermissions(permissions: string | number | bigint): boolean {
   try {
