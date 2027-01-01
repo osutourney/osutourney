@@ -25,7 +25,7 @@ A version is released once. Anything merged after `vX.Y.Z` needs a new number to
 ## Publish a release
 
 1. In a pull request, bump the version and add a `## X.Y.Z` section to [CHANGELOG.md](../../CHANGELOG.md). Commit:
-   `chore(version): new version X.Y.Z`.
+   `chore(release): new version X.Y.Z`.
 2. Merge it and wait for [CI](../../.github/workflows/ci.yml) to pass on that commit of `main`.
 3. Create the tag and the release together, on that commit. The title is the tag; the notes are the CHANGELOG section,
    saved to a file:
