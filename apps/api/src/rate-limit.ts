@@ -102,7 +102,7 @@ export function resolveRateTier(
     });
     return visitor ? pick('visitor', visitor) : pick('web', 'shared');
   }
-  if (path.startsWith('/auth/')) return pick('auth', clientIp(req));
+  if (path.toLowerCase().startsWith('/auth/')) return pick('auth', clientIp(req));
 
   const authorization = headerValue(req.headers, 'authorization');
   const bearer = authorization?.startsWith('Bearer ') ? authorization.slice(7).trim() : undefined;
