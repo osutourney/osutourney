@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.27.0
+
+- Staff events: announce showcases, seed reveals or anything else, with reminders, notices when they start or move, links, Discord events and channel announcements, and a calendar file.
+- The teams of a match can be changed by hand.
+- Any number of commentators, and substitute referees and streamers. Substitutes are told when someone leaves, and overlapping matches are marked.
+- Autoreferee lobbies invite the streamer, who can also ask for it while the match is running.
+- Stream and video links on matches, showcase and stream links on mappools, shown on the public site.
+- A server that invited the bot without Administrator has to give it "Manage events" and "Create events".
+- Migration `0043`.
+- Bancho restarts to take this version.
+- All server apps and the desktop referee share version 1.27.0.
+- 1.26.0 was never published on its own: its changes, listed below, ship with this release.
+
 ## 1.26.0
 
 - Discord: roles follow registration, screening, team, captaincy and staff, and are given again if lost; channel permissions are written by the setup.
