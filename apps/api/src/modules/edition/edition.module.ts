@@ -3,8 +3,8 @@ import { editionRepository } from './edition-repository.js';
 import { BbxData } from './bbx-data.js';
 import { evaluateEligibilitySchema } from '@osutourney/contracts/api-inputs';
 import { createEditionWithDefaults } from './create-edition-with-defaults.js';
-import { ConflictException,
-  BadRequestException, Body, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
+import {
+  BadRequestException, Body, ConflictException, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
