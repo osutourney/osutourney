@@ -100,6 +100,19 @@ function checkStyling() {
   }
 }
 
+function checkNode() {
+  const major = read('.node-version').trim().split('.')[0];
+  if (!major) return fail('node', '.node-version is missing');
+  for (const file of tracked('.github/*.yml', '.github/*.yaml')) {
+    if (/node-version:\s*['"]?\d/.test(read(file))) fail('node', `${file} hardcodes Node: use node-version-file: .node-version`);
+  }
+  for (const file of tracked('*Dockerfile*')) {
+    for (const [, used] of read(file).matchAll(/^FROM node:(\d+)/gm)) {
+      if (used !== major) fail('node', `${file} uses Node ${used}, .node-version says ${major}`);
+    }
+  }
+}
+
 const LINT_CONFIG = (ignores) => `import tseslint from 'typescript-eslint';
 export default [
   { ignores: ${JSON.stringify(ignores)} },
@@ -139,6 +152,7 @@ if (flag === '--message') {
   checkVersions();
   checkLanguage();
   checkStyling();
+  checkNode();
   if (flag !== '--no-lint') checkLint();
 }
 
