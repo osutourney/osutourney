@@ -16,33 +16,17 @@ Commands are in [AGENTS.md](../../AGENTS.md#5-commands); full setup (ports,
 
 ## CI/CD
 
-- `ci.yml` (PRs, and called by `deploy.yml`): each package is built, linted and tested once, in the job that needs
-  it: `image (server)`, `image (web)` or `checks` (the rest + helper drift, locales, Tailwind, audit; `pnpm knip`
-  is advisory). Shared steps: `.github/actions/setup`. A new server app goes in the `apps` and `filter` of `image (server)`,
-  in the exclusions of `checks`, in `scripts/build-image.sh`, `scripts/deploy.sh` and `docker-stack.yml`.
-- One image per process, built by `scripts/build-image.sh <app> <image:tag>` (the same locally): it only packs
-  what was already compiled (`deploy/{server,web}.Dockerfile`). A server image holds its app, the packages it
-  uses (`turbo prune`) and their production dependencies: what a package imports at runtime goes in its own
-  `dependencies`, never in `devDependencies` and never borrowed from another package.
-- Push to `main` → `deploy.yml`: `ci.yml` + five GHCR images (`osutourney-{api,ws,worker,bancho,web}`;
-  tag `sha-<commit>`) → SSH over Tailscale → `scripts/deploy.sh` on the server: migrations,
-  `docker stack deploy`, wait, fail if Swarm rolled back ([update-deploy](../operations/update-deploy.md)).
-- **A service only restarts when its image changed**: the label `com.osutourney.content` (Turborepo's build
-  hash plus the image recipe) is compared with the one of the running service.
-- **bancho moves only when `apps/bancho/package.json` changes version**, so a push never
-  interrupts a match. Bump it when a change affects bancho, shared packages included.
-- Stack: `docker-stack.yml`. No published ports: Nginx Proxy Manager reaches web/api/ws/cdn through `proxy_net`;
-  the rest is only in `osutourney_internal`. Inside the stack use full service names (`osutourney_api`), because
-  `proxy_net` is shared with other stacks.
-- Settings: one secret, `PRODUCTION_ENV` (template `deploy/env/production.env.example`), in the GitHub environment
-  `production`. A new variable goes in the template **and** in `docker-stack.yml`.
-- Replicas are fixed in `docker-stack.yml`; `ws` stays at 1 ([scale](../operations/scale.md)).
-- Rollback: Deploy workflow with `image_tag` ([rollback](../operations/rollback.md)). New host:
-  [server-from-scratch](../operations/server-from-scratch.md). Local Compose is for dev only.
+- `ci.yml` (pull requests): each package is built, linted and tested once, in the job that needs it:
+  `image (server)`, `image (web)` or `checks` (the rest + helper drift, locales, Tailwind, audit; `pnpm knip` is
+  advisory). Shared steps: `.github/actions/setup`.
+- Deploys are made from the deployment panel, by release ([darsena](../operations/darsena.md)). A push deploys nothing.
+- A new server app goes in the root `Dockerfile` (`server` target), in `docker-compose.yml` and in `ci.yml`. What a
+  package imports at runtime goes in its own `dependencies`.
+- A new variable goes in `.env.example`; in `docker-compose.yml` only if it is the same in every environment.
 
 ## Pre-release verification
 
-Before merging to `main` (it deploys), the **local build must exit 0**
+Before a release, the **local build must exit 0**
 (not just an IDE typecheck):
 
 ```bash
