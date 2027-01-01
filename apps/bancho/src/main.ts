@@ -53,7 +53,7 @@ async function main() {
   const accountId = env.BANCHO_ACCOUNT_ID;
   const logger = createLogger(`bancho:${role}`, env.LOG_LEVEL);
   logUnhandledRejections(logger);
-  const liveIrc = !env.BANCHO_FAKE && Boolean(env.BANCHO_USERNAME);
+  const liveIrc = !env.BANCHO_FAKE;
   if (role === 'worker' || role === 'all') {
     if (resolved.source === 'random') {
       logger.error('BANCHO_WORKER_ID unset and no HOSTNAME — affinity will not survive restart', { workerId });
@@ -75,7 +75,8 @@ async function main() {
   const audit = createAuditWriter(dbWrite);
 
   const osuFetcher = createOsuMatchFetcher(loadBanchoEnv());
-  const fake = env.BANCHO_FAKE || !env.BANCHO_USERNAME;
+  // The global account is only a fallback: an edition with its own credentials must connect with them.
+  const fake = env.BANCHO_FAKE;
   const broker = createIrcSessionBroker({
     // Another worker referees those matches now: two referees must not share a room.
     onLeaseLost: (accountKey) => host?.abandonAccount(accountKey) ?? Promise.resolve(),

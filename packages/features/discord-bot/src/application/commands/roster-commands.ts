@@ -1,8 +1,9 @@
 import type { DiscordBotData } from '../../sources.js';
+import { setupRoleIds } from '../member-role-sync.js';
 import { DiscordGuildService } from '../guild-service.js';
 
 import type { DiscordBotActions } from '../actions.js';
-import { assignDiscordRoles, discordRoleIdForKey, withTeamDiscordRoleId } from '../edition-role-sync.js';
+import { assignDiscordRoles, discordRoleIdForKey } from '../edition-role-sync.js';
 import { type InteractionOption, type DiscordInteraction, say, required, option } from '../bot-support.js';
 import type { BotAccess } from './bot-access.js';
 import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
@@ -54,7 +55,7 @@ export class RosterCommands {
     if (!name) return required('name');
     const memberNames = String(option(options, 'members') ?? '').split(',').map((entry) => entry.trim()).filter(Boolean);
     const team = await this.actions.createTeam(edition.id, user.id, { name, memberNames });
-    if (input.guild_id) await this.syncTeamDiscordRole(input.guild_id, team, user);
+    if (input.guild_id) await this.syncTeamDiscordRole(input.guild_id, edition, team, user);
     return say((t) => t.teamCreated(team.name, team.id, memberNames.length > 0));
   }
 
@@ -135,14 +136,17 @@ export class RosterCommands {
 
   private async syncTeamDiscordRole(
     guildId: string,
-    team: { id: number; name: string; settings?: unknown },
+    edition: { settings?: unknown },
+    team: { id: number; name: string },
     user: { discordId?: string | null },
   ) {
     const guild = this.guildApi();
-    if (!guild) return;
-    const roleId = await guild.createRole(guildId, { name: team.name, mentionable: false });
+    if (!guild || !setupRoleIds(edition.settings).size) return;
+    const created = await guild.createRole(guildId, { name: team.name, mentionable: false });
+    if (!created) return;
+    const roleId = await this.sources.claimTeamRole(team.id, created);
+    if (roleId !== created) await guild.deleteRole(guildId, created);
     if (!roleId) return;
-    await this.sources.saveTeamSettings(team.id, withTeamDiscordRoleId(team.settings, roleId));
     if (user.discordId) await assignDiscordRoles(guild, guildId, user.discordId, [roleId]);
   }
 }

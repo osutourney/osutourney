@@ -80,7 +80,8 @@ export function apiKeyAllowsWrite(auth: ApiKeyAuthContext): boolean {
 
 /** Paths integration keys must never touch (even with write). */
 export function isApiKeyDeniedPath(path: string): boolean {
-  const p = path.split('?')[0] || '/';
+  // The router matches paths without regard to case, so the deny-list must too.
+  const p = (path.split('?')[0] || '/').toLowerCase();
   if (p === '/ops' || p.startsWith('/ops/')) return true;
   if (p.startsWith('/dashboard/ops')) return true;
   if (p.startsWith('/user/billing') || p.startsWith('/dashboard/billing')) return true;

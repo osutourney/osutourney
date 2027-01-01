@@ -59,11 +59,18 @@ export class DiscordBotService {
 
   async handleInteraction(input: DiscordInteraction) {
     if (input.type === 1) return { type: 1 };
-    // Buttons answer at once: a deferred one could not tell an error apart from the new message.
-    if (input.type === 3 && this.shifts) {
-      return answerShiftButton(input, { shifts: this.shifts, access: this.access, actions: this.actions }, await this.languageOf(input));
+    const work = input.type === 3 && this.shifts ? this.pressed(input, this.shifts) : this.answer(input);
+    return respondInTime(input, work, (error) => log.error('discord.interaction.failed', { error: String(error) }));
+  }
+
+  private async pressed(input: DiscordInteraction, shifts: BotShifts) {
+    try {
+      const deps = { shifts, access: this.access, actions: this.actions };
+      return await answerShiftButton(input, deps, await this.languageOf(input));
+    } catch (error) {
+      if (isDomainError(error)) return message(domainErrorText(error.message, await this.languageOf(input)));
+      throw error;
     }
-    return respondInTime(input, this.answer(input), (error) => log.error('discord.interaction.failed', { error: String(error) }));
   }
 
   private async answer(input: DiscordInteraction) {

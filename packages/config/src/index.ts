@@ -135,6 +135,11 @@ function productionChecks(env: Partial<Env>, ctx: z.RefinementCtx): void {
     });
   }
 
+  // A fake IRC answers every command: matches would look refereed while no room exists.
+  if (env.BANCHO_FAKE === true) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['BANCHO_FAKE'], message: 'production rejects BANCHO_FAKE' });
+  }
+
   // Fail-closed: a process that reads secrets at rest needs their AES key.
   if (env.TOKEN_ENCRYPTION_KEY === '') {
     ctx.addIssue({

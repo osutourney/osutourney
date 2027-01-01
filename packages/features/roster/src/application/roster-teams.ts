@@ -6,7 +6,7 @@ import type { AuditRecorder } from '@osutourney/audit';
 import type { CreateTeamDto, UpdateTeamDto } from '@osutourney/contracts';
 import { normalizeTeamFormationMode } from '@osutourney/contracts/dashboard';
 import { rosterBlock } from '@osutourney/rules/roster-rules';
-import { asJson, playerPp, normalizeTeamInput, RosterError, type RosterOverride } from '../roster-support.js';
+import { asJson, playerPp, normalizeTeamInput, RosterError, withBotSettings, type RosterOverride } from '../roster-support.js';
 
 /** Teams of an edition, their players and the room left in them. */
 export class RosterTeams {
@@ -186,6 +186,7 @@ export class RosterTeams {
 
   async createTeam(input: CreateTeamDto) {
     const values = normalizeTeamInput(input);
+    if (values.settings) values.settings = withBotSettings(values.settings, {});
     const created = await this.store.teams.insertTeam(values as NewTeam);
     if (!created) throw new RosterError('Team could not be created');
     await this.audit({ action: 'team.create', entityType: 'team', entityId: String(created.id), after: created });
@@ -197,6 +198,7 @@ export class RosterTeams {
     if (!before) throw new RosterError('Team not found', 'NOT_FOUND');
     if (Object.keys(input).length === 0) return before;
     const values = normalizeTeamInput(input);
+    if (values.settings) values.settings = withBotSettings(values.settings, before.settings);
     const updated = await this.store.teams.updateTeam(id, { ...values, updatedAt: new Date() });
     await this.audit({ action: 'team.update', entityType: 'team', entityId: String(id), before, after: updated });
     return updated;

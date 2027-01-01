@@ -12,7 +12,8 @@ describe('copiedDiscordSetup', () => {
       },
     })).toEqual({
       categories: [{ id: 'main', name: 'Edition' }],
-      channels: [{ name: 'rules' }],
+      // Created again, so with its permissions.
+      channels: [{ name: 'rules', syncPermissions: true }],
       roles: [{ name: 'Player', mode: 'create' }, { name: 'Staff', mode: 'link', discordRoleId: '444' }],
     });
   });

@@ -135,7 +135,7 @@ services:
     environment:
       <<: *database
       BANCHO_ROLE: gateway
-      BANCHO_FAKE: ${BANCHO_FAKE:-1}
+      BANCHO_FAKE: ${BANCHO_FAKE:-0}
       BANCHO_HEALTH_PORT: 3010
     stop_grace_period: 1m
     healthcheck: &bancho-health
@@ -152,7 +152,7 @@ services:
     environment:
       <<: *database
       BANCHO_ROLE: worker
-      BANCHO_FAKE: ${BANCHO_FAKE:-1}
+      BANCHO_FAKE: ${BANCHO_FAKE:-0}
       BANCHO_HEALTH_PORT: 3010
     stop_grace_period: 3m
     healthcheck: *bancho-health

@@ -3309,6 +3309,22 @@
       "match_pings": "Match pings",
       "looking_for_team": "Looking for team",
       "screenshots": "Screenshots"
+    },
+    "noServer": "This tournament has no Discord server. Link one in the tournament settings before applying.",
+    "errors": {
+      "discord_bot_token_missing": "The platform has no Discord bot configured.",
+      "edition_guild_missing": "The tournament has no Discord server linked.",
+      "discord_unreachable": "The server could not be read. Check that the bot is still in it and try again.",
+      "discord_setup_apply_running": "The setup is already being applied. Wait for it to finish.",
+      "not_in_server": "{name}: that does not exist in this server.",
+      "forbidden_role": "{name}: that role controls the server or belongs to a bot; pick another.",
+      "above_bot": "{name}: the role is above the bot's role; move the bot's role up in the server settings.",
+      "missing_link_id": "{name}: pick the existing role or ask for a new one.",
+      "wrong_kind": "{name}: the channel or category picked is of another type.",
+      "missing_category": "{name}: its category is missing.",
+      "refused": "{name}: Discord did not allow it. Check the bot's permissions.",
+      "rate_limited": "{name}: Discord asked to wait. Apply again in a few minutes.",
+      "failed": "{name}: Discord answered with an error ({reason})."
     }
   },
   "formatPreset": {

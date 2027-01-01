@@ -25,7 +25,7 @@ export function DiscordChannelsPanel({
 }: {
   value: EditionDiscordSetup
   onChange: (next: EditionDiscordSetup) => void
-  liveChannels: Array<{ id: string; name: string }>
+  liveChannels: Array<{ id: string; name: string; forum: boolean }>
   liveCategories: Array<{ id: string; name: string }>
 }) {
   const { t } = useSiteI18n()
@@ -115,7 +115,9 @@ export function DiscordChannelsPanel({
                   value={category.discordCategoryId ?? NEW}
                   aria-label={t("dashboard:discordSetup.discordCategory", { name: category.name })}
                   onValueChange={(next) =>
-                    updateCategory(category.id, { discordCategoryId: next && next !== NEW ? next : undefined })
+                    updateCategory(category.id, next && next !== NEW
+                      ? { discordCategoryId: next, mode: "link" }
+                      : { discordCategoryId: undefined, mode: "create" })
                   }
                   options={[
                     { value: NEW, label: t("dashboard:discordSetup.createCategory") },
@@ -154,12 +156,14 @@ export function DiscordChannelsPanel({
                       aria-label={t("dashboard:discordSetup.discordChannel", { name: channel.name })}
                       onValueChange={(next) =>
                         update(channel.key, next && next !== NEW
-                          ? { discordChannelId: next, syncPermissions: false }
-                          : { discordChannelId: undefined, syncPermissions: true })
+                          ? { discordChannelId: next, syncPermissions: false, mode: "link" }
+                          : { discordChannelId: undefined, syncPermissions: true, mode: "create" })
                       }
                       options={[
                         { value: NEW, label: t("dashboard:discordSetup.createChannel") },
-                        ...liveChannels.map((live) => ({ value: live.id, label: live.name })),
+                        ...liveChannels
+                          .filter((live) => live.forum === (channel.channelKind === "forum"))
+                          .map((live) => ({ value: live.id, label: live.name })),
                       ]}
                     />
                     <IconButton

@@ -111,7 +111,8 @@ export class OptionalJwtAuthGuard extends JwtAuthGuard {
 export class ProtectedRoutesGuard extends JwtAuthGuard {
   override async canActivate(context: ExecutionContext) {
     const request = context.switchToHttp().getRequest<AuthRequest>();
-    const path = request.path || request.url.split('?')[0] || '/';
+    // The router ignores case (`/Dashboard` reaches `/dashboard`), so compare lowercased.
+    const path = (request.path || request.url.split('?')[0] || '/').toLowerCase();
     const requiresAuth = path === '/dashboard'
       || path.startsWith('/dashboard/')
       || path === '/ops'

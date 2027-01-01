@@ -53,5 +53,8 @@ describe('api-key-auth', () => {
     expect(isApiKeyDeniedPath('/auth/api-keys')).toBe(true);
     expect(isApiKeyDeniedPath('/discord/guilds/1')).toBe(true);
     expect(isApiKeyDeniedPath('/dashboard/players')).toBe(false);
+    expect(isApiKeyDeniedPath('/OPS/members')).toBe(true);
+    expect(isApiKeyDeniedPath('/Auth/api-keys')).toBe(true);
+    expect(isApiKeyDeniedPath('/Dashboard/Billing')).toBe(true);
   });
 });

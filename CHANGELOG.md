@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.26.0
+
+- Discord: roles follow registration, screening, team, captaincy and staff, and are given again if lost; channel permissions are written by the setup.
+- Discord: staff get a DM when a lobby gets a new time, and a released place can be taken from the server.
+- Discord: the bot invite no longer asks for Administrator, the setup only accepts roles and channels of the tournament's server, and applying it again does not duplicate anything.
+- Security: staff actions are checked against every edition they name, and protected paths apply whatever the letter case.
+- Draft mappools no longer show their maps to staff who should not see them yet.
+- Bancho only uses the fake connection when asked to, and production refuses to start with `BANCHO_FAKE=1`.
+- The desktop referee no longer accepts line breaks in what it sends to IRC.
+- Migration `0042`.
+- Bancho restarts to take this version.
+- All server apps and the desktop referee share version 1.26.0.
+
 ## 1.25.0
 
 - Editions can use a single division or several; one is now the default.

@@ -41,8 +41,10 @@ const OUT = new Set(['rejected', 'banned']);
 const PASSED = new Set(['accepted', 'approved', 'screened', 'confirmed', 'active']);
 /** A role Discord refused (a member who left the server, mostly) is asked again after this. */
 const RETRY_REFUSED_MS = 60 * 60_000;
-/** Discord allows few role changes a second: the rest waits for the next run. */
-const CHANGES_PER_RUN = 60;
+/** What the bot gave is given again after this: a moderator may have removed it, or the member rejoined. */
+const REASSERT_MS = 6 * 60 * 60_000;
+/** Discord allows few role changes a second in a server: the rest waits for the next run. */
+const CHANGES_PER_GUILD = 60;
 const TEAM_ROLES_PER_RUN = 10;
 
 /** The automatic roles of the setup, by key, with the Discord role each one stands for. */
@@ -135,16 +137,20 @@ export async function syncMemberRoles(
     if (!managed.size) continue;
 
     const known = new Map((await store.ofGuild(guildId)).map((row) => [row.user_id, row]));
-    const userIds = [...new Set([...wanted.keys(), ...known.keys()])];
+    // New members first, then whoever has waited longest, so the budget reaches everyone.
+    const age = (userId: number) => known.get(userId)?.updatedAt.getTime() ?? 0;
+    const userIds = [...new Set([...wanted.keys(), ...known.keys()])].sort((a, b) => age(a) - age(b));
     const discordIds = await sources.discordIds(userIds);
+    let spent = 0;
     for (const userId of userIds) {
-      if (changes >= CHANGES_PER_RUN) return { changes };
+      if (spent >= CHANGES_PER_GUILD) break;
       const discordId = discordIds.get(userId);
       const row = known.get(userId);
       if (!discordId) continue;
       const target = [...(wanted.get(userId) ?? [])];
       const given = row?.roleIds ?? [];
-      const add = target.filter((id) => !given.includes(id));
+      const stale = row !== undefined && now.getTime() - row.updatedAt.getTime() >= REASSERT_MS;
+      const add = stale ? target : target.filter((id) => !given.includes(id));
       const drop = given.filter((id) => managed.has(id) && !target.includes(id));
       const refusedLately = row && same(row.wantedIds, target) && now.getTime() - row.updatedAt.getTime() < RETRY_REFUSED_MS;
       if ((!add.length && !drop.length) || refusedLately) continue;
@@ -152,22 +158,24 @@ export async function syncMemberRoles(
       const held = new Set(given.filter((id) => managed.has(id)));
       try {
         for (const id of add) {
-          changes += 1;
+          spent += 1;
           if (await guild.addMemberRole(guildId, discordId, id)) held.add(id);
+          else held.delete(id);
         }
         for (const id of drop) {
-          changes += 1;
+          spent += 1;
           if (await guild.removeMemberRole(guildId, discordId, id)) held.delete(id);
         }
       } catch (error) {
         if (!(error instanceof DiscordUnavailableError)) throw error;
-        // Rate limited or down: keep what was done and go on next run.
+        // Rate limited or down: keep what was done and leave this server for the next run.
         await store.save(guildId, userId, { roleIds: [...held], wantedIds: [] });
-        return { changes };
+        break;
       }
       if (!held.size && !target.length) await store.remove(guildId, userId);
       else await store.save(guildId, userId, { roleIds: [...held], wantedIds: target });
     }
+    changes += spent;
   }
   return { changes };
 }
