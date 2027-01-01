@@ -120,7 +120,7 @@ export default [
 function checkLint() {
   if (tracked('*.ts', '*.tsx', '*.js', '*.mjs').length === 0) return;
   const dir = mkdtempSync(join(tmpdir(), 'standards-'));
-  const ignores = ['**/dist/**', '**/node_modules/**', '**/.next/**', '**/.astro/**', '**/target/**', '**/vendor/**',
+  const ignores = ['**/dist/**', '**/dist-*/**', '**/node_modules/**', '**/.next/**', '**/.astro/**', '**/target/**', '**/vendor/**',
     '**/wasm*/**', '**/*.d.ts', ...(config.lintIgnore ?? [])];
   writeFileSync(join(dir, 'eslint.config.mjs'), LINT_CONFIG(ignores));
   writeFileSync(join(dir, 'package.json'), '{"private":true}');
