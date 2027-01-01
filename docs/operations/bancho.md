@@ -39,7 +39,7 @@ pnpm --filter @osutourney/bancho build
 | Variable | Purpose |
 | --- | --- |
 | `BANCHO_USERNAME` / `BANCHO_PASSWORD` | Legacy/fallback IRC creds — use edition config instead |
-| `BANCHO_FAKE` | Fake IRC |
+| `BANCHO_FAKE` | Fake IRC for local development (default off; production refuses to start with it). Without it, a session with no credentials fails |
 | `BANCHO_ACCOUNT_ID` | Legacy capacity key |
 | `BANCHO_MAX_CONCURRENT_LOBBIES` | Lobbies this installation autoreferees at once (default **4**) |
 | `BANCHO_WORKER_ID` | Sticky id — leave unset in Swarm; SoT = container `hostname` |
