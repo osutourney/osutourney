@@ -31,7 +31,8 @@ Referees pick the installer for their OS:
 
 CI publishes **Win x64 only** (no Win x86). The GitHub repo is **public**, so
 Releases (and the updater `latest.json`) are reachable without tokens. No extra
-download proxy.
+download proxy. A release published without running the referee workflow has no
+installers: they are on an earlier release.
 
 ## Multi-OS release builds
 
@@ -125,17 +126,21 @@ Orchestrator: [`.github/workflows/referee-desktop-release.yml`](../../.github/wo
 Native packaging: [`.github/workflows/_referee-package.yml`](../../.github/workflows/_referee-package.yml)
 (one reusable call per OS).
 
-1. Bump `version` in `apps/referee/package.json` (+ `tauri.conf.json`) on `main`.
-2. Actions → **Referee desktop release** → Run workflow (`force` if re-publishing
-   the same version). Optional input must match `package.json`.
-3. Gate builds when the referee `package.json` version changed since the previous
-   global `v*` tag (`scripts/changed-referee.sh`), unless **force**.
+1. Publish the release `vX.Y.Z` first ([release](release.md)).
+2. Actions → **Referee desktop release** → Run workflow → **Use workflow from:**
+   the tag `vX.Y.Z` (`force` to re-publish installers). Optional input must match
+   `package.json`.
+3. Gate: builds when the referee `package.json` version differs from the previous
+   global `v*` tag (`scripts/changed-referee.sh`) and release `vX.Y.Z` has no
+   installers yet, unless **force**. It fails if the tag `vX.Y.Z` points at another
+   commit, or if **draft** is set and that release is already published.
 4. **frontend** (once): turbo deps + Vite → artifact `osutourney-referee-ui`.
 5. **package** matrix (Win x64, Linux, macOS) via `_referee-package.yml`: restores
    that `dist/`, skips `beforeBuildCommand`, builds/signs only native installers
    → `.sig` / macOS `.app.tar.gz` with stable names. Filtered `pnpm install` +
    Rust cache keyed by target.
-6. Publishes GitHub Release **`vX.Y.Z`** (global monorepo tag), writes `latest.json`,
+6. Attaches the installers to GitHub Release **`vX.Y.Z`** (global monorepo tag;
+   created if missing), writes `latest.json`,
    and refreshes the `referee-latest` release asset (skipped when draft).
    **Do not rotate** `TAURI_SIGNING_*` / `updater.pubkey` — installed clients verify
    updates with the embedded pubkey.
