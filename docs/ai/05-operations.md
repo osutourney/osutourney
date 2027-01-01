@@ -16,10 +16,12 @@ Commands are in [AGENTS.md](../../AGENTS.md#5-commands); full setup (ports,
 
 ## CI/CD
 
-- `ci.yml` (pull requests): each package is built, linted and tested once, in the job that needs it:
+- `ci.yml` (pull requests and `main`): each package is built, linted and tested once, in the job that needs it:
   `image (server)`, `image (web)` or `checks` (the rest + helper drift, locales, Tailwind, audit; `pnpm knip` is
   advisory). Shared steps: `.github/actions/setup`.
 - Deploys are made from the deployment panel, by release ([darsena](../operations/darsena.md)). A push deploys nothing.
+- Releases are named after the version, `vX.Y.Z`, never `deploy-n`: how to bump and publish is in
+  [release](../operations/release.md).
 - A new server app goes in the root `Dockerfile` (`server` target), in `docker-compose.yml` and in `ci.yml`. What a
   package imports at runtime goes in its own `dependencies`.
 - A new variable goes in `.env.example`; in `docker-compose.yml` only if it is the same in every environment.

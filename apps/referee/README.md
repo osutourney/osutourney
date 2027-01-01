@@ -49,8 +49,8 @@ Local / matching host:
 [GitHub Releases](https://github.com/osutourney/osutourney/releases)
 (pick the installer for your OS).
 
-**Publish:** GitHub Actions → **Referee desktop release** (manual). Creates
-`referee-vX.Y.Z`, signs updater artifacts, and refreshes `referee-latest/latest.json`.
+**Publish:** GitHub Actions → **Referee desktop release** (manual). Attaches the
+installers to release `vX.Y.Z`, signs updater artifacts, and refreshes `referee-latest/latest.json`.
 Requires CI secrets `TAURI_SIGNING_PRIVATE_KEY` (+ optional password).
 
 Details: [docs/operations/referee-desktop.md](../../docs/operations/referee-desktop.md).
