@@ -1,3 +1,4 @@
+import { recordMappoolReleased } from '@osutourney/wiring';
 import { IMAGE_COLUMNS } from '../media/media-sources.js';
 import { communitySources } from '../community/community-sources.js';
 import { mappoolDirectory } from './mappool-directory.js';
@@ -42,6 +43,7 @@ import { PackDownloadController } from './pack-download.controller.js';
       );
       const storage = createBlobStore(loadStorageConfig(loadApiEnv()));
       service.useReplayStore(storage);
+      service.useReleaseNotice((mappoolId) => recordMappoolReleased(dbWrite, mappoolId));
       service.useImageRelease((urls) => releaseImages(dbWrite, storage, IMAGE_COLUMNS, urls));
       return service;
     },

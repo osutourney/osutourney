@@ -1,3 +1,4 @@
+import { secondBanSchema } from "@osutourney/contracts/competition";
 import { readEditionSettings } from "@osutourney/contracts/stored-edition-settings";
 /** Draft rules of a round (`rounds.settings.draft`) as the API expects them. */
 
@@ -21,7 +22,9 @@ export function roundDraftRules(
     const n = Number(value)
     return Number.isFinite(n) && n > 0 ? Math.floor(n) : undefined
   }
+  const secondBan = secondBanSchema.safeParse(draft.secondBan).data
   return {
+    ...(secondBan ? { secondBan } : {}),
     bansPerTeam: Number(draft.bansPerTeam ?? 2),
     protectsPerTeam: Number(draft.protectsPerTeam ?? 1),
     bestOf: Number(draft.bestOf ?? 5),

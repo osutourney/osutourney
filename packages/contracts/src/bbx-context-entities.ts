@@ -121,6 +121,8 @@ export const bbxMatchSchema = z.object({
   /** The best-of without "BO" ("9"), to write it in words. */
   bestOfValue: z.string().nullable(),
   /** Name staff gave the match ("Showmatch"), shown when there is one. */
+  /** Not played nor cancelled: a reminder still makes sense. */
+  canRemind: z.boolean(),
   eventLabel: z.string().nullable(),
   scheduledAt: when,
   home: bbxMatchSideSchema.nullable(),

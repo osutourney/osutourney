@@ -104,7 +104,6 @@ export function BracketNodeSeriesRundown({
   teamLabel,
   lobbies,
   timezone,
-  matchIndex,
   onChanged,
   onLobbiesChanged,
   onGoToSetup,
@@ -117,7 +116,6 @@ export function BracketNodeSeriesRundown({
   teamLabel: (id: string) => string
   lobbies: Record<string, unknown>[]
   timezone: string
-  matchIndex?: number | null
   onChanged: () => void
   onLobbiesChanged: () => void
   /** Jump to Setup when both teams are still TBD. */
@@ -145,6 +143,7 @@ export function BracketNodeSeriesRundown({
     startSide,
     chooseAfterRoll,
     pickMap,
+    editDraft,
     finalize,
     mapLabel,
     resultOf,
@@ -154,7 +153,7 @@ export function BracketNodeSeriesRundown({
     tiebreakerSet,
     hasTeams,
     flowSteps,
-  } = useBracketNodeSeriesRundown({ nodeId, editionId, round, homeId, awayId, teamLabel, lobbies, timezone, matchIndex, onChanged, onLobbiesChanged, onGoToSetup })
+  } = useBracketNodeSeriesRundown({ nodeId, editionId, round, homeId, awayId, teamLabel, lobbies, timezone, onChanged, onLobbiesChanged, onGoToSetup })
 
   const isStepDone = (step: string) => {
     if (step === "setup") {
@@ -271,8 +270,9 @@ export function BracketNodeSeriesRundown({
             poolLoading={poolLoading}
             poolRows={poolRows}
             onPoolChange={setPoolOverride}
-            redLabel={redLabel}
-            blueLabel={blueLabel}
+            teams={{ red: { name: redLabel }, blue: { name: blueLabel } }}
+            timerSec={90}
+            onEdit={editDraft}
             busy={run.isPending}
             locked={locked}
             rollOutcome={rollOutcome}
@@ -456,7 +456,6 @@ export function BracketNodeSeriesRundown({
         awayId={awayId}
         teamLabel={teamLabel}
         nodeId={nodeId}
-        matchIndex={matchIndex}
         finished={Boolean(series?.finalizedAt) || series?.status === "finished"}
         onChanged={onChanged}
       />

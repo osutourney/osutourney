@@ -12,9 +12,7 @@ import { SheetContext } from "./sheet-context"
 import "@bbxlang/html/bbxlang.css"
 import "@/components/list-filters.css"
 import "./bbx-theme.css"
-
-/** Pages of this site; other paths (`/uploads/…`) are files, which the browser opens. */
-const isPage = (href: string) => /^\/(es|en)([/?#]|$)/.test(href)
+import { isPage } from "./is-page"
 
 /**
  * Shows a rendered sheet: the components of the site in it (`bbx-components.tsx`), its actions, and

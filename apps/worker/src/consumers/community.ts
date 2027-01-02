@@ -3,7 +3,7 @@ import { communitySources } from '../community-sources.js';
 import {
   announceEvents, createCommunityStore, remindMissingVods, sendEditionSurveys, sweepFollows, sweepShifts, syncCalendar,
 } from '@osutourney/community';
-import { shiftSources } from '@osutourney/wiring';
+import { messageLook, shiftSources } from '@osutourney/wiring';
 import { buildNotificationTemplate } from '@osutourney/notify';
 import { createScheduledEvents } from '@osutourney/discord-bot';
 import { QUEUE_NAMES } from '@osutourney/contracts';
@@ -74,8 +74,8 @@ export async function startCommunity(context: WorkerContext) {
               editionName: item.editionName,
               at: item.scheduledAt ? Math.floor(item.scheduledAt.getTime() / 1000) : 0,
               url: `${editionPage(item.tournamentId, item.editionId, item.tournamentSettings)}/schedule`,
-            }, noticeLanguage(item.tournamentSettings));
-            await discord.announce(guildId, channelId, String(message.content), roleId);
+            }, noticeLanguage(item.tournamentSettings), await messageLook(dbRead, item.editionId));
+            if (message.disabled !== true) await discord.announce(guildId, channelId, message, roleId);
           },
         );
       }

@@ -32,6 +32,7 @@ import {
 } from "@osutourney/ui"
 import { Children, useContext, useEffect, useState, type ReactNode, type CSSProperties } from "react"
 import { AudioPlayer } from "@/components/audio-player/audio-player"
+import { SheetButton } from "./bbx-button"
 import { SheetField } from "./bbx-field"
 import { SheetFilterBar } from "./bbx-filter-bar"
 import type { SITE_DRAWS } from "./bbx-sheet"
@@ -151,6 +152,7 @@ function avatar(title: string | undefined, image: string | undefined, shape: Par
 
 export const sheetComponents: BbxComponents & Record<(typeof SITE_DRAWS)[number], unknown> = {
   audio: SheetAudio,
+  button: SheetButton,
   card: SheetCard,
   field: SheetField,
   filters: SheetFilterBar,

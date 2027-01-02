@@ -1,19 +1,18 @@
 import { announcementText, startingSoonText, streamTitle } from '@osutourney/rules/referee-helpers';
 import { Text, Toolbar } from '@osutourney/ui';
+import { MatchNoticesPanel } from '@/features/competition/match-notices-panel';
 import { CopyActionButton } from '@/components/copy-action-button';
-import type { RefereeRulesFacts } from '@osutourney/rules/referee-rules-facts';
 
 /** Copyable texts for the stream and for announcing the result. */
 export function SheetBroadcast({
   t,
   streamInput,
-  facts,
-  results,
+  matchId,
 }: {
   t: (key: string, vars?: Record<string, string | number> | undefined) => string;
   streamInput: Parameters<typeof streamTitle>[0];
-  facts: RefereeRulesFacts;
-  results: string;
+  /** Empty where a match has no bot notices. */
+  matchId: string;
 }) {
   return (
     <div className="referee-sheet__broadcast">
@@ -37,14 +36,8 @@ export function SheetBroadcast({
           label={t("dashboard:referee.startingSoon")}
           title={t("dashboard:referee.startingSoon")}
         />
-        {facts.format !== "qualifier" ? (
-          <CopyActionButton
-            text={results}
-            label={t("dashboard:referee.resultsTitle")}
-            title={t("dashboard:referee.resultsTitle")}
-          />
-        ) : null}
       </Toolbar>
+      <MatchNoticesPanel matchId={matchId} />
     </div>
   );
 }

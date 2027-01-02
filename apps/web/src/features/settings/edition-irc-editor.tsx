@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { Button, Input, LoadingState, Stack, Switch, Text, NumberStepper } from "@osutourney/ui"
+import { Button, Input, LoadingState, PasswordInput, Stack, Switch, Text, NumberStepper } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { StatusChip } from "@/components/status-chip"
 import { FormField } from "@/components/form-field"
@@ -113,8 +113,7 @@ export function EditionIrcEditor({ editionId }: { editionId: string }) {
             label={t("dashboard:irc.password")}
             description={t("dashboard:irc.passwordHint")}
           >
-            <Input
-              type="password"
+            <PasswordInput
               value={password}
               placeholder={current?.hasPassword ? t("dashboard:irc.passwordKeep") : ""}
               onChange={(event) => setPassword(event.target.value)}

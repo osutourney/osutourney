@@ -25,13 +25,17 @@ The model (catalog, presets, permissions) is `packages/rules/src/discord-setup.t
   linked entries keep theirs.
 - A custom role gets no channel permissions until the host sets them.
 - The invite asks for `DISCORD_BOT_PERMISSIONS` (manage channels, roles and events, view, send, history,
-  embeds, files, public threads), never Administrator. Applying gives the bot its own overwrite on
+  embeds, files, public threads, mention everyone, here and all roles), never Administrator. Applying gives the bot its own overwrite on
   each channel it writes permissions to, so private channels stay open to it. In a linked channel
   that keeps its own permissions, the host has to let the bot in.
 - The bot's role has to sit above the ones it hands out.
-- Announcing an event with a role mention needs that role to be mentionable by anyone, or the bot
-  to hold "Mention everyone". A server invited before this version without Administrator has to
-  give the bot "Manage events" and "Create events" for the scheduled events.
+- A role mention notifies only if the role is mentionable by anyone or the bot holds "Mention
+  @everyone, @here and All Roles". No send path pings @everyone or @here: every one sends
+  `allowed_mentions` without them and drops the role whose id is the server's.
+- A server invited before a permission was added does not get it by itself, and the setup panel does
+  not say it is missing: the host has to authorize the bot again with the dashboard's invite link (or
+  turn the permission on for the bot's role). That covers "Mention @everyone, @here and All Roles" and,
+  for the scheduled events, "Manage events" and "Create events".
 - Servers that invited the bot before this keep Administrator until someone removes it in
   Server settings → Roles.
 

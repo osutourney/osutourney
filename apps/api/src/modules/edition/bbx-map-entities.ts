@@ -116,6 +116,7 @@ export function mapMatch(row: Row, ctx: BbxMapContext) {
     ...phaseBlock(status, row.scheduledAt, homeId != null && awayId != null, ctx),
     isLive: LIVE_STATUSES.has(status),
     isFinished: FINISHED_STATUSES.has(status),
+    canRemind: !FINISHED_STATUSES.has(status),
     bestOf: int(row.bestOf),
     bestOfLabel: bestOf,
     bestOfValue: bestOfValue(bestOf),

@@ -465,3 +465,10 @@ a:where(.bbx-view *:not([class])) {
   border-radius: var(--radius-card);
   background: transparent;
 }
+
+/* A reminder the visitor already asked for. */
+.btn.is-following {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}

@@ -20,6 +20,10 @@ Persisted snapshot: `matches.result.draft` + `matches.result.autoref` (FSM snaps
 
 **Draft order:** `protectOrder` / `banOrder` (`abab` by default, `abba`, `winner_first`, `loser_first`, `fixed`) resolve match draft → round → edition and drive the autoreferee's script. An explicit `0` in `timeoutsPerTeam`, `maxAbortsPerMap`, `mp.extraSlots` or the grace timers means "none", not "default".
 
+**Second ban phase** (`draft.secondBan` = `{ afterPicks, bansPerTeam, first }`, edition or round; `null` on a round drops the edition's): after `afterPicks` maps are picked and played, `first` starts a ban phase, sides alternate, and picks then go on in the same alternation. `first` is `last_map_winner` | `last_map_loser` | `roll_winner` | `roll_loser` | `same` | `reverse` (the last two relative to who opened the first ban phase). With `last_map_*` the side stays open until the result is recorded, follows corrections and undo until the first of those bans, and is chosen by the referee (autoreferee: whoever bans first) when no winner is known. Skipped when no pick would follow.
+
+**Score and corrections:** each done `play`/`tiebreaker` phase keeps its winner in `side`, and the score is derived from them (`draftScore`); a score typed by staff is stored as `scoreAdjust` on top. Drafts saved without winners keep their stored points, capped at the number of played maps without a winner. A done protect, ban or pick can change its map, and a played pick its winner, without undoing later steps (`applyDraftEdit`, `POST …/draft/edit`; same limits as the live draft). The autoreferee takes map corrections but keeps its own score (use `!score`).
+
 **Special rules** (edition or round; the autoreferee enforces them, a draft run by hand only shows them):
 
 - `draft.tierBan` = `{ tier, perTeam }`: a `player_ban` phase before the map bans, in ban order. Each team names a map that rival players of that tier cannot play; that map can no longer be banned. A round stores `null` to drop the one of the edition.
@@ -47,6 +51,7 @@ Persisted snapshot: `matches.result.draft` + `matches.result.autoref` (FSM snaps
 | `POST` | `…/draft/roll` | First-pick rolls |
 | `POST` | `…/draft/protect` \| `ban` \| `pick` | Map actions (+ `referee_dispatch` when auto) |
 | `POST` | `…/draft/play` | Record map winner |
+| `POST` | `…/draft/edit` | Correct a done entry (map and/or winner); also `bracket-nodes/:id/series-draft/edit` (map only) |
 | `POST` | `…/draft/undo` | Undo last action (also dispatches `draft.undo` to Bancho when lobby is auto) |
 | `POST` | `…/draft/skip` | Manual omit of the active protect/ban/pick (timer with no reply); marks the step `skipped` |
 | `PATCH` | `…/draft/score` | Patch team totals |

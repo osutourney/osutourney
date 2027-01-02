@@ -1,17 +1,14 @@
 import { mpCommands } from '@osutourney/rules/referee-helpers';
-import { Button, Field, FieldLabel, Panel, Text, NumberStepper } from "@osutourney/ui"
+import { Button, Panel, Text } from "@osutourney/ui"
 import {
-  IconHourglass,
-  IconHourglassOff,
   IconLock,
   IconLockOpen,
-  IconPlayerPlay,
   IconPlayerStop,
   IconRefresh,
   IconUsers,
   IconX,
 } from "@tabler/icons-react"
-import { useEffect, useState } from "react"
+import { useState, type ReactNode } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"
 import type { ChannelIrcState } from "../../lib/irc-bridge"
 import { ConfirmActionDialog } from "./confirm-action-dialog"
@@ -21,8 +18,8 @@ type LobbyControlsBarProps = {
   lobbyName: string
   ircChannel: string | null
   channelState?: ChannelIrcState
-  /** Preferred draft-step timer (protect/ban/pick) from rules. */
-  preferredTimerSec?: number
+  /** Countdown controls, unless the draft view already shows them. */
+  clock?: ReactNode
   onSendCommand: (channel: string, command: string) => Promise<void>
 }
 
@@ -31,36 +28,14 @@ export function LobbyControlsBar({
   lobbyName,
   ircChannel,
   channelState,
-  preferredTimerSec,
+  clock,
   onSendCommand,
 }: LobbyControlsBarProps) {
-  const [timerSec, setTimerSec] = useState(String(preferredTimerSec ?? 120))
-  const [startSec, setStartSec] = useState("10")
-  const [countdown, setCountdown] = useState(0)
   const [pendingAction, setPendingAction] = useState<"abort" | "close" | null>(null)
   const [actionBusy, setActionBusy] = useState(false)
 
-  useEffect(() => {
-    if (preferredTimerSec != null && preferredTimerSec > 0) {
-      setTimerSec(String(preferredTimerSec))
-    }
-  }, [preferredTimerSec])
-
-  useEffect(() => {
-    if (countdown <= 0) return
-    const id = setInterval(() => {
-      setCountdown((prev) => (prev > 1 ? prev - 1 : 0))
-    }, 1000)
-    return () => clearInterval(id)
-  }, [countdown])
-
   const telemetry = channelState?.telemetry
   const playersCount = telemetry?.playersCount ?? channelState?.slots.length ?? 0
-  const formattedCountdown =
-    countdown > 0
-      ? `${Math.floor(countdown / 60)}:${String(countdown % 60).padStart(2, "0")}`
-      : t("lobbyTelemetryNoTimer")
-
   const disabled = !ircChannel
 
   async function run(cmd: string) {
@@ -94,9 +69,6 @@ export function LobbyControlsBar({
               <IconUsers size={14} /> {t("lobbyTelemetryPlayers")}: <strong>{playersCount}</strong>
             </span>
             <span>
-              <IconHourglass size={14} /> <strong>{formattedCountdown}</strong>
-            </span>
-            <span>
               {t("lobbyTelemetryFormat")}: <strong>{telemetry?.teamMode ?? "—"}</strong>
             </span>
             <span>
@@ -119,81 +91,7 @@ export function LobbyControlsBar({
       <Panel className="ref-timer-card">
         <Panel.Body>
           <div className="ref-timer-card__groups">
-            <div className="ref-timer-card__group">
-              <Field>
-                <FieldLabel htmlFor="ref-timer-sec">{t("timerSecondsLabel")}</FieldLabel>
-                <div className="ref-timer-card__row">
-                  <NumberStepper
-                    id="ref-timer-sec"
-                    min={5}
-                    value={timerSec}
-                    onChange={(next) => setTimerSec(next)}
-                  />
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={disabled}
-                    title={t("btnStartTimer")}
-                    onClick={() => {
-                      const sec = Math.max(1, Number(timerSec) || 120)
-                      setCountdown(sec)
-                      void run(mpCommands.timer(sec))
-                    }}
-                  >
-                    <IconHourglass size={15} />
-                    <span>{timerSec}s</span>
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={disabled}
-                    title={t("btnAbortTimer")}
-                    onClick={() => {
-                      setCountdown(0)
-                      void run("!mp aborttimer")
-                    }}
-                  >
-                    <IconHourglassOff size={15} />
-                  </Button>
-                </div>
-              </Field>
-            </div>
-
-            <div className="ref-timer-card__group">
-              <Field>
-                <FieldLabel htmlFor="ref-start-sec">{t("startSecondsLabel")}</FieldLabel>
-                <div className="ref-timer-card__row">
-                  <NumberStepper
-                    id="ref-start-sec"
-                    min={1}
-                    value={startSec}
-                    onChange={(next) => setStartSec(next)}
-                  />
-                  <Button
-                    size="sm"
-                    disabled={disabled}
-                    title={`${t("btnStartMatch")} (!mp start)`}
-                    onClick={() => {
-                      const sec = Math.max(1, Number(startSec) || 10)
-                      setCountdown(sec)
-                      void run(mpCommands.start(sec))
-                    }}
-                  >
-                    <IconPlayerPlay size={15} />
-                    <span>{startSec}s</span>
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    disabled={disabled}
-                    title={`${t("btnAbortMatch")} (!mp abort)`}
-                    onClick={() => setPendingAction("abort")}
-                  >
-                    <IconPlayerStop size={15} />
-                  </Button>
-                </div>
-              </Field>
-            </div>
+            {clock}
 
             <div className="ref-timer-card__group ref-timer-card__group--room">
               <Text muted style={{ fontSize: "0.75rem", fontWeight: 600 }}>
@@ -226,6 +124,15 @@ export function LobbyControlsBar({
                   onClick={() => void run(mpCommands.unlock())}
                 >
                   <IconLockOpen size={15} />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={disabled}
+                  onClick={() => setPendingAction("abort")}
+                >
+                  <IconPlayerStop size={15} />
+                  <span>{t("btnAbortMatch")}</span>
                 </Button>
                 <Button
                   size="sm"

@@ -94,7 +94,7 @@ export { contextTimeZone, formatWhen, formatRank, flagUrl, formatMods, formatNum
 
 /** Public site segment of each view (detail views live under their list). */
 const VIEW_SEGMENTS: Partial<Record<BbxEditionContextQuery['view'], string>> = {
-  schedule: 'schedule', matches: 'matches', standings: 'standings', brackets: 'brackets',
+  schedule: 'schedule', events: 'events', matches: 'matches', standings: 'standings', brackets: 'brackets',
   groups: 'groups', teams: 'teams', players: 'players', staff: 'staff', mappools: 'mappools',
   rounds: 'rounds', lobbies: 'lobbies', stats: 'stats', free_agents: 'free-agents',
   register: 'register', screening: 'screening', my_team: 'my-team',
@@ -378,7 +378,10 @@ export async function buildBbxEditionContext(
   if (sources.has('events')) {
     const events = mapEvents(await createCommunityStore(deps).events.ofEdition(editionId), ctx);
     context.events = events;
-    context.upcomingEvents = events.filter((event) => event.isUpcoming).slice(0, 6);
+    const upcoming = events.filter((event) => event.isUpcoming);
+    // The events page lists them all; the others only the next ones.
+    context.upcomingEvents = view === 'events' ? upcoming : upcoming.slice(0, 6);
+    context.pastEvents = events.filter((event) => !event.isUpcoming);
   }
   if (sources.has('highlights')) context.highlights = mapHighlights(visibleMatches(), now, teamRows.length);
   if (sources.has('teams')) {

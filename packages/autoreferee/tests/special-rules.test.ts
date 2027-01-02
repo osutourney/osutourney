@@ -196,3 +196,41 @@ it('uses the multipliers of the map over the ones of the match', async () => {
   ]);
   expect(totals).toMatchObject({ 10: 200, 20: 150 });
 });
+
+describe('second ban phase', () => {
+  const preset = (first: 'last_map_loser' | 'same') => ({
+    protectsPerTeam: 0, bansPerTeam: 0, firstTo: 3, secondBan: { afterPicks: 1, bansPerTeam: 1, first },
+  });
+  const slots = [
+    slot('NM1', '1'), slot('NM2', '2'), slot('HD1', '3'), slot('HR1', '4'), slot('TB', '9', { tiebreaker: true }),
+  ];
+
+  it('splits the picks around a ban phase, and skips it when no pick would follow', () => {
+    const ids = (firstTo: number) => classicDraftPreset({ ...preset('same'), firstTo }).draftScript!.map((row) => row.id);
+    expect(ids(3)).toEqual(['picks_before_ban', 'second_ban', 'picks']);
+    expect(ids(1)).toEqual(['picks']);
+  });
+
+  it('starts with whoever the map result names, and picks keep alternating', async () => {
+    const { red, blue, said, seat, irc, match, channel, mpId } = await draft(preset('last_map_loser'), {}, slots);
+    await red('first pick');
+    await red('!pick NM1');
+    for (const id of ['10', '11']) seat(id, 'red');
+    for (const id of ['20', '21']) seat(id, 'blue');
+    await match.dispatch({ type: 'start' });
+    await irc.emitMatchFinished(channel, mpId, [
+      { osuId: '10', score: 900, team: 'red' }, { osuId: '20', score: 100, team: 'blue' },
+    ]);
+    await red('!ban NM2');
+    expect(said('It is the turn of B')).toBe(true);
+    await blue('!ban NM2');
+    await blue('!undo');
+    expect(said('Undid ban NM2 (blue)')).toBe(true);
+    await blue('!ban NM2');
+    await red('!ban HD1');
+    await red('!pick HR1');
+    await blue('!pick HR1');
+    expect(match.getState().phase).toBe('playing');
+    expect(said('pick HR1 (blue)')).toBe(true);
+  });
+});

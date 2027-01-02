@@ -54,6 +54,7 @@ import {
   grantTimeout,
   undoLastDraftAction,
   applyDraftAction,
+  editDraftEntry,
 } from './drafting.js';
 import {
   onMapFinished,
@@ -346,6 +347,10 @@ async function dispatchInternal(ctx: Internal, action: RefereeDispatch) {
     const kind = ({ 'draft.protect': 'protect', 'draft.ban': 'ban', 'draft.pick': 'pick' } as const)[action.type];
     const side = action.side ?? ctx.draft.rollWinner ?? 'red';
     await applyDraftAction(ctx, kind, action.slot, side);
+    return;
+  }
+  if (action.type === 'draft.edit') {
+    await editDraftEntry(ctx, action.kind, action.index, action.slot);
     return;
   }
   if (action.type === 'draft.undo') {

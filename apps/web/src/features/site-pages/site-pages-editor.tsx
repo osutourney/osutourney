@@ -8,22 +8,20 @@ import {
   Badge,
   Button,
   EmptyState,
-  Heading,
   Input,
   LoadingState,
-  Stack,
   Switch,
   Text,
-  Toolbar,
   IconButton,
 } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { StatusChip } from "@/components/status-chip"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
 import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
+import { SheetPicker } from "./sheet-picker"
 import { SheetWorkbench } from "./sheet-workbench"
 import {
   deleteSitePage,
@@ -34,12 +32,9 @@ import {
 } from "./site-pages-api"
 import { refreshSitePages } from "./refresh-site-pages"
 import { useSiteTemplate } from "./use-site-template"
-import "./site-pages-editor.css"
+import { useUnsavedGuard } from "./use-unsaved-guard"
 
 type Selection = { kind: "view"; key: SiteViewKey } | { kind: "page"; slug: string | null }
-
-/** Asked by the browser before it leaves the page with unsaved text. */
-const warnBeforeLeaving = (event: BeforeUnloadEvent) => event.preventDefault()
 
 const keyOf = (item: Selection) => (item.kind === "view" ? `view:${item.key}` : `page:${item.slug ?? ""}`)
 
@@ -111,11 +106,7 @@ export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
   }
 
   const unsaved = dirty || Object.keys(drafts).some((key) => key !== selectionKey)
-  useEffect(() => {
-    if (!unsaved) return
-    window.addEventListener("beforeunload", warnBeforeLeaving)
-    return () => window.removeEventListener("beforeunload", warnBeforeLeaving)
-  }, [unsaved])
+  useUnsavedGuard(unsaved)
 
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: sitePagesKey(scope) })
@@ -209,136 +200,124 @@ export function SitePagesEditor({ scope }: { scope: SitePagesScope }) {
     )
   }
 
-  return (
-    <div className="site-pages-editor">
-      <aside className="site-pages-editor__list">
-        <Text muted className="site-pages-editor__group">{t("dashboard:sitePages.views")}</Text>
-        <ul>
-          {views.map((key) => (
-            <li key={key}>
-              <button
-                type="button"
-                className="site-pages-editor__item"
-                data-active={selection.kind === "view" && selection.key === key}
-                onClick={() => select({ kind: "view", key })}
-              >
-                <span>{viewName(key)}</span>
-                {unsavedBadge({ kind: "view", key }) ?? status(viewPage(key))}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <Text muted className="site-pages-editor__group">{t("dashboard:sitePages.customPages")}</Text>
-        <Button variant="outline" onClick={() => select({ kind: "page", slug: null })}>
-          {t("dashboard:sitePages.newPage")}
+  const publishable = canSave && (dirty || Boolean(selectedPage && !selectedPage.published))
+  // Ctrl+S never changes whether a sheet is published.
+  const savesPublished = isView ? Boolean(selectedPage?.published) : draft.published
+
+  const pageItem = (item: Selection, label: string, page: SitePageDto | undefined) => ({
+    key: keyOf(item),
+    label,
+    status: unsavedBadge(item) ?? status(page),
+    onSelect: () => select(item),
+  })
+
+  const picker = (
+    <SheetPicker
+      current={draft.title || t("dashboard:sitePages.newPage")}
+      active={selectionKey}
+      groups={[
+        {
+          label: t("dashboard:sitePages.views"),
+          items: views.map((key) => pageItem({ kind: "view", key }, viewName(key), viewPage(key))),
+        },
+        {
+          label: t("dashboard:sitePages.customPages"),
+          items: [
+            {
+              key: keyOf({ kind: "page", slug: null }),
+              label: t("dashboard:sitePages.newPage"),
+              onSelect: () => select({ kind: "page", slug: null }),
+            },
+            ...custom.map((page) => pageItem({ kind: "page", slug: page.slug }, page.title, page)),
+          ],
+        },
+      ]}
+    />
+  )
+
+  const actions = isView ? (
+    <>
+      {unsavedBadge(selection) ?? status(selectedPage)}
+      {/* A view nobody changed keeps the default template, and its future improvements. */}
+      {publishable ? (
+        <Button size="sm" loading={save.isPending} onClick={() => submit(true)}>
+          {t("dashboard:sitePages.publish")}
         </Button>
-        {custom.length === 0 && !pages.isLoading ? <Text muted>{t("dashboard:sitePages.empty")}</Text> : null}
-        <ul>
-          {custom.map((page) => (
-            <li key={page.id}>
-              <button
-                type="button"
-                className="site-pages-editor__item"
-                data-active={selection.kind === "page" && selection.slug === page.slug}
-                onClick={() => select({ kind: "page", slug: page.slug })}
-              >
-                <span>{page.title}</span>
-                {unsavedBadge({ kind: "page", slug: page.slug }) ?? status(page)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </aside>
+      ) : null}
+      {/* There is one copy of each sheet: a draft of a published one would take it off the site. */}
+      {dirty && !selectedPage?.published ? (
+        <Button size="sm" variant="outline" loading={save.isPending} disabled={!canSave} onClick={() => submit(false)}>
+          {t("dashboard:sitePages.saveDraft")}
+        </Button>
+      ) : null}
+      {selectedPage ? (
+        <Button size="sm" variant="destructive" loading={remove.isPending} onClick={() => void confirmRemove()}>
+          {t("dashboard:sitePages.restoreDefault")}
+        </Button>
+      ) : null}
+    </>
+  ) : (
+    <>
+      {unsavedBadge(selection) ?? status(selectedPage)}
+      {dirty ? (
+        <Button size="sm" loading={save.isPending} disabled={!canSave} onClick={() => submit(draft.published)}>
+          {t("dashboard:common.save")}
+        </Button>
+      ) : null}
+      {selectedPage ? (
+        <IconButton variant="ghost" size="icon-sm" loading={remove.isPending} onClick={() => void confirmRemove()} aria-label={t("dashboard:common.delete")}><IconTrash aria-hidden /></IconButton>
+      ) : null}
+    </>
+  )
 
-      <section className="site-pages-editor__form">
-        {isView ? (
-          <Stack spacing="tight">
-            <Heading level={4}>{draft.title}</Heading>
-            <Text muted>{t(selectedPage?.published ? "dashboard:sitePages.customHint" : "dashboard:sitePages.viewHint")}</Text>
-          </Stack>
-        ) : (
-          <Stack spacing="tight">
-            <FormField label={t("dashboard:sitePages.pageTitle")}>
-              <Input
-                value={draft.title}
-                maxLength={128}
-                onChange={(e) =>
-                  setDraft((d) => ({
-                    ...d,
-                    title: e.target.value,
-                    slug: !selectedPage && !slugTouched ? slugFromTitle(e.target.value) : d.slug,
-                  }))
-                }
-              />
-            </FormField>
-            <FormField label={t("dashboard:sitePages.slug")} description={t("dashboard:sitePages.slugHint")}>
-              <Input
-                value={draft.slug}
-                maxLength={64}
-                disabled={Boolean(selectedPage)}
-                onChange={(e) => {
-                  setSlugTouched(true)
-                  setDraft((d) => ({ ...d, slug: slugFromTitle(e.target.value) }))
-                }}
-              />
-            </FormField>
-            <FormField label={t("dashboard:sitePages.published")}>
-              <Switch checked={draft.published} onCheckedChange={(published) => setDraft((d) => ({ ...d, published }))} />
-            </FormField>
-          </Stack>
-        )}
+  const header = isView ? (
+    <Text muted>{t(selectedPage?.published ? "dashboard:sitePages.customHint" : "dashboard:sitePages.viewHint")}</Text>
+  ) : (
+    <>
+      <FormField label={t("dashboard:sitePages.pageTitle")}>
+        <Input
+          value={draft.title}
+          maxLength={128}
+          onChange={(e) =>
+            setDraft((d) => ({
+              ...d,
+              title: e.target.value,
+              slug: !selectedPage && !slugTouched ? slugFromTitle(e.target.value) : d.slug,
+            }))
+          }
+        />
+      </FormField>
+      <FormField label={t("dashboard:sitePages.slug")} description={t("dashboard:sitePages.slugHint")}>
+        <Input
+          value={draft.slug}
+          maxLength={64}
+          disabled={Boolean(selectedPage)}
+          onChange={(e) => {
+            setSlugTouched(true)
+            setDraft((d) => ({ ...d, slug: slugFromTitle(e.target.value) }))
+          }}
+        />
+      </FormField>
+      <FormField label={t("dashboard:sitePages.published")}>
+        <Switch checked={draft.published} onCheckedChange={(published) => setDraft((d) => ({ ...d, published }))} />
+      </FormField>
+    </>
+  )
 
-        {loading ? (
-          <LoadingState />
-        ) : (
-          <SheetWorkbench
-            code={draft.bbcode}
-            onCode={(bbcode) => setDraft((d) => ({ ...d, bbcode }))}
-            scope={scope}
-            view={viewKey}
-          />
-        )}
+  if (loading) return <LoadingState />
 
-        <Toolbar>
-          {isView ? (
-            <>
-              {/* A view nobody changed keeps the default template, and its future improvements. */}
-              <Button
-                loading={save.isPending}
-                disabled={!canSave || (!dirty && (!selectedPage || selectedPage.published))}
-                onClick={() => submit(true)}
-              >
-                {t("dashboard:sitePages.publish")}
-              </Button>
-              {/* There is one copy of each sheet: a draft of a published one would take it off the site. */}
-              {selectedPage?.published ? null : (
-                <Button
-                  variant="outline"
-                  loading={save.isPending}
-                  disabled={!canSave || !dirty}
-                  onClick={() => submit(false)}
-                >
-                  {t("dashboard:sitePages.saveDraft")}
-                </Button>
-              )}
-              {selectedPage ? (
-                <Button variant="destructive" loading={remove.isPending} onClick={() => void confirmRemove()}>
-                  {t("dashboard:sitePages.restoreDefault")}
-                </Button>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <Button loading={save.isPending} disabled={!canSave || !dirty} onClick={() => submit(draft.published)}>
-                {t("dashboard:common.save")}
-              </Button>
-              {selectedPage ? (
-                <IconButton variant="ghost" loading={remove.isPending} onClick={() => void confirmRemove()} aria-label={t("dashboard:common.delete")}><IconTrash aria-hidden /></IconButton>
-              ) : null}
-            </>
-          )}
-        </Toolbar>
-      </section>
-    </div>
+  return (
+    <SheetWorkbench
+      code={draft.bbcode}
+      onCode={(bbcode) => setDraft((d) => ({ ...d, bbcode }))}
+      scope={scope}
+      view={viewKey}
+      docKey={selectionKey}
+      title={draft.title}
+      picker={picker}
+      actions={actions}
+      header={header}
+      onSave={dirty && canSave && !save.isPending ? () => submit(savesPublished) : undefined}
+    />
   )
 }

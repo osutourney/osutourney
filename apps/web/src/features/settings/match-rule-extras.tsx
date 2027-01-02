@@ -1,5 +1,6 @@
 "use client"
 
+import { secondBanFirstSchema } from "@osutourney/contracts/competition"
 import { NumberStepper, Stack, Switch, Text } from "@osutourney/ui"
 import { EntitySelect } from "@/components/entity-select"
 import { FormField } from "@/components/form-field"
@@ -168,6 +169,53 @@ export function MatchRuleExtras({
                       onChange={(tierBansPerTeam) => patch({ tierBansPerTeam })}
                     />
                   </FormField>
+                ) : null}
+              </>
+            ) : null}
+            {showSpecialRules ? (
+              <>
+                <SettingsSwitchRow
+                  title={t("dashboard:ruleExtras.secondBan")}
+                  description={t("dashboard:ruleExtras.secondBanHint")}
+                  control={
+                    <Switch
+                      checked={value.secondBan}
+                      onCheckedChange={(secondBan) => patch({ secondBan })}
+                      aria-label={t("dashboard:ruleExtras.secondBan")}
+                    />
+                  }
+                />
+                {value.secondBan ? (
+                  <>
+                    <FormField label={t("dashboard:ruleExtras.secondBanAfter")}>
+                      <NumberStepper
+                        min={1}
+                        max={12}
+                        aria-label={t("dashboard:ruleExtras.secondBanAfter")}
+                        value={value.secondBanAfter}
+                        onChange={(secondBanAfter) => patch({ secondBanAfter })}
+                      />
+                    </FormField>
+                    <FormField label={t("dashboard:ruleExtras.secondBanCount")}>
+                      <NumberStepper
+                        min={1}
+                        max={4}
+                        aria-label={t("dashboard:ruleExtras.secondBanCount")}
+                        value={value.secondBanCount}
+                        onChange={(secondBanCount) => patch({ secondBanCount })}
+                      />
+                    </FormField>
+                    <FormField label={t("dashboard:ruleExtras.secondBanFirst")}>
+                      <EntitySelect
+                        value={value.secondBanFirst}
+                        onValueChange={(next) => next && patch({ secondBanFirst: next as RuleExtras["secondBanFirst"] })}
+                        options={secondBanFirstSchema.options.map((option) => ({
+                          value: option,
+                          label: t(`dashboard:ruleExtras.secondBanStarter.${option}`),
+                        }))}
+                      />
+                    </FormField>
+                  </>
                 ) : null}
               </>
             ) : null}

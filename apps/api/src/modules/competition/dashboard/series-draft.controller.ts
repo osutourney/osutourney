@@ -2,6 +2,7 @@ import { CompetitionStores } from '../competition-stores.js';
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import {
   draftMapActionSchema,
+  draftEditSchema,
   draftRollSchema,
   confirmSeriesMapSchema,
   draftRollChoiceSchema,
@@ -12,6 +13,7 @@ import {
   applySeriesDraftAction,
   chooseSeriesDraft,
   confirmSeriesMapWinner,
+  editSeriesDraft,
   finalizeSeries,
   getSeriesDraft,
   importSeriesScores,
@@ -76,6 +78,15 @@ export class SeriesDraftController {
   @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
   pickSeriesMap(@Param('id') id: string, @Body() body: unknown) {
     return this.seriesAction(id, 'pick', body);
+  }
+
+  @Post('bracket-nodes/:id/series-draft/edit')
+  @RequireStaffCapability(StaffCapability.ModifyBracketNodes)
+  editSeriesDraft(@Param('id') id: string, @Body() body: unknown) {
+    const { beatmap_id, ...parsed } = draftEditSchema.parse(body);
+    return editSeriesDraft(this.seriesDeps(), requireEntityId(id), {
+      ...parsed, beatmap_id: beatmap_id === undefined ? undefined : requireEntityId(beatmap_id),
+    });
   }
 
   @Post('bracket-nodes/:id/series-draft/tiebreaker')

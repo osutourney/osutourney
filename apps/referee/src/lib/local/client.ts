@@ -1,5 +1,6 @@
 import {
   applyDraftAction,
+  applyDraftEdit,
   applyPlayResult,
   applyRoll,
   applyRollChoice,
@@ -8,6 +9,7 @@ import {
   undoLastDraftAction,
   type MatchDraft,
 } from '@osutourney/rules/match-draft-domain';
+import { draftEditSchema } from '@osutourney/contracts/competition';
 import { type DraftSide, type RollChoice } from '@osutourney/rules/node-draft';
 import type { Socket } from "socket.io-client"
 import type {
@@ -358,6 +360,12 @@ export function createLocalRefereeClient(): RefereeRemoteClient {
         next = applyPlayResult(current, body.winner as DraftSide)
       } else if (action === "undo") {
         next = undoLastDraftAction(current)
+      } else if (action === "edit") {
+        const { beatmap_id, ...edit } = draftEditSchema.parse(body)
+        next = applyDraftEdit(current, {
+          ...edit,
+          beatmap_id: beatmap_id === undefined ? undefined : Number(beatmap_id),
+        })
       } else if (action === "skip") {
         next = skipActiveDraftStep(current)
       } else {

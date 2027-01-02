@@ -7,6 +7,8 @@
  * autoreferee uses when nothing is stored.
  */
 
+import { secondBanSchema, type SecondBanFirst } from "@osutourney/contracts/competition"
+
 export const ROLL_OUTCOMES = [
   "winner_chooses",
   "winner_first_pick",
@@ -68,6 +70,11 @@ export type RuleExtras = {
   /** Tier whose players can be banned from a map (empty = no tier ban). */
   tierBan: string
   tierBansPerTeam: string
+  /** A ban phase after some picks are played. */
+  secondBan: boolean
+  secondBanAfter: string
+  secondBanCount: string
+  secondBanFirst: SecondBanFirst
   /** What the roll winner gets after `!roll`. */
   rollOutcome: RollOutcome
   /** Max consecutive picks of the same mod family (empty = unlimited). */
@@ -95,6 +102,10 @@ export const EMPTY_RULE_EXTRAS: RuleExtras = {
   blindProtects: false,
   tierBan: "",
   tierBansPerTeam: "1",
+  secondBan: false,
+  secondBanAfter: "4",
+  secondBanCount: "1",
+  secondBanFirst: "last_map_loser",
   rollOutcome: DEFAULT_ROLL_OUTCOME,
   maxSameModPickStreak: "",
   maxSameModBanStreak: "",
@@ -137,6 +148,10 @@ export function readRuleExtras(primary: unknown, fallback?: unknown): RuleExtras
     typeof draft(source)[key] === "boolean" ? (draft(source)[key] as boolean) : undefined
   // A round stores `null` to drop the tier ban of the edition.
   const tierBan = rec(draft(first).tierBan !== undefined ? draft(first).tierBan : draft(second).tierBan)
+  // `null` drops the second ban phase of the edition, like the tier ban.
+  const secondBan = secondBanSchema.safeParse(
+    draft(first).secondBan !== undefined ? draft(first).secondBan : draft(second).secondBan,
+  ).data
   return {
     warmups: flag(first) ?? flag(second) ?? true,
     protectOrder: pick((s) => text(draft(s).protectOrder), (v) => !v) || DEFAULT_RULE_ORDER,
@@ -146,6 +161,10 @@ export function readRuleExtras(primary: unknown, fallback?: unknown): RuleExtras
     blindProtects: boolFlag(first, "blindProtects") ?? boolFlag(second, "blindProtects") ?? false,
     tierBan: text(tierBan.tier),
     tierBansPerTeam: text(tierBan.perTeam) || "1",
+    secondBan: Boolean(secondBan),
+    secondBanAfter: text(secondBan?.afterPicks) || EMPTY_RULE_EXTRAS.secondBanAfter,
+    secondBanCount: text(secondBan?.bansPerTeam) || EMPTY_RULE_EXTRAS.secondBanCount,
+    secondBanFirst: secondBan?.first ?? EMPTY_RULE_EXTRAS.secondBanFirst,
     rollOutcome:
       pick((s) => asRollOutcome(s.rollOutcome ?? draft(s).rollOutcome), (v) => !v)
       || DEFAULT_ROLL_OUTCOME,
@@ -205,6 +224,13 @@ export function applyRuleExtras(previous: unknown, extras: RuleExtras): RuleExtr
   draft.blindProtects = extras.blindProtects
   draft.tierBan = extras.tierBan
     ? { tier: extras.tierBan, perTeam: streakLimit(extras.tierBansPerTeam) ?? 1 }
+    : null
+  draft.secondBan = extras.secondBan
+    ? {
+        afterPicks: Math.min(12, streakLimit(extras.secondBanAfter) ?? 1),
+        bansPerTeam: Math.min(4, streakLimit(extras.secondBanCount) ?? 1),
+        first: extras.secondBanFirst,
+      }
     : null
   setOrDelete(draft, "maxSameModPickStreak", streakLimit(extras.maxSameModPickStreak))
   setOrDelete(draft, "maxSameModBanStreak", streakLimit(extras.maxSameModBanStreak))

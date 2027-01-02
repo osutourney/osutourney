@@ -1,3 +1,4 @@
+import { secondBanSchema } from "@osutourney/contracts/competition"
 import { z } from "zod"
 
 const uuid = z.string().uuid()
@@ -20,6 +21,7 @@ const localDraftRulesSchema = z.object({
   maxSameModBanStreak: z.number().int().positive().optional(),
   tiebreaker: z.boolean().optional(),
   playersPerSide: z.number().int().positive().optional(),
+  secondBan: secondBanSchema.optional(),
 })
 
 export type LocalDraftRules = z.infer<typeof localDraftRulesSchema>

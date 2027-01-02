@@ -6,7 +6,7 @@ export const SITE_PAGES_MAX_PER_SCOPE = 50;
 
 /** Static edition views a sheet can override. Same keys the public site routes. */
 export const editionViewKeySchema = z.enum([
-  'home', 'rules', 'about', 'schedule', 'matches', 'match_detail', 'standings', 'brackets', 'groups',
+  'home', 'rules', 'about', 'schedule', 'events', 'matches', 'match_detail', 'standings', 'brackets', 'groups',
   'teams', 'team_detail', 'players', 'player_detail', 'staff', 'mappools', 'mappool_detail', 'rounds',
   'lobbies', 'stats', 'free_agents', 'register', 'screening', 'my_team', 'sidebar',
 ]);
@@ -70,3 +70,20 @@ export const reorderSitePagesSchema = z.object({
 export function viewOverride(pages: SitePageDto[], viewKey: SiteViewKey): SitePageDto | undefined {
   return pages.find((page) => page.viewKey === viewKey && page.published && page.bbcode);
 }
+
+/** What the sheet editor posts to its preview frame (same origin, `postMessage`). */
+export const SHEET_PREVIEW_READY = "sheet-preview:ready";
+export const SHEET_PREVIEW_RENDER = "sheet-preview:render";
+
+export const sheetPreviewMessageSchema = z.object({
+  type: z.literal(SHEET_PREVIEW_RENDER),
+  /** The view tree of bbxlang: plain JSON. */
+  view: z.object({}).passthrough(),
+  themeStyle: z.record(z.string(), z.string()),
+  locale: z.string(),
+  /** The public surface the sheet is drawn on. */
+  surface: z.enum(["edition", "tournament"]),
+  title: z.string(),
+});
+
+export type SheetPreviewMessage = z.infer<typeof sheetPreviewMessageSchema>;

@@ -7,7 +7,8 @@ export const MATCH_PHASE_ACCENT: Record<MatchPhase, 'rose' | 'amber' | 'sky' | '
   live: 'rose', soon: 'amber', overdue: 'amber', upcoming: 'sky', pending: 'violet', finished: 'teal', cancelled: undefined,
 };
 
-const LIVE = new Set(['in_progress', 'ongoing', 'live', 'playing', 'started', 'running']);
+export const LIVE_MATCH_STATUSES = ['in_progress', 'ongoing', 'live', 'playing', 'started', 'running'];
+const LIVE = new Set(LIVE_MATCH_STATUSES);
 const FINISHED = new Set(['completed', 'finished', 'closed', 'forfeit', 'done']);
 const SOON_MS = 24 * 60 * 60 * 1000;
 

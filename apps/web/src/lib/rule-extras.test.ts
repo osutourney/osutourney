@@ -43,6 +43,7 @@ describe("rule-extras", () => {
       doublePick: true,
       blindProtects: false,
       tierBan: null,
+      secondBan: null,
       maxSameModBanStreak: 1,
     })
     expect(patch.draft.doubleBan).toBeUndefined()

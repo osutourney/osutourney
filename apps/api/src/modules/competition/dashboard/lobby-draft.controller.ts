@@ -4,6 +4,7 @@ import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import { enqueueToLobbyOwner } from '@osutourney/bancho-bot';
 import {
   draftMapActionSchema,
+  draftEditSchema,
   draftPlaySchema,
   draftRollSchema,
   draftScoreSchema,
@@ -14,6 +15,7 @@ import {
 import {
   chooseLobbyDraft,
   draftLobbyAction,
+  editLobbyDraft,
   draftPlayResult,
   skipLobbyDraftStep,
   getLobbyDraft,
@@ -182,6 +184,25 @@ export class LobbyDraftController {
     const lobbyId = requireEntityId(id);
     const result = await undoLobbyDraft(this.context.competition(), this.context.audit(), lobbyId);
     await dispatchToAutorefereeIfAuto(this.context.competition(), lobbyId, { type: 'draft.undo' });
+    return result;
+  }
+
+  @Post('lobbies/:id/draft/edit')
+  @RequireStaffCapability(StaffCapability.ModifyLobbies)
+  async draftEdit(@Param('id') id: string, @Body() body: unknown) {
+    const lobbyId = requireEntityId(id);
+    const { beatmap_id, ...parsed } = draftEditSchema.parse(body);
+    const result = await editLobbyDraft(this.context.competition(), this.context.audit(), lobbyId, {
+      ...parsed, beatmap_id: beatmap_id === undefined ? undefined : requireEntityId(beatmap_id),
+    });
+    if (beatmap_id !== undefined) {
+      await dispatchToAutorefereeIfAuto(this.context.competition(), lobbyId, {
+        type: 'draft.edit',
+        kind: parsed.type,
+        index: parsed.index,
+        slot: parsed.slot ?? beatmap_id,
+      });
+    }
     return result;
   }
 

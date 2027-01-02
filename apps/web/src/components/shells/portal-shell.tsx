@@ -22,6 +22,7 @@ import {
 import {
   IconCalendar,
   IconCalendarWeek,
+  IconCalendarEvent,
   IconChartBar,
   IconDoor,
   IconFileText,
@@ -77,6 +78,8 @@ function portalPageIcon(systemKey: string | undefined | null) {
     case "schedule":
     case "matches":
       return IconSwords
+    case "events":
+      return IconCalendarEvent
     case "rounds":
       return IconListDetails
     case "standings":

@@ -7,6 +7,12 @@ export type DraftSide = z.infer<typeof draftSideSchema>;
 export const draftPhaseOrderSchema = z.enum(['abba', 'abab', 'winner_first', 'loser_first', 'fixed']);
 export type DraftPhaseOrder = z.infer<typeof draftPhaseOrderSchema>;
 
+/** Who starts a ban phase that comes after maps; mirrors `secondBan.first` of the platform contracts. */
+export const banStarterSchema = z.enum([
+  'last_map_winner', 'last_map_loser', 'roll_winner', 'roll_loser', 'same', 'reverse',
+]);
+export type BanStarter = z.infer<typeof banStarterSchema>;
+
 export const draftScriptPhaseSchema = z.discriminatedUnion('type', [
   z.object({
     id: z.string().min(1),
@@ -29,6 +35,8 @@ export const draftScriptPhaseSchema = z.discriminatedUnion('type', [
     type: z.literal('ban'),
     countPerSide: z.number().int().min(0).max(8).default(1),
     order: draftPhaseOrderSchema.default('abab'),
+    /** A second ban phase: who starts it. Sides then alternate and `order` is not used. */
+    first: banStarterSchema.optional(),
   }),
   z.object({
     id: z.string().min(1),
@@ -98,6 +106,8 @@ export const draftSnapshotSchema = z.object({
   firstPickSide: draftSideSchema.optional(),
   rollWinner: draftSideSchema.optional(),
   choice: draftChoiceSchema.optional(),
+  lastMapWinner: draftSideSchema.optional(),
+  secondStarter: draftSideSchema.optional(),
 });
 
 export type DraftRuntime = {
@@ -117,4 +127,8 @@ export type DraftRuntime = {
   rollWinner?: DraftSide;
   choice?: z.infer<typeof draftChoiceSchema>;
   mapsPlayed: number;
+  /** Winner of the latest map, when known. */
+  lastMapWinner?: DraftSide;
+  /** Who made the first ban of a second phase that no result could settle. */
+  secondStarter?: DraftSide;
 };

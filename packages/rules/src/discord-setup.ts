@@ -360,6 +360,8 @@ export const DISCORD_BOT_PERMISSIONS = String(
   | (1n << 4n) // manage channels
   | (1n << 14n) // embed links
   | (1n << 15n) // attach files
+  // Mention everyone, here and all roles: so role pings notify. No send path allows everyone or here.
+  | (1n << 17n)
   | (1n << 28n) // manage roles
   | (1n << 33n) // manage events
   | (1n << 44n), // create events
@@ -392,9 +394,12 @@ export function discordChannelOverwrites(
   return out;
 }
 
-/** The channel to ask staff in, from the settings of an edition; `null` when the host set none. */
-export function discordAnnouncementsChannel(editionSettings: unknown): string | null {
+export function discordChannel(editionSettings: unknown, key: string): string | null {
   const channel = entries(record(record(editionSettings).discordSetup).channels)
-    .find((row) => row.key === STAFF_ANNOUNCEMENTS_CHANNEL && row.enabled !== false);
+    .find((row) => row.key === key && row.enabled !== false);
   return discordId(channel?.discordChannelId) ?? null;
 }
+
+/** The channel to ask staff in, from the settings of an edition; `null` when the host set none. */
+export const discordAnnouncementsChannel = (editionSettings: unknown) =>
+  discordChannel(editionSettings, STAFF_ANNOUNCEMENTS_CHANNEL);

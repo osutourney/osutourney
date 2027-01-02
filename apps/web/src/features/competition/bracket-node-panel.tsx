@@ -378,7 +378,6 @@ function NodePanelBody({
             teamLabel={teamLabel}
             lobbies={lobbies}
             timezone={timezone}
-            matchIndex={node.index}
             onChanged={onChanged}
             onLobbiesChanged={onLobbiesChanged}
             onGoToSetup={() => setTab("setup")}
@@ -394,7 +393,6 @@ function NodePanelBody({
           awayId={savedAway}
           teamLabel={teamLabel}
           nodeId={node.id}
-          matchIndex={node.index}
           finished={finished}
           onChanged={onChanged}
           onGoToLobbies={() => setTab("lobbies")}

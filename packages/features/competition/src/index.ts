@@ -4,6 +4,8 @@ export * from './domain/competition-store.js';
 export * from './infrastructure/drizzle-competition-store.js';
 export * from './domain/index.js';
 export * from './domain/match-draft.js';
+export type * from './domain/match-announcement.js';
+export { listMatchesToAnnounce, readAnnouncementData } from './infrastructure/announcement-reads.js';
 export * from './application/index.js';
 export * from './infrastructure/drizzle-repositories.js';
 export * from './infrastructure/osu-match-fetcher.js';

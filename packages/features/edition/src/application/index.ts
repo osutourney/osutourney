@@ -37,6 +37,7 @@ import { DomainError } from '@osutourney/domain-kit';
 
 export * from './edition-irc.js';
 export * from './discord-setup.js';
+export * from './message-templates.js';
 import { asObject, auditResult, isObject, mergeEditionSettings } from './shared.js';
 import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 

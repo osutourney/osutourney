@@ -15,6 +15,7 @@ export const competitionSources: CompetitionSources = {
   activeEditions: listActiveEditions,
   editions: listEditionsById,
   guildId: (db, editionId) => readEditionGuildId(db, editionId, readTournament),
+  tournament: readTournament,
   phase: readPhase,
   phases: listEditionPhases,
   division: readDivision,

@@ -35,6 +35,10 @@ describe('the bot invite', () => {
     expect(held & (1n << 3n)).toBe(0n);
   });
 
+  it('can mention roles, so their pings notify', () => {
+    expect(held & (1n << 17n)).not.toBe(0n);
+  });
+
   it('holds every permission it grants in a channel', () => {
     const announcements = { key: 'announcements', name: 'announcements', enabled: true } as const;
     for (const overwrite of discordChannelOverwrites(announcements, new Map([['host', '2']]), '1', '3')) {

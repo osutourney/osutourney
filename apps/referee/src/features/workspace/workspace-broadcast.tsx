@@ -1,13 +1,10 @@
-import { activeDraftStep, type DraftSide } from '@osutourney/rules/node-draft';
-import { mpLinkFor, type ResultsLabels } from '@osutourney/rules/referee-helpers';
-import { timerSecondsForDraftStep } from '@osutourney/rules/referee-rules-facts';
+import type { ReactNode } from 'react';
 import { BroadcastStrip } from './broadcast-strip';
 import { LobbyControlsBar } from './lobby-controls-bar';
 import { RefereeRulesPanel } from './referee-rules-panel';
 import type { NodeDraft } from '@osutourney/rules/node-draft';
 import type { RefereeRulesFacts } from '@osutourney/rules/referee-rules-facts';
 import type { ChannelIrcState } from '../../lib/irc-bridge';
-import { leadingTeam } from "../../lib/leading-team"
 import type { RefereeMessageKey } from "../../lib/i18n"
 
 /** The three pieces around the sheet; each step shows the ones it needs. */
@@ -24,10 +21,7 @@ export function workspaceBroadcastParts({
   inviteHint,
   broadcastTemplates,
   draft,
-  teamOf,
-  slotOf,
-  mpId,
-  resultsLabels,
+  notices,
   facts,
   lobbySettings,
   roundSettings,
@@ -37,6 +31,7 @@ export function workspaceBroadcastParts({
   banchoLobbyName,
   channelState,
   sendCommand,
+  clock,
 }: {
   t: (key: RefereeMessageKey) => string;
   tournamentLabel: string;
@@ -50,10 +45,8 @@ export function workspaceBroadcastParts({
   inviteHint: string | undefined;
   broadcastTemplates: { streamTitle?: string | undefined; announcement?: string | undefined; startingSoon?: string | undefined; };
   draft: NodeDraft | null;
-  teamOf: (side: DraftSide) => string;
-  slotOf: (entry: { side?: DraftSide | undefined; slot?: string | null | undefined; beatmap_id?: number | null | undefined; }) => string;
-  mpId: string | null;
-  resultsLabels: ResultsLabels;
+  /** The bot notices of the match; null where it has none. */
+  notices: ReactNode;
   facts: RefereeRulesFacts;
   lobbySettings: Record<string, unknown>;
   roundSettings: Record<string, unknown>;
@@ -63,9 +56,11 @@ export function workspaceBroadcastParts({
   banchoLobbyName: string;
   channelState: ChannelIrcState | undefined;
   sendCommand: (channel: string, command: string) => Promise<void>;
+  clock: ReactNode;
 }) {
   return {
     broadcast: (
+      <>
         <BroadcastStrip
           t={t}
           stream={{
@@ -81,29 +76,9 @@ export function workspaceBroadcastParts({
             inviteHint,
             templates: broadcastTemplates,
           }}
-          results={{
-            home: redTeamName,
-            away: blueTeamName,
-            homeScore: draft?.score.red ?? 0,
-            awayScore: draft?.score.blue ?? 0,
-            winner: leadingTeam(draft?.score.red ?? 0, draft?.score.blue ?? 0, redTeamName, blueTeamName),
-            protects: draft?.protects.map((e) => ({
-              team: teamOf(e.side ?? "red"),
-              map: slotOf(e),
-            })),
-            bans: draft?.bans.map((e) => ({
-              team: teamOf(e.side ?? "red"),
-              map: slotOf(e),
-            })),
-            maps: draft?.picks.map((e) => ({
-              slot: slotOf(e),
-              pickedBy: teamOf(e.side ?? "red"),
-            })),
-            mpLink: mpId ? mpLinkFor(mpId) : undefined,
-          }}
-          labels={resultsLabels}
-          showResults={facts.format !== "qualifier"}
         />
+        {notices}
+      </>
     ),
     rules: (
         <RefereeRulesPanel
@@ -125,11 +100,7 @@ export function workspaceBroadcastParts({
           lobbyName={banchoLobbyName}
           ircChannel={ircChannel}
           channelState={channelState}
-          preferredTimerSec={timerSecondsForDraftStep(
-            activeDraftStep(draft)?.type,
-            facts.timers,
-            90,
-          )}
+          clock={clock}
           onSendCommand={sendCommand}
         />
     ),

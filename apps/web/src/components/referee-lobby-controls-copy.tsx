@@ -1,18 +1,15 @@
 "use client"
 
 import { mpCommands } from '@osutourney/rules/referee-helpers';
-import { Field, FieldLabel, Panel, Text, Toolbar, NumberStepper } from "@osutourney/ui"
+import { Panel, Text, Toolbar } from "@osutourney/ui"
 import {
-  IconHourglass,
-  IconHourglassOff,
   IconLock,
   IconLockOpen,
-  IconPlayerPlay,
   IconPlayerStop,
   IconRefresh,
   IconX,
 } from "@tabler/icons-react"
-import { useEffect, useState } from "react"
+import type { ReactNode } from "react"
 import { CopyActionButton } from "@/components/copy-action-button"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
 
@@ -21,26 +18,16 @@ import { useSiteI18n } from "@/features/i18n/use-site-i18n"
  */
 export function RefereeLobbyControlsCopy({
   lobbyName,
-  preferredTimerSec,
+  clock,
   setRulesCommand,
 }: {
   lobbyName: string
-  preferredTimerSec?: number
+  /** Countdown controls, unless the draft view already shows them. */
+  clock?: ReactNode
   /** Prebuilt `!mp set …` for this lobby size. */
   setRulesCommand: string
 }) {
   const { t } = useSiteI18n()
-  const [timerSec, setTimerSec] = useState(String(preferredTimerSec ?? 120))
-  const [startSec, setStartSec] = useState("10")
-
-  useEffect(() => {
-    if (preferredTimerSec != null && preferredTimerSec > 0) {
-      setTimerSec(String(preferredTimerSec))
-    }
-  }, [preferredTimerSec])
-
-  const timerValue = Math.max(1, Number(timerSec) || 120)
-  const startValue = Math.max(1, Number(startSec) || 10)
 
   return (
     <div className="referee-lobby-controls">
@@ -56,64 +43,7 @@ export function RefereeLobbyControlsCopy({
       <Panel className="referee-lobby-controls__actions">
         <Panel.Body>
           <div className="referee-lobby-controls__groups">
-            <div className="referee-lobby-controls__group">
-              <Field>
-                <FieldLabel htmlFor="web-ref-timer-sec">
-                  {t("dashboard:referee.lobbyControls.timerSec")}
-                </FieldLabel>
-                <div className="referee-lobby-controls__row">
-                  <NumberStepper
-                    id="web-ref-timer-sec"
-                    min={5}
-                    value={timerSec}
-                    onChange={(next) => setTimerSec(next)}
-                  />
-                  <CopyActionButton
-                    text={mpCommands.timer(timerValue)}
-                    label={`${timerValue}s`}
-                    title={t("dashboard:referee.lobbyControls.timer")}
-                    icon={<IconHourglass size={14} aria-hidden />}
-                    variant="secondary"
-                  />
-                  <CopyActionButton
-                    text={mpCommands.aborttimer()}
-                    label={t("dashboard:referee.lobbyControls.abortTimer")}
-                    title={t("dashboard:referee.lobbyControls.abortTimer")}
-                    icon={<IconHourglassOff size={14} aria-hidden />}
-                  />
-                </div>
-              </Field>
-            </div>
-
-            <div className="referee-lobby-controls__group">
-              <Field>
-                <FieldLabel htmlFor="web-ref-start-sec">
-                  {t("dashboard:referee.lobbyControls.startSec")}
-                </FieldLabel>
-                <div className="referee-lobby-controls__row">
-                  <NumberStepper
-                    id="web-ref-start-sec"
-                    min={1}
-                    value={startSec}
-                    onChange={(next) => setStartSec(next)}
-                  />
-                  <CopyActionButton
-                    text={mpCommands.start(startValue)}
-                    label={`${startValue}s`}
-                    title={t("dashboard:referee.lobbyControls.start")}
-                    icon={<IconPlayerPlay size={14} aria-hidden />}
-                    variant="default"
-                  />
-                  <CopyActionButton
-                    text={mpCommands.abort()}
-                    label={t("dashboard:referee.lobbyControls.abort")}
-                    title={t("dashboard:referee.lobbyControls.abort")}
-                    icon={<IconPlayerStop size={14} aria-hidden />}
-                    variant="destructive"
-                  />
-                </div>
-              </Field>
-            </div>
+            {clock}
 
             <div className="referee-lobby-controls__group">
               <Text muted className="referee-lobby-controls__group-label">
@@ -144,6 +74,13 @@ export function RefereeLobbyControlsCopy({
                   title={t("dashboard:referee.lobbyControls.unlock")}
                   icon={<IconLockOpen size={14} aria-hidden />}
                   variant="ghost"
+                />
+                <CopyActionButton
+                  text={mpCommands.abort()}
+                  label={t("dashboard:referee.lobbyControls.abort")}
+                  title={t("dashboard:referee.lobbyControls.abort")}
+                  icon={<IconPlayerStop size={14} aria-hidden />}
+                  variant="destructive"
                 />
                 <CopyActionButton
                   text={mpCommands.close()}

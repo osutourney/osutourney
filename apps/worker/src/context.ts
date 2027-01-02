@@ -16,6 +16,7 @@ const SCHEDULED_JOBS = [
   QUEUE_NAMES.communityFollows,
   QUEUE_NAMES.communityStaffShifts,
   QUEUE_NAMES.discordMemberRoles,
+  QUEUE_NAMES.discordPosts,
   QUEUE_NAMES.ratingsRebuild,
   QUEUE_NAMES.mappoolSweepPacks,
 ];

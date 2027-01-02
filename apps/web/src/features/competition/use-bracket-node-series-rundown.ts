@@ -1,6 +1,7 @@
 "use client"
 
 import { getEdition } from "@/lib/dashboard-api"
+import type { DraftEditChange } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { useFeedback } from "@/components/feedback/confirm-dialog"
@@ -40,7 +41,6 @@ export function useBracketNodeSeriesRundown({
   teamLabel: (id: string) => string
   lobbies: Record<string, unknown>[]
   timezone: string
-  matchIndex?: number | null
   onChanged: () => void
   onLobbiesChanged: () => void
   /** Jump to Setup when both teams are still TBD. */
@@ -120,13 +120,20 @@ export function useBracketNodeSeriesRundown({
     })
   }
 
-  function pickMap(map: PoolMap) {
+  function pickMap(map: PoolMap, side: DraftSide) {
     if (!step || (step.type !== "protect" && step.type !== "ban" && step.type !== "pick")) return
-    const side = step.side ?? "red"
     run.mutate({
       action: step.type,
       body: { side, beatmap_id: String(map.osuBeatmapId), slot: map.slot },
       message: t(`dashboard:competitionFlow.rundown.did.${step.type}`, { slot: map.slot, team: sideLabel(side) }),
+    })
+  }
+
+  function editDraft({ beatmap_id, ...change }: DraftEditChange) {
+    return run.mutateAsync({
+      action: "edit",
+      body: { ...change, ...(beatmap_id === undefined ? {} : { beatmap_id: String(beatmap_id) }) },
+      message: t("dashboard:referee.draft.edited"),
     })
   }
 
@@ -185,6 +192,7 @@ export function useBracketNodeSeriesRundown({
     startSide,
     chooseAfterRoll,
     pickMap,
+    editDraft,
     finalize,
     mapLabel,
     resultOf,

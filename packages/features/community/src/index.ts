@@ -12,6 +12,7 @@ export * from './application/events/calendar-sync.js';
 export * from './application/events/announcements.js';
 export * from './application/events/calendar-file.js';
 export * from './application/follows/vod-reminders.js';
+export * from './application/digest/weekly-digest.js';
 export type * from './domain/sources.js';
 export type * from './stores.js';
 export { createCommunityStore } from './infrastructure/store.js';

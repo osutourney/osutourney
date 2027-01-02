@@ -2,6 +2,8 @@
 export { type DraftPhaseOrder } from '@osutourney/rules/draft-phase-order';
 export {
   applyDraftAction,
+  applyDraftEdit,
+  overrideDraftScore,
   applyPlayResult,
   applyRoll,
   applyRollChoice,
@@ -17,6 +19,7 @@ export {
   totalMaps,
   undoLastDraftAction,
   writeDraftToResult,
+  type DraftEdit,
   type DraftFirsts,
   type DraftLocks,
   type DraftMode,

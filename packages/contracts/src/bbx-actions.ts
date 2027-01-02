@@ -16,6 +16,7 @@ export const BBX_SITE_ACTIONS: readonly BbxSiteAction[] = [
   { name: 'auth.login', type: 'button', doc: 'Sign in with osu! and come back to this page.' },
   { name: 'auth.linkDiscord', type: 'button', doc: 'Link a Discord account and come back to this page.' },
   { name: 'event.follow', type: 'button', doc: 'Ask to be reminded of an event, or stop if already asked. `value`: the event id.' },
+  { name: 'match.follow', type: 'button', doc: 'Ask to be reminded of a match, or stop if already asked. `value`: the match id.' },
   {
     name: 'registration.player',
     type: 'button',

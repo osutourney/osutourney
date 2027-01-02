@@ -7,7 +7,7 @@ import {
 } from '@osutourney/contracts/platform-features';
 import { noticeLanguage, type TournamentLanguage } from '@osutourney/rules/tournament-language';
 import { DomainError } from '@osutourney/domain-kit';
-import { buildNotificationTemplate } from '../domain/templates.js';
+import { buildNotificationTemplate, type MessageLook } from '../domain/templates.js';
 import type { NotificationStore } from '../stores.js';
 
 type JobQueue = { add(name: string, data: NotificationJob, options?: { jobId?: string }): Promise<unknown> };
@@ -45,6 +45,14 @@ export function parseDeliveryTarget(channel: string): DeliveryTarget {
   return { mode: 'channel', channelId: channel };
 }
 
+function listedMentions(value: unknown) {
+  const listed = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+  const ids = (list: unknown) => (Array.isArray(list) ? list.filter((id) => /^\d{1,32}$/.test(String(id))) : []);
+  const roles = ids(listed.roles);
+  const users = ids(listed.users);
+  return { parse: [], ...(roles.length ? { roles } : {}), ...(users.length ? { users } : {}) };
+}
+
 /** Map stored notification.payload into a Discord channel message body. */
 export function buildDiscordMessageBody(payload: Record<string, unknown>): Record<string, unknown> {
   if (typeof payload.content === 'string' || payload.embeds || payload.components) {
@@ -53,16 +61,17 @@ export function buildDiscordMessageBody(payload: Record<string, unknown>): Recor
     if (payload.embeds) body.embeds = payload.embeds;
     if (payload.components) body.components = payload.components;
     if (typeof payload.flags === 'number') body.flags = payload.flags;
-    // Templates carry names that players choose: they never ping anyone.
-    if (typeof payload.type === 'string') body.allowed_mentions = { parse: [] };
+    // Names are chosen by players: only the roles and users listed by id are pinged, never everyone.
+    body.allowed_mentions = listedMentions(payload.allowed_mentions);
     return body;
   }
-  if (typeof payload.message === 'string') return { content: payload.message };
-  if (typeof payload.text === 'string') return { content: payload.text };
+  const plain = (content: string) => ({ content, allowed_mentions: { parse: [] } });
+  if (typeof payload.message === 'string') return plain(payload.message);
+  if (typeof payload.text === 'string') return plain(payload.text);
   if (typeof payload.type === 'string') {
-    return { content: typeof payload.summary === 'string' ? payload.summary : `Notification: ${payload.type}` };
+    return plain(typeof payload.summary === 'string' ? payload.summary : `Notification: ${payload.type}`);
   }
-  return { content: JSON.stringify(payload) };
+  return plain(JSON.stringify(payload));
 }
 
 export function mergeTemplatePayload(
@@ -70,9 +79,10 @@ export function mergeTemplatePayload(
   template?: NotificationTemplateKind,
   vars?: Record<string, unknown>,
   language?: TournamentLanguage,
+  look?: MessageLook,
 ): Record<string, unknown> {
   if (!template) return payload;
-  const rendered = buildNotificationTemplate(template, { ...payload, ...(vars ?? {}) }, language);
+  const rendered = buildNotificationTemplate(template, { ...payload, ...(vars ?? {}) }, language, look);
   return { ...payload, ...rendered, type: template };
 }
 
@@ -113,6 +123,8 @@ export class NotifyService {
     private readonly settings: {
       ofEdition(editionId: number): Promise<unknown>;
       ofGuild(guildId: string): Promise<unknown>;
+      /** The templates and brand of an edition. */
+      look?(editionId: number): Promise<MessageLook | undefined>;
     },
   ) {}
 
@@ -135,7 +147,10 @@ export class NotifyService {
 
   async enqueue(input: EnqueueNotificationDto) {
     const language = input.template ? await this.language(input) : undefined;
-    const payload = mergeTemplatePayload(input.payload, input.template, input.vars, language);
+    const look = input.template && input.edition_id != null ? await this.settings.look?.(input.edition_id) : undefined;
+    const payload = mergeTemplatePayload(input.payload, input.template, input.vars, language, look);
+    // Turned off in the edition's messages: nothing is queued.
+    if (payload.disabled === true) return null;
     return this.enqueueNotification(input.channel, payload, input.edition_id, input.user_id);
   }
 

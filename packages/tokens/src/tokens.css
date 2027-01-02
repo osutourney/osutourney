@@ -30,6 +30,10 @@
   --accent: color-mix(in srgb, #6a45c4 18%, #ffffff);
   --accent-foreground: #17171d;
   --destructive: #b42d3a;
+  /* Sides of a match: plain red and blue, apart from the theme accents. */
+  --team-red: #c4232f;
+  --team-blue: #1d5fd1;
+  --team-foreground: #ffffff;
   --success: #146c37;
   --success-foreground: #ffffff;
   --warning: #8a5300;
@@ -137,6 +141,9 @@
   --accent: color-mix(in srgb, #b9a2ff 18%, #14141a);
   --accent-foreground: #eeeef2;
   --destructive: #db5f69;
+  --team-red: #ff5a65;
+  --team-blue: #4d9bff;
+  --team-foreground: #0a0f14;
   --success: #4ade80;
   --success-foreground: #0a0f14;
   --warning: #ffb454;

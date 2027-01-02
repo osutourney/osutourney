@@ -1,3 +1,5 @@
+import { parseFollowMatchButtonId } from '@osutourney/contracts/match-announcement';
+import { answerFollowButton } from './commands/follow-button.js';
 import type { BotFollows, BotShifts, DiscordBotData } from '../sources.js';
 import { answerShiftButton } from './commands/shift-buttons.js';
 
@@ -40,7 +42,7 @@ export class DiscordBotService {
 
   constructor(
     private readonly actions: DiscordBotActions,
-    follows: BotFollows,
+    private readonly follows: BotFollows,
     private readonly sources: DiscordBotData,
     private readonly verifyUrl: (language: TournamentLanguage) => string = () => '/settings',
     private readonly importQueue?: QueueLike,
@@ -59,13 +61,19 @@ export class DiscordBotService {
 
   async handleInteraction(input: DiscordInteraction) {
     if (input.type === 1) return { type: 1 };
-    const work = input.type === 3 && this.shifts ? this.pressed(input, this.shifts) : this.answer(input);
+    const work = input.type === 3 ? this.pressed(input) : this.answer(input);
     return respondInTime(input, work, (error) => log.error('discord.interaction.failed', { error: String(error) }));
   }
 
-  private async pressed(input: DiscordInteraction, shifts: BotShifts) {
+  private async pressed(input: DiscordInteraction) {
     try {
-      const deps = { shifts, access: this.access, actions: this.actions };
+      const matchId = parseFollowMatchButtonId(input.data?.custom_id ?? '');
+      if (matchId) {
+        const deps = { follows: this.follows, access: this.access };
+        return await answerFollowButton(input, matchId, deps, await this.languageOf(input));
+      }
+      if (!this.shifts) return await this.answer(input);
+      const deps = { shifts: this.shifts, access: this.access, actions: this.actions };
       return await answerShiftButton(input, deps, await this.languageOf(input));
     } catch (error) {
       if (isDomainError(error)) return message(domainErrorText(error.message, await this.languageOf(input)));

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { matchNoticeSchema } from './match-announcement.js';
+import { testMessageSchema } from './message-templates.js';
 
 const id = z.number().int().positive();
 
@@ -52,7 +54,35 @@ export type InviteEffect = z.infer<typeof inviteEffectSchema>;
 
 export const INVITE_EFFECT_TYPES = inviteEffectSchema.options.map((option) => option.shape.type.value);
 
-export const outboxEffectSchema = z.union([rosterEffectSchema, inviteEffectSchema]);
+/** The bot posting, or editing, the results of a match. */
+export const matchAnnouncementEffectSchema = z.object({
+  type: z.literal('competition.match_announcement_requested'),
+  payload: z.object({ matchId: id, notice: matchNoticeSchema }),
+});
+
+export type MatchAnnouncementEffect = z.infer<typeof matchAnnouncementEffectSchema>;
+
+export const MATCH_ANNOUNCEMENT_EFFECT = matchAnnouncementEffectSchema.shape.type.value;
+
+/** A pool made public, to announce once. */
+export const mappoolReleasedEffectSchema = z.object({
+  type: z.literal('mappool.released'),
+  payload: z.object({ mappoolId: id }),
+});
+
+/** A host trying a message template in a channel. */
+export const messageTestEffectSchema = z.object({
+  type: z.literal('edition.message_test_requested'),
+  payload: testMessageSchema.extend({ editionId: id }),
+});
+
+export const MAPPOOL_RELEASED_EFFECT = mappoolReleasedEffectSchema.shape.type.value;
+export const MESSAGE_TEST_EFFECT = messageTestEffectSchema.shape.type.value;
+
+export const outboxEffectSchema = z.union([
+  rosterEffectSchema, inviteEffectSchema, matchAnnouncementEffectSchema, mappoolReleasedEffectSchema,
+  messageTestEffectSchema,
+]);
 
 export const outboxJobSchema = z.object({ type: z.string(), payload: z.unknown() });
 export type OutboxJob = z.infer<typeof outboxJobSchema>;

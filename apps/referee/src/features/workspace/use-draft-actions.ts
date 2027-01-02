@@ -2,6 +2,7 @@ import { gamemodeIndex } from "@osutourney/rules/beatmap-stats"
 import { forcedRollChoice, type DraftSide, type NodeDraft, type RollChoice } from "@osutourney/rules/node-draft"
 import { mpMapBlock } from "@osutourney/rules/referee-helpers"
 import { timerSecondsForDraftStep, type RefereeRulesFacts } from "@osutourney/rules/referee-rules-facts"
+import type { DraftEditChange } from "@osutourney/ui"
 import { useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { beatmapOsuId, type RefereeRemoteClient, type RemoteBeatmap } from "../../lib/remote-api"
@@ -117,6 +118,15 @@ export function useDraftActions({
     return runDraftAction(() => remote.draftAction(lobbyId, action))
   }
 
+  function handleDraftEdit({ beatmap_id, ...change }: DraftEditChange) {
+    return runDraftAction(() =>
+      remote.draftAction(lobbyId, "edit", {
+        ...change,
+        ...(beatmap_id === undefined ? {} : { beatmap_id: String(beatmap_id) }),
+      }),
+    )
+  }
+
   function handleDraftPlay(winner: DraftSide) {
     void runDraftAction(
       () => remote.draftAction(lobbyId, "play", { winner }),
@@ -139,5 +149,6 @@ export function useDraftActions({
     handleDraftStep,
     handleDraftMap,
     handleDraftPlay,
+    handleDraftEdit,
   }
 }

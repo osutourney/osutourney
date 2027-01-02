@@ -109,6 +109,9 @@ export function mapMatchRules(edition: Row): BbxLine[] {
   if (facts.winConditionLabel !== '—') add('winCondition', { condition: facts.winConditionLabel });
   if (facts.bansPerTeam) add(facts.banOrder === 'abba' ? 'bansAbba' : 'bans', { count: facts.bansPerTeam });
   if (facts.tierBan) add('tierBan', { count: facts.tierBan.perTeam, tier: facts.tierBan.tier });
+  if (facts.secondBan) {
+    add('secondBan', { count: facts.secondBan.bansPerTeam, after: facts.secondBan.afterPicks });
+  }
   if (facts.protectsPerTeam) add('protects', { count: facts.protectsPerTeam });
   if (facts.protectsPerTeam && facts.blindProtects) add('blindProtects');
   if (facts.rollOutcome === 'higher_seed_chooses') add('higherSeed');

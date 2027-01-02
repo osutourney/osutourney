@@ -1,3 +1,5 @@
+import type { MatchAnnouncementView, MatchNotice } from "@osutourney/contracts/match-announcement"
+import { beatmapCardCover } from "@osutourney/rules/referee-helpers"
 import { type updateLobbySchema } from '@osutourney/contracts/competition';
 import {
   type LobbyView,
@@ -158,6 +160,7 @@ export type DraftActionType =
   | "play"
   | "undo"
   | "skip"
+  | "edit"
 
 /** Shape of `GET /mappools/osu/beatmaps/:id` (staff JWT). */
 export type OsuBeatmapLookup = {
@@ -199,6 +202,9 @@ export type RefereeRemoteClient = {
   removeLobbyTeam: (lobbyId: string, teamId: string) => Promise<RemoteLobby>
   listMatches: (editionId: string, params?: Record<string, string>) => Promise<unknown>
   getMatch: (matchId: string) => Promise<RemoteMatch>
+  /** The bot notices of a match; absent on a local edition, which has no bot. */
+  getMatchAnnouncements?: (matchId: string) => Promise<MatchAnnouncementView[]>
+  sendMatchAnnouncement?: (matchId: string, notice: MatchNotice) => Promise<unknown>
   listMatchScores: (matchId: string) => Promise<ClientView<MatchScoreView>[]>
   /** `null` when the lobby has no match yet. */
   getMatchByLobby: (lobbyId: string) => Promise<RemoteMatch | null>
@@ -341,6 +347,10 @@ export function createRefereeRemoteClient(options: {
       return request<unknown>(`${COMP}/matches?${qs}`)
     },
     getMatch: (matchId) => request<RemoteMatch>(`${COMP}/matches/${encodeURIComponent(matchId)}`),
+    getMatchAnnouncements: (matchId) =>
+      request<MatchAnnouncementView[]>(`${COMP}/matches/${encodeURIComponent(matchId)}/announcements`),
+    sendMatchAnnouncement: (matchId, notice) =>
+      request(`${COMP}/matches/${encodeURIComponent(matchId)}/announcements/${notice}`, { method: "POST", body: "{}" }),
     getMatchByLobby: async (lobbyId) =>
       (await request<RemoteMatch | undefined>(`${COMP}/lobbies/${encodeURIComponent(lobbyId)}/match`)) ?? null,
     listMatchScores: (matchId) =>
@@ -464,30 +474,6 @@ function asBeatmapMeta(bm: RemoteBeatmap): Record<string, unknown> {
 }
 
 /** Cover art from stored metadata, else osu! CDN via beatmapset id. */
-export function beatmapCoverUrl(bm: RemoteBeatmap): string | null {
-  const meta = asBeatmapMeta(bm)
-  for (const value of [
-    bm.coverUrl,
-    bm.cover_url,
-    bm.cover,
-    meta.coverUrl,
-    meta.cover_url,
-    meta.cover,
-  ]) {
-    if (typeof value === "string" && /^https?:\/\//.test(value.trim())) return value.trim()
-  }
-  const setId =
-    meta.beatmapSetId ??
-    meta.beatmapset_id ??
-    meta.setId ??
-    meta.set_id ??
-    bm.beatmapset_id ??
-    bm.beatmapSetId ??
-    bm.setId
-  if (setId != null && String(setId).trim()) {
-    return `https://assets.ppy.sh/beatmaps/${String(setId).trim()}/covers/card.jpg`
-  }
-  return null
-}
+export const beatmapCoverUrl = (bm: RemoteBeatmap): string | null => beatmapCardCover(bm)
 
 export type { AuthUser }

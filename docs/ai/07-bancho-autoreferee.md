@@ -39,8 +39,9 @@ and `packages/autoreferee/docs/`.
 ## Referee surfaces (web sheet vs desktop app)
 
 Both share one mental model: a **`Steps` flow** Setup → Draft → Scores → Finish
-(Draft omitted for qualifier / `play_all`), a **Next Action** center (step
-timer + draft actions + Copy state / Undo), a rules strip with the round →
+(Draft omitted for qualifier / `play_all`), one **draft view** (`DraftView` of `@osutourney/ui`: what
+is asked for now in the team's color, the mappool cards to choose from, and one editable log), one
+place for the countdown to choose and the map start (`MatchClock`), a rules strip with the round →
 edition cascade, and always-visible broadcast copy. Finishing closes the lobby
 and advances the bracket. The web **copies** Bancho commands; the desktop app
 **sends** them over its local IRC session. Neither hosts the FSM. `!mp set` uses the team mode and win
@@ -55,6 +56,10 @@ bracket by itself ([03 — Domain](./03-domain.md#match-results)).
 - Manual draft: the referee marks the roll winner (no random-roll UI), then
   first pick vs first ban/protect when `rollOutcome` is `winner_chooses`
   (forced outcomes auto-apply).
+- Match notices (results, player reminder, stream started): the referee copies them or has the bot post
+  them, from the web sheet and the desktop app
+  ([Discord messages](05-operations.md#discord-messages)). A local edition of the desktop app has no bot:
+  it only copies the results message, with a format kept on the device.
 - Streamers get `!mp addref`, never `!mp invite`. With the room open, assigning a streamer adds
   them, the Autoreferee adds the lobby's streamers with the rest, and a streamer asks again with
   "Request addref" (`POST …/lobbies/:id/streamer-addref`). A replaced streamer is not removed
@@ -85,8 +90,8 @@ bracket by itself ([03 — Domain](./03-domain.md#match-results)).
   broadcast strip. Ops strip: staff claim/assign + autoreferee + Bancho invite
   (Qualifiers: **add team** instead of addref).
 - Setup lists teams + members (H2H Red/Blue, or qualifier `settings.team_ids`
-  with add/remove). Draft uses slot `Select` + `DraftPickRundown` (winners from
-  `match-scores`, inline `play` confirm) — not a clickable mappool grid. Scores
+  with add/remove). Draft uses `DraftBoard` (map cards that copy commands and choose maps; winners
+  from `match-scores`, confirmed in the "now" banner). Scores
   holds MP import / manual entry.
 - Async **series** nodes reuse the Steps labels over schedules → shared draft →
   per-map results → finalize.
@@ -100,11 +105,11 @@ bracket by itself ([03 — Domain](./03-domain.md#match-results)).
   The step follows the match until the referee picks one. Setup holds lobby
   controls, teams, rules and broadcast copy; Scores imports from the MP link
   (`…/import-osu-scores`; hidden for offline matches, which have no manual entry
-  there either); Finish holds win by default, End match and broadcast copy. Controls send IRC (`DraftHelperBar`, `mappool-panel`,
+  there either); Finish holds win by default, End match and broadcast copy. Controls send IRC (`MatchClock`, `mappool-panel`,
   team invites, streamer `!mp addref`); lobby create uses `formatBanchoLobbyName`.
 - Roll winner is marked **before** Start; **Omitir turno** skips the active
-  protect/ban/pick (`POST …/draft/skip`). Draft tab has a quick-select mappool
-  (available maps only; protects stay pickable). Setup keeps covers / copy map / mods.
+  protect/ban/pick (`POST …/draft/skip`). The mappool cards choose the map of the active step and
+  keep load / copy map / mods; the app shows the time left of the countdowns it started itself.
 - **End match** (Finish step) sends `!mp close` (when an MP channel is bound) then
   `POST …/lobbies/:id/close?advance=true`. Realtime invalidates the lobby.
 - Chrome: undecorated Tauri window with brand titlebar; icons from
@@ -129,7 +134,8 @@ bracket by itself ([03 — Domain](./03-domain.md#match-results)).
   reads it from the osu! API. Counted games are kept in `settings.autoref_counted_games`.
 - Captains may `!undo` / `!repick` before the map starts to clear a wrong pick
   (and last ban/protect while drafting). Dashboard `draft/undo` also dispatches
-  `draft.undo` when the lobby is in auto mode.
+  `draft.undo` when the lobby is in auto mode. Correcting a done map there dispatches `draft.edit`;
+  bans of a second ban phase can be undone until a map is picked after them.
 
 ## Panic and hand-over
 

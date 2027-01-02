@@ -696,7 +696,8 @@
         "blindProtects": "Los protects se eligen en secreto y se anuncian juntos.",
         "higherSeed": "El equipo con mejor seed elige si empieza el draft.",
         "lineupTiers": "En cada mapa juegan {tiers}.",
-        "fmMinMods": "En Free Mod cada equipo suma al menos {count} mods."
+        "fmMinMods": "En Free Mod cada equipo suma al menos {count} mods.",
+        "secondBan": "Segunda fase de bans tras {after} picks. Bans por equipo: {count}."
       }
     },
     "agenda": {
@@ -758,7 +759,12 @@
       "qualifier": "Qualifiers",
       "stream": "Transmisión"
     },
-    "addToCalendar": "Suscribirse al calendario"
+    "addToCalendar": "Suscribirse al calendario",
+    "eventsDescription": "Transmisiones, fechas límite y actividades del staff",
+    "pastEvents": "Eventos pasados",
+    "eventsEmpty": "Todavía no hay eventos",
+    "eventsEmptyHint": "Cuando el staff publique uno aparecerá aquí y podrás pedir un recordatorio.",
+    "eventsAll": "Ver todos los eventos"
   },
   "ladderBoard": {
     "title": "Tablero de clasificación",
@@ -1202,6 +1208,7 @@
     "sidebar": "Barra lateral",
     "toggleSidebar": "Mostrar u ocultar la barra lateral",
     "moveWindow": "Mover ventana",
+    "showPassword": "Mostrar contraseña",
     "resizeWindow": "Cambiar tamaño de la ventana"
   },
   "settings": {

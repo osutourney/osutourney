@@ -4,7 +4,7 @@
  */
 const GROUPS = [
   { key: 'overview', labelKey: 'edition.navOverview', color: 'teal', keys: ['home', 'rules', 'about', 'register', 'screening'] },
-  { key: 'compete', labelKey: 'edition.navCompete', color: 'sky', keys: ['schedule', 'matches', 'lobbies', 'rounds', 'standings', 'brackets', 'groups', 'draft', 'mappools', 'stats'] },
+  { key: 'compete', labelKey: 'edition.navCompete', color: 'sky', keys: ['schedule', 'events', 'matches', 'lobbies', 'rounds', 'standings', 'brackets', 'groups', 'draft', 'mappools', 'stats'] },
   { key: 'people', labelKey: 'edition.navPeople', color: 'violet', keys: ['teams', 'players', 'free_agents', 'staff', 'my_team'] },
   { key: 'pages', labelKey: 'edition.navPages', color: 'rose', keys: [] },
 ] as const;

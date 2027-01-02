@@ -24,7 +24,7 @@ The style follows Miliastry UI; its components are not used yet. Values live in
 
 - Never a native `<select>`, date, time, color or number control: `Select`, `Segmented`,
   `DateTimeField`, `HexColorField`, `NumberStepper` (`arrows={false}` for scores, ports and ranks).
-  Forms use `noValidate`.
+  Forms use `noValidate`. A password is a `PasswordInput` (reveal button inside the field).
 - A plain `title` is enough for a tooltip: `enableFeedback()` shows it styled.
 - An action whose icon says it all (edit, delete, copy, open a row, add people, clear filters,
   previous/next) is an `IconButton`: its `aria-label` is also its tooltip. Keep text on the main
@@ -307,6 +307,19 @@ one uses a key it does not load: move the key to the shared file, or import the 
 Every shell uses the kit sidebar: `SidebarBack` above the entity, one `SidebarSection` per titled
 group (folds, remembers it, reopens for the current page). The current page scrolls into view and
 the mobile drawer closes on navigation.
+
+### Sheet editor
+
+One editor for the sheets of a tournament, an edition and `/ops/site-templates`
+(`features/site-pages/sheet-workbench.tsx`). It fills the screen left under the page heading: highlighted
+code with line numbers and problems (all from `@bbxlang/html/editor`) beside the preview, split by a draggable
+separator, or one at a time when narrow. Format is Shift+Alt+F and never rewrites code that does not parse;
+Ctrl+S saves without changing whether the sheet is published.
+
+The preview is the route `/[lng]/sheet-preview` in an iframe as wide as the chosen device and scaled to the
+pane, so media queries, the edition theme and the portal shell are those of the public site. The editor sends it
+the rendered view with `postMessage` (`sheetPreviewMessageSchema` in `@osutourney/contracts/site-pages`);
+links and actions do nothing there.
 
 The public edition menu is the `sidebar` view of the sheets (`site-templates/src/edition/sidebar.bbx`,
 editable per tournament): `[menu label=…]` is a section and `[menu-item href color icon]` a link.

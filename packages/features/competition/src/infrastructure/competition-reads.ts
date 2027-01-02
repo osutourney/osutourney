@@ -67,7 +67,7 @@ export async function listMatchGameScores(db: Database, matchId: number, sources
     // The cover would give away a map whose pool is not published.
     const shown = published ? map : undefined;
     return {
-      ...row, slot: map?.slot ?? null, metadata: (shown?.metadata ?? null) as unknown,
+      ...row, beatmap_id, slot: map?.slot ?? null, metadata: (shown?.metadata ?? null) as unknown,
       title: shown?.title ?? null, artist: shown?.artist ?? null, difficulty: shown?.difficulty ?? null,
       starRating: shown?.starRatingMods ?? shown?.starRating ?? null,
     };

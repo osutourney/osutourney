@@ -1,8 +1,10 @@
 import { resolveBroadcastTemplates } from '@osutourney/contracts/broadcast-templates';
 import { editionMatchIndex, readMatchMeta } from '@osutourney/contracts/match-meta';
 import type { DraftSide } from '@osutourney/rules/node-draft';
-import { mpCommands, type ResultsLabels } from '@osutourney/rules/referee-helpers';
-import { refereeRulesFacts } from '@osutourney/rules/referee-rules-facts';
+import { mpCommands, mpLinkFor } from '@osutourney/rules/referee-helpers';
+import { resultsMapLookup, resultsMessage } from '@osutourney/rules/results-message';
+import { refereeRulesFacts, timerSecondsForDraftStep } from '@osutourney/rules/referee-rules-facts';
+import { activeDraftStep } from '@osutourney/rules/node-draft';
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"
@@ -13,7 +15,7 @@ import {
   editionAbbreviation,
 } from "../../lib/osu-staff"
 import { type RefereeRemoteClient, type RemoteBeatmap } from '../../lib/remote-api';
-import { Button, Panel } from "@osutourney/ui"
+import { Button, MatchClock, Panel, type DraftTeams } from "@osutourney/ui"
 import { IconFlag } from "@tabler/icons-react"
 import { IrcPanel } from "../irc/irc-panel"
 import { MatchStateRail } from "./match-state-rail"
@@ -21,7 +23,13 @@ import { skipDraftForFormat } from "./draft-ui-helpers"
 import { MatchSheet } from "./match-sheet"
 import { banchoLobbyNameFor, isLobbyFinished, resolveMpId } from "./match-view"
 import { MatchWorkspaceDialogs } from "./match-workspace-dialogs"
+import { matchClockLabels } from "./draft-labels"
+import { MappoolPanel } from "./mappool-panel"
+import { LocalMatchNotices, RemoteMatchNotices } from "./match-notices"
+import { asRecord } from "@osutourney/contracts/json"
+import { isLocalEditionId } from "../../lib/local/client"
 import { useDraftActions } from "./use-draft-actions"
+import { useMatchCountdown } from "./use-match-countdown"
 import { useEndMatch } from "./use-end-match"
 import { useIrcGuard } from "./use-irc-guard"
 import { useLobbyCreation } from "./use-lobby-creation"
@@ -106,6 +114,8 @@ export function MatchWorkspace({
     hasBothTeams,
     redTeamName,
     blueTeamName,
+    redLogo,
+    blueLogo,
     homeSeed,
     awaySeed,
     qualifierTeamColumns,
@@ -144,20 +154,15 @@ export function MatchWorkspace({
   const scheduledAt = lobby.scheduledAt
   const when = typeof scheduledAt === "string" ? scheduledAt : undefined
 
-  const resultsLabels: ResultsLabels = {
-    protects: t("rundownProtects"),
-    bans: t("rundownBans"),
-    rundown: t("rundownPicks"),
-    winner: t("resultsWinner"),
-    mpLink: t("resultsMpLink"),
-    informative: t("resultsInformative"),
-    pickedBy: t("resultsPickedBy"),
-  }
-
-  const { ircNeededOpen, setIrcNeededOpen, requireIrc, sendCommand } = useIrcGuard(
+  const { ircNeededOpen, setIrcNeededOpen, requireIrc, sendCommand: guardedSend } = useIrcGuard(
     irc.connected,
     onSendCommand,
   )
+  const countdown = useMatchCountdown()
+  async function sendCommand(channel: string, command: string) {
+    await guardedSend(channel, command)
+    if (irc.connected) countdown.track(command)
+  }
 
   async function sendSetRules(channel: string) {
     await sendCommand(
@@ -222,6 +227,48 @@ export function MatchWorkspace({
     return "draft"
   }
   const reachedStep = resolveReachedStep()
+  const onDraftStepView = (chosenStep ?? reachedStep) === "draft"
+  const draftTeams: DraftTeams = {
+    red: { name: redTeamName, logo: redLogo },
+    blue: { name: blueTeamName, logo: blueLogo },
+  }
+  const stepSeconds = timerSecondsForDraftStep(activeDraftStep(draft)?.type, facts.timers, 90)
+  async function sendToLobby(command: string) {
+    if (ircChannel) await sendCommand(ircChannel, command)
+  }
+  const clock = (
+    <MatchClock
+      labels={matchClockLabels(t)}
+      chooseSeconds={stepSeconds}
+      running={countdown.running}
+      disabled={!ircChannel}
+      onTimer={(seconds) => sendToLobby(mpCommands.timer(seconds))}
+      onStart={(seconds) => sendToLobby(mpCommands.start(seconds))}
+      onCancel={() => sendToLobby(mpCommands.aborttimer())}
+    />
+  )
+  const matchNotices = () => {
+    if (isQualifier) return null
+    if (!isLocalEditionId(String(edition.id))) {
+      return <RemoteMatchNotices t={t} editionId={String(edition.id)} remote={remote} matchId={String(matchId ?? "")} />
+    }
+    return (
+      <LocalMatchNotices
+        t={t}
+        editionId={String(edition.id)}
+        input={{
+          title: tournamentLabel,
+          stage: stageLabel || undefined,
+          number: matchIndexNum ?? undefined,
+          home: redTeamName,
+          away: blueTeamName,
+          draft,
+          mapOf: resultsMapLookup(beatmaps),
+          mpLink: mpId ? mpLinkFor(mpId) : undefined,
+        }}
+      />
+    )
+  }
   const parts = workspaceBroadcastParts({
     t,
     tournamentLabel,
@@ -235,10 +282,7 @@ export function MatchWorkspace({
     inviteHint,
     broadcastTemplates,
     draft,
-    teamOf,
-    slotOf,
-    mpId,
-    resultsLabels,
+    notices: matchNotices(),
     facts,
     lobbySettings,
     roundSettings,
@@ -248,6 +292,7 @@ export function MatchWorkspace({
     banchoLobbyName,
     channelState,
     sendCommand,
+    clock: onDraftStepView ? null : clock,
   })
   const importScores = remote.importScores
 
@@ -267,7 +312,7 @@ export function MatchWorkspace({
 
       <div className="ref-match-layout__bento">
         <div className="ref-match-layout__side">
-          {(chosenStep ?? reachedStep) === "draft" ? (
+          {onDraftStepView ? (
             <MatchStateRail
               t={t}
               draft={draft}
@@ -332,6 +377,7 @@ export function MatchWorkspace({
             beatmaps,
             ircChannel,
             sendCommand,
+            draftTeams,
             isQualifier,
             qualifierTeamColumns,
             h2hTeamColumns,
@@ -347,20 +393,37 @@ export function MatchWorkspace({
             matchId,
           }}
           draftPanel={{
-            redTeamName,
-            blueTeamName,
-            mpId,
             draft,
             beatmaps,
-            draftBusy: draftActions.draftBusy,
+            teams: draftTeams,
+            busy: draftActions.draftBusy,
             mapWinners,
             protectsPerTeam: facts.protectsPerTeam ?? 1,
             rollOutcome: facts.rollOutcome,
+            clock,
+            stepSeconds,
+            ircChannel,
+            onSendCommand: sendCommand,
+            mappool: (choice) => (
+              <MappoolPanel
+                t={t}
+                beatmaps={beatmaps}
+                draft={draft}
+                teams={draftTeams}
+                choice={choice}
+                ircChannel={ircChannel}
+                autoLoadOnPick={draftActions.autoLoadOnPick}
+                onAutoLoadOnPickChange={draftActions.setAutoLoadOnPick}
+                pickTimerSeconds={stepSeconds}
+                onSendCommand={sendCommand}
+              />
+            ),
             onStartWithSide: draftActions.handleDraftStartWithSide,
             onChoice: draftActions.handleDraftChoice,
-            onDraftStep: draftActions.handleDraftStep,
-            onDraftMap: draftActions.handleDraftMap,
-            onDraftPlay: draftActions.handleDraftPlay,
+            onStep: draftActions.handleDraftStep,
+            onMap: draftActions.handleDraftMap,
+            onPlay: draftActions.handleDraftPlay,
+            onEdit: draftActions.handleDraftEdit,
           }}
         />
       </div>

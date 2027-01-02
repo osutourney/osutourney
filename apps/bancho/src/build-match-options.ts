@@ -15,6 +15,7 @@ import {
   roundDraftSettingsSchema,
   rollOutcomeSchema,
   roundMatchSettingsSchema,
+  secondBanSchema,
   type DraftOrder,
   type EditionMatchRules,
   type RoundDraftSettings,
@@ -95,6 +96,12 @@ function draftOrder(...values: unknown[]): DraftOrder | undefined {
   return undefined;
 }
 
+/** First of the match draft, round and edition that says something; `null` turns it off. */
+function pickSecondBan(...values: unknown[]) {
+  const stated = values.find((value) => value !== undefined);
+  return secondBanSchema.safeParse(stated).data;
+}
+
 function mergeRules(input: {
   editionRules?: EditionMatchRules;
   roundSettings?: RoundMatchSettings;
@@ -146,6 +153,7 @@ function mergeRules(input: {
     banOrder: draftOrder(draft.banOrder, round?.banOrder, edition?.draft?.banOrder),
     blindProtects: round?.blindProtects ?? edition?.draft?.blindProtects,
     tierBan: round?.tierBan !== undefined ? round.tierBan : edition?.draft?.tierBan,
+    secondBan: pickSecondBan(draft.secondBan, round?.secondBan, edition?.draft?.secondBan),
   });
 
   const customScript = round?.preset === 'custom' && Array.isArray(round.draftScript)
