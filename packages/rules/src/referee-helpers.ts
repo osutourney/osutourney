@@ -79,6 +79,29 @@ export function draftChatPrompt(input: DraftChatPromptInput): string {
   return `${state}${team} you have ${secs} seconds to pick a map`;
 }
 
+/** The countdown a command starts (`null`: it stops the running one), for a client to show it. */
+export function countdownFrom(command: string): { kind: 'choose' | 'start'; seconds: number } | null | undefined {
+  const text = command.trim().toLowerCase();
+  if (text === '!mp aborttimer' || text === '!mp abort') return null;
+  const match = /^!mp (timer|start) (\d+)$/.exec(text);
+  if (!match) return undefined;
+  return { kind: match[1] === 'timer' ? 'choose' : 'start', seconds: Number(match[2]) };
+}
+
+/** Card cover of a pool row: its stored cover, else the one of its beatmapset on osu!. */
+export function beatmapCardCover(row: object): string | null {
+  const top = row as Record<string, unknown>;
+  const meta = (top.metadata && typeof top.metadata === 'object' ? top.metadata : {}) as Record<string, unknown>;
+  const stored = [top.coverUrl, top.cover_url, top.cover, meta.coverUrl, meta.cover_url, meta.cover];
+  const url = stored.find((value) => typeof value === 'string' && /^https?:\/\//.test(value.trim()));
+  if (url) return String(url).trim();
+  const setId = [
+    meta.beatmapSetId, meta.beatmapset_id, meta.setId, meta.set_id, top.beatmapset_id, top.beatmapSetId, top.setId,
+  ].find((value) => value != null);
+  if (setId == null || !String(setId).trim()) return null;
+  return `https://assets.ppy.sh/beatmaps/${String(setId).trim()}/covers/card.jpg`;
+}
+
 export const mpCommands = {
   make: (name: string) => `!mp make ${clean(name)}`,
   set: (settings: MpSettings = {}) =>
@@ -339,94 +362,7 @@ export function availableMapSlots(input: {
   });
 }
 
-export type ResultsMap = {
-  slot?: string;
-  title?: string;
-  pickedBy?: string;
-  winner?: string;
-  scores?: { home?: number; away?: number };
-  /** Informative maps (not needed for the match) are tagged but still listed. */
-  informative?: boolean;
-};
-
-export type ResultsInput = {
-  home: string;
-  away: string;
-  /** Seeds for the results header line only (`#N Name`). */
-  homeSeed?: number | null;
-  awaySeed?: number | null;
-  homeScore: number;
-  awayScore: number;
-  winner?: string;
-  protects?: { team: string; map: string }[];
-  bans?: { team: string; map: string }[];
-  maps?: ResultsMap[];
-  mpLink?: string;
-  eventLabel?: string;
-  /** Stage / round label (Spodai: `**RO16:** Match 12`). */
-  stage?: string;
-  /** Edition match index (bracket `#N`), never a DB id. */
-  matchId?: string | number;
-};
-
-export type ResultsLabels = {
-  protects: string;
-  bans: string;
-  rundown: string;
-  winner: string;
-  mpLink: string;
-  informative: string;
-  pickedBy: string;
-};
-
-export const DEFAULT_RESULTS_LABELS: ResultsLabels = {
-  protects: 'Protects',
-  bans: 'Bans',
-  rundown: 'Rundown',
-  winner: 'Winner',
-  mpLink: 'MP link',
-  informative: 'informative',
-  pickedBy: 'picked by',
-};
-
 export const mpLinkFor = (mpId: string | number) => `https://osu.ppy.sh/community/matches/${mpId}`;
-
-/** Discord copypasta: header, protects, bans, per-map rundown, winner and MP link. */
-export function resultsCopypasta(input: ResultsInput, labels: ResultsLabels = DEFAULT_RESULTS_LABELS): string {
-  const lines: string[] = [];
-  const rawStage = input.stage || input.eventLabel;
-  const stage = rawStage ? clean(rawStage) : '';
-  if (stage && input.matchId != null && String(input.matchId).trim()) {
-    lines.push(`**${stage}:** Match ${clean(String(input.matchId))}`);
-  }
-  const label = !stage && input.eventLabel ? ` (${clean(input.eventLabel)})` : '';
-  const home = formatBroadcastSide(input.home, input.homeSeed);
-  const away = formatBroadcastSide(input.away, input.awaySeed);
-  lines.push(
-    `**${home}** :red_circle: | ${input.homeScore} - ${input.awayScore} | :blue_circle: **${away}**${label}`,
-  );
-  const list = (title: string, rows?: { team: string; map: string }[]) => {
-    if (!rows || rows.length === 0) return;
-    lines.push('', `**${title}**`, ...rows.map((row) => `- ${clean(row.team)}: ${clean(row.map)}`));
-  };
-  list(labels.protects, input.protects);
-  list(labels.bans, input.bans);
-  if (input.maps && input.maps.length > 0) {
-    lines.push('', `**${labels.rundown}**`);
-    input.maps.forEach((map, index) => {
-      const name = [map.slot, map.title].filter(Boolean).join(' ') || `#${index + 1}`;
-      const score = map.scores && map.scores.home !== undefined && map.scores.away !== undefined
-        ? ` (${map.scores.home.toLocaleString('en-US')} - ${map.scores.away.toLocaleString('en-US')})`
-        : '';
-      const picked = map.pickedBy ? ` [${labels.pickedBy} ${clean(map.pickedBy)}]` : '';
-      const tag = map.informative ? ` _(${labels.informative})_` : '';
-      lines.push(`${index + 1}. ${name}${picked} - ${map.winner ? clean(map.winner) : '?'}${score}${tag}`);
-    });
-  }
-  if (input.winner) lines.push('', `**${labels.winner}:** ${clean(input.winner)}`);
-  if (input.mpLink) lines.push(`${labels.mpLink}: <${input.mpLink}>`);
-  return lines.join('\n');
-}
 
 export type ScheduleTextRow = {
   /** Already formatted in the edition timezone (e.g. "18:30"). */

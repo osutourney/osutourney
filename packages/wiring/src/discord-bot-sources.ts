@@ -1,5 +1,6 @@
 import { createJobRun } from '@osutourney/jobs';
 import { appendAuditLog } from '@osutourney/audit';
+import { recordMappoolReleased } from './mappool-released.js';
 import { insertTournament, updateTournamentRow } from '@osutourney/tournament';
 import { claimTeamDiscordRole } from '@osutourney/roster';
 import { updateMappool } from '@osutourney/mappool';
@@ -77,9 +78,11 @@ export function discordBotSources(db: Database): DiscordBotData {
     createTournament: async (values) => (await insertTournament(db, values).returning())[0],
     updateTournament: async (id, values) => (await updateTournamentRow(db, id, values).returning())[0],
     claimTeamRole: (teamId, roleId) => claimTeamDiscordRole(db, teamId, roleId),
-    publishMappool: async (id) => (
-      await updateMappool(db, id, { status: 'published', published: true }).returning()
-    )[0],
+    publishMappool: async (id) => {
+      const [pool] = await updateMappool(db, id, { status: 'published', published: true }).returning();
+      if (pool) await recordMappoolReleased(db, id);
+      return pool;
+    },
     createLobby: async (values) => (await insertLobby(db, values).returning())[0],
     async scheduleLobby(id, at, reopen) {
       const values = { scheduledAt: at, ...(reopen ? { status: 'scheduled' } : {}) };

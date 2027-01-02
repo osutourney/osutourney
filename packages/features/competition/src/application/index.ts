@@ -5,6 +5,8 @@ export * from './staff-conflicts.js';
 export * from './import-osu-scores.js';
 export * from './map-osu-match.js';
 export * from './match-draft.js';
+export * from './match-announcement.js';
+export * from './match-autopost.js';
 export * from './series-draft.js';
 export * from './persist-autoref-scores.js';
 export * from './fetch-map-scores.js';

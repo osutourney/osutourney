@@ -1,3 +1,4 @@
+import { saveMessageTemplateSchema, testMessageSchema, type TestMessageDto } from '@osutourney/contracts/message-templates';
 import { CompetitionObserver } from '../competition/competition-observer.js';
 import { editionRepository } from './edition-repository.js';
 import { BbxData } from './bbx-data.js';
@@ -5,13 +6,12 @@ import { evaluateEligibilitySchema } from '@osutourney/contracts/api-inputs';
 import { createEditionWithDefaults } from './create-edition-with-defaults.js';
 import {
   BadRequestException, Body, ConflictException, Controller, Delete, Get, Inject, Module, NotFoundException, Param, Patch, Post, Put, Query, Req,
-  UseGuards,
-} from '@nestjs/common';
+  UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { EditionGates } from '../platform/edition-gates.js';
 import { RosterService, StaffCapability, listDivisionTeams, listEditionEntrants, ruleChangeImpact } from '@osutourney/roster';
 import type { Database } from '@osutourney/database';
-import { createAuditWriter } from '@osutourney/audit';
+import { createAuditWriter, recordOutboxEvent } from '@osutourney/audit';
 import { loadApiEnv } from '@osutourney/config';
 import { QUEUE_NAMES } from '@osutourney/contracts';
 import { parseEntityId } from '@osutourney/contracts/ids';
@@ -34,7 +34,10 @@ import {
   accountKeyForEdition, applyDiscordSetup, createDiscordProvisioner, applyEligibilityToPlayer, 
   createEligibilityPolicy, deleteEdition, deleteEligibilityPolicy,
   deleteSitePage, createSitePageRepository, evaluateEligibilityForPlayer, evaluateEligibilityPolicy,
-  getDiscordSetup, getEditionIrcConfig, getEditionPortal, getEditionViewer, getEligibilityPolicy,
+  getDiscordSetup,
+  getMessageTemplates,
+  saveMessageTemplate,
+  requestTestMessage, getEditionIrcConfig, getEditionPortal, getEditionViewer, getEligibilityPolicy,
   getSitePageBySlug, getStructure, listEditionsByTournament, listSitePages, reorderSitePages, upsertSitePage, listEligibilityPolicies,
   listVisibleEditionsByTournament, patchDiscordSetup,
   patchEditionIrcConfig, patchEditionMatchRules, patchEditionTheme, patchStructure, recomputeStructure, refreshEditionLifecycle,
@@ -345,6 +348,29 @@ class EditionController {
       await this.requireEditionId(requireEntityId(id)),
       patchEditionDiscordSetupSchema.parse(body).setup,
       discordProvisioner(),
+    );
+  }
+  @RequireStaffCapability(StaffCapability.ReadDashboard)
+  @Get('editions/:id/message-templates')
+  async messageTemplates(@Param('id') id: string) {
+    return getMessageTemplates(this.repo(), await this.requireEditionId(requireEntityId(id)));
+  }
+  @RequireStaffCapability(StaffCapability.ManageAll)
+  @Put('editions/:id/message-templates')
+  async putMessageTemplate(@Param('id') id: string, @Body() body: unknown) {
+    return saveMessageTemplate(
+      this.repo(), this.audit(), await this.requireEditionId(requireEntityId(id)), saveMessageTemplateSchema.parse(body),
+    );
+  }
+  @RequireStaffCapability(StaffCapability.ManageAll)
+  @Post('editions/:id/message-templates/test')
+  async testMessageTemplate(@Param('id') id: string, @Body() body: unknown) {
+    const enqueue = (editionId: number, input: TestMessageDto) => recordOutboxEvent(this.dbWrite, {
+      aggregateType: 'edition', aggregateId: String(editionId), type: 'edition.message_test_requested',
+      payload: { ...input, editionId },
+    });
+    return requestTestMessage(
+      this.repo(), this.audit(), enqueue, await this.requireEditionId(requireEntityId(id)), testMessageSchema.parse(body),
     );
   }
   @RequireStaffCapability(StaffCapability.ManageAll)

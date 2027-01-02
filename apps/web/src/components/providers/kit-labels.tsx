@@ -18,6 +18,7 @@ export function KitLabels({ lng, children }: { lng: string; children: ReactNode 
       open: t("common.open"),
       reset: t("common.reset"),
       resize: t("common.resizeWindow"),
+      showPassword: t("common.showPassword"),
       sidebar: t("common.sidebar"),
       toggleSidebar: t("common.toggleSidebar"),
     }),

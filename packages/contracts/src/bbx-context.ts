@@ -57,6 +57,7 @@ export const BBX_EDITION_VIEWS: Record<BbxEditionView, BbxViewManifest> = {
   rules: { sources: ['format'], realtime: ['round'] },
   about: { sources: ['staff'] },
   schedule: { sources: ['matches', 'rounds', 'events'], paginated: 'matches', params: ['q', 'status', 'round', 'division', 'limit'], realtime: ['match', 'lobby'] },
+  events: { sources: ['events'] },
   matches: { sources: ['matches', 'rounds'], paginated: 'matches', params: ['q', 'status', 'round', 'division', 'limit'], realtime: ['match', 'lobby', 'score'] },
   match_detail: { sources: ['match'], entity: 'match', realtime: ['match', 'lobby', 'score'] },
   standings: { sources: ['standings'], realtime: ['match', 'score'] },
@@ -86,7 +87,7 @@ export const BBX_SOURCE_ROOTS: Record<BbxSource, string[]> = {
   staff: ['staff', 'staffGroups'], mappools: ['mappools'], lobbies: ['lobbies', 'lobbyGroups'],
   match: ['match'], team: ['team', 'teamMatches', 'matchGroups'], player: ['player', 'matchGroups'], mappool: ['mappool'],
   standings: ['standings'], brackets: ['brackets', 'bracket', 'groups'], stats: ['stats'],
-  registration: ['registration'], highlights: ['highlights'], format: ['format'], events: ['events', 'upcomingEvents'],
+  registration: ['registration'], highlights: ['highlights'], format: ['format'], events: ['events', 'upcomingEvents', 'pastEvents'],
 };
 
 /** Tournament hub views. */
@@ -593,6 +594,7 @@ export const bbxEditionContextSchema = z.object({
   /** Upcoming first, then past ones, newest first. */
   events: z.array(bbxEventSchema).optional(),
   upcomingEvents: z.array(bbxEventSchema).optional(),
+  pastEvents: z.array(bbxEventSchema).optional(),
   /** The query of the view (`q` of the search box). */
   query: z.object({ q: z.string().nullable() }).optional(),
   player: bbxPlayerSchema.nullable().optional(),

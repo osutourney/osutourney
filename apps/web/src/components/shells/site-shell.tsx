@@ -88,7 +88,10 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
   // Dashboard index keeps marketing chrome; only guild+ nested routes own a sidebar.
   const isDashboardIndex =
     pathname === `${base}/dashboard` || pathname === `${base}/dashboard/`
+  // The frame of the sheet editor's preview draws a public surface and nothing else.
+  const isSheetPreview = pathname === `${base}/sheet-preview`
   const hideChrome =
+    isSheetPreview ||
     (pathname.startsWith(`${base}/dashboard`) && !isDashboardIndex) ||
     pathname.startsWith(`${base}/ops`) ||
     pathname.startsWith(`${base}/sheets`) ||
@@ -452,9 +455,11 @@ export function SiteShell({ lng, children }: { lng: string; children: ReactNode 
         placeholder={t("dashboard:nav.searchPlaceholder")}
         emptyLabel={t("dashboard:nav.searchEmpty")}
       />
-      <ThemedPortal>
-        <CookieNotice lng={lng} />
-      </ThemedPortal>
+      {isSheetPreview ? null : (
+        <ThemedPortal>
+          <CookieNotice lng={lng} />
+        </ThemedPortal>
+      )}
     </div>
   )
 }

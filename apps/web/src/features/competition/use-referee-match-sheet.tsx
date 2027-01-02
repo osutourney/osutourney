@@ -7,11 +7,9 @@ import {
   formatBanchoLobbyName,
   matchLiveStateText,
   mpCommands,
-  mpLinkFor,
-  resultsCopypasta,
-  type ResultsLabels,
 } from "@osutourney/rules/referee-helpers"
 import { formatBestOfLabel, timerSecondsForDraftStep } from "@osutourney/rules/referee-rules-facts"
+import type { DraftEditChange, DraftTeams } from "@osutourney/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { roundDraftRules, useRoundPool } from "@/features/competition/round-pool"
@@ -26,7 +24,6 @@ import {
 import {
   forcedRollChoice,
   parseOsuMatchId,
-  type DraftEntry,
   type RollChoice,
   type DraftSide,
 } from "@/features/competition/node-utils"
@@ -40,7 +37,6 @@ import { EditionDateTime } from "@/components/edition-datetime"
 import { formatInTimezone } from "@/lib/tournament-timezone"
 import {
   broadcastTournamentLabel,
-  editionMatchIndex,
 } from "@/features/competition/referee-sheet/sheet-model"
 import { useLobbyPeople } from "@/features/competition/referee-sheet/use-lobby-people"
 import { useSheetMatch } from "@/features/competition/referee-sheet/use-sheet-match"
@@ -56,7 +52,6 @@ export function useRefereeMatchSheet({
   homeId: homeIdProp,
   awayId: awayIdProp,
   teamLabel: teamLabelProp,
-  matchIndex: matchIndexProp,
   finished = false,
   onChanged,
 }: {
@@ -68,7 +63,6 @@ export function useRefereeMatchSheet({
   homeId?: string
   awayId?: string
   teamLabel?: (id: string) => string
-  matchIndex?: number | null
   finished?: boolean
   onChanged?: () => void
   showWbd?: boolean
@@ -80,10 +74,12 @@ export function useRefereeMatchSheet({
   const qc = useQueryClient()
   const timezone = useEditionTimezone(editionId)
   const editionIdNum = toEntityId(editionId)
-  const { match, teams, players, staff, edition, tournament, teamName, homeId, awayId, teamLabel, home, away, homeSeed, awaySeed, draft, step, meta, settings, round, facts, slotColors, skipDraft, playersPerSide, mapScoresQuery, mapWinners, closeAdvance } =
+  const { teams, players, staff, edition, tournament, teamName, homeId, awayId, teamLabel, home, away, homeSeed, awaySeed, homeLogo, awayLogo, draft, step, meta, settings, round, facts, slotColors, skipDraft, playersPerSide, mapScoresQuery, mapWinners, closeAdvance } =
     useSheetMatch({ lobby, lobbyId, matchId, editionId, roundProp, homeIdProp, awayIdProp, teamLabelProp, onChanged, t, notify, qc, editionIdNum });
-  const side = (entry: DraftEntry) => (entry.side === "red" ? home : away)
-  const slotOf = (entry: DraftEntry) => entry.slot ?? String(entry.beatmap_id ?? "?")
+  const draftTeams: DraftTeams = {
+    red: { name: home, logo: homeLogo },
+    blue: { name: away, logo: awayLogo },
+  }
   const storedName = String(lobby.name ?? "")
   const editionRow = asRecord(edition.data) ?? {}
   const shortName = String(
@@ -126,7 +122,7 @@ export function useRefereeMatchSheet({
     if (mpIdRaw) setSetupOpen(false)
   }, [mpIdRaw])
 
-  const { poolId, poolRows, maps, beatmaps, poolLoading, setPoolOverride } = useRoundPool(
+  const { poolId, poolRows, maps, poolLoading, setPoolOverride } = useRoundPool(
     editionId,
     round,
     draft?.mappool_id != null ? String(draft.mappool_id) : undefined,
@@ -170,15 +166,6 @@ export function useRefereeMatchSheet({
     onChanged,
   })
 
-  const labels: ResultsLabels = {
-    protects: t("dashboard:referee.results.protects"),
-    bans: t("dashboard:referee.results.bans"),
-    rundown: t("dashboard:referee.results.rundown"),
-    winner: t("dashboard:referee.results.winner"),
-    mpLink: t("dashboard:referee.results.mpLink"),
-    informative: t("dashboard:referee.results.informative"),
-    pickedBy: t("dashboard:referee.results.pickedBy"),
-  }
   const score = draft?.score ?? { red: 0, blue: 0 }
   const lobbyFinished =
     finished ||
@@ -186,8 +173,6 @@ export function useRefereeMatchSheet({
     String(lobby.status ?? "") === "closed" ||
     draft?.status === "finished"
   const stageLabel = String(round?.name ?? meta.eventLabel ?? "")
-  const matchRow = asRecord(match.data) ?? {}
-  const matchNumber = editionMatchIndex(matchIndexProp, matchRow, lobby)
   const editionSettingsRec = readStoredEditionSettings(edition.data?.settings)
   const editionMatchRules =
     asRecord(editionSettingsRec.match_rules ?? editionSettingsRec.matchRules) ?? {}
@@ -197,26 +182,6 @@ export function useRefereeMatchSheet({
     settings,
     meta,
   )
-  const results = resultsCopypasta(
-    {
-      home,
-      away,
-      homeSeed,
-      awaySeed,
-      homeScore: score.red,
-      awayScore: score.blue,
-      winner: draftScoreWinner(score, home, away),
-      protects: draft?.protects.map((entry) => ({ team: side(entry), map: slotOf(entry) })),
-      bans: draft?.bans.map((entry) => ({ team: side(entry), map: slotOf(entry) })),
-      maps: draft?.picks.map((entry) => ({ slot: slotOf(entry), pickedBy: side(entry) })),
-      mpLink: mpIdRaw ? mpLinkFor(mpIdRaw) : undefined,
-      eventLabel: meta.eventLabel ?? undefined,
-      stage: stageLabel || undefined,
-      matchId: matchNumber,
-    },
-    labels,
-  )
-  const lastPick = draft?.picks.at(-1)
   const actingTeam = draftSideValue(step?.side, home, away, undefined)
   const nextPickTeam = step?.type === "pick" ? actingTeam : undefined
   const available = availableMapSlots({
@@ -338,7 +303,7 @@ export function useRefereeMatchSheet({
 
   const run = useMutation({
     mutationFn: async (job: {
-      action: "start" | "roll" | "choice" | "protect" | "ban" | "pick" | "play" | "undo"
+      action: "start" | "roll" | "choice" | "protect" | "ban" | "pick" | "play" | "undo" | "edit"
       body?: unknown
       message?: string
     }) => {
@@ -351,7 +316,7 @@ export function useRefereeMatchSheet({
     onSuccess: (job) => {
       if (job.message) notify.success(job.message)
       void qc.invalidateQueries({ queryKey: ["lobby-draft", lobbyId] })
-      if (job.action === "play") {
+      if (job.action === "play" || job.action === "edit") {
         void qc.invalidateQueries({ queryKey: ["match-scores", matchId] })
       }
       onChanged?.()
@@ -399,9 +364,8 @@ export function useRefereeMatchSheet({
     return names.map((n) => mpCommands.addref(n)).join("\n")
   }
 
-  function pickMap(map: PoolMap) {
+  function pickMap(map: PoolMap, draftSide: DraftSide) {
     if (!step || (step.type !== "protect" && step.type !== "ban" && step.type !== "pick")) return
-    const draftSide = step.side ?? "red"
     run.mutate({
       action: step.type,
       body: { side: draftSide, beatmap_id: String(map.osuBeatmapId), slot: map.slot },
@@ -409,6 +373,14 @@ export function useRefereeMatchSheet({
         slot: map.slot,
         team: sideLabel(draftSide),
       }),
+    })
+  }
+
+  function editDraft({ beatmap_id, ...change }: DraftEditChange) {
+    return run.mutateAsync({
+      action: "edit",
+      body: { ...change, ...(beatmap_id === undefined ? {} : { beatmap_id: String(beatmap_id) }) },
+      message: t("dashboard:referee.draft.edited"),
     })
   }
 
@@ -458,21 +430,18 @@ export function useRefereeMatchSheet({
 
   return {
     t,
-    lng,
     qc,
     homeId,
     awayId,
     home,
     away,
     draft,
-    step,
     facts,
     slotColors,
     skipDraft,
     mapScoresQuery,
     mapWinners,
     closeAdvance,
-    slotOf,
     name,
     whenLabel,
     mpIdRaw,
@@ -485,7 +454,6 @@ export function useRefereeMatchSheet({
     poolId,
     poolRows,
     maps,
-    beatmaps,
     poolLoading,
     setPoolOverride,
     referees,
@@ -504,18 +472,14 @@ export function useRefereeMatchSheet({
     addTeamOptions,
     addTeamMut,
     removeTeamMut,
-    score,
     lobbyFinished,
     stageLabel,
-    results,
-    lastPick,
     timerSec,
     formatLabel,
     chatPrompt,
     streamInput,
     lobbySize,
     setCmd,
-    sideLabel,
     saveMp,
     run,
     startDraft,
@@ -523,6 +487,8 @@ export function useRefereeMatchSheet({
     chooseAfterRoll,
     addrefBlock,
     pickMap,
+    editDraft,
+    draftTeams,
     wbd,
     inviteBlock,
     flowSteps,

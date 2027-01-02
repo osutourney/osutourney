@@ -192,6 +192,8 @@ export async function applyMapScores(ctx: Internal, scores: MapScoreLine[], game
   const mapWinner: DraftSide = red > blue ? 'red' : 'blue';
   if (!isQualFormat(ctx.rules)) {
     ctx.draft.score[mapWinner] += 1;
+    ctx.draft.lastMapWinner = mapWinner;
+    ctx.draft.secondStarter = undefined;
   }
   if (ctx.phase !== 'qual_replay') {
     ctx.draft.mapsPlayed += 1;

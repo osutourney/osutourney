@@ -48,13 +48,17 @@ export function createScheduledEvents(token: string, fetchImpl: typeof fetch = f
 
   return {
     /** Posts in a channel of that server; only the given role is mentioned. */
-    async announce(guildId: string, channelId: string, content: string, roleId: string | null): Promise<void> {
+    async announce(guildId: string, channelId: string, message: Record<string, unknown>, roleId: string | null): Promise<void> {
       // The id comes from staff: it must not reach a channel of another server.
       const channel = await request<{ guild_id?: string }>('GET', `/channels/${channelId}`);
       if (channel.guild_id !== guildId) throw new DiscordEventError(403);
+      // The role with the id of the server is everyone.
+      const role = roleId === guildId ? null : roleId;
       await request('POST', `/channels/${channelId}/messages`, {
-        content: (roleId ? `<@&${roleId}> ${content}` : content).slice(0, 2000),
-        allowed_mentions: { parse: [], roles: roleId ? [roleId] : [] },
+        content: [role ? `<@&${role}>` : '', typeof message.content === 'string' ? message.content : '']
+          .filter(Boolean).join(' ').slice(0, 2000),
+        embeds: message.embeds ?? [],
+        allowed_mentions: { parse: [], roles: role ? [role] : [] },
       });
     },
     async create(guildId: string, data: ScheduledEventData): Promise<string> {

@@ -2,12 +2,14 @@ import type { AuditWriter } from '@osutourney/audit';
 import type { BracketNode, BracketRepository, CompetitionRepository, Entity } from '../domain/index.js';
 import {
   applyDraftAction,
+  applyDraftEdit,
   applyRoll,
   applyRollChoice,
   asObject,
   createMatchDraft,
   setTiebreakerBeatmap,
   skipPlaySteps,
+  type DraftEdit,
   type DraftLocks,
   type DraftRules,
   type DraftSide,
@@ -175,6 +177,13 @@ export const applySeriesDraftAction = (deps: Deps, nodeId: number, action: Serie
   mutateDraft(deps, nodeId, `series.draft.${action.type}`, (series) => ({
     ...series,
     draft: skipPlaySteps(ruled(() => applyDraftAction(series.draft, action))),
+  }), actor);
+
+export const editSeriesDraft = (deps: Deps, nodeId: number, edit: DraftEdit, actor?: string) =>
+  mutateDraft(deps, nodeId, 'series.draft.edit', (series) => ({
+    ...series,
+    // Series winners are confirmed per map, not in the draft.
+    draft: ruled(() => applyDraftEdit(series.draft, { ...edit, winner: undefined })),
   }), actor);
 
 export const setSeriesTiebreaker = (deps: Deps, nodeId: number, beatmapId: number, actor?: string) =>

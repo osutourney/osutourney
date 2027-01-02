@@ -7,7 +7,7 @@ export const catalogSearchSchema = z.object({ q: z.string(), limit: z.number().i
 
 /** Commands the autoreferee accepts; each carries its own extra fields. */
 export const refereeDispatchTypeSchema = z.enum([
-  'chat', 'draft.protect', 'draft.ban', 'draft.pick', 'draft.undo', 'timeout.grant', 'continue',
+  'chat', 'draft.protect', 'draft.ban', 'draft.pick', 'draft.undo', 'draft.edit', 'timeout.grant', 'continue',
   'warmup.yes', 'warmup.no', 'warmup.done', 'roll.choice', 'roll', 'score.apply', 'tb.yes', 'tb.no',
   'replay.yes', 'replay.no', 'start', 'referee_override_start', 'panic', 'resume', 'score.set',
 ]);

@@ -74,6 +74,7 @@ docker-stack.yml    production stack (Swarm)
 | New page / route | `apps/web/src/app/[lng]/…` (RSC `page.tsx`) + island `*-client.tsx` in `features/` |
 | UI primitive | `packages/ui` (BEM) + tokens in `packages/tokens` |
 | Public site view (edition page) | live: `/ops/site-templates` (table `site_templates`); shipped default: `.bbx` in `packages/site-templates/src/`; data in the `/bbx` context (`contracts/bbx-context.ts` + `api/modules/edition/build-bbx-context.ts`) |
+| Sheet editor and its preview | `apps/web/src/features/site-pages/sheet-*.tsx`; preview frame route `app/[lng]/sheet-preview` |
 | Text in the UI | `packages/i18n/src/locales/{es,en}/<namespace>.json` — both locales |
 | Bancho / referee behavior | engine `packages/autoreferee`, host `apps/bancho`, orchestration `packages/features/bancho-bot`, desktop `apps/referee` |
 | Version / release | [docs/operations/release.md](operations/release.md) |

@@ -1,9 +1,7 @@
 import {
   announcementText,
-  resultsCopypasta,
   startingSoonText,
-  streamTitle,
-  type ResultsLabels,
+  streamTitle
 } from '@osutourney/rules/referee-helpers';
 import { Button, Panel, Text, Toolbar } from "@osutourney/ui"
 import { IconCheck, IconCopy } from "@tabler/icons-react"
@@ -28,20 +26,6 @@ type BroadcastInput = {
 type BroadcastStripProps = {
   t: (key: RefereeMessageKey) => string
   stream: BroadcastInput
-  results: {
-    home: string
-    away: string
-    homeScore: number
-    awayScore: number
-    winner?: string
-    protects?: { team: string; map: string }[]
-    bans?: { team: string; map: string }[]
-    maps?: { slot: string; pickedBy: string }[]
-    mpLink?: string
-  }
-  labels: ResultsLabels
-  /** Qualifier lobbies have no H2H rundown — hide Discord results paste. */
-  showResults?: boolean
 }
 
 async function copyText(text: string) {
@@ -79,11 +63,7 @@ function CopyBtn({
 export function BroadcastStrip({
   t,
   stream,
-  results,
-  labels,
-  showResults = true,
 }: BroadcastStripProps) {
-  const resultsText = resultsCopypasta(results, labels)
   const soon = startingSoonText(stream)
 
   return (
@@ -110,13 +90,6 @@ export function BroadcastStrip({
               text={soon}
               copiedLabel={t("copied")}
             />
-            {showResults ? (
-              <CopyBtn
-                label={t("resultsTitle")}
-                text={resultsText}
-                copiedLabel={t("copied")}
-              />
-            ) : null}
           </Toolbar>
         </div>
       </Panel.Body>

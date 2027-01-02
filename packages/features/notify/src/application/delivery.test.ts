@@ -6,6 +6,12 @@ import {
   createNotificationStore, deliveryPatch, jobRunPatch, mergeTemplatePayload, parseDeliveryTarget, NotifyService,
 } from '../index.js';
 
+const textOf = (built: Record<string, unknown>) => {
+  const embed = (built.embeds as Array<Record<string, unknown>> | undefined)?.[0];
+  return [built.content, embed?.title, embed?.description, ...((embed?.fields as Array<{ value: string }>) ?? []).map((field) => field.value), (embed?.footer as { text?: string })?.text]
+    .filter(Boolean).join('\n');
+};
+
 describe('notify delivery helpers', () => {
   it('builds a job payload with event, notification, and job run ids', () => {
     const n = 1;
@@ -25,50 +31,52 @@ describe('notify delivery helpers', () => {
   });
 
   it('renders Nest-aligned templates', () => {
-    expect(buildNotificationTemplate('staff_apply', { editionName: 'OWC', name: 'Bob' }).content)
+    expect(textOf(buildNotificationTemplate('staff_apply', { editionName: 'OWC', name: 'Bob' })))
       .toContain('Bob');
-    expect(buildNotificationTemplate('staff_decision', { editionName: 'OWC', accepted: true }).content)
+    expect(textOf(buildNotificationTemplate('staff_decision', { editionName: 'OWC', accepted: true })))
       .toContain('accepted');
-    expect(buildNotificationTemplate('staff_decision', { editionName: 'OWC', accepted: false }).content)
+    expect(textOf(buildNotificationTemplate('staff_decision', { editionName: 'OWC', accepted: false })))
       .toContain('rejected');
-    expect(buildNotificationTemplate('team_invite', { editionName: 'OWC', teamName: 'Alpha' }).content)
+    expect(textOf(buildNotificationTemplate('team_invite', { editionName: 'OWC', teamName: 'Alpha' })))
       .toContain('Alpha');
-    expect(buildNotificationTemplate('team_member_added', { editionName: 'OWC', teamName: 'Alpha' }).content)
+    expect(textOf(buildNotificationTemplate('team_member_added', { editionName: 'OWC', teamName: 'Alpha' })))
       .toContain('Alpha');
-    expect(buildNotificationTemplate('team_member_verify', {
+    expect(textOf(buildNotificationTemplate('team_member_verify', {
       editionName: 'OWC', teamName: 'Alpha', verifyUrl: 'https://example/verify',
-    }).content).toContain('https://example/verify');
-    expect(buildNotificationTemplate('registrations_closed', { editionName: 'OWC', kind: 'staff' }).content)
-      .toContain('staff registrations');
-    expect(buildNotificationTemplate('lifecycle', { editionName: 'OWC', status: 'active' }).content)
+    }))).toContain('https://example/verify');
+    expect(textOf(buildNotificationTemplate('registrations_closed', { editionName: 'OWC', kind: 'staff' })))
+      .toContain('Staff registrations');
+    expect(textOf(buildNotificationTemplate('lifecycle', { editionName: 'OWC', status: 'active' })))
       .toContain('active');
-    expect(buildNotificationTemplate('scores_locked', { editionName: 'OWC', lobbyIndex: '2' }).content)
+    expect(textOf(buildNotificationTemplate('scores_locked', { editionName: 'OWC', lobbyIndex: '2' })))
       .toContain('lobby #2');
     expect(buildNotificationTemplate('lobby_reminder', {
       editionName: 'OWC', matchup: 'A vs B', minutes: '10', when: 'soon', lobbyIndex: '3',
     }).embeds).toBeTruthy();
-    expect(buildNotificationTemplate('lobby_reschedule', {
+    expect(textOf(buildNotificationTemplate('lobby_reschedule', {
       editionName: 'OWC', matchup: 'A vs B', when: 'tomorrow',
-    }).content).toContain('tomorrow');
-    expect(buildNotificationTemplate('rounds_omitted', {
+    }))).toContain('tomorrow');
+    expect(textOf(buildNotificationTemplate('rounds_omitted', {
       editionName: 'OWC', roundLabels: ['QF', 'SF'],
-    }).content).toContain('QF, SF');
-    expect(buildNotificationTemplate('generic', { content: 'hello' }).content).toBe('hello');
+    }))).toContain('QF, SF');
+    expect(textOf(buildNotificationTemplate('generic', { content: 'hello' }))).toBe('hello');
+    expect(buildNotificationTemplate('lifecycle', {}, 'en', { templates: { lifecycle: { enabled: false } } }))
+      .toMatchObject({ disabled: true });
   });
 
   it('merges template output into enqueue payload', () => {
     const merged = mergeTemplatePayload({ foo: 1 }, 'lifecycle', { editionName: 'OWC', status: 'active' });
     expect(merged.type).toBe('lifecycle');
-    expect(merged.content).toContain('active');
+    expect(textOf(merged)).toContain('active');
     expect(merged.foo).toBe(1);
   });
 
   it('maps payload shapes into Discord message bodies', () => {
-    expect(buildDiscordMessageBody({ content: 'hello' })).toEqual({ content: 'hello' });
-    expect(buildDiscordMessageBody({ message: 'hi' })).toEqual({ content: 'hi' });
+    expect(buildDiscordMessageBody({ content: 'hello' })).toEqual({ content: 'hello', allowed_mentions: { parse: [] } });
+    expect(buildDiscordMessageBody({ message: 'hi' })).toEqual({ content: 'hi', allowed_mentions: { parse: [] } });
     expect(buildDiscordMessageBody({ type: 'lobby.reminder', summary: 'starts soon' }))
-      .toEqual({ content: 'starts soon' });
-    expect(buildDiscordMessageBody({ embeds: [{ title: 't' }] })).toEqual({ embeds: [{ title: 't' }] });
+      .toEqual({ content: 'starts soon', allowed_mentions: { parse: [] } });
+    expect(buildDiscordMessageBody({ embeds: [{ title: 't' }] })).toEqual({ embeds: [{ title: 't' }], allowed_mentions: { parse: [] } });
   });
 
   it('builds sent and failed patches', () => {
@@ -86,7 +94,7 @@ describe('language of the notices', () => {
 
   it('writes every template in both languages', () => {
     for (const kind of kinds) {
-      const [en, es] = (['en', 'es'] as const).map((language) => buildNotificationTemplate(kind, vars, language).content);
+      const [en, es] = (['en', 'es'] as const).map((language) => textOf(buildNotificationTemplate(kind, vars, language)));
       expect(es, kind).toBeTruthy();
       expect(es, kind).not.toBe(en);
     }
@@ -94,11 +102,11 @@ describe('language of the notices', () => {
 
   it('shows dates as Discord timestamps', () => {
     const when = '2026-01-02T03:04:05.000Z';
-    expect(buildNotificationTemplate('lobby_reschedule', { ...vars, matchup: 'A vs B', when }, 'es').content)
-      .toBe('**OWC** — A vs B se reprogramó: <t:1767323045:f>.');
-    expect(buildNotificationTemplate('billing_grace', { guild_id: '1', graceUntil: when }, 'en').content)
-      .toContain('<t:1767323045:f>');
-    expect(buildNotificationTemplate('lobby_reschedule', { ...vars, when: '18:00' }, 'en').content).toContain('18:00 UTC');
+    expect(textOf(buildNotificationTemplate('lobby_reschedule', { ...vars, matchup: 'A vs B', when }, 'es')))
+      .toContain('<t:1767323045:F>');
+    expect(textOf(buildNotificationTemplate('billing_grace', { guild_id: '1', graceUntil: when }, 'en')))
+      .toContain('<t:1767323045:F>');
+    expect(textOf(buildNotificationTemplate('lobby_reschedule', { ...vars, when: '18:00' }, 'en'))).toContain('18:00 UTC');
   });
 
   it.each([
@@ -122,6 +130,24 @@ describe('language of the notices', () => {
       { ofEdition: read, ofGuild: read },
     );
     await service.enqueue({ channel: 'dm:1', payload: {}, template: 'team_invite', ...input });
-    expect((inserted[0]!.payload as { content: string }).content).toContain(expected);
+    expect(textOf(inserted[0]!.payload as Record<string, unknown>)).toContain(expected);
+  });
+});
+
+describe('who a notification can ping', () => {
+  it('never everyone or here, whatever the payload looks like', () => {
+    for (const payload of [
+      { content: '@everyone' }, { message: '@here' }, { text: '@everyone' }, { type: 'x', summary: '@here' },
+      { other: '@everyone' }, { content: 'x', allowed_mentions: { parse: ['everyone'] } },
+    ]) {
+      expect(buildDiscordMessageBody(payload).allowed_mentions).toEqual({ parse: [] });
+    }
+  });
+
+  it('keeps the roles a template lists, without the everyone role of the server', () => {
+    const built = buildNotificationTemplate('registrations_closed', {}, 'en', {
+      guildId: '5', templates: { registrations_closed: { content: '<@&5> <@&9>' } },
+    });
+    expect(buildDiscordMessageBody(built).allowed_mentions).toEqual({ parse: [], roles: ['9'] });
   });
 });

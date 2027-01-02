@@ -1,6 +1,9 @@
 "use client"
 
-import { Badge, Button, LoadingState, Panel, Text, Toolbar } from "@osutourney/ui"
+import { Badge, Button, LoadingState, Panel, Segmented, Text, Toolbar } from "@osutourney/ui"
+import { useParams } from "next/navigation"
+import { useState } from "react"
+import { DiscordMessagesPanel } from "@/features/discord/discord-messages-panel"
 import { EditionPageChrome } from "@/components/edition-page-chrome"
 import { DiscordChannelsPanel } from "@/features/discord/discord-channels-panel"
 import { DiscordRolesPanel } from "@/features/discord/discord-roles-panel"
@@ -24,6 +27,43 @@ const channelRows = (rows: unknown) => {
 export function DiscordSetupView({ model }: { model: DiscordSetupPageModel }) {
   const { t, guildMissing, describe, draft, setDraft, setup, categories, channels, roles, namesValid, save, apply } = model
   const status = draft?.status ?? "draft"
+  const { edition_id } = useParams<{ edition_id: string }>()
+  const [tab, setTab] = useState<"setup" | "messages">("setup")
+
+  const setupTab = () => {
+    if (setup.isLoading || !draft) return <LoadingState />
+    return (
+      <div className="discord-setup">
+        <Panel variant="glass" tight>
+          <div className="discord-setup__group">
+            <div className="discord-setup__group-head">
+              <Text>{t("dashboard:discordSetup.automation")}</Text>
+              <Badge variant={status === "needs_permissions" ? "destructive" : "secondary"}>
+                {t(`dashboard:discordSetup.status.${status}`)}
+              </Badge>
+            </div>
+            {draft.lastError ? (
+              <>
+                <Text>{t("dashboard:discordSetup.permissionsHelp")}</Text>
+                {discordErrorCodes(draft.lastError).map((code) => (
+                  <Text key={code} muted>{describe(code)}</Text>
+                ))}
+              </>
+            ) : null}
+            {guildMissing ? <Text>{t("dashboard:discordSetup.noServer")}</Text> : null}
+            {namesValid ? null : <Text muted>{t("dashboard:discordSetup.fillNames")}</Text>}
+          </div>
+        </Panel>
+        <DiscordRolesPanel value={draft} onChange={setDraft} liveRoles={named(roles.data)} />
+        <DiscordChannelsPanel
+          value={draft}
+          onChange={setDraft}
+          liveChannels={channelRows(channels.data)}
+          liveCategories={named(categories.data)}
+        />
+      </div>
+    )
+  }
 
   return (
     <EditionPageChrome
@@ -31,7 +71,7 @@ export function DiscordSetupView({ model }: { model: DiscordSetupPageModel }) {
       crumb={t("dashboard:discord.title")}
       description={t("dashboard:discord.description")}
       actions={
-        <Toolbar>
+        tab === "messages" ? null : <Toolbar>
           <Button variant="outline" disabled={!draft || !namesValid} loading={save.isPending} onClick={() => save.mutate()}>
             {t("dashboard:common.save")}
           </Button>
@@ -41,39 +81,19 @@ export function DiscordSetupView({ model }: { model: DiscordSetupPageModel }) {
         </Toolbar>
       }
     >
-      {setup.isLoading || !draft ? (
-        <LoadingState />
-      ) : (
-        <div className="discord-setup">
-          <Panel variant="glass" tight>
-            <div className="discord-setup__group">
-              <div className="discord-setup__group-head">
-                <Text>{t("dashboard:discordSetup.automation")}</Text>
-                <Badge variant={status === "needs_permissions" ? "destructive" : "secondary"}>
-                  {t(`dashboard:discordSetup.status.${status}`)}
-                </Badge>
-              </div>
-              {draft.lastError ? (
-                <>
-                  <Text>{t("dashboard:discordSetup.permissionsHelp")}</Text>
-                  {discordErrorCodes(draft.lastError).map((code) => (
-                    <Text key={code} muted>{describe(code)}</Text>
-                  ))}
-                </>
-              ) : null}
-              {guildMissing ? <Text>{t("dashboard:discordSetup.noServer")}</Text> : null}
-              {namesValid ? null : <Text muted>{t("dashboard:discordSetup.fillNames")}</Text>}
-            </div>
-          </Panel>
-          <DiscordRolesPanel value={draft} onChange={setDraft} liveRoles={named(roles.data)} />
-          <DiscordChannelsPanel
-            value={draft}
-            onChange={setDraft}
-            liveChannels={channelRows(channels.data)}
-            liveCategories={named(categories.data)}
-          />
-        </div>
-      )}
+      <Segmented
+        aria-label={t("dashboard:discord.title")}
+        value={tab}
+        onValueChange={setTab}
+        options={[
+          { value: "setup", label: t("dashboard:messageTemplates.tabSetup") },
+          { value: "messages", label: t("dashboard:messageTemplates.tabMessages") },
+        ]}
+      />
+      <div hidden={tab !== "messages"}>
+        <DiscordMessagesPanel editionId={edition_id} />
+      </div>
+      {tab === "messages" ? null : setupTab()}
     </EditionPageChrome>
   )
 }

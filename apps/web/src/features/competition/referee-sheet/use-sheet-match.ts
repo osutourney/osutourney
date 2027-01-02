@@ -94,6 +94,12 @@ export function useSheetMatch({ lobby, lobbyId, matchId, editionId, roundProp, h
   const away = awayId ? teamLabel(awayId) : t("dashboard:competitionFlow.sideBlue")
   const homeSeed = homeId ? teamSeed.get(homeId) ?? null : null
   const awaySeed = awayId ? teamSeed.get(awayId) ?? null : null
+  const logoOf = (id: string) => {
+    const team = rowsOf(teams.data).find((item) => String(item.id) === id)
+    return team?.logoUrl as string | null | undefined
+  }
+  const homeLogo = logoOf(homeId)
+  const awayLogo = logoOf(awayId)
   const draft = readNodeDraft(draftQuery.data)
   const step = activeDraftStep(draft)
   const meta = readMatchMeta(row.result)
@@ -142,5 +148,5 @@ export function useSheetMatch({ lobby, lobbyId, matchId, editionId, roundProp, h
     onError: (e) => notify.error(e),
   })
 
-  return { match, teams, players, staff, edition, tournament, teamName, row, homeId, awayId, teamLabel, home, away, homeSeed, awaySeed, draft, step, meta, settings, round, facts, slotColors, skipDraft, playersPerSide, mapScoresQuery, mapWinners, closeAdvance };
+  return { match, teams, players, staff, edition, tournament, teamName, row, homeId, awayId, teamLabel, home, away, homeSeed, awaySeed, homeLogo, awayLogo, draft, step, meta, settings, round, facts, slotColors, skipDraft, playersPerSide, mapScoresQuery, mapWinners, closeAdvance };
 }

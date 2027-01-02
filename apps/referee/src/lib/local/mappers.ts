@@ -1,3 +1,4 @@
+import { sortBySlot } from "@osutourney/ui"
 import type {
   RemoteBeatmap,
   RemoteLobby,
@@ -127,7 +128,7 @@ export function toRemoteMappool(pool: LocalMappool): RemoteMappool {
   return {
     id: pool.id,
     name: pool.name,
-    beatmaps: pool.beatmaps.map(toRemoteBeatmap),
+    beatmaps: sortBySlot(pool.beatmaps, (bm) => bm.slot).map(toRemoteBeatmap),
   }
 }
 

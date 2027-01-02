@@ -1,5 +1,4 @@
 import { asRecord } from '@/lib/format-record';
-import { readLobbySettings } from "@osutourney/contracts/lobby-settings"
 
 /**
  * Bancho `!mp addref` / `!mp invite` need the osu! username — never Discord /
@@ -38,32 +37,3 @@ export function idOf(row: Record<string, unknown>): string {
   return String(row.id ?? row.user_id ?? row.userId ?? "")
 }
 
-/**
- * Unified referee surface: collapsible Bancho setup, Next Action + draft board,
- * colored mappool. Shared by lobby Sheet and bracket node Rundown.
- */
-export function editionMatchIndex(
-  preferred: number | null | undefined,
-  matchRow: Record<string, unknown>,
-  lobbyRow: Record<string, unknown>,
-): number | undefined {
-  const settings = readLobbySettings(lobbyRow.settings)
-  const result = asRecord(matchRow.result) ?? {}
-  const candidates = [
-    preferred,
-    matchRow.match_index,
-    matchRow.matchIndex,
-    result.match_index,
-    result.matchIndex,
-    settings.match_index,
-    settings.matchIndex,
-  ]
-  for (const value of candidates) {
-    if (typeof value === "number" && Number.isFinite(value)) return value
-    if (typeof value === "string" && value.trim() !== "") {
-      const parsed = Number(value)
-      if (Number.isFinite(parsed)) return parsed
-    }
-  }
-  return undefined
-}

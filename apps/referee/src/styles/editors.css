@@ -82,38 +82,6 @@
   gap: var(--space-4);
 }
 
-.ref-draft-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.ref-draft-steps__step {
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  font-size: var(--text-xs);
-  color: var(--muted-foreground);
-  background: color-mix(in oklch, var(--foreground) 5%, transparent);
-}
-
-.ref-draft-steps__step--red {
-  border-left: 3px solid var(--destructive);
-}
-
-.ref-draft-steps__step--blue {
-  border-left: 3px solid var(--accent);
-}
-
-.ref-draft-steps__step.is-active {
-  color: var(--foreground);
-  font-weight: 600;
-  background: color-mix(in oklch, var(--primary) 16%, transparent);
-}
-
-.ref-draft-steps__step.is-done {
-  opacity: 0.5;
-}
-
 /* Local editor dialogs: compact forms, primary action on the right. */
 .ref-local-form {
   display: grid;

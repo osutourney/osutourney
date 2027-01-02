@@ -475,8 +475,12 @@ export class RosterController {
               Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`,
               'Content-Type': 'application/json',
             },
-            // No @everyone or @here from a text staff can edit freely.
-            body: JSON.stringify({ content, allowed_mentions: { parse: ['users', 'roles'] } }),
+            // No @everyone or @here from a text staff can edit freely; the role with the id of
+            // the server is everyone too.
+            body: JSON.stringify({
+              content: content.replaceAll(`<@&${hostGuildId}>`, ''),
+              allowed_mentions: { parse: ['users', 'roles'] },
+            }),
           });
           if (!response.ok) return undefined;
           const json = await response.json() as { id?: string };

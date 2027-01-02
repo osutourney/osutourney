@@ -1,8 +1,7 @@
 import { activeDraftStep } from '@osutourney/rules/node-draft';
 import { timerSecondsForDraftStep } from '@osutourney/rules/referee-rules-facts';
-import { Panel } from '@osutourney/ui';
+import { Panel, type DraftTeams } from '@osutourney/ui';
 import { type RefereeRemoteClient, type RemoteBeatmap } from '../../lib/remote-api';
-import { DraftHelperBar } from './draft-helper-bar';
 import { MappoolPanel } from './mappool-panel';
 import { MatchTeamsPanel } from './match-teams-panel';
 import { WbdConfirm } from './wbd-confirm';
@@ -26,6 +25,7 @@ export function WorkspaceDraftBody({
   beatmaps,
   ircChannel,
   sendCommand,
+  draftTeams,
   isQualifier,
   qualifierTeamColumns,
   h2hTeamColumns,
@@ -54,6 +54,7 @@ export function WorkspaceDraftBody({
   beatmaps: RemoteBeatmap[];
   ircChannel: string | null;
   sendCommand: (channel: string, command: string) => Promise<void>;
+  draftTeams: DraftTeams;
   isQualifier: boolean;
   qualifierTeamColumns: { id: string; name: string; side: "red" | "blue" | null; roster: RemotePlayer[]; canRemove: boolean; }[];
   h2hTeamColumns: ({ id: string; name: string; side: "red"; roster: RemotePlayer[]; canRemove: boolean; } | { id: string; name: string; side: "blue"; roster: RemotePlayer[]; canRemove: boolean; })[];
@@ -74,20 +75,6 @@ export function WorkspaceDraftBody({
 }) {
   return (
     <>
-      {step === "draft" ? (
-      <DraftHelperBar
-        t={t}
-        draft={draft}
-        rules={{ ...editionSettings, ...roundSettings, ...lobbySettings }}
-        redTeamName={redTeamName}
-        blueTeamName={blueTeamName}
-        beatmaps={beatmaps}
-        ircChannel={ircChannel}
-        onSendCommand={sendCommand}
-      />
-
-      ) : null}
-
       {step === "setup" ? (
       <MatchTeamsPanel
         t={t}
@@ -128,13 +115,12 @@ export function WorkspaceDraftBody({
 
       ) : null}
 
-      {step === "draft" || (step === "setup" && skipDraft) ? (
+      {step === "setup" && skipDraft ? (
       <MappoolPanel
         t={t}
         beatmaps={beatmaps}
         draft={draft}
-        redTeamName={redTeamName}
-        blueTeamName={blueTeamName}
+        teams={draftTeams}
         ircChannel={ircChannel}
         autoLoadOnPick={autoLoadOnPick}
         onAutoLoadOnPickChange={setAutoLoadOnPick}

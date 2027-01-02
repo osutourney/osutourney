@@ -75,6 +75,14 @@ export async function setHeldScore(ctx: Internal, red: number, blue: number) {
     return;
   }
   ctx.heldMaps += red + blue - (ctx.draft.score.red + ctx.draft.score.blue);
+  // Only one map more for one side says who won the latest map.
+  const gained = { red: red - ctx.draft.score.red, blue: blue - ctx.draft.score.blue };
+  if (gained.red !== 0 || gained.blue !== 0) {
+    const single = Math.abs(gained.red) + Math.abs(gained.blue) === 1 && gained.red >= 0 && gained.blue >= 0;
+    const side = gained.red === 1 ? 'red' : 'blue';
+    ctx.draft.lastMapWinner = single ? side : undefined;
+    ctx.draft.secondStarter = undefined;
+  }
   ctx.draft.score = { red, blue };
   await announce(ctx, `${teamName(ctx, 'red')} ${red} - ${blue} ${teamName(ctx, 'blue')}.`);
   ctx.emitter.emit('score', { red, blue });

@@ -1,16 +1,14 @@
 "use client"
 
+import { MatchNoticesPanel } from "@/features/competition/match-notices-panel"
 import { rowsOf } from "@/lib/paged-list"
 import type { MatchView } from '@osutourney/contracts/competition-views';
 import { resolveBroadcastTemplates } from '@osutourney/contracts/broadcast-templates';
 import { readMatchMeta } from '@osutourney/contracts/match-meta';
 import {
   announcementText,
-  mpLinkFor,
-  resultsCopypasta,
   startingSoonText,
   streamTitle,
-  type ResultsLabels,
 } from '@osutourney/rules/referee-helpers';
 import { Button, Input, Panel, Stack, Text, Toolbar } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -24,11 +22,9 @@ import { labelOf } from "@/components/resource-list"
 import {
   forfeitBracketNode,
   forfeitLobby,
-  getLobbyDraft,
   getMatch,
   patchMatchMeta,
 } from "@/features/competition/api"
-import { readNodeDraft, type DraftEntry } from "@/features/competition/node-utils"
 import { getEdition, getTournament, listTeams } from "@/lib/dashboard-api"
 import { useEditionTimezone } from "@/hooks/use-edition-timezone"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
@@ -37,7 +33,6 @@ import { EditionDateTime } from "@/components/edition-datetime"
 import { formatInTimezone } from "@/lib/tournament-timezone"
 import { readLobbySettings } from "@osutourney/contracts/lobby-settings"
 import { readEditionSettings as readStoredEditionSettings } from "@osutourney/contracts/stored-edition-settings"
-import { draftScoreWinner } from "@/features/competition/draft-ui-helpers"
 
 type TeamSide = "home" | "away"
 
@@ -55,32 +50,6 @@ function broadcastTournamentLabel(tournamentName: string, editionName: string): 
  * Spodai-sheet one-clicks next to the rundown: stream title / announcement,
  * Discord results copypasta, stream+VOD fields, and WBD.
  */
-function editionMatchIndex(
-  preferred: number | null | undefined,
-  matchRow: Record<string, unknown>,
-  lobbyRow: Record<string, unknown> | null,
-): number | undefined {
-  const settings = readLobbySettings(lobbyRow?.settings)
-  const result = asRecord(matchRow.result) ?? {}
-  const candidates = [
-    preferred,
-    matchRow.match_index,
-    matchRow.matchIndex,
-    result.match_index,
-    result.matchIndex,
-    settings.match_index,
-    settings.matchIndex,
-  ]
-  for (const value of candidates) {
-    if (typeof value === "number" && Number.isFinite(value)) return value
-    if (typeof value === "string" && value.trim() !== "") {
-      const parsed = Number(value)
-      if (Number.isFinite(parsed)) return parsed
-    }
-  }
-  return undefined
-}
-
 export function NodeRefereeKit({
   editionId,
   lobby,
@@ -89,7 +58,6 @@ export function NodeRefereeKit({
   awayId,
   teamLabel,
   nodeId,
-  matchIndex,
   finished = false,
   onChanged,
 }: {
@@ -102,7 +70,6 @@ export function NodeRefereeKit({
   /** When set, WBD uses the bracket-node forfeit (advances the bracket). */
   nodeId?: string
   /** Bracket node index for Discord results (`Match N`). */
-  matchIndex?: number | null
   finished?: boolean
   onChanged?: () => void
 }) {
@@ -122,12 +89,6 @@ export function NodeRefereeKit({
     queryKey: ["teams", editionId],
     queryFn: () => listTeams({ edition_id: editionId }),
   })
-  const draftQuery = useQuery({
-    queryKey: ["lobby-draft", lobbyId],
-    queryFn: () => getLobbyDraft(lobbyId),
-    enabled: Boolean(lobbyId),
-  })
-
   const edition = useQuery({
     queryKey: ["dash-edition", editionId],
     queryFn: () => getEdition(editionId),
@@ -162,7 +123,6 @@ export function NodeRefereeKit({
     t("dashboard:competitionFlow.sideBlue")
   const homeSeed = homeId ? teamSeed.get(homeId) ?? null : null
   const awaySeed = awayId ? teamSeed.get(awayId) ?? null : null
-  const draft = readNodeDraft(draftQuery.data)
   const meta = readMatchMeta(row.result)
   const settings = readLobbySettings(lobby?.settings)
   const editionSettings = readStoredEditionSettings(edition.data?.settings)
@@ -178,39 +138,7 @@ export function NodeRefereeKit({
     typeof scheduledAt === "string" ? (
       <EditionDateTime value={String(scheduledAt)} timezone={timezone} showZone />
     ) : null
-  const mpId = String(lobby?.externalId ?? lobby?.external_id ?? "")
-  const side = (entry: DraftEntry) => (entry.side === "red" ? red : blue)
-  const slotOf = (entry: DraftEntry) => entry.slot ?? String(entry.beatmap_id ?? "?")
 
-  const labels: ResultsLabels = {
-    protects: t("dashboard:referee.results.protects"),
-    bans: t("dashboard:referee.results.bans"),
-    rundown: t("dashboard:referee.results.rundown"),
-    winner: t("dashboard:referee.results.winner"),
-    mpLink: t("dashboard:referee.results.mpLink"),
-    informative: t("dashboard:referee.results.informative"),
-    pickedBy: t("dashboard:referee.results.pickedBy"),
-  }
-  const score = draft?.score ?? { red: 0, blue: 0 }
-  const matchNumber = editionMatchIndex(matchIndex, asRecord(row) ?? {}, lobby)
-  const results = resultsCopypasta(
-    {
-      home: red,
-      away: blue,
-      homeSeed,
-      awaySeed,
-      homeScore: score.red,
-      awayScore: score.blue,
-      winner: draftScoreWinner(score, red, blue),
-      protects: draft?.protects.map((entry) => ({ team: side(entry), map: slotOf(entry) })),
-      bans: draft?.bans.map((entry) => ({ team: side(entry), map: slotOf(entry) })),
-      maps: draft?.picks.map((entry) => ({ slot: slotOf(entry), pickedBy: side(entry) })),
-      mpLink: mpId ? mpLinkFor(mpId) : undefined,
-      eventLabel: meta.eventLabel ?? undefined,
-      matchId: matchNumber,
-    },
-    labels,
-  )
   const tournamentRow = asRecord(tournament.data) ?? {}
   const editionRow = asRecord(edition.data) ?? {}
   const tournamentName = String(
@@ -290,11 +218,7 @@ export function NodeRefereeKit({
           <CopyBlock title={t("dashboard:referee.streamTitle")} text={streamTitle(streamInput)} />
           <CopyBlock title={t("dashboard:referee.announcement")} text={announcementText(streamInput)} />
           <CopyBlock title={t("dashboard:referee.startingSoon")} text={startingSoonText(streamInput)} />
-          <CopyBlock
-            title={t("dashboard:referee.resultsTitle")}
-            hint={t("dashboard:referee.resultsHint")}
-            text={results}
-          />
+          <MatchNoticesPanel matchId={matchId} />
 
           {matchId ? (
             <Stack spacing="tight">

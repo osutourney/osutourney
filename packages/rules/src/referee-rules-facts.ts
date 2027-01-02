@@ -3,6 +3,7 @@ import { resolveFmRules } from './fm-rules-inheritance.js';
 import { type FmRules } from '@osutourney/contracts/fm-rules';
 import { type DraftStep, type NodeDraft } from './node-draft.js';
 import { readRosterRules, tierLimitsLabel, type TierBan } from './roster-rules.js';
+import { secondBanSchema, type SecondBan } from '@osutourney/contracts/competition';
 import { tierBanSchema } from '@osutourney/contracts/roster-rules';
 import { readEditionSettings } from '@osutourney/contracts/stored-edition-settings';
 import { readLobbySettings } from '@osutourney/contracts/lobby-settings';
@@ -48,6 +49,7 @@ export type RefereeRulesFacts = {
   blindProtects?: boolean;
   /** Maps each team closes to the rival's players of a tier. */
   tierBan?: TierBan;
+  secondBan?: SecondBan;
   /** Players of each tier on the field in every map ("≥1×T3"); empty without limits. */
   lineupTiers: string;
   banOrder?: string;
@@ -194,6 +196,12 @@ function summarizeFm(rules: FmRules | undefined): string {
  * Resolves the facts the referee needs mid-match without opening Settings.
  * Prefer draft rules when a draft is active; otherwise round/edition cascade.
  */
+/** Absent, not `undefined`, without a second ban phase. */
+function secondBanFact(value: unknown): { secondBan?: SecondBan } {
+  const parsed = secondBanSchema.safeParse(value);
+  return parsed.success ? { secondBan: parsed.data } : {};
+}
+
 export function refereeRulesFacts(input: {
   draft?: NodeDraft | null;
   lobbySettings?: unknown;
@@ -317,6 +325,7 @@ export function refereeRulesFacts(input: {
     protectOrder,
     blindProtects: boolFrom(roundDraft, 'blindProtects') ?? boolFrom(editionDraft, 'blindProtects'),
     tierBan: tierBan.success ? tierBan.data : undefined,
+    ...secondBanFact(roundDraft.secondBan !== undefined ? roundDraft.secondBan : editionDraft.secondBan),
     lineupTiers: tierLimitsLabel(readRosterRules(input.editionSettings), 'perMap'),
     banOrder,
     rollOutcome,

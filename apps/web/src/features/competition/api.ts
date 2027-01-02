@@ -281,7 +281,7 @@ export async function getLobbyDraft(lobby_id: string) {
 
 export async function draftAction(
   lobby_id: string,
-  action: "start" | "roll" | "choice" | "protect" | "ban" | "pick" | "play" | "undo",
+  action: "start" | "roll" | "choice" | "protect" | "ban" | "pick" | "play" | "undo" | "edit",
   body?: unknown,
 ) {
   return apiSend(`${base}/lobbies/${lobby_id}/draft/${action}`, "POST", body ?? {})
@@ -313,6 +313,7 @@ export async function seriesDraftAction(
     | "pick"
     | "tiebreaker"
     | "undo"
+    | "edit"
     | "import-scores"
     | "confirm"
     | "finalize",

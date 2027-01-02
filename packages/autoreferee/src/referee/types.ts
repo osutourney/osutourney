@@ -207,6 +207,7 @@ export type RefereeDispatch =
   | { type: 'draft.ban'; slot: string; side?: DraftSide }
   | { type: 'draft.pick'; slot: string; side?: DraftSide }
   | { type: 'draft.undo' }
+  | { type: 'draft.edit'; kind: 'protect' | 'ban' | 'pick'; index: number; slot: string }
   | { type: 'timeout.grant'; side?: DraftSide }
   | { type: 'continue' }
   | { type: 'warmup.yes'; side?: DraftSide; osuId?: string }

@@ -2,6 +2,7 @@ import type { Database } from '@osutourney/database';
 import { readEditionWithTournament } from '@osutourney/edition';
 import { createNotificationStore, NotifyService } from '@osutourney/notify';
 import { readGuildTournamentSettings, readTournament } from '@osutourney/tournament';
+import { messageLook } from './message-look.js';
 
 /** Notices in the language of the edition's tournament, or of the server's one. */
 export function createNotifyService(
@@ -11,5 +12,6 @@ export function createNotifyService(
   return new NotifyService(createNotificationStore({ dbRead, dbWrite }), queue, {
     ofEdition: async (id) => (await readEditionWithTournament(dbRead, id, readTournament))?.tournamentSettings,
     ofGuild: (guildId) => readGuildTournamentSettings(dbRead, guildId),
+    look: (id) => messageLook(dbRead, id),
   });
 }

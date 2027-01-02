@@ -5,7 +5,7 @@ import type { users } from '@osutourney/database/identity';
 import type { beatmaps, mappools } from '@osutourney/database/mappool';
 import type { userAvailabilities } from '@osutourney/database/product';
 import type { players, teams } from '@osutourney/database/roster';
-import type { divisions } from '@osutourney/database/tournament';
+import type { divisions, tournaments } from '@osutourney/database/tournament';
 import { inArray, or } from 'drizzle-orm';
 
 type Row<T extends { $inferSelect: unknown }> = T['$inferSelect'];
@@ -19,6 +19,7 @@ export type CompetitionSources = {
   activeEditions(db: Database): Promise<Array<Row<typeof editions>>>;
   editions(db: Database, ids: number[]): Promise<Array<Row<typeof editions>>>;
   guildId(db: Database, editionId: number): Promise<string | null>;
+  tournament(db: Database, id: number): Promise<Row<typeof tournaments> | undefined>;
   phase(db: Database, id: number): Promise<Row<typeof phases> | undefined>;
   phases(db: Database, editionId: number): Promise<Array<Row<typeof phases>>>;
   division(db: Database, id: number): Promise<Row<typeof divisions> | undefined>;

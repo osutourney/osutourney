@@ -82,6 +82,8 @@ export function useMatchTeams({
     hasBothTeams: Boolean(redTeam && blueTeam),
     redTeamName,
     blueTeamName,
+    redLogo: (redTeam?.logoUrl ?? redTeam?.logo_url) as string | null | undefined,
+    blueLogo: (blueTeam?.logoUrl ?? blueTeam?.logo_url) as string | null | undefined,
     homeSeed: teamSeed(redTeam),
     awaySeed: teamSeed(blueTeam),
     qualifierTeamColumns,

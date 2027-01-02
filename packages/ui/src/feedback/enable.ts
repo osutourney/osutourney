@@ -15,6 +15,15 @@ function ripple(target: HTMLElement, event: PointerEvent) {
 }
 
 /**
+ * Where the tooltip goes. Never inside a dialog popup: its transform would offset our fixed position and widen
+ * its scroll area. The portal around it is still painted above the modal (`--z-tooltip`). A native modal
+ * `<dialog>` is in the top layer, so there it has to be inside.
+ */
+export function hintHost(target: Pick<Element, "closest">, fallback: Element): Element {
+  return target.closest("dialog") ?? target.closest("[data-base-ui-portal]") ?? fallback
+}
+
+/**
  * Shows the `title` of an element as our own tooltip: the browser's cannot be styled. The attribute
  * is taken away the first time it is pointed at, and its text stays readable to screen readers.
  */
@@ -44,8 +53,7 @@ function tooltips() {
     if (!text) return
     shownFor = target
     tip.textContent = text
-    // Inside an open modal, or it would be painted behind it.
-    ;(target.closest("dialog, [role=dialog]") ?? document.body).append(tip)
+    hintHost(target, document.body).append(tip)
     const box = target.getBoundingClientRect()
     const own = tip.getBoundingClientRect()
     const left = Math.min(Math.max(box.left + box.width / 2 - own.width / 2, GAP), window.innerWidth - own.width - GAP)

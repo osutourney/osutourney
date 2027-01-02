@@ -696,7 +696,8 @@
         "blindProtects": "Protects are chosen in secret and announced together.",
         "higherSeed": "The team with the better seed chooses whether to start the draft.",
         "lineupTiers": "Every map is played with {tiers}.",
-        "fmMinMods": "In Free Mod every team adds up to at least {count} mods."
+        "fmMinMods": "In Free Mod every team adds up to at least {count} mods.",
+        "secondBan": "Second ban phase after {after} picks. Bans per team: {count}."
       }
     },
     "agenda": {
@@ -758,7 +759,12 @@
       "qualifier": "Qualifiers",
       "stream": "Stream"
     },
-    "addToCalendar": "Subscribe to calendar"
+    "addToCalendar": "Subscribe to calendar",
+    "eventsDescription": "Streams, deadlines and activities from the staff",
+    "pastEvents": "Past events",
+    "eventsEmpty": "No events yet",
+    "eventsEmptyHint": "When the staff publish one it shows up here, and you can ask to be reminded.",
+    "eventsAll": "All events"
   },
   "ladderBoard": {
     "title": "Standings board",
@@ -1202,6 +1208,7 @@
     "sidebar": "Sidebar",
     "toggleSidebar": "Toggle sidebar",
     "moveWindow": "Move window",
+    "showPassword": "Show password",
     "resizeWindow": "Resize window"
   },
   "settings": {

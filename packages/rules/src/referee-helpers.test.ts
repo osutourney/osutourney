@@ -13,7 +13,6 @@ import {
   mpLinkFor,
   mpMapBlock,
   mpSetupBlock,
-  resultsCopypasta,
   scheduleText,
   startingSoonText,
   streamTitle,
@@ -131,28 +130,6 @@ describe('match live state', () => {
       poolSlots: ['NM1', 'NM2', 'HD1', 'TB'],
       usedSlots: ['NM1', 'hd1'],
     })).toEqual(['NM2', 'TB']);
-  });
-});
-
-describe('results copypasta', () => {
-  it('lists protects, bans, rundown (informative maps included) and the mp link', () => {
-    const text = resultsCopypasta({
-      home: 'A', away: 'B', homeScore: 2, awayScore: 0, winner: 'A', mpLink: mpLinkFor(99),
-      stage: 'RO16', matchId: 12,
-      protects: [{ team: 'A', map: 'NM1' }],
-      bans: [{ team: 'B', map: 'HD1' }],
-      maps: [
-        { slot: 'NM2', pickedBy: 'A', winner: 'A', scores: { home: 1000, away: 900 } },
-        { slot: 'TB1', winner: 'B', informative: true },
-      ],
-    });
-    expect(text).toContain('**RO16:** Match 12');
-    expect(text).toContain('**A** :red_circle: | 2 - 0 | :blue_circle: **B**');
-    expect(text).toContain('- A: NM1');
-    expect(text).toContain('- B: HD1');
-    expect(text).toContain('1. NM2 [picked by A] - A (1,000 - 900)');
-    expect(text).toContain('2. TB1 - B _(informative)_');
-    expect(text).toContain('MP link: <https://osu.ppy.sh/community/matches/99>');
   });
 });
 

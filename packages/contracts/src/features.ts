@@ -165,6 +165,8 @@ export const followsJobSchema = z.object({ v: messageVersionSchema, event_id: z.
 /** Timer: tell staff about matches that moved and places left empty. */
 export const staffShiftsJobSchema = z.object({ v: messageVersionSchema, event_id: z.string().min(1) });
 /** Timer: bring the Discord roles of members up to date. */
+/** Timer: what the bot posts on its own about matches and the week ahead. */
+export const discordPostsJobSchema = z.object({ v: messageVersionSchema, event_id: z.string().min(1) });
 export const memberRolesJobSchema = z.object({ v: messageVersionSchema, event_id: z.string().min(1) });
 /** Timer: recompute ratings from the match history. */
 export const ratingsJobSchema = z.object({ v: messageVersionSchema, event_id: z.string().min(1) });

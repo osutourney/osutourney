@@ -32,6 +32,13 @@ export class MappoolService {
   private replayService?: MappoolReplays;
   private releaseImages: (urls: readonly unknown[]) => Promise<void> = async () => {};
 
+  private releasedPool: (mappoolId: number) => Promise<unknown> = async () => {};
+
+  /** Told when a pool goes public, to announce it. */
+  useReleaseNotice(notice: (mappoolId: number) => Promise<unknown>) {
+    this.releasedPool = notice;
+  }
+
   constructor(
     private readonly store: MappoolStore,
     redisUrl: string,
@@ -216,6 +223,7 @@ export class MappoolService {
     if (!before) throw DomainError.notFound('Mappool not found');
     const updated = await this.store.pools.updatePool(id, { published, updatedAt: new Date() });
     await this.audit({ action: 'mappool.set_visibility', entityType: 'mappool', entityId: String(id), before, after: updated });
+    if (published) await this.releasedPool(id);
     return updated;
   }
 

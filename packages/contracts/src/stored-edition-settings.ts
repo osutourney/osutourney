@@ -67,6 +67,8 @@ const shape = {
   screening_results_sent_at: text,
   screeningResultsSentAt: text,
   screening_results_message_id: text,
+  /** Read with `readMessageTemplates`. */
+  messageTemplates: z.unknown(),
   appeals_open: flag,
 
   // Older keys of the referee sheet and the auto scheduler.

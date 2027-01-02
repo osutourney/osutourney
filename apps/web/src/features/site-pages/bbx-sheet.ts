@@ -59,7 +59,7 @@ export function resolveLabels<T>(value: T, t: BbxMessages): T {
  * have no tags of ours: written for any other site, they also work here.
  */
 export const SITE_DRAWS = [
-  "audio", "card", "empty-state", "event", "fact", "facts", "field", "file", "filters", "flag", "hero", "item",
+  "audio", "button", "card", "empty-state", "event", "fact", "facts", "field", "file", "filters", "flag", "hero", "item",
   "items", "matchup", "media-card", "menu", "menu-item", "message", "page-header", "pagination",
   "section-header", "stat", "stats", "timeline", "track",
 ] as const

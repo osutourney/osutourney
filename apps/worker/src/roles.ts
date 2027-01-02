@@ -2,6 +2,7 @@ import type { WorkerEnv } from '@osutourney/config';
 import { QUEUE_NAMES } from '@osutourney/contracts';
 import { startCommunity } from './consumers/community.js';
 import { startCompetition } from './consumers/competition.js';
+import { startDiscordPosts } from './consumers/discord-posts.js';
 import { startEdition } from './consumers/edition.js';
 import { startHealth } from './consumers/health.js';
 import { startMedia } from './consumers/media.js';
@@ -31,6 +32,7 @@ export const ROLES: Record<Role, Consumers[]> = {
     { start: startNotifications, queues: [QUEUE_NAMES.notifyDeliver] },
     { start: startOutbox, queues: [QUEUE_NAMES.outboxEffects] },
     { start: startMemberRoles, queues: [QUEUE_NAMES.discordMemberRoles] },
+    { start: startDiscordPosts, queues: [QUEUE_NAMES.discordPosts] },
   ],
   // The heavy ones: rating rebuilds and mappacks.
   ratings: [

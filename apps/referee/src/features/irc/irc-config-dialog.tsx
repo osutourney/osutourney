@@ -5,15 +5,15 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  IconButton,
   Input,
+  PasswordInput,
   PropField,
   PropSwitch,
   Stack,
   Text,
   Toolbar,
 } from "@osutourney/ui"
-import { IconEye, IconEyeOff, IconPlugConnected, IconTrash } from "@tabler/icons-react"
+import { IconPlugConnected, IconTrash } from "@tabler/icons-react"
 import { useEffect, useState } from "react"
 import type { RefereeMessageKey } from "../../lib/i18n"
 import { ircBridge, isTauriRuntime, type IrcStoreState } from "../../lib/irc-bridge"
@@ -34,7 +34,6 @@ export function IrcConfigDialog({
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
   const [saveKeychain, setSaveKeychain] = useState(true)
-  const [showPassword, setShowPassword] = useState(false)
   const [connecting, setConnecting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -124,25 +123,13 @@ export function IrcConfigDialog({
                 />
               </PropField>
               <PropField label={t("ircPassLabel")} hint={t("ircPassHint")} htmlFor="modal-irc-pass">
-                <div className="ref-local-inline">
-                  <Input
-                    id="modal-irc-pass"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                  <IconButton
-                    type="button"
-                    variant="ghost"
-                    aria-label={t("ircShowPassword")}
-                    aria-pressed={showPassword}
-                    title={t("ircShowPassword")}
-                    onClick={() => setShowPassword((v) => !v)}
-                  >
-                    {showPassword ? <IconEyeOff size={18} /> : <IconEye size={18} />}
-                  </IconButton>
-                </div>
+                <PasswordInput
+                  id="modal-irc-pass"
+                  autoComplete="current-password"
+                  value={password}
+                  toggleLabel={t("ircShowPassword")}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
               </PropField>
               <PropSwitch label={t("ircSaveKeychain")} checked={saveKeychain} onCheckedChange={setSaveKeychain} />
               {error ?? irc.error ? (

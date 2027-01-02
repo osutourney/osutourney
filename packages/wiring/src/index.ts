@@ -1,4 +1,7 @@
 export { createNotifyService } from './notifier.js';
+export { digestPorts, releasePorts } from './discord-posts.js';
+export { recordMappoolReleased } from './mappool-released.js';
+export { messageLook } from './message-look.js';
 /**
  * Where the modules are connected: each port of one feature is answered by the features that own
  * the data. Server apps share it; features never import it.
@@ -14,3 +17,4 @@ export * from './guild-admin.js';
 export * from './division-sources.js';
 export { memberRoleSources } from './member-role-sources.js';
 export { shiftSources } from './shift-sources.js';
+export { matchAnnouncementPorts } from './match-announcement.js';

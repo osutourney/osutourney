@@ -1,3 +1,4 @@
+import type { SecondBan } from '@osutourney/contracts/competition';
 import { lobbyList, readLobbySettings } from '@osutourney/contracts/lobby-settings';
 
 /**
@@ -31,6 +32,8 @@ export type DraftStep = {
   side?: DraftSide;
   beatmap_id?: number;
   status: 'pending' | 'active' | 'done' | 'skipped';
+  /** Ban of the second ban phase. */
+  secondBan?: true;
 };
 
 export type DraftEntry = {
@@ -38,6 +41,44 @@ export type DraftEntry = {
   slot?: string;
   beatmap_id?: number;
 };
+
+export type DraftScore = { red: number; blue: number };
+
+/** Map winners recorded on the play steps. */
+export function recordedScore(phases: ReadonlyArray<Pick<DraftStep, 'type' | 'side' | 'status'>>): DraftScore {
+  const score = { red: 0, blue: 0 };
+  for (const step of phases) {
+    const play = step.type === 'play' || step.type === 'tiebreaker';
+    if (play && step.status === 'done' && step.side) score[step.side] += 1;
+  }
+  return score;
+}
+
+/**
+ * Score of a draft, always from the winners of its maps. `scoreAdjust` is what staff added or took
+ * away by hand. Without it, stored points beyond the winners only stand for played maps that have no
+ * winner recorded (drafts saved before winners were kept): never more than those maps.
+ */
+export function draftScore(draft: {
+  phases: ReadonlyArray<Pick<DraftStep, 'type' | 'side' | 'status'>>;
+  score: DraftScore;
+  scoreAdjust?: DraftScore;
+}): DraftScore {
+  const won = recordedScore(draft.phases);
+  const adjust = draft.scoreAdjust;
+  if (adjust) {
+    return { red: Math.max(0, won.red + adjust.red), blue: Math.max(0, won.blue + adjust.blue) };
+  }
+  const extra = {
+    red: Math.max(0, draft.score.red - won.red),
+    blue: Math.max(0, draft.score.blue - won.blue),
+  };
+  const unrecorded = draft.phases.filter(
+    (step) => (step.type === 'play' || step.type === 'tiebreaker') && step.status === 'done' && !step.side,
+  ).length;
+  while (extra.red + extra.blue > unrecorded) extra[extra.red > extra.blue ? 'red' : 'blue'] -= 1;
+  return { red: won.red + extra.red, blue: won.blue + extra.blue };
+}
 
 export type NodeDraft = {
   mode?: string;
@@ -56,6 +97,7 @@ export type NodeDraft = {
     maxSameModPickStreak?: number;
     maxSameModBanStreak?: number;
     tiebreaker?: boolean;
+    secondBan?: SecondBan;
   };
   phases: DraftStep[];
   protects: DraftEntry[];
@@ -66,6 +108,7 @@ export type NodeDraft = {
   choice?: RollChoice;
   locks?: { unbannable: string[]; unprotectable: string[]; tiebreaker?: string };
   score: { red: number; blue: number };
+  scoreAdjust?: DraftScore;
   status: 'idle' | 'drafting' | 'playing' | 'finished';
 };
 
@@ -165,6 +208,8 @@ export function readNodeDraft(data: unknown): NodeDraft | null {
   if (!raw) return null;
   const rules = asObj(raw.rules) ?? {};
   const score = asObj(raw.score) ?? {};
+  const phases = asObjArray(raw.phases) as unknown as DraftStep[];
+  const scoreAdjust = asObj(raw.scoreAdjust) as DraftScore | undefined;
   return {
     mode: typeof raw.mode === 'string' ? raw.mode : undefined,
     mappool_id:
@@ -172,7 +217,7 @@ export function readNodeDraft(data: unknown): NodeDraft | null {
         ? raw.mappool_id
         : undefined,
     rules: rules as NodeDraft['rules'],
-    phases: asObjArray(raw.phases) as unknown as DraftStep[],
+    phases,
     protects: asObjArray(raw.protects) as unknown as DraftEntry[],
     bans: asObjArray(raw.bans) as unknown as DraftEntry[],
     picks: asObjArray(raw.picks) as unknown as DraftEntry[],
@@ -180,7 +225,8 @@ export function readNodeDraft(data: unknown): NodeDraft | null {
     rollTies: typeof raw.rollTies === 'number' ? raw.rollTies : undefined,
     choice: typeof raw.choice === 'string' ? (raw.choice as RollChoice) : undefined,
     locks: readLocks(raw.locks),
-    score: { red: Number(score.red ?? 0), blue: Number(score.blue ?? 0) },
+    score: draftScore({ phases, score: { red: Number(score.red ?? 0), blue: Number(score.blue ?? 0) }, scoreAdjust }),
+    scoreAdjust,
     status: (raw.status as NodeDraft['status']) ?? 'idle',
   };
 }

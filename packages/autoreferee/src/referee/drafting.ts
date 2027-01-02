@@ -1,7 +1,7 @@
 import { expandSideOrder } from '../draft/order.js';
 import { wouldExceedSameModStreak } from '../draft/mod-streak.js';
 import { filterAvailableSlots, formatSlotList } from '../draft/slots.js';
-import { type DraftEntry, type DraftScriptPhase, type DraftSide } from '../draft/types.js';
+import { type BanStarter, type DraftEntry, type DraftScriptPhase, type DraftSide, type MappoolSlot } from '../draft/types.js';
 import {
   type Internal,
   abortIrcTimer,
@@ -68,6 +68,13 @@ export async function promptDraftStep(ctx: Internal) {
   }
   const side = sideOnTurn(ctx, phase);
   const context = phase.type;
+  if (!side) {
+    await announce(ctx, 'No map winner to go by: whoever bans first (!ban <map>) starts this ban phase.');
+    await startTimer(ctx, ctx.rules.timers.draftActionSec, async () => {
+      await announce(ctx, 'ban timeout.');
+    });
+    return;
+  }
   const slots = filterAvailableSlots(ctx.pool, ctx.draft, context, side);
   const team = side === 'red'
     ? (ctx.opts.teams.red?.name ?? 'Red')
@@ -86,14 +93,32 @@ export async function promptDraftStep(ctx: Internal) {
   });
 }
 
-export function sideOnTurn(ctx: Internal, phase: DraftScriptPhase): DraftSide {
+/** Undefined in a second ban phase that no map result settles: the first ban decides. */
+export function sideOnTurn(ctx: Internal, phase: DraftScriptPhase): DraftSide | undefined {
   const firstPick = ctx.draft.firstPickSide ?? 'red';
   if (phase.type === 'pick_play') {
     return ctx.draft.picks.length % 2 === 0 ? firstPick : otherSide(firstPick);
   }
   // Whoever picks first leaves the first protect and ban to the rival.
   const first = ctx.draft.firstPickSide ? otherSide(ctx.draft.firstPickSide) : ctx.draft.rollWinner ?? 'red';
+  if (phase.type === 'ban' && phase.first) {
+    const starter = banStarter(ctx, phase.first, first);
+    if (!starter) return undefined;
+    return ctx.draft.actionsDoneInPhase % 2 === 0 ? starter : otherSide(starter);
+  }
   return expandSideOrder(phase.order, phase.countPerSide, first)[ctx.draft.actionsDoneInPhase] ?? first;
+}
+
+/** `firstBan` opened the first ban phase. */
+function banStarter(ctx: Internal, rule: BanStarter, firstBan: DraftSide): DraftSide | undefined {
+  const rollWinner = ctx.draft.rollWinner ?? 'red';
+  if (rule === 'roll_winner') return rollWinner;
+  if (rule === 'roll_loser') return otherSide(rollWinner);
+  if (rule === 'same') return firstBan;
+  if (rule === 'reverse') return otherSide(firstBan);
+  const winner = ctx.draft.lastMapWinner;
+  if (!winner) return ctx.draft.secondStarter;
+  return rule === 'last_map_winner' ? winner : otherSide(winner);
 }
 
 export function otherSide(side: DraftSide): DraftSide {
@@ -184,6 +209,17 @@ export async function grantTimeout(ctx: Internal, side: DraftSide, force = false
   });
 }
 
+/** Whether the latest ban belongs to a second ban phase, with no map picked since. */
+function inSecondBan(ctx: Internal): boolean {
+  const { script, scriptIndex, actionsDoneInPhase, picks } = ctx.draft;
+  const current = script[scriptIndex];
+  if (current?.type === 'ban' && current.first) return actionsDoneInPhase > 0;
+  const previous = script[scriptIndex - 1];
+  const before = script[scriptIndex - 2];
+  return previous?.type === 'ban' && Boolean(previous.first)
+    && before?.type === 'pick_play' && before.until.kind === 'maps_played' && picks.length === before.until.count;
+}
+
 export async function undoLastDraftAction(ctx: Internal) {
   if (ctx.mapInProgress) {
     await announce(ctx, 'Cannot undo after the map has started.');
@@ -212,12 +248,14 @@ export async function undoLastDraftAction(ctx: Internal) {
   }
 
   const kind = ctx.draft.log.at(-1);
-  // Once a map was played the bans stand.
-  if (!kind || ctx.draft.picks.length > 0) {
+  // Once a map was played the bans before it stand.
+  if (!kind || (ctx.draft.picks.length > 0 && !inSecondBan(ctx))) {
     await announce(ctx, 'Nothing to undo.');
     return;
   }
   const inPhase = ctx.draft.actionsDoneInPhase > 0;
+  // The first ban of an unsettled second phase also takes back who starts it.
+  if (ctx.draft.actionsDoneInPhase <= 1) ctx.draft.secondStarter = undefined;
   if (!inPhase && ctx.draft.scriptIndex > 0) ctx.draft.scriptIndex -= 1;
   // Blind protects are taken back together: both captains send them again.
   const blind = blindPhase(ctx);
@@ -233,6 +271,42 @@ export async function undoLastDraftAction(ctx: Internal) {
   saveState(ctx, 'undo');
   await announce(ctx, `Undid ${kind.replace('_', ' ')} ${removed.map((row) => `${row.slot} (${row.side})`).join(', ')}.`);
   await promptDraftStep(ctx);
+}
+
+/** Staff corrected a done entry: swap its map, leaving the rest of the draft as it is. */
+export async function editDraftEntry(
+  ctx: Internal,
+  kind: 'protect' | 'ban' | 'pick',
+  index: number,
+  slotToken: string,
+) {
+  const lists = { protect: ctx.draft.protects, ban: ctx.draft.bans, pick: ctx.draft.picks };
+  const list = lists[kind];
+  // Manual dispatches arrive unchecked.
+  const entry = list?.[index];
+  const found = ctx.pool.find((row) => row.slot.toLowerCase() === String(slotToken).toLowerCase());
+  if (!entry || !found) {
+    await announce(ctx, `Cannot change that ${kind}.`);
+    return;
+  }
+  const others = { ...ctx.draft, [`${kind}s`]: list.filter((_, i) => i !== index) };
+  // Protects come before the picks, which may well include the protected map.
+  if (kind === 'protect') others.picks = [];
+  if (!filterAvailableSlots(ctx.pool, others, kind, entry.side).some((row) => row.slot === found.slot)) {
+    await announce(ctx, `Slot not available: ${found.slot}`);
+    return;
+  }
+  list[index] = { ...entry, slot: found.slot, beatmapId: found.beatmapId };
+  await announce(ctx, `${kind} ${entry.slot} changed to ${found.slot} (${entry.side}).`);
+  await reloadCurrentPick(ctx, kind === 'pick' && index === list.length - 1, found);
+  saveState(ctx, 'edit');
+}
+
+/** The corrected pick is the map waiting in the lobby: load the right one. */
+async function reloadCurrentPick(ctx: Internal, latest: boolean, found: MappoolSlot) {
+  if (!latest || ctx.phase !== 'playing' || ctx.mapInProgress) return;
+  await setLobbyMap(ctx, found);
+  await announce(ctx, `Map ${found.slot}${modTag(found)}.`);
 }
 
 export async function applyDraftAction(
@@ -286,6 +360,9 @@ export async function applyDraftAction(
   if (kind === 'player_ban') ctx.draft.playerBans.push(entry);
   if (kind === 'pick') ctx.draft.picks.push(entry);
   else ctx.draft.log.push(kind);
+  if (kind === 'ban' && current?.type === 'ban' && current.first && !sideOnTurn(ctx, current)) {
+    ctx.draft.secondStarter = side;
+  }
 
   await abortIrcTimer(ctx);
   await announce(ctx, kind === 'player_ban' && current?.type === 'player_ban'

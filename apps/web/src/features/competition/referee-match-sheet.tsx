@@ -1,20 +1,18 @@
 "use client"
 
 import {
-  Button,
-  IconButton,
   Panel,
   Text,
   StepButton,
   Steps,
 } from "@osutourney/ui"
-import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react"
 import type { ReactNode, SetStateAction } from "react"
 import { LobbyImportScores } from "@/features/competition/lobby-import-scores"
 import { RefereeStateRail } from "@/components/referee-state-rail"
 import { asRecordArray } from "@/lib/format-record"
 import { SheetBroadcast } from "@/features/competition/referee-sheet/sheet-broadcast"
 import { RefereeCollapse } from "@/components/referee-collapse"
+import { RefereeClockCopy } from "@/features/competition/referee-clock-copy"
 import { RefereeLobbyControlsCopy } from "@/components/referee-lobby-controls-copy"
 import { RefereeRulesStrip } from "@/components/referee-rules-strip"
 import { SheetSetupColumn } from "@/features/competition/referee-sheet/sheet-setup-column"
@@ -31,8 +29,6 @@ export function RefereeMatchSheet({
   homeId: homeIdProp,
   awayId: awayIdProp,
   teamLabel: teamLabelProp,
-  /** Bracket / edition match index (`#N`) — never the DB id. */
-  matchIndex: matchIndexProp,
   finished = false,
   onChanged,
   showWbd = true,
@@ -47,7 +43,6 @@ export function RefereeMatchSheet({
   homeId?: string
   awayId?: string
   teamLabel?: (id: string) => string
-  matchIndex?: number | null
   finished?: boolean
   onChanged?: () => void
   showWbd?: boolean
@@ -58,21 +53,18 @@ export function RefereeMatchSheet({
 }) {
   const {
     t,
-    lng,
     qc,
     homeId,
     awayId,
     home,
     away,
     draft,
-    step,
     facts,
     slotColors,
     skipDraft,
     mapScoresQuery,
     mapWinners,
     closeAdvance,
-    slotOf,
     name,
     whenLabel,
     mpIdRaw,
@@ -85,7 +77,6 @@ export function RefereeMatchSheet({
     poolId,
     poolRows,
     maps,
-    beatmaps,
     poolLoading,
     setPoolOverride,
     referees,
@@ -104,18 +95,14 @@ export function RefereeMatchSheet({
     addTeamOptions,
     addTeamMut,
     removeTeamMut,
-    score,
     lobbyFinished,
     stageLabel,
-    results,
-    lastPick,
     timerSec,
     formatLabel,
     chatPrompt,
     streamInput,
     lobbySize,
     setCmd,
-    sideLabel,
     saveMp,
     run,
     startDraft,
@@ -123,16 +110,15 @@ export function RefereeMatchSheet({
     chooseAfterRoll,
     addrefBlock,
     pickMap,
+    editDraft,
+    draftTeams,
     wbd,
     inviteBlock,
     flowSteps,
     playWinner,
     lobbyClosed,
-  } = useRefereeMatchSheet({ lobby, lobbyId, matchId, editionId, round: roundProp, homeId: homeIdProp, awayId: awayIdProp, teamLabel: teamLabelProp, matchIndex: matchIndexProp, finished, onChanged, showWbd })
+  } = useRefereeMatchSheet({ lobby, lobbyId, matchId, editionId, round: roundProp, homeId: homeIdProp, awayId: awayIdProp, teamLabel: teamLabelProp, finished, onChanged, showWbd })
 
-  const stepIndex = flowSteps.findIndex((item) => item.id === flowStep)
-  const previous = flowSteps[stepIndex - 1]
-  const next = flowSteps[stepIndex + 1]
   const stepDone = {
     setup: Boolean(mpIdRaw),
     draft: draft?.status === "finished" || draft?.status === "playing",
@@ -175,7 +161,7 @@ export function RefereeMatchSheet({
           {flowStep === "setup" || playing ? (
             <RefereeLobbyControlsCopy
               lobbyName={name}
-              preferredTimerSec={timerSec}
+              clock={flowStep === "draft" ? null : <RefereeClockCopy chooseSeconds={timerSec} />}
               setRulesCommand={setCmd}
             />
           ) : null}
@@ -224,21 +210,14 @@ export function RefereeMatchSheet({
 
       {flowStep === "draft" && !skipDraft ? (
         <SheetDraftColumn
-          home={home}
-          score={score}
-          away={away}
+          teams={draftTeams}
           formatLabel={formatLabel}
           t={t}
-          step={step}
-          sideLabel={sideLabel}
           timerSec={timerSec}
           draft={draft}
           run={run}
           startDraft={startDraft}
           chatPrompt={chatPrompt}
-          lastPick={lastPick}
-          beatmaps={beatmaps}
-          slotOf={slotOf}
           poolId={poolId}
           setPoolOverride={setPoolOverride}
           poolRows={poolRows}
@@ -251,8 +230,8 @@ export function RefereeMatchSheet({
           chooseAfterRoll={chooseAfterRoll}
           pickMap={pickMap}
           playWinner={playWinner}
+          editDraft={editDraft}
           mapWinners={mapWinners}
-          lng={lng}
         />
       ) : null}
 
@@ -295,26 +274,8 @@ export function RefereeMatchSheet({
         />
       ) : null}
 
-          <nav className="referee-workspace__nav" aria-label={t("dashboard:referee.flow.title")}>
-            {previous ? (
-              <IconButton
-                variant="ghost"
-                aria-label={t("dashboard:referee.flow.back", { step: previous.label })}
-                onClick={() => setFlowStep(previous.id)}
-              >
-                <IconArrowLeft aria-hidden />
-              </IconButton>
-            ) : null}
-            {next ? (
-              <Button size="sm" variant="secondary" onClick={() => setFlowStep(next.id)}>
-                {t("dashboard:referee.flow.next", { step: next.label })}
-                <IconArrowRight aria-hidden />
-              </Button>
-            ) : null}
-          </nav>
-
       {flowStep === "setup" || flowStep === "finish" ? (
-        <SheetBroadcast t={t} streamInput={streamInput} facts={facts} results={results} />
+        <SheetBroadcast t={t} streamInput={streamInput} matchId={facts.format !== "qualifier" ? matchId : ""} />
       ) : null}
 
           <RefereeCollapse

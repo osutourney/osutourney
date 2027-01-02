@@ -2,7 +2,7 @@
 
 import { toEntityId } from "@/lib/public-id"
 import { rowsOf } from "@/lib/paged-list"
-import { Button, Checkbox, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SlotChip, Stack, Text, Toolbar, NumberStepper } from "@osutourney/ui"
+import { Button, Checkbox, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SlotChip, Stack, Text, Toolbar, NumberStepper, sortBySlot } from "@osutourney/ui"
 import { useQueries, useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
 import { FormField } from "@/components/form-field"
@@ -101,7 +101,7 @@ export function LobbyManualScoreForm({
       queryFn: () => listMappoolBeatmaps(String(pool.id)),
     })),
   }).flatMap((query) =>
-    rowsOf(query.data).map((bm) => {
+    sortBySlot(rowsOf(query.data), (bm) => bm.slot).map((bm) => {
       const slot = bm.slot.trim()
       const title = String(bm.title ?? bm.osuBeatmapId)
       return { id: String(bm.id), slot, label: slot ? `${slot} · ${title}` : title }

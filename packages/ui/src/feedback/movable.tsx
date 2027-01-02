@@ -2,6 +2,7 @@
 
 import { IconArrowsMove } from "@tabler/icons-react"
 import { useRef, type KeyboardEvent, type PointerEvent } from "react"
+import { Button } from "../components/button"
 import { useUiLabels } from "../lib/ui-labels"
 
 const STEPS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
@@ -69,8 +70,10 @@ export function WindowHandles() {
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon-sm"
         className="dialog__move"
         aria-label={labels.move}
         onKeyDown={(event) => keys(event, false)}
@@ -81,8 +84,8 @@ export function WindowHandles() {
           })
         }
       >
-        <IconArrowsMove aria-hidden />
-      </button>
+        <IconArrowsMove className="icon" aria-hidden />
+      </Button>
       <button
         type="button"
         className="dialog__resize"

@@ -2,6 +2,8 @@ import type { AuditWriter } from '@osutourney/audit';
 import type { CompetitionRepository } from '../domain/index.js';
 import {
   applyDraftAction,
+  applyDraftEdit,
+  overrideDraftScore,
   applyPlayResult,
   applyRoll,
   applyRollChoice,
@@ -10,6 +12,7 @@ import {
   skipActiveDraftStep,
   undoLastDraftAction,
   writeDraftToResult,
+  type DraftEdit,
   type DraftLocks,
   type DraftMode,
   type DraftRules,
@@ -290,6 +293,22 @@ export async function draftPlayResult(
   return changeDraft(repo, audit, lobbyId, 'match.draft.play', actor_id, (draft) => applyPlayResult(draft, winner));
 }
 
+export async function editLobbyDraft(
+  repo: CompetitionRepository,
+  audit: AuditWriter,
+  lobbyId: number,
+  edit: DraftEdit,
+  actor_id?: string,
+) {
+  return changeDraft(repo, audit, lobbyId, 'match.draft.edit', actor_id, (draft) => {
+    // The autoreferee keeps its own score; a correction here would not reach it.
+    if (edit.winner && draft.mode === 'auto') {
+      throw new Error('The autoreferee keeps the score: stop it and use !score');
+    }
+    return applyDraftEdit(draft, edit);
+  });
+}
+
 export async function undoLobbyDraft(
   repo: CompetitionRepository,
   audit: AuditWriter,
@@ -316,7 +335,7 @@ export async function patchLobbyDraftScore(
   score: { red: number; blue: number },
   actor_id?: string,
 ) {
-  return changeDraft(repo, audit, lobbyId, 'match.draft.score', actor_id, (draft) => ({ ...draft, score }));
+  return changeDraft(repo, audit, lobbyId, 'match.draft.score', actor_id, (draft) => overrideDraftScore(draft, score));
 }
 
 export async function appendLobbyMpId(

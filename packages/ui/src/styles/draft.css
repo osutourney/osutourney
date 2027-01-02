@@ -1,0 +1,104 @@
+/* Match draft, mappool cards and lobby countdowns. Red and blue are the sides of a match. */
+.team-side--red { --team: var(--team-red); }
+.team-side--blue { --team: var(--team-blue); }
+
+.team-tag { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.team-tag__name { font-weight: 600; color: var(--team); overflow-wrap: anywhere; }
+
+.team-button {
+  border-color: var(--team);
+  background: color-mix(in srgb, var(--team) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--team);
+}
+.team-button:hover:not(:disabled) { background: color-mix(in srgb, var(--team) 26%, transparent); }
+.team-button.is-pressed,
+.team-button.is-pressed:hover:not(:disabled) { background: var(--team); color: var(--team-foreground); }
+
+.draft-setup,
+.draft-view,
+.draft-log { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+
+.draft-now {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 2px solid var(--team, var(--border));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--team, var(--primary)) 10%, var(--card));
+}
+.draft-now__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.draft-now__message { font-size: 1.125rem; }
+
+.draft-log__score { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); }
+.draft-log__heading { margin: 0 0 var(--space-1); font-size: 0.8125rem; color: var(--muted-foreground); }
+.draft-log__section.is-second-ban { padding-block: var(--space-2); border-block: 2px dashed var(--border); }
+.draft-log__rows,
+.map-pool { margin: 0; padding: 0; list-style: none; }
+.draft-log__rows { display: flex; flex-direction: column; gap: var(--space-1); }
+.draft-log__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-left: 4px solid var(--team, var(--border));
+  background: color-mix(in srgb, var(--team, var(--border)) 10%, transparent);
+}
+.draft-log__row.is-pending,
+.draft-log__row.is-skipped { opacity: 0.65; border-left-style: dashed; }
+.draft-log__row.is-done { filter: saturate(0.85); }
+.draft-log__row.is-current { outline: 2px solid var(--ring); outline-offset: -2px; }
+.draft-log__title { min-width: 0; overflow-wrap: anywhere; font-size: 0.875rem; }
+.draft-log__end { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; }
+.draft-log__winner { font-weight: 600; color: var(--team); }
+
+.draft-edit__group { margin: 0; padding: 0; border: 0; min-width: 0; }
+.draft-edit__maps { display: flex; flex-direction: column; gap: var(--space-1); max-height: 40vh; overflow: auto; }
+.draft-edit__map {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.draft-edit__map.is-pressed { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.draft-edit__map:disabled { opacity: 0.55; cursor: not-allowed; }
+.draft-edit__title { min-width: 0; overflow-wrap: anywhere; }
+.draft-edit__reason { margin-left: auto; font-size: 0.75rem; color: var(--muted-foreground); }
+
+.map-pool { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: var(--space-3); }
+.map-pool__card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 9.5rem;
+  padding: var(--space-3);
+  overflow: hidden;
+  border: 2px solid var(--team, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.map-pool__card.is-ban { border-style: dashed; }
+.map-pool__cover { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; opacity: 0.25; }
+.map-pool__card.is-ban .map-pool__cover { filter: grayscale(1); opacity: 0.12; }
+.map-pool__head,
+.map-pool__actions,
+.map-pool__state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.map-pool__title { font-weight: 600; font-size: 0.875rem; overflow-wrap: anywhere; }
+
+.match-clock { display: flex; flex-direction: column; gap: var(--space-2); }
+.match-clock__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.match-clock__label { min-width: 11rem; font-weight: 600; font-size: 0.875rem; }
+.match-clock__row .number-stepper { width: 8rem; }
+.match-clock__remaining { font-variant-numeric: tabular-nums; font-weight: 700; }

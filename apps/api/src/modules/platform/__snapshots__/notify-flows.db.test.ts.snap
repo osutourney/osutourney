@@ -82,6 +82,9 @@ exports[`notify use cases (real Postgres) > delivers to Discord 1`] = `
   "sent": [
     {
       "body": {
+        "allowed_mentions": {
+          "parse": [],
+        },
         "content": "111",
       },
       "headers": {
@@ -104,6 +107,9 @@ exports[`notify use cases (real Postgres) > delivers to Discord 1`] = `
     },
     {
       "body": {
+        "allowed_mentions": {
+          "parse": [],
+        },
         "content": "dm:d1",
       },
       "headers": {
@@ -115,6 +121,9 @@ exports[`notify use cases (real Postgres) > delivers to Discord 1`] = `
     },
     {
       "body": {
+        "allowed_mentions": {
+          "parse": [],
+        },
         "content": "http://d.test/hook",
       },
       "headers": {
@@ -125,6 +134,9 @@ exports[`notify use cases (real Postgres) > delivers to Discord 1`] = `
     },
     {
       "body": {
+        "allowed_mentions": {
+          "parse": [],
+        },
         "content": "222",
       },
       "headers": {
@@ -136,6 +148,9 @@ exports[`notify use cases (real Postgres) > delivers to Discord 1`] = `
     },
     {
       "body": {
+        "allowed_mentions": {
+          "parse": [],
+        },
         "content": "222",
       },
       "headers": {
@@ -147,6 +162,9 @@ exports[`notify use cases (real Postgres) > delivers to Discord 1`] = `
     },
     {
       "body": {
+        "allowed_mentions": {
+          "parse": [],
+        },
         "content": "333",
       },
       "headers": {
@@ -158,6 +176,9 @@ exports[`notify use cases (real Postgres) > delivers to Discord 1`] = `
     },
     {
       "body": {
+        "allowed_mentions": {
+          "parse": [],
+        },
         "content": "333",
       },
       "headers": {
@@ -549,7 +570,19 @@ exports[`notify use cases (real Postgres) > enqueues notifications 1`] = `
           "notification_id": 4,
         },
         "payload": {
-          "content": "You were invited to **A** in **Edition**. Open the edition portal to accept or decline.",
+          "allowed_mentions": {
+            "parse": [],
+          },
+          "embeds": [
+            {
+              "color": 8176895,
+              "description": "You were invited to **A** in **Edition**. Open the edition portal to accept or decline.",
+              "footer": {
+                "text": "Edition",
+              },
+              "title": "✉️ A",
+            },
+          ],
           "type": "team_invite",
         },
         "readAt": null,
@@ -575,7 +608,19 @@ exports[`notify use cases (real Postgres) > enqueues notifications 1`] = `
           "notification_id": 5,
         },
         "payload": {
-          "content": "You were invited to **team** in **Edition**. Open the edition portal to accept or decline.",
+          "allowed_mentions": {
+            "parse": [],
+          },
+          "embeds": [
+            {
+              "color": 8176895,
+              "description": "You were invited to **team** in **Edition**. Open the edition portal to accept or decline.",
+              "footer": {
+                "text": "Edition",
+              },
+              "title": "✉️ team",
+            },
+          ],
           "type": "team_invite",
         },
         "readAt": null,
@@ -601,7 +646,19 @@ exports[`notify use cases (real Postgres) > enqueues notifications 1`] = `
           "notification_id": 6,
         },
         "payload": {
-          "content": "Te invitaron a **equipo** en **Edición**. Abre el portal de la edición para aceptar o rechazar.",
+          "allowed_mentions": {
+            "parse": [],
+          },
+          "embeds": [
+            {
+              "color": 8176895,
+              "description": "Te invitaron a **equipo** en **Edición**. Abre el portal de la edición para aceptar o rechazar.",
+              "footer": {
+                "text": "Edición",
+              },
+              "title": "✉️ equipo",
+            },
+          ],
           "type": "team_invite",
         },
         "readAt": null,
@@ -619,7 +676,7 @@ exports[`notify use cases (real Postgres) > enqueues notifications 1`] = `
         "error": null,
         "kind": null,
         "message": "Failed query: insert into "notifications" ("id", "user_id", "edition_id", "type", "channel", "payload", "status", "scheduled_at", "sent_at", "read_at", "delivery_note", "created_at", "updated_at") values (default, default, $1, $2, $3, $4, $5, default, default, default, default, default, default) returning "id", "user_id", "edition_id", "type", "channel", "payload", "status", "scheduled_at", "sent_at", "read_at", "delivery_note", "created_at", "updated_at"
-params: 99,team_invite,1,{"type":"team_invite","content":"Te invitaron a **equipo** en **Edición**. Abre el portal de la edición para aceptar o rechazar."},pending",
+params: 99,team_invite,1,{"type":"team_invite","embeds":[{"color":8176895,"title":"✉️ equipo","description":"Te invitaron a **equipo** en **Edición**. Abre el portal de la edición para aceptar o rechazar.","footer":{"text":"Edición"}}],"allowed_mentions":{"parse":[]}},pending",
       },
     ],
   ],
@@ -863,7 +920,19 @@ params: 99,team_invite,1,{"type":"team_invite","content":"Te invitaron a **equip
         "edition_id": 1,
         "id": 4,
         "payload": {
-          "content": "You were invited to **A** in **Edition**. Open the edition portal to accept or decline.",
+          "allowed_mentions": {
+            "parse": [],
+          },
+          "embeds": [
+            {
+              "color": 8176895,
+              "description": "You were invited to **A** in **Edition**. Open the edition portal to accept or decline.",
+              "footer": {
+                "text": "Edition",
+              },
+              "title": "✉️ A",
+            },
+          ],
           "type": "team_invite",
         },
         "readAt": null,
@@ -881,7 +950,19 @@ params: 99,team_invite,1,{"type":"team_invite","content":"Te invitaron a **equip
         "edition_id": null,
         "id": 5,
         "payload": {
-          "content": "You were invited to **team** in **Edition**. Open the edition portal to accept or decline.",
+          "allowed_mentions": {
+            "parse": [],
+          },
+          "embeds": [
+            {
+              "color": 8176895,
+              "description": "You were invited to **team** in **Edition**. Open the edition portal to accept or decline.",
+              "footer": {
+                "text": "Edition",
+              },
+              "title": "✉️ team",
+            },
+          ],
           "type": "team_invite",
         },
         "readAt": null,
@@ -899,7 +980,19 @@ params: 99,team_invite,1,{"type":"team_invite","content":"Te invitaron a **equip
         "edition_id": null,
         "id": 6,
         "payload": {
-          "content": "Te invitaron a **equipo** en **Edición**. Abre el portal de la edición para aceptar o rechazar.",
+          "allowed_mentions": {
+            "parse": [],
+          },
+          "embeds": [
+            {
+              "color": 8176895,
+              "description": "Te invitaron a **equipo** en **Edición**. Abre el portal de la edición para aceptar o rechazar.",
+              "footer": {
+                "text": "Edición",
+              },
+              "title": "✉️ equipo",
+            },
+          ],
           "type": "team_invite",
         },
         "readAt": null,

@@ -21,7 +21,6 @@ export function BracketNodeRundown({
   homeId,
   awayId,
   teamLabel,
-  matchIndex,
   finished = false,
   onChanged,
   onGoToLobbies,
@@ -36,7 +35,6 @@ export function BracketNodeRundown({
   teamLabel: (id: string) => string
   nodeId?: string
   /** Bracket node index shown as Match N in Discord results. */
-  matchIndex?: number | null
   finished?: boolean
   onChanged: () => void
   onGoToLobbies: () => void
@@ -101,7 +99,6 @@ export function BracketNodeRundown({
           homeId={homeId}
           awayId={awayId}
           teamLabel={teamLabel}
-          matchIndex={matchIndex}
           finished={finished || draft?.status === "finished"}
           onChanged={onChanged}
           showWbd

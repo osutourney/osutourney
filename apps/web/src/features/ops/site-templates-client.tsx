@@ -7,10 +7,8 @@ import {
   Badge,
   Button,
   EmptyState,
-  Heading,
-  Stack,
+  LoadingState,
   Text,
-  Toolbar,
 } from "@osutourney/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
@@ -21,10 +19,12 @@ import { FormField } from "@/components/form-field"
 import { useNotify } from "@/components/notify/toast"
 import { OpsPageChrome } from "@/components/ops-page-chrome"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { loadBbxlang } from "@/features/site-pages/bbx-preview"
+import { SheetPicker } from "@/features/site-pages/sheet-picker"
 import { SheetWorkbench } from "@/features/site-pages/sheet-workbench"
 import type { SitePagesScope } from "@/features/site-pages/site-pages-api"
+import { loadBbxlang } from "@/features/site-pages/use-bbxlang"
 import { siteTemplateQueryKey, useSiteTemplate } from "@/features/site-pages/use-site-template"
+import { useUnsavedGuard } from "@/features/site-pages/use-unsaved-guard"
 import { listSiteTemplates, restoreSiteTemplate, saveSiteTemplate } from "./api"
 
 const QUERY_KEY = ["ops-site-templates"]
@@ -50,6 +50,8 @@ export function SiteTemplatesClient() {
   const dirty = drafts[key] !== undefined && drafts[key] !== saved
   const target = isTournament ? tournament : edition
   const scope: SitePagesScope | null = target ? { kind: isTournament ? "tournament" : "edition", id: target.id } : null
+
+  useUnsavedGuard(Object.entries(drafts).some(([name, text]) => (name === key ? dirty : text !== undefined)))
 
   const nameOf = (name: SiteTemplateKey) => {
     if (name === "tournament:home") return t("dashboard:ops.siteTemplates.tournamentHome")
@@ -118,16 +120,19 @@ export function SiteTemplatesClient() {
     if (ok) restore.mutate(key)
   }
 
+  const templateStatus = (row: { key: SiteTemplateKey; edited?: boolean }) => {
+    if (drafts[row.key] !== undefined) {
+      return <StatusChip status="pending" label={t("dashboard:ops.siteTemplates.unsaved")} />
+    }
+    return row.edited ? <Badge>{t("dashboard:ops.siteTemplates.edited")}</Badge> : null
+  }
+
   const failed = templates.isError || selected.isError
   const edited = templates.data?.find((row) => row.key === key)?.edited
 
-  return (
-    <OpsPageChrome
-      title={t("dashboard:ops.siteTemplates.title")}
-      crumb={t("dashboard:ops.siteTemplates.title")}
-      description={t("dashboard:ops.siteTemplates.description")}
-    >
-      {failed ? (
+  const body = () => {
+    if (failed) {
+      return (
         <EmptyState title={t("dashboard:ops.listLoadFailed")}>
           <Button
             variant="outline"
@@ -139,35 +144,56 @@ export function SiteTemplatesClient() {
             {t("status.tryAgain")}
           </Button>
         </EmptyState>
-      ) : (
-        <div className="site-pages-editor">
-          <aside className="site-pages-editor__list">
-            <ul>
-              {(templates.data ?? []).map((row) => (
-                <li key={row.key}>
-                  <button
-                    type="button"
-                    className="site-pages-editor__item"
-                    data-active={row.key === key}
-                    onClick={() => setKey(row.key)}
-                  >
-                    <span>{nameOf(row.key)}</span>
-                    {drafts[row.key] !== undefined ? (
-                      <StatusChip status="pending" label={t("dashboard:ops.siteTemplates.unsaved")} />
-                    ) : null}
-                    {drafts[row.key] === undefined && row.edited ? (
-                      <Badge>{t("dashboard:ops.siteTemplates.edited")}</Badge>
-                    ) : null}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </aside>
-          <section className="site-pages-editor__form">
-            <Stack spacing="tight">
-              <Heading level={4}>{nameOf(key)}</Heading>
-              <Text muted>{t("dashboard:ops.siteTemplates.viewHint")}</Text>
-            </Stack>
+      )
+    }
+    if (selected.isLoading) return <LoadingState />
+    return (
+      <SheetWorkbench
+        code={code}
+        onCode={(source) => setDrafts((all) => ({ ...all, [key]: source }))}
+        scope={scope}
+        view={isTournament ? "home" : (key.slice("edition:".length) as SiteViewKey)}
+        docKey={key}
+        title={nameOf(key)}
+        onSave={dirty && code.trim() && !save.isPending ? () => void confirmSave() : undefined}
+        picker={
+          <SheetPicker
+            current={nameOf(key)}
+            active={key}
+            groups={[
+              {
+                items: (templates.data ?? []).map((row) => ({
+                  key: row.key,
+                  label: nameOf(row.key),
+                  status: templateStatus(row),
+                  onSelect: () => setKey(row.key),
+                })),
+              },
+            ]}
+          />
+        }
+        actions={
+          <>
+            {dirty ? (
+              <>
+                <Button size="sm" loading={save.isPending} disabled={!code.trim()} onClick={() => void confirmSave()}>
+                  {t("dashboard:common.save")}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => dropDraft(key)}>
+                  {t("dashboard:ops.siteTemplates.discard")}
+                </Button>
+              </>
+            ) : null}
+            {edited ? (
+              <Button size="sm" variant="destructive" loading={restore.isPending} onClick={() => void confirmRestore()}>
+                {t("dashboard:ops.siteTemplates.restore")}
+              </Button>
+            ) : null}
+          </>
+        }
+        header={
+          <>
+            <Text muted>{t("dashboard:ops.siteTemplates.viewHint")}</Text>
             <FormField label={t("dashboard:ops.siteTemplates.previewWith")}>
               <CatalogSearch
                 key={isTournament ? "tournaments" : "editions"}
@@ -181,34 +207,19 @@ export function SiteTemplatesClient() {
                 }}
               />
             </FormField>
-            <SheetWorkbench
-              code={code}
-              onCode={(source) => setDrafts((all) => ({ ...all, [key]: source }))}
-              scope={scope}
-              view={isTournament ? "home" : (key.slice("edition:".length) as SiteViewKey)}
-            />
-            <Toolbar>
-              <Button
-                loading={save.isPending}
-                disabled={!dirty || !code.trim()}
-                onClick={() => void confirmSave()}
-              >
-                {t("dashboard:common.save")}
-              </Button>
-              {dirty ? (
-                <Button variant="outline" onClick={() => dropDraft(key)}>
-                  {t("dashboard:ops.siteTemplates.discard")}
-                </Button>
-              ) : null}
-              {edited ? (
-                <Button variant="destructive" loading={restore.isPending} onClick={() => void confirmRestore()}>
-                  {t("dashboard:ops.siteTemplates.restore")}
-                </Button>
-              ) : null}
-            </Toolbar>
-          </section>
-        </div>
-      )}
+          </>
+        }
+      />
+    )
+  }
+
+  return (
+    <OpsPageChrome
+      title={t("dashboard:ops.siteTemplates.title")}
+      crumb={t("dashboard:ops.siteTemplates.title")}
+      description={t("dashboard:ops.siteTemplates.description")}
+    >
+      {body()}
     </OpsPageChrome>
   )
 }

@@ -13,6 +13,7 @@ export type UiLabels = {
   open: string
   reset: string
   resize: string
+  showPassword: string
   sidebar: string
   toggleSidebar: string
 }
@@ -27,6 +28,7 @@ const DEFAULT_LABELS: UiLabels = {
   open: "Open",
   reset: "Reset",
   resize: "Resize window",
+  showPassword: "Show password",
   sidebar: "Sidebar",
   toggleSidebar: "Toggle sidebar",
 }

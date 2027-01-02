@@ -1,178 +1,352 @@
-.site-pages-editor {
-  display: grid;
-  grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
-  gap: var(--space-5);
-  align-items: start;
-}
-
-.site-pages-editor__list {
+.sheet-editor {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-}
-
-.site-pages-editor__list ul {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.site-pages-editor__item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  width: 100%;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: transparent;
-  color: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.site-pages-editor__item:hover,
-.site-pages-editor__item[data-active="true"] {
-  border-color: var(--border);
-  background: var(--muted);
-}
-
-.site-pages-editor__item small {
-  color: var(--muted-foreground);
-}
-
-.site-pages-editor__form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.site-pages-editor__panes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-.site-pages-editor__source {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
   gap: var(--space-2);
   min-width: 0;
+  min-height: 30rem;
 }
 
-.site-pages-editor__source > :last-child {
-  width: 100%;
+.sheet-editor[data-fullscreen] {
+  position: fixed;
+  inset: 0;
+  /* Under the menus and drawers it opens. */
+  z-index: calc(var(--z-overlay) - 1);
+  height: 100dvh;
+  padding: var(--space-3);
+  background: var(--background);
 }
 
-.site-pages-editor__insert {
+.sheet-editor__toolbar,
+.sheet-editor__actions,
+.sheet-editor__header,
+.sheet-editor__entity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sheet-editor__header {
+  align-items: flex-end;
+}
+
+.sheet-editor__actions {
+  margin-inline-start: auto;
+}
+
+.sheet-editor__group {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.sheet-editor__current {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheet-editor__menu {
+  min-width: 14rem;
   max-height: min(28rem, 70vh);
   overflow-y: auto;
 }
 
-.site-pages-editor__code {
-  min-height: 24rem;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--text-sm);
+.sheet-editor__menu-item {
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
-.site-pages-editor__preview {
-  min-width: 0;
-  min-height: 24rem;
-  padding: var(--space-4);
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--card);
+.sheet-editor__menu-item[aria-current="page"] {
+  background: var(--muted);
 }
 
-.site-pages-editor__preview-label {
-  display: block;
-  margin-bottom: var(--space-3);
+.sheet-editor__entity input {
+  width: 9rem;
 }
 
-@media (max-width: 64rem) {
-  .site-pages-editor,
-  .site-pages-editor__panes {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.sheet-editor__panes {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, var(--sheet-split)) 0.75rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
 }
 
-.site-pages-editor__diagnostics {
+.sheet-editor__source,
+.sheet-editor__preview {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  margin: 0 0 var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+}
+
+.sheet-editor__splitter {
+  position: relative;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.sheet-editor__splitter::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(50% - 1px);
+  width: 2px;
+  background: var(--border);
+}
+
+.sheet-editor__splitter:hover::after,
+.sheet-editor__splitter:focus-visible::after {
+  background: var(--primary);
+}
+
+/* One pane at a time; both stay mounted, so nothing is lost switching. */
+.sheet-editor[data-narrow] .sheet-editor__panes {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sheet-editor[data-narrow] .sheet-editor__splitter,
+.sheet-editor[data-narrow][data-shown="code"] .sheet-editor__preview,
+.sheet-editor[data-narrow][data-shown="preview"] .sheet-editor__source {
+  display: none;
+}
+
+/* ---- code ---- */
+.sheet-code {
+  --sheet-line: 1.5rem;
+  --sheet-pad: var(--space-2);
+  display: grid;
+  flex: 1;
+  grid-template-columns: max-content minmax(max-content, 1fr);
+  align-content: start;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-sm);
+  line-height: var(--sheet-line);
+}
+
+.sheet-code:focus-within {
+  border-color: var(--ring);
+}
+
+.sheet-code__gutter {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 2;
+  min-width: 3rem;
+  padding-block: var(--sheet-pad);
+  background: var(--card);
+  color: var(--muted-foreground);
+  text-align: end;
+  user-select: none;
+}
+
+.sheet-code__number {
+  height: var(--sheet-line);
+  padding-inline: var(--space-2);
+  border-inline-start: 3px solid transparent;
+}
+
+.sheet-code [data-severity] {
+  --severity: var(--muted-foreground);
+}
+
+.sheet-code [data-severity="error"] {
+  --severity: var(--destructive);
+}
+
+.sheet-code [data-severity="warning"] {
+  --severity: var(--warning);
+}
+
+.sheet-code__number[data-severity] {
+  border-inline-start-color: var(--severity);
+  color: var(--severity);
+  font-weight: 700;
+}
+
+.sheet-code__body {
+  display: grid;
+  position: relative;
+}
+
+.sheet-code__marks {
+  position: absolute;
+  inset: var(--sheet-pad) 0 0;
+  pointer-events: none;
+}
+
+.sheet-code__mark {
+  position: absolute;
+  inset-inline: 0;
+  height: var(--sheet-line);
+  background: color-mix(in oklch, var(--severity) 14%, transparent);
+}
+
+.sheet-code__layer,
+.sheet-code__input {
+  grid-area: 1 / 1;
+  margin: 0;
+  padding: var(--sheet-pad) var(--space-4) var(--sheet-pad) var(--space-2);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  letter-spacing: normal;
+  tab-size: 2;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.sheet-code__layer {
+  pointer-events: none;
+}
+
+.sheet-code__input {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  resize: none;
+  outline: none;
+  color: var(--foreground);
+  caret-color: var(--foreground);
+}
+
+/* With the highlighted copy under it, only the caret and the selection of the textarea show. */
+.sheet-code[data-highlighted="true"] .sheet-code__input {
+  color: transparent;
+}
+
+.sheet-code__input::selection {
+  background: color-mix(in oklch, var(--primary) 30%, transparent);
+}
+
+.sheet-code .bbx-hl-punctuation,
+.sheet-code .bbx-hl-comment {
+  color: var(--muted-foreground);
+}
+
+.sheet-code .bbx-hl-tag,
+.sheet-code .bbx-hl-keyword {
+  color: var(--primary);
+}
+
+.sheet-code .bbx-hl-attribute,
+.sheet-code .bbx-hl-escape {
+  color: var(--warning);
+}
+
+.sheet-code .bbx-hl-string {
+  color: var(--success);
+}
+
+.sheet-code .bbx-hl-variable,
+.sheet-code .bbx-hl-number,
+.sheet-code .bbx-hl-constant,
+.sheet-code .bbx-hl-delimiter,
+.sheet-code .bbx-hl-operator {
+  color: color-mix(in oklch, var(--primary) 45%, var(--destructive));
+}
+
+/* ---- problems ---- */
+.sheet-editor__status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+}
+
+.sheet-editor__problems {
+  flex-shrink: 0;
+  max-height: 30%;
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
   list-style: none;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--muted);
   font-size: var(--text-sm);
 }
 
-.site-pages-editor__diagnostics li {
-  padding-inline-start: var(--space-2);
+.sheet-editor__problems li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   border-inline-start: 3px solid var(--muted-foreground);
 }
 
-.site-pages-editor__diagnostics li[data-severity="error"] {
+.sheet-editor__problems li[data-severity="error"] {
   border-inline-start-color: var(--destructive);
 }
 
-.site-pages-editor__diagnostics li[data-severity="warning"] {
-  border-inline-start-color: var(--primary);
+.sheet-editor__problems li[data-severity="warning"] {
+  border-inline-start-color: var(--warning);
 }
 
-.site-pages-editor__diagnostics small {
+.sheet-editor__problem {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.sheet-editor__problem:hover {
+  background: var(--card);
+}
+
+.sheet-editor__problem small {
   color: var(--muted-foreground);
 }
 
-.site-pages-editor__group {
-  margin-block-start: var(--space-2);
-  font-size: var(--text-xs, 0.75rem);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+/* ---- preview: a window of the device's width, scaled to the pane ---- */
+.sheet-preview {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
-.site-pages-editor__item {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-/* The device's real width; a narrower pane scrolls sideways instead of squeezing the page. */
-.site-pages-editor__frame {
-  box-sizing: content-box;
+.sheet-preview__device {
+  height: 100%;
   margin-inline: auto;
-  padding: var(--space-3);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
-.site-pages-editor__frame[data-width="375"] {
-  width: 375px;
+.sheet-preview__frame {
+  display: block;
+  border: 0;
+  transform-origin: top left;
 }
 
-.site-pages-editor__frame[data-width="768"] {
-  width: 768px;
+/* ---- reference drawer ---- */
+.sheet-reference__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+  overflow: auto;
 }
 
-.site-pages-editor__frame[data-width="1280"] {
-  width: 1280px;
-}
-
-.site-pages-editor__reference {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.site-pages-editor__reference ul {
+.sheet-reference__body ul {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -181,12 +355,12 @@
   list-style: none;
 }
 
-.site-pages-editor__json {
-  max-height: 24rem;
+.sheet-reference__json {
+  max-width: 100%;
   margin: var(--space-2) 0 0;
   padding: var(--space-3);
   overflow: auto;
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
   background: var(--muted);
-  font-size: var(--text-xs, 0.75rem);
+  font-size: var(--text-xs);
 }

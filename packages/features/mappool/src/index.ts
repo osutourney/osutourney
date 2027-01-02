@@ -1,5 +1,6 @@
 export * from './application/mappool-service.js';
 export * from './application/pack.js';
+export * from './application/release-announcement.js';
 export * from './application/pack-sweep.js';
 export * from './infrastructure/writes.js';
 export * from './infrastructure/pack-reads.js';

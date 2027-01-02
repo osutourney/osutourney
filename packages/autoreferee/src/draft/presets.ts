@@ -1,4 +1,4 @@
-import type { DraftPhaseOrder, DraftScriptPhase } from './types.js';
+import type { BanStarter, DraftPhaseOrder, DraftScriptPhase } from './types.js';
 import type { MatchRules } from '../referee/types.js';
 
 /** Classic protect → (tier ban) → ban → pick/play until firstTo. Orders default to ABAB. */
@@ -12,6 +12,8 @@ export function classicDraftPreset(partial?: {
   blindProtects?: boolean;
   /** Maps each side closes to the rival's players of a tier; it follows the ban order. */
   tierBan?: { tier: string; perTeam: number } | null;
+  /** A ban phase after some maps are played. */
+  secondBan?: { afterPicks: number; bansPerTeam: number; first: BanStarter } | null;
 }): Pick<MatchRules, 'draftScript' | 'firstTo' | 'bestOf' | 'protectsPerTeam' | 'bansPerTeam'> {
   const protectsPerTeam = partial?.protectsPerTeam ?? 1;
   const bansPerTeam = partial?.bansPerTeam ?? 2;
@@ -44,6 +46,14 @@ export function classicDraftPreset(partial?: {
       countPerSide: bansPerTeam,
       order: partial?.banOrder ?? 'abab',
     });
+  }
+  const second = partial?.secondBan;
+  // Skipped when no map would be left to pick after it.
+  if (second && second.afterPicks < bestOf - 1) {
+    script.push(
+      { id: 'picks_before_ban', type: 'pick_play', until: { kind: 'maps_played', count: second.afterPicks } },
+      { id: 'second_ban', type: 'ban', countPerSide: second.bansPerTeam, order: 'abab', first: second.first },
+    );
   }
   script.push({
     id: 'picks',

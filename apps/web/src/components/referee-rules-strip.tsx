@@ -206,6 +206,16 @@ export function RefereeRulesStrip({
               value: `${facts.tierBan.perTeam}×${facts.tierBan.tier}`,
             }]
           : []),
+        ...(facts.secondBan
+          ? [{
+              label: t("dashboard:referee.rules.secondBan"),
+              value: t("dashboard:referee.rules.secondBanValue", {
+                count: facts.secondBan.bansPerTeam,
+                after: facts.secondBan.afterPicks,
+                starter: t(`dashboard:ruleExtras.secondBanStarter.${facts.secondBan.first}`),
+              }),
+            }]
+          : []),
         ...(facts.doublePick != null
           ? [{ label: t("dashboard:referee.rules.doublePick"), value: yn(facts.doublePick) }]
           : []),

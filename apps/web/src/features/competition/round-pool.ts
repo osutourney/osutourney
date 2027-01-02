@@ -1,5 +1,6 @@
 "use client"
 
+import { secondBanSchema } from "@osutourney/contracts/competition"
 import { rowsOf } from "@/lib/paged-list"
 import { useQuery } from "@tanstack/react-query"
 import { sortBySlot } from "@osutourney/ui"
@@ -20,7 +21,9 @@ export function roundDraftRules(round: Record<string, unknown> | null, editionSe
     const n = Number(value)
     return Number.isFinite(n) && n > 0 ? Math.floor(n) : undefined
   }
+  const secondBan = secondBanSchema.safeParse(draft.secondBan).data
   return {
+    ...(secondBan ? { secondBan } : {}),
     bansPerTeam: Number(draft.bansPerTeam ?? 2),
     protectsPerTeam: Number(draft.protectsPerTeam ?? 1),
     bestOf: Number(draft.bestOf ?? 5),

@@ -74,6 +74,9 @@ Tournament (brand; owned by a user, works in a Discord server)
   read every row and only exclude forfeited matches. Async matches share one
   series draft per bracket node
   ([match draft](../architecture/match-draft.md)).
+- **The draft score comes from the map winners** recorded on its play phases, never from a counter
+  alone; done entries can be corrected in place, and a second ban phase is optional
+  ([match draft](../architecture/match-draft.md)).
 - **Automatic by default.** Everything that can be derived is derived: creating a
   Division creates its Rounds (planner qualifiers/groups plus bracket rounds sized
   by the division capacity, falling back to Ro16→Final); a Round's status follows

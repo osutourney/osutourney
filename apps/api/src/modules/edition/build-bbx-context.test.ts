@@ -164,6 +164,11 @@ describe('mappers match the contract', () => {
     expect(match).toMatchObject({ home: null, away: null, isLive: true, scoreLabel: 'vs', scheduledAt: null });
   });
 
+  it('offers a reminder only for matches still to be played', () => {
+    const canRemind = (status: string) => mapMatch({ id: 8, status }, ctx).canRemind;
+    expect(['scheduled', 'live', 'completed', 'cancelled'].map(canRemind)).toEqual([true, true, false, false]);
+  });
+
   it('maps rounds, teams, players, staff, mappools and lobbies', () => {
     expect(bbxRoundSchema.parse(mapRound({ id: 5, name: 'QF', index: 3, startsAt: '2026-12-01T00:00:00Z' }, ctx))).toBeTruthy();
     const team = mapTeam({ id: 10, name: 'Red', averageRank: 12345.4, countries: ['MX', 1], captainUsername: 'cap' }, ctx);

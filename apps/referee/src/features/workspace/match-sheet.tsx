@@ -1,13 +1,12 @@
-import { Button, IconButton, StepButton, Steps } from "@osutourney/ui"
-import { IconArrowLeft, IconArrowRight } from "@tabler/icons-react"
+import { StepButton, Steps } from "@osutourney/ui"
 import { useState, type ComponentProps, type ReactNode } from "react"
 import type { MatchFlowStep } from "./match-flow-step"
-import { RefereeSheetPanel } from "./referee-sheet-panel"
+import { DraftPanel, type DraftPanelProps } from "./draft-panel"
 import { WorkspaceDraftBody } from "./workspace-draft-body"
 
 type MatchSheetProps = {
   setup: Omit<ComponentProps<typeof WorkspaceDraftBody>, "teamsBusy" | "setTeamsBusy" | "step" | "skipDraft">
-  draftPanel: Omit<ComponentProps<typeof RefereeSheetPanel>, "t" | "flowStep">
+  draftPanel: Omit<DraftPanelProps, "t">
   skipDraft: boolean
   /** Step the match itself has reached; shown until the referee picks one. */
   reached: MatchFlowStep
@@ -46,8 +45,6 @@ export function MatchSheet({
   const wanted = chosen ?? reached
   const index = Math.max(0, steps.findIndex((item) => item.id === wanted))
   const active = steps[index]!.id
-  const previous = steps[index - 1]
-  const next = steps[index + 1]
   const reachedIndex = steps.findIndex((item) => item.id === reached)
 
   return (
@@ -75,27 +72,9 @@ export function MatchSheet({
         teamsBusy={teamsBusy}
         setTeamsBusy={setTeamsBusy}
       />
-      {active === "draft" ? <RefereeSheetPanel {...draftPanel} t={t} flowStep="draft" /> : null}
+      {active === "draft" ? <DraftPanel {...draftPanel} t={t} /> : null}
       {active === "scores" ? scores : null}
       {active === "finish" ? finish : null}
-
-      <nav className="ref-match-layout__nav" aria-label={t("flowTitle")}>
-        {previous ? (
-          <IconButton
-            variant="ghost"
-            aria-label={t("flowBack").replace("{step}", previous.label)}
-            onClick={() => onChoose(previous.id)}
-          >
-            <IconArrowLeft aria-hidden />
-          </IconButton>
-        ) : null}
-        {next ? (
-          <Button size="sm" variant="secondary" onClick={() => onChoose(next.id)}>
-            <span>{t("flowNext").replace("{step}", next.label)}</span>
-            <IconArrowRight size={16} aria-hidden />
-          </Button>
-        ) : null}
-      </nav>
 
       {active === "setup" ? rules : null}
       {active === "setup" || active === "finish" ? broadcast : null}

@@ -1,5 +1,6 @@
 import { readNodeDraft } from "@osutourney/rules/node-draft"
 import { mapWinnersFromScores } from "@osutourney/rules/referee-helpers"
+import { sortBySlot } from "@osutourney/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import type { OpenMatchTab } from "../../lib/match-tabs"
@@ -95,6 +96,11 @@ export function useMatchData(tab: OpenMatchTab, remote: RefereeRemoteClient) {
     enabled: targetMappoolId != null,
   })
 
+  const beatmaps = useMemo(() => {
+    const rows = mappoolDetailQuery.data?.beatmaps
+    return rows && sortBySlot(rows, (row) => String(row.slot ?? ""))
+  }, [mappoolDetailQuery.data])
+
   return {
     lobbyId,
     draft,
@@ -108,7 +114,7 @@ export function useMatchData(tab: OpenMatchTab, remote: RefereeRemoteClient) {
     mapWinners,
     teams: teamsQuery.data,
     players: playersQuery.data,
-    beatmaps: mappoolDetailQuery.data?.beatmaps,
+    beatmaps,
     targetMappoolId,
   }
 }

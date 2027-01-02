@@ -26,6 +26,7 @@ export const QUEUE_NAMES = {
   communityFollows: 'community.follows',
   communityStaffShifts: 'community.staff-shifts',
   discordMemberRoles: 'discord.member-roles',
+  discordPosts: 'discord.posts',
   outboxEffects: 'outbox.effects',
   ratingsRebuild: 'ratings.rebuild',
   mappoolSweepPacks: 'mappool.sweep-packs',

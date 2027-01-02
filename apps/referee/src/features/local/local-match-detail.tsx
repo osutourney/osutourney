@@ -1,5 +1,5 @@
 import { readNodeDraft } from '@osutourney/rules/node-draft';
-import { DialogHeader, DialogTitle, Stack, Text } from "@osutourney/ui"
+import { DialogHeader, DialogTitle, sortBySlot, Stack, Text } from "@osutourney/ui"
 import type { RefereeMessageKey } from "../../lib/i18n"
 import type { LocalEditionBundle, LocalMatch } from "../../lib/local/schema"
 
@@ -39,7 +39,7 @@ export function LocalMatchDetail({ t, bundle, match }: LocalMatchDetailProps) {
         <Text muted>{pool?.name ?? "—"}</Text>
         {pool ? (
           <ul className="ref-local-beatmaps">
-            {pool.beatmaps.map((bm) => (
+            {sortBySlot(pool.beatmaps, (bm) => bm.slot).map((bm) => (
               <li key={bm.id}>
                 <Text muted>
                   {bm.slot}

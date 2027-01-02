@@ -270,6 +270,21 @@ export const draftModeSchema = z.enum(['manual', 'auto']);
 export const draftSideSchema = z.enum(['red', 'blue']);
 export const draftOrderSchema = z.enum(['abba', 'abab', 'winner_first', 'loser_first', 'fixed']);
 export type DraftOrder = z.infer<typeof draftOrderSchema>;
+/**
+ * Who starts the second ban phase: by the result of the map played just before it, by the roll, or
+ * relative to who started the first ban phase.
+ */
+export const secondBanFirstSchema = z.enum([
+  'last_map_winner', 'last_map_loser', 'roll_winner', 'roll_loser', 'same', 'reverse',
+]);
+export type SecondBanFirst = z.infer<typeof secondBanFirstSchema>;
+/** A ban phase after `afterPicks` maps are picked and played; sides alternate, picks then go on. */
+export const secondBanSchema = z.object({
+  afterPicks: z.number().int().min(1).max(12),
+  bansPerTeam: z.number().int().min(1).max(4),
+  first: secondBanFirstSchema,
+});
+export type SecondBan = z.infer<typeof secondBanSchema>;
 export const draftRollChoiceSchema = z.object({
   choice: z.enum(['first_pick', 'second_pick', 'first_protect_ban', 'second_protect_ban']),
 });
@@ -296,6 +311,7 @@ export const draftRulesSchema = z.object({
   tiebreaker: z.boolean().optional(),
   playersPerSide: z.number().int().min(1).max(8).optional(),
   lineupMode: z.enum(['strict', 'flexible']).optional(),
+  secondBan: secondBanSchema.optional(),
 });
 
 export const rollOutcomeSchema = z.enum([
@@ -328,6 +344,8 @@ export const roundDraftSettingsSchema = z.object({
   blindProtects: z.boolean().optional(),
   /** `null`: this round has none, even if the edition does. */
   tierBan: tierBanSchema.nullable().optional(),
+  /** `null`: this round has none, even if the edition does. */
+  secondBan: secondBanSchema.nullable().optional(),
 });
 export type RoundDraftSettings = z.infer<typeof roundDraftSettingsSchema>;
 
@@ -484,6 +502,7 @@ export const editionMatchRulesSchema = z.object({
     })
     .partial()
     .optional(),
+  /** Fields of the results message staff reworded. */
 });
 export type EditionMatchRules = z.infer<typeof editionMatchRulesSchema>;
 export const startDraftSchema = z.object({
@@ -503,6 +522,17 @@ export const draftMapActionSchema = z.object({
   slot: z.string().min(1).max(16).optional(),
 });
 export const draftPlaySchema = z.object({ winner: draftSideSchema });
+/** Fixes a done draft entry (`index` within its protect, ban or pick list) without undoing later ones. */
+export const draftEditSchema = z.object({
+  type: z.enum(['protect', 'ban', 'pick']),
+  index: z.number().int().min(0).max(40),
+  beatmap_id: z.string().min(1).max(64).optional(),
+  slot: z.string().min(1).max(16).optional(),
+  /** Played picks only: who really won the map. */
+  winner: draftSideSchema.optional(),
+}).refine((value) => value.beatmap_id !== undefined || value.winner !== undefined, {
+  message: 'Nothing to change',
+});
 /** Async series: one shared draft per bracket node, played in both lobbies. */
 export const startSeriesDraftSchema = z.object({
   mappool_id: uuid.optional(),

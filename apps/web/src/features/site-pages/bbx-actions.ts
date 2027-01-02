@@ -7,6 +7,7 @@ import {
   APPEAL_MAX_FILES,
 } from '@osutourney/contracts/screening-appeal';
 import type { Action } from "@bbxlang/html/runtime"
+import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { useMemo } from "react"
 import { useNotify } from "@/components/notify/toast"
@@ -68,6 +69,7 @@ export function useBbxSiteActions({
   const { t } = useSiteI18n(lng)
   const notify = useNotify()
   const router = useRouter()
+  const queryClient = useQueryClient()
   const { user, login, linkProvider, refresh: refreshAuth } = useAuth()
 
   return useMemo(() => {
@@ -96,6 +98,14 @@ export function useBbxSiteActions({
       await upload(team, file)
       done(t("common.save"))
     }
+    const toggleFollow = async (type: "event" | "match", value: unknown) => {
+      if (!user) return login(window.location.href)
+      const id = Number(value)
+      const active = (await listFollows()).some((row) => row.type === type && Number(row.id) === id)
+      await (active ? unfollow : follow)({ type, id })
+      notify.success(t(active ? "edition.eventUnfollowed" : "common:community.followHint"))
+      await queryClient.invalidateQueries({ queryKey: ["follows"] })
+    }
     const respond = async (id: unknown, response: InviteResponse) => {
       await respondTeamInvite(String(id), response)
       done(t(`edition.inviteDone.${response}`))
@@ -112,13 +122,8 @@ export function useBbxSiteActions({
     return {
       "auth.login": () => login(window.location.href),
       "auth.linkDiscord": () => linkProvider("discord"),
-      "event.follow": async (value) => {
-        if (!user) return login(window.location.href)
-        const id = Number(value)
-        const active = (await listFollows()).some((row) => row.type === "event" && Number(row.id) === id)
-        await (active ? unfollow : follow)({ type: "event", id })
-        notify.success(t(active ? "edition.eventUnfollowed" : "common:community.followHint"))
-      },
+      "event.follow": (value) => toggleFollow("event", value),
+      "match.follow": (value) => toggleFollow("match", value),
       "registration.player": async () => {
         await registerAsPlayer(editionId)
         done(t("edition.registerOptionDone"))
@@ -185,5 +190,5 @@ export function useBbxSiteActions({
         await sendAppeal(message, merged.files)
       },
     }
-  }, [base, editionId, lng, linkProvider, login, notify, refresh, refreshAuth, router, t, teamId, user])
+  }, [base, editionId, lng, linkProvider, login, notify, queryClient, refresh, refreshAuth, router, t, teamId, user])
 }

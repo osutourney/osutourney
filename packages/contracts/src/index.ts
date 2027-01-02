@@ -13,6 +13,8 @@ export * from './screening-appeal.js';
 export * from './bancho-irc.js';
 export * from './competition.js';
 export * from './match-meta.js';
+export * from './match-announcement.js';
+export * from './message-templates.js';
 export * from '@osutourney/slots';
 export * from './broadcast-templates.js';
 export * from './referee-releases.js';

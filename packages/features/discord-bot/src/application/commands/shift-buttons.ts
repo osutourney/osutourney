@@ -16,7 +16,7 @@ const CAPABILITY: Record<string, BotCapability> = {
 };
 
 /** Only whoever pressed sees it; the message with the buttons stays for the rest. */
-const whisper = (content: string) => ({ type: REPLY, data: { content, flags: EPHEMERAL } });
+const whisper = (content: string) => ({ type: REPLY, data: { content, flags: EPHEMERAL, allowed_mentions: { parse: [] } } });
 
 export async function answerShiftButton(
   input: DiscordInteraction,

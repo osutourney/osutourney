@@ -1,11 +1,21 @@
 "use client"
 
-import { Button, Stack, Text, Toolbar } from "@osutourney/ui"
-import type { ReactNode } from "react"
-import { DraftPickRundown } from "@/features/competition/draft-pick-rundown"
-import { DraftSlotSelect } from "@/features/competition/draft-slot-select"
+import { draftChoiceBlock, draftLog } from "@osutourney/rules/draft-log"
+import {
+  Button,
+  DraftSetup,
+  DraftView,
+  Stack,
+  Text,
+  Toolbar,
+  type DraftEditChange,
+  type DraftTeams,
+} from "@osutourney/ui"
+import { useEffect, useState, type ReactNode } from "react"
 import { EntitySelect } from "@/components/entity-select"
 import { labelOf } from "@/components/resource-list"
+import { blockText, draftSetupLabels, draftViewLabels } from "@/features/competition/draft-labels"
+import { DraftPoolCards } from "@/features/competition/draft-pool-cards"
 import {
   canChooseAfterRoll,
   needsRollChoice,
@@ -15,12 +25,10 @@ import {
 } from "@/features/competition/node-utils"
 import type { PoolMap } from "@/features/competition/pool-maps"
 import { useSiteI18n } from "@/features/i18n/use-site-i18n"
-import { draftSideValue } from "@/features/competition/draft-ui-helpers"
 
 /**
- * Protect / ban / pick board shared by the sync lobby rundown and the async series rundown.
- * Referee marks the roll winner, then (when needed) first pick vs first ban/protect.
- * Play steps differ per mode and come in as `children` or `onPlayWinner`.
+ * The draft view of the web, shared by the sync lobby sheet and the async series rundown: roll and
+ * choice, what is asked for now, the mappool to choose from and the editable log.
  */
 export function DraftBoard({
   draft,
@@ -29,18 +37,20 @@ export function DraftBoard({
   poolLoading,
   poolRows,
   onPoolChange,
-  redLabel,
-  blueLabel,
+  teams,
   busy,
   locked = false,
   rollOutcome,
   slotColors,
+  timerSec,
+  mapWinners,
   onStartSide,
   onChoice,
   onUndo,
   onPick,
   onPlayWinner,
-  mapWinners,
+  onEdit,
+  actions,
   children,
 }: {
   draft: NodeDraft
@@ -49,114 +59,73 @@ export function DraftBoard({
   poolLoading: boolean
   poolRows: Record<string, unknown>[]
   onPoolChange: (poolId: string) => void
-  redLabel: string
-  blueLabel: string
+  teams: DraftTeams
   busy: boolean
   locked?: boolean
-  /** Edition/round `rollOutcome` — gates the manual choice prompt. */
+  /** Edition/round `rollOutcome`: gates the manual choice prompt. */
   rollOutcome?: string | null
   slotColors?: Record<string, string> | null
+  timerSec: number
+  mapWinners?: Map<number, DraftSide>
   onStartSide: (side: DraftSide) => void
   onChoice: (choice: RollChoice) => void
   onUndo: () => void
-  onPick: (map: PoolMap) => void
-  /** Sync lobbies: mark map winners inline on picks. */
+  onPick: (map: PoolMap, side: DraftSide) => void
+  /** Sync lobbies: record who won the map just played. Series confirm winners elsewhere. */
   onPlayWinner?: (winner: DraftSide) => void
-  mapWinners?: Map<number, DraftSide>
+  onEdit: (change: DraftEditChange) => Promise<unknown>
+  /** Extra controls beside what is asked for (clock, copy). */
+  actions?: ReactNode
   children?: ReactNode
 }) {
   const { t } = useSiteI18n()
-  const sideLabel = (side?: DraftSide) => draftSideValue(side, redLabel, blueLabel, "—")
-  const hasRoll = Boolean(draft.roll)
-  const waitingChoice = needsRollChoice(draft, rollOutcome)
-  const canRemapChoice = canChooseAfterRoll(draft) && Boolean(draft.choice)
-  const mapsReady = hasRoll && !waitingChoice
-  const hasProtects = Number(draft.rules.protectsPerTeam ?? 0) > 0
-  const firstBanLabel = hasProtects
-    ? t("dashboard:competitionFlow.rundown.choice.first_protect_ban")
-    : t("dashboard:competitionFlow.rundown.choice.first_ban")
+  const [starter, setStarter] = useState<DraftSide>()
+  const log = draftLog(draft, mapWinners)
+  const now = log.now
+  const needsSide = now.kind === "map" && !now.side
+  useEffect(() => {
+    if (!needsSide) setStarter(undefined)
+  }, [needsSide])
+
+  const mapsReady = Boolean(draft.roll) && !needsRollChoice(draft, rollOutcome)
+  const side = now.kind === "map" ? now.side ?? starter : undefined
+  const choice =
+    now.kind === "map" && side && mapsReady && !locked
+      ? {
+          action: now.action,
+          side,
+          busy,
+          allows: (map: PoolMap) =>
+            !draftChoiceBlock(draft, { type: now.action, beatmap_id: map.osuBeatmapId, slot: map.slot }),
+          choose: (map: PoolMap) => onPick(map, side),
+        }
+      : undefined
+  const pool = (
+    <DraftPoolCards
+      maps={maps}
+      draft={draft}
+      teams={teams}
+      slotColors={slotColors}
+      timerSec={timerSec}
+      choice={choice}
+    />
+  )
+  const titles = new Map(maps.map((map) => [map.osuBeatmapId, map.title]))
 
   return (
     <Stack spacing="loose">
-      <Toolbar>
-        {!hasRoll && !locked ? (
-          <>
-            <Text muted>{t("dashboard:competitionFlow.rundown.whoStarts")}</Text>
-            <Button size="sm" loading={busy} onClick={() => onStartSide("red")}>
-              {t("dashboard:competitionFlow.rundown.rollWinner", { team: redLabel })}
-            </Button>
-            <Button size="sm" loading={busy} onClick={() => onStartSide("blue")}>
-              {t("dashboard:competitionFlow.rundown.rollWinner", { team: blueLabel })}
-            </Button>
-          </>
-        ) : null}
-        {!locked ? (
-          <Button size="sm" variant="ghost" loading={busy} onClick={onUndo}>
-            {t("dashboard:competitionFlow.rundown.undo")}
-          </Button>
-        ) : null}
-      </Toolbar>
-
-      {draft.roll?.winner ? (
-        <Text muted>
-          {t("dashboard:competitionFlow.rundown.rollResult", {
-            team: sideLabel(draft.roll.winner),
-            red: draft.roll.red,
-            blue: draft.roll.blue,
-          })}
-        </Text>
+      {!locked ? (
+        <DraftSetup
+          teams={teams}
+          labels={draftSetupLabels(t, Number(draft.rules.protectsPerTeam ?? 0) > 0)}
+          rollWinner={draft.roll?.winner}
+          choice={draft.choice}
+          choosing={needsRollChoice(draft, rollOutcome) || (canChooseAfterRoll(draft) && Boolean(draft.choice))}
+          busy={busy}
+          onRollWinner={onStartSide}
+          onChoice={onChoice}
+        />
       ) : null}
-
-      {(waitingChoice || canRemapChoice) && !locked && draft.roll?.winner ? (
-        <Stack spacing="tight">
-          <Text muted>
-            {t("dashboard:competitionFlow.rundown.choosePrompt", {
-              team: sideLabel(draft.roll.winner),
-            })}
-          </Text>
-          <Toolbar>
-            <Button
-              size="sm"
-              variant={draft.choice === "first_pick" ? "secondary" : "outline"}
-              loading={busy}
-              onClick={() => onChoice("first_pick")}
-            >
-              {t("dashboard:competitionFlow.rundown.choice.first_pick")}
-            </Button>
-            <Button
-              size="sm"
-              variant={draft.choice === "first_protect_ban" ? "secondary" : "outline"}
-              loading={busy}
-              onClick={() => onChoice("first_protect_ban")}
-            >
-              {firstBanLabel}
-            </Button>
-          </Toolbar>
-        </Stack>
-      ) : null}
-
-      {mapsReady ? (
-        <div className="node-rundown__steps">
-          {draft.phases.map((phase) => (
-            <span
-              key={phase.index}
-              className={[
-                "node-rundown__step",
-                phase.side ? `node-rundown__step--${phase.side}` : "",
-                phase.status === "active" ? "is-active" : "",
-                phase.status === "done" ? "is-done" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            >
-              {t(`dashboard:competitionFlow.rundown.step.${phase.type}`)}
-              {phase.side ? ` · ${sideLabel(phase.side)}` : ""}
-            </span>
-          ))}
-        </div>
-      ) : null}
-
-      {children}
 
       {!poolId ? (
         <Stack spacing="tight">
@@ -172,31 +141,52 @@ export function DraftBoard({
       {poolId && maps.length === 0 ? (
         <Text muted>{poolLoading ? "…" : t("dashboard:competitionFlow.rundown.emptyPool")}</Text>
       ) : null}
-      {poolId && maps.length > 0 && mapsReady ? (
-        <DraftSlotSelect
-          draft={draft}
-          maps={maps}
-          redLabel={redLabel}
-          blueLabel={blueLabel}
-          busy={busy}
-          locked={locked}
-          slotColors={slotColors}
-          onPick={onPick}
-        />
-      ) : null}
 
-      {onPlayWinner && mapsReady ? (
-        <DraftPickRundown
+      {mapsReady ? (
+        <DraftView
+          log={log}
+          score={draft.score}
+          teams={teams}
+          labels={draftViewLabels(t)}
+          mapTitle={(id) => titles.get(id)}
           slotColors={slotColors}
-          draft={draft}
-          redLabel={redLabel}
-          blueLabel={blueLabel}
-          busy={busy}
           locked={locked}
-          mapWinners={mapWinners}
-          onPlayWinner={onPlayWinner}
-        />
-      ) : null}
+          busy={busy}
+          starter={starter}
+          onStarter={setStarter}
+          onWinner={onPlayWinner}
+          winnerEditable={Boolean(onPlayWinner) && draft.mode !== "auto"}
+          editOptions={(type, index) =>
+            maps.map((map) => {
+              const action = { type, beatmap_id: map.osuBeatmapId, slot: map.slot }
+              return {
+                beatmap_id: map.osuBeatmapId,
+                slot: map.slot,
+                title: map.title,
+                blocked: blockText(t, draftChoiceBlock(draft, action, index)),
+              }
+            })
+          }
+          onEdit={locked ? undefined : onEdit}
+          actions={
+            <>
+              {actions}
+              {!locked ? (
+                <Toolbar>
+                  <Button size="sm" variant="ghost" loading={busy} onClick={onUndo}>
+                    {t("dashboard:competitionFlow.rundown.undo")}
+                  </Button>
+                </Toolbar>
+              ) : null}
+            </>
+          }
+        >
+          {pool}
+        </DraftView>
+      ) : (
+        pool
+      )}
+      {children}
     </Stack>
   )
 }

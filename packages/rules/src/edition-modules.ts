@@ -71,6 +71,7 @@ export const EDITION_SITE_SECTIONS = [
   { key: 'about', segment: 'about', labelKey: 'edition.about', whenPublished: true },
   { key: 'rules', segment: 'rules', labelKey: 'edition.rules' },
   { key: 'schedule', segment: 'schedule', labelKey: 'edition.schedule', module: 'schedule' },
+  { key: 'events', segment: 'events', labelKey: 'edition.events' },
   { key: 'lobbies', segment: 'lobbies', labelKey: 'edition.lobbies', module: 'lobbies' },
   { key: 'rounds', segment: 'rounds', labelKey: 'edition.rounds' },
   { key: 'standings', segment: 'standings', labelKey: 'edition.standings' },

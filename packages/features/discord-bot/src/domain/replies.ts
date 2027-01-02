@@ -20,6 +20,11 @@ const en = {
   status: (status: string) => status,
   editionStatus: (status: string) => editionStatusLabel(status, 'en'),
 
+  remind: {
+    done: 'Done: you will get a message when this match moves, starts and ends.',
+    linkFirst: 'Sign in on the site with this Discord account first, then press again.',
+  },
+
   shift: {
     confirmed: 'Confirmed, thanks.',
     released: 'You are off this match. We will look for someone else.',
@@ -127,6 +132,11 @@ const es: BotTexts = {
   language: 'es',
   status: (status) => STATUS_ES[status] ?? status,
   editionStatus: (status) => editionStatusLabel(status, 'es'),
+
+  remind: {
+    done: 'Listo: te avisaremos cuando el partido cambie, empiece y termine.',
+    linkFirst: 'Primero entra al sitio con esta cuenta de Discord y vuelve a pulsar.',
+  },
 
   shift: {
     confirmed: 'Confirmado, gracias.',

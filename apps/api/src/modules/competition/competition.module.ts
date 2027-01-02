@@ -15,6 +15,7 @@ import { SeriesDraftController } from './dashboard/series-draft.controller.js';
 import { LobbiesController } from './dashboard/lobbies.controller.js';
 import { LobbyBanchoController } from './dashboard/lobby-bancho.controller.js';
 import { LobbyDraftController } from './dashboard/lobby-draft.controller.js';
+import { MatchAnnouncementController } from './dashboard/match-announcement.controller.js';
 import { MatchesController } from './dashboard/matches.controller.js';
 import { RefereeReleaseRecordsController } from './dashboard/referee-release-records.controller.js';
 
@@ -29,6 +30,7 @@ import { RefereeReleaseRecordsController } from './dashboard/referee-release-rec
     LobbyBanchoController,
     LobbyDraftController,
     MatchesController,
+    MatchAnnouncementController,
     RefereeReleaseRecordsController,
     CompetitionSiteController,
     CompetitionGapController,
