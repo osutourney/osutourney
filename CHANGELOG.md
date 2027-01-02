@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.28.0
+
+- Servers that already have the Discord bot must authorize it again (or give its role "Mention everyone, here and all roles") so role pings notify. It never pings everyone.
+- The Discord application needs its interactions endpoint URL set for commands and buttons to answer.
+- Discord messages are embeds with templates you can edit per edition, with preview and test send.
+- New in Discord: match notices from the referee views, a live match card, a weekly digest (off by default), mappool, advancement and champion announcements, and "Remind me" buttons. Live card, stream started, champion and mappool posts are on by default.
+- Draft: optional second ban phase, team colors, editable entries, and the score follows the map winners.
+- A public Events page, reminders on match cards, and subscribing to the calendar no longer leaves the page dimmed.
+- A full screen sheet editor with highlighting, formatting, errors and a real preview.
+- Password fields, dialog buttons and mappool order fixed in the desktop referee.
+- The bancho worker no longer needs the Redis KEYS command.
+- Bancho restarts to take this version.
+- All server apps and the desktop referee share version 1.28.0.
+
 ## 1.27.0
 
 - Staff events: announce showcases, seed reveals or anything else, with reminders, notices when they start or move, links, Discord events and channel announcements, and a calendar file.
