@@ -74,6 +74,18 @@ export function createBanchoAffinityStore(redis: Redis): BanchoAffinityStore {
     return live.sort();
   }
 
+  /** `SCAN`, never `KEYS`: it blocks Redis and restricted ACL users may not run it. */
+  async function affinityKeys(): Promise<string[]> {
+    const found = new Set<string>();
+    let cursor = '0';
+    do {
+      const [next, keys] = await redis.scan(cursor, 'MATCH', 'bancho:affinity:*', 'COUNT', 500);
+      for (const key of keys) found.add(key);
+      cursor = next;
+    } while (cursor !== '0');
+    return [...found];
+  }
+
   /** Lobbies of the account that still have an owner; the ones a crash left behind are dropped. */
   async function activeLobbies(accountId: string): Promise<string[]> {
     const ids = await redis.smembers(accountLobbiesKey(accountId));
@@ -144,7 +156,7 @@ export function createBanchoAffinityStore(redis: Redis): BanchoAffinityStore {
         ? accountOwner
         : input.preferredWorkerId;
       if (!workerId) {
-        const keys = await redis.keys('bancho:affinity:*');
+        const keys = await affinityKeys();
         const owners = keys.length ? await redis.mget(keys) : [];
         const load = (id: string) => owners.filter((owner) => owner === id).length;
         workerId = workers.reduce((best, id) => (load(id) < load(best) ? id : best));
@@ -219,7 +231,7 @@ export function createBanchoAffinityStore(redis: Redis): BanchoAffinityStore {
     },
 
     async listStaleAffinities() {
-      const keys = await redis.keys('bancho:affinity:*');
+      const keys = await affinityKeys();
       const stale: StaleAffinity[] = [];
       for (const key of keys) {
         const idRaw = key.replace(/^bancho:affinity:/, '');
