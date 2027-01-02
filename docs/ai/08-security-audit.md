@@ -112,3 +112,5 @@ Security-specific additions:
 - Never put OAuth tokens or secrets into audit payloads or logs.
 - Redis leases (heartbeat) protect single-owner resources such as the Bancho
   IRC session ([07 — Bancho](./07-bancho-autoreferee.md)).
+- Production Redis runs under a restricted ACL user: no admin or `@dangerous` commands.
+  List keys with `SCAN`, never `KEYS`.
