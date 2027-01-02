@@ -41,6 +41,31 @@ const log = createLogger('discord-guild');
 /** A write that did not happen and may work later: the caller should try again. */
 export class DiscordUnavailableError extends Error {}
 
+type DiscordRefusal = { discordCode?: number; discordDetail?: string };
+
+/** Keeps the message `discordStatus` reads and carries the reason Discord gave, for the logs. */
+class DiscordApiError extends Error {
+  constructor(status: number, readonly refusal: DiscordRefusal) {
+    super(`discord_api_error:${status}`);
+  }
+}
+
+const DETAIL_LIMIT = 300;
+
+async function readRefusal(response: Response): Promise<DiscordRefusal> {
+  try {
+    const body = await response.json() as { code?: unknown; message?: unknown; errors?: unknown };
+    const detail = [body.message, body.errors && JSON.stringify(body.errors)].filter(Boolean).join(' ');
+    return {
+      discordCode: typeof body.code === 'number' ? body.code : undefined,
+      discordDetail: detail.slice(0, DETAIL_LIMIT) || undefined,
+    };
+  } catch {
+    // The body only helps diagnosis: a proxy's error page must not hide the status.
+    return {};
+  }
+}
+
 export class DiscordGuildService {
   /**
    * Guilds of a user, by a digest of their OAuth token. Every guarded dashboard request of a
@@ -131,7 +156,7 @@ export class DiscordGuildService {
       return typeof created.id === 'string' ? created.id : null;
     } catch (error) {
       this.rethrowIfRetryable(error, 'POST');
-      log.warn('discord.role_write_refused', { action: 'createRole', guildId, error: errorText(error) });
+      log.warn('discord.role_write_refused', { action: 'createRole', guildId, ...failure(error) });
       return null;
     }
   }
@@ -142,7 +167,7 @@ export class DiscordGuildService {
       return true;
     } catch (error) {
       this.rethrowIfRetryable(error, 'PATCH');
-      log.warn('discord.role_write_refused', { action: 'renameRole', guildId, error: errorText(error) });
+      log.warn('discord.role_write_refused', { action: 'renameRole', guildId, roleId, ...failure(error) });
       return false;
     }
   }
@@ -153,7 +178,7 @@ export class DiscordGuildService {
       return true;
     } catch (error) {
       this.rethrowIfRetryable(error, 'DELETE');
-      log.warn('discord.role_write_refused', { action: 'deleteRole', guildId, error: errorText(error) });
+      log.warn('discord.role_write_refused', { action: 'deleteRole', guildId, roleId, ...failure(error) });
       return false;
     }
   }
@@ -164,7 +189,7 @@ export class DiscordGuildService {
       return true;
     } catch (error) {
       this.rethrowIfRetryable(error, 'PUT');
-      log.warn('discord.role_write_refused', { action: 'addMemberRole', guildId, error: errorText(error) });
+      log.warn('discord.role_write_refused', { action: 'addMemberRole', guildId, roleId, ...failure(error) });
       return false;
     }
   }
@@ -175,7 +200,7 @@ export class DiscordGuildService {
       return true;
     } catch (error) {
       this.rethrowIfRetryable(error, 'DELETE');
-      log.warn('discord.role_write_refused', { action: 'removeMemberRole', guildId, error: errorText(error) });
+      log.warn('discord.role_write_refused', { action: 'removeMemberRole', guildId, roleId, ...failure(error) });
       return false;
     }
   }
@@ -225,7 +250,7 @@ export class DiscordGuildService {
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(DISCORD_TIMEOUT_MS),
     });
-    if (!response.ok) throw new Error(`discord_api_error:${response.status}`);
+    if (!response.ok) throw new DiscordApiError(response.status, await readRefusal(response));
     if (response.status === 204) return undefined as T;
     const text = await response.text();
     if (!text) return undefined as T;
@@ -233,7 +258,10 @@ export class DiscordGuildService {
   }
 }
 
-const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const failure = (error: unknown) => ({
+  error: error instanceof Error ? error.message : String(error),
+  ...(error instanceof DiscordApiError ? error.refusal : {}),
+});
 
 export function isDiscordAdminPermissions(permissions: string | number | bigint): boolean {
   try {
